@@ -10,6 +10,7 @@ import os
 
 from model import Catalogue, DEV, EditError, Planner, empty_document, preview_document, ref
 from server import Project, publish_package
+from arsenal import target_object, library_labels
 
 
 class EditorTests(unittest.TestCase):
@@ -71,6 +72,106 @@ class EditorTests(unittest.TestCase):
                 self.catalogue.validate(20067, values, g, names)
         with self.assertRaises(EditError):
             self.catalogue.validate_loadout(20067, {'add': [], 'remove': ['9:9']}, g)
+
+    def test_weapon_and_projectile_edits_are_isolated(self):
+        g, names, _, tokens, _ = self.project()
+        doc = empty_document()
+        doc['loadouts']['20067'] = {'add': [], 'remove': [], 'edit': {'0:0': {
+            'weapon': {'land_range': 3000, 'accuracy': 90, 'rate': 20},
+            'ammo': {'initial_speed': 123456, 'blast_radius': 80}}}}
+        result, _ = preview_document(self.catalogue, g, names, doc)
+        w = self.catalogue.weapons(result, 20067, tokens)
+        self.assertAlmostEqual(w[0]['rate'], 20)
+        self.assertEqual((w[0]['land_range'], w[0]['accuracy'], w[0]['ammo_values']['blast_radius']), (3000, 90, 80))
+        self.assertEqual(w[0]['ammo_values']['initial_speed'], 123456)
+        self.assertEqual(w[1]['accuracy'], 80)
+        self.assertEqual(g.read(88703)['PorteeMaximale'], 195000)
+
+    def test_guided_missile_motion_is_cloned(self):
+        donor = next(d for d in self.catalogue.donors() if d['weapon_subclass'] == '空射反坦克导弹')
+        uid, key = donor['source_id'], f"{donor['turret']}:{donor['mount']}"
+        g, names, _, tokens, _ = self.project()
+        before = next(w for w in self.catalogue.weapons(g, uid, tokens) if w['key'] == key)
+        motion = target_object(g, before['ammo_id'], 'motion')
+        old = copy.deepcopy(g.read(motion))
+        doc = empty_document()
+        doc['loadouts'][str(uid)] = {'add': [], 'remove': [], 'edit': {key: {'weapon': {}, 'ammo': {'acceleration': 1234567, 'max_speed': 7654321}}}}
+        result, _ = preview_document(self.catalogue, g, names, doc)
+        w = next(w for w in self.catalogue.weapons(result, uid, tokens) if w['key'] == key)
+        self.assertEqual(w['ammo_values']['acceleration'], 1234567)
+        self.assertNotEqual(target_object(result, w['ammo_id'], 'motion'), motion)
+        self.assertEqual(g.read(motion), old)
+
+    def test_library_round_trip_rebind_and_copy(self):
+        root = DEV / 'build/editor/tests'
+        root.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=root) as tmp:
+            p = Project(Path(tmp) / 'library.json')
+            d = p.detail(20067)
+            body = dict(unit=20067, mount='0:0', revision=p.version, name='Library Cannon',
+                        values={k:v for k,v in d['values'].items() if v is not None},
+                        loadout={'add': [], 'remove': [], 'edit': {'0:0': {'weapon': {'land_range': 3333, 'accuracy': 91}, 'ammo': {'initial_speed': 99999, 'blast_radius': 45, 'damage_type':'HEAT'}}}})
+            weapon = p.save_resource('weapons', body)
+            self.assertFalse(p.doc['units'])
+            self.assertFalse(p.doc['loadouts'])
+            self.assertEqual(p.resources('weapons', 'Library Cannon')['rows'][0]['key'], weapon['key'])
+            body.update(revision=p.version, name='Library Shell')
+            ammo = p.save_resource('ammo', body)
+            self.assertEqual(p.resources('ammo', 'Library Shell')['total'], 1)
+            # Reuse both snapshots on another unit, then save/reload.
+            d = p.detail(20061)
+            loadout = {'add': [{'id':'abcdef123456', 'source':weapon['key'], 'turret':0, 'stock':3}],
+                       'remove': [], 'edit': {'0:0': {'weapon': {}, 'ammo': {}, 'ammo_source': ammo['key']}}}
+            saved = p.save(20061, dict(revision=p.version, values={}, loadout=loadout))
+            weapons = saved['detail']['weapons']
+            self.assertEqual(weapons[0]['ammo_label'], 'Library Shell')
+            self.assertEqual((weapons[0]['land_range'], weapons[1]['land_range']), (3333,3333))
+            self.assertEqual(weapons[1]['name'], 'Library Cannon')
+            self.assertEqual(weapons[1]['damage_type'], 'HEAT')
+            again = Project(p.path)
+            self.assertEqual(again.detail(20061)['weapons'][1]['ammo_values']['initial_speed'],99999)
+            self.assertEqual(len(library_labels(again.doc)), 2)
+            # Editing the rebound instance leaves the library and copied mount intact.
+            loadout['edit']['0:0']['ammo']['blast_radius'] = 99
+            preview = again.preview(20061,dict(values={},loadout=loadout))['weapons']
+            self.assertEqual((preview[0]['ammo_values']['blast_radius'],preview[1]['ammo_values']['blast_radius']), (99,45))
+
+    def test_weapon_validation_and_indirect_search(self):
+        g, names, _, _, _ = self.project()
+        for edit in [{'weapon': {'accuracy': 101}}, {'ammo': {'acceleration': float('nan')}}, {'ammo_source':'retail:9999999'}]:
+            with self.assertRaises(EditError):
+                self.catalogue.validate_loadout(20067, {'edit': {'0:0':edit}}, g)
+        doc = empty_document()
+        doc['loadouts']['20067'] = {'edit': {'0:0':{'ammo':{'acceleration':10}}}}
+        with self.assertRaises(EditError):
+            preview_document(self.catalogue,g,names,doc)
+        donor = next(x for x in self.catalogue.donors() if x['name']=='M39')
+        self.assertIn('散布',donor['precision'])
+        self.assertIsNotNone(donor['primary_damage'])
+
+    def test_target_channels_and_damage_family(self):
+        donor = next(x for x in self.catalogue.donors() if x['name']=='AGM-114A Hellfire')
+        uid,key=donor['source_id'],f"{donor['turret']}:{donor['mount']}"
+        g,names,_,tokens,_=self.project()
+        doc=empty_document()
+        edit={'weapon':{},'ammo':{'target_helo':True,'helo':2100,'target_ground':False,'damage_type':'KE'}}
+        doc['loadouts'][str(uid)]={'add':[],'remove':[],'edit':{key:edit}}
+        self.catalogue.validate_loadout(uid,doc['loadouts'][str(uid)],g)
+        result,_=preview_document(self.catalogue,g,names,doc)
+        w=next(x for x in self.catalogue.weapons(result,uid,tokens) if x['key']==key)
+        self.assertEqual((w['helo'],w['land_range'],w['damage_type'],w['ap']), (2100,0,'KE',26))
+        self.assertEqual(result.read(w['ammo_id'])['Arme'],30)
+        self.assertNotIn('PorteeMaximaleTBA',g.read(donor['ammo_id']))
+        edit['ammo'].update(damage_type='HEAT',penetration=23)
+        result,_=preview_document(self.catalogue,g,names,doc)
+        w=next(x for x in self.catalogue.weapons(result,uid,tokens) if x['key']==key)
+        self.assertEqual((result.read(w['ammo_id'])['Arme'],w['ap']), (57,23))
+        edit['ammo'].update(damage_type='HE')
+        result,_=preview_document(self.catalogue,g,names,doc)
+        self.assertIsNone(next(x for x in self.catalogue.weapons(result,uid,tokens) if x['key']==key)['ap'])
+        edit['ammo']={'target_air':True}
+        with self.assertRaises(EditError):
+            preview_document(self.catalogue,g,names,doc)
 
     def test_save_reload_and_external_revision_conflict(self):
         root = DEV / 'build/editor/tests'

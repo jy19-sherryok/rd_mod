@@ -1,5 +1,7 @@
 # 战争游戏：红龙 Mod 控制器
 
+编辑器 0.2 支持兵牌武器数值双击编辑、弹药重新绑定、自定义武器 / 弹药另存与搜索、目标通道及 AP / HEAT / HE 类型设置，详见 [武器和弹药操作说明](development/tools/editor/ARSENAL.md)。
+
 数据编辑器第一版入口：[RDDataEditor.cmd](RDDataEditor.cmd)。按游戏分类搜索单位，在资料卡上双击基础数值编辑；通过武器搜索窗口复制原版具体挂载，或移除已有挂载。资料卡支持横向和纵向滚动，显示额外武器。保存开发配方后可构建发布包，再由控制器注入。详见 [编辑器说明](development/tools/editor/README.md)。
 
 建模软件入口、版本、安装记录和模型适配路线见 [建模工具说明](development/tools/modeling/README.md)。

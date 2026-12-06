@@ -272,14 +272,16 @@ def main():
         rows = list(csv.DictReader(f))
     sys.path.insert(0, str(DEV / 'tools/editor'))
     from model import Catalogue, read_document, merge_unit_rows, apply_binary_editor
+    from arsenal import validate_library, library_labels
     editor = read_document(args.editor)
-    if editor['units'] or editor.get('loadouts'):
+    if editor['units'] or editor.get('loadouts') or any(editor['library'].values()):
         catalogue = Catalogue()
+        validate_library(editor, catalogue)
         graph, project_names, _, _, _ = catalogue.project()
         for uid, values in editor['units'].items():
             catalogue.validate(int(uid), values, graph, project_names)
         for uid, loadout in editor.get('loadouts', {}).items():
-            catalogue.validate_loadout(int(uid), loadout, graph)
+            catalogue.validate_loadout(int(uid), loadout, graph, editor['library'])
         rows = merge_unit_rows(rows, editor, db)
         manifest.set('editor', hashlib.sha256(args.editor.read_bytes()).hexdigest())
     if not rows:
@@ -294,9 +296,10 @@ def main():
         resources = edit_portraits(recipe, DEV, GAME, BUILD, log)
     member = apply_binary_editor(member, editor, log)
     publish_archive(manifest, ndf, {NDF: member}, source)
-    if names or recipe.get('localisation'):
+    labels = recipe.get('localisation', []) + library_labels(editor)
+    if names or labels:
         edat = Edat(LOCAL)
-        publish_archive(manifest, edat, edit_names(edat, names, log,recipe.get('localisation',[])), LOCAL)
+        publish_archive(manifest, edat, edit_names(edat, names, log, labels), LOCAL)
     for path, edat, changes in resources:
         publish_archive(manifest, edat, changes, path)
     report = DIST / "changes.csv"

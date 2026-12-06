@@ -82,13 +82,13 @@ function stat(key, label, unit) {
   if(unit===undefined) unit=spec?.unit||'';
   return `<div class="unit-stat"><label>${label||spec?.label}</label>${editable(key, v==null?'N/A':`${esc(key==='year'?String(v):fmt(v))}<small>${esc(unit)}</small>`, 'stat-value '+(v==null?'na':''))}</div>`;
 }
-function weaponStat(label, value, unit='', scale=100, orange=false) {
+function weaponStat(label, value, unit='', scale=100, orange=false, weapon=null, spec=null) {
   const missing = value==null;
-  return `<div class="weapon-stat"><label>${label}</label><div class="weapon-measure"><div class="stat-bar"><i style="width:${missing?0:Math.min(100,Math.max(0,value/scale*100))}%"></i></div><strong class="${missing?'na':orange?'orange':''}">${missing?'N/A':esc(fmt(value))+(unit?' '+esc(unit):'')}</strong></div></div>`;
+  return `<div class="weapon-stat"><label>${label}</label><div class="weapon-measure"><div class="stat-bar"><i style="width:${missing?0:Math.min(100,Math.max(0,value/scale*100))}%"></i></div><strong class="${missing?'na':orange?'orange':''}">${weapon && !missing ? weaponEditable(weapon,spec,value,unit) : missing?'N/A':esc(fmt(value))+(unit?' '+esc(unit):'')}</strong></div></div>`;
 }
 function weaponCard(w, index) {
   return `<section class="weapon-card"><div class="weapon-head"><div class="weapon-title"><strong>${esc(clean(w.name))}</strong><button data-remove="${esc(w.key)}" title="移除此具体挂载" aria-label="移除 ${esc(clean(w.name))}">×</button></div><div class="weapon-type" title="${esc(w.type)}">${esc(clean(w.caliber||w.type))}${w.smoke?' / SMOKE':''}</div><div class="weapon-meta"><span>${w.rounds==null?'携弹量 —':fmt(w.rounds)+' 发'} · 挂点 ${w.turret+1}</span>${w.added?'<span class="new-tag">新增</span>':`<span>组 ${w.group??index}</span>`}</div></div>
-    ${state.weaponFields.map(s=>weaponStat(s.label,w[s.key],s.unit,s.scale,s.orange)).join('')}<div class="weapon-foot">AMMO ${esc(w.ammo_id)} / MOUNT ${esc(w.mount_id)}</div></section>`;
+    ${weaponActions(w)}${state.weaponFields.map(s=>weaponStat(s.label,w[s.key],s.unit,s.scale,s.orange,w,s)).join('')}<div class="weapon-foot">AMMO ${esc(w.ammo_id)} / MOUNT ${esc(w.mount_id)}</div></section>`;
 }
 function renderCard() {
   const d=state.detail;
@@ -104,7 +104,7 @@ function renderCard() {
     <section class="unit-lower"><div class="vehicle-view"><img src="/portraits/${d.id}.webp" alt="${esc(clean(d.name))} 当前立绘"><div class="image-caption">${esc(country)} / ${esc(category)} &nbsp; · &nbsp; 当前单位立绘</div></div><div class="armor-panel"><h3 class="section-title">装甲 <span>ARMOR</span></h3>${[['fronts','正面'],['sides','侧面'],['rear','后部'],['top','顶部']].map(([side,label])=>{const key='armor_'+(side==='fronts'?'front':side);const v=state.values[key];return `<div class="armor-row"><span>${label}</span>${editable(key,v==null?'—':fmt(v),'armor-value')}</div>`}).join('')}</div></section>
     <section class="unit-stats"><div class="stat-column"><h3 class="section-title">生存能力 <span>SURVIVABILITY</span></h3>${stat('hp')}${stat('ecm')}${stat('stealth')}${stat('production_time')}</div><div class="stat-column"><h3 class="section-title">机动性能 <span>MOBILITY</span></h3>${stat('speed',ship?'航速':'越野 / 基础速度',ship?'kt':'km/h')}${stat('road_speed')}${stat('combat_speed',ship?'战斗航速':'战斗速度',ship?'kt':'km/h')}${stat('fuel')}</div><div class="stat-column"><h3 class="section-title">侦察与部署 <span>RECON & DEPLOYMENT</span></h3>${stat('optics')}${stat('air_optics')}${stat('packs')}${stat('year')}</div></section>
     <section class="availability"><h3 class="section-title">各熟练度可用数量 <span>AVAILABILITY</span></h3><div class="availability-row">${['新兵','受训','熟练','老练','精英'].map((label,i)=>`<div class="availability-cell"><label>${label}</label>${editable('available_'+i,fmt(state.values['available_'+i]),'stat-value')}<small>每张卡</small></div>`).join('')}</div></section>
-    <div class="sheet-notes"><span>蓝色数值支持双击编辑。武器详细参数当前只读，增删挂载可直接操作。</span><button id="resetUnitBtn" title="保留现有 Mod 配方，清除该单位的编辑器修改">清除该单位编辑器修改</button></div>`;
+    <div class="sheet-notes"><span>蓝色武器数值支持双击编辑。弹药参数、重新绑定及另存入口位于每栏上方。</span><button id="resetUnitBtn" title="保留现有 Mod 配方，清除该单位的编辑器修改">清除该单位编辑器修改</button></div>`;
   updateSaveState();
 }
 function beginEdit(el) {
@@ -170,16 +170,16 @@ async function searchDonors(more=false) {
   }catch(e){toast(e.message,true);}
 }
 function renderDonors() {
-  $('donorCount').textContent=`${state.donorTotal} 个原版具体挂载 · 已显示 ${state.donors.length} 个`;
-  $('donorList').innerHTML=state.donors.length?state.donors.map(d=>`<button class="donor-option ${state.donor?.key===d.key?'active':''}" data-donor="${esc(d.key)}"><span class="country-code">${esc(d.country)}</span><span class="donor-copy"><strong>${esc(clean(d.name))}</strong><small>原版装备：${esc(clean(d.source_unit))} · ${esc(state.countries[d.country])}</small><div class="donor-stats">射程 ${d.ground==null?'—':fmt(d.ground)+' m'} / 命中 ${d.accuracy==null?'—':fmt(d.accuracy)+'%'} / 瞄准 ${d.aim==null?'—':fmt(d.aim)+'s'} · 挂点 ${d.turret+1}.${d.mount+1}</div></span></button>`).join(''):'<div class="empty-list">没有匹配的原版武器</div>';
+  $('donorCount').textContent=`${state.donorTotal} 个武器条目 · 已显示 ${state.donors.length} 个`;
+  $('donorList').innerHTML=state.donors.length?state.donors.map(d=>`<button class="donor-option ${state.donor?.key===d.key?'active':''}" data-donor="${esc(d.key)}"><span class="country-code">${esc(d.country)}</span><span class="donor-copy"><strong>${esc(clean(d.name))}</strong>${resourceSummary(d)}<div class="donor-stats">射程 ${d.ground==null?'—':fmt(d.ground)+' m'} / 命中 ${d.accuracy==null?'—':fmt(d.accuracy)+'%'} / 瞄准 ${d.aim==null?'—':fmt(d.aim)+'s'} · 挂点 ${d.turret+1}.${d.mount+1}</div></span></button>`).join(''):'<div class="empty-list">没有匹配的原版武器</div>';
   $('moreWeapons').hidden=state.donors.length>=state.donorTotal;
 }
 function selectDonor(key) {
   const d=state.donors.find(x=>x.key===key);if(!d)return;
   state.donor=d;renderDonors();
   $('donorDetail').className='';
-  $('donorDetail').innerHTML=`<small>原版武器 / 独立复制</small><h3>${esc(clean(d.name))}</h3><div class="donor-source">${esc(clean(d.source_unit))}<br>${esc(state.countries[d.country])} · ${state.categories[d.category]}<br><small>UNIT ${d.source_id} / AMMO ${d.ammo_id}</small></div><div class="donor-specs">对地射程 <b>${d.ground==null?'—':fmt(d.ground)+' m'}</b><br>命中率 <b>${d.accuracy==null?'—':fmt(d.accuracy)+'%'}</b><br>射速 <b>${d.rate==null?'—':fmt(d.rate)+' 发/分'}</b><br>瞄准时间 <b>${d.aim==null?'—':fmt(d.aim)+' s'}</b></div>`;
-  $('stockHelp').textContent=`每组 ${d.rounds??'—'} 发；按所选原版弹种计算携弹量。`;
+  $('donorDetail').innerHTML=`<small>${d.custom?'自定义武器':'原版具体挂载'} / 独立复制</small><h3>${esc(clean(d.name))}</h3><div class="donor-source">${resourceSummary(d)}<br><small>UNIT ${d.source_id} / AMMO ${d.ammo_id}</small></div><div class="donor-specs">对地射程 <b>${d.ground==null?'—':fmt(d.ground)+' m'}</b><br>命中率 <b>${d.accuracy==null?'—':fmt(d.accuracy)+'%'}</b><br>射速 <b>${d.rate==null?'—':fmt(d.rate)+' 发/分'}</b><br>瞄准时间 <b>${d.aim==null?'—':fmt(d.aim)+' s'}</b></div>`;
+  $('stockHelp').textContent=`每组 ${d.rounds??'—'} 发；按所选弹种计算携弹量。`;
   $('addWeaponConfirm').disabled=false;
 }
 async function openWeapons() {
@@ -240,9 +240,9 @@ window.addEventListener('beforeunload',e=>{if(dirty()){e.preventDefault();e.retu
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();document.activeElement?.blur();saveUnit();}if(e.key==='/'&&!e.target.matches('input,select')&&!document.querySelector('dialog[open]')){e.preventDefault();$('search').focus();}});
 new ResizeObserver(()=>{$('card').style.setProperty('--viewport-width',$('cardViewport').clientWidth+'px');}).observe($('cardViewport'));
 
-(async function init(){
+document.addEventListener('DOMContentLoaded',async function init(){
   try{
-    const data=await api('/api/bootstrap');Object.assign(state,{token:data.token,revision:data.revision,fields:data.fields,weaponFields:data.weapon_fields,catalogue:data.catalogue,changes:data.changes,countries:data.countries,categories:data.categories});
+    const data=await api('/api/bootstrap');Object.assign(state,{token:data.token,revision:data.revision,fields:data.fields,weaponFields:data.weapon_fields,ammoFields:data.ammo_fields,catalogue:data.catalogue,changes:data.changes,countries:data.countries,categories:data.categories});
     const requested=Number(new URLSearchParams(location.search).get('unit'));
     const initial=state.catalogue.find(u=>u.id===requested)?.id||20067;
     state.country=state.catalogue.find(u=>u.id===initial)?.country||'CHI';
@@ -250,4 +250,4 @@ new ResizeObserver(()=>{$('card').style.setProperty('--viewport-width',$('cardVi
     renderCategories();renderList();await selectUnit(initial,true);
     if(data.build.state==='running'){state.buildRunning=true;updateSaveState();pollBuild();}
   }catch(e){$('card').innerHTML='<div class="loading">'+esc(e.message)+'</div>';toast(e.message,true);}
-})();
+});

@@ -24,6 +24,9 @@ from model import (Catalogue, DEV, EDIT_PATH, FIELDS, WEAPON_FIELDS, CATEGORIES,
                    preview_document, ref)
 
 HERE = Path(__file__).resolve().parent
+from arsenal import (WEAPON_FIELDS, AMMO_FIELDS, validate_library,
+                     library_labels)
+from arsenal_project import ResourceLibrary
 
 
 def publish_package(package, release, archive):
@@ -56,7 +59,7 @@ def publish_package(package, release, archive):
             tmp.unlink(missing_ok=True)
 
 
-class Project:
+class Project(ResourceLibrary):
     def __init__(self, edit_path=EDIT_PATH):
         self.catalogue = Catalogue()
         self.path = Path(edit_path)
@@ -69,12 +72,14 @@ class Project:
     def reload(self):
         self.version = revision(self.path)
         self.doc = read_document(self.path)
+        validate_library(self.doc, self.catalogue)
         self.graph, self.names, self.modified, self.tokens, self.recipe = self.catalogue.project()
+        self.tokens.update({x['token']: x['text'] for x in library_labels(self.doc)})
         self.project_values = {uid: self.catalogue.values(self.graph, uid, self.names) for uid in self.catalogue.units}
         for uid, values in self.doc['units'].items():
             self.catalogue.validate(int(uid), values, self.graph, self.names)
         for uid, loadout in self.doc.get('loadouts', {}).items():
-            self.catalogue.validate_loadout(int(uid), loadout, self.graph)
+            self.catalogue.validate_loadout(int(uid), loadout, self.graph, self.doc['library'])
         self.effective, self.effective_names = preview_document(self.catalogue, self.graph, self.names, self.doc)
 
     def fresh(self):
@@ -100,10 +105,16 @@ class Project:
                 changes.append(dict(unit=int(uid), name=self.effective_names[int(uid)], field=labels[key],
                                     before=self.project_values[int(uid)][key], after=after))
         for uid, loadout in self.doc['loadouts'].items():
+            for key, edit in loadout.get('edit', {}).items():
+                changes.append(dict(unit=int(uid), name=self.effective_names[int(uid)], field='武器 / 弹药 ' + key,
+                                    before='原挂载', after=json.dumps(edit, ensure_ascii=False)))
             for a in loadout.get('add', []):
                 changes.append(dict(unit=int(uid), name=self.effective_names[int(uid)], field='新增武器', before='—', after=a['source']))
             for key in loadout.get('remove', []):
                 changes.append(dict(unit=int(uid), name=self.effective_names[int(uid)], field='移除挂载', before=key, after='—'))
+        for kind, entries in self.doc['library'].items():
+            for item in entries.values():
+                changes.append(dict(unit=item['summary']['source_id'], name=item['name'], field='新武器' if kind == 'weapons' else '新弹药', before='库中无此项', after='已保存'))
         return changes
 
     def detail(self, uid, effective=None, effective_names=None, document=None):
@@ -127,6 +138,9 @@ class Project:
         for w in weapons:
             w['key'] = keys[w['turret']][w['mount']]
             w['added'] = w['key'].startswith('added:')
+            w['edit'] = loadout.get('edit', {}).get(w['key'], {})
+            source = w['edit'].get('ammo_source', '')
+            w['ammo_label'] = document['library']['ammo'][source.split(':', 1)[1]]['name'] if source.startswith('custom:') else w['name']
         manager = self.graph.module(uid, 'WeaponManager')
         turrets = []
         if manager is not None:
@@ -144,7 +158,7 @@ class Project:
 
     def preview(self, uid, body):
         values = self.catalogue.validate(uid, body.get('values'), self.graph, self.names)
-        loadout = self.catalogue.validate_loadout(uid, body.get('loadout', {}), self.graph)
+        loadout = self.catalogue.validate_loadout(uid, body.get('loadout', {}), self.graph, self.doc['library'])
         doc = copy.deepcopy(self.doc)
         doc['units'][str(uid)] = values
         doc['loadouts'][str(uid)] = loadout
@@ -157,9 +171,9 @@ class Project:
         if body.get('revision') != self.version:
             raise EditError('配方已在其他窗口或程序中变化，请重新载入后再保存。')
         values = self.catalogue.validate(uid, body.get('values'), self.graph, self.names)
-        loadout = self.catalogue.validate_loadout(uid, body.get('loadout', {}), self.graph)
+        loadout = self.catalogue.validate_loadout(uid, body.get('loadout', {}), self.graph, self.doc['library'])
         document = copy.deepcopy(self.doc)
-        for key, value in [('units', values), ('loadouts', loadout if loadout['add'] or loadout['remove'] else {})]:
+        for key, value in [('units', values), ('loadouts', loadout if loadout['add'] or loadout['remove'] or loadout.get('edit') else {})]:
             if value:
                 document[key][str(uid)] = value
             else:
@@ -242,20 +256,18 @@ class Handler(BaseHTTPRequestHandler):
             with self.project.lock:
                 self.project.fresh()
                 if path == '/api/health':
-                    return self.send(dict(app='rd-data-editor', version='0.1.1', root=str(DEV.parent),
+                    return self.send(dict(app='rd-data-editor', version='0.2.0', root=str(DEV.parent),
                                           pid=os.getpid(), interpreter=sys.executable,
                                           working_directory=os.getcwd()))
                 if path == '/api/bootstrap':
-                    return self.send(dict(token=self.project.token, revision=self.project.version, fields=FIELDS, weapon_fields=WEAPON_FIELDS, categories=CATEGORIES,
+                    return self.send(dict(token=self.project.token, revision=self.project.version, fields=FIELDS, weapon_fields=WEAPON_FIELDS, ammo_fields=AMMO_FIELDS, categories=CATEGORIES,
                         countries=COUNTRIES, catalogue=self.project.catalogue_data(), changes=self.project.changes(), build=self.project.build))
                 if path.startswith('/api/units/'):
                     return self.send(self.project.detail(int(path.rsplit('/', 1)[1])))
-                if path == '/api/weapons':
+                if path in ('/api/weapons', '/api/ammo'):
                     q = query.get('q', [''])[0].casefold().strip()
-                    words = q.split()
-                    rows = [d for d in self.project.original_donors if all(w in f"{d['name']} {d['source_unit']} {d['source_id']} {d['country']} {COUNTRIES.get(d['country'], '')} {d['caliber']}".casefold() for w in words)]
                     start = max(0, int(query.get('offset', ['0'])[0]))
-                    return self.send(dict(total=len(rows), rows=rows[start:start+60]))
+                    return self.send(self.project.resources('ammo' if path == '/api/ammo' else 'weapons', q, start))
                 if path == '/api/build':
                     return self.send(dict(self.project.build))
                 if path.startswith('/api/raw/'):
@@ -289,7 +301,7 @@ class Handler(BaseHTTPRequestHandler):
                     if f.is_file():
                         return self.send(f.read_bytes(), content_type='image/webp')
                     return self.send((HERE / 'web/unit.svg').read_bytes(), content_type='image/svg+xml')
-                files = {'/': 'index.html', '/app.js': 'app.js', '/style.css': 'style.css', '/unit.svg': 'unit.svg'}
+                files = {'/': 'index.html', '/app.js': 'app.js', '/weapon_editor.js': 'weapon_editor.js', '/style.css': 'style.css', '/unit.svg': 'unit.svg'}
                 if path in files:
                     f = HERE / 'web' / files[path]
                     return self.send(f.read_bytes(), content_type=mimetypes.guess_type(f.name)[0] + '; charset=utf-8')
@@ -320,6 +332,8 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send(self.project.save(int(path.rsplit('/', 1)[1]), data))
                 if path.startswith('/api/preview/'):
                     return self.send(self.project.preview(int(path.rsplit('/', 1)[1]), data))
+                if path in ('/api/library/weapons', '/api/library/ammo'):
+                    return self.send(self.project.save_resource(path.rsplit('/', 1)[1], data))
                 if path == '/api/build':
                     if data.get('revision') != self.project.version:
                         raise EditError('配方版本已变化，请重新载入。')

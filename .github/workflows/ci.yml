@@ -19,7 +19,9 @@ jobs:
       - name: Python syntax
         run: python -m compileall -q development/tools
       - name: JavaScript syntax
-        run: node --check development/tools/editor/web/app.js
+        run: |
+          node --check development/tools/editor/web/app.js
+          node --check development/tools/editor/web/weapon_editor.js
       - name: Controller regressions without game assets
         shell: pwsh
         run: |

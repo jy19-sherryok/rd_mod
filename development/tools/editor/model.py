@@ -45,6 +45,11 @@ class Graph:
     def __init__(self, read, cls):
         self.read_source, self.class_source = read, cls
         self.edited, self.classes = {}, {}
+        parent = getattr(read, '__self__', None)
+        self.origins = dict(parent.origins) if isinstance(parent, Graph) else {}
+
+    def origin(self, oid):
+        return self.origins.get(oid, oid)
 
     def read(self, oid):
         return self.edited[oid] if oid in self.edited else self.read_source(oid)
@@ -98,17 +103,8 @@ for side, label in [('Front', '正面'), ('Sides', '侧面'), ('Rear', '后部')
 for i, label in enumerate(LEVELS):
     FIELDS.append(field('available_' + str(i), label, 'availability', 'MaxDeployableAmount', index=i, integer=True, maximum=999, unit='辆 / 架 / 队'))
 BY_KEY = {s['key']: s for s in FIELDS}
-WEAPON_FIELDS = [
-    dict(key=k, label=label, unit=unit, scale=scale, orange=orange, editable=False)
-    for k, label, unit, scale, orange in [
-        ('ground', '对地 / 对舰射程', 'm', 6000, False), ('minimum', '最小射程', 'm', 6000, False),
-        ('helo', '对直升机射程', 'm', 6000, False), ('air', '对飞机射程', 'm', 10000, False),
-        ('accuracy', '命中率', '%', 100, False), ('stabilizer', '移动命中率', '%', 100, True),
-        ('ap', '穿甲威力', '', 80, True), ('he', '高爆威力', '', 15, True),
-        ('suppression', '压制', '', 400, False), ('rate', '循环射速', '发/分', 100, False),
-        ('shot_interval', '射击间隔', 's', 15, False), ('salvo_interval', '齐射间隔', 's', 240, True),
-        ('aim', '瞄准时间', 's', 15, True)]
-]
+from arsenal import WEAPON_FIELDS
+
 
 
 def speed_factor(graph, uid):
@@ -149,7 +145,7 @@ def value_field(graph, uid, spec, names):
 
 
 def empty_document():
-    return {'schema': 1, 'baseline': '131544', 'units': {}, 'loadouts': {}}
+    return {'schema': 1, 'baseline': '131544', 'units': {}, 'loadouts': {}, 'library': {'weapons': {}, 'ammo': {}}}
 
 
 def read_document(path=EDIT_PATH):
@@ -157,6 +153,7 @@ def read_document(path=EDIT_PATH):
     if data.get('schema') != 1 or data.get('baseline') != '131544' or not isinstance(data.get('units'), dict):
         raise EditError('编辑配方格式或游戏基线不匹配。')
     data.setdefault('loadouts', {})
+    data.setdefault('library', {'weapons': {}, 'ammo': {}})
     if not isinstance(data['loadouts'], dict):
         raise EditError('武器配置格式错误。')
     return data
@@ -216,6 +213,7 @@ class Catalogue:
         for clone in recipe.get('clones', []):
             graph.put(clone['key'], graph.read(clone['source']))
             graph.classes[clone['key']] = graph.cls(clone['source'])
+            graph.origins[clone['key']] = graph.origin(clone['source'])
         for patch in recipe.get('objects', []):
             oid = patch['object']
             obj = copy.deepcopy(graph.read(oid))
@@ -264,15 +262,17 @@ class Catalogue:
             raise EditError('公路速度必须不小于基础速度，基础速度需大于零。')
         return result
 
-    def validate_loadout(self, uid, loadout, graph):
-        if not isinstance(loadout, dict) or set(loadout) - {'add', 'remove'}:
+    def validate_loadout(self, uid, loadout, graph, library=None):
+        from arsenal import validate_fields, WEAPON_FIELDS, AMMO_FIELDS
+        library = library or {'weapons': {}, 'ammo': {}}
+        if not isinstance(loadout, dict) or set(loadout) - {'add', 'remove', 'edit'}:
             raise EditError('武器配置格式错误。')
         add, remove = loadout.get('add', []), loadout.get('remove', [])
         if not isinstance(add, list) or not isinstance(remove, list) or len(add) > 29:
             raise EditError('武器配置数量或格式错误。')
         manager = graph.module(uid, 'WeaponManager')
         if manager is None:
-            if add or remove:
+            if add or remove or loadout.get('edit'):
                 raise EditError('该单位没有武器管理器。')
             return {'add': [], 'remove': []}
         turrets = graph.read(manager).get('TurretDescriptorList', [])
@@ -286,23 +286,47 @@ class Catalogue:
             key = item['id']
             if not isinstance(key, str) or not re.fullmatch(r'[a-f0-9]{12}', key) or key in ids:
                 raise EditError('新增武器标识无效或重复。')
-            if item['source'] not in self.mounts:
+            if item['source'] not in self.mounts and item['source'] not in {'custom:' + k for k in library['weapons']}:
                 raise EditError('原版武器来源不存在。')
             ti, stock = item['turret'], item['stock']
             if type(ti) is not int or not 0 <= ti < len(turrets) or type(stock) is not int or not 1 <= stock <= 999:
                 raise EditError('请选择已有挂点，并输入 1–999 组弹药。')
             ids.add(key)
             result.append(dict(item))
-        return {'add': result, 'remove': remove}
+        edits = loadout.get('edit', {})
+        if not isinstance(edits, dict):
+            raise EditError('武器编辑格式错误。')
+        existing = (valid - set(remove)) | {'added:' + x['id'] for x in result}
+        checked = {}
+        for key, edit in edits.items():
+            if key not in existing or not isinstance(edit, dict) or set(edit) - {'weapon', 'ammo', 'ammo_source'}:
+                raise EditError('武器编辑引用了不存在的挂载。')
+            entry = dict(weapon=validate_fields(edit.get('weapon', {}), WEAPON_FIELDS),
+                         ammo=validate_fields(edit.get('ammo', {}), AMMO_FIELDS))
+            if edit.get('ammo_source'):
+                source = edit['ammo_source']
+                if source not in {'retail:' + str(k) for k in self.ammo} | {'custom:' + k for k in library['ammo']}:
+                    raise EditError('弹药来源不存在。')
+                entry['ammo_source'] = source
+            checked[key] = entry
+        output = {'add': result, 'remove': remove}
+        if checked:
+            output['edit'] = checked
+        return output
 
     def donors(self):
+        from arsenal import classify, values
         result = []
+        graph = self.graph()
         for key, mount in self.mounts.items():
             u, a = self.units[mount['unit_id']], self.ammo[mount['ammo_id']]
             result.append(dict(key=key, name=a['name_en'] or '未命名武器', source_unit=u['name_en'], source_id=u['unit_id'],
                 country=u['country'], category=u['category'], turret=mount['turret_index'], mount=mount['mount_index'],
                 ammo_id=a['ammo_id'], ground=a['ground_max_m'] or a['ship_max_m'], accuracy=a['accuracy_pct'], rate=(round(60*a['display_rounds']/a['period_s'], 2) if a.get('period_s') and a.get('display_rounds') else None),
                 aim=a['aim_s'], caliber=a['caliber_en'], rounds=a['display_rounds']))
+            result[-1].update(classify(graph, a['ammo_id'], u['category'], self.tokens))
+            result[-1].update({k: v for k, v in values(graph, a['ammo_id']).items() if k not in ('ground',)})
+            result[-1]['custom'] = False
         return result
 
     def weapons(self, graph, uid, tokens):
@@ -344,6 +368,10 @@ class Catalogue:
                     rate=round(60 * count / period, 2) if count and period > 0 else None,
                     shot_interval=dt, salvo_interval=delay,
                     attachment=graph.read(tid).get('Tag', graph.read(tid).get('TurretName', ''))))
+                from arsenal import values, classify
+                weapons[-1].update(values(graph, aid))
+                weapons[-1].update(classify(graph, aid, self.units[uid]['category'], tokens))
+                weapons[-1]['ammo_values'] = values(graph, aid)
         return weapons
 
 
@@ -411,6 +439,7 @@ class Planner:
         self.recipe['clones'].append(dict(source=source, key=alias, unit_id=self.unit))
         self.g.put(alias, self.g.read(source))
         self.g.classes[alias] = self.g.cls(source)
+        self.g.origins[alias] = self.g.origin(source)
         return alias
 
     def set(self, oid, prop, value):
@@ -514,6 +543,8 @@ class Planner:
         return oid
 
     def loadouts(self, document):
+        from arsenal import materialize, edit_mount, token
+        library = document.get('library', {'weapons': {}, 'ammo': {}})
         for uid_text, loadout in document.get('loadouts', {}).items():
             uid = self.unit = int(uid_text)
             removed = set(loadout.get('remove', []))
@@ -523,35 +554,39 @@ class Planner:
                 stock = list(self.g.read(manager)['Salves'])
                 for ti, turret_ref in enumerate(original_turrets):
                     additions = [x for x in loadout.get('add', []) if x['turret'] == ti]
-                    if not additions and not any(x.startswith(str(ti) + ':') for x in removed):
+                    edits = loadout.get('edit', {})
+                    if not additions and not any(x.startswith(str(ti) + ':') for x in removed) and not any(x.startswith(str(ti) + ':') or x in {'added:' + a['id'] for a in additions} for x in edits):
                         continue
                     source_turret = ref(turret_ref)
                     turret = self.clone(source_turret, f'weapons/{vi}/turret/{ti}')
                     turret_refs[ti] = {'ref': turret}
                     original_mounts = self.g.read(source_turret)['MountedWeaponDescriptorList']
-                    mounts = [copy.deepcopy(m) for mi, m in enumerate(original_mounts) if f'{ti}:{mi}' not in removed]
+                    mounts = []
+                    for mi, m in enumerate(original_mounts):
+                        key = f'{ti}:{mi}'
+                        if key in removed:
+                            continue
+                        if key in edits:
+                            prefix = f'weapons/{vi}/edit/{ti}/{mi}'
+                            mid = self.clone(ref(m), prefix + '/mount')
+                            edit_mount(self, mid, edits[key], library, prefix)
+                            mounts.append({'ref': mid})
+                        else:
+                            mounts.append(copy.deepcopy(m))
                     # Reuse the target turret's emitter tag so the copy has a
                     # local muzzle binding; the ammunition remains the donor's.
                     target_fx = self.g.read(ref(original_mounts[0])).get('EffectTag') if original_mounts else None
                     for item in additions:
-                        su, st, sm = map(int, item['source'].split(':'))
-                        source_manager = self.original.module(su, 'WeaponManager') if isinstance(self.original, Graph) else None
-                        if source_manager is None:
-                            u = self.original.read(su)
-                            source_manager = ref(dict(u['Modules'])['WeaponManager'])
-                            if self.original.cls(source_manager) == 'TModuleSelector':
-                                source_manager = ref(self.original.read(source_manager)['Default'])
-                        dt = ref(self.original.read(source_manager)['TurretDescriptorList'][st])
-                        dm = ref(self.original.read(dt)['MountedWeaponDescriptorList'][sm])
-                        da = ref(self.original.read(dm)['Ammunition'])
                         prefix = f'weapons/{vi}/add/{item["id"]}'
-                        mount = self.original_clone(dm, prefix + '/mount')
-                        ammo = self.original_clone(da, prefix + '/ammo')
-                        hit = ref(self.original.read(da).get('HitRollRule'))
-                        if hit is not None:
-                            hit_clone = self.original_clone(hit, prefix + '/hit')
-                            self.set(ammo, 'HitRollRule', {'ref': hit_clone})
-                        self.set(mount, 'Ammunition', {'ref': ammo})
+                        if item['source'].startswith('custom:'):
+                            key = item['source'].split(':', 1)[1]
+                            mount = materialize(self, library['weapons'][key]['bundle'], prefix + '/saved')
+                            ammo = ref(self.g.read(mount)['Ammunition'])
+                            self.set(ammo, 'Name', token('weapons', key))
+                        else:
+                            mount = self.copy_original_weapon(item['source'], prefix)
+                        if 'added:' + item['id'] in edits:
+                            edit_mount(self, mount, edits['added:' + item['id']], library, prefix + '/edit')
                         try:
                             slot = next(i for i, n in enumerate(stock) if n < 0)
                         except StopIteration:
@@ -568,6 +603,26 @@ class Planner:
                     self.set(turret, 'MountedWeaponDescriptorList', mounts)
                 self.set(manager, 'TurretDescriptorList', turret_refs)
                 self.set(manager, 'Salves', stock)
+
+    def copy_original_weapon(self, source, prefix):
+        su, st, sm = map(int, source.split(':'))
+        source_manager = self.original.module(su, 'WeaponManager') if isinstance(self.original, Graph) else None
+        if source_manager is None:
+            u = self.original.read(su)
+            source_manager = ref(dict(u['Modules'])['WeaponManager'])
+            if self.original.cls(source_manager) == 'TModuleSelector':
+                source_manager = ref(self.original.read(source_manager)['Default'])
+        dt = ref(self.original.read(source_manager)['TurretDescriptorList'][st])
+        dm = ref(self.original.read(dt)['MountedWeaponDescriptorList'][sm])
+        da = ref(self.original.read(dm)['Ammunition'])
+        mount = self.original_clone(dm, prefix + '/mount')
+        ammo = self.original_clone(da, prefix + '/ammo')
+        hit = ref(self.original.read(da).get('HitRollRule'))
+        if hit is not None:
+            hit_clone = self.original_clone(hit, prefix + '/hit')
+            self.set(ammo, 'HitRollRule', {'ref': hit_clone})
+        self.set(mount, 'Ammunition', {'ref': ammo})
+        return mount
 
 
 def preview_document(catalogue, graph, names, document):
