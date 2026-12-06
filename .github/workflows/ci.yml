@@ -23,10 +23,13 @@ jobs:
       - name: Controller regressions without game assets
         shell: pwsh
         run: |
-          $out = Join-Path $env:RUNNER_TEMP 'rd-controller-tests'
+          $out = Join-Path $env:RUNNER_TEMP 'rd-tests'
           New-Item -ItemType Directory -Path $out -Force | Out-Null
           $compiler = Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
-          & $compiler /nologo /optimize+ /target:exe /platform:x64 /utf8output /codepage:65001 /r:System.Windows.Forms.dll /r:System.Drawing.dll /main:RestoreRegression "/out:$out/RestoreRegression.exe" development/tools/controller/Controller.cs development/tools/controller/tests/RestoreRegression.cs
+          $controller = (Resolve-Path 'development\tools\controller\Controller.cs').Path
+          $regression = (Resolve-Path 'development\tools\controller\tests\RestoreRegression.cs').Path
+          $testExe = Join-Path $out 'RestoreRegression.exe'
+          & $compiler /nologo /optimize+ /target:exe /platform:x64 /utf8output /codepage:65001 /r:System.Windows.Forms.dll /r:System.Drawing.dll /main:RestoreRegression "/out:$testExe" $controller $regression
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          & "$out/RestoreRegression.exe"
+          & $testExe
           exit $LASTEXITCODE
