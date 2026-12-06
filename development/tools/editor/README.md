@@ -3,10 +3,12 @@
 双击项目根目录 `RDDataEditor.cmd`，或执行：
 
 ```powershell
-python development/tools/editor/server.py --open
+py -3.11 development/tools/editor/launch.py
 ```
 
 浏览器打开 `http://127.0.0.1:18710`。运行环境是本机 Python 3.11，界面无需安装 Node、Electron 或额外网页框架。关闭浏览器标签页后服务继续运行，重复打开入口会复用同一服务。
+
+入口明确选择 Python 3.11，确认服务就绪后再打开浏览器；失败时保留控制台和错误提示。启动环境见 `development/logs/editor/last-launch.json`，服务输出见 `server.log`，异常见 `launcher-error.log`。命令行可传 `--no-browser` 只启动服务、`--check` 只检查已有服务、`--port 18713` 指定端口。`launch.py` 负责这些检查和日志，`server.py` 提供编辑器 API。
 
 ## 使用
 
@@ -68,3 +70,5 @@ python development/tools/editor/test_editor.py
 7 项编辑器回归测试通过，包含发布失败回滚；控制器还通过旧版更新 / 恢复、历史清单篡改拦截等临时文件测试。
 
 临时配方覆盖 ZTZ-100 名称、价格、生命、装甲、速度、可用数量，以及新增 ATACMS、移除烟雾挂载。已构建临时发布包并重读检查 NDF、原来源单位、现有主炮和 12 种语言的名称。界面验证双击编辑、撤销、联动搜索、添加与移除武器。未启动游戏，未注入这些测试修改。
+
+直接改名的原版单位会在资料卡标题与单位列表现用名称旁显示“（原版：…）”，例如 ZTZ-100（原版：ZTZ-85-III）；名称未变化时不显示标注。双击名称仅编辑现用名称，原版名称来自只读基线。

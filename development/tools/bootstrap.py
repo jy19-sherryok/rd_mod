@@ -28,9 +28,14 @@ def sources(item, game):
     yield MIRROR / relative
     if game:
         yield game / relative
+    stores = [DEV.parent / 'controller-data/installs']
     local = os.environ.get('LOCALAPPDATA')
     if local:
-        installs = Path(local) / 'RDModController/installs'
+        stores.append(Path(local) / 'RDModController/installs')
+    profile = os.environ.get('USERPROFILE')
+    if profile:
+        stores.append(Path(profile) / 'AppData/Local/RDModController/installs')
+    for installs in stores:
         if installs.is_dir():
             for store in installs.iterdir():
                 if store.is_dir():

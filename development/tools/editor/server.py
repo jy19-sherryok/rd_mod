@@ -242,7 +242,9 @@ class Handler(BaseHTTPRequestHandler):
             with self.project.lock:
                 self.project.fresh()
                 if path == '/api/health':
-                    return self.send(dict(app='rd-data-editor', version='0.1.0', root=str(DEV.parent)))
+                    return self.send(dict(app='rd-data-editor', version='0.1.1', root=str(DEV.parent),
+                                          pid=os.getpid(), interpreter=sys.executable,
+                                          working_directory=os.getcwd()))
                 if path == '/api/bootstrap':
                     return self.send(dict(token=self.project.token, revision=self.project.version, fields=FIELDS, weapon_fields=WEAPON_FIELDS, categories=CATEGORIES,
                         countries=COUNTRIES, catalogue=self.project.catalogue_data(), changes=self.project.changes(), build=self.project.build))

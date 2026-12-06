@@ -52,6 +52,7 @@ venv/
 !/development/baseline/README.md
 /development/references/
 /NVIDIA Corporation/
+/controller-data/
 
 # Preserve written investigation notes, not machine-state snapshots or backups
 /development/logs/**

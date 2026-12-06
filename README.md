@@ -8,7 +8,7 @@ Git 仓库只保存源码、配方和文档，游戏资源、工具安装包和�
 
 当前发布版 **0.4.0** 已通过控制器注入本机游戏，保持 Mod 启用。0.3.0 的两台车已由用户在游戏内实测，名称、数值、立绘、新增机枪全部生效；0.4.0 新增的 ZTZ-100 烟幕发射器等待游戏内检查。
 
-双击 [RDController.exe](release/RDController.exe)，点击 **恢复原版** 或 **启用 Mod** 切换。切换前退出游戏。分发时保留完整 `release/` 文件夹，玩家无需安装 Python。
+双击 [RDModController.cmd](RDModController.cmd)，点击 **恢复原版** 或 **启用 Mod** 切换。切换前退出游戏。此入口固定打开 `release/RDController.exe`；玩家包仍保留完整 `release/`，直接启动其中的控制器。
 
 | 单位 | 当前修改 |
 |---|---|
@@ -55,6 +55,8 @@ python development/tools/controller/build_release.py
 
 [manifest.xml](release/manifest.xml) 记录原版/Mod/差分的完整哈希；[changes.csv](release/changes.csv) 记录 199 项修改。实际注入、字段和备份详情见 [0.4.0 记录](development/logs/2026-12-05/smoke-trial-0.4.0/NOTES.md) 与 [0.3.0 记录](development/logs/2026-12-05/modern-spec-0.3.0/NOTES.md)。
 
-控制器在 `%LOCALAPPDATA%/RDModController/installs/` 按安装隔离保存原版与 Mod 副本、发布清单及事务日志。切换先校验临时文件，再替换游戏文件；写入失败回滚，未知版本停止写入。后续模型、UI、地图资源可继续接入同一发布清单。
+控制器在项目下 `controller-data/installs/` 按安装目录保存原版与 Mod 副本、发布清单及事务日志；目录位于 `release/` 外且不提交 Git。双击与后台启动共用该绝对路径。切换先校验临时文件，再替换游戏文件；写入失败回滚，未知版本停止写入。
+
+窗口显示实际备份目录与校验状态。原版备份缺失时，从开发原版源或旧 AppData 备份中寻找 SHA-256 完全匹配的文件；“修复原版备份”不改游戏。“启动诊断”记录程序、工作目录、AppData、备份路径及文件状态。见 [修复记录](development/logs/2026-12-06/launcher-controller-repair/NOTES.md)。
 
 0.3.0 的两台车已由用户在游戏内实测通过（名称、价格、射速、射程、装甲、观瞄、两挺机枪、单位卡）。0.1.1 的完整启动与战斗验证保存在 [0.1.1 历史说明](development/logs/2026-12-05/README_v0.1.1.md)；0.4.0 的烟幕发射器尚未经游戏内检查。

@@ -14,8 +14,17 @@ using System.Xml.Linq;
 using Microsoft.Win32;
 
 internal static class App {
-    internal static readonly string Home = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"RDModController");
+    // Keep state beside the package, outside release/. AppData can be redirected
+    // when launched by an automation sandbox, unlike a desktop double-click.
+    internal static readonly string Home = Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"..","controller-data"));
     internal static readonly string DefaultState = Path.Combine(Home,"installs");
+    internal static IEnumerable<string> LegacyHomes() {
+        var roots=new List<string>();
+        roots.Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"RDModController"));
+        string profile=Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        if(!String.IsNullOrEmpty(profile)) roots.Add(Path.Combine(profile,"AppData","Local","RDModController"));
+        return roots.Distinct(StringComparer.OrdinalIgnoreCase);
+    }
     internal static string SwitchCurrent(string game, string store, bool enable) {
         // A release may have been rebuilt since the window was opened.
         return new Controller(game,store).Switch(enable);
@@ -24,6 +33,10 @@ internal static class App {
         var candidates = new List<string>();
         string saved = Path.Combine(Home,"game.txt");
         if (File.Exists(saved)) candidates.Add(File.ReadAllText(saved).Trim());
+        foreach(string oldHome in LegacyHomes()) {
+            string oldSaved=Path.Combine(oldHome,"game.txt");
+            if(File.Exists(oldSaved)) candidates.Add(File.ReadAllText(oldSaved).Trim());
+        }
         candidates.Add(Environment.GetEnvironmentVariable("WGRD_GAME_DIR"));
         string steam = null;
         try {
@@ -42,20 +55,20 @@ internal static class App {
     }
     [STAThread]
     static int Main(string[] args) {
-        bool cli = args.Contains("--status") || args.Contains("--enable") || args.Contains("--restore");
+        bool cli = args.Any(a=>new[]{"--status","--enable","--restore","--prepare","--diagnose"}.Contains(a));
         try {
             string game=null, store=DefaultState, action=null;
             for (int i=0;i<args.Length;i++) {
                 if (args[i]=="--game" && i+1<args.Length) game=args[++i];
                 else if (args[i]=="--state" && i+1<args.Length) store=Path.GetFullPath(args[++i]);
-                else if (action==null && new[]{"--status","--enable","--restore"}.Contains(args[i])) action=args[i];
+                else if (action==null && new[]{"--status","--enable","--restore","--prepare","--diagnose"}.Contains(args[i])) action=args[i];
                 else throw new ArgumentException("参数无效：" + args[i]);
             }
             game=game??Detect();
             if (cli) {
                 if (game==null) throw new IOException("未找到游戏，请使用 --game 指定目录。");
                 var engine=new Controller(game,store);
-                string result=action=="--status"?engine.Status():engine.Switch(action=="--enable");
+                string result=action=="--diagnose"?engine.Diagnose():action=="--prepare"?engine.Prepare():action=="--status"?engine.Status():engine.Switch(action=="--enable");
                 Console.WriteLine(result); return 0;
             }
             Application.EnableVisualStyles();
@@ -79,6 +92,10 @@ internal sealed class PanelWindow : Form {
     readonly Button browse = new Button { Text="选择目录…", AutoSize=true };
     readonly Button details = new Button { Text="修改清单", AutoSize=true };
     readonly Button log = new Button { Text="切换记录", AutoSize=true };
+    readonly Button repair = new Button { Text="修复原版备份", AutoSize=true };
+    readonly Button diagnostics = new Button { Text="启动诊断", AutoSize=true };
+    readonly TextBox statePath = new TextBox { Dock=DockStyle.Fill, ReadOnly=true };
+    readonly Label backupStatus = new Label { AutoSize=true, Margin=new Padding(0,6,0,8) };
     Controller engine;
     string mode;
     internal PanelWindow(string root,string state) {
@@ -91,10 +108,27 @@ internal sealed class PanelWindow : Form {
         layout.Controls.Add(title,0,0); layout.Controls.Add(path,0,1); layout.Controls.Add(browse,1,1);
         layout.Controls.Add(status,0,2); layout.SetColumnSpan(status,2);
         var actions=new FlowLayoutPanel {AutoSize=true,Dock=DockStyle.Fill,WrapContents=false};
-        actions.Controls.AddRange(new Control[]{toggle,restore,details,log}); layout.Controls.Add(actions,0,3);
+        actions.Controls.AddRange(new Control[]{toggle,restore,repair,details,log,diagnostics}); layout.Controls.Add(actions,0,3);
         layout.SetColumnSpan(actions,2); Controls.Add(layout);
+        var backupTitle=new Label {Text="备份与状态目录（双击和后台共用）",AutoSize=true,Margin=new Padding(0,14,0,6)};
+        layout.Controls.Add(backupTitle,0,4); layout.SetColumnSpan(backupTitle,2);
+        layout.Controls.Add(statePath,0,5); layout.SetColumnSpan(statePath,2);
+        layout.Controls.Add(backupStatus,0,6); layout.SetColumnSpan(backupStatus,2);
         details.Click+=(s,e)=>Open(Path.Combine(Controller.Release,"changes.csv"));
         log.Click+=(s,e)=>Open(engine.State);
+        repair.Click+=(s,e)=> {
+            try { Enabled=false; UseWaitCursor=true; new Controller(game,store).Prepare(); }
+            catch(Exception error) { MessageBox.Show(error.Message,Text,MessageBoxButtons.OK,MessageBoxIcon.Error); }
+            finally { Enabled=true; UseWaitCursor=false; RefreshState(); }
+        };
+        diagnostics.Click+=(s,e)=> {
+            try {
+                Directory.CreateDirectory(App.Home);
+                string report=Path.Combine(App.Home,"startup-diagnostics.xml");
+                File.WriteAllText(report,new Controller(game,store).Diagnose(),Encoding.UTF8);
+                Open(report);
+            } catch(Exception error) { MessageBox.Show(error.Message,Text); }
+        };
         browse.Click+=(s,e)=> {
             using (var dlg=new FolderBrowserDialog {Description="选择包含 WarGame3.exe 的目录",SelectedPath=game??"",ShowNewFolderButton=false}) {
                 if (dlg.ShowDialog()!=DialogResult.OK) return;
@@ -117,10 +151,12 @@ internal sealed class PanelWindow : Form {
         catch (Exception e) { MessageBox.Show(e.Message,Text); }
     }
     void RefreshState() {
-        path.Text=game??""; toggle.Enabled=false; log.Enabled=false; restore.Visible=false; engine=null;
+        path.Text=game??""; toggle.Enabled=false; log.Enabled=false; repair.Enabled=false; diagnostics.Enabled=false; restore.Visible=false; engine=null;
         if(game==null) { status.Text="请选择游戏安装目录。"; toggle.Text="启用 Mod"; return; }
         try {
             engine=new Controller(game,store); mode=engine.Status();
+            statePath.Text=engine.State; backupStatus.Text=engine.BackupStatus();
+            repair.Enabled=mode!="unknown"; diagnostics.Enabled=true;
             status.Text="当前状态　" + Controller.Label(mode) + "       发布版本　" + engine.Version;
             toggle.Text=mode=="vanilla"?"启用 Mod":mode=="mod"?"恢复原版":mode=="previous"?"更新 Mod":mode=="unknown"?"无法切换":"修复并恢复原版";
             restore.Visible=mode=="previous";
@@ -139,6 +175,7 @@ internal sealed class Controller {
     readonly string id, manifest, changesHash, build;
     Dictionary<string,HashSet<string>> historical;
     readonly List<Target> targets = new List<Target>();
+    readonly string originalRoot;
     string Journal { get { return Path.Combine(State, "pending.xml"); } }
     internal bool Pending { get { return File.Exists(Journal); } }
 
@@ -165,8 +202,9 @@ internal sealed class Controller {
             throw new InvalidDataException("无效的相对路径 " + rel);
         return Path.Combine(root, rel.Replace('/', '\\'));
     }
-    internal Controller(string game, string stateBase) {
+    internal Controller(string game, string stateBase, string originalRoot=null) {
         Game = Path.GetFullPath(game).TrimEnd('\\', '/');
+        this.originalRoot=originalRoot;
         if (!System.IO.File.Exists(Path.Combine(Game, "WarGame3.exe")))
             throw new DirectoryNotFoundException("请选择包含 WarGame3.exe 的游戏目录。");
         using (var sha = SHA256.Create())
@@ -190,12 +228,16 @@ internal sealed class Controller {
         if (targets.Count == 0) throw new InvalidDataException("清单未包含文件。");
     }
     string[] Scan() { return targets.Select(t => File.Exists(t.File) ? Hash(t.File) : "missing").ToArray(); }
+    IEnumerable<string> StateDirectories() {
+        return new[]{State}.Concat(App.LegacyHomes().Select(h=>Path.Combine(h,"installs",Path.GetFileName(State)))).Distinct(StringComparer.OrdinalIgnoreCase);
+    }
     bool Known(Target target, string hash) {
         if (hash==target.Vanilla || hash==target.Mod) return true;
         if (historical==null) {
             historical=new Dictionary<string,HashSet<string>>(StringComparer.OrdinalIgnoreCase);
-            string releases=Path.Combine(State,"releases");
-            if (Directory.Exists(releases)) foreach (string dir in Directory.GetDirectories(releases)) {
+            foreach(string oldState in StateDirectories()) {
+              string releases=Path.Combine(oldState,"releases");
+              if (Directory.Exists(releases)) foreach (string dir in Directory.GetDirectories(releases)) {
                 string key=Path.GetFileName(dir), file=Path.Combine(dir,"manifest.xml");
                 try {
                     if (!Regex.IsMatch(key,"^[0-9a-f]{64}$") || !File.Exists(file) || Hash(file)!=key) continue;
@@ -210,6 +252,7 @@ internal sealed class Controller {
                         historical[t.Relative].Add(mod);
                     }
                 } catch(IOException) {} catch(System.Xml.XmlException) {} catch(UnauthorizedAccessException) {}
+              }
             }
         }
         return historical.ContainsKey(target.Relative) && historical[target.Relative].Contains(hash);
@@ -252,6 +295,59 @@ internal sealed class Controller {
         Verify(dst,hash);
     }
     string Cache(string hash) { return Path.Combine(State, "objects", hash); }
+    IEnumerable<string> OriginalCandidates(Target t) {
+        if(!String.IsNullOrEmpty(originalRoot)) yield return Child(Path.GetFullPath(originalRoot),t.Relative);
+        yield return Child(Path.GetFullPath(Path.Combine(Release,"..","development","build","source-game")),t.Relative);
+        foreach(string oldState in StateDirectories()) yield return Path.Combine(oldState,"objects",t.Vanilla);
+    }
+    void EnsureOriginal(Target t, string current) {
+        string cached=Cache(t.Vanilla);
+        if(File.Exists(cached)) { Verify(cached,t.Vanilla); return; }
+        if(current==t.Vanilla) { SaveCopy(t.File,cached,t.Vanilla); return; }
+        foreach(string source in OriginalCandidates(t).Distinct(StringComparer.OrdinalIgnoreCase)) {
+            try {
+                if(!File.Exists(source) || Hash(source)!=t.Vanilla) continue;
+            } catch(UnauthorizedAccessException) { continue; }
+              catch(IOException) { continue; }
+            SaveCopy(source,cached,t.Vanilla);
+            Log(Guid.NewGuid().ToString("N"),"import-original",t.Relative,"missing",t.Vanilla,source);
+            return;
+        }
+        throw new InvalidDataException("缺少经验证的原版备份："+t.Relative+"\r\n所需 SHA-256："+t.Vanilla+
+            "\r\n备份目录："+State+"\r\n已检查开发原版源与旧版备份；不会用当前 Mod 文件冒充原版。");
+    }
+    internal string BackupStatus() {
+        int missing=0, corrupt=0;
+        foreach(Target t in targets) {
+            string file=Cache(t.Vanilla);
+            if(!File.Exists(file)) missing++;
+            else if(Hash(file)!=t.Vanilla) corrupt++;
+        }
+        return corrupt>0?"原版备份损坏："+corrupt+" 项（已阻止使用）":missing>0?"待修复原版备份："+missing+" 项；切换前会尝试从已验证来源恢复。":"原版备份已就绪："+targets.Count+" 项，SHA-256 已核对。";
+    }
+    internal string Diagnose() {
+        return new XElement("controllerDiagnostics",new XAttribute("utc",DateTime.UtcNow.ToString("o")),
+            new XElement("executable",System.Reflection.Assembly.GetExecutingAssembly().Location),
+            new XElement("executableSha256",Hash(System.Reflection.Assembly.GetExecutingAssembly().Location)),
+            new XElement("workingDirectory",Environment.CurrentDirectory),
+            new XElement("localApplicationData",Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)),
+            new XElement("environmentLocalAppData",Environment.GetEnvironmentVariable("LOCALAPPDATA")??""),
+            new XElement("defaultState",App.DefaultState),new XElement("effectiveState",State),new XElement("game",Game),
+            new XElement("manifest",manifest),new XElement("status",Status()),new XElement("backups",BackupStatus())).ToString();
+    }
+    internal string Prepare() {
+        if(Hash(manifest)!=id) throw new InvalidDataException("发布清单已经更新，请重试。");
+        Directory.CreateDirectory(State);
+        using(var gate=new FileStream(Path.Combine(State,"controller.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None)) {
+            string[] current=Scan();
+            if(Mode(current)=="unknown") throw new InvalidDataException("存在未知游戏文件，未修复备份，也未修改游戏。");
+            for(int i=0;i<targets.Count;i++) EnsureTarget(targets[i],current[i],false);
+            string record=Path.Combine(State,"releases",id);
+            SaveCopy(manifest,Path.Combine(record,"manifest.xml"),id);
+            SaveCopy(Path.Combine(Release,"changes.csv"),Path.Combine(record,"changes.csv"),changesHash);
+        }
+        return BackupStatus();
+    }
     static void ApplyPatch(string source, string patch, string target) {
         using (var input = File.OpenRead(patch))
         using (var reader = new BinaryReader(input)) {
@@ -282,8 +378,7 @@ internal sealed class Controller {
         }
     }
     void EnsureTarget(Target t, string current, bool enable) {
-        if (current == t.Vanilla) SaveCopy(t.File, Cache(t.Vanilla), t.Vanilla);
-        else Verify(Cache(t.Vanilla), t.Vanilla);
+        EnsureOriginal(t,current);
         if (current == t.Mod) SaveCopy(t.File, Cache(t.Mod), t.Mod);
         else if (current != t.Vanilla && Known(t,current)) SaveCopy(t.File,Cache(current),current);
         if (!enable) return;
@@ -298,10 +393,11 @@ internal sealed class Controller {
         }
         Verify(mod,t.Mod);
     }
-    void Log(string txn, string action, string file, string before, string after) {
+    void Log(string txn, string action, string file, string before, string after, string source=null) {
         var line = new XElement("event",new XAttribute("utc",DateTime.UtcNow.ToString("o")),
             new XAttribute("transaction",txn),new XAttribute("action",action),new XAttribute("installation",Game),
             new XAttribute("manifest",id),new XAttribute("path",file),new XAttribute("before",before),new XAttribute("after",after));
+        if(source!=null) line.Add(new XAttribute("source",source));
         byte[] bytes = Encoding.UTF8.GetBytes(line.ToString(SaveOptions.DisableFormatting) + "\r\n");
         using (var stream = new FileStream(Path.Combine(State,"history.xmls"),FileMode.Append,FileAccess.Write,FileShare.Read)) {
             stream.Write(bytes,0,bytes.Length); stream.Flush(true);

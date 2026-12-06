@@ -55,7 +55,24 @@ internal static class RestoreRegression {
         File.AppendAllText(Path.Combine(opened.State,"releases",oldManifest,"manifest.xml"),"tamper");
         File.Copy(mod,target,true);
         Check(new Controller(game,store).Status()=="unknown","Tampered historical manifest must not authorise a live file");
-        Console.WriteLine("PASS: stale manifest, fresh-action restore, corrupt backup, unknown live file, old release upgrade/restore, tampered history");
+        string originals=Path.Combine(root,"original-source");
+        Directory.CreateDirectory(Path.Combine(originals,"Data"));
+        File.Copy(vanilla,Path.Combine(originals,"Data","test.dat"),true);
+        File.Copy(next,target,true);
+        string repairedStore=Path.Combine(root,"repair-"+Guid.NewGuid().ToString("N").Substring(0,8));
+        var repaired=new Controller(game,repairedStore,originals);
+        repaired.Prepare();
+        Check(Controller.Hash(target)==nextHash,"Backup repair must not modify game files");
+        Check(Controller.Hash(Path.Combine(repaired.State,"objects",before))==before,"Missing backup must be restored from verified source");
+        Check(repaired.Switch(false)=="vanilla" && Controller.Hash(target)==before,"Repaired backup must restore correctly");
+        File.Copy(next,target,true);
+        File.WriteAllText(Path.Combine(originals,"Data","test.dat"),"invalid original source");
+        var badSource=new Controller(game,Path.Combine(root,"bad-"+Guid.NewGuid().ToString("N").Substring(0,8)),originals);
+        rejected=false;
+        try { badSource.Prepare(); } catch(InvalidDataException) { rejected=true; }
+        Check(rejected && Controller.Hash(target)==nextHash,"An invalid original candidate must not be used");
+        Check(App.Home==Path.GetFullPath(Path.Combine(root,"..","controller-data")),"Default state must be anchored outside the release, not in redirected AppData");
+        Console.WriteLine("PASS: stale manifest, fresh-action restore, corrupt backup, unknown live file, old release upgrade/restore, tampered history, missing backup repair, invalid recovery source, portable state");
         return 0;
     }
 }

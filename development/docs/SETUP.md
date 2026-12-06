@@ -39,7 +39,7 @@ python development/tools/bootstrap.py --check
 ## 4. 启动、验证与构建
 
 ```powershell
-python development/tools/editor/server.py --open
+py -3.11 development/tools/editor/launch.py
 python development/tools/editor/test_editor.py
 ```
 

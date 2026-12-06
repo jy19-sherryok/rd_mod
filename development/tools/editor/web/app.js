@@ -2,6 +2,10 @@
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clean = v => String(v ?? '').replace(/#\w+\s*/g, '').trim();
+function originalUnitName(current, original) {
+  const name = clean(original);
+  return name && clean(current) !== name ? `<span class="original-unit-name">（原版：${esc(name)}）</span>` : '';
+}
 const clone = v => structuredClone(v);
 const fmt = v => v==null ? '—' : typeof v === 'number' ? Number(v.toFixed(2)).toLocaleString('en-US', {maximumFractionDigits:2}) : clean(v);
 const state = {category:'', country:'CHI', side:'', q:'', sort:'name', modifiedOnly:false, limit:120, selected:null, detail:null, saved:null, values:{}, loadout:{add:[],remove:[]}, busy:false, token:'', revision:'', fields:[], catalogue:[], changes:[], countries:{}, categories:{}, donor:null, donors:[], donorQuery:'', donorOffset:0, donorTotal:0, tab:'card'};
@@ -47,7 +51,7 @@ function renderList(keepScroll=false) {
   const rows = filteredUnits();
   $('resultsCount').textContent = `${rows.length} 个单位`;
   $('totalCount').textContent = state.catalogue.length.toLocaleString('en-US');
-  list.innerHTML = rows.length ? rows.slice(0,state.limit).map(u => `<button class="unit-option ${u.id===state.selected?'selected':''}" role="option" aria-selected="${u.id===state.selected}" data-unit="${u.id}" title="${esc(u.original)} · #${u.id}"><span class="country-code ${u.side==='RED'?'red':''}">${esc(u.country)}</span><span class="unit-copy"><strong>${u.modified?'<i class="mod-dot"></i>':''}${esc(clean(u.name))}</strong><small>${state.categories[u.category]} <span> / </span> ${u.year??'—'}${u.editor?' · 已编辑':''}</small></span><span class="unit-price">${fmt(u.price)}</span></button>`).join('') : '<div class="empty-list">没有匹配单位<br>调整分类、国家或搜索词</div>';
+  list.innerHTML = rows.length ? rows.slice(0,state.limit).map(u => `<button class="unit-option ${u.id===state.selected?'selected':''}" role="option" aria-selected="${u.id===state.selected}" data-unit="${u.id}" title="${esc(u.original)} · #${u.id}"><span class="country-code ${u.side==='RED'?'red':''}">${esc(u.country)}</span><span class="unit-copy"><strong>${u.modified?'<i class="mod-dot"></i>':''}${esc(clean(u.name))}${originalUnitName(u.name,u.original)}</strong><small>${state.categories[u.category]} <span> / </span> ${u.year??'—'}${u.editor?' · 已编辑':''}</small></span><span class="unit-price">${fmt(u.price)}</span></button>`).join('') : '<div class="empty-list">没有匹配单位<br>调整分类、国家或搜索词</div>';
   if (rows.length > state.limit) list.insertAdjacentHTML('beforeend', `<button class="quiet" id="moreUnits" style="width:100%;margin:8px 0">继续显示 ${Math.min(120,rows.length-state.limit)} 个单位</button>`);
   list.scrollTop = scroll;
 }
@@ -94,7 +98,7 @@ function renderCard() {
   const ship=d.ship, width=Math.max(920,d.weapons.length*232);
   $('card').style.width=width+'px';
   $('card').style.setProperty('--viewport-width', $('cardViewport').clientWidth+'px');
-  $('card').innerHTML=`<div class="card-head"><span class="country-code ${state.catalogue.find(u=>u.id===d.id)?.side==='RED'?'red':''}">${esc(d.country)}</span><div class="card-price">${editable('price',esc(fmt(state.values.price)))}<small>分</small></div><div class="card-title"><h1>${editable('name',esc(clean(state.values.name)))}</h1><small>${esc(country)} / ${esc(category)} &nbsp; · &nbsp; UNIT ${d.id}</small></div><div class="card-year"><small>服役年份</small>${editable('year',esc(state.values.year??'—'))}</div></div>
+  $('card').innerHTML=`<div class="card-head"><span class="country-code ${state.catalogue.find(u=>u.id===d.id)?.side==='RED'?'red':''}">${esc(d.country)}</span><div class="card-price">${editable('price',esc(fmt(state.values.price)))}<small>分</small></div><div class="card-title"><h1>${editable('name',esc(clean(state.values.name)))}${originalUnitName(state.values.name,d.vanilla.name)}</h1><small>${esc(country)} / ${esc(category)} &nbsp; · &nbsp; UNIT ${d.id}</small></div><div class="card-year"><small>服役年份</small>${editable('year',esc(state.values.year??'—'))}</div></div>
     <div class="sheet-toolbar"><div><strong>武器系统</strong><small>${d.weapons.length} 个具体挂载 · 横向滚动查看全部武器</small></div><button id="addWeaponBtn" ${!d.turrets.length?'disabled':''}>＋ 添加武器</button></div>
     <div class="weapon-rack">${d.weapons.length?d.weapons.map(weaponCard).join(''):'<div class="unarmed">未装备武器<br><small>可从原版单位复制武器到已有挂载位置</small></div>'}</div>
     <section class="unit-lower"><div class="vehicle-view"><img src="/portraits/${d.id}.webp" alt="${esc(clean(d.name))} 当前立绘"><div class="image-caption">${esc(country)} / ${esc(category)} &nbsp; · &nbsp; 当前单位立绘</div></div><div class="armor-panel"><h3 class="section-title">装甲 <span>ARMOR</span></h3>${[['fronts','正面'],['sides','侧面'],['rear','后部'],['top','顶部']].map(([side,label])=>{const key='armor_'+(side==='fronts'?'front':side);const v=state.values[key];return `<div class="armor-row"><span>${label}</span>${editable(key,v==null?'—':fmt(v),'armor-value')}</div>`}).join('')}</div></section>
