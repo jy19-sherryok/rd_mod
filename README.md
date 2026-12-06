@@ -1,2 +1,60 @@
-# rd_mod
-Wargame: Red Dragon mod controller, data editor, and development tools.
+# 战争游戏：红龙 Mod 控制器
+
+数据编辑器第一版入口：[RDDataEditor.cmd](RDDataEditor.cmd)。按游戏分类搜索单位，在资料卡上双击基础数值编辑；通过武器搜索窗口复制原版具体挂载，或移除已有挂载。资料卡支持横向和纵向滚动，显示额外武器。保存开发配方后可构建发布包，再由控制器注入。详见 [编辑器说明](development/tools/editor/README.md)。
+
+建模软件入口、版本、安装记录和模型适配路线见 [建模工具说明](development/tools/modeling/README.md)。
+
+Git 仓库只保存源码、配方和文档，游戏资源、工具安装包和生成的发布文件保留在本机。从仓库重新准备环境见 [SETUP.md](development/docs/SETUP.md)，开发与提交约定见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+
+当前发布版 **0.4.0** 已通过控制器注入本机游戏，保持 Mod 启用。0.3.0 的两台车已由用户在游戏内实测，名称、数值、立绘、新增机枪全部生效；0.4.0 新增的 ZTZ-100 烟幕发射器等待游戏内检查。
+
+双击 [RDController.exe](release/RDController.exe)，点击 **恢复原版** 或 **启用 Mod** 切换。切换前退出游戏。分发时保留完整 `release/` 文件夹，玩家无需安装 Python。
+
+| 单位 | 当前修改 |
+|---|---|
+| ZTZ-85-III | 名称 ZTZ-100，价格 220；105 毫米主炮，15 发/分钟、2625 米；12.7 毫米遥控机枪与 7.62 毫米同轴机枪；公路/越野 80/50 km/h；单位卡为 ZTZ-100 |
+| PHL-81 | 名称 DF-17，价格 300；独立复制的 ATACMS/M39 弹药，每轮一枚；瞄准 2 秒，初速 10 倍，伤害、压制及 pinned 半径 3 倍；单位卡图片为东风-17 |
+| ZTZ-100 烟幕 | 主炮塔新增独立武器组：直射烟幕弹，0–17.5 米，备弹 8 发，2 秒冷却，命中生成 52.5 米、70 秒烟幕；武器图标为 60 毫米迫击炮烟幕弹 |
+
+PHL-81 接入原版 ATACMS 导弹特效，其他弹药参数沿用原 ATACMS，包括 8400 米最小射程和 240 秒齐射间隔。两辆车名称已在各语言单位卡、战场标签和地图标签同步修改，三维模型沿用原底盘。ZTZ-100 的防护、穿甲及火控为游戏估算值，详细来源与参数见本次记录。0.1.1 的中国单位加价、名称后缀示例已移至 `development/mod/samples/`，当前包不启用这些示例。
+
+## 文件结构
+
+单位与武器数值、名称、立绘的具体修改方法、配方示例、二进制格式处理和构建流程见 [开发方法 README](development/README.md)。
+
+| 位置 | 用途 |
+|---|---|
+| [development/mod/unit_changes.csv](development/mod/unit_changes.csv) | 两车名称、价格及 ZTZ-100 年份和战斗速度 |
+| [development/mod/combat_changes.json](development/mod/combat_changes.json) | 武器参数、独立弹药、特效引用及贴图修改 |
+| [development/mod/assets](development/mod/assets/) | 下载原图及来源说明 |
+| [development/tools/controller](development/tools/controller/) | 控制器源码、NDF/EDAT 写入、BC1 贴图编码、差分打包 |
+| [development/baseline/131544](development/baseline/131544/) | 原版 SQLite、CSV、报告及工作 ZIP |
+| [development/tools/audit](development/tools/audit/) | 原版数据提取和引用查询 |
+| `development/build/controller/` | 可重建的资源包、贴图预览和中间文件 |
+| [release](release/) | 控制器、差分、哈希清单、修改清单及图片来源 |
+
+重建需要 Python 3.11、Pillow、Windows MSDelta、系统 .NET Framework 编译器，以及原版状态的游戏资源。默认自动定位 Steam 游戏，可用 `WGRD_GAME_DIR` 指定目录。
+
+```powershell
+python development/tools/controller/build_release.py
+```
+
+构建时自动回读 NDF 和贴图、核对其他对象及归档成员。大于 32 MiB 的资源使用 `RDSPLT1` 差分，其余使用 MSDelta；控制器负责两种格式，并在替换前后检查完整资源 SHA-256。
+
+旧 `verify_release.py` 包含反复切换、故障恢复和旧名称样例专项检查，本轮未运行，其样例验证逻辑尚未扩展到当前武器和图片配方。
+
+## 游戏本体修改记录
+
+基线为 Steam Build `15652829` / NDF `131544`。本次发布涉及三份文件：
+
+| 游戏相对路径 | 修改内容 |
+|---|---|
+| `Data/WarGame/PC/131544/NDF_Win.dat` | `everything.ndfbin`：名称引用、主炮参数、价格、机动、观瞄、防护、独立弹药、武器挂载与烟幕发射器 |
+| `Data/WarGame/PC/130278/131544/ZZ_Win.dat` | 12 份 `unites.dic` 的两车名称、三个武器名称与烟幕弹名称 |
+| `Data/WarGame/PC/116084/130278/ZZ_4.dat` | `commoninterface.ppk` 内 PHL-81、ZTZ-85-III 两张单位卡 |
+
+[manifest.xml](release/manifest.xml) 记录原版/Mod/差分的完整哈希；[changes.csv](release/changes.csv) 记录 199 项修改。实际注入、字段和备份详情见 [0.4.0 记录](development/logs/2026-12-05/smoke-trial-0.4.0/NOTES.md) 与 [0.3.0 记录](development/logs/2026-12-05/modern-spec-0.3.0/NOTES.md)。
+
+控制器在 `%LOCALAPPDATA%/RDModController/installs/` 按安装隔离保存原版与 Mod 副本、发布清单及事务日志。切换先校验临时文件，再替换游戏文件；写入失败回滚，未知版本停止写入。后续模型、UI、地图资源可继续接入同一发布清单。
+
+0.3.0 的两台车已由用户在游戏内实测通过（名称、价格、射速、射程、装甲、观瞄、两挺机枪、单位卡）。0.1.1 的完整启动与战斗验证保存在 [0.1.1 历史说明](development/logs/2026-12-05/README_v0.1.1.md)；0.4.0 的烟幕发射器尚未经游戏内检查。

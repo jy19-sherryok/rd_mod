@@ -1,0 +1,74 @@
+# Local assistant/IDE settings and secrets
+/.codex/
+/.agents/
+.idea/
+.vs/
+.vscode/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Python and native build output
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+*.egg-info/
+[Bb]in/
+[Oo]bj/
+*.tmp
+*.new
+*.log
+*.exe
+*.dll
+*.pdb
+*.delta
+*.zip
+*.7z
+*.msi
+*.msix
+
+# Retail game archives, extracted assets and generated audit databases
+*.dat
+*.ndfbin
+*.spk
+*.ppk
+*.tgv
+*.ess
+*.sqlite
+*.sqlite-*
+*.db
+/development/build/
+/development/baseline/*
+!/development/baseline/README.md
+/development/references/
+/NVIDIA Corporation/
+
+# Preserve written investigation notes, not machine-state snapshots or backups
+/development/logs/**
+!/development/logs/**/
+!/development/logs/**/*.md
+
+# Downloaded software and portable application profiles stay on this machine
+/development/tools/modeling/*
+!/development/tools/modeling/README.md
+!/development/tools/modeling/Blender.cmd
+!/development/tools/modeling/WGRD-Toolkit.cmd
+!/development/tools/modeling/setup_blender.py
+
+# Original portrait files are obtained locally; attribution stays in source
+/development/mod/assets/*
+!/development/mod/assets/CREDITS.md
+
+# Player packages are reproducible output, separate from development source
+/release/*
+!/release/README.md

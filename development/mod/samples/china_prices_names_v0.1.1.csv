@@ -1,0 +1,206 @@
+﻿unit_id,field,index,before,after
+18739,ProductionPrice,0,25,30
+18739,NameInMenuToken,,,{name} [RD]
+18771,ProductionPrice,0,50,55
+18771,NameInMenuToken,,,{name} [RD]
+18780,ProductionPrice,0,15,20
+18780,NameInMenuToken,,,{name} [RD]
+18841,ProductionPrice,0,110,115
+18841,NameInMenuToken,,,{name} [RD]
+18880,ProductionPrice,0,15,20
+18880,NameInMenuToken,,,{name} [RD]
+18881,ProductionPrice,0,20,25
+18881,NameInMenuToken,,,{name} [RD]
+18882,ProductionPrice,0,35,40
+18882,NameInMenuToken,,,{name} [RD]
+18883,ProductionPrice,0,100,105
+18883,NameInMenuToken,,,{name} [RD]
+18884,ProductionPrice,0,5,10
+18884,NameInMenuToken,,,{name} [RD]
+18885,ProductionPrice,0,10,15
+18885,NameInMenuToken,,,{name} [RD]
+18886,ProductionPrice,0,15,20
+18886,NameInMenuToken,,,{name} [RD]
+18887,ProductionPrice,0,35,40
+18887,NameInMenuToken,,,{name} [RD]
+18888,ProductionPrice,0,20,25
+18888,NameInMenuToken,,,{name} [RD]
+18889,ProductionPrice,0,20,25
+18889,NameInMenuToken,,,{name} [RD]
+18890,ProductionPrice,0,5,10
+18890,NameInMenuToken,,,{name} [RD]
+18891,ProductionPrice,0,10,15
+18891,NameInMenuToken,,,{name} [RD]
+18892,ProductionPrice,0,15,20
+18892,NameInMenuToken,,,{name} [RD]
+18893,ProductionPrice,0,25,30
+18893,NameInMenuToken,,,{name} [RD]
+18894,ProductionPrice,0,15,20
+18894,NameInMenuToken,,,{name} [RD]
+18895,ProductionPrice,0,15,20
+18895,NameInMenuToken,,,{name} [RD]
+18898,ProductionPrice,0,100,105
+18898,NameInMenuToken,,,{name} [RD]
+18916,ProductionPrice,0,135,140
+18916,NameInMenuToken,,,{name} [RD]
+19076,ProductionPrice,0,30,35
+19076,NameInMenuToken,,,{name} [RD]
+19077,ProductionPrice,0,60,65
+19077,NameInMenuToken,,,{name} [RD]
+19078,ProductionPrice,0,60,65
+19078,NameInMenuToken,,,{name} [RD]
+19618,ProductionPrice,0,70,75
+19618,NameInMenuToken,,,{name} [RD]
+19633,ProductionPrice,0,65,70
+19633,NameInMenuToken,,,{name} [RD]
+19826,ProductionPrice,0,15,20
+19826,NameInMenuToken,,,{name} [RD]
+19831,ProductionPrice,0,5,10
+19831,NameInMenuToken,,,{name} [RD]
+19832,ProductionPrice,0,15,20
+19832,NameInMenuToken,,,{name} [RD]
+20022,ProductionPrice,0,5,10
+20022,NameInMenuToken,,,{name} [RD]
+20023,ProductionPrice,0,15,20
+20023,NameInMenuToken,,,{name} [RD]
+20024,ProductionPrice,0,10,15
+20024,NameInMenuToken,,,{name} [RD]
+20025,ProductionPrice,0,15,20
+20025,NameInMenuToken,,,{name} [RD]
+20026,ProductionPrice,0,40,45
+20026,NameInMenuToken,,,{name} [RD]
+20028,ProductionPrice,0,30,35
+20028,NameInMenuToken,,,{name} [RD]
+20029,ProductionPrice,0,25,30
+20029,NameInMenuToken,,,{name} [RD]
+20034,ProductionPrice,0,60,65
+20034,NameInMenuToken,,,{name} [RD]
+20035,ProductionPrice,0,20,25
+20035,NameInMenuToken,,,{name} [RD]
+20036,ProductionPrice,0,25,30
+20036,NameInMenuToken,,,{name} [RD]
+20037,ProductionPrice,0,5,10
+20037,NameInMenuToken,,,{name} [RD]
+20038,ProductionPrice,0,10,15
+20038,NameInMenuToken,,,{name} [RD]
+20039,ProductionPrice,0,40,45
+20039,NameInMenuToken,,,{name} [RD]
+20040,ProductionPrice,0,20,25
+20040,NameInMenuToken,,,{name} [RD]
+20042,ProductionPrice,0,25,30
+20042,NameInMenuToken,,,{name} [RD]
+20043,ProductionPrice,0,50,55
+20043,NameInMenuToken,,,{name} [RD]
+20051,ProductionPrice,0,10,15
+20051,NameInMenuToken,,,{name} [RD]
+20052,ProductionPrice,0,25,30
+20052,NameInMenuToken,,,{name} [RD]
+20055,ProductionPrice,0,15,20
+20055,NameInMenuToken,,,{name} [RD]
+20056,ProductionPrice,0,45,50
+20056,NameInMenuToken,,,{name} [RD]
+20057,ProductionPrice,0,50,55
+20057,NameInMenuToken,,,{name} [RD]
+20058,ProductionPrice,0,50,55
+20058,NameInMenuToken,,,{name} [RD]
+20059,ProductionPrice,0,25,30
+20059,NameInMenuToken,,,{name} [RD]
+20061,ProductionPrice,0,80,85
+20061,NameInMenuToken,,,{name} [RD]
+20062,ProductionPrice,0,50,55
+20062,NameInMenuToken,,,{name} [RD]
+20064,ProductionPrice,0,75,80
+20064,NameInMenuToken,,,{name} [RD]
+20066,ProductionPrice,0,80,85
+20066,NameInMenuToken,,,{name} [RD]
+20067,ProductionPrice,0,140,145
+20067,NameInMenuToken,,,{name} [RD]
+20068,ProductionPrice,0,65,70
+20068,NameInMenuToken,,,{name} [RD]
+20069,ProductionPrice,0,65,70
+20069,NameInMenuToken,,,{name} [RD]
+20073,ProductionPrice,0,60,65
+20073,NameInMenuToken,,,{name} [RD]
+20159,ProductionPrice,0,55,60
+20159,NameInMenuToken,,,{name} [RD]
+20160,ProductionPrice,0,15,20
+20160,NameInMenuToken,,,{name} [RD]
+20161,ProductionPrice,0,120,125
+20161,NameInMenuToken,,,{name} [RD]
+20188,ProductionPrice,0,30,35
+20188,NameInMenuToken,,,{name} [RD]
+20189,ProductionPrice,0,40,45
+20189,NameInMenuToken,,,{name} [RD]
+20194,ProductionPrice,0,80,85
+20194,NameInMenuToken,,,{name} [RD]
+20195,ProductionPrice,0,15,20
+20195,NameInMenuToken,,,{name} [RD]
+20202,ProductionPrice,0,70,75
+20202,NameInMenuToken,,,{name} [RD]
+20276,ProductionPrice,0,60,65
+20276,NameInMenuToken,,,{name} [RD]
+20283,ProductionPrice,0,30,35
+20283,NameInMenuToken,,,{name} [RD]
+20287,ProductionPrice,0,110,115
+20287,NameInMenuToken,,,{name} [RD]
+20288,ProductionPrice,0,150,155
+20288,NameInMenuToken,,,{name} [RD]
+20289,ProductionPrice,0,160,165
+20289,NameInMenuToken,,,{name} [RD]
+20290,ProductionPrice,0,10,15
+20290,NameInMenuToken,,,{name} [RD]
+20454,ProductionPrice,0,100,105
+20454,NameInMenuToken,,,{name} [RD]
+20470,ProductionPrice,0,25,30
+20470,NameInMenuToken,,,{name} [RD]
+20475,ProductionPrice,0,35,40
+20475,NameInMenuToken,,,{name} [RD]
+20478,ProductionPrice,0,75,80
+20478,NameInMenuToken,,,{name} [RD]
+20507,ProductionPrice,0,40,45
+20507,NameInMenuToken,,,{name} [RD]
+20513,ProductionPrice,0,60,65
+20513,NameInMenuToken,,,{name} [RD]
+20544,ProductionPrice,0,60,65
+20544,NameInMenuToken,,,{name} [RD]
+20545,ProductionPrice,0,90,95
+20545,NameInMenuToken,,,{name} [RD]
+20548,ProductionPrice,0,40,45
+20548,NameInMenuToken,,,{name} [RD]
+20549,ProductionPrice,0,15,20
+20549,NameInMenuToken,,,{name} [RD]
+20550,ProductionPrice,0,60,65
+20550,NameInMenuToken,,,{name} [RD]
+20551,ProductionPrice,0,25,30
+20551,NameInMenuToken,,,{name} [RD]
+20684,ProductionPrice,0,60,65
+20684,NameInMenuToken,,,{name} [RD]
+20688,ProductionPrice,0,60,65
+20688,NameInMenuToken,,,{name} [RD]
+20689,ProductionPrice,0,45,50
+20689,NameInMenuToken,,,{name} [RD]
+20690,ProductionPrice,0,70,75
+20690,NameInMenuToken,,,{name} [RD]
+20691,ProductionPrice,0,80,85
+20691,NameInMenuToken,,,{name} [RD]
+20692,ProductionPrice,0,150,155
+20692,NameInMenuToken,,,{name} [RD]
+20693,ProductionPrice,0,120,125
+20693,NameInMenuToken,,,{name} [RD]
+20694,ProductionPrice,0,150,155
+20694,NameInMenuToken,,,{name} [RD]
+20776,ProductionPrice,0,115,120
+20776,NameInMenuToken,,,{name} [RD]
+20777,ProductionPrice,0,90,95
+20777,NameInMenuToken,,,{name} [RD]
+20778,ProductionPrice,0,80,85
+20778,NameInMenuToken,,,{name} [RD]
+20779,ProductionPrice,0,55,60
+20779,NameInMenuToken,,,{name} [RD]
+20791,ProductionPrice,0,115,120
+20791,NameInMenuToken,,,{name} [RD]
+20792,ProductionPrice,0,80,85
+20792,NameInMenuToken,,,{name} [RD]
+20807,ProductionPrice,0,135,140
+20807,NameInMenuToken,,,{name} [RD]
+20837,ProductionPrice,0,75,80

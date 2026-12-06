@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "steam_build": "15652829",
+  "ndf_revision": "131544",
+  "files": [
+    {
+      "path": "Data/WarGame/PC/131544/NDF_Win.dat",
+      "sha256": "172e481d80b4e07c057b43b758191e389e5f79b34d0e566357f768a1e2be151b"
+    },
+    {
+      "path": "Data/WarGame/PC/130278/131544/ZZ_Win.dat",
+      "sha256": "1adcc75bb803761a9e1cb48eb4fd157899a3cde42222f4c62f0afff272280b7b"
+    },
+    {
+      "path": "Data/WarGame/PC/116084/130278/ZZ_4.dat",
+      "sha256": "fe584cd8e0df6c23e5826a20eb3419af80b22c8f195fafdeeee126ec3f94b83b"
+    }
+  ]
+}

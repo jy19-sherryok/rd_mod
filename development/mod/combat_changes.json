@@ -1,0 +1,805 @@
+{
+  "version": "0.4.0",
+  "description": "ZTZ-100 short-range direct-fired smoke discharger (8 rounds) plus 0.3.0 content; no game launch",
+  "clones": [
+    {
+      "source": 85333,
+      "key": "rd_mod/phl81/atacms/v1",
+      "unit_id": 20061
+    },
+    {
+      "source": 95524,
+      "key": "rd_mod/ztz100/gun-hit/v1",
+      "unit_id": 20067
+    },
+    {
+      "source": 34648,
+      "key": "rd_mod/ztz100/movement/v1",
+      "unit_id": 20067
+    },
+    {
+      "source": 21108,
+      "key": "rd_mod/ztz100/movement-selector/v1",
+      "unit_id": 20067
+    },
+    {
+      "source": 34722,
+      "key": "rd_mod/ztz100/scanner/v1",
+      "unit_id": 20067
+    },
+    {
+      "source": 21183,
+      "key": "rd_mod/ztz100/scanner-selector/v1",
+      "unit_id": 20067
+    },
+    {
+      "source": 81911,
+      "key": "rd_mod/ztz100/hmg/v1",
+      "unit_id": 20067
+    },
+    {
+      "source": 94202,
+      "key": "rd_mod/ztz100/hmg-hit/v1",
+      "unit_id": 20067
+    },
+    {
+      "source": 81730,
+      "key": "rd_mod/ztz100/coax/v1",
+      "unit_id": 20067
+    },
+    {
+      "source": 66014,
+      "key": "rd_mod/ztz100/coax-mount/v1",
+      "unit_id": 20067
+    },
+    {
+      "source": 94292,
+      "key": "rd_mod/ztz100/coax-hit/v1",
+      "unit_id": 20067
+    },
+    {
+      "source": 113096,
+      "key": "rd_mod/smoke/ammo/v1",
+      "unit_id": 20067
+    },
+    {
+      "source": 72210,
+      "key": "rd_mod/smoke/mount/v1",
+      "unit_id": 20067
+    }
+  ],
+  "objects": [
+    {
+      "unit_id": 20067,
+      "object": 88703,
+      "fields": {
+        "TempsEntreDeuxTirs": {
+          "before": 8.5,
+          "after": 4.0
+        },
+        "TempsEntreDeuxFx": {
+          "before": 8.5,
+          "after": 4.0
+        },
+        "TempsEntreDeuxSalves": {
+          "before": 8.5,
+          "after": 4.0
+        },
+        "PorteeMaximale": {
+          "before": 169000.0,
+          "after": 195000.0
+        },
+        "PorteeMaximaleBateaux": {
+          "before": 169000.0,
+          "after": 195000.0
+        },
+        "Name": {
+          "before": "46e2198300000000",
+          "after": "c171c26f62348801"
+        },
+        "Caliber": {
+          "before": "b26c0c0200000000",
+          "after": "b26c040200000000"
+        },
+        "HitRollRule": {
+          "before": {
+            "ref": 95524
+          },
+          "after": {
+            "ref": "rd_mod/ztz100/gun-hit/v1"
+          }
+        },
+        "TempsDeVisee": {
+          "before": 1.0,
+          "after": 1.0
+        },
+        "NbTirParSalves": {
+          "before": 21,
+          "after": 15
+        },
+        "AffichageMunitionParSalve": {
+          "before": 21,
+          "after": 15
+        },
+        "InterfaceWeaponTexture": {
+          "before": {
+            "ref": 99550
+          },
+          "after": {
+            "ref": 94386
+          }
+        },
+        "SupplyCost": {
+          "before": 700,
+          "after": 600
+        },
+        "SuppressDamages": {
+          "before": 144.0,
+          "after": 121.0
+        },
+        "Arme": {
+          "before": 26,
+          "after": 27
+        },
+        "RadiusSplashSuppressDamages": {
+          "before": 16250.0,
+          "after": 13650.0
+        }
+      }
+    },
+    {
+      "unit_id": 20067,
+      "object": 88704,
+      "fields": {
+        "TempsEntreDeuxTirs": {
+          "before": 8.5,
+          "after": 4.0
+        },
+        "TempsEntreDeuxFx": {
+          "before": 8.5,
+          "after": 4.0
+        },
+        "TempsEntreDeuxSalves": {
+          "before": 8.5,
+          "after": 4.0
+        },
+        "PorteeMaximale": {
+          "before": 169000.0,
+          "after": 195000.0
+        },
+        "PorteeMaximaleBateaux": {
+          "before": 169000.0,
+          "after": 195000.0
+        },
+        "Name": {
+          "before": "46e2198300000000",
+          "after": "c171c26f62348801"
+        },
+        "Caliber": {
+          "before": "b26c0c0200000000",
+          "after": "b26c040200000000"
+        },
+        "HitRollRule": {
+          "before": {
+            "ref": 95524
+          },
+          "after": {
+            "ref": "rd_mod/ztz100/gun-hit/v1"
+          }
+        },
+        "TempsDeVisee": {
+          "before": 1.399999976158142,
+          "after": 1.0
+        },
+        "NbTirParSalves": {
+          "before": 21,
+          "after": 15
+        },
+        "AffichageMunitionParSalve": {
+          "before": 21,
+          "after": 15
+        },
+        "InterfaceWeaponTexture": {
+          "before": {
+            "ref": 99551
+          },
+          "after": {
+            "ref": 94388
+          }
+        },
+        "SupplyCost": {
+          "before": 700,
+          "after": 600
+        },
+        "SuppressDamages": {
+          "before": 144.0,
+          "after": 121.0
+        },
+        "PhysicalDamages": {
+          "before": 4.0,
+          "after": 3.0
+        },
+        "RadiusSplashPhysicalDamages": {
+          "before": 2444.0,
+          "after": 2184.0
+        },
+        "RadiusSplashSuppressDamages": {
+          "before": 8138.0,
+          "after": 7280.0
+        }
+      }
+    },
+    {
+      "unit_id": 20061,
+      "object": "rd_mod/phl81/atacms/v1",
+      "fields": {
+        "TempsDeVisee": {
+          "before": 10.0,
+          "after": 2.0
+        },
+        "FX_vitesse_de_depart": {
+          "before": 55000.0,
+          "after": 550000.0
+        },
+        "RadiusSplashPhysicalDamages": {
+          "before": 13000.0,
+          "after": 39000.0
+        },
+        "RadiusSplashSuppressDamages": {
+          "before": 13000.0,
+          "after": 39000.0
+        },
+        "RayonPinned": {
+          "before": 7800.0,
+          "after": 23400.0
+        },
+        "NbTirParSalves": {
+          "before": 2,
+          "after": 1
+        },
+        "AffichageMunitionParSalve": {
+          "before": 2,
+          "after": 1
+        }
+      }
+    },
+    {
+      "unit_id": 20061,
+      "object": 72152,
+      "fields": {
+        "Ammunition": {
+          "before": {
+            "ref": 86802
+          },
+          "after": {
+            "ref": "rd_mod/phl81/atacms/v1"
+          }
+        }
+      }
+    },
+    {
+      "unit_id": 20061,
+      "object": 54367,
+      "fields": {
+        "NbFX": {
+          "before": 20,
+          "after": 1
+        }
+      }
+    },
+    {
+      "unit_id": 20067,
+      "object": "rd_mod/ztz100/gun-hit/v1",
+      "fields": {
+        "HitProbability": {
+          "before": 0.6499999761581421,
+          "after": 0.8
+        },
+        "HitProbabilityWhileMoving": {
+          "before": 0.5,
+          "after": 0.75
+        }
+      }
+    },
+    {
+      "unit_id": 20067,
+      "object": "rd_mod/ztz100/movement/v1",
+      "fields": {
+        "Maxspeed": {
+          "before": 3120.0,
+          "after": 2600.0
+        },
+        "SpeedBonusOnRoad": {
+          "before": 0.8333333134651184,
+          "after": 0.6
+        },
+        "TempsDemiTour": {
+          "before": 5.0,
+          "after": 3.0
+        },
+        "MaxAcceleration": {
+          "before": 1300.0,
+          "after": 1820.0
+        },
+        "MaxDeceleration": {
+          "before": 2600.0,
+          "after": 3120.0
+        }
+      }
+    },
+    {
+      "unit_id": 20067,
+      "object": "rd_mod/ztz100/movement-selector/v1",
+      "fields": {
+        "Default": {
+          "before": {
+            "ref": 34648
+          },
+          "after": {
+            "ref": "rd_mod/ztz100/movement/v1"
+          }
+        }
+      }
+    },
+    {
+      "unit_id": 20067,
+      "object": "rd_mod/ztz100/scanner/v1",
+      "fields": {
+        "OpticalStrength": {
+          "before": 80.0,
+          "after": 120.0
+        },
+        "OpticalStrengthAltitude": {
+          "before": 20.0,
+          "after": 40.0
+        },
+        "PorteeVision": {
+          "before": 260000.0,
+          "after": 312000.0
+        }
+      }
+    },
+    {
+      "unit_id": 20067,
+      "object": "rd_mod/ztz100/scanner-selector/v1",
+      "fields": {
+        "Default": {
+          "before": {
+            "ref": 34722
+          },
+          "after": {
+            "ref": "rd_mod/ztz100/scanner/v1"
+          }
+        }
+      }
+    },
+    {
+      "unit_id": 20067,
+      "object": 42407,
+      "fields": {
+        "FuelCapacity": {
+          "before": 1600.0,
+          "after": 1000.0
+        },
+        "FuelMoveDuration": {
+          "before": 720.0,
+          "after": 900.0
+        }
+      }
+    },
+    {
+      "unit_id": 20067,
+      "object": 72211,
+      "fields": {
+        "ArmorDescriptorFront": {
+          "before": {
+            "ref": 82575
+          },
+          "after": {
+            "ref": 84233
+          }
+        },
+        "ArmorDescriptorSides": {
+          "before": {
+            "ref": 81538
+          },
+          "after": {
+            "ref": 82062
+          }
+        },
+        "ArmorDescriptorRear": {
+          "before": {
+            "ref": 81262
+          },
+          "after": {
+            "ref": 81500
+          }
+        }
+      }
+    },
+    {
+      "unit_id": 20067,
+      "object": 54394,
+      "fields": {
+        "VitesseRotation": {
+          "before": 0.6981316804885864,
+          "after": 1.0471975511965976
+        },
+        "AngleRotationMinPitch": {
+          "before": -0.1745329201221466,
+          "after": -0.17453292519943295
+        },
+        "MountedWeaponDescriptorList": {
+          "before": [
+            {
+              "ref": 72208
+            },
+            {
+              "ref": 72209
+            }
+          ],
+          "after": [
+            {
+              "ref": 72208
+            },
+            {
+              "ref": 72209
+            },
+            {
+              "ref": "rd_mod/ztz100/coax-mount/v1"
+            },
+            {
+              "ref": "rd_mod/smoke/mount/v1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "unit_id": 20067,
+      "object": "rd_mod/ztz100/hmg/v1",
+      "fields": {
+        "Name": {
+          "before": "d125158607000000",
+          "after": "e6900ec0529b1b0b"
+        },
+        "HitRollRule": {
+          "before": {
+            "ref": 94202
+          },
+          "after": {
+            "ref": "rd_mod/ztz100/hmg-hit/v1"
+          }
+        },
+        "TempsDeVisee": {
+          "before": 1.0,
+          "after": 0.7
+        }
+      }
+    },
+    {
+      "unit_id": 20067,
+      "object": "rd_mod/ztz100/hmg-hit/v1",
+      "fields": {
+        "HitProbability": {
+          "before": 0.15000000596046448,
+          "after": 0.5
+        },
+        "HitProbabilityWhileMoving": {
+          "before": 0.05000000074505806,
+          "after": 0.4
+        }
+      }
+    },
+    {
+      "unit_id": 20067,
+      "object": 72210,
+      "fields": {
+        "Ammunition": {
+          "before": {
+            "ref": 81911
+          },
+          "after": {
+            "ref": "rd_mod/ztz100/hmg/v1"
+          }
+        }
+      }
+    },
+    {
+      "unit_id": 20067,
+      "object": "rd_mod/ztz100/coax/v1",
+      "fields": {
+        "Name": {
+          "before": "41315cc381000000",
+          "after": "b30f22453a8ae40f"
+        },
+        "HitRollRule": {
+          "before": {
+            "ref": 94292
+          },
+          "after": {
+            "ref": "rd_mod/ztz100/coax-hit/v1"
+          }
+        },
+        "TempsDeVisee": {
+          "before": 1.0,
+          "after": 0.5
+        }
+      }
+    },
+    {
+      "unit_id": 20067,
+      "object": "rd_mod/ztz100/coax-hit/v1",
+      "fields": {
+        "HitProbability": {
+          "before": 0.20000000298023224,
+          "after": 0.55
+        },
+        "HitProbabilityWhileMoving": {
+          "before": 0.10000000149011612,
+          "after": 0.45
+        }
+      }
+    },
+    {
+      "unit_id": 20067,
+      "object": "rd_mod/ztz100/coax-mount/v1",
+      "fields": {
+        "Ammunition": {
+          "before": {
+            "ref": 81730
+          },
+          "after": {
+            "ref": "rd_mod/ztz100/coax/v1"
+          }
+        },
+        "EffectTag": {
+          "before": "weapon_effet_tag5",
+          "after": "weapon_effet_tag3"
+        }
+      }
+    },
+    {
+      "unit_id": 20067,
+      "object": 42405,
+      "fields": {
+        "Salves": {
+          "before": [
+            1,
+            10,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1
+          ],
+          "after": [
+            1,
+            6,
+            20,
+            8,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1
+          ]
+        }
+      }
+    },
+    {
+      "unit_id": 20067,
+      "object": "rd_mod/smoke/ammo/v1",
+      "fields": {
+        "PorteeMinimale": {
+          "before": 52000.0,
+          "after": 0.0
+        },
+        "PorteeMaximale": {
+          "before": 182000.0,
+          "after": 1300.0
+        },
+        "PorteeMinimaleBateaux": {
+          "before": 52000.0,
+          "after": 0.0
+        },
+        "PorteeMaximaleBateaux": {
+          "before": 182000.0,
+          "after": 1300.0
+        },
+        "NbTirParSalves": {
+          "before": 8,
+          "after": 1
+        },
+        "AffichageMunitionParSalve": {
+          "before": 8,
+          "after": 1
+        },
+        "NbrProjectilesSimultanes": {
+          "before": 2,
+          "after": 1
+        },
+        "TempsEntreDeuxTirs": {
+          "before": 0.20000000298023224,
+          "after": 2.0
+        },
+        "TempsEntreDeuxFx": {
+          "before": 0.20000000298023224,
+          "after": 2.0
+        },
+        "TempsEntreDeuxSalves": {
+          "before": 4.0,
+          "after": 2.0
+        },
+        "TirReflexe": {
+          "before": true,
+          "after": false
+        },
+        "FireTriggeringProbability": {
+          "before": 0.05000000074505806,
+          "after": 0.0
+        },
+        "SupplyCost": {
+          "before": 180,
+          "after": 300
+        },
+        "SmokeDescriptor": {
+          "before": {
+            "ref": 94377
+          },
+          "after": {
+            "ref": 94363
+          }
+        },
+        "InterfaceWeaponTexture": {
+          "before": {
+            "ref": 113097
+          },
+          "after": {
+            "ref": 94362
+          }
+        },
+        "Name": {
+          "before": "2a4ccbb8d1010000",
+          "after": "63b7d69259918c05"
+        }
+      }
+    },
+    {
+      "unit_id": 20067,
+      "object": "rd_mod/smoke/mount/v1",
+      "fields": {
+        "Ammunition": {
+          "before": {
+            "ref": 81911
+          },
+          "after": {
+            "ref": "rd_mod/smoke/ammo/v1"
+          }
+        },
+        "SalvoStockIndex": {
+          "before": 1,
+          "after": 3
+        },
+        "SalvoStockIndex_ForInterface": {
+          "before": 1,
+          "after": 3
+        },
+        "TirContinu": {
+          "before": true,
+          "after": false
+        }
+      }
+    }
+  ],
+  "action_refs": [
+    {
+      "unit_id": 20061,
+      "object": 54366,
+      "field": "Actions",
+      "before": 60106,
+      "after": 66092
+    },
+    {
+      "unit_id": 20067,
+      "object": 20067,
+      "field": "Modules",
+      "before": 21108,
+      "after": "rd_mod/ztz100/movement-selector/v1"
+    },
+    {
+      "unit_id": 20067,
+      "object": 20067,
+      "field": "Modules",
+      "before": 21183,
+      "after": "rd_mod/ztz100/scanner-selector/v1"
+    }
+  ],
+  "portraits": [
+    {
+      "archive": "Data/WarGame/PC/116084/130278/ZZ_4.dat",
+      "original_sha256": "fe584cd8e0df6c23e5826a20eb3419af80b22c8f195fafdeeee126ec3f94b83b",
+      "member": "pc\\texture\\pack\\commoninterface.ppk",
+      "items": [
+        {
+          "unit_id": 20061,
+          "image": "df17.jpg",
+          "texture": "pc\\texture\\assets\\2d\\interface\\common\\unitsicons\\pact\\type_81_chi.tgv"
+        },
+        {
+          "unit_id": 20067,
+          "image": "ztz100.jpg",
+          "texture": "pc\\texture\\assets\\2d\\interface\\common\\unitsicons\\pact\\type_85_iii_chi.tgv"
+        }
+      ]
+    }
+  ],
+  "localisation": [
+    {
+      "unit_id": 20067,
+      "token": "c171c26f62348801",
+      "text": "105 mm HP"
+    },
+    {
+      "unit_id": 20067,
+      "token": "e6900ec0529b1b0b",
+      "text": "12.7 mm RWS"
+    },
+    {
+      "unit_id": 20067,
+      "token": "b30f22453a8ae40f",
+      "text": "7.62 mm Coax"
+    },
+    {
+      "unit_id": 20067,
+      "token": "63b7d69259918c05",
+      "text": "Smoke",
+      "translations": {
+        "tc": "烟幕弹",
+        "us": "Smoke"
+      }
+    }
+  ]
+}

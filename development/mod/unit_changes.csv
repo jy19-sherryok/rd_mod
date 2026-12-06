@@ -1,0 +1,7 @@
+﻿unit_id,field,index,before,after
+20061,ProductionPrice,0,80,300
+20061,NameInMenuToken,,93d408895afb1e00,DF-17
+20067,ProductionPrice,0,140,220
+20067,NameInMenuToken,,cd344d46a2d6be07,ZTZ-100
+20067,ProductionYear,,1995,2025
+20067,VitesseCombat,,3120,2600
