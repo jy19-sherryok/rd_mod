@@ -6,7 +6,7 @@
 |---|---|
 | [Blender.cmd](Blender.cmd) | Blender 4.5.17 LTS，便携配置；后台启动检查通过 |
 | WARNO Importer | 1.7.0，已安装到上述 Blender 并启用；插件加载检查通过 |
-| [WGRD-Toolkit.cmd](WGRD-Toolkit.cmd) | WGRD Mod Toolkit 0.13.6，官方发布包已解压；尚未创建工具工作区或执行模型导入 |
+| [WGRD-Toolkit.cmd](WGRD-Toolkit.cmd) | WGRD Mod Toolkit 0.13.6，已创建独立工作区并导入 M1 样例；当前为离线试验 |
 | `downloads/version.dll` | WRG-Patcher 3.0.0，仅准备文件；尚未部署至红龙 |
 
 WARNO 已通过 Steam 安装到 `D:\SteamLibrary\steamapps\common\WARNO`，Steam 已显示“开始游戏”。安装 Build 为 `26779245`，日志确认更新正常完成。未启动任何游戏。安装状态记录见 `installation-status.json`。
@@ -39,3 +39,7 @@ Blender 配置目录：`blender-profile/`。插件源文件、配套 moddingSuit
 - 工坊候选：https://steamcommunity.com/sharedfiles/filedetails/?id=3395350736
 
 Toolkit 允许使用官方程序制作 Mod，其工具本身采用自定义许可，不能直接打包进我们开发的编辑器；模型作者、游戏资产和其他素材的授权另行记录。
+
+## 85-IIA 最小换模进展（2026-12-06）
+
+已将 WARNO 官方 M1 样例导入独立的 ZTZ-85-IIA 兵牌源定义，并完成带纹理预览和 FBX 回读。坐标轴、整车朝向、游戏比例、特效和动画仍需适配；未打包安装或启动游戏。试验脚本、路径、绑定位置和限制见 [model_probe/README.md](../model_probe/README.md)。
