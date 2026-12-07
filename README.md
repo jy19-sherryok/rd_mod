@@ -6,7 +6,7 @@
 
 建模软件入口、版本、安装记录和模型适配路线见 [建模工具说明](development/tools/modeling/README.md)。
 
-Git 仓库只保存源码、配方和文档，游戏资源、工具安装包和生成的发布文件保留在本机。从仓库重新准备环境见 [SETUP.md](development/docs/SETUP.md)，开发与提交约定见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+Git 仓库只保存源码、配方和文档，游戏资源、工具安装包和生成的发布文件保留在本机。从仓库重新准备环境见 [SETUP.md](development/docs/SETUP.md)，开发与提交约定见 [CONTRIBUTING.md](CONTRIBUTING.md)，玩家分发与依赖预算见 [分发设计](development/docs/DISTRIBUTION.md)。
 
 当前发布版 **0.4.2** 已通过控制器注入本机游戏，保持 Mod 启用。0.3.0 的两台车已由用户在游戏内实测，名称、数值、立绘、新增机枪全部生效。ZTZ-100 的烟幕发射器在 0.4.1 移除后，用户确认自动交战随之恢复；0.4.2 已按原样放回，载荷与 0.4.0 逐字节一致，用于定位具体字段。
 

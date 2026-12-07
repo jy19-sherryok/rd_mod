@@ -24,7 +24,12 @@
 ## 验证
 
 - 构建与离线契约测试通过（如上）。
-- 游戏内验证待做：启动游戏后查看 `mods/patcher.log`，应出现 `WRGPLUGIN ... result=0 name=smoke_self_probe version=0.1`。
+- **游戏内验证通过（2026-12-06 23:52 用户启动游戏）**：`mods/patcher.log` 出现
+  `WRGPLUGIN ... result=0 name=smoke_self_probe version=0.1`，
+  随后 `PLUGIN smoke_self_probe: game loaded, WarGame3 base=0x400000`；
+  同一份日志里 `LOADED ... mods=1 CFW=21 CFA=10 Close=36 patches=0`，
+  模型包的 5 个归档重定向（REDIRECT）与签名扩展加载都正常。
+  说明自建加载器与自写插件在真实游戏里可用，且未影响现有模型 Mod。
 
 ## 回滚
 
