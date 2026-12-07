@@ -8,7 +8,7 @@
 
 Git 仓库只保存源码、配方和文档，游戏资源、工具安装包和生成的发布文件保留在本机。从仓库重新准备环境见 [SETUP.md](development/docs/SETUP.md)，开发与提交约定见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
-当前发布版 **0.4.1** 已通过控制器注入本机游戏，保持 Mod 启用。0.3.0 的两台车已由用户在游戏内实测，名称、数值、立绘、新增机枪全部生效。0.4.0 的 ZTZ-100 烟幕发射器经用户实测会破坏主炮的自动交战（手动指定目标时正常），已在 0.4.1 移除，等待定位。
+当前发布版 **0.4.2** 已通过控制器注入本机游戏，保持 Mod 启用。0.3.0 的两台车已由用户在游戏内实测，名称、数值、立绘、新增机枪全部生效。ZTZ-100 的烟幕发射器在 0.4.1 移除后，用户确认自动交战随之恢复；0.4.2 已按原样放回，载荷与 0.4.0 逐字节一致，用于定位具体字段。
 
 双击 [RDModController.cmd](RDModController.cmd)，点击 **恢复原版** 或 **启用 Mod** 切换。切换前退出游戏。此入口固定打开 `release/RDController.exe`；玩家包仍保留完整 `release/`，直接启动其中的控制器。
 
@@ -16,10 +16,11 @@ Git 仓库只保存源码、配方和文档，游戏资源、工具安装包和�
 |---|---|
 | ZTZ-85-III | 名称 ZTZ-100，价格 220；105 毫米主炮，15 发/分钟、2625 米；12.7 毫米遥控机枪与 7.62 毫米同轴机枪；公路/越野 80/50 km/h；单位卡为 ZTZ-100 |
 | PHL-81 | 名称 DF-17，价格 300；独立复制的 ATACMS/M39 弹药，每轮一枚；瞄准 2 秒，初速 10 倍，伤害、压制及 pinned 半径 3 倍；单位卡图片为东风-17 |
+| ZTZ-100 烟幕 | 主炮塔独立武器组：直射烟幕弹，0–17.5 米，备弹 8 发，2 秒冷却，命中生成 52.5 米、70 秒烟幕；武器图标为 60 毫米迫击炮烟幕弹；0.4.1 曾移除，0.4.2 已恢复 |
 
 PHL-81 接入原版 ATACMS 导弹特效，其他弹药参数沿用原 ATACMS，包括 8400 米最小射程和 240 秒齐射间隔。两辆车名称已在各语言单位卡、战场标签和地图标签同步修改，三维模型沿用原底盘。ZTZ-100 的防护、穿甲及火控为游戏估算值，详细来源与参数见本次记录。0.1.1 的中国单位加价、名称后缀示例已移至 `development/mod/samples/`，当前包不启用这些示例。
 
-0.4.0 曾在 ZTZ-100 主炮塔上加装一件直射烟幕发射器（0–17.5 米，备弹 8 发，2 秒冷却）。用户实测该配置下右键手动开火一切正常，但 attack 命令后的自动停车—瞄准—开火失效；0.4.1 已将该挂载整体移除，配方与验证见 [0.4.1 记录](development/logs/2026-12-06/ztz100-smoke-removal/NOTES.md)。
+ZTZ-100 的烟幕发射器（0–17.5 米，备弹 8 发，2 秒冷却）会让主炮在 attack 命令下不再自动停车—瞄准—开火，右键手动开火不受影响；0.4.1 移除后恢复，0.4.2 按原样放回。与原版"迫击炮 + 机枪"单位的字段级对比、候选原因和单变量验证顺序见 [0.4.2 记录](development/logs/2026-12-06/ztz100-smoke-restore/NOTES.md)，移除与复原过程见 [0.4.1 记录](development/logs/2026-12-06/ztz100-smoke-removal/NOTES.md)。
 
 ## 文件结构
 
@@ -52,14 +53,14 @@ python development/tools/controller/build_release.py
 
 | 游戏相对路径 | 修改内容 |
 |---|---|
-| `Data/WarGame/PC/131544/NDF_Win.dat` | `everything.ndfbin`：名称引用、主炮参数、价格、机动、观瞄、防护、独立弹药与武器挂载（0.4.1 起不含烟幕发射器） |
-| `Data/WarGame/PC/130278/131544/ZZ_Win.dat` | 12 份 `unites.dic` 的两车名称与三个武器名称（0.4.1 起不再写入烟幕弹名称） |
+| `Data/WarGame/PC/131544/NDF_Win.dat` | `everything.ndfbin`：名称引用、主炮参数、价格、机动、观瞄、防护、独立弹药、武器挂载与烟幕发射器 |
+| `Data/WarGame/PC/130278/131544/ZZ_Win.dat` | 12 份 `unites.dic` 的两车名称、三个武器名称与烟幕弹名称 |
 | `Data/WarGame/PC/116084/130278/ZZ_4.dat` | `commoninterface.ppk` 内 PHL-81、ZTZ-85-III 两张单位卡 |
 
-[manifest.xml](release/manifest.xml) 记录原版/Mod/差分的完整哈希；[changes.csv](release/changes.csv) 记录 164 项修改（0.4.0 为 199 项）。实际注入、字段和备份详情见 [0.4.1 记录](development/logs/2026-12-06/ztz100-smoke-removal/NOTES.md)、[0.4.0 记录](development/logs/2026-12-05/smoke-trial-0.4.0/NOTES.md) 与 [0.3.0 记录](development/logs/2026-12-05/modern-spec-0.3.0/NOTES.md)。
+[manifest.xml](release/manifest.xml) 记录原版/Mod/差分的完整哈希；[changes.csv](release/changes.csv) 记录 199 项修改（0.4.1 的移除版为 164 项）。实际注入、字段和备份详情见 [0.4.2 记录](development/logs/2026-12-06/ztz100-smoke-restore/NOTES.md)、[0.4.1 记录](development/logs/2026-12-06/ztz100-smoke-removal/NOTES.md)、[0.4.0 记录](development/logs/2026-12-05/smoke-trial-0.4.0/NOTES.md) 与 [0.3.0 记录](development/logs/2026-12-05/modern-spec-0.3.0/NOTES.md)。
 
 控制器在项目下 `controller-data/installs/` 按安装目录保存原版与 Mod 副本、发布清单及事务日志；目录位于 `release/` 外且不提交 Git。双击与后台启动共用该绝对路径。切换先校验临时文件，再替换游戏文件；写入失败回滚，未知版本停止写入。
 
 窗口显示实际备份目录与校验状态。原版备份缺失时，从开发原版源或旧 AppData 备份中寻找 SHA-256 完全匹配的文件；“修复原版备份”不改游戏。“启动诊断”记录程序、工作目录、AppData、备份路径及文件状态。见 [修复记录](development/logs/2026-12-06/launcher-controller-repair/NOTES.md)。
 
-0.3.0 的两台车已由用户在游戏内实测通过（名称、价格、射速、射程、装甲、观瞄、两挺机枪、单位卡）。0.1.1 的完整启动与战斗验证保存在 [0.1.1 历史说明](development/logs/2026-12-05/README_v0.1.1.md)；0.4.1 的自动交战验证等待用户游戏内检查。
+0.3.0 的两台车已由用户在游戏内实测通过（名称、价格、射速、射程、装甲、观瞄、两挺机枪、单位卡）。0.1.1 的完整启动与战斗验证保存在 [0.1.1 历史说明](development/logs/2026-12-05/README_v0.1.1.md)；0.4.2 恢复的烟幕仍会让主炮自动交战失效，字段定位进行中。
