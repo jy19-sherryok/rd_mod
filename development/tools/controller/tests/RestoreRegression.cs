@@ -72,7 +72,22 @@ internal static class RestoreRegression {
         try { badSource.Prepare(); } catch(InvalidDataException) { rejected=true; }
         Check(rejected && Controller.Hash(target)==nextHash,"An invalid original candidate must not be used");
         Check(App.Home==Path.GetFullPath(Path.Combine(root,"..","controller-data")),"Default state must be anchored outside the release, not in redirected AppData");
+        File.Copy(next,target,true);
+        var loaderDoc=new XElement("modelLoader",new XAttribute("schema","1"),new XAttribute("game",game),new XAttribute("enabled","true"));
+        foreach(string dll in new[]{"version.dll","version_real.dll"}) {
+            string live=Path.Combine(game,dll); File.WriteAllText(live,"synthetic "+dll);
+            string hash=Controller.Hash(live); File.Copy(live,Path.Combine(objects,hash),true);
+            loaderDoc.Add(new XElement("file",new XAttribute("path",dll),new XAttribute("sha256",hash)));
+        }
+        loaderDoc.Save(Path.Combine(opened.State,"model-loader.xml"));
+        Check(new Controller(game,store).Switch(false)=="vanilla" && !File.Exists(Path.Combine(game,"version.dll")) && !File.Exists(Path.Combine(game,"version_real.dll")),"Restore must park both model loader DLLs");
+        Check(new Controller(game,store).Switch(true)=="mod" && File.Exists(Path.Combine(game,"version.dll")),"Enable must restore the verified model loader");
+        File.WriteAllText(Path.Combine(game,"version.dll"),"unknown DLL");
+        rejected=false;
+        try { new Controller(game,store).Switch(false); } catch(InvalidDataException) { rejected=true; }
+        Check(rejected && Controller.Hash(target)==nextHash,"Unknown model loader must stop before base archive changes");
         Console.WriteLine("PASS: stale manifest, fresh-action restore, corrupt backup, unknown live file, old release upgrade/restore, tampered history, missing backup repair, invalid recovery source, portable state");
+        Console.WriteLine("PASS: model loader restore, enable, unknown DLL protection");
         return 0;
     }
 }

@@ -441,6 +441,48 @@ internal sealed class Controller {
         Log(txn,"rolled-back","","","");
         File.Delete(Journal);
     }
+    // Optional, local model-loader profile. The two DLLs were absent before
+    // installation; restored games must not keep loading an overriding NDF.
+    void SyncModelLoader(bool enable) {
+        string profile=Path.Combine(State,"model-loader.xml");
+        if(!File.Exists(profile)) return;
+        XElement doc=XElement.Load(profile);
+        if(doc.Name!="modelLoader" || Attr(doc,"schema")!="1" ||
+            !Path.GetFullPath(Attr(doc,"game")).TrimEnd('\\','/').Equals(Game,StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("模型加载器配置与游戏目录不匹配。");
+        bool active=enable && Attr(doc,"enabled")=="true";
+        var files=doc.Elements("file").ToArray();
+        if(files.Length!=2 || files.Select(e=>Attr(e,"path")).Distinct(StringComparer.OrdinalIgnoreCase).Count()!=2 ||
+            files.Any(e=>Attr(e,"path")!="version.dll" && Attr(e,"path")!="version_real.dll"))
+            throw new InvalidDataException("模型加载器配置只能管理两个已登记的 DLL。");
+        // Validate all inputs before any game file changes.
+        foreach(XElement item in files) {
+            string hash=Digest(item,"sha256"), live=Child(Game,Attr(item,"path"));
+            Verify(Cache(hash),hash);
+            if(File.Exists(live)) Verify(live,hash);
+        }
+        if(active) foreach(XElement item in doc.Elements("check"))
+            Verify(Child(Game,Attr(item,"path")),Digest(item,"sha256"));
+        string txn=Guid.NewGuid().ToString("N");
+        foreach(XElement item in files) {
+            string rel=Attr(item,"path"), hash=Digest(item,"sha256"), live=Child(Game,rel);
+            if(active && !File.Exists(live)) {
+                string tmp=live+".rdmod-"+txn+".tmp";
+                try {
+                    DurableCopy(Cache(hash),tmp); Verify(tmp,hash);
+                    Log(txn,"model-loader-enable-intent",rel,"missing",hash);
+                    File.Move(tmp,live);
+                    Log(txn,"model-loader-enabled",rel,"missing",hash);
+                } finally { if(File.Exists(tmp)) File.Delete(tmp); }
+            } else if(!active && File.Exists(live)) {
+                string parked=Path.Combine(State,"loader-disabled",txn,rel);
+                Directory.CreateDirectory(Path.GetDirectoryName(parked));
+                Log(txn,"model-loader-disable-intent",rel,hash,"missing",parked);
+                File.Move(live,parked);
+                Log(txn,"model-loader-disabled",rel,hash,"missing",parked);
+            }
+        }
+    }
     internal string Switch(bool enable) {
         EnsureClosed();
         if (Hash(manifest) != id) throw new InvalidDataException("发布包已在读取后更新，请重新执行切换。");
@@ -453,11 +495,12 @@ internal sealed class Controller {
                 throw new InvalidDataException("未知游戏文件，已停止切换：" + String.Join(", ",mismatches.Select(t=>t.Relative)));
             }
             string wanted=enable?"mod":"vanilla";
-            if (state==wanted) return wanted;
+            if (state==wanted) { SyncModelLoader(enable); return wanted; }
             string record=Path.Combine(State,"releases",id);
             SaveCopy(manifest,Path.Combine(record,"manifest.xml"),id);
             SaveCopy(Path.Combine(Release,"changes.csv"),Path.Combine(record,"changes.csv"),changesHash);
             for (int i=0; i<targets.Count; i++) EnsureTarget(targets[i],current[i],enable);
+            SyncModelLoader(false);
             string txn=Guid.NewGuid().ToString("N");
             var p=new XElement("switch",new XAttribute("transaction",txn),new XAttribute("manifest",id),
                 targets.Select((t,i)=>new XElement("file",new XAttribute("path",t.Relative),new XAttribute("before",current[i]))));
@@ -473,6 +516,7 @@ internal sealed class Controller {
                 if (Mode(Scan())!=wanted) throw new IOException("切换后校验失败。");
                 Log(txn,"commit","","",wanted); File.Delete(Journal);
             } catch { Recover(); throw; }
+            SyncModelLoader(enable);
             return wanted;
         }
     }

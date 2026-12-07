@@ -6,6 +6,7 @@ Wheels/tracks are frozen at rest; turret and gun pivot hierarchy is preserved.
 import json
 from pathlib import Path
 import bpy
+from mathutils import Matrix
 
 DEV = Path(__file__).resolve().parents[2]
 SOURCE = Path(r'D:\SteamLibrary\steamapps\common\WARNO\Mods\ExampleAssets\Meshes\M1_Abrams')
@@ -82,19 +83,35 @@ for obj in bpy.data.objects:
 for name in ('Tourelle_01','Axe_Canon_01','Canon_01','Tourelle_02','Axe_Canon_02','Fx_Tourelle1_Tir_01'):
     assert name in bpy.data.objects, name
 bpy.context.scene.unit_settings.system='METRIC'
-bpy.context.scene.unit_settings.scale_length=1
+# Retail mesh vertices and pivots use the same small authoring coordinate
+# system. Meter-based FBX applied a 100x geometry conversion while the Toolkit
+# retained meter-valued rigid pivots, making the mesh huge relative to its rig.
+# Bake both geometry and translations to ~2 authoring units per source meter,
+# then export centimetre metadata so no additional 100x conversion is needed.
+model_scale = 2.0
+worlds = {obj: obj.matrix_world.copy() for obj in bpy.data.objects}
+for obj in bpy.data.objects:
+    if obj.type == 'MESH':
+        obj.data.transform(Matrix.Scale(model_scale, 4))
+def depth(obj):
+    return 0 if obj.parent is None else 1 + depth(obj.parent)
+for obj in sorted(bpy.data.objects, key=depth):
+    world = worlds[obj]
+    world.translation *= model_scale
+    obj.matrix_world = world
+bpy.context.view_layer.update()
+bpy.context.scene.unit_settings.scale_length=0.01
 bpy.ops.wm.save_as_mainfile(filepath=str(OUT/'m1_rigid_probe.blend'))
-# Preserve Z-up for the current axis investigation. Do not treat this as a
-# production export preset: Toolkit preview and engine axes still need matching.
 bpy.ops.export_scene.fbx(filepath=str(OUT/'m1_rigid_probe.fbx'),use_selection=False,
                          object_types={'MESH','EMPTY'},use_mesh_modifiers=True,
                          add_leaf_bones=False,bake_anim=False,path_mode='COPY',
-                         embed_textures=True,axis_forward='Y',axis_up='Z',
+                         embed_textures=True,axis_forward='-Z',axis_up='Y',
                          apply_unit_scale=True)
 report = dict(source=str(SOURCE/'M1_Abrams.blend'),target_unit=20066,target_name='ZTZ-85-IIA',
               fbx=str(OUT/'m1_rigid_probe.fbx'), objects=len(bpy.data.objects),
               preserved_pivots=['Chassis','Tourelle_01','Axe_Canon_01','Canon_01','Tourelle_02','Axe_Canon_02'],
               tracks='static rest geometry for initial proof',materials='three simple diffuse materials',
+              authoring_units_per_source_meter=model_scale,fbx_unit_scale=0.01,
               target_binding='pending Toolkit model import',game_modified=False)
 (OUT/'probe_asset.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf8')
 print('RIGID_PROBE_EXPORTED',str(OUT/'m1_rigid_probe.fbx'))
