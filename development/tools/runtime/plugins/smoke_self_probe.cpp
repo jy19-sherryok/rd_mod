@@ -1,106 +1,121 @@
 #include "wrg_patcher.h"
 #include <cstdint>
 
+struct Site {
+    std::uint32_t at;      // call-site VA (E8)
+    std::uint32_t target;  // original callee VA
+    const char *name;
+};
+
+static const Site kSites[] = {
+    {0xB23231, 0xB2F1A0, "factory:0xB2F1A0"},
+    {0xB2323C, 0xB2E240, "factory:0xB2E240"},
+    {0xB23247, 0xB2F650, "factory:0xB2F650"},
+    {0xB23252, 0xB2E330, "factory:0xB2E330"},
+    {0xB2325D, 0xB2E9F0, "giveOrder:0xB2E9F0"},
+    {0xB23268, 0xB2ED60, "launchFumigene:0xB2ED60"},
+    {0xB36161, 0xB361B0, "giveOrder2:0xB361B0"},
+    {0xBD7940, 0xB361B0, "giveOrder3:0xB361B0"},
+    {0xCFAE97, 0xCFA970, "shootOrderA:0xCFA970"},
+    {0xD2BEE0, 0xCFB170, "shootOrderB:0xCFB170"},
+};
+
 static const WrgApi *g_api = nullptr;
 static std::uintptr_t g_base = 0;
-static void *g_target_a = nullptr;
-static void *g_target_b = nullptr;
 
-static const char tagA[] = "site_A(0xB23268->0xB2ED60)";
-static const char tagB[] = "site_B(0x1309167->0xB36490)";
-
-extern "C" void log_args(const char *tag, unsigned ecx, const unsigned *args) {
-    g_api->log("smoke_probe: %s ecx=%08x a0=%08x a1=%08x a2=%08x a3=%08x", tag, ecx,
-               args[0], args[1], args[2], args[3]);
+static void log_dwords(const char *label, std::uint32_t value) {
+    if (value < 0x00100000 || value >= 0x80000000) {
+        g_api->log("    %s=%08x", label, value);
+        return;
+    }
+    std::uint32_t words[6] = {0};
+    if (g_api->read_mem(value, words, sizeof(words)) != WRG_OK) {
+        g_api->log("    %s=%08x (unreadable)", label, value);
+        return;
+    }
+    g_api->log("    %s=%08x [%08x %08x %08x %08x | %08x %08x]", label, value,
+               words[0], words[1], words[2], words[3], words[4], words[5]);
 }
 
-__declspec(naked) void stub_a() {
+extern "C" unsigned log_and_lookup(const unsigned *sp, unsigned ecx) {
+    std::uint32_t ret = sp[0];
+    std::uint32_t site = ret - 5;
+    const Site *found = nullptr;
+    for (const Site &s : kSites) {
+        if (s.at == site) { found = &s; break; }
+    }
+    if (!found) {
+        g_api->log("smoke_probe: unknown site=%08x ret=%08x ecx=%08x", site, ret, ecx);
+        return 0;
+    }
+    g_api->log("smoke_probe: %s site=%08x ecx=%08x a0=%08x a1=%08x a2=%08x a3=%08x",
+               found->name, site, ecx, sp[1], sp[2], sp[3], sp[4]);
+    log_dwords("ecx", ecx);
+    log_dwords("a0", sp[1]);
+    log_dwords("a1", sp[2]);
+    return static_cast<unsigned>(g_base + (found->target - 0x400000));
+}
+
+__declspec(naked) void generic_stub() {
     __asm {
         pushad
         pushfd
         mov  eax, esp
         add  eax, 36
-        add  eax, 4
-        push eax
         push ecx
-        push offset tagA
-        call log_args
-        add  esp, 12
+        push eax
+        call log_and_lookup
+        add  esp, 8
+        mov  dword ptr [esp + 28], eax
         popfd
         popad
-        jmp  dword ptr [g_target_a]
+        jmp  eax
     }
 }
 
-__declspec(naked) void stub_b() {
-    __asm {
-        pushad
-        pushfd
-        mov  eax, esp
-        add  eax, 36
-        add  eax, 4
-        push eax
-        push ecx
-        push offset tagB
-        call log_args
-        add  esp, 12
-        popfd
-        popad
-        jmp  dword ptr [g_target_b]
-    }
-}
-
-static bool patch_call(std::uintptr_t site, void *stub, const char *name) {
-    std::uintptr_t addr = g_base + (site - 0x400000);
+static bool patch_call(unsigned index) {
+    std::uintptr_t addr = g_base + (kSites[index].at - 0x400000);
     unsigned char current[5] = {0};
-    if (g_api->read_mem(addr, current, 5) != WRG_OK) {
-        g_api->log("smoke_probe: %s read failed", name);
-        return false;
-    }
-    if (current[0] != 0xE8) {
-        g_api->log("smoke_probe: %s is not a call (opcode 0x%02x)", name, current[0]);
+    if (g_api->read_mem(addr, current, 5) != WRG_OK || current[0] != 0xE8) {
+        g_api->log("smoke_probe: #%u at %08x opcode %02x, skipped", index,
+                   (unsigned)addr, current[0]);
         return false;
     }
     std::int32_t rel = static_cast<std::int32_t>(
-        reinterpret_cast<std::uintptr_t>(stub) - (addr + 5));
+        reinterpret_cast<std::uintptr_t>(generic_stub) - (addr + 5));
     unsigned char patch[5] = {0xE8, static_cast<unsigned char>(rel),
                               static_cast<unsigned char>(rel >> 8),
                               static_cast<unsigned char>(rel >> 16),
                               static_cast<unsigned char>(rel >> 24)};
     WrgResult result = g_api->write_mem(addr, patch, 5);
-    g_api->log("smoke_probe: %s patch at %08x -> %08x result=%d", name,
-               static_cast<unsigned>(addr), static_cast<unsigned>(
-                   reinterpret_cast<std::uintptr_t>(stub)), static_cast<int>(result));
+    g_api->log("smoke_probe: #%u %s patch %08x -> %08x result=%d", index,
+               kSites[index].name, (unsigned)addr,
+               (unsigned)(std::uintptr_t)generic_stub, (int)result);
     return result == WRG_OK;
 }
 
 static void on_event(WrgEvent event, const void *data, void *user) {
-    (void)data;
-    (void)user;
-    if (event != WRG_EV_GAME_LOADED) {
-        return;
-    }
+    (void)data; (void)user;
+    if (event != WRG_EV_GAME_LOADED) return;
     g_base = g_api->module_base("WarGame3.exe");
-    g_target_a = reinterpret_cast<void *>(g_base + (0xB2ED60 - 0x400000));
-    g_target_b = reinterpret_cast<void *>(g_base + (0xB36490 - 0x400000));
-    g_api->log("smoke_probe: game loaded base=%08x targets %08x %08x",
-               static_cast<unsigned>(g_base),
-               static_cast<unsigned>(reinterpret_cast<std::uintptr_t>(g_target_a)),
-               static_cast<unsigned>(reinterpret_cast<std::uintptr_t>(g_target_b)));
-    patch_call(0xB23268, reinterpret_cast<void *>(stub_a), tagA);
-    patch_call(0x1309167, reinterpret_cast<void *>(stub_b), tagB);
+    g_api->log("smoke_probe: game loaded base=%08x stub=%08x", (unsigned)g_base,
+               (unsigned)(std::uintptr_t)generic_stub);
+    if (g_base == 0x400000) {
+        for (unsigned i = 0; i < sizeof(kSites) / sizeof(kSites[0]); ++i) {
+            patch_call(i);
+        }
+    } else {
+        g_api->log("smoke_probe: unexpected base, hooks disabled");
+    }
 }
 
 extern "C" __declspec(dllexport) int WrgPluginInit(const WrgApi *api, WrgPlugin *self) {
-    if (!api || !self) {
-        return -1;
-    }
+    if (!api || !self) return -1;
     g_api = api;
     self->api_version = (WRG_API_VERSION_MAJOR << 16) | WRG_API_VERSION_MINOR;
     self->name = "smoke_self_probe";
-    self->version = "0.2";
-    api->log("smoke_self_probe: init 0.2 (call-site arg logging)");
+    self->version = "0.3";
+    api->log("smoke_self_probe: init 0.3 (order factory probe)");
     api->on_event(on_event, nullptr);
     return 0;
 }
-

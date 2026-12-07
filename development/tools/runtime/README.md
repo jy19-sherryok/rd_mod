@@ -99,3 +99,22 @@ host_test.exe smoke_self_probe.wrgp.dll
 
 下一步：玩家在游戏里点一次烟幕（B + 选点），读 `patcher.log` 的 `smoke_probe:` 行，确定哪条路径生效、参数里哪个是位置/朝向，再实现"固定 20 m"。
 
+### 第一次采集结果（2026-12-07 00:00）
+
+玩家完成一次烟幕射击后，`patcher.log` 只有钩子安装记录，**两条调用点都没有触发**：
+
+```
+smoke_probe: site_A(0xB23268->0xB2ED60) patch ... result=0
+smoke_probe: site_B(0x1309167->0xB36490) patch ... result=0
+```
+
+结论：玩家的烟幕命令走的是"射击到指定位置"的普通弹药订单（烟雾由弹丸命中的 `SmokeDescriptor` 生成），不是 `TNetworkActionLaunchFumigene`——后者大概是舰船烟幕/特定单位的能力，不走我们的坦克。
+
+### 探针 0.3：订单工厂探针
+
+改为观察订单创建链，钩住 10 个调用点：动作工厂 thunk（`0xB23231/3C/47/52/5D/68`，分别对应 `0xB2F1A0`、`0xB2E240`、`0xB2F650`、`0xB2E330`、`0xB2E9F0`、`0xB2ED60`），`GiveOrderStandard` 的另一构造（`0xB36161`、`0xBD7940`），以及 `TShootOrderParameters` 的两个构造（`0xCFAE97`、`0xD2BEE0`）。
+
+统一用一个 naked stub：保存寄存器 → 按返回地址反查站点 → 记录 `ecx` 与 4 个栈参数，并对看起来像指针的参数转储 6 个 dword → 覆写 pushad 帧里的 EAX 槽为原目标地址 → `popfd/popad/jmp eax`。无全局跳转目标，避免多线程竞争。
+
+已装入（`smoke_self_probe.wrgp.dll`，SHA-256 `0cef1889…`），等待第二次采集。
+
