@@ -15,7 +15,6 @@ static const Site kSites[] = {
     {0xB2325D, 0xB2E9F0, "giveOrder:0xB2E9F0"},
     {0xB23268, 0xB2ED60, "launchFumigene:0xB2ED60"},
     {0xB36161, 0xB361B0, "giveOrder2:0xB361B0"},
-    {0xBD7940, 0xB361B0, "giveOrder3:0xB361B0"},
     {0xCFAE97, 0xCFA970, "shootOrderA:0xCFA970"},
     {0xD2BEE0, 0xCFB170, "shootOrderB:0xCFB170"},
 };
@@ -66,7 +65,7 @@ __declspec(naked) void generic_stub() {
         push eax
         call log_and_lookup
         add  esp, 8
-        mov  dword ptr [esp + 28], eax
+        mov  dword ptr [esp + 32], eax
         popfd
         popad
         jmp  eax
