@@ -1,0 +1,71 @@
+diff --git a/src/internal.h b/src/internal.h
+index 5d182cf..209c367 100644
+--- a/src/internal.h
++++ b/src/internal.h
+@@ -75,6 +75,7 @@ void wrg_install_read_hooks(void);   // NtReadFile + ReadFile (once patches exis
+ void wrg_manifest_load_all(void);    // parse mods\<m>\patcher.toml for each mod
+ 
+ void wrg_plugins_dispatch(WrgEvent ev, const void *data);
++void wrg_plugins_load(void);          // load mod-provided *.wrgp.dll plugins
+ const WrgApi *wrg_api(void);          // the singleton passed to plugins
+ 
+ int  wrg_edat_resolve(const wchar_t *packpath, const char *inner,
+diff --git a/src/patcher.cpp b/src/patcher.cpp
+index 820fb19..ede02da 100644
+--- a/src/patcher.cpp
++++ b/src/patcher.cpp
+@@ -216,6 +216,7 @@ void WrgInitializeCore() {
+     wrg_tier_resolve_all(wrg_revision_base());
+     wrg_revision_init();
+     TrustedExtensionLoader::LoadPrepared();
++    wrg_plugins_load();             // mod-provided plugins (fork addition)
+ 
+     wrg_overlay_load_from_mods();   // legacy .ovl
+     wrg_manifest_load_all();        // declarative manifests
+diff --git a/src/plugin_load.cpp b/src/plugin_load.cpp
+new file mode 100644
+index 0000000..aa565d6
+--- /dev/null
++++ b/src/plugin_load.cpp
+@@ -0,0 +1,41 @@
++#include "internal.h"
++#include <string>
++
++typedef int (*WrgPluginInitFn)(const WrgApi *api, WrgPlugin *self);
++
++static void load_from_mod(const std::wstring &dir) {
++    WIN32_FIND_DATAW found = {};
++    std::wstring pattern = dir + L"\\*.wrgp.dll";
++    HANDLE search = FindFirstFileW(pattern.c_str(), &found);
++    if (search == INVALID_HANDLE_VALUE) {
++        return;
++    }
++    do {
++        std::wstring path = dir + L"\\" + found.cFileName;
++        HMODULE image = LoadLibraryW(path.c_str());
++        if (!image) {
++            wrg_log(L"WRGPLUGIN-LOAD-FAIL", path.c_str(), L"LoadLibrary failed");
++            continue;
++        }
++        auto init = reinterpret_cast<WrgPluginInitFn>(
++            reinterpret_cast<void *>(GetProcAddress(image, "WrgPluginInit")));
++        if (!init) {
++            wrg_log(L"WRGPLUGIN-NO-INIT", path.c_str(), L"WrgPluginInit missing");
++            continue;
++        }
++        WrgPlugin self = {};
++        int result = init(wrg_api(), &self);
++        wchar_t info[256];
++        _snwprintf(info, 256, L"result=%d name=%hs version=%hs", result,
++                   self.name ? self.name : "?", self.version ? self.version : "?");
++        wrg_log(L"WRGPLUGIN", path.c_str(), info);
++    } while (FindNextFileW(search, &found));
++    FindClose(search);
++}
++
++void wrg_plugins_load(void) {
++    for (int index = 0; index < g_nmods; ++index) {
++        std::wstring dir = std::wstring(g_modsroot) + L"\\" + g_mods[index];
++        load_from_mod(dir);
++    }
++}

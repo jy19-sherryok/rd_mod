@@ -1,0 +1,83 @@
+# 运行时扩展：自建加载器插件（路线 D）
+
+本目录保存我们自己的运行时插件方案：不修改、不反编译 BlackTeaRemos 的工具，而是基于 **WRG-Patcher 的 Apache-2.0 源码**构建一个带插件加载的 `version.dll`，再用我们自己的插件实现数据层做不到的行为（例如 Smoke Self 按钮）。
+
+## 许可边界（先读）
+
+| 组件 | 许可 | 我们能做什么 |
+|---|---|---|
+| WGRD Mod Toolkit（`wgrd-gui.exe`） | 自定义许可：Mod 归作者，**工具本身保留一切权利**；只允许下载和使用官方二进制；禁止再分发、反编译、反汇编、逆向 | 可以用它做 Mod；**不能**打包进发布包；**不能**反编译/逆向 |
+| Toolkit 生成的 Mod（含 `mod.json` 署名） | 归 Mod 作者 | 可以分发、出售，保留 `Created with WGRD Mod Toolkit by BlackTeaRemos` 署名 |
+| WRG-Patcher（`version.dll`） | **Apache-2.0** | 可以阅读、修改、重新编译、再分发（保留 LICENSE/NOTICE，标注修改） |
+| `blacktearemos_extensions.dll` | Toolkit 的签名扩展；加载器只信任固定公钥与固定文件名 | 不自行修改；由 Toolkit 构建进 Mod；我们的 fork 保留对该扩展的信任 |
+| `version_real.dll` | Windows 系统库副本 | **不能随包分发**，安装时从本机 `SysWOW64` 复制 |
+
+结论：官方的 Toolkit GUI 不能进发布包；WRG-Patcher 可以；扩展仍由 Toolkit 提供。若走本目录的路线，玩家的运行时只需要"我们的加载器 + 我们的插件 + 数据包"，不依赖 Toolkit 的任何二进制。
+
+## 我们改了什么
+
+官方 release 构建把 Mod 插件加载编译掉了（README：*Mod-provided DLL plugins are disabled by `WRG_RELEASE`*）。本 fork 增加一个最小改动：
+
+- `src/plugin_load.cpp`（新增）：遍历 `mods/load_order.txt` 中启用的每个 Mod 目录，加载其中所有 `*.wrgp.dll`，调用导出 `WrgPluginInit(const WrgApi*, WrgPlugin*)`，把结果写进 `patcher.log`（`WRGPLUGIN` / `WRGPLUGIN-LOAD-FAIL` / `WRGPLUGIN-NO-INIT`）。
+- `src/patcher.cpp`：在加载签名扩展之后调用 `wrg_plugins_load()`。
+- `src/internal.h`：声明 `wrg_plugins_load`。
+
+补丁见 [plugin-load.patch](plugin-load.patch)。
+
+插件拿到 `include/wrg_patcher.h` 的 `WrgApi`：`redirect_pack`、`splice`、`hook_import`、`read_mem`、`write_mem`、`module_base`、`on_event`、`game_version`。这套 API 是官方公开头文件，足够做运行时改动。
+
+## 构建
+
+需要本机 MSVC（x86）与 Windows SDK。当前机器：Visual Studio 2022 Build Tools 17.13，MSVC 14.43，Windows SDK 10.0.26100。
+
+```powershell
+git clone https://github.com/BlackTeaRemos/WRG-Patcher.git development/build/wrg-patcher
+Copy-Item development/tools/runtime/plugin-load.patch development/build/wrg-patcher/
+cd development/build/wrg-patcher
+git apply plugin-load.patch
+```
+
+然后在 x86 开发者命令提示符（`vcvars32.bat`）里编译：
+
+```bat
+cl /nologo /O2 /LD /EHsc /std:c++latest /D_CRT_SECURE_NO_WARNINGS /DWRG_RELEASE /I include ^
+  src\patcher.cpp src\hook.cpp src\redirect.cpp src\overlay.cpp src\overlay_load.cpp ^
+  src\manifest.cpp src\edat.cpp src\version_gate.cpp src\version_anchor.cpp ^
+  src\plugin.cpp src\plugin_load.cpp src\ipc.cpp src\mapdir.cpp src\tier.cpp src\revision.cpp ^
+  src\version_shim.cpp /Fe:version.dll /link /DEF:src\version.def /OUT:version.dll
+```
+
+插件：
+
+```bat
+cl /nologo /O2 /LD /EHsc /std:c++latest /D_CRT_SECURE_NO_WARNINGS /I include ^
+  plugin\smoke_self_probe.cpp /Fe:smoke_self_probe.wrgp.dll
+```
+
+离线校验插件契约（不进游戏）：
+
+```bat
+cl /nologo /O2 /EHsc /std:c++latest /I include plugin\host_test.cpp /Fe:host_test.exe
+host_test.exe smoke_self_probe.wrgp.dll
+```
+
+2026-12-06 实测输出：`init result=0 name=smoke_self_probe version=0.1 api=65536`，并收到一次 `WRG_EV_GAME_LOADED`。
+
+## 安装与回滚
+
+安装：
+
+1. 备份游戏根目录的 `version.dll`（官方 3.0.0 为 `836af52a…`）。
+2. 用我们编译的 `version.dll` 覆盖。
+3. 把 `*.wrgp.dll` 放进任一启用 Mod 的目录。
+4. 若控制器登记了模型加载器，同步修改 `controller-data/installs/<id>/model-loader.xml` 中 `version.dll` 的 SHA-256。
+
+回滚：把官方 `version.dll` 复制回去，并把 `model-loader.xml` 的哈希改回 `836af52a…`。当前探针版本安装的哈希为 `160a1e4b…`。
+
+游戏内确认：查看 `mods/patcher.log`，应出现 `WRGPLUGIN ... result=0 name=smoke_self_probe version=0.1`。
+
+## 已知限制与风险
+
+- 官方 release 加载器不加载任意插件；本方案需要玩家使用我们的 `version.dll`。它与官方加载器同源，保留对官方签名扩展的信任，因此现有模型 Mod 仍可加载。
+- 插件加载任意 DLL 是安全边界：只有放进启用 Mod 目录的 `*.wrgp.dll` 才会被加载，发布时应只带我们自己的插件。
+- 本插件目前只做日志与事件订阅，尚未改动游戏逻辑；Smoke Self 的具体钩子（UI 按钮/订单、生成烟幕实体）仍需按 `Smoke Self` 设计稿继续实现。
