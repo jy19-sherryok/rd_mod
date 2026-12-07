@@ -12,11 +12,9 @@ static const Site kSites[] = {
     {0xB2323C, 0xB2E240, "factory:0xB2E240"},
     {0xB23247, 0xB2F650, "factory:0xB2F650"},
     {0xB23252, 0xB2E330, "factory:0xB2E330"},
-    {0xB2325D, 0xB2E9F0, "giveOrder:0xB2E9F0"},
     {0xB23268, 0xB2ED60, "launchFumigene:0xB2ED60"},
     {0xB36161, 0xB361B0, "giveOrder2:0xB361B0"},
     {0xCFAE97, 0xCFA970, "shootOrderA:0xCFA970"},
-    {0xD2BEE0, 0xCFB170, "shootOrderB:0xCFB170"},
 };
 
 static const WrgApi *g_api = nullptr;
@@ -96,6 +94,83 @@ static bool patch_call(unsigned index) {
     return result == WRG_OK;
 }
 
+static void *g_target_ctor_b = nullptr;
+static void *g_target_give = nullptr;
+static unsigned g_saved_give_eax = 0;
+
+extern "C" void dump_post_give(unsigned action, unsigned arg) {
+    g_api->log("smoke_probe: POST giveOrder action=%08x arg=%08x", action, arg);
+    log_dwords("give.action", action);
+    log_dwords("give.arg", arg);
+}
+
+__declspec(naked) void post_stub_give() {
+    __asm {
+        pushad
+        pushfd
+        push dword ptr [esp + 40]
+        call dword ptr [g_target_give]
+        add  esp, 4
+        mov  dword ptr [g_saved_give_eax], eax
+        push dword ptr [esp + 40]
+        push dword ptr [g_saved_give_eax]
+        call dump_post_give
+        add  esp, 8
+        popfd
+        popad
+        mov  eax, dword ptr [g_saved_give_eax]
+        ret
+    }
+}
+
+static unsigned g_saved_ecx = 0;
+static unsigned g_saved_eax = 0;
+
+extern "C" void dump_post(unsigned thisp, unsigned arg) {
+    g_api->log("smoke_probe: POST shootOrderB this=%08x arg=%08x", thisp, arg);
+    log_dwords("post.this", thisp);
+    log_dwords("post.arg", arg);
+}
+
+__declspec(naked) void post_stub() {
+    __asm {
+        pushad
+        pushfd
+        mov  dword ptr [g_saved_ecx], ecx
+        push dword ptr [esp + 40]
+        call dword ptr [g_target_ctor_b]
+        add  esp, 4
+        mov  dword ptr [g_saved_eax], eax
+        push dword ptr [esp + 40]
+        push dword ptr [g_saved_ecx]
+        call dump_post
+        add  esp, 8
+        popfd
+        popad
+        mov  eax, dword ptr [g_saved_eax]
+        ret
+    }
+}
+
+static bool patch_site(std::uint32_t site, void *stub, const char *name) {
+    std::uintptr_t addr = g_base + (site - 0x400000);
+    unsigned char current[5] = {0};
+    if (g_api->read_mem(addr, current, 5) != WRG_OK || current[0] != 0xE8) {
+        g_api->log("smoke_probe: %s at %08x opcode %02x, skipped", name,
+                   (unsigned)addr, current[0]);
+        return false;
+    }
+    std::int32_t rel = static_cast<std::int32_t>(
+        reinterpret_cast<std::uintptr_t>(stub) - (addr + 5));
+    unsigned char patch[5] = {0xE8, static_cast<unsigned char>(rel),
+                              static_cast<unsigned char>(rel >> 8),
+                              static_cast<unsigned char>(rel >> 16),
+                              static_cast<unsigned char>(rel >> 24)};
+    WrgResult result = g_api->write_mem(addr, patch, 5);
+    g_api->log("smoke_probe: %s patch %08x -> %08x result=%d", name,
+               (unsigned)addr, (unsigned)(std::uintptr_t)stub, (int)result);
+    return result == WRG_OK;
+}
 static void on_event(WrgEvent event, const void *data, void *user) {
     (void)data; (void)user;
     if (event != WRG_EV_GAME_LOADED) return;
@@ -106,6 +181,10 @@ static void on_event(WrgEvent event, const void *data, void *user) {
         for (unsigned i = 0; i < sizeof(kSites) / sizeof(kSites[0]); ++i) {
             patch_call(i);
         }
+        g_target_ctor_b = reinterpret_cast<void *>(g_base + (0xCFB170 - 0x400000));
+        patch_site(0xD2BEE0, reinterpret_cast<void *>(post_stub), "shootOrderB-post");
+        g_target_give = reinterpret_cast<void *>(g_base + (0xB2E9F0 - 0x400000));
+        patch_site(0xB2325D, reinterpret_cast<void *>(post_stub_give), "giveOrder-post");
     } else {
         g_api->log("smoke_probe: unexpected base, hooks disabled");
     }
@@ -116,9 +195,12 @@ extern "C" __declspec(dllexport) int WrgPluginInit(const WrgApi *api, WrgPlugin 
     g_api = api;
     self->api_version = (WRG_API_VERSION_MAJOR << 16) | WRG_API_VERSION_MINOR;
     self->name = "smoke_self_probe";
-    self->version = "0.3";
-    api->log("smoke_self_probe: init 0.3 (order factory probe)");
+    self->version = "0.6";
+    api->log("smoke_self_probe: init 0.6 (post-construction action dump)");
     api->on_event(on_event, nullptr);
     return 0;
 }
+
+
+
 
