@@ -2,5 +2,17 @@
   "schema": 1,
   "baseline": "131544",
   "units": {},
-  "loadouts": {}
+  "loadouts": {
+    "20052": {
+      "add": [
+        {
+          "id": "0dcad0a6d291",
+          "source": "18880:0:0",
+          "turret": 0,
+          "stock": 10
+        }
+      ],
+      "remove": []
+    }
+  }
 }
