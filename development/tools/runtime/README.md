@@ -81,3 +81,21 @@ host_test.exe smoke_self_probe.wrgp.dll
 - 官方 release 加载器不加载任意插件；本方案需要玩家使用我们的 `version.dll`。它与官方加载器同源，保留对官方签名扩展的信任，因此现有模型 Mod 仍可加载。
 - 插件加载任意 DLL 是安全边界：只有放进启用 Mod 目录的 `*.wrgp.dll` 才会被加载，发布时应只带我们自己的插件。
 - 本插件目前只做日志与事件订阅，尚未改动游戏逻辑；Smoke Self 的具体钩子（UI 按钮/订单、生成烟幕实体）仍需按 `Smoke Self` 设计稿继续实现。
+
+## 逆向进展：烟幕网络动作（2026-12-06）
+
+目标是把"玩家点烟幕"这条链路找出来，最终改成"点按钮即在前方 20 m 生成"。目前定位到：
+
+| 地址 | 内容 |
+|---|---|
+| `0x19A01CC` | `TNetworkActionLaunchFumigene` 的 vtable（RTTI 已解析：字符串 `.?AVTNetworkActionLaunchFumigene@IA@Eugen@@`） |
+| `0xB2AED0` | 该类的析构/清理函数 |
+| `0xB2ED60` | 分配 0x2c 字节并构造该动作（`operator new` → 初始化 → 写 vtable） |
+| `0xB36490` | 另一个构造/派发路径（`0x4e69f0`、`0x5231b0`、`0x51ceb0`…），4 个参数 |
+| `0xB23268` | `push esi` 后 `call 0xB2ED60` 的调用点 |
+| `0x1309167` | 压入 3 个参数后 `call 0xB36490` 的调用点 |
+
+探针插件 0.2 在这两个调用点安装 5 字节 `E8` 重定向到自己的 naked stub：stub 保存寄存器、记录 `ecx` 与栈上 4 个参数，然后尾跳回原目标。这样不改变调用语义，只观察。
+
+下一步：玩家在游戏里点一次烟幕（B + 选点），读 `patcher.log` 的 `smoke_probe:` 行，确定哪条路径生效、参数里哪个是位置/朝向，再实现"固定 20 m"。
+
