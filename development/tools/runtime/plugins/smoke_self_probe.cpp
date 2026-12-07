@@ -27,13 +27,16 @@ static void log_dwords(const char *label, std::uint32_t value) {
         g_api->log("    %s=%08x", label, value);
         return;
     }
-    std::uint32_t words[6] = {0};
+    std::uint32_t words[32] = {0};
     if (g_api->read_mem(value, words, sizeof(words)) != WRG_OK) {
         g_api->log("    %s=%08x (unreadable)", label, value);
         return;
     }
-    g_api->log("    %s=%08x [%08x %08x %08x %08x | %08x %08x]", label, value,
-               words[0], words[1], words[2], words[3], words[4], words[5]);
+    for (int line = 0; line < 4; ++line) {
+        const std::uint32_t *w = words + line * 8;
+        g_api->log("    %s+%02x: %08x %08x %08x %08x  %08x %08x %08x %08x",
+                   label, line * 32, w[0], w[1], w[2], w[3], w[4], w[5], w[6], w[7]);
+    }
 }
 
 extern "C" unsigned log_and_lookup(const unsigned *sp, unsigned ecx) {
@@ -118,3 +121,4 @@ extern "C" __declspec(dllexport) int WrgPluginInit(const WrgApi *api, WrgPlugin 
     api->on_event(on_event, nullptr);
     return 0;
 }
+
