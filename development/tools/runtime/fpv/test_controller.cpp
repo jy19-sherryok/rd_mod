@@ -1,5 +1,6 @@
 #include "controller.h"
 #include "render_interpolation.h"
+#include "motion.h"
 #include <cassert>
 #include <functional>
 #include <iostream>
@@ -7,6 +8,37 @@
 
 using namespace rd::fpv;
 namespace {
+void test_native_motion() {
+    Vec3 position{0,0,80},velocity{},goal{60000,0,0};
+    const double speed=helicopter_speed(200);
+    assert(speed==10400); // Same budget as the installed native Maxspeed.
+    for (int tick=0;tick<5;++tick) {
+        const auto before=position;
+        assert(advance_motion(position,velocity,goal,speed,.2));
+        assert(std::abs(distance(before,position)-2080)<1e-8);
+        assert(position.x>before.x && position.z<before.z);
+    }
+    const auto braking_start=position;
+    const auto direction=velocity;
+    for (int tick=0;tick<5;++tick) {
+        const double before=std::hypot(std::hypot(velocity.x,velocity.y),velocity.z);
+        assert(brake_motion(position,velocity,10400,.2));
+        const double after=std::hypot(std::hypot(velocity.x,velocity.y),velocity.z);
+        assert(after<=before);
+    }
+    assert(distance(braking_start,position)>5199.99 && distance(braking_start,position)<5200.01);
+    assert(std::hypot(std::hypot(velocity.x,velocity.y),velocity.z)<1e-8);
+    const auto stopped=position;
+    brake_motion(position,velocity,10400,10);
+    assert(distance(position,stopped)<1e-8); // No reverse creep or pause aging.
+    assert(advance_motion(position,velocity,goal,speed,.2));
+    assert(distance(position,stopped)<=2080.0001); // Resume from the actual stop pose.
+    advance_motion(position,velocity,goal,speed,100);
+    assert(distance(position,goal)<1e-8); // Contact clamps, never overshoots and snaps back.
+    assert(!advance_motion(position,velocity,goal,speed,0));
+    assert(!brake_motion(position,velocity,0,.2));
+    assert(direction.x>0 && direction.z<0);
+}
 void test_render_endpoints() {
     RenderEndpoints line;
     line.sample({0,0,0},{0,0,80},10,1000);
@@ -295,6 +327,6 @@ int main() {
     for (bool armored : {false,true})
         for (auto terminal : {Config::Terminal::FixedHeight,Config::Terminal::Dive}) test_impact(armored,terminal);
     test_target_visibility_and_move(); test_range_and_failures(); test_identity_and_battle();
-    test_swept_collision(); test_link_loss_and_miss(); test_hover_endurance(); test_locked_ascent(); test_render_endpoints();
+    test_swept_collision(); test_link_loss_and_miss(); test_hover_endurance(); test_locked_ascent(); test_render_endpoints(); test_native_motion();
     std::cout << "FPV lifecycle, orders, collision, range and inventory tests passed\n";
 }
