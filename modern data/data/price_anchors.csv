@@ -1,0 +1,25 @@
+class,branch,anchor_unit,anchor_price,game_category,primary_weapon,evidence
+MBT,TNK,M1A2 ABRAMS,180,TNK,Main Gun,原版 131544 同类最高价
+LT,TNK,CHIMERA,110,VHC,Main Gun,原版 131544 同类最高价
+IFV,VHC,,60,VHC,Autocannon,原版 131544 同类最高价
+APC,VHC,,20,VHC,MMG,原版 131544 同类最高价
+SPG,SUP,2S19 MSTA-S,130,SUP,Howitzer,原版 131544 同类最高价
+MLRS,SUP,M270 ATACMS,150,SUP,MLRS,原版 131544 同类最高价
+SAM_LR,AA,PATRIOT,120,SUP,SAM,原版 131544 同类最高价
+SAM_MR,AA,9K37 BUK-M1,85,SUP,SAM,原版 131544 同类最高价
+SHORAD,AA,2K22 TUNGUSKA-M,90,SUP,Twin Autocannon,原版 131544 同类最高价
+SPAAG,AA,,70,SUP,Quad Autocannon,原版 131544 同类最高价
+HEL_ATK,HEL,Ka-50 AKULA,150,HEL,Autocannon,原版 131544 同类最高价
+HEL_TRN,HEL,,45,HEL,MMG,原版 131544 同类最高价
+FIGHTER,AIR,Su-27M,200,PLN,Autocannon,原版 131544 同类最高价
+MULTIROLE,AIR,RAFALE C F1,180,PLN,Autocannon,原版 131544 同类最高价
+ATTACKER,AIR,Su-25T,200,PLN,Autocannon,原版 131544 同类最高价
+BOMBER,AIR,F-117 NIGHTHAWK,150,PLN,HE Bomb,原版 131544 同类最高价
+UCAV,AIR,,150,PLN,无人攻击机,无原版对应，按同类有人平台折算
+UAV_ISR,AIR,,60,PLN,无人侦察机,无原版对应，按同类有人平台折算
+DESTROYER,NAV,#command SOVREMENNIY,500,NAV,Naval Gun,原版 131544 同类最高价
+CRUISER,NAV,#command SOVREMENNIY,500,NAV,Naval Gun,原版 131544 同类最高价
+FRIGATE,NAV,#command OLIVER HAZARD PERRY,165,NAV,Naval Gun,原版 131544 同类最高价
+CORVETTE,NAV,HUJIAN,110,NAV,Naval Auto-cannon,原版 131544 同类最高价
+USV,NAV,,60,NAV,无人艇,无原版对应，按同类有人平台折算
+UGV,VHC,,45,VHC,无人地面车,无原版对应，按同类有人平台折算

@@ -1,0 +1,34 @@
+country,unit,class,tier,armor_front,armor_side,armor_rear,armor_top,hp,gun_ap,atgm_ap,atgm_phys,sam_phys,aaa_phys,air_armor,gun_range_m,atgm_range_m,sam_range_m,note
+CHI,ZTZ-100,MBT,S,27,13,6,4,10,28,32,1.5,,,,2625,3500,,顶级坦克
+CHI,ZTZ-99A,MBT,A,25,12,6,4,10,26,30,1.2,,,,2450,3150,,上一代主力
+CHI,ZTZ-96B,MBT,B,23,11,6,4,10,24,28,1.0,,,,2275,2800,,低成本主力
+CHI,ZTZ-59D,MBT,E,15,7,4,2,10,15,18,1.0,,,,1750,2100,,存量
+CHI,J-20A,FIGHTER,S,,,,,10,,,,,,2,,,,顶级固定翼
+CHI,J-16,MULTIROLE,S,,,,,10,,,,,,2,,,,重型多用途
+CHI,J-10C,FIGHTER,B,,,,,8,,,,,,2,,,,新型中型
+CHI,J-7G,FIGHTER,E,,,,,6,,,,,,0,,,,轻型
+CHI,H-6K,BOMBER,S,,,,,15,,,,,,2,,,,大型飞机
+CHI,GJ-11,UCAV,S,,,,,8,,,,,,2,,,,隐身无人
+CHI,HQ-9B,SAM_LR,S,,,,,10,,,,20,,,,,6000,顶级防空
+CHI,PGZ-09,SPAAG,S,,,,,10,,,,,3.5,,,,,顶级高炮
+CHI,Z-10ME,HEL_ATK,A,,,,,8,,30,1.2,,,,,3150,,武装直升机
+US,M1A2 SEPv4,MBT,S,27,13,6,4,10,28,32,1.5,,,,2625,3500,,顶级坦克
+US,M1A2 SEPv3,MBT,A,25,12,6,4,10,26,30,1.2,,,,2450,3150,,现役主力
+US,M1A1 SA,MBT,B,23,11,6,4,10,24,28,1.0,,,,2275,2800,,过渡车
+US,F-22A,FIGHTER,S,,,,,10,,,,,,2,,,,顶级固定翼
+US,F-35A,FIGHTER,A,,,,,8,,,,,,2,,,,五代中型
+US,F-15E,MULTIROLE,B,,,,,8,,,,,,2,,,,四代重型
+US,B-2A,BOMBER,S,,,,,15,,,,,,2,,,,大型隐身
+US,RQ-4 Global Hawk,UAV_ISR,A,,,,,8,,,,,,0,,,,大型无人机
+US,Patriot PAC-3 MSE,SAM_LR,S,,,,,10,,,,20,,,,,6000,顶级防空
+US,AH-64E,HEL_ATK,S,,,,,10,,32,1.5,,,,,3500,,顶级 ATGM 平台
+US,Sgt Stout,SPAAG,S,,,,,10,,,,,3.0,,,,,顶级高炮
+URSS,T-14 Armata,MBT,S,27,13,6,4,10,28,32,1.5,,,,2625,3500,,顶级坦克
+URSS,T-90M,MBT,A,25,12,6,4,10,26,30,1.2,,,,2450,3150,,现役主力
+URSS,T-72B3M,MBT,B,23,11,6,4,10,24,28,1.0,,,,2275,2800,,升级存量
+URSS,Su-57,FIGHTER,S,,,,,10,,,,,,2,,,,顶级固定翼
+URSS,Su-34,MULTIROLE,A,,,,,10,,,,,,2,,,,战斗轰炸
+URSS,Tu-160M,BOMBER,S,,,,,15,,,,,,2,,,,大型飞机
+URSS,S-400,SAM_LR,S,,,,,10,,,,20,,,,,6000,顶级防空
+URSS,Ka-52M,HEL_ATK,S,,,,,10,,32,1.5,,,,,3500,,顶级 ATGM 平台
+URSS,2S38,SPAAG,S,,,,,10,,,,,3.5,,,,,顶级高炮

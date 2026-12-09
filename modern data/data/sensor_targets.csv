@@ -1,0 +1,25 @@
+country,unit,domain,class,signature,optics,air_optics,stealth,ecm_pct,note
+CHI,J-20A,air,FIGHTER,VLO,,900,4.0,95,顶级隐身
+CHI,J-16,air,MULTIROLE,suppressed,,450,2.0,60,重型多用途
+CHI,J-16D,air,MULTIROLE,LO,,450,3.0,80,电子战
+CHI,J-10C,air,FIGHTER,normal,,450,1.5,40,新型中型
+CHI,J-7G,air,FIGHTER,legacy,,150,1.0,20,轻型
+CHI,GJ-11,air,UCAV,VLO,,300,4.0,95,隐身无人
+CHI,WZ-7,air,UAV_ISR,LO,,700,2.0,40,高空侦察
+CHI,HQ-9B,ground,SAM_LR,normal,300,,1.0,0,远程雷达
+CHI,Z-10ME,heli,HEL_ATK,normal,,170,1.0,0,武装直升机
+US,F-22A,air,FIGHTER,VLO,,900,4.0,95,顶级隐身
+US,F-35A,air,FIGHTER,VLO-,,700,3.5,90,五代中型
+US,F-15EX,air,FIGHTER,suppressed,,450,2.0,60,重型
+US,EA-18G,air,MULTIROLE,LO,,450,3.0,80,电子战
+US,F-16C,air,FIGHTER,normal,,450,1.5,40,轻型
+US,B-2A,air,BOMBER,VLO,,300,4.0,95,隐身轰炸机
+US,RQ-4 Global Hawk,air,UAV_ISR,normal,,900,1.5,40,高空侦察
+US,AH-64E,heli,HEL_ATK,normal,,170,1.0,0,武装直升机
+URSS,Su-57,air,FIGHTER,VLO,,900,4.0,95,顶级隐身
+URSS,Su-35S,air,FIGHTER,suppressed,,450,2.0,60,重型
+URSS,Su-30SM,air,MULTIROLE,normal,,450,1.5,40,多用途
+URSS,MiG-29,air,FIGHTER,legacy,,300,1.0,20,老轻型
+URSS,S-70 Okhotnik,air,UCAV,VLO,,300,4.0,95,隐身无人
+URSS,S-400,ground,SAM_LR,normal,300,,1.0,0,远程雷达
+URSS,Ka-52M,heli,HEL_ATK,normal,,170,1.0,0,武装直升机
