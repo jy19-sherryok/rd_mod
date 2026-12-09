@@ -67,11 +67,19 @@ def recipe(e):
     unit_modules = dict(d.read(WZ550)['Modules'])
     unit_modules['WeaponManager'] = e.ref(selector_new)
     e.patch(WZ550, Modules=list(unit_modules.items()))
+    # Same warhead, persistent provenance for delayed damage after full climb.
+    # Only the runtime contact adapter may substitute this descriptor.
+    top_ammo = e.clone(AMMO, 'top-ammo')
+    e.patch(top_ammo, MissileDescriptor=e.ref(missile), IsFireAndForget=True)
+    if top_ammo not in e.topo:
+        e.topo.append(top_ammo)
     return {'unit': WZ550, 'ammo': ammo, 'missile': missile, 'movement': movement,
+            'top_ammo': top_ammo,
             'weapon_selector': selector_new, 'weapon_manager': wm_new,
-            'climb_range_m': 1500, 'climb_seconds': .75, 'height_agl_m': 120,
-            'dive_range_m': 500, 'terminal_multiplier': 1.2,
-            'terminal_preempts_climb': True, 'forced_top_armor': False}
+            'direct_launch_range_m': 500, 'climb_immediately': True,
+            'climb_seconds': 1, 'height_agl_m': 250,
+            'dive_range_m': 300, 'terminal_multiplier': 1.2,
+            'terminal_preempts_climb': True, 'top_armor_after_full_climb': True}
 
 
 class Editor(fpv.Editor):
@@ -93,6 +101,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--ndf', type=Path, default=ACTIVE/'131544/NDF_Win.dat')
     parser.add_argument('--out', type=Path, default=ROOT/'development/build/missile/data')
+    parser.add_argument('--runtime-source', type=Path, default=ACTIVE/'smoke_capture.wrgp.dll',
+                        help='Expected input runtime, including a pre-HJ-9 checkpoint when preparing an upgrade')
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     source = fpv.Edat(args.ndf)
@@ -108,14 +118,14 @@ def main():
                   ndf_sha256=digest(output), aliases=editor.aliases,
                   original_objects=len(editor.db.o), added_objects=len(after.o)-len(editor.db.o),
                   modified_original_objects=[WZ550], status='offline-candidate-not-installed')
-    runtime_source = ACTIVE/'smoke_capture.wrgp.dll'
+    runtime_source = args.runtime_source
     report['runtime_source_path'] = str(runtime_source)
     report['runtime_source_sha256'] = digest(runtime_source)
-    for key in ('ammo', 'missile'):
+    for key in ('ammo', 'missile', 'top_ammo'):
         report[key+'_guid'] = after.read(report[key])['DescriptorId']
     (args.out/'report.json').write_text(json.dumps(report, indent=2), encoding='utf8')
     header = '#pragma once\n#include <array>\n#include <cstdint>\nnamespace rd::missile::data {\n'
-    for key in ('ammo', 'missile'):
+    for key in ('ammo', 'missile', 'top_ammo'):
         header += 'inline constexpr std::array<std::uint8_t,16> '+key+'_guid{' + ','.join(
             str(v) for v in bytes.fromhex(report[key+'_guid'])) + '};\n'
     header += '}\n'

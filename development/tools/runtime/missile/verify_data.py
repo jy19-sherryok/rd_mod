@@ -9,6 +9,7 @@ from build_data import Editor, fpv, ROOT, WZ550, AMMO, MISSILE, MOVEMENT, PREFIX
 EXE_HASH = '5eaa6d6168c9570ff9789bffb3b2cc16fd908be61263b12fcc1e8b2f09efc75d'
 GAME = Path(r'D:\SteamLibrary\steamapps\common\Wargame Red Dragon')
 CALLS = {0xCE199E: 0xCEDD10, 0xCEE19F: 0xCEDD10, 0xCF400E: 0xCED210, 0xCF2C96: 0xCEE580}
+CALLS.update({0xCED5B8: 0xCDE770, 0xCED72D: 0xCDE770})
 
 
 def verify(folder, source_override=None):
@@ -20,7 +21,7 @@ def verify(folder, source_override=None):
     old_archive, archive = fpv.Edat(source), fpv.Edat(path)
     before, after = Editor(old_archive.get(fpv.MEMBER)), Editor(archive.get(fpv.MEMBER))
     d, old = after.db, before.db
-    assert len(d.o)-len(old.o) == report['added_objects'] == 7
+    assert len(d.o)-len(old.o) == report['added_objects'] == 8
     assert all(d.o[i] == old.o[i] for i in range(len(old.o)) if i != WZ550)
     original_unit, unit = old.read(WZ550), d.read(WZ550)
     assert {k:v for k,v in original_unit.items() if k != 'Modules'} == {
@@ -45,6 +46,9 @@ def verify(folder, source_override=None):
         k:v for k,v in old.read(AMMO).items() if k not in ('DescriptorId','IsFireAndForget','MissileDescriptor')}
     assert row('ammo').get('Guidance', 0) == old.read(AMMO).get('Guidance', 0)
     assert not row('ammo').get('IsSubAmmunition', False)
+    assert {k:v for k,v in row('top-ammo').items() if k != 'DescriptorId'} == {
+        k:v for k,v in row('ammo').items() if k != 'DescriptorId'}
+    assert alias('top-ammo') in after.topo
     missile_modules = dict(row('missile')['Modules'])
     original_missile_modules = dict(old.read(MISSILE)['Modules'])
     assert missile_modules['MouvementHandler'] == {'ref': alias('movement')}
@@ -55,13 +59,15 @@ def verify(folder, source_override=None):
     assert alias('missile') in after.topo
     assert all(old_archive.get(n) == archive.get(n) for n in old_archive.entries if n != fpv.MEMBER)
     header = (folder/'missile_data.h').read_text(encoding='ascii')
-    for key in ('ammo','missile'):
-        guid = bytes.fromhex(row(key)['DescriptorId'])
+    for key, alias_key in (('ammo','ammo'),('missile','missile'),('top_ammo','top-ammo')):
+        guid = bytes.fromhex(row(alias_key)['DescriptorId'])
         assert report[key+'_guid'] == guid.hex()
         assert key+'_guid{'+','.join(str(v) for v in guid)+'}' in header
-    assert report['climb_seconds'] == .75 and report['terminal_preempts_climb']
-    assert not report['forced_top_armor']
-    print('HJ-9 data passed: 7 clones; WZ-550 weapon selector only; all other original objects and archive members unchanged')
+    assert report['climb_seconds'] == 1 and report['terminal_preempts_climb']
+    assert report['direct_launch_range_m'] == 500 and report['height_agl_m'] == 250
+    assert report['dive_range_m'] == 300 and report['climb_immediately']
+    assert report['top_armor_after_full_climb']
+    print('HJ-9 data passed: 8 clones; WZ-550 only; full-climb damage provenance isolated; other objects/members unchanged')
 
 
 def verify_hooks(executable):
@@ -77,7 +83,8 @@ def verify_hooks(executable):
         ins = next(decoder.disasm(data, site))
         assert ins.size == 5 and ins.mnemonic == 'call' and int(ins.op_str, 16) == target
     assert struct.unpack_from('<I', image, 0x19b9e44-base)[0] == 0xCD0A10
-    print('HJ-9 ABI sites passed: executable SHA-256, 4 call instructions, guided module destructor vtable')
+    assert image[0xCDE93A-base:0xCDE93A-base+3] == b'\xc2\x1c\x00', 'Contact ABI must pop seven stack arguments'
+    print('HJ-9 ABI sites passed: executable SHA-256, 6 call instructions, guided module destructor vtable')
 
 
 if __name__ == '__main__':

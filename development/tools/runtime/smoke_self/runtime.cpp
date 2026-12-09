@@ -61,6 +61,11 @@ void __fastcall hj9_motion(void* movement,void*) {
     using Original=void (__thiscall*)(void*);
     at<Original>(0xCEE580)(movement);
 }
+void __fastcall hj9_contact(void* guided,void*,const Float3* from,const Float3* impact,float fraction,
+                            const unsigned* target,float radius,unsigned hit,unsigned flags) {
+    std::lock_guard<std::recursive_mutex> guard(state_lock);
+    hj9.contact(guided,from,impact,fraction,target,radius,hit,flags);
+}
 #endif
 #ifdef RD_FPV
 constexpr unsigned kDrone = kAction + 2;
@@ -216,16 +221,21 @@ void* __cdecl fpv_damage(void* result,const void* ammo,const void* victim,const 
     const bool fpv=rd::fpv::live::collision_ammo(ammo);
     // C842C0's top-attack branch returns side 4. DA3A20 passes the side
     // unchanged to C9B800, which reads the victim's native armor array.
-    const unsigned applied=fpv ? 4u : side;
+    bool force_top=fpv;
+#ifdef RD_MISSILES
+    force_top=force_top || rd::missile::native::top_ammunition(ammo);
+#endif
+    const unsigned applied=force_top ? 4u : side;
     using Original=void* (__cdecl*)(void*,const void*,const void*,const void*,unsigned,unsigned,float,const void*);
     void* value=at<Original>(0xCFA120)(result,ammo,victim,shot,applied,type,distance,position);
     if (fpv && result) api->log("fpv: native damage target=%08x side_before=%u side=%u type=%u arme=%u armor=%u damage=%.4f",
         victim ? field<unsigned>(victim,0x20) : ~0u,side,applied,type,field<unsigned>(result,0x14),
         field<unsigned>(result,0x18),field<float>(result,0xc));
 #ifdef RD_MISSILES
-    if(rd::missile::native::ammunition(ammo) && result) api->log(
-        "hj9: native damage target=%08x side=%u type=%u arme=%u armor=%u damage=%.4f",
-        victim ? field<unsigned>(victim,0x20) : ~0u,side,type,field<unsigned>(result,0x14),
+    if((rd::missile::native::ammunition(ammo) || rd::missile::native::top_ammunition(ammo)) && result) api->log(
+        "hj9: native damage target=%08x side_before=%u side=%u full_climb=%u type=%u arme=%u armor=%u damage=%.4f",
+        victim ? field<unsigned>(victim,0x20) : ~0u,side,applied,
+        rd::missile::native::top_ammunition(ammo)?1u:0u,type,field<unsigned>(result,0x14),
         field<unsigned>(result,0x18),field<float>(result,0xc));
 #endif
     return value;
@@ -735,6 +745,8 @@ int install() {
     call(0xCEE19F,0xCEDD10,&hj9_shot);
     call(0xCF400E,0xCED210,&hj9_collision);
     call(0xCF2C96,0xCEE580,&hj9_motion);
+    call(0xCED5B8,0xCDE770,&hj9_contact);
+    call(0xCED72D,0xCDE770,&hj9_contact);
 #endif
     for (const unsigned site:{0x11eee33u,0x11eeefau,0x11eefbdu,0x11ef114u,0x11ef2dau,
                              0x11ef3b4u,0x11ef5d4u,0x11ef6dbu,0x11ef7e6u,0x11ef9b9u,0x11efa8au})
@@ -791,7 +803,7 @@ extern "C" __declspec(dllexport) int WrgPluginInit(const WrgApi* host, WrgPlugin
 #endif
     self->version =
 #ifdef RD_MISSILES
-        "0.7.0-hj9-dev";
+        "0.7.1-hj9-dev";
 #elif defined(RD_FPV)
         "0.6.0-fpv-dev";
 #else

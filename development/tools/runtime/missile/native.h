@@ -17,6 +17,9 @@ inline Float3 units(Vec3 p) {
 inline bool ammunition(const void* ammo) {
     return ammo && !std::memcmp(static_cast<const std::uint8_t*>(ammo)+0xc,data::ammo_guid.data(),16);
 }
+inline bool top_ammunition(const void* ammo) {
+    return ammo && !std::memcmp(static_cast<const std::uint8_t*>(ammo)+0xc,data::top_ammo_guid.data(),16);
+}
 struct Record {
     void* guided=nullptr;
     unsigned entity=~0u;
@@ -126,6 +129,34 @@ public:
             if(log) log("hj9: native contact missile=%08x phase=%s tick=%u",r->entity,name(r->next.phase),last_tick_);
         }
         return impacted;
+    }
+    // Qualify at the actual contact fraction, not the end of a proposed 200ms
+    // segment that could finish climbing AFTER the missile has already hit.
+    // An otherwise identical ammo descriptor preserves eligibility in delayed
+    // native damage records, even after the flying missile has been destroyed.
+    void contact(void* guided,const Float3* from,const Float3* impact,float fraction,
+                 const unsigned* target,float radius,unsigned hit,unsigned flags) {
+        using Original=void (__thiscall*)(void*,const Float3*,const Float3*,float,
+                                          const unsigned*,float,unsigned,unsigned);
+        void* before=field<void*>(guided,0x14);
+        Record* r=find(field<void*>(guided,0xa8));
+        const bool completed=r && r->guided==guided && ammunition(before)
+            && completed_at_contact(r->flight,r->pending ? &r->segment : nullptr,
+                                    .2*std::clamp(static_cast<double>(fraction),0.0,1.0));
+        void* tagged=nullptr;
+        if(completed && global(0x203A8D0)) {
+            using Find=void* (__cdecl*)(const void*,int);
+            alignas(4) const auto guid=data::top_ammo_guid;
+            tagged=at<Find>(0xB59D70)(guid.data(),0);
+            if(!top_ammunition(tagged) || field<unsigned>(tagged)!=field<unsigned>(before)) tagged=nullptr;
+        }
+        if(tagged) write(guided,0x14,tagged);
+        if(r && log) log("hj9: contact armor missile=%08x full_climb=%u force_top=%u fraction=%.5f completed_after=%.5f",
+            r->entity,completed?1u:0u,tagged?1u:0u,fraction,
+            r->pending ? r->segment.climb_completed_after : -1.0);
+        at<Original>(0xCDE770)(guided,from,impact,fraction,target,radius,hit,flags);
+        // Contact retires the missile. Keep the provenance on its spent module
+        // if it remains alive, and never write through it after native cleanup.
     }
     // Replaces only CF2C96 -> CEE580, the active guided kinematics call. The
     // rest of CF2BA0 still publishes retail type-3/mask-7 movement/rotation.
