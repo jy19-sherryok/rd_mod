@@ -1,6 +1,7 @@
 #pragma once
 #include "native_factory.h"
 #include "launch_phase.h"
+#include "motion.h"
 #include <map>
 #include <algorithm>
 #include <vector>
@@ -181,20 +182,30 @@ inline bool target_position(unsigned entity,Float3& position,bool* point=nullptr
     position=field<Float3>(location,0x30);
     return std::isfinite(position.x) && std::isfinite(position.y) && std::isfinite(position.z);
 }
-inline bool set_position(void* unit,const Float3& position,const Float3* velocity=nullptr) {
+inline bool inventory_enabled(void* unit) {
+    void* wm=module(unit,0x19bf3a8);
+    if (!wm || field<unsigned>(wm,0x24)>32) return false;
+    auto turrets=field<void**>(wm,0x20);
+    if (!turrets) return false;
+    for (unsigned i=0;i<field<unsigned>(wm,0x24);++i) {
+        void* turret=turrets[i];
+        if (!turret || field<unsigned>(turret,0x24)>32) continue;
+        auto records=field<std::uint8_t*>(turret,0x20);
+        if (!records) continue;
+        for (unsigned j=0;j<field<unsigned>(turret,0x24);++j) {
+            void* weapon=records+j*0x70;
+            // Retail DB2DD0 uses CE0F00 to resolve the salvo index. Hunter's
+            // FPV inventory replaces index 2, independently of turret order.
+            using Index=int (__thiscall*)(void*);
+            using Blocked=bool (__thiscall*)(void*);
+            if (at<Index>(0xCE0F00)(weapon)==2 && !at<Blocked>(0xCE1E80)(weapon)) return true;
+        }
+    }
+    return false;
+}
+inline bool set_position(void* unit,const Float3& position) {
     void* location=module(unit,0x19a1184);
     if (!location) return false;
-    if (velocity) {
-        Float3 ground=position;
-        if (!project_ground(ground)) return false;
-        const auto rotation=field<std::array<float,4>>(location,0x60);
-        // Native moving samples use type 3 / mask 7, with velocity, rather
-        // than B54590's type 1 immediate correction every 200 ms.
-        using Move=void (__thiscall*)(void*,const Float3*,unsigned,const Float3*,float,const void*,float,bool);
-        at<Move>(0xB50E90)(location,&position,field<unsigned>(location,0xe8),velocity,
-                         field<float>(location,0x48),rotation.data(),ground.z,true);
-        return true;
-    }
     // B53E90 only updates IA. B54590 also projects the ground-relative
     // height and submits the native position/rotation event to IATo3D.
     using Set=void (__thiscall*)(void*,const Float3*);
@@ -215,31 +226,22 @@ public:
     void reset() { flights_.clear(); shot_sources_.clear(); rejected_.clear(); links_.clear(); }
     const std::vector<LinkView>& links() const { return links_; }
     bool active() const { return !flights_.empty(); }
-    bool constrain_movement_event(void* writer,void* event) const {
+    bool managed_movement_event(void* writer) const {
         // B1D205/B1D31B submit the helicopter handler's independent render
         // samples. Its XY can remain at the firing point after a committed
         // shot, even though our Position has continued the terminal dive.
-        // Keep the native event timing/rotation/other flags, but publish the
-        // same XYZ used by targeting, damage and the link endpoints.
+        // Managed phases have one authoritative position publisher; ordinary
+        // cruise and braking keep the untouched native event stream.
         for (const auto& entry:flights_) {
             const auto& f=entry.second;
-            if (f.terminating || !f.position_identity) continue;
+            if (f.terminating || !f.position_identity || (!f.diving && !f.ascent.active)) continue;
             UnitPose drone;
             if (!resolve_tracked(f.entity,drone) || drone.unit!=f.drone_identity ||
                 module(drone.unit,0x19a1184)!=f.position_identity ||
                 field<void*>(f.position_identity,0x80)!=writer) continue;
-            const auto position=field<Float3>(f.position_identity,0x30);
-            std::memcpy(event,&position,sizeof(position));
-            // 98DC80 stores event type at +60 and component mask at +62.
-            // 9782E0 tests bit 16 before consuming the XYZ payload.
-            unsigned mask=field<unsigned>(event,0x60)|0x10000u;
-            if (f.diving && !f.suspended) {
-                // Match 98DB10's native velocity component and presence byte.
-                std::memcpy(static_cast<std::uint8_t*>(event)+0x20,&f.dive_velocity,sizeof(Float3));
-                static_cast<std::uint8_t*>(event)[0x50]=1;
-                mask|=0x40000u;
-            }
-            std::memcpy(static_cast<std::uint8_t*>(event)+0x60,&mask,4);
+            // The manager publishes this trajectory through B54590 once per
+            // simulation tick. Do not also queue the helicopter's independent
+            // extrapolated samples: they have another origin and event phase.
             return true;
         }
         return false;
@@ -332,15 +334,15 @@ public:
             // Match the owned position module directly instead of requiring
             // the ground-unit pose resolver's nonzero horizontal heading.
             if (f.terminating || f.position_identity!=position || field<unsigned>(position,8)!=f.entity) continue;
-            // Leave native helicopter horizontal physics and orders intact.
-            // All native Position setters converge on B53E90. Constrain only
-            // our owned entity's published simulation altitude at that boundary.
-            if (f.suspended) return f.hover_position;
+            // All native Position setters converge on B53E90. Own the full
+            // trajectory only during climb/dive; otherwise leave helicopter
+            // terrain planning and horizontal physics intact.
             if (f.ascent.active) return f.launch_position;
             if (f.diving) return f.dive_position;
-            Float3 value=requested;
-            value.z=f.flight_altitude;
-            return value;
+            // LowAltitudeFlyingAltitude/NearGroundFlyingAltitude are both 80m
+            // in our private Position descriptor. Preserve native terrain and
+            // nearby-obstacle height planning instead of locking world Z.
+            return requested;
         }
         return requested;
     }
@@ -349,7 +351,7 @@ public:
         const unsigned rounds = std::min(stock(p.unit,2),2u);
         const auto failed=rejected_.find(p.entity);
         const bool blocked=failed!=rejected_.end() && failed->second==p.unit;
-        return {rounds, rounds && !flights_.count(p.entity) && !blocked && !panicked(p.unit) && !moving(p.unit), true};
+        return {rounds, rounds && inventory_enabled(p.unit) && !flights_.count(p.entity) && !blocked && !panicked(p.unit) && !moving(p.unit), true};
     }
     bool launch(const UnitPose& source,unsigned tick) {
         const auto v=view(source);
@@ -450,10 +452,10 @@ public:
                 const unsigned elapsed=tick-f.last_tick;
                 const double distance=std::hypot(std::hypot(drone.position.x-f.previous.x,drone.position.y-f.previous.y),
                                                 drone.position.z-f.previous.z)/kUnitsPerMetre;
-                if (!paused) f.distance_m += distance;
+                f.distance_m += distance;
                 // Use the native helicopter movement state. Position sync and
                 // hover bob must not turn hovering into full-rate consumption.
-                f.fuel_seconds += elapsed*0.2*(!paused && (moving(drone.unit) || f.diving || f.ascent.active) ? 1.0 : 0.5);
+                f.fuel_seconds += elapsed*0.2*((moving(drone.unit) || (!paused && (f.diving || f.ascent.active))) ? 1.0 : 0.5);
                 f.previous=drone.position; f.last_tick=tick;
                 publish_fuel(drone.unit,f.fuel_seconds);
                 // Native simulation ticks are 200 ms; wall time would incorrectly
@@ -463,11 +465,20 @@ public:
                     ++it; continue;
                 }
                 if (paused) {
-                    // Stop clears native movement/attack input; the position
-                    // boundary also holds XYZ between simulation callbacks.
+                    // Let native Stop brake with this helicopter's own
+                    // deceleration. Never freeze XY or teleport on restore.
                     stop_company(f.company);
-                    set_position(drone.unit,f.hover_position);
-                    if (link_visible(source)) links_.push_back({f.source,f.drone_identity,source.team,source.position,f.hover_position,tick});
+                    if (f.ascent.active) set_position(drone.unit,f.launch_position);
+                    if (f.diving) {
+                        // Private Kiowa descriptor: MaxDeceleration=10400.
+                        rd::fpv::brake_motion(f.dive_position,f.dive_velocity,10400.0,elapsed*0.2);
+                        Float3 ground=f.dive_position;
+                        if (project_ground(ground)) f.dive_position.z=std::max(f.dive_position.z,
+                            ground.z+static_cast<float>(0.5*kUnitsPerMetre));
+                        set_position(drone.unit,f.dive_position);
+                    }
+                    if (link_visible(source)) links_.push_back({f.source,f.drone_identity,source.team,source.position,
+                        f.diving ? f.dive_position : drone.position,tick});
                     ++it; continue;
                 }
                 if (f.ascent.active) {
@@ -475,6 +486,7 @@ public:
                     f.ascent.advance(elapsed*0.2);
                     f.launch_position=f.launch_origin;
                     f.launch_position.z+=static_cast<float>((f.flight_altitude-f.launch_origin.z)*f.ascent.height_fraction());
+                    set_position(drone.unit,f.launch_position);
                     // Hold XY at the Position boundary and discard climb-time
                     // input. Publish altitude through the ordinary native path.
                     if (log_) log_("fpv: ascent unit=%08x seconds=%.3f z=%.3f stock=%u",f.entity,f.ascent.elapsed,
@@ -533,20 +545,15 @@ public:
                     // did not repair distant FirePos orders and delays attacks.
                     if (horizontal_to_target<=data::attack_range_m || f.diving) {
                         if (!f.diving && log_) log_("fpv: terminal dive unit=%08x target=%08x distance_m=%.2f z=%.2f goal_z=%.2f",f.entity,target,horizontal_to_target,drone.position.z,goal.z);
+                        if (!f.diving) f.dive_position=drone.position;
                         f.diving=true;
                         goal.z+=static_cast<float>(0.5*kUnitsPerMetre);
-                        const double dx=goal.x-drone.position.x,dy=goal.y-drone.position.y,dz=goal.z-drone.position.z;
+                        const Float3 start=f.dive_position;
+                        const double dx=goal.x-start.x,dy=goal.y-start.y,dz=goal.z-start.z;
                         const double terminal_distance=std::hypot(std::hypot(dx,dy),dz);
-                        const double step=data::cruise_kmh/3.6*elapsed*0.2*kUnitsPerMetre;
-                        const double ratio=terminal_distance>0 ? std::min(step/terminal_distance,1.0) : 1.0;
-                        f.dive_position={static_cast<float>(drone.position.x+dx*ratio),
-                                         static_cast<float>(drone.position.y+dy*ratio),
-                                         static_cast<float>(drone.position.z+dz*ratio)};
-                        const double seconds=elapsed*0.2;
-                        f.dive_velocity={static_cast<float>((f.dive_position.x-drone.position.x)/seconds),
-                                         static_cast<float>((f.dive_position.y-drone.position.y)/seconds),
-                                         static_cast<float>((f.dive_position.z-drone.position.z)/seconds)};
-                        set_position(drone.unit,f.dive_position,&f.dive_velocity);
+                        rd::fpv::advance_motion(f.dive_position,f.dive_velocity,goal,
+                            rd::fpv::helicopter_speed(data::cruise_kmh),elapsed*0.2);
+                        set_position(drone.unit,f.dive_position);
                         if (f.last_dive_log==~0u || tick-f.last_dive_log>=5) {
                             f.last_dive_log=tick;
                             if (log_) log_("fpv: dive progress unit=%08x target=%08x distance_3d_m=%.3f z=%.2f goal_z=%.2f stock=%u",

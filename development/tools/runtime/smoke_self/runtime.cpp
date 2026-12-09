@@ -149,16 +149,12 @@ void __fastcall fpv_position(void* position,void*,const Float3* requested,const 
     at<Original>(0xB53E90)(position,&value,rotation);
 }
 void __fastcall fpv_movement_event(void* writer,void*,const void* event) {
-    // Native 98DC80/9745B0 copy this fixed-size event; no owning pointers.
-    alignas(16) std::array<std::uint8_t,0x64> value{};
-    std::memcpy(value.data(),event,value.size());
-    bool adjusted=false;
     {
         std::lock_guard<std::recursive_mutex> guard(state_lock);
-        adjusted=drones.constrain_movement_event(writer,value.data());
+        if (drones.managed_movement_event(writer)) return;
     }
     using Original=void (__thiscall*)(void*,const void*);
-    at<Original>(0x9782E0)(writer,adjusted ? value.data() : event);
+    at<Original>(0x9782E0)(writer,event);
 }
 void __fastcall fpv_hit_roll(void* rule,void*,const void* ammo,const unsigned* shooter,
                             const void* target,float distance,void* result) {
