@@ -19,9 +19,16 @@ inline const char* name(Phase p) {
     }
 }
 struct Config {
-    double direct_range=500, dive_range=300, climb_seconds=1, height=250;
+    double direct_range=500, dive_range=300, climb_seconds=2.5, height=250;
     double terminal_multiplier=1.2;
+    bool dive_below_current_height=false;
 };
+inline Config hj8_config() {
+    Config c;
+    c.direct_range=0; c.climb_seconds=4; c.height=450;
+    c.dive_below_current_height=true;
+    return c;
+}
 struct Flight {
     Phase phase=Phase::Direct;
     double speed=0, climb_elapsed=0, climb_from_agl=0, launch_z=0;
@@ -67,8 +74,11 @@ bool advance(Flight& state,Vec3 start,Vec3 target,Vec3 aim,double seconds,Ground
         double terrain=0;
         if (!ground(position.x,position.y,terrain)||!std::isfinite(terrain)) return false;
         // Terminal proximity has priority over reaching the nominal altitude.
-        // Dive is latched, even if the target subsequently retreats beyond 300m.
-        if (range<f.config.dive_range && f.phase!=Phase::Dive) f.phase=Phase::Dive;
+        // HJ-8 compares range with current local AGL, not the launcher's
+        // altitude or the nominal 450m summit. Terminal entry is irreversible.
+        const double dive_range=f.config.dive_below_current_height
+            ? std::max(0.0,position.z-terrain) : f.config.dive_range;
+        if (range<dive_range && f.phase!=Phase::Dive) f.phase=Phase::Dive;
         if (f.phase==Phase::Climb && !f.climb_started) {
             f.climb_started=true;
             f.climb_from_agl=position.z-terrain;

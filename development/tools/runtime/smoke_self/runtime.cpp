@@ -233,7 +233,8 @@ void* __cdecl fpv_damage(void* result,const void* ammo,const void* victim,const 
         field<unsigned>(result,0x18),field<float>(result,0xc));
 #ifdef RD_MISSILES
     if((rd::missile::native::ammunition(ammo) || rd::missile::native::top_ammunition(ammo)) && result) api->log(
-        "hj9: native damage target=%08x side_before=%u side=%u full_climb=%u type=%u arme=%u armor=%u damage=%.4f",
+        "%s: native damage target=%08x side_before=%u side=%u full_climb=%u type=%u arme=%u armor=%u damage=%.4f",
+        rd::missile::native::label(rd::missile::native::hj8_ammunition(ammo)),
         victim ? field<unsigned>(victim,0x20) : ~0u,side,applied,
         rd::missile::native::top_ammunition(ammo)?1u:0u,type,field<unsigned>(result,0x14),
         field<unsigned>(result,0x18),field<float>(result,0xc));
@@ -693,7 +694,10 @@ bool read(const void* address, void* out, std::size_t size) {
 }
 int install() {
     const auto base = api->module_base("WarGame3.exe");
-    if (base != kImageBase) return WRG_ERR_VERSION;
+    if (base != kImageBase) {
+        api->log("runtime: unsupported image base actual=%08x expected=%08x",static_cast<unsigned>(base),static_cast<unsigned>(kImageBase));
+        return WRG_ERR_VERSION;
+    }
     IMAGE_DOS_HEADER dos{}; IMAGE_NT_HEADERS32 nt{};
     if (!read(reinterpret_cast<void*>(base), &dos, sizeof(dos)) || dos.e_magic != IMAGE_DOS_SIGNATURE ||
         !read(reinterpret_cast<void*>(base + dos.e_lfanew), &nt, sizeof(nt)) ||
@@ -746,7 +750,8 @@ int install() {
     call(0xCF400E,0xCED210,&hj9_collision);
     call(0xCF2C96,0xCEE580,&hj9_motion);
     call(0xCED5B8,0xCDE770,&hj9_contact);
-    call(0xCED72D,0xCDE770,&hj9_contact);
+    // CED72D is the signed extension's ground-impact hook. Retain it;
+    // direct unit contacts use CED5B8 and carry our armor provenance there.
 #endif
     for (const unsigned site:{0x11eee33u,0x11eeefau,0x11eefbdu,0x11ef114u,0x11ef2dau,
                              0x11ef3b4u,0x11ef5d4u,0x11ef6dbu,0x11ef7e6u,0x11ef9b9u,0x11efa8au})
@@ -762,11 +767,21 @@ int install() {
         patches.push_back(std::move(pose));
     }
 #endif
+    bool compatible=true;
     for (const auto& p : patches) {
         std::uint8_t bytes[5]{};
         if (!read(reinterpret_cast<void*>(p.address), bytes, p.expected.size()) ||
-            std::memcmp(bytes, p.expected.data(), p.expected.size())) return WRG_ERR_VERSION;
+            std::memcmp(bytes, p.expected.data(), p.expected.size())) {
+            compatible=false;
+            char expected[16]{},actual[16]{};
+            for(unsigned i=0;i<p.expected.size();++i) {
+                sprintf_s(expected+i*2,sizeof(expected)-i*2,"%02x",p.expected[i]);
+                sprintf_s(actual+i*2,sizeof(actual)-i*2,"%02x",bytes[i]);
+            }
+            api->log("runtime: patch mismatch site=%08x expected=%s actual=%s",p.address,expected,actual);
+        }
     }
+    if(!compatible) return WRG_ERR_VERSION;
     std::size_t done = 0;
     for (; done < patches.size(); ++done) {
         const auto& p = patches[done];
@@ -797,13 +812,13 @@ extern "C" __declspec(dllexport) int WrgPluginInit(const WrgApi* host, WrgPlugin
     self->api_version = 0x10000;
     self->name =
 #ifdef RD_MISSILES
-        "Smoke Self + FPV + HJ-9 (offline development)";
+        "Smoke Self + FPV + HJ-9/HJ-8 (offline development)";
 #else
         "ZTZ-100 Smoke Self (offline development)";
 #endif
     self->version =
 #ifdef RD_MISSILES
-        "0.7.1-hj9-dev";
+        "0.8.0-missile-dev";
 #elif defined(RD_FPV)
         "0.6.0-fpv-dev";
 #else

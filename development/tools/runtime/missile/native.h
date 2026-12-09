@@ -15,11 +15,18 @@ inline Float3 units(Vec3 p) {
             static_cast<float>(p.z*kUnitsPerMetre)};
 }
 inline bool ammunition(const void* ammo) {
-    return ammo && !std::memcmp(static_cast<const std::uint8_t*>(ammo)+0xc,data::ammo_guid.data(),16);
+    return ammo && (!std::memcmp(static_cast<const std::uint8_t*>(ammo)+0xc,data::ammo_guid.data(),16)
+        || !std::memcmp(static_cast<const std::uint8_t*>(ammo)+0xc,data::hj8_ammo_guid.data(),16));
 }
 inline bool top_ammunition(const void* ammo) {
-    return ammo && !std::memcmp(static_cast<const std::uint8_t*>(ammo)+0xc,data::top_ammo_guid.data(),16);
+    return ammo && (!std::memcmp(static_cast<const std::uint8_t*>(ammo)+0xc,data::top_ammo_guid.data(),16)
+        || !std::memcmp(static_cast<const std::uint8_t*>(ammo)+0xc,data::hj8_top_ammo_guid.data(),16));
 }
+inline bool hj8_ammunition(const void* ammo) {
+    return ammo && (!std::memcmp(static_cast<const std::uint8_t*>(ammo)+0xc,data::hj8_ammo_guid.data(),16)
+        || !std::memcmp(static_cast<const std::uint8_t*>(ammo)+0xc,data::hj8_top_ammo_guid.data(),16));
+}
+inline const char* label(bool hj8) { return hj8 ? "hj8" : "hj9"; }
 struct Record {
     void* guided=nullptr;
     unsigned entity=~0u;
@@ -28,6 +35,7 @@ struct Record {
     Step segment{};
     Vec3 start{};
     bool pending=false;
+    bool hj8=false;
     unsigned plan_tick=0;
 };
 class Manager {
@@ -66,11 +74,13 @@ public:
             ||!std::isfinite(acceleration)||acceleration<0||!std::isfinite(speed)||speed<0) return;
         Record r;
         r.guided=guided; r.entity=field<unsigned>(guided,8);
-        r.flight=launch(start,target,speed,maximum,acceleration);
+        r.hj8=hj8_ammunition(field<void*>(guided,0x14));
+        r.flight=launch(start,target,speed,maximum,acceleration,r.hj8 ? hj8_config() : Config{});
         records_[movement]=r;
-        if(log) log("hj9: launch missile=%08x source=%08x target=%08x range=%.3f mode=%s speed=%.3f max=%.3f accel=%.3f",
-            r.entity,field<unsigned>(guided,0x18),field<unsigned>(guided,0x1c),horizontal(start,target),
-            name(r.flight.phase),speed,maximum,acceleration);
+        if(log) log("%s: launch missile=%08x source=%08x target=%08x range=%.3f mode=%s speed=%.3f max=%.3f accel=%.3f climb_s=%.2f height_agl=%.1f dive=%s",
+            label(r.hj8),r.entity,field<unsigned>(guided,0x18),field<unsigned>(guided,0x1c),horizontal(start,target),
+            name(r.flight.phase),speed,maximum,acceleration,r.flight.config.climb_seconds,r.flight.config.height,
+            r.hj8 ? "range<current-agl" : "range<300m");
     }
     void forget(void* guided) {
         for(auto it=records_.begin();it!=records_.end();) {
@@ -126,7 +136,7 @@ public:
         write(position,0x3c,before);
         if(impacted) {
             r->pending=false;
-            if(log) log("hj9: native contact missile=%08x phase=%s tick=%u",r->entity,name(r->next.phase),last_tick_);
+            if(log) log("%s: native contact missile=%08x phase=%s tick=%u",label(r->hj8),r->entity,name(r->next.phase),last_tick_);
         }
         return impacted;
     }
@@ -146,13 +156,13 @@ public:
         void* tagged=nullptr;
         if(completed && global(0x203A8D0)) {
             using Find=void* (__cdecl*)(const void*,int);
-            alignas(4) const auto guid=data::top_ammo_guid;
+            alignas(4) const auto guid=r->hj8 ? data::hj8_top_ammo_guid : data::top_ammo_guid;
             tagged=at<Find>(0xB59D70)(guid.data(),0);
             if(!top_ammunition(tagged) || field<unsigned>(tagged)!=field<unsigned>(before)) tagged=nullptr;
         }
         if(tagged) write(guided,0x14,tagged);
-        if(r && log) log("hj9: contact armor missile=%08x full_climb=%u force_top=%u fraction=%.5f completed_after=%.5f",
-            r->entity,completed?1u:0u,tagged?1u:0u,fraction,
+        if(r && log) log("%s: contact armor missile=%08x full_climb=%u force_top=%u fraction=%.5f completed_after=%.5f",
+            label(r->hj8),r->entity,completed?1u:0u,tagged?1u:0u,fraction,
             r->pending ? r->segment.climb_completed_after : -1.0);
         at<Original>(0xCDE770)(guided,from,impact,fraction,target,radius,hit,flags);
         // Contact retires the missile. Keep the provenance on its spent module
@@ -177,8 +187,8 @@ public:
         write(movement,0x1d8,static_cast<float>(s.speed*kUnitsPerMetre));
         write(movement,0x1dc,0.0f);
         r->flight=r->next; r->pending=false;
-        if(log && phase!=r->flight.phase) log("hj9: phase missile=%08x tick=%u %s->%s range=%.3f z=%.3f max=%.3f accel=%.3f",
-            r->entity,last_tick_,name(phase),name(r->flight.phase),
+        if(log && phase!=r->flight.phase) log("%s: phase missile=%08x tick=%u %s->%s range=%.3f z=%.3f max=%.3f accel=%.3f",
+            label(r->hj8),r->entity,last_tick_,name(phase),name(r->flight.phase),
             horizontal(s.position,metres(field<Float3>(r->guided,0x28))),s.position.z,s.max_speed,s.max_acceleration);
         return true;
     }

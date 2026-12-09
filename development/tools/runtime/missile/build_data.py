@@ -14,7 +14,9 @@ _spec.loader.exec_module(fpv)
 
 ROOT = fpv.ROOT
 PREFIX = 'rd_mod/missile/hj9/v1/'
+HJ8_PREFIX = 'rd_mod/missile/hj8/v1/'
 WZ550, AMMO, MISSILE, MOVEMENT = 20194, 89267, 99929, 103769
+Z9, HJ8_AMMO, HJ8_MISSILE, HJ8_MOVEMENT = 20544, 91237, 100715, 103455
 ACTIVE = Path(r'D:\SteamLibrary\steamapps\common\Wargame Red Dragon\mods\ztz85iia_model_probe')
 
 
@@ -77,21 +79,60 @@ def recipe(e):
             'top_ammo': top_ammo,
             'weapon_selector': selector_new, 'weapon_manager': wm_new,
             'direct_launch_range_m': 500, 'climb_immediately': True,
-            'climb_seconds': 1, 'height_agl_m': 250,
+            'climb_seconds': 2.5, 'height_agl_m': 250,
             'dive_range_m': 300, 'terminal_multiplier': 1.2,
             'terminal_preempts_climb': True, 'top_armor_after_full_climb': True}
 
 
+def hj8_recipe(e):
+    d=e.db
+    assert d.read(Z9)['ClassNameForDebug']=='Unit_WZ_9_HJ8_CHI'
+    assert d.read(HJ8_AMMO)['MissileDescriptor']=={'ref':HJ8_MISSILE}
+    assert d.read(HJ8_MISSILE)['ClassNameForDebug']=='Missile_HJ8B_Helico'
+    clone=lambda source,key:e.clone(source,key,HJ8_PREFIX)
+    ammo=clone(HJ8_AMMO,'ammo'); missile=clone(HJ8_MISSILE,'missile')
+    movement=clone(HJ8_MOVEMENT,'movement')
+    mm=dict(d.read(HJ8_MISSILE)['Modules']); mm['MouvementHandler']=e.ref(movement)
+    e.patch(missile,Modules=list(mm.items()),ClassNameForDebug='Missile_RD_HJ8_Lofted',
+            _ShortDatabaseName='Descriptor_Missile_RD_HJ8_Lofted')
+    e.patch(ammo,MissileDescriptor=e.ref(missile),IsFireAndForget=True)
+    um=dict(d.read(Z9)['Modules']); source_selector=um['WeaponManager']['ref']
+    selector=clone(source_selector,'weapon-selector')
+    source_wm=d.read(source_selector)['Default']['ref']; wm=clone(source_wm,'weapon-manager')
+    turrets=[]; count=0
+    for ti,tref in enumerate(d.read(source_wm)['TurretDescriptorList']):
+        mounts=d.read(tref['ref'])['MountedWeaponDescriptorList']
+        if not any(d.read(m['ref'])['Ammunition']['ref']==HJ8_AMMO for m in mounts):
+            turrets.append(tref); continue
+        turret=clone(tref['ref'],f'turret/{ti}'); new_mounts=[]
+        for mi,mref in enumerate(mounts):
+            mount=mref['ref']
+            if d.read(mount)['Ammunition']['ref']==HJ8_AMMO:
+                mount=clone(mount,f'mount/{ti}/{mi}'); e.patch(mount,Ammunition=e.ref(ammo)); count+=1
+            new_mounts.append(e.ref(mount))
+        e.patch(turret,MountedWeaponDescriptorList=new_mounts); turrets.append(e.ref(turret))
+    assert count==1
+    e.patch(wm,TurretDescriptorList=turrets); e.patch(selector,Default=e.ref(wm))
+    um['WeaponManager']=e.ref(selector); e.patch(Z9,Modules=list(um.items()))
+    top=clone(HJ8_AMMO,'top-ammo'); e.patch(top,MissileDescriptor=e.ref(missile),IsFireAndForget=True)
+    if top not in e.topo: e.topo.append(top)
+    return {'unit':Z9,'ammo':ammo,'missile':missile,'movement':movement,'top_ammo':top,
+            'weapon_selector':selector,'weapon_manager':wm,
+            'direct_launch_range_m':0,'climb_seconds':4,'height_agl_m':450,
+            'height_reference':'local-ground-not-launcher','dive_range':'current_agl_height',
+            'terminal_multiplier':1.2,'top_armor_after_full_climb':True}
+
+
 class Editor(fpv.Editor):
-    def clone(self, source, key):
+    def clone(self, source, key, namespace=PREFIX):
         # The base clone namespaces aliases and GUIDs with FPV's prefix.
         # Clone using its full key, then replace both identity and alias here.
         oid = super().clone(source, 'missile-hj9/' + key)
         old_key = fpv.PREFIX + 'missile-hj9/' + key
         del self.aliases[old_key]
-        self.aliases[PREFIX + key] = oid
+        self.aliases[namespace + key] = oid
         if 'DescriptorId' in self.db.read(source):
-            guid = hashlib.sha256((PREFIX + key).encode()).digest()[:16]
+            guid = hashlib.sha256((namespace + key).encode()).digest()[:16]
             assert not any(struct.pack('<I', 26)+guid in obj for obj in self.objects)
             self.patch(oid, DescriptorId=guid.hex())
         return oid
@@ -108,6 +149,7 @@ def main():
     source = fpv.Edat(args.ndf)
     editor = Editor(source.get(fpv.MEMBER))
     report = recipe(editor)
+    report['hj8']=hj8_recipe(editor)
     packed, after = editor.finish()
     output = args.out/'NDF_Win.dat'
     source.write(output, {fpv.MEMBER: packed})
@@ -117,17 +159,20 @@ def main():
     report.update(source_path=str(args.ndf.resolve()), source_sha256=digest(args.ndf),
                   ndf_sha256=digest(output), aliases=editor.aliases,
                   original_objects=len(editor.db.o), added_objects=len(after.o)-len(editor.db.o),
-                  modified_original_objects=[WZ550], status='offline-candidate-not-installed')
+                  modified_original_objects=[WZ550,Z9], status='offline-candidate-not-installed')
     runtime_source = args.runtime_source
     report['runtime_source_path'] = str(runtime_source)
     report['runtime_source_sha256'] = digest(runtime_source)
     for key in ('ammo', 'missile', 'top_ammo'):
         report[key+'_guid'] = after.read(report[key])['DescriptorId']
+        report['hj8'][key+'_guid']=after.read(report['hj8'][key])['DescriptorId']
     (args.out/'report.json').write_text(json.dumps(report, indent=2), encoding='utf8')
     header = '#pragma once\n#include <array>\n#include <cstdint>\nnamespace rd::missile::data {\n'
     for key in ('ammo', 'missile', 'top_ammo'):
         header += 'inline constexpr std::array<std::uint8_t,16> '+key+'_guid{' + ','.join(
             str(v) for v in bytes.fromhex(report[key+'_guid'])) + '};\n'
+        header += 'inline constexpr std::array<std::uint8_t,16> hj8_'+key+'_guid{' + ','.join(
+            str(v) for v in bytes.fromhex(report['hj8'][key+'_guid'])) + '};\n'
     header += '}\n'
     (args.out/'missile_data.h').write_text(header, encoding='ascii')
     print(json.dumps(report, indent=2))

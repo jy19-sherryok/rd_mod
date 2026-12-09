@@ -4,12 +4,12 @@ import hashlib
 import json
 from pathlib import Path
 import struct
-from build_data import Editor, fpv, ROOT, WZ550, AMMO, MISSILE, MOVEMENT, PREFIX
+from build_data import Editor, fpv, ROOT, WZ550, AMMO, MISSILE, MOVEMENT, PREFIX, HJ8_PREFIX, Z9, HJ8_AMMO, HJ8_MISSILE, HJ8_MOVEMENT
 
 EXE_HASH = '5eaa6d6168c9570ff9789bffb3b2cc16fd908be61263b12fcc1e8b2f09efc75d'
 GAME = Path(r'D:\SteamLibrary\steamapps\common\Wargame Red Dragon')
 CALLS = {0xCE199E: 0xCEDD10, 0xCEE19F: 0xCEDD10, 0xCF400E: 0xCED210, 0xCF2C96: 0xCEE580}
-CALLS.update({0xCED5B8: 0xCDE770, 0xCED72D: 0xCDE770})
+CALLS.update({0xCED5B8: 0xCDE770})
 
 
 def verify(folder, source_override=None):
@@ -21,8 +21,9 @@ def verify(folder, source_override=None):
     old_archive, archive = fpv.Edat(source), fpv.Edat(path)
     before, after = Editor(old_archive.get(fpv.MEMBER)), Editor(archive.get(fpv.MEMBER))
     d, old = after.db, before.db
-    assert len(d.o)-len(old.o) == report['added_objects'] == 8
-    assert all(d.o[i] == old.o[i] for i in range(len(old.o)) if i != WZ550)
+    assert len(d.o)-len(old.o) == report['added_objects'] == 16
+    assert report['modified_original_objects']==[WZ550,Z9]
+    assert all(d.o[i] == old.o[i] for i in range(len(old.o)) if i not in (WZ550,Z9))
     original_unit, unit = old.read(WZ550), d.read(WZ550)
     assert {k:v for k,v in original_unit.items() if k != 'Modules'} == {
         k:v for k,v in unit.items() if k != 'Modules'}
@@ -63,11 +64,35 @@ def verify(folder, source_override=None):
         guid = bytes.fromhex(row(alias_key)['DescriptorId'])
         assert report[key+'_guid'] == guid.hex()
         assert key+'_guid{'+','.join(str(v) for v in guid)+'}' in header
-    assert report['climb_seconds'] == 1 and report['terminal_preempts_climb']
+    assert report['climb_seconds'] == 2.5 and report['terminal_preempts_climb']
     assert report['direct_launch_range_m'] == 500 and report['height_agl_m'] == 250
     assert report['dive_range_m'] == 300 and report['climb_immediately']
     assert report['top_armor_after_full_climb']
-    print('HJ-9 data passed: 8 clones; WZ-550 only; full-climb damage provenance isolated; other objects/members unchanged')
+    h=report['hj8']; ha=lambda key:report['aliases'][HJ8_PREFIX+key]
+    hr=lambda key:d.read(ha(key))
+    assert {k:v for k,v in d.read(Z9).items() if k!='Modules'}=={k:v for k,v in old.read(Z9).items() if k!='Modules'}
+    hm,om=dict(d.read(Z9)['Modules']),dict(old.read(Z9)['Modules'])
+    assert {k:v for k,v in hm.items() if k!='WeaponManager'}=={k:v for k,v in om.items() if k!='WeaponManager'}
+    assert hm['WeaponManager']=={'ref':ha('weapon-selector')}
+    os=old.read(om['WeaponManager']['ref'])
+    assert hr('weapon-selector')['Selection']==os['Selection']
+    assert hr('weapon-selector')['Default']=={'ref':ha('weapon-manager')}
+    assert hr('weapon-manager')['Salves']==old.read(os['Default']['ref'])['Salves']
+    mount=d.read(d.read(hr('weapon-manager')['TurretDescriptorList'][0]['ref'])['MountedWeaponDescriptorList'][0]['ref'])
+    assert mount['Ammunition']=={'ref':ha('ammo')}
+    assert hr('ammo')['IsFireAndForget'] and hr('ammo')['MissileDescriptor']=={'ref':ha('missile')}
+    skip=('DescriptorId','IsFireAndForget','MissileDescriptor')
+    assert {k:v for k,v in hr('ammo').items() if k not in skip}=={k:v for k,v in old.read(HJ8_AMMO).items() if k not in skip}
+    assert {k:v for k,v in hr('top-ammo').items() if k!='DescriptorId'}=={k:v for k,v in hr('ammo').items() if k!='DescriptorId'}
+    assert hr('movement')==old.read(HJ8_MOVEMENT)
+    assert dict(hr('missile')['Modules'])==dict(old.read(HJ8_MISSILE)['Modules'])|{'MouvementHandler':{'ref':ha('movement')}}
+    assert ha('missile') in after.topo and ha('top-ammo') in after.topo
+    for key,alias_key in (('ammo','ammo'),('missile','missile'),('top_ammo','top-ammo')):
+        guid=hr(alias_key)['DescriptorId']; assert h[key+'_guid']==guid
+        assert 'hj8_'+key+'_guid{'+','.join(str(v) for v in bytes.fromhex(guid))+'}' in header
+    assert h['climb_seconds']==4 and h['height_agl_m']==450 and h['direct_launch_range_m']==0
+    assert h['dive_range']=='current_agl_height' and h['top_armor_after_full_climb']
+    print('Missile data passed: 16 clones; WZ-550 and Z-9 HJ-8 only; separate top-armor provenance; other objects/members unchanged')
 
 
 def verify_hooks(executable):
@@ -84,7 +109,7 @@ def verify_hooks(executable):
         assert ins.size == 5 and ins.mnemonic == 'call' and int(ins.op_str, 16) == target
     assert struct.unpack_from('<I', image, 0x19b9e44-base)[0] == 0xCD0A10
     assert image[0xCDE93A-base:0xCDE93A-base+3] == b'\xc2\x1c\x00', 'Contact ABI must pop seven stack arguments'
-    print('HJ-9 ABI sites passed: executable SHA-256, 6 call instructions, guided module destructor vtable')
+    print('HJ-9 ABI sites passed: executable SHA-256, 5 call instructions, contact ABI, destructor vtable; extension ground-impact site excluded')
 
 
 if __name__ == '__main__':
