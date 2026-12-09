@@ -1,0 +1,118 @@
+// Independent tenth deck category experiment. Retail EXE stays unchanged on disk.
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+#include <array>
+#include <cstdint>
+#include <cstring>
+#include <vector>
+#include "wrg_patcher.h"
+
+namespace {
+const WrgApi* api=nullptr;
+template<class T> T at(unsigned address) { return reinterpret_cast<T>(address); }
+struct Text { unsigned type,token,string,object; };
+Text* special(Text* output) {
+    struct Wide { wchar_t small[8]; unsigned size,capacity; } source{L"SPECIAL",7,7};
+    unsigned shared=0;
+    using String=void* (__thiscall*)(unsigned*,const void*);
+    using Make=void* (__thiscall*)(Text*,const unsigned*,unsigned);
+    using Destroy=void (__thiscall*)(unsigned*);
+    at<String>(0x4d7c80)(&shared,&source);
+    at<Make>(0x731050)(output,&shared,0);
+    at<Destroy>(0x4f92a0)(&shared);
+    return output;
+}
+Text* __cdecl short_name(Text* output,unsigned factory) {
+    using Original=Text* (__cdecl*)(Text*,unsigned);
+    return factory==14?special(output):at<Original>(0xc9f630)(output,factory);
+}
+Text* __cdecl long_name(Text* output,unsigned factory) {
+    using Original=Text* (__cdecl*)(Text*,unsigned);
+    return factory==14?special(output):at<Original>(0xc95c60)(output,factory);
+}
+const unsigned categories[]{3,6,13,9,10,14,8,11,7,12};
+unsigned __cdecl production_category(unsigned factory) {
+    using Original=unsigned (__cdecl*)(unsigned);
+    // Production category 10 is the retail ALL sentinel; preserve it.
+    return factory==14?11:at<Original>(0xbcbff0)(factory);
+}
+unsigned __cdecl production_factory(unsigned category) {
+    using Original=unsigned (__cdecl*)(unsigned);
+    return category==11?14:at<Original>(0xbcc990)(category);
+}
+bool __fastcall seed_production_category(void* map,void*,const unsigned* key,unsigned** result) {
+    using Insert=bool (__thiscall*)(void*,const unsigned*,unsigned**);
+    // 132FFE0 looks up each pack before marking availability. Its initial map
+    // contains only 1..9, so insert SPECIAL before that first lookup. Category
+    // 10 remains the ALL sentinel and must not become a purchase tab.
+    if(*key==1) {
+        const unsigned special_category=11;
+        unsigned* entry=nullptr;
+        at<Insert>(0xd59850)(map,&special_category,&entry);
+        entry[0]=special_category;
+        reinterpret_cast<unsigned char*>(entry)[4]=0;
+    }
+    return at<Insert>(0xd59850)(map,key,result);
+}
+unsigned __fastcall spawn_queue(void* manager,void*,unsigned factory) {
+    using Original=unsigned (__thiscall*)(void*,unsigned);
+    // Factory 14 has no retail spawn queue. Reuse the ground/recon spawning
+    // service while keeping descriptors, cards and purchase categories at 14.
+    return at<Original>(0xc17440)(manager,factory==14?10:factory);
+}
+int install() {
+    if(api->module_base("WarGame3.exe")!=0x400000) return WRG_ERR_VERSION;
+    struct Patch { unsigned address; std::vector<std::uint8_t> before,after; };
+    std::vector<Patch> patches;
+    const auto word=[&](unsigned site,unsigned before,unsigned after) {
+        Patch p{site,std::vector<std::uint8_t>(4),std::vector<std::uint8_t>(4)};
+        std::memcpy(p.before.data(),&before,4); std::memcpy(p.after.data(),&after,4);
+        patches.push_back(p);
+    };
+    word(0xc94f16,0x19b6414,reinterpret_cast<unsigned>(categories));
+    word(0xc94f1d,9,10);
+    const auto call=[&](unsigned site,unsigned original,unsigned replacement) {
+        Patch p{site,{0xe8,0,0,0,0},{0xe8,0,0,0,0}};
+        const auto before=original-site-5, after=replacement-site-5;
+        std::memcpy(p.before.data()+1,&before,4); std::memcpy(p.after.data()+1,&after,4);
+        patches.push_back(p);
+    };
+    for(unsigned site:{0x11da885u,0x12b5c77u})
+        call(site,0xc9f630,reinterpret_cast<unsigned>(&short_name));
+    for(unsigned site:{0x118ea02u,0x118ea8au,0x118eb1au,0x12be281u,0x12cf66du,0x12e073bu})
+        call(site,0xc95c60,reinterpret_cast<unsigned>(&long_name));
+    for(unsigned site:{0x11d9f0cu,0x11db837u,0x12e07a9u,0x1330080u,0x13309bdu,0x1330d65u,0x1331fa2u})
+        call(site,0xbcbff0,reinterpret_cast<unsigned>(&production_category));
+    call(0x11dbcda,0xbcc990,reinterpret_cast<unsigned>(&production_factory));
+    call(0x1330010,0xd59850,reinterpret_cast<unsigned>(&seed_production_category));
+    for(unsigned site:{0xb237e7u,0xb238ccu,0xb252f7u,0xb5195au,0xb53550u,
+                       0xba4c15u,0xbce1f0u,0xc0bf0eu,0xc0bfb8u,0x1349f03u})
+        call(site,0xc17440,reinterpret_cast<unsigned>(&spawn_queue));
+    for(const auto& p:patches) {
+        std::array<std::uint8_t,5> actual{};
+        if(api->read_mem(p.address,actual.data(),p.before.size())!=WRG_OK ||
+           std::memcmp(actual.data(),p.before.data(),p.before.size())) {
+            api->log("special-category: incompatible site=%08x",p.address); return WRG_ERR_VERSION;
+        }
+    }
+    std::size_t done=0;
+    for(const auto& p:patches) {
+        if(api->write_mem(p.address,p.after.data(),p.after.size())!=WRG_OK) {
+            while(done) { const auto& undo=patches[--done];
+                api->write_mem(undo.address,undo.before.data(),undo.before.size()); }
+            FlushInstructionCache(GetCurrentProcess(),nullptr,0); return WRG_ERR;
+        }
+        ++done;
+    }
+    FlushInstructionCache(GetCurrentProcess(),nullptr,0); return WRG_OK;
+}
+void event(WrgEvent ev,const void*,void*) {
+    if(ev==WRG_EV_GAME_LOADED) api->log("special-category: independent category install=%d",install());
+}
+}
+extern "C" __declspec(dllexport) int WrgPluginInit(const WrgApi* host,WrgPlugin* self) {
+    if(!host || !self || host->api_version!=0x10000) return WRG_ERR_VERSION;
+    api=host; self->api_version=0x10000; self->name="Independent special category (offline experiment)";
+    self->version="0.1.0-probe"; return api->on_event(event,nullptr);
+}

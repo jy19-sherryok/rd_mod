@@ -184,6 +184,9 @@ def build(include_russia=False):
 
 def deploy(action):
     import subprocess
+    special_state = ROOT/'development/build/special-category/deployment.json'
+    if special_state.exists() and json.loads(special_state.read_text(encoding='utf8'))['status'] == 'installed':
+        raise RuntimeError('Restore special_category first, then change the country layer')
     air_state = ROOT/'development/build/air-command/deployment.json'
     if air_state.exists() and json.loads(air_state.read_text(encoding='utf8'))['status'] == 'installed':
         raise RuntimeError('Restore air_command first, then change the country layer')

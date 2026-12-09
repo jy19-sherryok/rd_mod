@@ -28,7 +28,7 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action',choices=['install','restore'])
     args=parser.parse_args()
-    for layer in ('air-command','country-probe','deck-layout'):
+    for layer in ('special-category','air-command','country-probe','deck-layout'):
         layer_state=ROOT/'development/build'/layer/'deployment.json'
         if layer_state.exists() and json.loads(layer_state.read_text(encoding='utf8'))['status']=='installed':
             raise RuntimeError(f'Restore {layer} first, then change the FPV layer')

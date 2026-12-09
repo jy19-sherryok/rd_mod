@@ -19,6 +19,9 @@ NDF = fpv.ACTIVE/'131544/NDF_Win.dat'
 
 
 def deploy(action):
+    special_state = fpv.ROOT/'development/build/special-category/deployment.json'
+    if special_state.exists() and json.loads(special_state.read_text(encoding='utf8'))['status'] == 'installed':
+        raise RuntimeError('Restore special_category first, then change the air command layer')
     if 'wargame3.exe' in subprocess.check_output(
             ['tasklist','/FI','IMAGENAME eq WarGame3.exe','/FO','CSV'],text=True).lower():
         raise RuntimeError('Exit game before deployment')
