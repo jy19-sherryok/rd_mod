@@ -34,6 +34,7 @@ struct LinkView {
     void* identity;
     const void* team;
     Float3 from, to;
+    unsigned tick=0;
 };
 struct NativeImpact {
     void* engine = nullptr;
@@ -61,6 +62,7 @@ struct Flight {
     Float3 point_position{};
     bool diving = false;
     Float3 dive_position{};
+    Float3 dive_velocity{};
     unsigned contact_tick = ~0u;
     float observed_damage = 0;
     unsigned last_dive_log = ~0u;
@@ -179,9 +181,20 @@ inline bool target_position(unsigned entity,Float3& position,bool* point=nullptr
     position=field<Float3>(location,0x30);
     return std::isfinite(position.x) && std::isfinite(position.y) && std::isfinite(position.z);
 }
-inline bool set_position(void* unit,const Float3& position) {
+inline bool set_position(void* unit,const Float3& position,const Float3* velocity=nullptr) {
     void* location=module(unit,0x19a1184);
     if (!location) return false;
+    if (velocity) {
+        Float3 ground=position;
+        if (!project_ground(ground)) return false;
+        const auto rotation=field<std::array<float,4>>(location,0x60);
+        // Native moving samples use type 3 / mask 7, with velocity, rather
+        // than B54590's type 1 immediate correction every 200 ms.
+        using Move=void (__thiscall*)(void*,const Float3*,unsigned,const Float3*,float,const void*,float,bool);
+        at<Move>(0xB50E90)(location,&position,field<unsigned>(location,0xe8),velocity,
+                         field<float>(location,0x48),rotation.data(),ground.z,true);
+        return true;
+    }
     // B53E90 only updates IA. B54590 also projects the ground-relative
     // height and submits the native position/rotation event to IATo3D.
     using Set=void (__thiscall*)(void*,const Float3*);
@@ -219,7 +232,13 @@ public:
             std::memcpy(event,&position,sizeof(position));
             // 98DC80 stores event type at +60 and component mask at +62.
             // 9782E0 tests bit 16 before consuming the XYZ payload.
-            const unsigned mask=field<unsigned>(event,0x60)|0x10000u;
+            unsigned mask=field<unsigned>(event,0x60)|0x10000u;
+            if (f.diving && !f.suspended) {
+                // Match 98DB10's native velocity component and presence byte.
+                std::memcpy(static_cast<std::uint8_t*>(event)+0x20,&f.dive_velocity,sizeof(Float3));
+                static_cast<std::uint8_t*>(event)[0x50]=1;
+                mask|=0x40000u;
+            }
             std::memcpy(static_cast<std::uint8_t*>(event)+0x60,&mask,4);
             return true;
         }
@@ -448,7 +467,7 @@ public:
                     // boundary also holds XYZ between simulation callbacks.
                     stop_company(f.company);
                     set_position(drone.unit,f.hover_position);
-                    if (link_visible(source)) links_.push_back({f.source,f.drone_identity,source.team,source.position,f.hover_position});
+                    if (link_visible(source)) links_.push_back({f.source,f.drone_identity,source.team,source.position,f.hover_position,tick});
                     ++it; continue;
                 }
                 if (f.ascent.active) {
@@ -471,7 +490,7 @@ public:
                         f.ascent.finish();
                         if (log_) log_("fpv: ascent complete unit=%08x z=%.3f seconds=%.3f stock=%u",f.entity,f.launch_position.z,f.ascent.elapsed,stock(drone.unit,0));
                     }
-                    if (link_visible(source)) links_.push_back({f.source,f.drone_identity,source.team,source.position,f.launch_position});
+                    if (link_visible(source)) links_.push_back({f.source,f.drone_identity,source.team,source.position,f.launch_position,tick});
                     ++it; continue;
                 }
                 unsigned target=attack_target(drone.unit);
@@ -523,7 +542,11 @@ public:
                         f.dive_position={static_cast<float>(drone.position.x+dx*ratio),
                                          static_cast<float>(drone.position.y+dy*ratio),
                                          static_cast<float>(drone.position.z+dz*ratio)};
-                        set_position(drone.unit,f.dive_position);
+                        const double seconds=elapsed*0.2;
+                        f.dive_velocity={static_cast<float>((f.dive_position.x-drone.position.x)/seconds),
+                                         static_cast<float>((f.dive_position.y-drone.position.y)/seconds),
+                                         static_cast<float>((f.dive_position.z-drone.position.z)/seconds)};
+                        set_position(drone.unit,f.dive_position,&f.dive_velocity);
                         if (f.last_dive_log==~0u || tick-f.last_dive_log>=5) {
                             f.last_dive_log=tick;
                             if (log_) log_("fpv: dive progress unit=%08x target=%08x distance_3d_m=%.3f z=%.2f goal_z=%.2f stock=%u",
@@ -554,7 +577,7 @@ public:
                 }
             }
             if (!f.terminating && link_visible(source)) links_.push_back({f.source,f.drone_identity,source.team,source.position,
-                f.diving ? f.dive_position : drone.position});
+                f.diving ? f.dive_position : drone.position,tick});
             ++it;
         }
     }

@@ -1,4 +1,5 @@
 #include "controller.h"
+#include "render_interpolation.h"
 #include <cassert>
 #include <functional>
 #include <iostream>
@@ -6,6 +7,25 @@
 
 using namespace rd::fpv;
 namespace {
+void test_render_endpoints() {
+    RenderEndpoints line;
+    line.sample({0,0,0},{0,0,80},10,1000);
+    assert(line.to(1000).z==80);
+    line.sample({20,0,0},{200,0,40},11,1200);
+    assert(line.to(1200).x==0); // Retargeting never jumps at a simulation tick.
+    assert(line.to(1250).x==50 && line.to(1250).z==70);
+    assert(line.from(1300).x==10 && line.to(1300).x==100);
+    line.sample({20,0,0},{200,0,40},11,1300); // Repeated render frames cannot restart interpolation.
+    assert(line.to(1350).x==150 && line.to(1400).x==200);
+    assert(line.to(9000).x==200); // Pause/stale snapshots never extrapolate.
+    line.sample({20,0,0},{400,0,0},12,3200); // Very Slow: two-second observed interval.
+    assert(line.to(4200).x==300 && line.to(4200).z==20);
+    assert(line.to(5200).x==400);
+    line.sample({1,2,3},{4,5,6},1,5300); // Battle/tick reset has no old path leakage.
+    assert(line.to(5300).x==4 && line.from(5300).x==1);
+    line.sample({1,2,3},{5,5,6},2,5300); // Same wall timestamp is bounded, no divide by zero.
+    assert(line.to(5301).x==5);
+}
 EntityKey key(unsigned id, unsigned generation = 1, unsigned battle = 1) { return {battle, id, generation}; }
 struct FakeEngine final : Engine {
     std::map<EntityKey, Unit> units;
@@ -275,6 +295,6 @@ int main() {
     for (bool armored : {false,true})
         for (auto terminal : {Config::Terminal::FixedHeight,Config::Terminal::Dive}) test_impact(armored,terminal);
     test_target_visibility_and_move(); test_range_and_failures(); test_identity_and_battle();
-    test_swept_collision(); test_link_loss_and_miss(); test_hover_endurance(); test_locked_ascent();
+    test_swept_collision(); test_link_loss_and_miss(); test_hover_endurance(); test_locked_ascent(); test_render_endpoints();
     std::cout << "FPV lifecycle, orders, collision, range and inventory tests passed\n";
 }
