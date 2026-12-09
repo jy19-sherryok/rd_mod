@@ -17,7 +17,7 @@ jobs:
         with:
           python-version: '3.11'
       - name: Python syntax
-        run: python -m compileall -q development/tools
+        run: python -m compileall -q development/tools development/archive "modern data/tools"
       - name: JavaScript syntax
         run: |
           node --check development/tools/editor/web/app.js

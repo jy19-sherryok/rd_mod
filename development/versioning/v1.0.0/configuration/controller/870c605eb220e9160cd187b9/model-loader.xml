@@ -1,0 +1,15 @@
+<?xml version='1.0' encoding='utf8'?>
+<modelLoader schema="1" game="D:\SteamLibrary\steamapps\common\Wargame Red Dragon" enabled="true">
+  <check path="mods/ztz85iia_model_probe/mod.json" sha256="cb52a4bc3679e2f0309089d30b6ae30e3b3a7453454458e4b77d79bd02c089cd" />
+  <check path="mods/ztz85iia_model_probe/blacktearemos_extensions.dll" sha256="c7a28ec30fee2d3d08f5271c4651519675b84805d7038b75a0144e9bb8722de1" />
+  <check path="mods/ztz85iia_model_probe/130278/131544/ZZ_3b.dat" sha256="beef5e156a181c2548705f1b6fcd9a7d58c9fe8b67683b437bc47b6a7a1f932c" />
+  <check path="mods/ztz85iia_model_probe/48574/ZZ_1.dat" sha256="9960a32ac925e4f9f430ae84a0ee88af9cb7b2b664d4f346fbc82193b7a2f5c1" />
+  <check path="mods/ztz85iia_model_probe/116084/130278/ZZ_1.dat" sha256="8e49cb00d430a102e48498e5f7e1d94c792f19b9f017fe3f8f70f5444c82f254" />
+  <check path="mods/ztz85iia_model_probe/130278/131544/ZZ_1.dat" sha256="6b6862a44417f390d009eadf942ac62e1600399414fd9406e1af27547e569905" />
+  <check path="mods/ztz85iia_model_probe/131544/NDF_Win.dat" sha256="786d56eaa47a0bd15360e7e434b4fc8cc4c731eff20eb568b31ea82537fb1cb0" />
+  <file path="version.dll" sha256="160a1e4b63cc16ce61a25668fe547d708f8c5970761d6f25792e6f6f0c7fffd1" />
+  <file path="version_real.dll" sha256="4f66b88731e84be8e1545eefc589a79e701cca426ce916e4ac9322e60ea9680b" />
+  <check path="mods/load_order.txt" sha256="01088dbcbfb00b5d82f3ec9cf798fd73b373581bcf3bd9ef6d5f00e136d772f8" />
+  <check path="mods/ztz85iia_model_probe/130278/131544/ZZ_Win.dat" sha256="6878a96169d209926c6f3cf777b51b465b3e6a3087d829ceb1cf7449ab654b9a" />
+  <check path="mods/ztz85iia_model_probe/116084/130278/ZZ_4.dat" sha256="96478303e7e8146596d900e399010592ca1906ef706d219ced4d4058c7da9263" />
+<check path="mods/ztz85iia_model_probe/smoke_capture.wrgp.dll" sha256="e85d2768d0be2d645a4b5e8ba1e194f4c5396b60d06daae2e363216df9228837" /></modelLoader>

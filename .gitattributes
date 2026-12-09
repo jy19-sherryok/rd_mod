@@ -21,3 +21,4 @@
 /development/archive/local-investigations/** -text whitespace=-trailing-space,-blank-at-eof
 /development/tools/model_probe/archive/toolkit_sessions/** -text whitespace=-trailing-space,-blank-at-eof
 /development/mod/model_sources/** -text whitespace=-trailing-space,-blank-at-eof
+/development/versioning/*/configuration/** -text whitespace=-trailing-space,-blank-at-eof

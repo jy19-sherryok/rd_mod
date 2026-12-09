@@ -1,0 +1,20 @@
+{
+  "name": "ztz85iia_axis_probe",
+  "version": "1.0",
+  "author": "",
+  "description": "852A local axis comparison",
+  "offset": "SETQ",
+  "delivery": "replace",
+  "packs": [
+    "130278/131544/ZZ_3b.dat",
+    "48574/ZZ_1.dat",
+    "116084/130278/ZZ_1.dat",
+    "130278/131544/ZZ_1.dat",
+    "131544/NDF_Win.dat"
+  ],
+  "required_extensions": [
+    "blacktearemos.extensions"
+  ],
+  "built_from_revision": "131544",
+  "created_with": "Created with WGRD Mod Toolkit by BlackTeaRemos (https://github.com/BlackTeaRemos)"
+}

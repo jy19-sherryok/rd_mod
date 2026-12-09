@@ -1,0 +1,31 @@
+{
+  "status": "installed",
+  "checkpoint": "D:\\codex\\rd_mod\\development\\build\\missile\\checkpoints\\20261209T051954482780Z",
+  "files": {
+    "D:\\SteamLibrary\\steamapps\\common\\Wargame Red Dragon\\mods\\ztz85iia_model_probe\\131544\\NDF_Win.dat": {
+      "backup": "D:\\codex\\rd_mod\\development\\build\\missile\\checkpoints\\20261209T051954482780Z\\0-NDF_Win.dat",
+      "original": "786d56eaa47a0bd15360e7e434b4fc8cc4c731eff20eb568b31ea82537fb1cb0",
+      "installed": "6af65a38508614327e96c8648881699ee9c94c48861a44b5419c0553912b4671"
+    },
+    "D:\\SteamLibrary\\steamapps\\common\\Wargame Red Dragon\\mods\\ztz85iia_model_probe\\smoke_capture.wrgp.dll": {
+      "backup": "D:\\codex\\rd_mod\\development\\build\\missile\\checkpoints\\20261209T051954482780Z\\1-smoke_capture.wrgp.dll",
+      "original": "b82e0f9ce988fb5ae60a06da2c22416b98effb7701c4063529307f902a82e474",
+      "installed": "dfa13883d454ed753aef28ed8f65d63359f770d64946254729c523b9dd97df8e"
+    },
+    "D:\\codex\\rd_mod\\controller-data\\installs\\870c605eb220e9160cd187b9\\model-loader.xml": {
+      "backup": "D:\\codex\\rd_mod\\development\\build\\missile\\checkpoints\\20261209T051954482780Z\\2-model-loader.xml",
+      "original": "68523ad4b6e9b9b833faf3aa1acdecd7f225bef8029ce76b58e1466d5c9056c2",
+      "installed": "2d5980ff33ba99620b2ac97d60f83ccdb2e698bd1ea514798f62ae3e798ab2b2"
+    },
+    "D:\\codex\\rd_mod\\development\\logs\\smoke-self-capture\\installed.json": {
+      "backup": "D:\\codex\\rd_mod\\development\\build\\missile\\checkpoints\\20261209T051954482780Z\\3-installed.json",
+      "original": "13b9ea2d785e2f03473a7dafb296b5097d7ab980e30d2e60c1e3822e4f64cb7e",
+      "installed": "448f97053aac33e4e9608c12da4ffb84c5318febee0b88023a84d7accd3e6e44"
+    },
+    "D:\\codex\\rd_mod\\development\\build\\fpv\\deployment.json": {
+      "backup": "D:\\codex\\rd_mod\\development\\build\\missile\\checkpoints\\20261209T051954482780Z\\4-deployment.json",
+      "original": "6102908347bc109d88acea9490e20e3f2f78e7cee5793fe063f32e94e048428d",
+      "installed": "a6ec2321375ddd1eb8852517740a10dcb1a2463703fc5c9d0b6948863d4a5412"
+    }
+  }
+}

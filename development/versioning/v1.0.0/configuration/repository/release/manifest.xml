@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='utf-8'?>
+<release schema="1" version="0.4.2" build="15652829" changes="5305e39fd6548e7f802e1073075076a1d24a66468a859765b2fa87245253ae58">
+  <file path="Data/WarGame/PC/131544/NDF_Win.dat" original="172e481d80b4e07c057b43b758191e389e5f79b34d0e566357f768a1e2be151b" modified="7bcce13dd531b578e5231b2d9a2bf50e6fa852e02fbe1cd49c03672b8ad32dc0" patch="NDF_Win.delta" sha256="b962fcf4823bc376bda652441ed3807801781de0bbe7b5eb517414cd33573cae" />
+  <file path="Data/WarGame/PC/130278/131544/ZZ_Win.dat" original="1adcc75bb803761a9e1cb48eb4fd157899a3cde42222f4c62f0afff272280b7b" modified="5d0ee5e5fd7d4e3acf249c0cd24421468b895b21e358c494ecce3c7af8ebd603" patch="ZZ_Win.delta" sha256="8386faae38c29d98740497859e2f32189900e56275b4056c45459b7188aa03d1" />
+  <file path="Data/WarGame/PC/116084/130278/ZZ_4.dat" original="fe584cd8e0df6c23e5826a20eb3419af80b22c8f195fafdeeee126ec3f94b83b" modified="6757317d0d60d91c4143cde2de6cb9057ee23590ec0085b3eed768e3f59a7ffb" patch="ZZ_4.delta" sha256="9003a3ead16db6c0e15f28ecad067938fecbd9477c93d07e21ffb02f3420b9a5" />
+</release>
