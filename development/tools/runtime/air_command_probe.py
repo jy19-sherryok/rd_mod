@@ -42,7 +42,7 @@ def executable_evidence(path):
     expect(0x11c515f, bytes.fromhex('83f809'),
            'Airport card builder stops assigning rows at index 9')
     expect(0xcbf9cb, bytes.fromhex('8b80f8000000'),
-           'Retail unit-category predicate reads descriptor Factory at +0xf8')
+           'Retail category predicate reads +0xf8; runtime values differ from NDF Factory')
     for address in (0x11c8e3e, 0x11c8ef0):
         expect(address, b'\xe8'+struct.pack('<i', 0x11c5000-address-5),
                'Airport menu invokes the native aircraft-card builder')
@@ -86,7 +86,7 @@ def main():
                         default=ROOT/'development/build/air-command/audit.json')
     args = parser.parse_args()
     try:
-        report = dict(status='research_only_not_implemented', planned_tabs=TABS,
+        report = dict(status='read_only_static_audit', target_tabs=TABS,
                       routing='Factory 7/12 with AttacheAeroport -> air/naval',
                       executable=executable_evidence(args.exe),
                       data=aircraft_evidence(args.ndf))

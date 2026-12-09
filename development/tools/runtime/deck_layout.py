@@ -106,6 +106,9 @@ def main():
         (STAGE/'report.json').write_text(json.dumps(report, indent=2), encoding='utf8')
         print(json.dumps(report, indent=2))
         return
+    air_state = ROOT/'development/build/air-command/deployment.json'
+    if air_state.exists() and json.loads(air_state.read_text(encoding='utf8'))['status'] == 'installed':
+        raise RuntimeError('Restore air_command first, then change the deck layer')
     country_state = ROOT/'development/build/country-probe/deployment.json'
     if country_state.exists() and json.loads(country_state.read_text(encoding='utf8'))['status'] == 'installed':
         raise RuntimeError('Restore country_probe first, then change the deck layer')
