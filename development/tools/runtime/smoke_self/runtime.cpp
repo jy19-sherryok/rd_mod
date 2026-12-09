@@ -15,6 +15,9 @@
 #include "../fpv/native_hud.h"
 #include "../fpv/native_link.h"
 #endif
+#ifdef RD_MISSILES
+#include "../missile/native.h"
+#endif
 
 namespace {
 using namespace rd::smoke;
@@ -34,6 +37,31 @@ unsigned hud_epoch = 1;
 std::map<unsigned, View> published;
 ULONGLONG last_query = 0;
 bool query_pending = false;
+#ifdef RD_MISSILES
+rd::missile::native::Manager hj9;
+void __fastcall hj9_shot(void* guided,void*,const void* rule) {
+    std::lock_guard<std::recursive_mutex> guard(state_lock);
+    using Original=void (__thiscall*)(void*,const void*);
+    at<Original>(0xCEDD10)(guided,rule);
+    hj9.remember(guided);
+}
+void* __fastcall hj9_destroy(void* guided,void*,unsigned flags) {
+    std::lock_guard<std::recursive_mutex> guard(state_lock);
+    hj9.forget(guided);
+    using Original=void* (__thiscall*)(void*,unsigned);
+    return at<Original>(0xCD0A10)(guided,flags);
+}
+bool __fastcall hj9_collision(void* guided,void*) {
+    std::lock_guard<std::recursive_mutex> guard(state_lock);
+    return hj9.collision(guided);
+}
+void __fastcall hj9_motion(void* movement,void*) {
+    std::lock_guard<std::recursive_mutex> guard(state_lock);
+    if(hj9.motion(movement)) return;
+    using Original=void (__thiscall*)(void*);
+    at<Original>(0xCEE580)(movement);
+}
+#endif
 #ifdef RD_FPV
 constexpr unsigned kDrone = kAction + 2;
 rd::fpv::live::Manager drones;
@@ -194,6 +222,12 @@ void* __cdecl fpv_damage(void* result,const void* ammo,const void* victim,const 
     if (fpv && result) api->log("fpv: native damage target=%08x side_before=%u side=%u type=%u arme=%u armor=%u damage=%.4f",
         victim ? field<unsigned>(victim,0x20) : ~0u,side,applied,type,field<unsigned>(result,0x14),
         field<unsigned>(result,0x18),field<float>(result,0xc));
+#ifdef RD_MISSILES
+    if(rd::missile::native::ammunition(ammo) && result) api->log(
+        "hj9: native damage target=%08x side=%u type=%u arme=%u armor=%u damage=%.4f",
+        victim ? field<unsigned>(victim,0x20) : ~0u,side,type,field<unsigned>(result,0x14),
+        field<unsigned>(result,0x18),field<float>(result,0xc));
+#endif
     return value;
 }
 #endif
@@ -204,6 +238,9 @@ template<class T> void put(void* p, std::size_t offset, const T& value) {
 void reset() {
     ability.end_battle(); identities.clear(); published.clear(); battle_world = nullptr; last_tick = 0;
     query_pending = false;
+#ifdef RD_MISSILES
+    hj9.reset();
+#endif
 #ifdef RD_FPV
     drones.reset(); published_drones.clear(); drone_button=nullptr;
 #endif
@@ -690,6 +727,15 @@ int install() {
     call(0xBB3E56,0xB47330,&fpv_path_frame);
     call(0xB1D205,0x9782E0,&fpv_movement_event);
     call(0xB1D31B,0x9782E0,&fpv_movement_event);
+#ifdef RD_MISSILES
+    // Both shot-rule initialization calls, native collision/kinematics and
+    // lifecycle cleanup. Every site is checked before any patch is written.
+    pointer(0x19b9e44,0xCD0A10,&hj9_destroy);
+    call(0xCE199E,0xCEDD10,&hj9_shot);
+    call(0xCEE19F,0xCEDD10,&hj9_shot);
+    call(0xCF400E,0xCED210,&hj9_collision);
+    call(0xCF2C96,0xCEE580,&hj9_motion);
+#endif
     for (const unsigned site:{0x11eee33u,0x11eeefau,0x11eefbdu,0x11ef114u,0x11ef2dau,
                              0x11ef3b4u,0x11ef5d4u,0x11ef6dbu,0x11ef7e6u,0x11ef9b9u,0x11efa8au})
         call(site,0x11ebc00,&fpv_card_row);
@@ -729,14 +775,24 @@ void on_event(WrgEvent event, const void*, void*) {
 extern "C" __declspec(dllexport) int WrgPluginInit(const WrgApi* host, WrgPlugin* self) {
     if (!host || !self || host->api_version != 0x10000) return WRG_ERR_VERSION;
     api = host;
+#ifdef RD_MISSILES
+    hj9.log=host->log;
+#endif
 #ifdef RD_FPV
     drones.log(host->log);
 #endif
     for (const auto* binding : kBindings) ability.configure(binding->config);
     self->api_version = 0x10000;
-    self->name = "ZTZ-100 Smoke Self (offline development)";
+    self->name =
+#ifdef RD_MISSILES
+        "Smoke Self + FPV + HJ-9 (offline development)";
+#else
+        "ZTZ-100 Smoke Self (offline development)";
+#endif
     self->version =
-#ifdef RD_FPV
+#ifdef RD_MISSILES
+        "0.7.0-hj9-dev";
+#elif defined(RD_FPV)
         "0.6.0-fpv-dev";
 #else
         "0.5.4-dev";

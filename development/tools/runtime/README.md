@@ -2,6 +2,8 @@
 
 FPV v1 入口为 [../../../fpv.md](../../../fpv.md)。共享运行时 `smoke_self/runtime.cpp` 以 `smoke_self/build-capture.cmd fpv` 构建；`fpv/test.cmd` 验证离线控制核心及原生适配编译，`fpv/verify_data.py` 回读本机生成的数据候选。构建需要本机游戏资源及加载器头文件，GitHub 只保存源码与制作配方。
 
+WZ-550 红箭 9 候选入口为 [../../../missile.md](../../../missile.md)：`missile/build.cmd` 构建与验证，`missile/deploy.py install|restore` 独立安装 / 回退。共享运行时用 `build-capture.cmd missile` 构建，包含原 Smoke Self 与 FPV。当前本机已安装，游戏内效果待实测。
+
 当前状态（2026-12-08）：Smoke Self 已扩展到全部陆地单位与全部直升机，并为军舰加入持续弹幕（Kongo 实装测试）。`smoke_self/runtime.cpp` 使用原生 HUD 空槽与仿真任务；机制规格见 [new schema.md](../../../new%20schema.md)，实现与验证见 [SMOKE_SELF.md](../../docs/SMOKE_SELF.md)。`smoke_self_probe` 1.2 和捕获/proof 构建属于历史诊断，不要作为能力部署；下文探针记录保留为历史。
 
 本目录保存我们自己的运行时插件方案：不修改、不反编译 BlackTeaRemos 的工具，而是基于 **WRG-Patcher 的 Apache-2.0 源码**构建一个带插件加载的 `version.dll`，再用我们自己的插件实现数据层做不到的行为（例如 Smoke Self 按钮）。

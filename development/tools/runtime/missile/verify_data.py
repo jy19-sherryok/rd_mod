@@ -1,0 +1,90 @@
+"""Read back HJ-9 isolation and validate every new native hook against the supported PE."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import struct
+from build_data import Editor, fpv, ROOT, WZ550, AMMO, MISSILE, MOVEMENT, PREFIX
+
+EXE_HASH = '5eaa6d6168c9570ff9789bffb3b2cc16fd908be61263b12fcc1e8b2f09efc75d'
+GAME = Path(r'D:\SteamLibrary\steamapps\common\Wargame Red Dragon')
+CALLS = {0xCE199E: 0xCEDD10, 0xCEE19F: 0xCEDD10, 0xCF400E: 0xCED210, 0xCF2C96: 0xCEE580}
+
+
+def verify(folder, source_override=None):
+    report = json.loads((folder/'report.json').read_text(encoding='utf8'))
+    source = source_override or Path(report['source_path'])
+    assert hashlib.sha256(source.read_bytes()).hexdigest() == report['source_sha256']
+    path = folder/'NDF_Win.dat'
+    assert hashlib.sha256(path.read_bytes()).hexdigest() == report['ndf_sha256']
+    old_archive, archive = fpv.Edat(source), fpv.Edat(path)
+    before, after = Editor(old_archive.get(fpv.MEMBER)), Editor(archive.get(fpv.MEMBER))
+    d, old = after.db, before.db
+    assert len(d.o)-len(old.o) == report['added_objects'] == 7
+    assert all(d.o[i] == old.o[i] for i in range(len(old.o)) if i != WZ550)
+    original_unit, unit = old.read(WZ550), d.read(WZ550)
+    assert {k:v for k,v in original_unit.items() if k != 'Modules'} == {
+        k:v for k,v in unit.items() if k != 'Modules'}
+    modules = dict(unit['Modules']); original_modules = dict(original_unit['Modules'])
+    assert {k:v for k,v in modules.items() if k != 'WeaponManager'} == {
+        k:v for k,v in original_modules.items() if k != 'WeaponManager'}
+    alias = lambda key: report['aliases'][PREFIX+key]
+    row = lambda key: d.read(alias(key))
+    assert modules['WeaponManager'] == {'ref': alias('weapon-selector')}
+    original_selector = old.read(original_modules['WeaponManager']['ref'])
+    assert row('weapon-selector')['Selection'] == original_selector['Selection']
+    assert row('weapon-selector')['Default'] == {'ref': alias('weapon-manager')}
+    wm = row('weapon-manager')
+    assert wm['Salves'] == old.read(original_selector['Default']['ref'])['Salves']
+    turret = d.read(wm['TurretDescriptorList'][0]['ref'])
+    mount = d.read(turret['MountedWeaponDescriptorList'][0]['ref'])
+    assert mount['Ammunition'] == {'ref': alias('ammo')}
+    assert row('ammo')['IsFireAndForget'] is True
+    assert row('ammo')['MissileDescriptor'] == {'ref': alias('missile')}
+    assert {k:v for k,v in row('ammo').items() if k not in ('DescriptorId','IsFireAndForget','MissileDescriptor')} == {
+        k:v for k,v in old.read(AMMO).items() if k not in ('DescriptorId','IsFireAndForget','MissileDescriptor')}
+    assert row('ammo').get('Guidance', 0) == old.read(AMMO).get('Guidance', 0)
+    assert not row('ammo').get('IsSubAmmunition', False)
+    missile_modules = dict(row('missile')['Modules'])
+    original_missile_modules = dict(old.read(MISSILE)['Modules'])
+    assert missile_modules['MouvementHandler'] == {'ref': alias('movement')}
+    assert {k:v for k,v in missile_modules.items() if k != 'MouvementHandler'} == {
+        k:v for k,v in original_missile_modules.items() if k != 'MouvementHandler'}
+    assert row('movement') == old.read(MOVEMENT)
+    assert row('missile')['DescriptorId'] != old.read(MISSILE)['DescriptorId']
+    assert alias('missile') in after.topo
+    assert all(old_archive.get(n) == archive.get(n) for n in old_archive.entries if n != fpv.MEMBER)
+    header = (folder/'missile_data.h').read_text(encoding='ascii')
+    for key in ('ammo','missile'):
+        guid = bytes.fromhex(row(key)['DescriptorId'])
+        assert report[key+'_guid'] == guid.hex()
+        assert key+'_guid{'+','.join(str(v) for v in guid)+'}' in header
+    assert report['climb_seconds'] == .75 and report['terminal_preempts_climb']
+    assert not report['forced_top_armor']
+    print('HJ-9 data passed: 7 clones; WZ-550 weapon selector only; all other original objects and archive members unchanged')
+
+
+def verify_hooks(executable):
+    import capstone
+    import pefile
+    assert hashlib.sha256(executable.read_bytes()).hexdigest() == EXE_HASH
+    pe = pefile.PE(str(executable))
+    image, base = pe.get_memory_mapped_image(), pe.OPTIONAL_HEADER.ImageBase
+    decoder = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+    for site, target in CALLS.items():
+        data = image[site-base:site-base+5]
+        assert data == b'\xe8'+struct.pack('<I', (target-site-5)&0xffffffff)
+        ins = next(decoder.disasm(data, site))
+        assert ins.size == 5 and ins.mnemonic == 'call' and int(ins.op_str, 16) == target
+    assert struct.unpack_from('<I', image, 0x19b9e44-base)[0] == 0xCD0A10
+    print('HJ-9 ABI sites passed: executable SHA-256, 4 call instructions, guided module destructor vtable')
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--out', type=Path, default=ROOT/'development/build/missile/data')
+    parser.add_argument('--exe', type=Path, default=GAME/'WarGame3.exe')
+    parser.add_argument('--source', type=Path, help='Hash-matching input checkpoint for verification after installation')
+    args = parser.parse_args()
+    verify(args.out, args.source)
+    verify_hooks(args.exe)
