@@ -4,6 +4,8 @@
 `5eaa6d6168c9570ff9789bffb3b2cc16fd908be61263b12fcc1e8b2f09efc75d`。
 游戏资源、生成归档、个人卡组与检查点不入库。
 
+航空指挥的 `air / naval / special` 分组与十八架容量调查见 [AIR_COMMAND.md](AIR_COMMAND.md)。
+
 ## Advanced Orders 与装甲卡组
 
 扩展的三格移到上排，原生命令保留在下排。AMX-10P 实测下排依次是
