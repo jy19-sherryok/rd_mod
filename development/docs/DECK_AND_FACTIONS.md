@@ -1,0 +1,128 @@
+# 组卡规则与国家／联盟调查
+
+本机实测：2026-12-09，131544、DirectX 11。游戏 EXE SHA256 为
+`5eaa6d6168c9570ff9789bffb3b2cc16fd908be61263b12fcc1e8b2f09efc75d`。
+游戏资源、生成归档、个人卡组与检查点不入库。
+
+## Advanced Orders 与装甲卡组
+
+扩展的三格移到上排，原生命令保留在下排。AMX-10P 实测下排依次是
+Fast Move、Unload、Reverse；上排显示 smoke self。点击 Unload 后，
+MILAN F2 步兵独立下车。普通 K111 指挥车也检查了上下排位置。
+
+专精的原生卡组编码仅三位，七种已有专精加通用类型占满。因此按用户允许的
+后备方案修改 Armored，不追加第八种专精。九类均九格，每张单位卡固定一组卡点；
+混编装甲卡组至少 81 点。国家和年代原有点数加成继续叠加，装甲的坦克经验加成、
+可选单位限制、同单位卡数上限及战内购买价格保留。
+
+`deck_rules.py` 修改 `TShowRoomDeckRuleManager.ModifiersForUnitType` 对应的
+`TDeckRulesModifier`。陆地价格结算在 EXE `BEABD0..BEABEA` 最低夹到 1；
+海军最低夹到 0，因此陆地统一折扣、海军 +1。不是仅把画面上的 Cost 文本改成 1。
+`combat_changes.json` 和 FPV 数据构建器均应用同一规则。
+
+实机新建蓝方混编 Armored 卡组，名称 `New deck`，LOG、INF、SUP、TNK、REC、
+VHC、HEL、AIR、NAV 各六张，共 54/81 点；保存、退出编辑器、重开后九栏仍全部六张。
+随后选这副卡组进入 Mud Fight 遭遇战，部署 AMX-10P 并开始战斗、完成下车。
+未将“九栏各九张的 81 卡实战测试”写为完成；九格和成本的全矩阵由数据回读检查，
+本轮实机按用户要求验证每栏至少六张。
+
+若找不到保存的卡组，先检查 Deck List 的 Filters：Thematic Decks 或 Coalition
+Decks 关闭时，相应卡组会隐藏。本轮两次都确认属于过滤状态，而非保存失败。
+
+装甲独立安装检查点：`20261209T155745265669Z`；安装后 NDF SHA256 为
+`ff0a97d45b69662b35ec4d244d95369c6e616983778bad2681ad4b53b347887c`。
+
+## 南非—荷兰联盟：追加成功
+
+`country_probe.py build` 默认只追加内部标识 `SAHOL`，成员 `SA`、`HOL`。
+保留所有已有国家、联盟和序列化顺序，不占用或改名现有联盟。需要同步：
+
+- `TDeckAttributes.MapFactionToCoalition`、`MapCoalitionToCountry`；
+- `TShowRoomDeckRuleManager.ModifiersForCoalition` 和 `ValidCombinations`；
+- `TShowRoomDeckSerializer.Coalitions`，在末尾追加；
+- `components.ndfbin` 的联盟旗帜映射及 `interface_outgame.dic` 名称。
+
+验证原型从 NLGR 复制 16 条允许的专精／年代组合和组卡加成，没有调整平衡。
+菜单名称为 `SOUTH AFRICA - NETHERLANDS`，名称前以 `#SA #HOL` 显示两国旗帜；
+选卡页的国家筛选也正确显示这两国。卡组列表／房间所用单张联盟旗目前借用 NLGR，
+因此仍是德荷徽标占位；不能误称已制作南非—荷兰新徽标。
+
+实机选入南非 OLIFANT BV 与荷兰 LARO CO，3/55 点，保存后在列表找到并重新打开，
+两张均保留。随后选这副新联盟卡组载入 Mud Fight，LARO CO 正常初始部署，
+购买并部署 OLIFANT BV，开始战斗后分别选中，确认吉普与坦克模型、名称及坦克
+L7A3 31/31、MG4 2400/2400 弹药，均可作为玩家单位选择。未验证联机或回放。
+
+最终检查点 `20261209T164945825477Z`；NDF SHA256 为
+`7080ff73f592d54f0ccb01d4696a4d36217e1308842f4a0e4540ce1fd1553117`。
+新增 17 个对象，仅三个原始玩法对象发生修改；UI 另修改旗帜映射。
+
+## 真正新增俄罗斯：失败候选已撤回
+
+`build --with-russia` 留作调查复现入口，已知不能作为完成的新国家发布。
+试验追加 `RUS`，克隆苏联 BMP-1K、BMP-685、BMP-2，给单位及 Company 独立 GUID、
+私有 CompanyUnit／TypeUnit 选择器，追加三个空闲 PactUnitIds，并保留原苏联单位。
+国家列表、国家修正、21 条国家约束、旗帜映射、国家序列化和名称均已追加。
+
+实机建卡组窗口能同时看到 USSR 与 RUSSIA，RUSSIA 的点数为 100；进入选卡页后，
+国家旗却回退为美国，LOG 没有出现克隆的 BMP-1K。离线对象回读成功不能替代这项
+运行时失败。本轮没有把失败的 RUS 条目留在最终安装。
+
+只读 EXE 调查发现 `A67F40` 逐个比较 23 个国家字符串并返回 0..22，未知国家
+默认回到 0；静态名称表位于 `1DB0F30`，包含 US..ITA。字符串本身通过 `502540`
+通用 intern 表解析，不等于整个国家系统可以随数据自动扩展。完整扩展仍需调查并
+协调原生索引及其消费者的容量，不能仅追加几张表就宣布成功。用户已允许放弃
+困难的新增国家，本轮停止这条原生扩展路线，保留调查代码和结果。
+
+失败候选、哈希及离线报告留在本机 `development/build/country-probe/russia-prototype`。
+
+## 复用国家、改变成员和更换大阵营外观
+
+保留内部国家标识，替换显示名称、旗帜映射和所属单位，是更适合重新对齐国家列表的
+路线。新名称通常以内部字符串的 NameToken 查 `interface_outgame.dic`，不是修改
+`MotherCountry` 字符串本身。旗帜涉及长旗、普通旗、文本格式脚本里的 `#国家` 命令、
+单位 `TextureMotherCountryForInterface` 等入口；需要按显示位置覆盖，避免只改一处。
+
+联盟增减成员的核心是 `MapCoalitionToCountry`，本轮 `SAHOL -> [SA,HOL]` 的实机单位池
+和部署已证明数据入口可用。正式改动仍要同步允许组合、加成及显示，不要求改成员国家
+内部名字。
+
+国家蓝红归属有数据入口：`MapFactionToCountry` 和单位 `Nationalite`（0 蓝／1 红），
+同时要检查 `CountriesNATO/CountriesPACT`、`OtanUnitIds/PactUnitIds`、运输搭配和旧卡组
+编码。FIN、YUG 等原本就出现在两个序列化国家列表中。此轮没有实际迁移某一国家，
+因此不能宣称跨阵营迁移的保存和实战已验证。
+
+两大阵营外观也有明确资源入口。`components.ndfbin` 对象 92
+`TUIWargame2CommonFlagResource` 包含：
+
+| 字段 | 当前纹理对象 |
+| --- | --- |
+| `Flag_NATO_Long` | 193 |
+| `Flag_PACT_Long` | 194 |
+| `Flag_NATO_Normal` | 195 |
+| `Flag_PACT_Normal` | 196 |
+
+文本脚本含 `NATO`、`OTAN`、`PACT` 图标命令。`interface_outgame.dic` 的
+`NATO/PACT`、`CLS_NATO/CLS_PACT`、`BtnGTNvN/BtnGTPvP`，以及
+`interface_ingame.dic` 的 `NATO/PACT` 控制不同位置的 BLUFOR／REDFOR 名称。
+所以保留内部两阵营编号，只改名字和旗帜，在数据层面具备入口；本轮仅调查，
+未替换大阵营外观，也未尝试新增第三个大阵营。
+
+## 构建、安装与恢复
+
+关闭游戏后分步执行，构建不会自动安装或启动：
+
+```powershell
+python development/tools/runtime/deck_layout.py build
+python development/tools/runtime/deck_layout.py install
+python development/tools/runtime/country_probe.py build
+python development/tools/runtime/country_probe.py install
+```
+
+当前已有装甲层时，直接构建／安装联盟即可；不要重复安装已有层。恢复顺序为
+`country_probe.py restore`，然后按需 `deck_layout.py restore`，再按需 FPV restore。
+恢复联盟也会移除它新建的 UI 词典归档，并还原此前的控制器登记及两层哈希账本。
+下层安装器在联盟层仍启用时拒绝改动，防止绕过恢复顺序。
+
+验证包括：候选归档逐成员隔离检查、NDF 重编码回读、所有已有序列化前缀保持不变、
+词典旧条目保持不变；`test_deck_deployment.py` 三例验证新文件创建／删除恢复、安装失败
+回滚及缺少候选时拒绝执行；编辑器 12 项回归和 Python 语法检查通过。

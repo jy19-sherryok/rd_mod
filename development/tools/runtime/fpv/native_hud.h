@@ -7,8 +7,8 @@ using namespace rd::smoke::native;
 inline std::map<void*,float> original_y;
 inline void forget() { original_y.clear(); }
 
-// Mirror the retail advanced-row builder (11C5210), adding a second row to
-// its vertical stack. The HUD owns every child; its rebuild/destructor releases
+// Mirror the retail advanced-row builder (11C5210), keeping retail orders on
+// the bottom row and extension slots above. The HUD owns every child; its rebuild/destructor releases
 // them through the normal native reference containers. No engine object is
 // copied, resized, or freed by the plugin.
 inline bool ensure_six_buttons(void* root) {
@@ -82,6 +82,11 @@ inline bool ensure_six_buttons(void* root) {
         using Invalidate=void (__thiscall*)(void*,unsigned);
         at<Invalidate>(0x10C11A0)(root,1);
     }
+    // The stack appends the new physical row below the retail row. Bind the
+    // first three orders there, and use the old physical row for extensions.
+    // Only reorder the registry pointers; child ownership stays with the HUD.
+    auto* buttons=field<void**>(root,0x11c);
+    for (unsigned i=0;i<3;++i) std::swap(buttons[i],buttons[i+3]);
     // This binder uses root+120 as its limit and preserves native callbacks,
     // hotkeys and order availability across all six registered slots.
     using Bind=void (__thiscall*)(void*);

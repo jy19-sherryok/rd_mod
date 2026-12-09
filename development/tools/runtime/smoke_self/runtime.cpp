@@ -572,7 +572,9 @@ void refresh(void* root) {
     for (unsigned i = 0; i < count; ++i) {
         void* button = buttons[i];
         if (!button || field<std::uintptr_t>(button) != 0x19fa75c) continue;
-        if (use && !bound && field<unsigned>(button, 0xc0) == ~0u) bind_smoke(root, button);
+        // Reserve the bottom three slots for retail commands. Extra actions
+        // use the upper row even when a retail slot is currently empty.
+        if (use && !bound && (count != 6 || i >= 3) && field<unsigned>(button, 0xc0) == ~0u) bind_smoke(root, button);
         if (field<unsigned>(button, 0xc0) != 10 || bound) continue;
         bound = true;
         auto found = labels.find(button);
@@ -619,7 +621,7 @@ void refresh(void* root) {
         bind_smoke(root,drone_button,false); drone_button=nullptr;
     }
     if (drone_use) {
-        for (unsigned i=0; !drone_button && i<count; ++i) {
+        for (unsigned i=count==6 ? 3u : 0u; !drone_button && i<count; ++i) {
             void* b=buttons[i];
             if (!b || field<std::uintptr_t>(b)!=0x19fa75c) continue;
             // Keep the Smoke Self button and all original commands. Reuse

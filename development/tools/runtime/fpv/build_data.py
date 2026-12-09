@@ -16,6 +16,7 @@ os.environ.setdefault('WGRD_GAME_DIR', str(ROOT / 'development/build/source-game
 sys.path[:0] = [str(ROOT / 'development/tools/controller'), str(ROOT / 'development/tools/audit')]
 from formats import Edat, unpack_ndf, pack_ndf, replace_sections, dictionary, extend_dictionary
 from reader import DB
+from deck_rules import armored_deck_patches
 
 MEMBER = r'pc\ndf\patchable\gfx\everything.ndfbin'
 LIE_REN = 18889
@@ -83,6 +84,9 @@ class Editor:
             return head + struct.pack('<III', 0xbbbbbbbb, oid, struct.unpack_from('<I', self.objects[oid])[0])
         if kind in (7, 28):
             return head + struct.pack('<I', self.string_id(value))
+        if kind == 8:
+            encoded = value.encode('utf-16le')
+            return head + struct.pack('<I', len(encoded)) + encoded
         if kind in (26, 29):
             return head + bytes.fromhex(value)
         if kind == 17:
@@ -101,7 +105,12 @@ class Editor:
             pairs = []
             for left, right in value:
                 first = self.encode(template[8:], left)
-                pairs.append(first + self.encode(template[8+len(first):], right))
+                # UTF-16 map keys have variable byte lengths. Locate the
+                # value in the original template, not after the new key.
+                key_kind = struct.unpack_from('<I', template, 8)[0]
+                key_size = (8 + struct.unpack_from('<I', template, 12)[0]
+                            if key_kind == 8 else len(first))
+                pairs.append(first + self.encode(template[8+key_size:], right))
             return head + struct.pack('<I', len(value)) + b''.join(pairs)
         fmt = {0: '?', 1: 'B', 2: 'i', 3: 'I', 4: 'Q', 5: 'f', 6: 'd', 11: '3f'}[kind]
         return head + struct.pack('<' + fmt, *(value if kind == 11 else [value]))
@@ -158,6 +167,10 @@ class Editor:
 
 def recipe(e, test_profile=False, visuals=None):
     db = e.db
+    config = json.loads((ROOT / 'development/mod/combat_changes.json').read_text(encoding='utf8'))
+    if 'armored_deck' in config:
+        for change in armored_deck_patches(db, config['armored_deck']):
+            e.patch(change['object'], **{k: v['after'] for k, v in change['fields'].items()})
     speed = 300.0 if test_profile else 200.0
     optics = 220.0 if test_profile else 170.0
     health = 10 if test_profile else 1
@@ -338,7 +351,8 @@ def recipe(e, test_profile=False, visuals=None):
             'profile': 'test' if test_profile else 'normal', 'cruise_kmh': speed,
             'optical_strength': optics, 'health': health, 'fuel_move_seconds': fuel_seconds,
             'visual_model': visuals, 'cruise_height_m':80.0, 'launch_height_m':25.0, 'launch_seconds':1.0,
-            'attack_range_m':750.0, 'agility_multiplier':5.0}
+            'attack_range_m':750.0, 'agility_multiplier':5.0,
+            'armored_deck': config.get('armored_deck')}
 
 
 def main():

@@ -4,6 +4,7 @@ import hashlib
 from pathlib import Path
 import struct
 from build_data import Editor, Edat, MEMBER, ROOT, LIE_REN, DONOR, TOKEN, dictionary
+from deck_rules import armored_deck_patches
 
 
 def main():
@@ -17,7 +18,13 @@ def main():
     after = Editor(candidate.get(MEMBER)).db
     alias = lambda key: report['aliases']['rd_mod/fpv/v1/'+key]
     row = lambda key: after.read(alias(key))
-    assert all(after.o[i] == before.o[i] for i in range(len(before.o)) if i not in (LIE_REN,115032))
+    allowed = {LIE_REN, 115032}
+    if report.get('armored_deck'):
+        for patch in armored_deck_patches(before, report['armored_deck']):
+            allowed.add(patch['object'])
+            for field, spec in patch['fields'].items():
+                assert after.read(patch['object'])[field] == spec['after']
+    assert all(after.o[i] == before.o[i] for i in range(len(before.o)) if i not in allowed)
     assert after.read(115032)['PathDrawerBank'] == before.read(115032)['PathDrawerBank'] + [['rd_fpv_link',{'ref':alias('link-path')}]]
     assert row('link-gfx')['Width'] == 125 and not row('link-gfx')['UseCurvature']
     assert row('link-gfx')['ArrowWidth'] == 0 and row('link-gfx')['ArrowLength'] == 0

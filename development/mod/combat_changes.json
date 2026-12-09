@@ -5,6 +5,11 @@
     "before": 60,
     "after": 100
   },
+  "armored_deck": {
+    "slots_per_category": 9,
+    "card_cost": 1,
+    "minimum_activation_points": 81
+  },
   "clones": [
     {
       "source": 85333,

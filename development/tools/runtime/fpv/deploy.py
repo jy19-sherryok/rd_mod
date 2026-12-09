@@ -28,6 +28,10 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action',choices=['install','restore'])
     args=parser.parse_args()
+    for layer in ('country-probe','deck-layout'):
+        layer_state=ROOT/'development/build'/layer/'deployment.json'
+        if layer_state.exists() and json.loads(layer_state.read_text(encoding='utf8'))['status']=='installed':
+            raise RuntimeError(f'Restore {layer} first, then change the FPV layer')
     processes=subprocess.check_output(['tasklist','/FI','IMAGENAME eq WarGame3.exe','/FO','CSV'],text=True)
     if 'wargame3.exe' in processes.lower(): raise RuntimeError('Exit game before deployment')
     if digest(GAME/'WarGame3.exe')!=EXE_HASH: raise RuntimeError('Unsupported executable')

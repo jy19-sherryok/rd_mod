@@ -9,6 +9,7 @@ from pathlib import Path
 from PIL import Image, ImageOps
 from formats import Edat, unpack_ndf, pack_ndf, replace_sections, u32
 from reader import DB, db
+from deck_rules import armored_deck_patches
 
 
 def national_deck_patches(database, points):
@@ -40,6 +41,8 @@ def edit_objects(member, recipe, log):
     patches = list(recipe.get('objects', []))
     if 'national_deck_points' in recipe:
         patches.extend(national_deck_patches(checked, recipe['national_deck_points']))
+    if 'armored_deck' in recipe:
+        patches.extend(armored_deck_patches(checked, recipe['armored_deck']))
     aliases = {}
     expectations = []
     topo_o, topo_s = sections['TOPO']
@@ -80,12 +83,12 @@ def edit_objects(member, recipe, log):
             right_kind = u32(template, 12)
             return head + encode(left_kind, value[0], template[4:12]) + encode(right_kind, value[1], template[12:])
         if kind == 18:
-            # Module maps use typed string/reference pairs. Keep their strings
-            # in STRG and resolve cloned object references through aliases.
+            # Module maps use strings/references; deck modifiers use integer
+            # category keys. Preserve the existing binary key and value types.
             if not value:
                 return head + struct.pack('<I', 0)
             left_kind = u32(template, 8)
-            if left_kind not in (7, 28):
+            if left_kind not in (2, 3, 7, 28):
                 raise ValueError('Unsupported pair key type')
             right_kind = u32(template, 16)
             return head + struct.pack('<I', len(value)) + b''.join(
