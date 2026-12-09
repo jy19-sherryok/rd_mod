@@ -25,13 +25,13 @@ class EditorTests(unittest.TestCase):
         g, names, _, tokens, _ = self.project()
         v = self.catalogue.values(g, 20067, names)
         self.assertEqual((names[20067], v['price'], v['speed'], v['road_speed']), ('ZTZ-100', 220, 50, 80))
-        self.assertEqual(len(self.catalogue.weapons(g, 20067, tokens)), 5)
+        ztz_weapons = self.catalogue.weapons(g, 20067, tokens)
+        self.assertEqual([w['key'] for w in ztz_weapons], ['0:0', '0:1', '0:2', '1:0'])
+        self.assertFalse(any(w['smoke'] for w in ztz_weapons))
         self.assertEqual(names[20061], 'DF-17')
         perry = self.catalogue.weapons(g, 20275, tokens)
         self.assertEqual((perry[0]['ground'], perry[1]['ground'], perry[1]['ap']), (3150, 8750, 80))
         self.assertEqual(len(perry), 4)
-        smoke = next(w for w in self.catalogue.weapons(g, 20067, tokens) if w['smoke'])
-        self.assertEqual(smoke['ground'], 17.5)
 
     def test_all_units_can_be_read(self):
         g, names, _, tokens, _ = self.project()
@@ -178,10 +178,10 @@ class EditorTests(unittest.TestCase):
         root.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(dir=root) as tmp:
             p = Project(Path(tmp) / 'project.json')
-            body = {'revision': p.version, 'values': {'price': 225, 'name': 'ZTZ-100 TEST'}, 'loadout': {'add': [], 'remove': ['0:3']}}
+            body = {'revision': p.version, 'values': {'price': 225, 'name': 'ZTZ-100 TEST'}, 'loadout': {'add': [], 'remove': ['0:2']}}
             result = p.save(20067, body)
             self.assertEqual(result['detail']['values']['price'], 225)
-            self.assertEqual(len(result['detail']['weapons']), 4)
+            self.assertEqual([w['key'] for w in result['detail']['weapons']], ['0:0', '0:1', '1:0'])
             self.assertEqual(Project(p.path).detail(20067)['name'], 'ZTZ-100 TEST')
             with self.assertRaises(EditError):
                 p.save(20067, body)
