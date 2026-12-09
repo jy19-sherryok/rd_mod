@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import struct
 from build_data import Editor, fpv, ROOT, WZ550, AMMO, MISSILE, MOVEMENT, PREFIX, HJ8_PREFIX, Z9, HJ8_AMMO, HJ8_MISSILE, HJ8_MOVEMENT
+from build_data import infantry_guids, RETARGET
 
 EXE_HASH = '5eaa6d6168c9570ff9789bffb3b2cc16fd908be61263b12fcc1e8b2f09efc75d'
 GAME = Path(r'D:\SteamLibrary\steamapps\common\Wargame Red Dragon')
@@ -60,6 +61,11 @@ def verify(folder, source_override=None):
     assert alias('missile') in after.topo
     assert all(old_archive.get(n) == archive.get(n) for n in old_archive.entries if n != fpv.MEMBER)
     header = (folder/'missile_data.h').read_text(encoding='ascii')
+    excluded = infantry_guids(old)
+    assert report['retarget'] == RETARGET | {'excluded_infantry_count':len(excluded)}
+    assert excluded == infantry_guids(d)
+    expected = 'infantry_guids{{\n'+''.join('    {'+','.join(str(v) for v in guid)+'},\n' for guid in excluded)+'}};'
+    assert expected in header
     for key, alias_key in (('ammo','ammo'),('missile','missile'),('top_ammo','top-ammo')):
         guid = bytes.fromhex(row(alias_key)['DescriptorId'])
         assert report[key+'_guid'] == guid.hex()
@@ -109,6 +115,8 @@ def verify_hooks(executable):
         assert ins.size == 5 and ins.mnemonic == 'call' and int(ins.op_str, 16) == target
     assert struct.unpack_from('<I', image, 0x19b9e44-base)[0] == 0xCD0A10
     assert image[0xCDE93A-base:0xCDE93A-base+3] == b'\xc2\x1c\x00', 'Contact ABI must pop seven stack arguments'
+    assert image[0xB4D0B0-base:0xB4D0B0-base+3] == b'\xc2\x04\x00', 'Target snapshot constructor is thiscall with one argument'
+    assert image[0xDA2F6C-base] == 0xc3, 'Native weapon eligibility uses caller stack cleanup'
     print('HJ-9 ABI sites passed: executable SHA-256, 5 call instructions, contact ABI, destructor vtable; extension ground-impact site excluded')
 
 

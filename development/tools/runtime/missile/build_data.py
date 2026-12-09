@@ -24,6 +24,22 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def infantry_guids(db):
+    # Factory 10 is the game's infantry deck category, including ATGM/MANPAD
+    # squads. Generate from the full input so existing mod infantry is covered.
+    return sorted({bytes.fromhex(db.read(i)['DescriptorId']) for i in range(len(db.o))
+                   if db.cls(i) == 'TUniteAuSolDescriptor' and db.read(i).get('Factory') == 10})
+
+
+RETARGET = {'attempts_per_missile': 1, 'trigger': 'death-or-team-visibility-loss',
+            'priority': 'original-company-then-nearest-last-visible-position',
+            'last_position_radius_m': 700, 'missile_radius_m': 1050,
+            'minimum_forward_projection_m': 300, 'cone_degrees': 30,
+            'geometry': '3d-current-flight-direction', 'exclude_infantry': True,
+            'require_native_weapon_eligibility': True, 'require_visible_alive_enemy': True,
+            'on_failure': 'retail-target-loss', 'preserve_flight_state': True}
+
+
 def recipe(e):
     d = e.db
     assert d.read(WZ550)['AliasName'] == 'WZ-550'
@@ -150,6 +166,9 @@ def main():
     editor = Editor(source.get(fpv.MEMBER))
     report = recipe(editor)
     report['hj8']=hj8_recipe(editor)
+    excluded = infantry_guids(editor.db)
+    assert excluded, 'Missing infantry descriptors'
+    report['retarget'] = RETARGET | {'excluded_infantry_count': len(excluded)}
     packed, after = editor.finish()
     output = args.out/'NDF_Win.dat'
     source.write(output, {fpv.MEMBER: packed})
@@ -173,7 +192,9 @@ def main():
             str(v) for v in bytes.fromhex(report[key+'_guid'])) + '};\n'
         header += 'inline constexpr std::array<std::uint8_t,16> hj8_'+key+'_guid{' + ','.join(
             str(v) for v in bytes.fromhex(report['hj8'][key+'_guid'])) + '};\n'
-    header += '}\n'
+    header += 'inline constexpr std::array<std::array<std::uint8_t,16>,'+str(len(excluded))+'> infantry_guids{{\n'
+    header += ''.join('    {'+','.join(str(v) for v in guid)+'},\n' for guid in excluded)
+    header += '}};\n}\n'
     (args.out/'missile_data.h').write_text(header, encoding='ascii')
     print(json.dumps(report, indent=2))
 

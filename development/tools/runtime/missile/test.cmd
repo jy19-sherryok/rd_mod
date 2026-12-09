@@ -8,6 +8,10 @@ pushd "%MISSILE_TEST_BUILD%"
 cl /nologo /W4 /WX /EHsc /std:c++17 /Od /RTC1 "%~dp0test_trajectory.cpp" /Fe:missile_tests.exe
 if errorlevel 1 (popd & exit /b 1)
 missile_tests.exe
+if errorlevel 1 (popd & exit /b 1)
+cl /nologo /W4 /WX /EHsc /std:c++17 /Od /RTC1 "%~dp0test_retarget.cpp" /Fe:retarget_tests.exe
+if errorlevel 1 (popd & exit /b 1)
+retarget_tests.exe
 set "MISSILE_TEST_EXIT=%ERRORLEVEL%"
 popd
 exit /b %MISSILE_TEST_EXIT%

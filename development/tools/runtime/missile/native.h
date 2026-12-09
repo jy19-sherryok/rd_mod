@@ -2,6 +2,7 @@
 #include "trajectory.h"
 #include "../smoke_self/native_unit.h"
 #include "missile_data.h"
+#include "native_targeting.h"
 #include <map>
 
 namespace rd::missile::native {
@@ -37,6 +38,10 @@ struct Record {
     bool pending=false;
     bool hj8=false;
     unsigned plan_tick=0;
+    RetargetState seeker{};
+    const void* viewer=nullptr;
+    unsigned active_mode=0;
+    bool guidance_lost=false;
 };
 class Manager {
     std::map<void*,Record> records_;
@@ -74,13 +79,23 @@ public:
             ||!std::isfinite(acceleration)||acceleration<0||!std::isfinite(speed)||speed<0) return;
         Record r;
         r.guided=guided; r.entity=field<unsigned>(guided,8);
+        r.active_mode=field<unsigned>(movement,0x160)<=1 ? field<unsigned>(movement,0x160) : 0;
         r.hj8=hj8_ammunition(field<void*>(guided,0x14));
         r.flight=launch(start,target,speed,maximum,acceleration,r.hj8 ? hj8_config() : Config{});
+        void* missile=targeting::resolve(r.entity);
+        r.viewer=targeting::team(missile);
+        r.seeker.target=field<unsigned>(guided,0x1c);
+        void* original_target=targeting::resolve(r.seeker.target);
+        r.seeker.enabled=r.viewer && original_target && field<unsigned>(original_target)==0x199440c;
+        r.seeker.identity=reinterpret_cast<std::uintptr_t>(original_target);
+        r.seeker.last_seen=target;
+        TargetCandidate first;
+        if(r.seeker.enabled && targeting::observe(r.seeker.target,r.viewer,first)) track_visible(r.seeker,first);
         records_[movement]=r;
-        if(log) log("%s: launch missile=%08x source=%08x target=%08x range=%.3f mode=%s speed=%.3f max=%.3f accel=%.3f climb_s=%.2f height_agl=%.1f dive=%s",
+        if(log) log("%s: launch missile=%08x source=%08x target=%08x range=%.3f mode=%s speed=%.3f max=%.3f accel=%.3f climb_s=%.2f height_agl=%.1f dive=%s retarget=%u",
             label(r.hj8),r.entity,field<unsigned>(guided,0x18),field<unsigned>(guided,0x1c),horizontal(start,target),
             name(r.flight.phase),speed,maximum,acceleration,r.flight.config.climb_seconds,r.flight.config.height,
-            r.hj8 ? "range<current-agl" : "range<300m");
+            r.hj8 ? "range<current-agl" : "range<300m",r.seeker.enabled?1u:0u);
     }
     void forget(void* guided) {
         for(auto it=records_.begin();it!=records_.end();) {
@@ -97,8 +112,61 @@ public:
             || field<void*>(r.guided,0xa8)!=movement) { records_.erase(it); return nullptr; }
         return &r;
     }
+    void drop_target(Record& r,void* movement,const char* reason) {
+        write(r.guided,0x1c,no_target); write(r.guided,0x24,no_target);
+        // CEF6B0 ran before this callback. Replace any unseen position it read
+        // with our last visible sample before retail collision/guidance runs.
+        const auto last=units(r.seeker.last_seen);
+        write(r.guided,0x28,last); write(r.guided,0x34,Float3{0,0,0});
+        write(movement,0x188,last); write(movement,0x194,Float3{0,0,0});
+        r.pending=false; r.seeker.enabled=false; r.guidance_lost=true;
+        if(log) log("%s: retarget unavailable missile=%08x old=%08x reason=%s spent=%u; retail target-loss fallback",
+            label(r.hj8),r.entity,r.seeker.target,reason,r.seeker.spent?1u:0u);
+    }
+    void retarget(Record& r,void* movement) {
+        if(!r.seeker.enabled || !ammunition(field<void*>(r.guided,0x14))) return;
+        const unsigned mode=field<unsigned>(movement,0x160);
+        if((mode!=0 && mode!=1 && mode!=5) || field<unsigned char>(r.guided,0x4c)) return;
+        TargetCandidate current;
+        if(field<unsigned>(r.guided,0x1c)==r.seeker.target
+            && targeting::observe(r.seeker.target,r.viewer,current) && track_visible(r.seeker,current)) {
+            if(mode<=1) r.active_mode=mode;
+            return;
+        }
+        if(r.seeker.spent) { drop_target(r,movement,"second-loss"); return; }
+        void* position=field<void*>(r.guided,0xb0);
+        const auto origin=field<Float3>(position,0x30);
+        const auto forward=field<Float3>(movement,0x1a0);
+        const SearchWindow window{metres(origin),{forward.x,forward.y,forward.z}};
+        std::vector<TargetCandidate> options;
+        targeting::candidates(r.entity,r.viewer,field<void*>(r.guided,0x14),origin,
+                              r.seeker.last_seen,window,options);
+        const auto choice=choose_replacement(r.seeker,options,window);
+        if(choice.id==no_target) { drop_target(r,movement,"no-legal-target-in-window"); return; }
+        const auto found=std::find_if(options.begin(),options.end(),[&](const auto& c){return c.id==choice.id;});
+        TargetCandidate selected;
+        if(found==options.end() || !targeting::observe(choice.id,r.viewer,selected)
+            || selected.identity!=found->identity) { drop_target(r,movement,"candidate-expired"); return; }
+        const unsigned old=r.seeker.target;
+        const double distance=length(selected.position-r.seeker.last_seen);
+        write(r.guided,0x1c,choice.id); write(r.guided,0x24,no_target);
+        using AimHeight=float (__cdecl*)(unsigned);
+        using Special=bool (__cdecl*)(const unsigned*);
+        write(r.guided,0x58,at<AimHeight>(0xB9CBB0)(choice.id));
+        write(r.guided,0x40,static_cast<unsigned char>(!at<Special>(0xB9DAF0)(&choice.id)));
+        if(mode>1) write(movement,0x160,r.active_mode);
+        r.pending=false;
+        r.seeker.target=selected.id; r.seeker.identity=selected.identity;
+        r.seeker.company=selected.company; r.seeker.company_identity=selected.company_identity;
+        r.seeker.last_seen=selected.position;
+        using Refresh=void (__thiscall*)(void*);
+        at<Refresh>(0xCEF6B0)(r.guided);
+        if(log) log("%s: retarget missile=%08x old=%08x new=%08x same_company=%u old_position_distance=%.3f missile_distance=%.3f spent=1",
+            label(r.hj8),r.entity,old,choice.id,choice.same_company?1u:0u,distance,
+            length(selected.position-window.missile));
+    }
     bool prepare(Record& r,Vec3 start) {
-        if(r.flight.phase==Phase::Direct) return false;
+        if(r.guidance_lost || r.flight.phase==Phase::Direct) return false;
         // A native collision sweep and its following movement event must use
         // exactly the same segment, independent of their scheduler ordering.
         // The target is refreshed by retail CEF6B0 before the collision call.
@@ -125,6 +193,7 @@ public:
         using Original=bool (__thiscall*)(void*);
         void* movement=field<void*>(guided,0xa8);
         Record* r=find(movement);
+        if(r && r->guided==guided) retarget(*r,movement);
         if(!r || r->guided!=guided || field<unsigned>(movement,0x160)>1)
             return at<Original>(0xCED210)(guided);
         void* position=field<void*>(guided,0xb0);

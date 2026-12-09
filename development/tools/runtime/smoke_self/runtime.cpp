@@ -818,7 +818,7 @@ extern "C" __declspec(dllexport) int WrgPluginInit(const WrgApi* host, WrgPlugin
 #endif
     self->version =
 #ifdef RD_MISSILES
-        "0.8.0-missile-dev";
+        "0.9.0-missile-dev";
 #elif defined(RD_FPV)
         "0.6.0-fpv-dev";
 #else
