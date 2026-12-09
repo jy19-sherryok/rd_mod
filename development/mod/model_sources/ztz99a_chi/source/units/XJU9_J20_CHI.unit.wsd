@@ -1,0 +1,1732 @@
+@card unit v3
+@unit "XJU9_J20_CHI"
+@target "Data~WarGame~PC~131544~NDF_Win" "pc/ndf/patchable/gfx/everything.ndfbin"
+@title "XJU9_J20_CHI"
+@mesh "xju9_j20_chi.fbx"
+@showroom "PACT"
+@membership 0 "{\"Export\":{\"name\":\"Deck_CJ_CHI_Avia2\"}}" "TWargameNationDeck" "UnitLimitations" 0 "Data~WarGame~PC~131544~NDF_Win" "pc/ndf/patchable/gfx/everything.ndfbin"
+
+@statement definition
+definition is TUniteAuSolDescriptor autodescriptor (
+    _ShortDatabaseName : t07 = 'Descriptor_Unit_XJU9_J20_CHI'
+    ClassNameForDebug : t07 = 'Unit_XJU9_J20_CHI'
+    ManageUnitOrientation : t00 = True
+    DeathExplosionAmmo : t09 = &"Ammo_Mort_Avion_UltraLourd"
+    IconeType : t02 = 1
+    PositionInMenu : t02 = 6
+    NameInMenuToken : t1d = tok fa20c0de00000001
+    Category : t02 = 2
+    AcknowUnitType : t02 = 27
+    TypeForAcknow : t02 = 105
+    Nationalite : t02 = 1
+    MotherCountry : t07 = 'CHI'
+    ProductionYear : t03 = 2025u
+    MaxPacks : t03 = 1u
+    Factory : t02 = 7
+    ProductionPrice : t11 = [ 180, 200, 200, 200, 200 ]
+    MaxDeployableAmount : t11 = [ 0, 3, 0, 2, 0 ]
+    ShowInMenu : t11 = [ True, False, False, False, False ]
+    CoutEtoile : t02 = 2
+    TextureForInterface : t09 = @object_297 TUIResourceTexture toplevel (
+        UsefulnessMask : t03 = 131074u
+        FileName : t1c = w'GameData:/Assets/2D/Interface/Common/UnitsIcons/PACT/J7C_CHI.png'
+        AsynchronousTextureSourceCarac : t09 = $/M3D/Divers/TextureSourceCaracChooser/TextureType_TextureAnimationUnitIcone_Asynchrone
+    )
+    TextureMotherCountryForInterface : t09 = $/UI/Components/CommonTexture_MotherCountryFlag_CHI
+    UnitTypeTokens : t11 = [ tok none, tok marines, tok motorized, tok era, tok national_coalition_deck ]
+    UnitMovingType : t02 = 6
+    VitesseCombat : t05 = 16900.0
+)
+modules (
+    TypeUnit = @object_1 TModuleSelector (
+        ControllerName : t07 = 'TypeUnitController'
+        Selection : t11 = [
+            @object_2 TModuleSelectorFilter (
+                Condition : t09 = @object_3 TModuleSelectorCondition_ParamEquals_Integer (
+                    ParamId : t02 = 11
+                    ParamValue : t02 = 1
+                )
+            ),
+            @object_4 TModuleSelectorFilter (
+                Condition : t09 = @object_5 TModuleSelectorCondition_ParamEquals_Integer (
+                    ParamId : t02 = 11
+                    ParamValue : t02 = 2
+                )
+                Descriptor : t09 = @object_6 TTypeUnitModuleDescriptor (
+                    ControllerName : t07 = 'TypeUnitController'
+                    TypeUnitHintToken : t1d = tok 2deb4279ac5f0000
+                    NameInMenuToken : t1d = tok 93d4340805000000
+                    MotherCountry : t07 = 'CHI'
+                )
+            )
+        ]
+        Default : t09 = @object_7 TTypeUnitModuleDescriptor (
+            ControllerName : t07 = 'TypeUnitController'
+            TypeUnitHintToken : t1d = tok 2deb4279ac5f0000
+            NameInMenuToken : t1d = tok 93d4340805000000
+            GenerateName : t00 = True
+            Filters : t12 = map[
+                ( 1, [ tok movement_wheeled ] ),
+                ( 2, [ tok cat_c_before_1980 ] ),
+                ( 3, [ tok none, tok marines, tok motorized, tok era, tok national_coalition_deck ] ),
+                ( 4, [ tok trait_ke, tok sailing_river, tok sailing_river, tok trait_def ] )
+            ]
+            MotherCountry : t07 = 'CHI'
+            UnitInfoJaugeType : t03 = 4u
+        )
+    )
+    Flags = @object_8 TFlagsModuleDescriptor (
+        ControllerName : t07 = 'FlagsController'
+        InitialFlagSet : t11 = [ 24u, 43u, 2u, 10u, 22u, 41u, 50u, 53u, 57u, 101u, 100u, 21u ]
+    )
+    CriticModule = @object_9 TModuleSelector (
+        ControllerName : t07 = 'CriticalEffectController'
+        Selection : t11 = [
+            @object_10 TModuleSelectorFilter (
+                Condition : t09 = @object_11 TModuleSelectorCondition_OR (
+                    A : t09 = &object_3
+                    B : t09 = &object_5
+                )
+            )
+        ]
+        Default : t09 = &"CriticalEffectModule_Airplane"
+    )
+    TargetCoordinatorModule = @object_12 TModuleSelector (
+        ControllerName : t07 = 'TargetCoordinatorController'
+        Selection : t11 = [ &object_10 ]
+        Default : t09 = @object_13 TTargetCoordinatorModuleDescriptor (
+            ControllerName : t07 = 'TargetCoordinatorController'
+        )
+    )
+    Position = @object_14 TModuleSelector (
+        ControllerName : t07 = 'PositionController'
+        Selection : t11 = [
+            @object_15 TModuleSelectorFilter (
+                Condition : t09 = &object_3
+                Descriptor : t09 = @object_16 TPositionModuleDescriptor (
+                    ControllerName : t07 = 'PositionController'
+                    ClampOutMap : t00 = True
+                    GfxDescriptorPorteur : t09 = &"GfxPorteurUniteVolante"
+                    Radius : t05 = 1560.0
+                    PorteurMustBeVisible : t00 = True
+                    RelativeScanningPosition : t0b = ( 0.0, 0.0, 520.0 )
+                    LowAltitudeFlyingAltitude : t05 = 52000.0
+                )
+            )
+        ]
+        Default : t09 = @object_17 TPositionModuleDescriptor (
+            ControllerName : t07 = 'PositionController'
+            InGeoDb : t00 = True
+            ClampOutMap : t00 = True
+            GfxDescriptorPorteur : t09 = &"GfxPorteurUniteVolante"
+            Radius : t05 = 1560.0
+            AddToHexagonMap : t00 = True
+            PorteurMustBeVisible : t00 = True
+            RelativeScanningPosition : t0b = ( 0.0, 0.0, 520.0 )
+            LowAltitudeFlyingAltitude : t05 = 52000.0
+            CameraFollower : t09 = @object_18 XJU9_J20_CHI_root_object_18: TGfxDescriptorCameraFollower toplevel (
+                MinAltitudeWhileMovingTowardTarget : t05 = 8600.0
+            )
+        )
+    )
+    Inflammable = @object_19 TModuleSelector (
+        ControllerName : t07 = 'InflammableController'
+        Selection : t11 = [ &object_10 ]
+        Default : t09 = @object_20 TInflammableModuleDescriptor (
+            ControllerName : t07 = 'InflammableController'
+        )
+    )
+    LinkTeam = @object_21 TLinkTeamModuleDescriptor (
+        ControllerName : t07 = 'LinkTeamController'
+    )
+    Experience = @object_22 TModuleSelector (
+        ControllerName : t07 = 'ExperienceController'
+        Selection : t11 = [ &object_2 ]
+        Default : t09 = @object_23 TModernWarfareExperienceModuleDescriptor (
+            ControllerName : t07 = 'ExperienceController'
+            CanWinExperience : t00 = True
+            ExperienceGainBySecond : t05 = 0.1
+            KillExperienceBonus : t05 = 2.5
+        )
+    )
+    CompanyUnit = @object_24 TModuleSelector (
+        ControllerName : t07 = 'CompanyUnitController'
+        Selection : t11 = [ &object_2 ]
+        Default : t09 = @object_25 TCompanyUnitModuleDescriptor (
+            ControllerName : t07 = 'CompanyUnitController'
+            CompanyDescriptor : t09 = &"Descriptor_Company_XJU9_J20_CHI"
+        )
+    )
+    Visibility = @object_26 TModuleSelector (
+        ControllerName : t07 = 'VisibilityController'
+        Selection : t11 = [ &object_10 ]
+        Default : t09 = @object_27 TVisibilityModuleDescriptor (
+            ControllerName : t07 = 'VisibilityController'
+            UnitStealthBonus : t05 = 1.0
+        )
+    )
+    ApparenceModel = @object_28 TApparenceModelModuleDescriptor (
+        ControllerName : t07 = 'MainApparenceController'
+        Depiction : t09 = @object_29 TTimelyReceiverFactoryCarrier toplevel (
+            DepictionTemplate : t09 = @object_30 TDepictionTemplate (
+                DepictionAlternatives : t11 = [
+                    @object_31 TDepictionDescriptor (
+                        SelectorId : t07 = 'high'
+                        MeshDescriptor : t09 = @object_32 TResourceMultiMaterialMesh toplevel (
+                            UsefulnessMask : t03 = 262145u
+                            FileName : t1c = w'GameData:/Assets/3D/Units/CHI/Avions/J7IIC_Chengdu/J7IIC_Chengdu.Ase2NdfBin'
+                        )
+                        AdditionalMaterialTags : t09 = @object_33 TAdditionalMaterialTags (
+                        )
+                    ),
+                    @object_34 TDepictionDescriptor (
+                        SelectorId : t07 = 'mid'
+                        MeshDescriptor : t09 = @object_35 TResourceMultiMaterialMesh toplevel (
+                            UsefulnessMask : t03 = 262145u
+                            FileName : t1c = w'GameData:/Assets/3D/Units/CHI/Avions/J7IIC_Chengdu_MID/J7IIC_Chengdu_MID.Ase2NdfBin'
+                        )
+                        DisabledOperators : t11 = [
+                            'physic_impact_effect',
+                            'weapon_effet_tag1_physic_fire_effect',
+                            'weapon_effet_tag2_physic_fire_effect',
+                            'weapon_effet_tag3_physic_fire_effect',
+                            'weapon_effet_tag4_physic_fire_effect',
+                            'Chassis',
+                            'Tracks',
+                            'Wheels',
+                            'chaleur1',
+                            'chaleur2',
+                            'chaleur3'
+                        ]
+                        AdditionalMaterialTags : t09 = &object_33
+                    ),
+                    @object_36 TDepictionDescriptor (
+                        SelectorId : t07 = 'low'
+                        MeshDescriptor : t09 = @object_37 TResourceMultiMaterialMesh toplevel (
+                            UsefulnessMask : t03 = 262145u
+                            FileName : t1c = w'GameData:/Assets/3D/Units/CHI/LODS/J7IIC_Chengdu_LOW.Ase2NdfBin'
+                        )
+                        DisabledOperators : t11 = [
+                            'physic_impact_effect',
+                            'weapon_effet_tag1_physic_fire_effect',
+                            'weapon_effet_tag2_physic_fire_effect',
+                            'weapon_effet_tag3_physic_fire_effect',
+                            'weapon_effet_tag4_physic_fire_effect',
+                            'Chassis',
+                            'Tracks',
+                            'Wheels',
+                            'chaleur1',
+                            'chaleur2',
+                            'chaleur3',
+                            'radar',
+                            'fx_deplacement',
+                            'fx_deplacement_Amphibious'
+                        ]
+                        AdditionalMaterialTags : t09 = &object_33
+                    ),
+                    @object_38 TDepictionDescriptor (
+                        SelectorId : t07 = 'wreckedhigh'
+                        MeshDescriptor : t09 = &object_32
+                        DisabledOperators : t11 = [
+                            'physic_impact_effect',
+                            'weapon_effet_tag1_physic_fire_effect',
+                            'weapon_effet_tag2_physic_fire_effect',
+                            'weapon_effet_tag3_physic_fire_effect',
+                            'weapon_effet_tag4_physic_fire_effect',
+                            'Chassis',
+                            'Tracks',
+                            'Wheels',
+                            'chaleur1',
+                            'chaleur2',
+                            'chaleur3',
+                            'radar',
+                            'fx_deplacement',
+                            'fx_deplacement_Amphibious'
+                        ]
+                        AdditionalMaterialTags : t09 = &object_33
+                    ),
+                    @object_39 TDepictionDescriptor (
+                        SelectorId : t07 = 'wreckedmid'
+                        MeshDescriptor : t09 = &object_35
+                        DisabledOperators : t11 = [
+                            'physic_impact_effect',
+                            'weapon_effet_tag1_physic_fire_effect',
+                            'weapon_effet_tag2_physic_fire_effect',
+                            'weapon_effet_tag3_physic_fire_effect',
+                            'weapon_effet_tag4_physic_fire_effect',
+                            'Chassis',
+                            'Tracks',
+                            'Wheels',
+                            'chaleur1',
+                            'chaleur2',
+                            'chaleur3',
+                            'radar',
+                            'fx_deplacement',
+                            'fx_deplacement_Amphibious'
+                        ]
+                        AdditionalMaterialTags : t09 = &object_33
+                    ),
+                    @object_40 TDepictionDescriptor (
+                        SelectorId : t07 = 'wreckedlow'
+                        MeshDescriptor : t09 = &object_37
+                        DisabledOperators : t11 = [
+                            'physic_impact_effect',
+                            'weapon_effet_tag1_physic_fire_effect',
+                            'weapon_effet_tag2_physic_fire_effect',
+                            'weapon_effet_tag3_physic_fire_effect',
+                            'weapon_effet_tag4_physic_fire_effect',
+                            'Chassis',
+                            'Tracks',
+                            'Wheels',
+                            'chaleur1',
+                            'chaleur2',
+                            'chaleur3',
+                            'radar',
+                            'fx_deplacement',
+                            'fx_deplacement_Amphibious'
+                        ]
+                        AdditionalMaterialTags : t09 = &object_33
+                    )
+                ]
+                Operators : t11 = [
+                    @object_41 TCosmeticSetToPoseOperatorDesc toplevel (
+                    ),
+                    @object_42 TCosmeticHingeOperatorDesc (
+                        OperatorId : t07 = 'leftWingRoll'
+                        OperatedBone : t07 = 'Roulis_G'
+                        Axis : t09 = @object_43 TInfoAxeRotation toplevel (
+                            AxeRotation : t0b = ( 0.0, 1.0, 0.0 )
+                            AngleMinDegree : t05 = -180.0
+                            AngleMaxDegree : t05 = 180.0
+                        )
+                    ),
+                    @object_44 TCosmeticHingeOperatorDesc (
+                        OperatorId : t07 = 'rightWingRoll'
+                        OperatedBone : t07 = 'Roulis_D'
+                        Axis : t09 = &object_43
+                    ),
+                    @object_45 TCosmeticHingeOperatorDesc (
+                        OperatorId : t07 = 'leftStabilizerPitch'
+                        OperatedBone : t07 = 'Tangage_G'
+                        Axis : t09 = &object_43
+                    ),
+                    @object_46 TCosmeticHingeOperatorDesc (
+                        OperatorId : t07 = 'rightStabilizerPitch'
+                        OperatedBone : t07 = 'Tangage_D'
+                        Axis : t09 = &object_43
+                    ),
+                    @object_47 TCosmeticHingeOperatorDesc (
+                        OperatorId : t07 = 'backStabilizerYaw'
+                        OperatedBone : t07 = 'Lacet'
+                        Axis : t09 = @object_48 TInfoAxeRotation toplevel (
+                            AxeRotation : t0b = ( 0.0, 0.0, 1.0 )
+                            AngleMinDegree : t05 = -180.0
+                            AngleMaxDegree : t05 = 180.0
+                        )
+                    ),
+                    @object_49 TCosmeticMovementSoundOperatorDesc toplevel (
+                        RunInFadeVelocity : t05 = 2.0
+                        RunOutFadeVelocity : t05 = 5.0
+                        RunOutPitchToGo : t05 = 0.8
+                        RunOutPitchVelocity : t05 = 0.4
+                        IdleAndStopOutFadeVelocity : t05 = 2.0
+                        RunSound : t09 = @object_50 TSoundDescriptor toplevel (
+                            Settings_Identifier : t07 = 'MOTOR_PLANEREACTOR_RUN'
+                            TheSoundStream : t09 = @object_51 TSoundStream (
+                                FileName : t1c = w'GameData:/Assets/Sons/SFX_Moteur/Avion_Reaction_Run_Loud_2.wav'
+                            )
+                        )
+                        FakeDoppler : t00 = True
+                        Camera : t09 = $/M3D/Scene/CameraPrincipale
+                    )
+                ]
+                SubDepictions : t11 = [
+                    @object_52 TSubDepiction (
+                        Depiction : t09 = @object_53 TDepictionTemplate (
+                            DepictionAlternatives : t11 = [
+                                @object_54 TDepictionDescriptor (
+                                    SelectorId : t07 = 'high'
+                                    MeshDescriptor : t09 = @object_55 TResourceMultiMaterialMesh toplevel (
+                                        UsefulnessMask : t03 = 262145u
+                                        FileName : t1c = w'GameData:/Assets/3D/Units/CHI/Avions/J7IIC_Chengdu/J7IIC_Chengdu_train.Ase2NdfBin'
+                                    )
+                                ),
+                                @object_56 TDepictionDescriptor (
+                                    SelectorId : t07 = 'none'
+                                )
+                            ]
+                            Selector : t09 = @object_57 TDepictionMissileSelector toplevel (
+                                HighLimit : t05 = 1000000.0
+                                HighLimitFar : t05 = 1000001.0
+                                PhysicalProperty : t07 = 'InShowRoom'
+                                Camera : t09 = $/M3D/Scene/CameraPrincipale
+                                CameraMoverManagerModernWarfare : t09 = $/Camera/CameraMoverManager
+                            )
+                        )
+                        IdName : t07 = 'Landing Gear'
+                    ),
+                    @object_58 TSubDepiction toplevel (
+                        Anchor : t07 = 'Pilot'
+                        Depiction : t09 = @object_59 TDepictionTemplate (
+                            DepictionAlternatives : t11 = [
+                                @object_60 TDepictionDescriptor (
+                                    SelectorId : t07 = 'high'
+                                    MeshDescriptor : t09 = @object_61 TResourceMultiMaterialMesh toplevel (
+                                        UsefulnessMask : t03 = 524289u
+                                        FileName : t1c = w'GameData:/Assets/3D/Units/US/Infanterie/US_Marines/Pilote.Ase2NdfBin'
+                                    )
+                                ),
+                                @object_62 TDepictionDescriptor (
+                                    SelectorId : t07 = 'mid'
+                                    MeshDescriptor : t09 = &object_61
+                                ),
+                                @object_63 TDepictionDescriptor (
+                                    SelectorId : t07 = 'low'
+                                    RequireOthersSkeleton : t00 = True
+                                ),
+                                @object_64 TDepictionDescriptor (
+                                    SelectorId : t07 = 'none'
+                                    RequireOthersSkeleton : t00 = True
+                                )
+                            ]
+                            Operators : t11 = [
+                                @object_65 TCosmeticSkeletalAnimationOperatorDesc (
+                                    OperatorId : t07 = 'biped'
+                                    DefaultAnimationKey : t07 = 'STAND'
+                                    AnimationFastAccessor : t09 = @object_66 TUnite_Gdc_AnimationFastAccessor (
+                                        ResourceAnimationHolder : t09 = @object_67 TMultipleResourceAnimationMapHolder (
+                                            ResourceAnimationsList : t11 = [
+                                                @object_68 TResourceAnimationMapHolder (
+                                                    ResourceAnimations : t12 = map[
+                                                        ( 't_stand', @object_69 TGfxDescriptorAnimation (
+                                                            UsefulnessMask : t03 = 81920u
+                                                            FileName : t1c = w'GameData:/Assets/3D/Units/Common/Driver/Pilot_Stand.Ase2NdfBin'
+                                                            PlayInLoop : t00 = True
+                                                            Mask : t09 = @object_70 THierarchicalASEModelSkeletonMask toplevel (
+                                                                MaskUnionCode : t03 = 65535u
+                                                                DefaultWeight : t05 = 1.0
+                                                            )
+                                                            FastAccesKey : t09 = @object_71 TGdcFastAccessKey (
+                                                                Key : t07 = 'STAND'
+                                                                Mask : t07 = 'TOP'
+                                                            )
+                                                        ) ),
+                                                        ( 'b_stand', @object_72 TGfxDescriptorAnimation (
+                                                            UsefulnessMask : t03 = 81920u
+                                                            FileName : t1c = w'GameData:/Assets/3D/Units/Common/Driver/Pilot_Stand.Ase2NdfBin'
+                                                            PlayInLoop : t00 = True
+                                                            Mask : t09 = &object_70
+                                                            FastAccesKey : t09 = @object_73 TGdcFastAccessKey (
+                                                                Key : t07 = 'STAND'
+                                                                Mask : t07 = 'BOTTOM'
+                                                            )
+                                                        ) )
+                                                    ]
+                                                )
+                                            ]
+                                        )
+                                    )
+                                    Camera : t09 = $/M3D/Scene/CameraPrincipale
+                                )
+                            ]
+                            Selector : t09 = @object_74 TLodSelector toplevel (
+                                Camera : t09 = $/M3D/Scene/CameraPrincipale
+                                CameraMoverManagerModernWarfare : t09 = $/Camera/CameraMoverManager
+                                HighMidLimit : t05 = 20000.0
+                                MidLowLimit : t05 = 125000.0
+                                LowNoneLimit : t05 = 250000.0
+                                HighKey : t07 = 'high'
+                                MidKey : t07 = 'mid'
+                                LowKey : t07 = 'low'
+                                NoneKey : t07 = 'none'
+                            )
+                        )
+                    )
+                ]
+                SubDepictionGenerators : t11 = [
+                    @object_75 TMissileCarriageSubDepictionGenerator (
+                        Pylons : t09 = @object_76 TMultiPylonSet toplevel (
+                            DefaultPylonSet : t09 = @object_77 TDepictionPylonSet toplevel (
+                                Pylons : t11 = [
+                                    @object_78 TDepictionTemplate (
+                                        DepictionAlternatives : t11 = [
+                                            @object_79 TDepictionDescriptor (
+                                                SelectorId : t07 = 'high'
+                                                MeshDescriptor : t09 = @object_80 TResourceMultiMaterialMesh toplevel (
+                                                    UsefulnessMask : t03 = 81920u
+                                                    FileName : t1c = w'GameData:/Assets/3D/Units/Ammo/Pylones/Pylone_1.Ase2NdfBin'
+                                                )
+                                                AdditionalMaterialTags : t09 = &object_33
+                                            ),
+                                            &object_64
+                                        ]
+                                        Selector : t09 = @object_81 TDepictionPylonSelector toplevel (
+                                            HighLimit : t05 = 20000.0
+                                            HighLimitFar : t05 = 60000.0
+                                            Camera : t09 = $/M3D/Scene/CameraPrincipale
+                                            CameraMoverManagerModernWarfare : t09 = $/Camera/CameraMoverManager
+                                        )
+                                    ),
+                                    @object_82 TDepictionTemplate (
+                                        DepictionAlternatives : t11 = [
+                                            @object_83 TDepictionDescriptor (
+                                                SelectorId : t07 = 'high'
+                                                MeshDescriptor : t09 = @object_84 TResourceMultiMaterialMesh toplevel (
+                                                    UsefulnessMask : t03 = 81920u
+                                                    FileName : t1c = w'GameData:/Assets/3D/Units/Ammo/Pylones/Pylone_2.Ase2NdfBin'
+                                                )
+                                                AdditionalMaterialTags : t09 = &object_33
+                                            ),
+                                            &object_64
+                                        ]
+                                        Selector : t09 = &object_81
+                                    ),
+                                    @object_85 TDepictionTemplate (
+                                        DepictionAlternatives : t11 = [
+                                            @object_86 TDepictionDescriptor (
+                                                SelectorId : t07 = 'high'
+                                                MeshDescriptor : t09 = @object_87 TResourceMultiMaterialMesh toplevel (
+                                                    UsefulnessMask : t03 = 81920u
+                                                    FileName : t1c = w'GameData:/Assets/3D/Units/Ammo/Pylones/Pylone_3.Ase2NdfBin'
+                                                )
+                                                AdditionalMaterialTags : t09 = &object_33
+                                            ),
+                                            &object_64
+                                        ]
+                                        Selector : t09 = &object_81
+                                    ),
+                                    @object_88 TDepictionTemplate (
+                                        DepictionAlternatives : t11 = [
+                                            @object_89 TDepictionDescriptor (
+                                                SelectorId : t07 = 'high'
+                                                MeshDescriptor : t09 = @object_90 TResourceMultiMaterialMesh toplevel (
+                                                    UsefulnessMask : t03 = 81920u
+                                                    FileName : t1c = w'GameData:/Assets/3D/Units/Ammo/Pylones/Pylone_4.Ase2NdfBin'
+                                                )
+                                                AdditionalMaterialTags : t09 = &object_33
+                                            ),
+                                            &object_64
+                                        ]
+                                        Selector : t09 = &object_81
+                                    ),
+                                    @object_91 TDepictionTemplate (
+                                        DepictionAlternatives : t11 = [
+                                            @object_92 TDepictionDescriptor (
+                                                SelectorId : t07 = 'high'
+                                                MeshDescriptor : t09 = @object_93 TResourceMultiMaterialMesh toplevel (
+                                                    UsefulnessMask : t03 = 81920u
+                                                    FileName : t1c = w'GameData:/Assets/3D/Units/Ammo/Pylones/Pylone_5.Ase2NdfBin'
+                                                )
+                                                AdditionalMaterialTags : t09 = &object_33
+                                            ),
+                                            &object_64
+                                        ]
+                                        Selector : t09 = &object_81
+                                    ),
+                                    @object_94 TDepictionTemplate (
+                                        DepictionAlternatives : t11 = [
+                                            @object_95 TDepictionDescriptor (
+                                                SelectorId : t07 = 'high'
+                                                MeshDescriptor : t09 = @object_96 TResourceMultiMaterialMesh toplevel (
+                                                    UsefulnessMask : t03 = 81920u
+                                                    FileName : t1c = w'GameData:/Assets/3D/Units/Ammo/Pylones/Pylone_6.Ase2NdfBin'
+                                                )
+                                                AdditionalMaterialTags : t09 = &object_33
+                                            ),
+                                            &object_64
+                                        ]
+                                        Selector : t09 = &object_81
+                                    ),
+                                    @object_97 TDepictionTemplate (
+                                        DepictionAlternatives : t11 = [
+                                            @object_98 TDepictionDescriptor (
+                                                SelectorId : t07 = 'high'
+                                                MeshDescriptor : t09 = @object_99 TResourceMultiMaterialMesh toplevel (
+                                                    UsefulnessMask : t03 = 81920u
+                                                    FileName : t1c = w'GameData:/Assets/3D/Units/Ammo/Pylones/Pylone_7.Ase2NdfBin'
+                                                )
+                                                AdditionalMaterialTags : t09 = &object_33
+                                            ),
+                                            &object_64
+                                        ]
+                                        Selector : t09 = &object_81
+                                    )
+                                ]
+                            )
+                            PodPylonSet : t09 = @object_100 TDepictionPylonSet toplevel (
+                                IsPod : t00 = True
+                                Pylons : t11 = [
+                                    @object_101 TDepictionTemplate (
+                                        DepictionAlternatives : t11 = [
+                                            @object_102 TDepictionDescriptor (
+                                                SelectorId : t07 = 'high'
+                                                MeshDescriptor : t09 = @object_103 TResourceMultiMaterialMesh toplevel (
+                                                    UsefulnessMask : t03 = 81920u
+                                                    FileName : t1c = w'GameData:/Assets/3D/Units/Ammo/Pylones/Pylone_Roquettes_4.Ase2NdfBin'
+                                                )
+                                                AdditionalMaterialTags : t09 = &object_33
+                                            ),
+                                            &object_64
+                                        ]
+                                        Selector : t09 = &object_81
+                                    ),
+                                    @object_104 TDepictionTemplate (
+                                        DepictionAlternatives : t11 = [
+                                            @object_105 TDepictionDescriptor (
+                                                SelectorId : t07 = 'high'
+                                                MeshDescriptor : t09 = @object_106 TResourceMultiMaterialMesh toplevel (
+                                                    UsefulnessMask : t03 = 81920u
+                                                    FileName : t1c = w'GameData:/Assets/3D/Units/Ammo/Pylones/Pylone_Roquettes_7.Ase2NdfBin'
+                                                )
+                                                AdditionalMaterialTags : t09 = &object_33
+                                            ),
+                                            &object_64
+                                        ]
+                                        Selector : t09 = &object_81
+                                    ),
+                                    @object_107 TDepictionTemplate (
+                                        DepictionAlternatives : t11 = [
+                                            @object_108 TDepictionDescriptor (
+                                                SelectorId : t07 = 'high'
+                                                MeshDescriptor : t09 = @object_109 TResourceMultiMaterialMesh toplevel (
+                                                    UsefulnessMask : t03 = 81920u
+                                                    FileName : t1c = w'GameData:/Assets/3D/Units/Ammo/Pylones/Pylone_Roquettes_14.Ase2NdfBin'
+                                                )
+                                                AdditionalMaterialTags : t09 = &object_33
+                                            ),
+                                            &object_64
+                                        ]
+                                        Selector : t09 = &object_81
+                                    ),
+                                    @object_110 TDepictionTemplate (
+                                        DepictionAlternatives : t11 = [
+                                            @object_111 TDepictionDescriptor (
+                                                SelectorId : t07 = 'high'
+                                                MeshDescriptor : t09 = @object_112 TResourceMultiMaterialMesh toplevel (
+                                                    UsefulnessMask : t03 = 81920u
+                                                    FileName : t1c = w'GameData:/Assets/3D/Units/Ammo/Pylones/Pylone_Roquettes_16.Ase2NdfBin'
+                                                )
+                                                AdditionalMaterialTags : t09 = &object_33
+                                            ),
+                                            &object_64
+                                        ]
+                                        Selector : t09 = &object_81
+                                    ),
+                                    @object_113 TDepictionTemplate (
+                                        DepictionAlternatives : t11 = [
+                                            @object_114 TDepictionDescriptor (
+                                                SelectorId : t07 = 'high'
+                                                MeshDescriptor : t09 = @object_115 TResourceMultiMaterialMesh toplevel (
+                                                    UsefulnessMask : t03 = 81920u
+                                                    FileName : t1c = w'GameData:/Assets/3D/Units/Ammo/Pylones/Matra_Type_155mm_x18.Ase2NdfBin'
+                                                )
+                                                AdditionalMaterialTags : t09 = &object_33
+                                            ),
+                                            &object_64
+                                        ]
+                                        Selector : t09 = &object_81
+                                    ),
+                                    @object_116 TDepictionTemplate (
+                                        DepictionAlternatives : t11 = [
+                                            @object_117 TDepictionDescriptor (
+                                                SelectorId : t07 = 'high'
+                                                MeshDescriptor : t09 = @object_118 TResourceMultiMaterialMesh toplevel (
+                                                    UsefulnessMask : t03 = 81920u
+                                                    FileName : t1c = w'GameData:/Assets/3D/Units/Ammo/Pylones/Pylone_Roquettes_19.Ase2NdfBin'
+                                                )
+                                                AdditionalMaterialTags : t09 = &object_33
+                                            ),
+                                            &object_64
+                                        ]
+                                        Selector : t09 = &object_81
+                                    ),
+                                    @object_119 TDepictionTemplate (
+                                        DepictionAlternatives : t11 = [
+                                            @object_120 TDepictionDescriptor (
+                                                SelectorId : t07 = 'high'
+                                                MeshDescriptor : t09 = @object_121 TResourceMultiMaterialMesh toplevel (
+                                                    UsefulnessMask : t03 = 81920u
+                                                    FileName : t1c = w'GameData:/Assets/3D/Units/Ammo/Pylones/Pylone_Roquettes_20.Ase2NdfBin'
+                                                )
+                                                AdditionalMaterialTags : t09 = &object_33
+                                            ),
+                                            &object_64
+                                        ]
+                                        Selector : t09 = &object_81
+                                    ),
+                                    @object_122 TDepictionTemplate (
+                                        DepictionAlternatives : t11 = [
+                                            @object_123 TDepictionDescriptor (
+                                                SelectorId : t07 = 'high'
+                                                MeshDescriptor : t09 = @object_124 TResourceMultiMaterialMesh toplevel (
+                                                    UsefulnessMask : t03 = 81920u
+                                                    FileName : t1c = w'GameData:/Assets/3D/Units/Ammo/Pylones/Pylone_Roquettes_32.Ase2NdfBin'
+                                                )
+                                                AdditionalMaterialTags : t09 = &object_33
+                                            ),
+                                            &object_64
+                                        ]
+                                        Selector : t09 = &object_81
+                                    )
+                                ]
+                            )
+                            BombPylonSet : t09 = &object_77
+                        )
+                        Missiles : t11 = [
+                            @object_125 TMissileCarriageSubDepictionMissileInfo (
+                                WeaponIndex : t03 = 2u
+                                MissileIndex : t03 = 1u
+                                Depiction : t09 = @object_126 TDepictionTemplate (
+                                    DepictionAlternatives : t11 = [
+                                        @object_127 TDepictionDescriptor (
+                                            SelectorId : t07 = 'high'
+                                            MeshDescriptor : t09 = @object_128 TResourceMultiMaterialMesh (
+                                                UsefulnessMask : t03 = 81920u
+                                                FileName : t1c = w'GameData:/Assets/3D/Units/Ammo/Bombes/FAB_500.Ase2NdfBin'
+                                            )
+                                        ),
+                                        &object_56
+                                    ]
+                                    Selector : t09 = @object_129 TDepictionMissileSelector (
+                                        HighLimit : t05 = 20000.0
+                                        HighLimitFar : t05 = 60000.0
+                                        PhysicalProperty : t07 = 'tourelle2_missile_1'
+                                        Camera : t09 = $/M3D/Scene/CameraPrincipale
+                                        CameraMoverManagerModernWarfare : t09 = $/Camera/CameraMoverManager
+                                    )
+                                )
+                            ),
+                            @object_130 TMissileCarriageSubDepictionMissileInfo (
+                                WeaponIndex : t03 = 2u
+                                MissileIndex : t03 = 2u
+                                Depiction : t09 = @object_131 TDepictionTemplate (
+                                    DepictionAlternatives : t11 = [
+                                        @object_132 TDepictionDescriptor (
+                                            SelectorId : t07 = 'high'
+                                            MeshDescriptor : t09 = @object_133 TResourceMultiMaterialMesh (
+                                                UsefulnessMask : t03 = 81920u
+                                                FileName : t1c = w'GameData:/Assets/3D/Units/Ammo/Bombes/FAB_500.Ase2NdfBin'
+                                            )
+                                        ),
+                                        &object_56
+                                    ]
+                                    Selector : t09 = @object_134 TDepictionMissileSelector (
+                                        HighLimit : t05 = 20000.0
+                                        HighLimitFar : t05 = 60000.0
+                                        PhysicalProperty : t07 = 'tourelle2_missile_2'
+                                        Camera : t09 = $/M3D/Scene/CameraPrincipale
+                                        CameraMoverManagerModernWarfare : t09 = $/Camera/CameraMoverManager
+                                    )
+                                )
+                            ),
+                            @object_135 TMissileCarriageSubDepictionMissileInfo (
+                                WeaponIndex : t03 = 3u
+                                MissileIndex : t03 = 1u
+                                Depiction : t09 = @object_136 TDepictionTemplate (
+                                    DepictionAlternatives : t11 = [
+                                        @object_137 TDepictionDescriptor (
+                                            SelectorId : t07 = 'high'
+                                            MeshDescriptor : t09 = @object_138 TResourceMultiMaterialMesh (
+                                                UsefulnessMask : t03 = 81920u
+                                                FileName : t1c = w'GameData:/Assets/3D/Units/Ammo/Missiles/AIM_9_Sidewinder.Ase2NdfBin'
+                                            )
+                                        ),
+                                        &object_56
+                                    ]
+                                    Selector : t09 = @object_139 TDepictionMissileSelector (
+                                        HighLimit : t05 = 20000.0
+                                        HighLimitFar : t05 = 60000.0
+                                        PhysicalProperty : t07 = 'tourelle3_missile_1'
+                                        Camera : t09 = $/M3D/Scene/CameraPrincipale
+                                        CameraMoverManagerModernWarfare : t09 = $/Camera/CameraMoverManager
+                                    )
+                                )
+                            ),
+                            @object_140 TMissileCarriageSubDepictionMissileInfo (
+                                WeaponIndex : t03 = 3u
+                                MissileIndex : t03 = 2u
+                                Depiction : t09 = @object_141 TDepictionTemplate (
+                                    DepictionAlternatives : t11 = [
+                                        @object_142 TDepictionDescriptor (
+                                            SelectorId : t07 = 'high'
+                                            MeshDescriptor : t09 = @object_143 TResourceMultiMaterialMesh (
+                                                UsefulnessMask : t03 = 81920u
+                                                FileName : t1c = w'GameData:/Assets/3D/Units/Ammo/Missiles/AIM_9_Sidewinder.Ase2NdfBin'
+                                            )
+                                        ),
+                                        &object_56
+                                    ]
+                                    Selector : t09 = @object_144 TDepictionMissileSelector (
+                                        HighLimit : t05 = 20000.0
+                                        HighLimitFar : t05 = 60000.0
+                                        PhysicalProperty : t07 = 'tourelle3_missile_2'
+                                        Camera : t09 = $/M3D/Scene/CameraPrincipale
+                                        CameraMoverManagerModernWarfare : t09 = $/Camera/CameraMoverManager
+                                    )
+                                )
+                            )
+                        ]
+                        MissileCarriageConnoisseur : t09 = @object_145 TMissileCarriageConnoisseur toplevel (
+                            MeshDescriptor : t09 = &object_32
+                            WeaponInfos : t11 = [
+                                @object_146 TMissileCarriageWeaponInfo (
+                                    WeaponIndex : t03 = 2u
+                                    MissileType : t02 = 2
+                                    MountingType : t02 = 2
+                                    Count : t03 = 2u
+                                ),
+                                @object_147 TMissileCarriageWeaponInfo (
+                                    WeaponIndex : t03 = 3u
+                                    MissileType : t02 = 1
+                                    Count : t03 = 2u
+                                )
+                            ]
+                            PylonSet : t09 = &object_76
+                        )
+                    )
+                ]
+                Selector : t09 = @object_148 TWreckageAndLodSelector toplevel (
+                    Camera : t09 = $/M3D/Scene/CameraPrincipale
+                    CameraMoverManagerModernWarfare : t09 = $/Camera/CameraMoverManager
+                    OptionalLimit : t09 = $/GraphicOption/ModelQuality/Value
+                    HighMidLimit : t05 = 20000.0
+                    MidLowLimit : t05 = 45000.0
+                    WreckedHighMidLimit : t05 = 10000.0
+                    WreckedMidLowLimit : t05 = 25000.0
+                    CommandNameWhenOptionChanges : t07 = 'DepictionDistanceToCameraBasedSelector::OnOptionChange'
+                    HighKey : t07 = 'high'
+                    MidKey : t07 = 'mid'
+                    LowKey : t07 = 'low'
+                    WreckedHighKey : t07 = 'wreckedhigh'
+                    WreckedMidKey : t07 = 'wreckedmid'
+                    WreckedLowKey : t07 = 'wreckedlow'
+                )
+                Actions : t12 = map[
+                    ( [ 'leftVortex' ], @object_149 TSequencingActionHappening (
+                        ActionDescriptor : t09 = @object_150 TActionDescriptorLaunchEffetOnSousMobile (
+                            EffetToLaunch : t09 = @object_151 TActionCall (
+                                Action : t09 = $/GFX/Everything/FX_Binder_Avion_Vortex
+                            )
+                            SousMobile : t07 = 'FX_Vortex_G'
+                        )
+                    ) ),
+                    ( [ 'rightVortex' ], @object_152 TSequencingActionHappening (
+                        ActionDescriptor : t09 = @object_153 TActionDescriptorLaunchEffetOnSousMobile (
+                            EffetToLaunch : t09 = &object_151
+                            SousMobile : t07 = 'FX_Vortex_D'
+                        )
+                    ) ),
+                    ( [ 'reactor' ], @object_154 TSequencingActionHappening (
+                        ActionDescriptor : t09 = @object_155 TActionDescriptorLaunchEffetOnSousMobile (
+                            EffetToLaunch : t09 = @object_156 TActionCall (
+                                Action : t09 = $/GFX/Everything/FX_Binder_Avion_Reacteur
+                            )
+                            SousMobile : t07 = 'FX_Reacteur'
+                        )
+                    ) ),
+                    ( [ 'weapon_effet_tag1', 'tir_c', '1' ], @object_157 TCompositeHappening toplevel (
+                        SubHappenings : t11 = [
+                            @object_158 TFiringHappening (
+                                ActionDescriptor : t09 = @object_159 TActionDescriptorLaunchEffetOnSousMobile (
+                                    LocalVariables : t11 = [
+                                        @object_160 parShotOnGround: bool = @object_161 TConstantBool (
+                                                Value : t00 = True
+                                            ),
+                                        @object_162 parDestination: float3,
+                                        @object_163 parTravelDuration: float,
+                                        @object_164 parShotCount: float = @object_165 TConstantInteger (
+                                            ),
+                                        @object_166 parWaitBetweenShot: float = @object_167 TConstantFloat (
+                                                Value : t05 = 0.2
+                                            ),
+                                        @object_168 parInitialShotDelay: float = &object_165,
+                                        @object_169 parImpactOnGround: bool = &object_161,
+                                        @object_170 parInitialSpeed: float = @object_171 TConstantFloat (
+                                                Value : t05 = 300000.0
+                                            ),
+                                        @object_172 parTerrain: int = @object_173 TConstantInteger (
+                                                Value : t02 = 1
+                                            )
+                                    ]
+                                    MaxDuration : t05 = 3.0
+                                    EffetToLaunch : t09 = @object_174 TActionCall (
+                                        NamedParams : t12 = map[
+                                            ( 'parPower', @object_175 TConstantFloat (
+                                                Value : t05 = 2.0
+                                            ) ),
+                                            ( 'parShotOnGround', &object_160 ),
+                                            ( 'parDestination', &object_162 ),
+                                            ( 'parTirPhysic', &object_161 ),
+                                            ( 'parTirTendu', &object_161 ),
+                                            ( 'parFluidFriction', @object_176 TConstantFloat (
+                                                Value : t05 = 0.01
+                                            ) ),
+                                            ( 'parInitialSpeed', &object_170 ),
+                                            ( 'parFlyDuration', &object_163 ),
+                                            ( 'parShotCount', &object_164 ),
+                                            ( 'parWaitBetweenShot', &object_166 ),
+                                            ( 'parInitialShotDelay', &object_168 ),
+                                            ( 'parImpactOnGround', &object_169 ),
+                                            ( 'parTerrain', &object_172 )
+                                        ]
+                                        Action : t09 = $/GFX/Everything/FX_Tir_Bushmaster
+                                    )
+                                    SousMobile : t07 = 'Fx_tourelle1_tir_01'
+                                )
+                                WorldImpact : t11 = [ 'Bushmaster' ]
+                                WaitBetweenShot : t05 = 0.2
+                                TargetPositionPhysicalPropertyName : t07 = 'TargetPositionTurret1'
+                                FlyingTimeAndHitPhysicalPropertyName : t07 = 'FlyingTimeAndHit1'
+                            ),
+                            @object_177 TSoundHappening toplevel (
+                                SoundDesc : t09 = @object_178 TSoundDescriptor (
+                                    Settings_Identifier : t07 = 'SoundSettings_Tir_1147069069960530902'
+                                    TheSoundStream : t09 = @object_179 TSoundStream (
+                                        FileName : t1c = w'GameData:/Assets/Sons/SFX_Wargame/Bushmaster/GSh_6_23.wav'
+                                    )
+                                    UseSpecialLoop : t00 = True
+                                    SoundSettingsForLoading : t09 = @object_180 TSoundSettings toplevel (
+                                        Identifier : t07 = 'SoundSettings_Tir_1147069069960530902'
+                                        Fader_Link : t07 = 'Generated'
+                                        Use_3D : t00 = True
+                                        UseLoopMarker : t00 = True
+                                        UseMicroCanon : t00 = True
+                                        FadeOut_3D_DistanceMin : t05 = 200000.0
+                                        FadeOut_3D_DistanceMax : t05 = 300000.0
+                                        Looping : t01 = 1i8
+                                        Pitch : t05 = 1.0
+                                        VolumeRef : t05 = 1.0
+                                        RandomPitch : t05 = 0.25
+                                    )
+                                )
+                                SoundDescLR : t09 = @object_181 TSoundDescriptor (
+                                    Settings_Identifier : t07 = 'SoundSettings_Tir_LR_1085061540316631597'
+                                    TheSoundStream : t09 = @object_182 TSoundStream (
+                                        FileName : t1c = w'GameData:/Assets/Sons/SFX_Wargame/Bushmaster/GSh_6_23_LR.wav'
+                                    )
+                                    UseSpecialLoop : t00 = True
+                                    SoundSettingsForLoading : t09 = @object_183 TSoundSettings toplevel (
+                                        Identifier : t07 = 'SoundSettings_Tir_LR_1085061540316631597'
+                                        Fader_Link : t07 = 'Generated'
+                                        Use_3D : t00 = True
+                                        UseLoopMarker : t00 = True
+                                        UseMicroCanon : t00 = True
+                                        FadeIn_3D_DistanceMin : t05 = 400000.0
+                                        FadeIn_3D_DistanceMax : t05 = 600000.0
+                                        FadeOut_3D_DistanceMin : t05 = 700000.0
+                                        FadeOut_3D_DistanceMax : t05 = 900000.0
+                                        Looping : t01 = 1i8
+                                        Pitch : t05 = 1.0
+                                        VolumeRef : t05 = 1.0
+                                        RandomPitch : t05 = 0.25
+                                    )
+                                )
+                            )
+                        ]
+                    ) ),
+                    ( [ 'weapon_effet_tag3', 'tir', '1' ], @object_184 TCompositeHappening toplevel (
+                        SubHappenings : t11 = [
+                            @object_185 TBombHappening (
+                                ActionDescriptor : t09 = @object_186 TActionCall (
+                                    LocalVariables : t11 = [
+                                        &object_160,
+                                        &object_162,
+                                        &object_163,
+                                        @object_187 parShotCount: float = &object_173,
+                                        &object_166,
+                                        &object_169,
+                                        @object_188 parInitialSpeed: float = @object_189 TConstantFloat (
+                                                Value : t05 = 30000.0
+                                            ),
+                                        &object_172
+                                    ]
+                                    NamedParams : t12 = map[
+                                        ( 'parPower', @object_190 TConstantFloat (
+                                            Value : t05 = 5.0
+                                        ) ),
+                                        ( 'parShotOnGround', &object_160 ),
+                                        ( 'parDestination', &object_162 ),
+                                        ( 'parTirPhysic', &object_161 ),
+                                        ( 'parTirTendu', @object_191 TConstantBool (
+                                        ) ),
+                                        ( 'parFluidFriction', &object_167 ),
+                                        ( 'parInitialSpeed', &object_188 ),
+                                        ( 'parFlyDuration', &object_163 ),
+                                        ( 'parShotCount', &object_187 ),
+                                        ( 'parWaitBetweenShot', &object_166 ),
+                                        ( 'parImpactOnGround', &object_169 ),
+                                        ( 'parTerrain', &object_172 )
+                                    ]
+                                    Action : t09 = $/GFX/Everything/FX_Tir_Rocket_FAB500
+                                )
+                            ),
+                            @object_192 TSoundHappening toplevel (
+                            )
+                        ]
+                    ) ),
+                    ( [ 'weapon_effet_tag3', 'tir', '2' ], &object_184 ),
+                    ( [ 'weapon_effet_tag4', 'tir', '1' ], @object_193 TSoundHappening toplevel (
+                        SoundDesc : t09 = @object_194 TSoundDescriptor (
+                            Settings_Identifier : t07 = 'SoundSettings_Tir_1147069069960530902'
+                            TheSoundStream : t09 = @object_195 TSoundStream (
+                                FileName : t1c = w'GameData:/Assets/Sons/SFX_Wargame/Missile/SFX_Tir_Missile_Medium.wav'
+                            )
+                            SoundSettingsForLoading : t09 = &object_180
+                        )
+                        SoundDescLR : t09 = @object_196 TSoundDescriptor (
+                            Settings_Identifier : t07 = 'SoundSettings_Tir_LR_1091613907344487669'
+                            TheSoundStream : t09 = &object_195
+                            SoundSettingsForLoading : t09 = @object_197 TSoundSettings toplevel (
+                                Identifier : t07 = 'SoundSettings_Tir_LR_1091613907344487669'
+                                Fader_Link : t07 = 'Generated'
+                                Use_3D : t00 = True
+                                UseLoopMarker : t00 = True
+                                UseMicroCanon : t00 = True
+                                FadeIn_3D_DistanceMin : t05 = 200000.0
+                                FadeIn_3D_DistanceMax : t05 = 300000.0
+                                FadeOut_3D_DistanceMin : t05 = 600000.0
+                                FadeOut_3D_DistanceMax : t05 = 800000.0
+                                Looping : t01 = 1i8
+                                Pitch : t05 = 1.0
+                                VolumeRef : t05 = 1.0
+                                RandomPitch : t05 = 0.25
+                            )
+                        )
+                    ) ),
+                    ( [ 'weapon_effet_tag4', 'tir', '2' ], &object_193 ),
+                    ( [ 'Fx_Cadavre_OnCrash' ], @object_198 TSequencingActionHappening (
+                        ActionDescriptor : t09 = @object_199 TActionCall (
+                            LocalVariables : t11 = [
+                                @object_200 parScale: float = &object_173
+                            ]
+                            NamedParams : t12 = map[ ( 'parScaleFactor', &object_200 ) ]
+                            Action : t09 = $/GFX/Everything/FX_Vehicule_Dest02_Leger
+                        )
+                    ) ),
+                    ( [ 'Fx_Cadavre_Fire' ], @object_201 TSequencingActionHappening (
+                        ActionDescriptor : t09 = @object_202 TActionDescriptorLaunchEffetOnSousMobile (
+                            LocalVariables : t11 = [ &object_200 ]
+                            EffetToLaunch : t09 = @object_203 TActionCall (
+                                NamedParams : t12 = map[ ( 'parScaleFactor', &object_200 ) ]
+                                Action : t09 = $/GFX/Everything/FX_Vehicule_Dest02_Fire
+                            )
+                            SousMobile : t07 = 'FX_Stress_01'
+                        )
+                    ) ),
+                    ( [ 'Fx_Cadavre_Sticker' ], @object_204 TSequencingActionHappening (
+                        ActionDescriptor : t09 = @object_205 TActionCall (
+                            Action : t09 = $/GFX/Everything/FX_Vehicule_CadavreSticker
+                        )
+                    ) ),
+                    ( [ 'Stress_1', 'fumee_bateau' ], @object_206 TSequencingActionHappening (
+                        ActionDescriptor : t09 = @object_207 TActionDescriptorLaunchEffetOnSousMobile (
+                            LocalVariables : t11 = [ &object_200 ]
+                            EffetToLaunch : t09 = @object_208 TSimultaneousAction (
+                                Actions : t11 = [
+                                    @object_209 TActionCall (
+                                        NamedParams : t12 = map[ ( 'parScale', &object_200 ) ]
+                                        Action : t09 = $/GFX/Everything/FX_Binder_Degats_Bateaux
+                                    )
+                                ]
+                            )
+                            SousMobile : t07 = 'Fx_Stress_01'
+                        )
+                    ) ),
+                    ( [ 'Stress_1', 'fumee_noire' ], @object_210 TSequencingActionHappening (
+                        ActionDescriptor : t09 = @object_211 TActionDescriptorLaunchEffetOnSousMobile (
+                            LocalVariables : t11 = [ &object_200 ]
+                            EffetToLaunch : t09 = @object_212 TSimultaneousAction (
+                                Actions : t11 = [
+                                    @object_213 TActionCall (
+                                        NamedParams : t12 = map[ ( 'parScale', &object_200 ) ]
+                                        Action : t09 = $/GFX/Everything/FX_Binder_Degats
+                                    )
+                                ]
+                            )
+                            SousMobile : t07 = 'Fx_Stress_01'
+                        )
+                    ) ),
+                    ( [ 'Stress_2', 'fumee_bateau' ], @object_214 TSequencingActionHappening (
+                        ActionDescriptor : t09 = @object_215 TActionDescriptorLaunchEffetOnSousMobile (
+                            LocalVariables : t11 = [ &object_200 ]
+                            EffetToLaunch : t09 = &object_208
+                            SousMobile : t07 = 'Fx_Stress_02'
+                        )
+                    ) ),
+                    ( [ 'Stress_2', 'fumee_noire' ], @object_216 TSequencingActionHappening (
+                        ActionDescriptor : t09 = @object_217 TActionDescriptorLaunchEffetOnSousMobile (
+                            LocalVariables : t11 = [ &object_200 ]
+                            EffetToLaunch : t09 = &object_212
+                            SousMobile : t07 = 'Fx_Stress_02'
+                        )
+                    ) ),
+                    ( [ 'fx_flare' ], @object_218 TSequencingActionHappening (
+                        ActionDescriptor : t09 = @object_219 TActionDescriptorLaunchEffetOnSousMobile (
+                            LocalVariables : t11 = [
+                                @object_220 parIntensite: float = &object_173,
+                                @object_221 parTaille: float = &object_173,
+                                @object_222 parInitialSpeed: float3 = @object_223 TIntrinsicCall_NParam (
+                                        Params : t11 = [ &object_165, &object_165, &object_165 ]
+                                        Intrinsic : t09 = $/System/EvaluableIntrinsics/ToVector
+                                    ),
+                                @object_224 parColor: float3 = @object_225 TIntrinsicCall_NParam (
+                                        Params : t11 = [ &object_173, &object_173, &object_173 ]
+                                        Intrinsic : t09 = $/System/EvaluableIntrinsics/ToVector
+                                    ),
+                                @object_226 parTimeBetweenFlare: float = @object_227 TConstantFloat (
+                                        Value : t05 = 0.5
+                                    ),
+                                @object_228 parSweepAngle: float = &object_165
+                            ]
+                            EffetToLaunch : t09 = @object_229 TActionCall (
+                                NamedParams : t12 = map[
+                                    ( 'parIntensite', &object_220 ),
+                                    ( 'parTaille', &object_221 ),
+                                    ( 'parInitialSpeed', &object_222 ),
+                                    ( 'parSweepAngle', &object_228 ),
+                                    ( 'parTimeBetweenFlare', &object_226 )
+                                ]
+                                Action : t09 = $/GFX/Everything/Fx_Flare
+                            )
+                            SousMobile : t07 = 'fx_leurre'
+                        )
+                    ) )
+                ]
+            )
+        )
+        PickableObject : t00 = True
+        DefaultMultiRenderTypeMaterialPack : t09 = $/M3D/Shader/MultiRenderTypeMaterialPack_Damage_CampWithDistAttenuation
+    )
+    WeaponManager = @object_230 TModuleSelector (
+        ControllerName : t07 = 'WeaponManagerController'
+        Selection : t11 = [ &object_10 ]
+        Default : t09 = @object_231 XJU9_J20_CHI_root_object_231: TWeaponManagerModuleDescriptor toplevel (
+            ControllerName : t07 = 'WeaponManagerController'
+            TurretDescriptorList : t11 = [
+                @object_232 TTurretUnitDescriptor (
+                    NbFX : t02 = 1
+                    MountedWeaponDescriptorList : t11 = [
+                        @object_233 TMountedWeaponDescriptor (
+                            Ammunition : t09 = &"Ammo_Gryazev_Shipunov_GSh23_23mm"
+                            EffectTag : t07 = 'weapon_effet_tag1'
+                            TirEnMouvement : t00 = True
+                            TirContinu : t00 = True
+                        )
+                    ]
+                    Tag : t07 = 'tourelle1'
+                    TagIndex : t03 = 1u
+                    TargetPositionPhysicalPropertyName : t07 = 'TargetPositionTurret1'
+                    FlyingTimeAndHitPhysicalPropertyName : t07 = 'FlyingTimeAndHit1'
+                    AngleRotationMax : t05 = 0.27925268
+                    AngleRotationMinPitch : t05 = -0.08726646
+                    AngleRotationMaxPitch : t05 = 0.13962634
+                    OwnerTurnHisChassisVerticallyToAttack : t00 = True
+                )
+            ]
+            Salves : t11 = [
+                8,
+                -1,
+                1,
+                2,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1,
+                -1
+            ]
+            HasMainSalvo : t00 = True
+            SalvoIsMainSalvo : t11 = [ False, False, True, False ]
+        )
+    )
+    Damage = @object_238 TModuleSelector (
+        ControllerName : t07 = 'DamageController'
+        Selection : t11 = [ &object_10 ]
+        Default : t09 = @object_239 TModernWarfareDamageModuleDescriptor (
+            ControllerName : t07 = 'DamageController'
+            CommonDamageDescriptor : t09 = @object_240 TModernWarfareCommonDamageDescriptor (
+                PaliersSuppressDamages : t11 = [ 0.0, 0.25, 0.5, 0.75 ]
+                PaliersPhysicalDamages : t11 = [ 0.0, 0.5, 0.75 ]
+                SuppressDamagesRegenRatio : t11 = [ ( 1.0, 0.2 ), ( 10.0, 0.5 ), ( 30.0, 1.0 ), ( 40.0, 2.0 ), ( 50.0, 3.0 ) ]
+                SuppressDamagesRegenRatioOutOfRange : t05 = 20.0
+                StunDamagesRegen : t05 = 5.0
+                StunDamagesToGetStunned : t05 = 300.0
+                SuppressDamagesEffects : t11 = [
+                    @object_241 TSuppressDamagesEffects (
+                        InfAndCanonSpeedModifier : t05 = 1.0
+                        InfAndCanonDispersionMultiplier : t05 = 1.0
+                        InfDamagesMultiplier : t05 = 1.0
+                        InfFiringRateMultiplier : t05 = 1.0
+                        CanonFiringRateMultiplier : t05 = 1.0
+                        VehiculeFiringRateMultiplier : t05 = 1.0
+                        VehiculeDispersionMultiplier : t05 = 1.0
+                        ArtilleryDispersionMultiplier : t05 = 1.0
+                    ),
+                    @object_242 TSuppressDamagesEffects (
+                        InfAndCanonSpeedModifier : t05 = 1.0
+                        InfAndCanonDispersionMultiplier : t05 = 1.5
+                        InfDamagesMultiplier : t05 = 1.0
+                        InfFiringRateMultiplier : t05 = 0.83
+                        CanonFiringRateMultiplier : t05 = 0.66
+                        VehiculeFiringRateMultiplier : t05 = 0.83
+                        VehiculeDispersionMultiplier : t05 = 1.25
+                        ArtilleryDispersionMultiplier : t05 = 2.0
+                        HitModifier : t05 = -0.05
+                    ),
+                    @object_243 TSuppressDamagesEffects (
+                        InfAndCanonSpeedModifier : t05 = 0.5
+                        InfAndCanonDispersionMultiplier : t05 = 2.0
+                        InfDamagesMultiplier : t05 = 1.0
+                        InfFiringRateMultiplier : t05 = 0.625
+                        CanonFiringRateMultiplier : t05 = 0.5
+                        VehiculeFiringRateMultiplier : t05 = 0.625
+                        VehiculeDispersionMultiplier : t05 = 1.67
+                        ArtilleryDispersionMultiplier : t05 = 3.0
+                        HitModifier : t05 = -0.15
+                    ),
+                    @object_244 TSuppressDamagesEffects (
+                        InfAndCanonSpeedModifier : t05 = 0.5
+                        InfAndCanonDispersionMultiplier : t05 = 2.5
+                        InfDamagesMultiplier : t05 = 1.0
+                        InfFiringRateMultiplier : t05 = 0.33
+                        VehiculeFiringRateMultiplier : t05 = 0.33
+                        VehiculeDispersionMultiplier : t05 = 2.5
+                        ArtilleryDispersionMultiplier : t05 = 3.0
+                        HitModifier : t05 = -0.3
+                    )
+                ]
+                BlindageProperties : t09 = @object_245 TBlindageProperties (
+                    ArmorDescriptorFront : t09 = @object_246 TArmorDescriptor toplevel (
+                        Name : t1d = tok 45f95ddc52620000
+                        BaseBlindage : t03 = 3u
+                    )
+                    ArmorDescriptorSides : t09 = &object_246
+                    ArmorDescriptorRear : t09 = &object_246
+                    ArmorDescriptorTop : t09 = &object_246
+                )
+                PhysicalDamagesEffects : t11 = [
+                    @object_247 TPhysicalDamagesEffects toplevel (
+                        CanonFiringRateMultiplier : t05 = 1.0
+                        VehiculeSpeedModifier : t05 = 1.0
+                        VehiculeChassisRotationSpeedModifier : t05 = 1.0
+                        VehiculeTurretRotationSpeedModifier : t05 = 1.0
+                        VehiculeFiringRateMultiplier : t05 = 1.0
+                    ),
+                    @object_248 TPhysicalDamagesEffects toplevel (
+                        CanonFiringRateMultiplier : t05 = 1.0
+                        VehiculeSpeedModifier : t05 = 0.9
+                        VehiculeChassisRotationSpeedModifier : t05 = 0.9
+                        VehiculeTurretRotationSpeedModifier : t05 = 0.9
+                        VehiculeFiringRateMultiplier : t05 = 1.0
+                    ),
+                    @object_249 TPhysicalDamagesEffects toplevel (
+                        CanonFiringRateMultiplier : t05 = 1.0
+                        VehiculeSpeedModifier : t05 = 0.8
+                        VehiculeChassisRotationSpeedModifier : t05 = 0.8
+                        VehiculeTurretRotationSpeedModifier : t05 = 0.8
+                        VehiculeFiringRateMultiplier : t05 = 1.0
+                    )
+                ]
+                MaxSuppressionDamages : t05 = 800.0
+                TestMoralRollRule : t09 = @object_250 TModernWarfareTestMoralRollRule toplevel (
+                    FrequenceTestMoral : t05 = 15.0
+                    ChanceReussite_Min : t05 = 0.1
+                    MalusPhysicalDamage : t05 = 0.1
+                    MalusTestsSuccessifs : t05 = -0.2
+                    MalusArmeVide : t05 = 0.1
+                    BonusUniteCommandement : t05 = 1.0
+                )
+            )
+            MaxDamages : t05 = 10.0
+            MaxHPForHUD : t03 = 10u
+            Experience : t07 = 'Experience'
+            AutoOrientation : t00 = True
+        )
+    )
+    Halo = @object_251 XJU9_J20_CHI_root_object_251: TModuleSelector toplevel (
+        ControllerName : t07 = 'HaloController'
+        Selection : t11 = [ &object_10 ]
+        Default : t09 = @object_252 THaloModuleDescriptor (
+            ControllerName : t07 = 'HaloController'
+            Depiction : t09 = @object_253 TTimelyReceiverFactoryCarrier toplevel (
+                DepictionTemplate : t09 = @object_254 TDepictionTemplate (
+                    DepictionAlternatives : t11 = [
+                        @object_255 TDepictionDescriptor (
+                            SelectorId : t07 = 'high'
+                            MeshDescriptor : t09 = @object_256 TResourceMultiMaterialMesh toplevel (
+                                UsefulnessMask : t03 = 81920u
+                                FileName : t1c = w'CommonData:/Assets/3D/Misc/Rien.Ase2NdfBin'
+                            )
+                            AdditionalMaterialTags : t09 = &object_33
+                        )
+                    ]
+                    Operators : t11 = [
+                        @object_257 TCosmeticHaloDesc (
+                            CircleDrawer : t09 = @object_258 TMetaCircleDrawer toplevel (
+                                Color : t0d = h80ffffff
+                                ViewVariantDescriptor : t09 = @object_259 TViewVariantDescriptor (
+                                    RenderLayerName : t07 = 'Calque_SelectionCirclesAvion'
+                                )
+                                World : t09 = $/M3D/Scene/DefaultWorld
+                                SceneForCallbacks : t09 = $/M3D/Scene/JustAfterShadingScene
+                                MeshMaterialOneCircle : t09 = $/M3D/Shader/Material_FeedbackSelection_Halo
+                                MinWidth : t05 = 250.0
+                                MaxWidth : t05 = 200.0
+                                Camera : t09 = $/M3D/Scene/CameraPrincipale
+                                VisibilityRange : t09 = $/GFX/Visibility/AllRanges/Zoom1234
+                                VisibilityRangeAltitudeRelativeSizeMultiplier : t09 = $/GFX/Visibility/AllRanges/ZoomSelection
+                                MaxRadiusExpander : t05 = 3000.0
+                                GeometrySubTiling_OneCircle : t03 = 3u
+                                MinStepCount : t03 = 3u
+                                MaxStepCount : t03 = 3u
+                                MaxRange : t05 = 9000000.0
+                            )
+                            Property : t07 = 'haloSelect'
+                            DefaultRadius : t05 = 3900.0
+                            IsFlyer : t00 = True
+                        ),
+                        @object_260 TCosmeticHaloDesc (
+                            CircleDrawer : t09 = @object_261 TMetaCircleDrawer toplevel (
+                                Color : t0d = h80ffffff
+                                ViewVariantDescriptor : t09 = @object_262 TViewVariantDescriptor (
+                                    RenderLayerName : t07 = 'Calque_HighlightCirclesAvion'
+                                )
+                                World : t09 = $/M3D/Scene/DefaultWorld
+                                SceneForCallbacks : t09 = $/M3D/Scene/JustAfterShadingScene
+                                MeshMaterialOneCircle : t09 = $/M3D/Shader/Material_FeedbackSelection_Highlight
+                                MinWidth : t05 = 250.0
+                                MaxWidth : t05 = 7000.0
+                                Camera : t09 = $/M3D/Scene/CameraPrincipale
+                                VisibilityRange : t09 = $/GFX/Visibility/AllRanges/Zoom1234
+                                VisibilityRangeAltitudeRelativeSizeMultiplier : t09 = $/GFX/Visibility/AllRanges/ZoomSelection
+                                MinRadiusExpander : t05 = 250.0
+                                MaxRadiusExpander : t05 = 10200.0
+                                GeometrySubTiling_OneCircle : t03 = 3u
+                                MinStepCount : t03 = 3u
+                                MaxStepCount : t03 = 3u
+                                MaxRange : t05 = 9000000.0
+                            )
+                            Property : t07 = 'haloHighlight'
+                            Progressive : t00 = True
+                            DefaultRadius : t05 = 3900.0
+                            IsFlyer : t00 = True
+                        ),
+                        @object_263 TCosmeticHaloDesc (
+                            CircleDrawer : t09 = @object_264 TMetaCircleDrawer toplevel (
+                                Color : t0d = hffffe800
+                                ViewVariantDescriptor : t09 = @object_265 TViewVariantDescriptor (
+                                    RenderLayerName : t07 = 'Calque_SelectionCircles'
+                                )
+                                World : t09 = $/M3D/Scene/DefaultWorld
+                                SceneForCallbacks : t09 = $/M3D/Scene/JustAfterShadingScene
+                                MeshMaterialOneCircle : t09 = $/M3D/Shader/Material_FeedbackSelection_Halo
+                                MinWidth : t05 = 250.0
+                                MaxWidth : t05 = 200.0
+                                Camera : t09 = $/M3D/Scene/CameraPrincipale
+                                VisibilityRange : t09 = $/GFX/Visibility/AllRanges/Zoom1234
+                                MinZOffset : t05 = 250.0
+                                MaxZOffset : t05 = 1500.0
+                                VisibilityRangeAltitudeRelativeSizeMultiplier : t09 = $/GFX/Visibility/AllRanges/ZoomSelection
+                                MaxRadiusExpander : t05 = 3000.0
+                                GeometrySubTiling_OneCircle : t03 = 3u
+                                MinStepCount : t03 = 3u
+                                MaxStepCount : t03 = 32u
+                                MinStepCountRadius : t05 = 5000.0
+                                MaxStepCountRadius : t05 = 52000.0
+                                MaxRange : t05 = 9000000.0
+                            )
+                            Property : t07 = 'haloSupply'
+                            DefaultRadius : t05 = 52000.0
+                            IsFlyer : t00 = True
+                        )
+                    ]
+                    Selector : t09 = @object_266 TDebugDepictionSelector toplevel (
+                    )
+                )
+            )
+            IsFlyer : t00 = True
+        )
+    )
+    MouvementHandler = @object_267 TModuleSelector (
+        ControllerName : t07 = 'MouvementHandlerController'
+        Selection : t11 = [ &object_10 ]
+        Default : t09 = @object_268 TMouvementHandlerAirplaneDescriptor (
+            ControllerName : t07 = 'MouvementHandlerController'
+            Maxspeed : t05 = 52000.0
+            UnitMovingType : t02 = 6
+            FlyingAltitude : t05 = 52000.0
+            MinimalAltitude : t05 = 10400.0
+            PhysicsConfiguration : t09 = @object_269 TAirplanePhysicsConfiguration toplevel (
+                AirplaneLength : t05 = 15.7
+                HeightOverLength : t05 = 0.06
+                WidthOverLength : t05 = 0.14
+                MassInTons : t05 = 12.0
+                WingSizeInM2 : t05 = 20.0
+                AileronSizePercent : t05 = 14.8
+                ElevatorSizePercent : t05 = 13.4
+                EnginePowerInTons : t05 = 7.0
+                VerticalStabilizerPercent : t05 = 15.0
+                RudderSizePercent : t05 = 6.5
+                PositionLiftCenterFromGravityCenterInMeter : t05 = -0.02999999
+                AileronAngularRangeInDeg : t05 = 12.5
+                ElevatorAngularRangeInDeg : t05 = 15.0
+                RudderAngularRangeInDeg : t05 = 10.0
+                LiftQuality : t05 = 4.0
+                DragQuality : t05 = 5.0
+                CoefficientDeTrainee : t05 = 0.05
+                AgilityRadiusInMeter : t05 = 500.0
+                AltitudeStrength : t05 = 0.4
+                AltitudeSoft : t05 = 2.5
+                MaxDiveAngleInDegree : t05 = 25.0
+                MaxG : t05 = 20.0
+                MinG : t05 = -3.0
+                RollStrength : t05 = 1.97
+                RollSoft : t05 = 0.3
+                RollAdjust : t05 = 2500.0
+                RadialStrength : t05 = 0.6349998
+                RadialSoft : t05 = 1.1
+                PitchSoft : t05 = 2.5
+                PitchStrength : t05 = 0.018
+                YawStrength : t05 = 3.599999
+                YawSoft : t05 = 1.5
+                SpeedStrength : t05 = 0.4
+                SpeedIntegralCoefficient : t05 = 0.2
+                SpeedMaxFactor : t05 = 10.0
+                SpeedMaxDistance : t05 = 100.0
+                WingPositionY : t05 = 1.0
+                AileronPositionX : t05 = 0.11
+                AileronPositionY : t05 = 1.78
+                ElevatorPositionX : t05 = 0.4
+                ElevatorPositionY : t05 = 0.4
+                VerticalStabilizerPositionX : t05 = 0.4
+                VerticalStabilizerPositionZ : t05 = 0.75
+                RudderPositionX : t05 = 0.45
+                RudderPositionZ : t05 = 0.65
+                AnticipationTime : t05 = 0.6799998
+                VerticalAnticipationTime : t05 = 1.0
+                GeometryTuningDone : t00 = True
+                GameplayTuningDone : t00 = True
+                ServoControl_Pitch_TuningDone : t00 = True
+            )
+            CriticalEffectModule : t09 = &"CriticalEffectModule_Airplane"
+            GunMuzzleSpeed : t05 = 300000.0
+            LandingGearOutPhysicalPropertyName : t07 = 'InShowRoom'
+            LandingGearSubDepictionName : t07 = 'Landing Gear'
+            FrontLandingGearMeshNodeName : t07 = 'Train_Avant'
+            BackLandingGearMeshNodeName : t07 = 'Train_Arriere'
+        )
+    )
+    Fuel = @object_270 TModuleSelector (
+        ControllerName : t07 = 'FuelController'
+        Selection : t11 = [ &object_10 ]
+        Default : t09 = @object_271 TFuelModuleDescriptor (
+            ControllerName : t07 = 'FuelController'
+            FuelCapacity : t05 = 2500.0
+            FuelMoveDuration : t05 = 75.0
+        )
+    )
+    ScannerConfiguration = @object_272 TModuleSelector (
+        ControllerName : t07 = 'ScannerConfigurationController'
+        Selection : t11 = [ &object_2 ]
+        Default : t09 = @object_273 TScannerConfigurationDescriptor (
+            ControllerName : t07 = 'ScannerConfigurationController'
+            UnitType : t02 = 4
+            PorteeVisionTBA : t05 = 364000.0
+            DetectionTBA : t05 = 364000.0
+            PorteeVision : t05 = 260000.0
+            OpticalStrengthAltitude : t05 = 150.0
+            SpecializedOpticalStrengths : t12 = map[ ( 6, 60.0 ) ]
+            SpecializedDetections : t12 = map[ ( 4, 2340000.0 ), ( 6, 520000.0 ) ]
+        )
+    )
+    Scanner = @object_274 TModuleSelector (
+        ControllerName : t07 = 'ScannerController'
+        Selection : t11 = [ &object_10 ]
+        Default : t09 = @object_275 TModernWarfareScannerModuleDescriptor (
+            ControllerName : t07 = 'ScannerController'
+            VisibilityRollRule : t09 = @object_276 TModernWarfareVisibilityRollRule (
+                VisibilityRuleDescriptor : t09 = @object_277 TModernWarfareVisibilityRollRuleDescriptor toplevel (
+                    ShortDistancePercent : t05 = 0.1
+                    MediumDistancePercent : t05 = 0.5
+                    ShortDistanceModifier : t05 = 1.0
+                    MediumDistanceModifier : t05 = 0.1
+                    Time1ForAlreadyIdentifyModifier : t05 = 10.0
+                    Time2ForAlreadyIdentifyModifier : t05 = 20.0
+                    Time3ForAlreadyIdentifyModifier : t05 = 30.0
+                    IdentifyAgainLessThanTime1Modifier : t05 = 0.3
+                    IdentifyAgainLessThanTime2Modifier : t05 = 0.2
+                    IdentifyAgainLessThanTime3Modifier : t05 = 0.1
+                    MovingTargetModifier : t05 = 0.05
+                    SeveralIdentifyModifier : t05 = 0.05
+                )
+                TimeBetweenEachIdentifyRoll : t05 = 6.0
+                IdentifyBaseProbability : t05 = 0.3
+                DistanceMultiplierRule : t09 = @object_278 TModernWarfareDistanceMultiplierRollRuleDescriptor (
+                    MultiplierAtMaxRange : t05 = 1.0
+                    MultiplierAtMinRange : t05 = 4.0
+                    ProbabilityExponent : t05 = 3.0
+                    MultiplierAtMaxRangeWhileMoving : t05 = 1.0
+                    MultiplierAtMinRangeWhileMoving : t05 = 4.0
+                    ProbabilityExponentWhileMoving : t05 = 3.0
+                )
+            )
+        )
+    )
+    GhostManager = @object_279 TModuleSelector (
+        ControllerName : t07 = 'GhostManagerController'
+        Selection : t11 = [
+            @object_280 TModuleSelectorFilter (
+                Condition : t09 = &object_5
+                Descriptor : t09 = @object_281 XJU9_J20_CHI_root_object_281: TGhostManagerDescriptor toplevel (
+                    ControllerName : t07 = 'GhostManagerController'
+                )
+            )
+        ]
+    )
+    Cadavre = @object_284 TModuleSelector (
+        ControllerName : t07 = 'CadavreController'
+        Selection : t11 = [
+            @object_285 TModuleSelectorFilter (
+                Condition : t09 = &object_3
+                Descriptor : t09 = @object_286 TModernWarfareCadavreModuleDescriptor (
+                    ControllerName : t07 = 'CadavreController'
+                    ExplodeAtEnd : t00 = True
+                    KillAsAirplane : t00 = True
+                    CadavreDuration : t05 = 3000.0
+                    FxBinderStartCrashing : t07 = 'Fx_Cadavre_Crashing'
+                    FxBinderOnCrash : t07 = 'Fx_Cadavre_OnCrash'
+                    FxBinderBurning : t07 = 'Fx_Cadavre_Fire'
+                    FadingDuration : t05 = 1.0
+                    ModulesToSteal : t11 = [ 'WeaponManager', 'MouvementHandler', 'Transporter' ]
+                )
+            )
+        ]
+    )
+    AttacheAeroport = @object_287 TModuleSelector (
+        ControllerName : t07 = 'AttacheAeroportController'
+        Selection : t11 = [ &object_10 ]
+        Default : t09 = @object_288 TAttacheAeroportModuleDescriptor (
+            ControllerName : t07 = 'AttacheAeroportController'
+        )
+    )
+    IAStratModule = @object_289 TModuleSelector (
+        ControllerName : t07 = 'IAStratController'
+        InitStage : t19 = 2i16
+        Selection : t11 = [ &object_10 ]
+        Default : t09 = @object_290 TIAStratModuleDescriptor (
+            ControllerName : t07 = 'IAStratController'
+            InitStage : t19 = 2i16
+            ComportementIAStrat : t02 = 12
+            Fuite_IAStrat : t05 = -26.0
+            TypeForPoolSelection : t03 = 56u
+        )
+    )
+    StateEngine = @object_291 TModuleSelector (
+        ControllerName : t07 = 'StateEngineController'
+        Selection : t11 = [ &object_10 ]
+        Default : t09 = @object_292 TStateEngineModuleDescriptor (
+            ControllerName : t07 = 'StateEngineController'
+            InitialStateId : t07 = 'UnitAirplaneIdle'
+            StateEngineUpdateMode : t03 = 12u
+        )
+    )
+    Debug = @object_293 XJU9_J20_CHI_root_object_293: TDebugModuleDescriptor toplevel (
+        ControllerName : t07 = 'DebugController'
+        Modules : t11 = [ 'Damage', 'Position', 'Scanner', 'Visibility' ]
+    )
+    Selection = @object_294 TModuleSelector (
+        ControllerName : t07 = 'SelectionController'
+        Selection : t11 = [ &object_2 ]
+        Default : t09 = @object_295 TSelectionModuleDescriptor (
+            ControllerName : t07 = 'SelectionController'
+            IsSelectable : t00 = True
+            IsHighlightable : t00 = True
+        )
+    )
+    FlareModule = @object_296 TFlareModuleDescriptor_MW (
+        ControllerName : t07 = 'FlareController'
+        DistanceActivation : t05 = 208000.0
+        TimeBetweenFlare : t05 = 0.4
+        MinimalTimeBetweenFlare : t05 = 0.05
+        BonusTimeBetweenFlareByProjectile : t05 = 0.05
+        SweepAngle : t05 = 0.08726646
+    )
+)
+
+@statement company
+definition is TUniteDescriptor autodescriptor (
+    _ShortDatabaseName : t07 = 'Descriptor_Company_XJU9_J20_CHI'
+    ClassNameForDebug : t07 = 'Company_J7C_CHI'
+    UnitMovingType : t02 = 6
+)
+modules (
+    UnitListCompany = @object_1 TUnitListCompanyModuleDescriptor (
+        ControllerName : t07 = 'UnitListCompanyController'
+        PorteurDescriptor : t09 = &"GfxPorteurCompany"
+        CompanyMergeRadius : t05 = 19500.0
+        NbUniteInCompagnieToSpawn : t02 = 1
+        NbUniteInCompagnieMax : t02 = 1
+        EspaceEntreMembreCompany : t05 = 8000.0
+    )
+    Label = @object_2 TModuleSelector (
+        ControllerName : t07 = 'LabelController'
+        Selection : t11 = [
+            @object_3 TModuleSelectorFilter (
+                Condition : t09 = @object_4 TModuleSelectorCondition_OR (
+                    A : t09 = @object_5 TModuleSelectorCondition_AND (
+                        A : t09 = @object_6 TModuleSelectorCondition_ParamEquals_Integer (
+                            ParamId : t02 = 11
+                            ParamValue : t02 = 2
+                        )
+                        B : t09 = @object_7 TModuleSelectorCondition_ParamEquals_Boolean (
+                            ParamId : t02 = 23
+                        )
+                    )
+                    B : t09 = @object_8 TModuleSelectorCondition_ParamEquals_Integer (
+                        ParamId : t02 = 11
+                        ParamValue : t02 = 1
+                    )
+                )
+            )
+        ]
+        Default : t09 = @object_9 TWargameLabelModuleDescriptor (
+            ControllerName : t07 = 'LabelController'
+            DisplayDescriptor : t09 = $/UI/Components/UIInGameCompanyLabelResources
+            IsAltitudeDependent : t00 = True
+            IsPlane : t00 = True
+            CompanyName : t1d = tok 93d4340805000000
+            HintToken : t1d = tok 2deb4279ac5f0000
+            RTSTexture : t09 = @object_10 TUIResourceTexture toplevel (
+                UsefulnessMask : t03 = 81920u
+                FileName : t1c = w'GameData:/Assets/2D/Interface/UseInGame/LabelIcons/RTS/NATO_Multi.png'
+                AsynchronousTextureSourceCarac : t09 = $/M3D/Divers/TextureSourceCaracChooser/TextureType_TextureAnimationUnitIcone_Asynchrone
+            )
+            NATOTexture : t09 = @object_11 TUIResourceTexture toplevel (
+                UsefulnessMask : t03 = 81920u
+                FileName : t1c = w'GameData:/Assets/2D/Interface/UseInGame/LabelIcons/NATO/NATO_Multi.png'
+                AsynchronousTextureSourceCarac : t09 = $/M3D/Divers/TextureSourceCaracChooser/TextureType_TextureAnimationUnitIcone_Asynchrone
+            )
+            UnidentifiedNATO : t09 = @object_12 TUIResourceTexture toplevel (
+                UsefulnessMask : t03 = 81920u
+                FileName : t1c = w'GameData:/Assets/2D/Interface/UseInGame/LabelIcons/RTS/NATO_Unidentified.png'
+                AsynchronousTextureSourceCarac : t09 = $/M3D/Divers/TextureSourceCaracChooser/TextureType_TextureAnimationUnitIcone_Asynchrone
+            )
+            UnidentifiedRTS : t09 = @object_13 TUIResourceTexture toplevel (
+                UsefulnessMask : t03 = 81920u
+                FileName : t1c = w'GameData:/Assets/2D/Interface/UseInGame/LabelIcons/NATO/NATO_Unidentified.png'
+                AsynchronousTextureSourceCarac : t09 = $/M3D/Divers/TextureSourceCaracChooser/TextureType_TextureAnimationUnitIcone_Asynchrone
+            )
+            NATOTextureName : t07 = 'NATO_Multi'
+        )
+    )
+    TargetManager = @object_14 TModuleSelector (
+        ControllerName : t07 = 'TargetManagerController'
+        Selection : t11 = [
+            @object_15 TModuleSelectorFilter (
+                Condition : t09 = &object_6
+            )
+        ]
+        Default : t09 = @object_16 TTargetManagerModuleDescriptor (
+            ControllerName : t07 = 'TargetManagerController'
+        )
+    )
+    Airplane = @object_17 TAirplaneModuleDescriptor (
+        ControllerName : t07 = 'AirplaneController'
+        EvacuationTime : t05 = 8.0
+    )
+    StateEngine = @object_18 TModuleSelector (
+        ControllerName : t07 = 'StateEngineController'
+        Selection : t11 = [
+            @object_19 TModuleSelectorFilter (
+                Condition : t09 = @object_20 TModuleSelectorCondition_OR (
+                    A : t09 = &object_8
+                    B : t09 = &object_6
+                )
+            )
+        ]
+        Default : t09 = @object_21 TStateEngineModuleDescriptor (
+            ControllerName : t07 = 'StateEngineController'
+            InitialStateId : t07 = 'CompanyInit'
+            StateEngineUpdateMode : t03 = 12u
+        )
+    )
+    ModernWarfareOrderable = @object_22 TModuleSelector (
+        ControllerName : t07 = 'ModernWarfareOrderableController'
+        Selection : t11 = [ &object_19 ]
+        Default : t09 = @object_23 TModernWarfareOrderableModuleDescriptor (
+            ControllerName : t07 = 'ModernWarfareOrderableController'
+            CanMove : t00 = True
+            CanStop : t00 = True
+            CanFollowFormation : t00 = True
+            CanShoot : t00 = True
+            CanMoveAndAttack : t00 = True
+            CanAirplanePatrol : t00 = True
+            CanAirplaneAttack : t00 = True
+            CanAirplaneTakeOff : t00 = True
+            CanAirplaneEvacuate : t00 = True
+            CanRefuelAirplane : t00 = True
+            CanRepairAirplane : t00 = True
+            CanRearmAirplane : t00 = True
+            CanAirplaneShoot : t00 = True
+        )
+    )
+    GroupableUnit = @object_24 TModuleSelector (
+        ControllerName : t07 = 'GroupableUnitController'
+        Selection : t11 = [ &object_19 ]
+        Default : t09 = @object_25 TGroupableUnitModuleDescriptor (
+            ControllerName : t07 = 'GroupableUnitController'
+        )
+    )
+    IAStratModule = @object_26 TModuleSelector (
+        ControllerName : t07 = 'IAStratController'
+        InitStage : t19 = 2i16
+        Selection : t11 = [ &object_19 ]
+        Default : t09 = @object_27 TIAStratModuleDescriptor (
+            ControllerName : t07 = 'IAStratController'
+            InitStage : t19 = 2i16
+            ComportementIAStrat : t02 = 12
+            Fuite_IAStrat : t05 = -26.0
+            TypeForPoolSelection : t03 = 56u
+        )
+    )
+    Selection = @object_28 TModuleSelector (
+        ControllerName : t07 = 'SelectionController'
+        Selection : t11 = [
+            @object_29 TModuleSelectorFilter (
+                Condition : t09 = &object_8
+            )
+        ]
+        Default : t09 = @object_30 TSelectionModuleDescriptor (
+            ControllerName : t07 = 'SelectionController'
+            IsSelectable : t00 = True
+            IsHighlightable : t00 = True
+        )
+    )
+)
+
+@statement membership.0
+definition is TLimitationPerUnit (
+    Descriptor : t09 = &"Descriptor_Unit_XJU9_J20_CHI"
+    NbUnitByLevel : t11 = [ 0, 0, 8, 0, 0 ]
+)
+modules (
+)

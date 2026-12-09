@@ -1,0 +1,47 @@
+@card effect-bindings v1
+(
+    "entries" [
+        (
+            "pack_id" "Data~WarGame~PC~131544~NDF_Win"
+            "requests" [
+                (
+                    "bone" "fx_chaleur_01"
+                    "ordinal" 1
+                    "role" "exhaust"
+                )
+                (
+                    "bone" "fx_fumee_chenille_d1"
+                    "ordinal" 1
+                    "role" "ground_dust"
+                )
+                (
+                    "bone" "fx_fumee_chenille_g1"
+                    "ordinal" 1
+                    "role" "ground_dust"
+                )
+                (
+                    "bone" "fx_stress_01"
+                    "ordinal" 1
+                    "role" "stress"
+                )
+                (
+                    "bone" "fx_stress_02"
+                    "ordinal" 2
+                    "role" "stress"
+                )
+                (
+                    "bone" "fx_tourelle1_tir_01"
+                    "ordinal" 1
+                    "role" "muzzle"
+                )
+                (
+                    "bone" "fx_tourelle2_tir_01"
+                    "ordinal" 2
+                    "role" "muzzle"
+                )
+            ]
+            "target" "Type_85_IIA_CHI"
+            "vpath" "pc/ndf/patchable/gfx/everything.ndfbin"
+        )
+    ]
+)

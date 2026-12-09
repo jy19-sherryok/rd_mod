@@ -1,16 +1,23 @@
 """Prepare a conservative rigid-part FBX from WARNO's official M1 example.
 
 Run Blender with the example .blend open. This writes only the probe workspace.
-Wheels/tracks are frozen at rest; turret and gun pivot hierarchy is preserved.
+Wheels/tracks are baked at rest; named pivots remain available to the game.
 """
 import json
 from pathlib import Path
+import sys
 import bpy
+from bpy_extras.io_utils import axis_conversion
 from mathutils import Matrix
 
 DEV = Path(__file__).resolve().parents[2]
 SOURCE = Path(r'D:\SteamLibrary\steamapps\common\WARNO\Mods\ExampleAssets\Meshes\M1_Abrams')
-OUT = DEV / 'build/modeling/toolkit-workspace/imports/ztz85iia-probe'
+args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
+if args not in ([], ['--axis-probe']):
+    raise ValueError('Expected --axis-probe or no arguments after --')
+bake_axes = args == ['--axis-probe']
+output_folder = 'ztz85iia-axis-probe' if bake_axes else 'ztz85iia-probe'
+OUT = DEV / 'build/modeling/toolkit-workspace/imports' / output_folder
 OUT.mkdir(parents=True, exist_ok=True)
 
 # The shipped .blend still references the developer's E:/Meshes folder.
@@ -102,6 +109,21 @@ for obj in sorted(bpy.data.objects, key=depth):
 bpy.context.view_layer.update()
 bpy.context.scene.unit_settings.scale_length=0.01
 bpy.ops.wm.save_as_mainfile(filepath=str(OUT/'m1_rigid_probe.blend'))
+
+if bake_axes:
+    # Re-express each mesh and pivot in the FBX basis before the exporter applies
+    # its global axis conversion. Their positions in the exported scene agree
+    # with V2, but the runtime operators see the retail rest orientation.
+    to_fbx = axis_conversion(to_forward='-Z', to_up='Y').to_4x4()
+    to_blender = to_fbx.inverted()
+    objects = sorted(bpy.data.objects, key=depth)
+    worlds = {obj: obj.matrix_world @ to_blender for obj in objects}
+    for obj in objects:
+        if obj.type == 'MESH':
+            obj.data.transform(to_fbx)
+        obj.matrix_world = worlds[obj]
+    bpy.context.view_layer.update()
+
 bpy.ops.export_scene.fbx(filepath=str(OUT/'m1_rigid_probe.fbx'),use_selection=False,
                          object_types={'MESH','EMPTY'},use_mesh_modifiers=True,
                          add_leaf_bones=False,bake_anim=False,path_mode='COPY',
@@ -112,6 +134,7 @@ report = dict(source=str(SOURCE/'M1_Abrams.blend'),target_unit=20066,target_name
               preserved_pivots=['Chassis','Tourelle_01','Axe_Canon_01','Canon_01','Tourelle_02','Axe_Canon_02'],
               tracks='static rest geometry for initial proof',materials='three simple diffuse materials',
               authoring_units_per_source_meter=model_scale,fbx_unit_scale=0.01,
+              rebase_fbx_axes=bake_axes,
               target_binding='pending Toolkit model import',game_modified=False)
 (OUT/'probe_asset.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf8')
 print('RIGID_PROBE_EXPORTED',str(OUT/'m1_rigid_probe.fbx'))

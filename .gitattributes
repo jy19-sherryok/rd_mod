@@ -16,3 +16,8 @@
 *.webp binary
 *.blend binary
 *.fbx binary
+
+# Historical source snapshots retain their captured bytes for SHA-256 audits.
+/development/archive/local-investigations/** -text whitespace=-trailing-space,-blank-at-eof
+/development/tools/model_probe/archive/toolkit_sessions/** -text whitespace=-trailing-space,-blank-at-eof
+/development/mod/model_sources/** -text whitespace=-trailing-space,-blank-at-eof

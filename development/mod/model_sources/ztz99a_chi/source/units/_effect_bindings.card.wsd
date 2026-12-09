@@ -1,0 +1,230 @@
+@card effect-bindings v1
+(
+    "entries" [
+        (
+            "pack_id" "Data~WarGame~PC~131544~NDF_Win"
+            "requests" [
+                (
+                    "bone" "fx_fumee_chenille_d1"
+                    "ordinal" 1
+                    "role" "ground_dust"
+                )
+                (
+                    "bone" "fx_fumee_chenille_g1"
+                    "ordinal" 1
+                    "role" "ground_dust"
+                )
+                (
+                    "bone" "fx_stress_01"
+                    "ordinal" 1
+                    "role" "stress"
+                )
+                (
+                    "bone" "fx_stress_02"
+                    "ordinal" 2
+                    "role" "stress"
+                )
+                (
+                    "bone" "fx_tourelle1_tir_01"
+                    "ordinal" 1
+                    "role" "muzzle"
+                )
+                (
+                    "bone" "fx_tourelle2_tir_01"
+                    "ordinal" 2
+                    "role" "muzzle"
+                )
+            ]
+            "target" "XJU9_ZTZ_99A_CHI"
+            "vpath" "pc/ndf/patchable/gfx/everything.ndfbin"
+        )
+        (
+            "pack_id" "Data~WarGame~PC~131544~NDF_Win"
+            "requests" [
+                (
+                    "bone" "fx_chaleur_01"
+                    "ordinal" 1
+                    "role" "exhaust"
+                )
+                (
+                    "bone" "fx_fumee_chenille_d1"
+                    "ordinal" 1
+                    "role" "ground_dust"
+                )
+                (
+                    "bone" "fx_fumee_chenille_g1"
+                    "ordinal" 1
+                    "role" "ground_dust"
+                )
+                (
+                    "bone" "fx_stress_01"
+                    "ordinal" 1
+                    "role" "stress"
+                )
+                (
+                    "bone" "fx_stress_02"
+                    "ordinal" 2
+                    "role" "stress"
+                )
+                (
+                    "bone" "fx_tourelle1_tir_01"
+                    "ordinal" 1
+                    "role" "muzzle"
+                )
+                (
+                    "bone" "fx_tourelle2_tir_01"
+                    "ordinal" 2
+                    "role" "muzzle"
+                )
+            ]
+            "target" "Type_85_IIA_CHI"
+            "vpath" "pc/ndf/patchable/gfx/everything.ndfbin"
+        )
+        (
+            "pack_id" "Data~WarGame~PC~131544~NDF_Win"
+            "requests" [
+                (
+                    "bone" "fx_fumee_chenille_d1"
+                    "ordinal" 1
+                    "role" "ground_dust"
+                )
+                (
+                    "bone" "fx_fumee_chenille_g1"
+                    "ordinal" 1
+                    "role" "ground_dust"
+                )
+                (
+                    "bone" "fx_stress_01"
+                    "ordinal" 1
+                    "role" "stress"
+                )
+                (
+                    "bone" "fx_stress_02"
+                    "ordinal" 2
+                    "role" "stress"
+                )
+                (
+                    "bone" "fx_tourelle1_tir_01"
+                    "ordinal" 1
+                    "role" "muzzle"
+                )
+                (
+                    "bone" "fx_tourelle2_tir_01"
+                    "ordinal" 2
+                    "role" "muzzle"
+                )
+            ]
+            "target" "Type_85_III_CHI"
+            "vpath" "pc/ndf/patchable/gfx/everything.ndfbin"
+        )
+        (
+            "pack_id" "Data~WarGame~PC~131544~NDF_Win"
+            "requests" [
+                (
+                    "bone" "fx_fumee_chenille_d1"
+                    "ordinal" 1
+                    "role" "ground_dust"
+                )
+                (
+                    "bone" "fx_fumee_chenille_g1"
+                    "ordinal" 1
+                    "role" "ground_dust"
+                )
+                (
+                    "bone" "fx_stress_01"
+                    "ordinal" 1
+                    "role" "stress"
+                )
+                (
+                    "bone" "fx_stress_02"
+                    "ordinal" 2
+                    "role" "stress"
+                )
+                (
+                    "bone" "fx_tourelle1_tir_01"
+                    "ordinal" 1
+                    "role" "muzzle"
+                )
+                (
+                    "bone" "fx_tourelle2_tir_01"
+                    "ordinal" 2
+                    "role" "muzzle"
+                )
+            ]
+            "target" "XJU9_ZTQ15_CHI"
+            "vpath" "pc/ndf/patchable/gfx/everything.ndfbin"
+        )
+        (
+            "pack_id" "Data~WarGame~PC~131544~NDF_Win"
+            "requests" [
+                (
+                    "bone" "fx_leurre"
+                    "role" "flare"
+                )
+                (
+                    "bone" "fx_reacteur"
+                    "role" "exhaust"
+                )
+                (
+                    "bone" "fx_reacteur_02"
+                    "ordinal" 2
+                    "role" "exhaust"
+                )
+                (
+                    "bone" "fx_stress_01"
+                    "ordinal" 1
+                    "role" "stress"
+                )
+                (
+                    "bone" "fx_stress_02"
+                    "ordinal" 2
+                    "role" "stress"
+                )
+                (
+                    "bone" "fx_tourelle1_tir_01"
+                    "ordinal" 1
+                    "role" "muzzle"
+                )
+                (
+                    "bone" "fx_vortex_d"
+                    "role" "vortex"
+                    "side" "right"
+                )
+                (
+                    "bone" "fx_vortex_g"
+                    "role" "vortex"
+                    "side" "left"
+                )
+            ]
+            "target" "XJU9_J20_CHI"
+            "vpath" "pc/ndf/patchable/gfx/everything.ndfbin"
+        )
+        (
+            "pack_id" "Data~WarGame~PC~131544~NDF_Win"
+            "requests" [
+                (
+                    "bone" "fpv_rotor_1"
+                    "ordinal" 1
+                    "role" "rotor"
+                )
+                (
+                    "bone" "fpv_rotor_2"
+                    "ordinal" 2
+                    "role" "rotor"
+                )
+                (
+                    "bone" "fpv_rotor_3"
+                    "ordinal" 3
+                    "role" "rotor"
+                )
+                (
+                    "bone" "fpv_rotor_4"
+                    "ordinal" 4
+                    "role" "rotor"
+                )
+            ]
+            "target" "XJU9_FPV_Visual_CHI"
+            "vpath" "pc/ndf/patchable/gfx/everything.ndfbin"
+        )
+    ]
+)

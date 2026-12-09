@@ -1,0 +1,3664 @@
+{
+ "active": false,
+ "context_revision": 338,
+ "current": {
+  "context": {
+   "active_mod": "ztz99a_chi",
+   "application": "WGRD Mod Toolkit GUI",
+   "busy": false,
+   "configured_workspace": "\\\\?\\D:\\codex\\rd_mod\\development\\build\\modeling\\toolkit-workspace",
+   "contract": "All operations execute in this running GUI. Use current.context and context_revision returned by the latest successful tool; pass that revision as expected_revision. Mutation results include current.views so no separate context or domain refresh is needed for synchronous changes. Accepted asynchronous work remains owned by the GUI after an MCP client disconnects. Inspect gui_status and gui_reports for domain completion.",
+   "database_revision": 1,
+   "dirty": false,
+   "execution": "gui_event_loop",
+   "file_exchange_tool": "gui_file_exchange",
+   "game_field": "D:\\SteamLibrary\\steamapps\\common\\Wargame Red Dragon",
+   "gui_endpoint_running": true,
+   "install_allowed": true,
+   "loaded_workspace": "D:\\codex\\rd_mod\\development\\build\\modeling\\toolkit-workspace",
+   "panel": "workspace",
+   "revision": 338,
+   "selected_scenario": null,
+   "selected_unit": null,
+   "selected_weapon": null,
+   "source_session": 1,
+   "tools": 142,
+   "workspace_bound": true,
+   "workspace_field": "D:\\codex\\rd_mod\\development\\build\\modeling\\toolkit-workspace",
+   "writes_allowed": true
+  },
+  "sample": "gui_event_loop_after_action",
+  "status": {
+   "busy": false,
+   "confirmation": {
+    "kind": null
+   },
+   "definition_saves_busy": false,
+   "definition_saves_pending": false,
+   "dirty": false,
+   "foreground_operation": {
+    "active": false,
+    "awaiting_gui": false,
+    "name": "repacking 'ztz99a_chi'",
+    "outcome": {
+     "message": "Install error: the unit-clone pass failed for 3 unit(s); nothing from this batch is safe to ship: 1 authored row(s) failed clone replay: ndf_effect_binding 'Type_85_III_CHI': Firing event weapon_effet_tag3 resolves to 3 mounts; select an unambiguous event; refusing incomplete output",
+     "severity": "FAIL",
+     "stopped": false
+    },
+    "report_id": "96",
+    "tag": "modjob"
+   },
+   "foreground_result_pending": false,
+   "git_blocked": false,
+   "git_status": "Connect this mod to share changes",
+   "message": "Install error: the unit-clone pass failed for 3 unit(s); nothing from this batch is safe to ship: 1 authored row(s) failed clone replay: ndf_effect_binding 'Type_85_III_CHI': Firing event weapon_effet_tag3 resolves to 3 mounts; select an unambiguous event; refusing incomplete output",
+   "model_import_pending": false,
+   "model_loading": false,
+   "model_preparation_pending": false,
+   "queue_wait_reason": null,
+   "queued_operations": [],
+   "report_revision": 14722,
+   "save_all": {
+    "state": "idle"
+   },
+   "state": "failed",
+   "workspace_opening": false
+  },
+  "views": {}
+ },
+ "performance": {
+  "gui_service_ms": 1.7322,
+  "gui_work_pending_after": false,
+  "handler_ms": 1.6745,
+  "measurement_scope": "GUI service only; excludes queue wait, transport, repaint and async completion",
+  "mutation": false,
+  "operation": "gui_reports",
+  "over_100ms": false,
+  "request_id": 11,
+  "revision_after": 338,
+  "revision_before": 338,
+  "sample_id": 11,
+  "snapshot_ms": 0.0546,
+  "success": true,
+  "unix_ms": 1796702230340
+ },
+ "revision": 14722,
+ "roots": [
+  {
+   "active": false,
+   "children": [],
+   "current": 0,
+   "expected": null,
+   "id": 1,
+   "record_count": 2,
+   "records": [
+    {
+     "implicit_finish": false,
+     "kind": "Scope",
+     "message_key": null,
+     "severity": "INFO",
+     "text": "Interface fonts: segoeui.ttf, arial.ttf, seguisym.ttf"
+    },
+    {
+     "implicit_finish": false,
+     "kind": "Finish",
+     "message_key": null,
+     "severity": "INFO",
+     "text": "Interface fonts: segoeui.ttf, arial.ttf, seguisym.ttf"
+    }
+   ],
+   "severity": "INFO",
+   "tag": "fonts",
+   "text": "Interface fonts: segoeui.ttf, arial.ttf, seguisym.ttf"
+  },
+  {
+   "active": false,
+   "children": [],
+   "current": 0,
+   "expected": null,
+   "id": 2,
+   "record_count": 2,
+   "records": [
+    {
+     "implicit_finish": false,
+     "kind": "Scope",
+     "message_key": null,
+     "severity": "INFO",
+     "text": "GUI automation is available at \\\\?\\D:\\codex\\rd_mod\\development\\build\\modeling\\toolkit-workspace\\.cache\\gui-mcp-43508-18ef2aa77ea2c724-0.json"
+    },
+    {
+     "implicit_finish": false,
+     "kind": "Finish",
+     "message_key": null,
+     "severity": "INFO",
+     "text": "GUI automation is available at \\\\?\\D:\\codex\\rd_mod\\development\\build\\modeling\\toolkit-workspace\\.cache\\gui-mcp-43508-18ef2aa77ea2c724-0.json"
+    }
+   ],
+   "severity": "INFO",
+   "tag": "automation",
+   "text": "GUI automation is available at \\\\?\\D:\\codex\\rd_mod\\development\\build\\modeling\\toolkit-workspace\\.cache\\gui-mcp-43508-18ef2aa77ea2c724-0.json"
+  },
+  {
+   "active": false,
+   "children": [
+    {
+     "active": false,
+     "children": [
+      {
+       "active": false,
+       "children": [],
+       "current": 607,
+       "expected": 607,
+       "id": 5,
+       "record_count": 2,
+       "records": [
+        {
+         "implicit_finish": false,
+         "kind": "Scope",
+         "message_key": 4701573130355863644,
+         "severity": "INFO",
+         "text": "Checking extracted packs"
+        },
+        {
+         "implicit_finish": true,
+         "kind": "Finish",
+         "message_key": null,
+         "severity": "INFO",
+         "text": "Checking extracted packs"
+        }
+       ],
+       "severity": "INFO",
+       "tag": "extract",
+       "text": "Checking extracted packs"
+      },
+      {
+       "active": false,
+       "children": [],
+       "current": 0,
+       "expected": null,
+       "id": 6,
+       "record_count": 2,
+       "records": [
+        {
+         "implicit_finish": false,
+         "kind": "Scope",
+         "message_key": 7383692826591152521,
+         "severity": "INFO",
+         "text": "Reading the unit database (everything.ndfbin)"
+        },
+        {
+         "implicit_finish": true,
+         "kind": "Finish",
+         "message_key": null,
+         "severity": "INFO",
+         "text": "Reading the unit database (everything.ndfbin)"
+        }
+       ],
+       "severity": "INFO",
+       "tag": "parse-database",
+       "text": "Reading the unit database (everything.ndfbin)"
+      },
+      {
+       "active": false,
+       "children": [
+        {
+         "active": false,
+         "children": [],
+         "current": 44,
+         "expected": 44,
+         "id": 8,
+         "record_count": 2,
+         "records": [
+          {
+           "implicit_finish": false,
+           "kind": "Scope",
+           "message_key": 8437533295450231489,
+           "severity": "INFO",
+           "text": "Indexing textures for FBX export"
+          },
+          {
+           "implicit_finish": true,
+           "kind": "Finish",
+           "message_key": null,
+           "severity": "INFO",
+           "text": "Indexing textures for FBX export"
+          }
+         ],
+         "severity": "INFO",
+         "tag": "session_extras",
+         "text": "Indexing textures for FBX export"
+        }
+       ],
+       "current": 0,
+       "expected": null,
+       "id": 7,
+       "record_count": 2,
+       "records": [
+        {
+         "implicit_finish": false,
+         "kind": "Scope",
+         "message_key": 15327340003699179425,
+         "severity": "INFO",
+         "text": "Preparing workspace textures"
+        },
+        {
+         "implicit_finish": true,
+         "kind": "Finish",
+         "message_key": null,
+         "severity": "INFO",
+         "text": "Preparing workspace textures"
+        }
+       ],
+       "severity": "INFO",
+       "tag": "open-textures",
+       "text": "Preparing workspace textures"
+      },
+      {
+       "active": false,
+       "children": [],
+       "current": 0,
+       "expected": null,
+       "id": 9,
+       "record_count": 2,
+       "records": [
+        {
+         "implicit_finish": false,
+         "kind": "Scope",
+         "message_key": 7031466713528029328,
+         "severity": "INFO",
+         "text": "Model exports are up to date"
+        },
+        {
+         "implicit_finish": false,
+         "kind": "Finish",
+         "message_key": 13024576587910662005,
+         "severity": "OK",
+         "text": "Reused existing model exports"
+        }
+       ],
+       "severity": "OK",
+       "tag": "authoring",
+       "text": "Model exports are up to date"
+      },
+      {
+       "active": false,
+       "children": [],
+       "current": 75,
+       "expected": 75,
+       "id": 10,
+       "record_count": 6,
+       "records": [
+        {
+         "implicit_finish": false,
+         "kind": "Scope",
+         "message_key": 12073904291510123489,
+         "severity": "INFO",
+         "text": "Exporting additional models"
+        },
+        {
+         "implicit_finish": false,
+         "kind": "Note",
+         "message_key": null,
+         "severity": "WARN",
+         "text": "no model could be exported for assets\\3d\\editor\\fxbatiment.ase2ndfbin"
+        },
+        {
+         "implicit_finish": false,
+         "kind": "Note",
+         "message_key": null,
+         "severity": "WARN",
+         "text": "no model could be exported for assets\\3d\\misc\\rien.ase2ndfbin"
+        },
+        {
+         "implicit_finish": false,
+         "kind": "Note",
+         "message_key": null,
+         "severity": "WARN",
+         "text": "no model could be exported for assets\\3d\\units\\ammo\\pylones\\pylone_1.ase2ndfbin"
+        },
+        {
+         "implicit_finish": false,
+         "kind": "Note",
+         "message_key": null,
+         "severity": "WARN",
+         "text": "no model could be exported for assets\\3d\\units\\ammo\\pylones\\pylone_atgm.ase2ndfbin"
+        },
+        {
+         "implicit_finish": false,
+         "kind": "Finish",
+         "message_key": 2379741435976683068,
+         "severity": "WARN",
+         "text": "Exported 71/75 additional models"
+        }
+       ],
+       "severity": "WARN",
+       "tag": "unclaimed-corpus",
+       "text": "Exporting additional models"
+      },
+      {
+       "active": false,
+       "children": [
+        {
+         "active": false,
+         "children": [
+          {
+           "active": false,
+           "children": [
+            {
+             "active": false,
+             "children": [],
+             "current": 0,
+             "expected": null,
+             "id": 14,
+             "record_count": 2,
+             "records": [
+              {
+               "implicit_finish": false,
+               "kind": "Scope",
+               "message_key": null,
+               "severity": "INFO",
+               "text": "Identifying authored source revision"
+              },
+              {
+               "implicit_finish": true,
+               "kind": "Finish",
+               "message_key": null,
+               "severity": "INFO",
+               "text": "Identifying authored source revision"
+              }
+             ],
+             "severity": "INFO",
+             "tag": "source-identity",
+             "text": "Identifying authored source revision"
+            },
+            {
+             "active": false,
+             "children": [],
+             "current": 0,
+             "expected": null,
+             "id": 15,
+             "record_count": 2,
+             "records": [
+              {
+               "implicit_finish": false,
+               "kind": "Scope",
+               "message_key": null,
+               "severity": "INFO",
+               "text": "Capturing immutable definition source"
+              },
+              {
+               "implicit_finish": true,
+               "kind": "Finish",
+               "message_key": null,
+               "severity": "INFO",
+               "text": "Capturing immutable definition source"
+              }
+             ],
+             "severity": "INFO",
+             "tag": "source-definition-read",
+             "text": "Capturing immutable definition source"
+            },
+            {
+             "active": false,
+             "children": [],
+             "current": 0,
+             "expected": null,
+             "id": 16,
+             "record_count": 2,
+             "records": [
+              {
+               "implicit_finish": false,
+               "kind": "Scope",
+               "message_key": 7097378287269300147,
+               "severity": "INFO",
+               "text": "Checking definitions integrity for ztz99a_chi"
+              },
+              {
+               "implicit_finish": true,
+               "kind": "Finish",
+               "message_key": null,
+               "severity": "INFO",
+               "text": "Checking definitions integrity for ztz99a_chi"
+              }
+             ],
+             "severity": "INFO",
+             "tag": "definitions",
+             "text": "Checking definitions integrity for ztz99a_chi"
+            },
+            {
+             "active": false,
+             "children": [],
+             "current": 0,
+             "expected": null,
+             "id": 17,
+             "record_count": 2,
+             "records": [
+              {
+               "implicit_finish": false,
+               "kind": "Scope",
+               "message_key": 7097378287269300147,
+               "severity": "INFO",
+               "text": "Checking layout integrity for ztz99a_chi"
+              },
+              {
+               "implicit_finish": true,
+               "kind": "Finish",
+               "message_key": null,
+               "severity": "INFO",
+               "text": "Checking layout integrity for ztz99a_chi"
+              }
+             ],
+             "severity": "INFO",
+             "tag": "layout",
+             "text": "Checking layout integrity for ztz99a_chi"
+            },
+            {
+             "active": false,
+             "children": [],
+             "current": 0,
+             "expected": null,
+             "id": 18,
+             "record_count": 2,
+             "records": [
+              {
+               "implicit_finish": false,
+               "kind": "Scope",
+               "message_key": 7097378287269300147,
+               "severity": "INFO",
+               "text": "Checking translations integrity for ztz99a_chi"
+              },
+              {
+               "implicit_finish": true,
+               "kind": "Finish",
+               "message_key": null,
+               "severity": "INFO",
+               "text": "Checking translations integrity for ztz99a_chi"
+              }
+             ],
+             "severity": "INFO",
+             "tag": "translations",
+             "text": "Checking translations integrity for ztz99a_chi"
+            },
+            {
+             "active": false,
+             "children": [],
+             "current": 0,
+             "expected": null,
+             "id": 19,
+             "record_count": 2,
+             "records": [
+              {
+               "implicit_finish": false,
+               "kind": "Scope",
+               "message_key": 7097378287269300147,
+               "severity": "INFO",
+               "text": "Checking icons integrity for ztz99a_chi"
+              },
+              {
+               "implicit_finish": true,
+               "kind": "Finish",
+               "message_key": null,
+               "severity": "INFO",
+               "text": "Checking icons integrity for ztz99a_chi"
+              }
+             ],
+             "severity": "INFO",
+             "tag": "icons",
+             "text": "Checking icons integrity for ztz99a_chi"
+            },
+            {
+             "active": false,
+             "children": [],
+             "current": 0,
+             "expected": null,
+             "id": 20,
+             "record_count": 2,
+             "records": [
+              {
+               "implicit_finish": false,
+               "kind": "Scope",
+               "message_key": 7097378287269300147,
+               "severity": "INFO",
+               "text": "Checking cards integrity for ztz99a_chi"
+              },
+              {
+               "implicit_finish": true,
+               "kind": "Finish",
+               "message_key": null,
+               "severity": "INFO",
+               "text": "Checking cards integrity for ztz99a_chi"
+              }
+             ],
+             "severity": "INFO",
+             "tag": "cards",
+             "text": "Checking cards integrity for ztz99a_chi"
+            },
+            {
+             "active": false,
+             "children": [],
+             "current": 0,
+             "expected": null,
+             "id": 21,
+             "record_count": 2,
+             "records": [
+              {
+               "implicit_finish": false,
+               "kind": "Scope",
+               "message_key": null,
+               "severity": "INFO",
+               "text": "Refreshing authored source revision"
+              },
+              {
+               "implicit_finish": true,
+               "kind": "Finish",
+               "message_key": null,
+               "severity": "INFO",
+               "text": "Refreshing authored source revision"
+              }
+             ],
+             "severity": "INFO",
+             "tag": "source-identity",
+             "text": "Refreshing authored source revision"
+            }
+           ],
+           "current": 0,
+           "expected": null,
+           "id": 13,
+           "record_count": 2,
+           "records": [
+            {
+             "implicit_finish": false,
+             "kind": "Scope",
+             "message_key": 5034906358373203105,
+             "severity": "INFO",
+             "text": "Inspecting authored integrity for ztz99a_chi"
+            },
+            {
+             "implicit_finish": true,
+             "kind": "Finish",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Inspecting authored integrity for ztz99a_chi"
+            }
+           ],
+           "severity": "INFO",
+           "tag": "integrity",
+           "text": "Inspecting authored integrity for ztz99a_chi"
+          }
+         ],
+         "current": 0,
+         "expected": null,
+         "id": 12,
+         "record_count": 2,
+         "records": [
+          {
+           "implicit_finish": false,
+           "kind": "Scope",
+           "message_key": null,
+           "severity": "INFO",
+           "text": "Repairing mod 'ztz99a_chi'"
+          },
+          {
+           "implicit_finish": true,
+           "kind": "Finish",
+           "message_key": null,
+           "severity": "INFO",
+           "text": "Repairing mod 'ztz99a_chi'"
+          }
+         ],
+         "severity": "INFO",
+         "tag": "integrity",
+         "text": "Repairing mod 'ztz99a_chi'"
+        },
+        {
+         "active": false,
+         "children": [],
+         "current": 0,
+         "expected": null,
+         "id": 22,
+         "record_count": 2,
+         "records": [
+          {
+           "implicit_finish": false,
+           "kind": "Scope",
+           "message_key": 8797734617379751333,
+           "severity": "INFO",
+           "text": "Preparing unit and weapon information"
+          },
+          {
+           "implicit_finish": true,
+           "kind": "Finish",
+           "message_key": null,
+           "severity": "INFO",
+           "text": "Preparing unit and weapon information"
+          }
+         ],
+         "severity": "INFO",
+         "tag": "open-core",
+         "text": "Preparing unit and weapon information"
+        },
+        {
+         "active": false,
+         "children": [
+          {
+           "active": false,
+           "children": [],
+           "current": 0,
+           "expected": null,
+           "id": 24,
+           "record_count": 2,
+           "records": [
+            {
+             "implicit_finish": false,
+             "kind": "Scope",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Fingerprinting authored source content"
+            },
+            {
+             "implicit_finish": true,
+             "kind": "Finish",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Fingerprinting authored source content"
+            }
+           ],
+           "severity": "INFO",
+           "tag": "source-stamp",
+           "text": "Fingerprinting authored source content"
+          },
+          {
+           "active": false,
+           "children": [],
+           "current": 0,
+           "expected": null,
+           "id": 25,
+           "record_count": 2,
+           "records": [
+            {
+             "implicit_finish": false,
+             "kind": "Scope",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Fingerprinting authored ledger metadata"
+            },
+            {
+             "implicit_finish": true,
+             "kind": "Finish",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Fingerprinting authored ledger metadata"
+            }
+           ],
+           "severity": "INFO",
+           "tag": "source-ledger",
+           "text": "Fingerprinting authored ledger metadata"
+          },
+          {
+           "active": false,
+           "children": [],
+           "current": 0,
+           "expected": null,
+           "id": 26,
+           "record_count": 2,
+           "records": [
+            {
+             "implicit_finish": false,
+             "kind": "Scope",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Preparing 3 selected definitions with 3 workers"
+            },
+            {
+             "implicit_finish": true,
+             "kind": "Finish",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Preparing 3 selected definitions with 3 workers"
+            }
+           ],
+           "severity": "INFO",
+           "tag": "source-definition-project",
+           "text": "Preparing 3 selected definitions with 3 workers"
+          },
+          {
+           "active": false,
+           "children": [],
+           "current": 0,
+           "expected": null,
+           "id": 27,
+           "record_count": 2,
+           "records": [
+            {
+             "implicit_finish": false,
+             "kind": "Scope",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Resolving selected authored deck memberships"
+            },
+            {
+             "implicit_finish": true,
+             "kind": "Finish",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Resolving selected authored deck memberships"
+            }
+           ],
+           "severity": "INFO",
+           "tag": "source-memberships",
+           "text": "Resolving selected authored deck memberships"
+          },
+          {
+           "active": false,
+           "children": [],
+           "current": 0,
+           "expected": null,
+           "id": 28,
+           "record_count": 2,
+           "records": [
+            {
+             "implicit_finish": false,
+             "kind": "Scope",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Collecting remaining authored source families"
+            },
+            {
+             "implicit_finish": true,
+             "kind": "Finish",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Collecting remaining authored source families"
+            }
+           ],
+           "severity": "INFO",
+           "tag": "source-families",
+           "text": "Collecting remaining authored source families"
+          },
+          {
+           "active": false,
+           "children": [],
+           "current": 0,
+           "expected": null,
+           "id": 29,
+           "record_count": 2,
+           "records": [
+            {
+             "implicit_finish": false,
+             "kind": "Scope",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Matching authored inputs to the unit database"
+            },
+            {
+             "implicit_finish": true,
+             "kind": "Finish",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Matching authored inputs to the unit database"
+            }
+           ],
+           "severity": "INFO",
+           "tag": "source-destination",
+           "text": "Matching authored inputs to the unit database"
+          },
+          {
+           "active": false,
+           "children": [],
+           "current": 0,
+           "expected": null,
+           "id": 30,
+           "record_count": 2,
+           "records": [
+            {
+             "implicit_finish": false,
+             "kind": "Scope",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Collecting native runtime declarations"
+            },
+            {
+             "implicit_finish": true,
+             "kind": "Finish",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Collecting native runtime declarations"
+            }
+           ],
+           "severity": "INFO",
+           "tag": "source-native",
+           "text": "Collecting native runtime declarations"
+          }
+         ],
+         "current": 0,
+         "expected": null,
+         "id": 23,
+         "record_count": 2,
+         "records": [
+          {
+           "implicit_finish": false,
+           "kind": "Scope",
+           "message_key": null,
+           "severity": "INFO",
+           "text": "Collecting authored preview source"
+          },
+          {
+           "implicit_finish": true,
+           "kind": "Finish",
+           "message_key": null,
+           "severity": "INFO",
+           "text": "Collecting authored preview source"
+          }
+         ],
+         "severity": "INFO",
+         "tag": "preview-source",
+         "text": "Collecting authored preview source"
+        },
+        {
+         "active": false,
+         "children": [
+          {
+           "active": false,
+           "children": [],
+           "current": 0,
+           "expected": null,
+           "id": 32,
+           "record_count": 2,
+           "records": [
+            {
+             "implicit_finish": false,
+             "kind": "Scope",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Order authored definitions and resolve dependencies"
+            },
+            {
+             "implicit_finish": true,
+             "kind": "Finish",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Order authored definitions and resolve dependencies"
+            }
+           ],
+           "severity": "INFO",
+           "tag": "preview-order",
+           "text": "Order authored definitions and resolve dependencies"
+          },
+          {
+           "active": false,
+           "children": [],
+           "current": 0,
+           "expected": null,
+           "id": 33,
+           "record_count": 2,
+           "records": [
+            {
+             "implicit_finish": false,
+             "kind": "Scope",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Snapshot the pristine database for replay"
+            },
+            {
+             "implicit_finish": true,
+             "kind": "Finish",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Snapshot the pristine database for replay"
+            }
+           ],
+           "severity": "INFO",
+           "tag": "preview-snapshot",
+           "text": "Snapshot the pristine database for replay"
+          },
+          {
+           "active": false,
+           "children": [],
+           "current": 0,
+           "expected": null,
+           "id": 34,
+           "record_count": 2,
+           "records": [
+            {
+             "implicit_finish": false,
+             "kind": "Scope",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Reserve 0 cyclic definitions"
+            },
+            {
+             "implicit_finish": true,
+             "kind": "Finish",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Reserve 0 cyclic definitions"
+            }
+           ],
+           "severity": "INFO",
+           "tag": "preview-cycles",
+           "text": "Reserve 0 cyclic definitions"
+          },
+          {
+           "active": false,
+           "children": [],
+           "current": 0,
+           "expected": null,
+           "id": 35,
+           "record_count": 2,
+           "records": [
+            {
+             "implicit_finish": false,
+             "kind": "Scope",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Materialize definition: Type_85_IIA_CHI"
+            },
+            {
+             "implicit_finish": true,
+             "kind": "Finish",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Materialize definition: Type_85_IIA_CHI"
+            }
+           ],
+           "severity": "INFO",
+           "tag": "preview-row",
+           "text": "Materialize definition: Type_85_IIA_CHI"
+          },
+          {
+           "active": false,
+           "children": [],
+           "current": 0,
+           "expected": null,
+           "id": 36,
+           "record_count": 2,
+           "records": [
+            {
+             "implicit_finish": false,
+             "kind": "Scope",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Materialize definition: Type_85_IIA_CHI"
+            },
+            {
+             "implicit_finish": true,
+             "kind": "Finish",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Materialize definition: Type_85_IIA_CHI"
+            }
+           ],
+           "severity": "INFO",
+           "tag": "preview-row",
+           "text": "Materialize definition: Type_85_IIA_CHI"
+          },
+          {
+           "active": false,
+           "children": [],
+           "current": 0,
+           "expected": null,
+           "id": 37,
+           "record_count": 2,
+           "records": [
+            {
+             "implicit_finish": false,
+             "kind": "Scope",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Materialize ndf_unit_registration: Type_85_IIA_CHI"
+            },
+            {
+             "implicit_finish": true,
+             "kind": "Finish",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Materialize ndf_unit_registration: Type_85_IIA_CHI"
+            }
+           ],
+           "severity": "INFO",
+           "tag": "preview-row",
+           "text": "Materialize ndf_unit_registration: Type_85_IIA_CHI"
+          },
+          {
+           "active": false,
+           "children": [],
+           "current": 0,
+           "expected": null,
+           "id": 38,
+           "record_count": 2,
+           "records": [
+            {
+             "implicit_finish": false,
+             "kind": "Scope",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Materialize definition: Type_85_III_CHI"
+            },
+            {
+             "implicit_finish": true,
+             "kind": "Finish",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Materialize definition: Type_85_III_CHI"
+            }
+           ],
+           "severity": "INFO",
+           "tag": "preview-row",
+           "text": "Materialize definition: Type_85_III_CHI"
+          },
+          {
+           "active": false,
+           "children": [],
+           "current": 0,
+           "expected": null,
+           "id": 39,
+           "record_count": 2,
+           "records": [
+            {
+             "implicit_finish": false,
+             "kind": "Scope",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Materialize definition: Type_85_III_CHI"
+            },
+            {
+             "implicit_finish": true,
+             "kind": "Finish",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Materialize definition: Type_85_III_CHI"
+            }
+           ],
+           "severity": "INFO",
+           "tag": "preview-row",
+           "text": "Materialize definition: Type_85_III_CHI"
+          },
+          {
+           "active": false,
+           "children": [],
+           "current": 0,
+           "expected": null,
+           "id": 40,
+           "record_count": 2,
+           "records": [
+            {
+             "implicit_finish": false,
+             "kind": "Scope",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Materialize ndf_unit_registration: Type_85_III_CHI"
+            },
+            {
+             "implicit_finish": true,
+             "kind": "Finish",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Materialize ndf_unit_registration: Type_85_III_CHI"
+            }
+           ],
+           "severity": "INFO",
+           "tag": "preview-row",
+           "text": "Materialize ndf_unit_registration: Type_85_III_CHI"
+          },
+          {
+           "active": false,
+           "children": [],
+           "current": 0,
+           "expected": null,
+           "id": 41,
+           "record_count": 2,
+           "records": [
+            {
+             "implicit_finish": false,
+             "kind": "Scope",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Materialize definition: XJU9_ZTZ_99A_CHI"
+            },
+            {
+             "implicit_finish": true,
+             "kind": "Finish",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Materialize definition: XJU9_ZTZ_99A_CHI"
+            }
+           ],
+           "severity": "INFO",
+           "tag": "preview-row",
+           "text": "Materialize definition: XJU9_ZTZ_99A_CHI"
+          },
+          {
+           "active": false,
+           "children": [],
+           "current": 0,
+           "expected": null,
+           "id": 42,
+           "record_count": 2,
+           "records": [
+            {
+             "implicit_finish": false,
+             "kind": "Scope",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Materialize definition: XJU9_ZTZ_99A_CHI"
+            },
+            {
+             "implicit_finish": true,
+             "kind": "Finish",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Materialize definition: XJU9_ZTZ_99A_CHI"
+            }
+           ],
+           "severity": "INFO",
+           "tag": "preview-row",
+           "text": "Materialize definition: XJU9_ZTZ_99A_CHI"
+          },
+          {
+           "active": false,
+           "children": [],
+           "current": 0,
+           "expected": null,
+           "id": 43,
+           "record_count": 2,
+           "records": [
+            {
+             "implicit_finish": false,
+             "kind": "Scope",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Materialize ndf_unit_registration: XJU9_ZTZ_99A_CHI"
+            },
+            {
+             "implicit_finish": true,
+             "kind": "Finish",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Materialize ndf_unit_registration: XJU9_ZTZ_99A_CHI"
+            }
+           ],
+           "severity": "INFO",
+           "tag": "preview-row",
+           "text": "Materialize ndf_unit_registration: XJU9_ZTZ_99A_CHI"
+          },
+          {
+           "active": false,
+           "children": [],
+           "current": 0,
+           "expected": null,
+           "id": 44,
+           "record_count": 2,
+           "records": [
+            {
+             "implicit_finish": false,
+             "kind": "Scope",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Materialize ndf_effect_binding: XJU9_ZTZ_99A_CHI"
+            },
+            {
+             "implicit_finish": true,
+             "kind": "Finish",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Materialize ndf_effect_binding: XJU9_ZTZ_99A_CHI"
+            }
+           ],
+           "severity": "INFO",
+           "tag": "preview-row",
+           "text": "Materialize ndf_effect_binding: XJU9_ZTZ_99A_CHI"
+          },
+          {
+           "active": false,
+           "children": [],
+           "current": 0,
+           "expected": null,
+           "id": 45,
+           "record_count": 2,
+           "records": [
+            {
+             "implicit_finish": false,
+             "kind": "Scope",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Materialize ndf_effect_binding: Type_85_IIA_CHI"
+            },
+            {
+             "implicit_finish": true,
+             "kind": "Finish",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Materialize ndf_effect_binding: Type_85_IIA_CHI"
+            }
+           ],
+           "severity": "INFO",
+           "tag": "preview-row",
+           "text": "Materialize ndf_effect_binding: Type_85_IIA_CHI"
+          },
+          {
+           "active": false,
+           "children": [],
+           "current": 0,
+           "expected": null,
+           "id": 46,
+           "record_count": 2,
+           "records": [
+            {
+             "implicit_finish": false,
+             "kind": "Scope",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Materialize ndf_effect_binding: Type_85_III_CHI"
+            },
+            {
+             "implicit_finish": true,
+             "kind": "Finish",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Materialize ndf_effect_binding: Type_85_III_CHI"
+            }
+           ],
+           "severity": "INFO",
+           "tag": "preview-row",
+           "text": "Materialize ndf_effect_binding: Type_85_III_CHI"
+          },
+          {
+           "active": false,
+           "children": [],
+           "current": 0,
+           "expected": null,
+           "id": 47,
+           "record_count": 2,
+           "records": [
+            {
+             "implicit_finish": false,
+             "kind": "Scope",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Order authored definitions and resolve dependencies"
+            },
+            {
+             "implicit_finish": true,
+             "kind": "Finish",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Order authored definitions and resolve dependencies"
+            }
+           ],
+           "severity": "INFO",
+           "tag": "preview-order",
+           "text": "Order authored definitions and resolve dependencies"
+          },
+          {
+           "active": false,
+           "children": [],
+           "current": 0,
+           "expected": null,
+           "id": 48,
+           "record_count": 2,
+           "records": [
+            {
+             "implicit_finish": false,
+             "kind": "Scope",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Snapshot the pristine database for replay"
+            },
+            {
+             "implicit_finish": true,
+             "kind": "Finish",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Snapshot the pristine database for replay"
+            }
+           ],
+           "severity": "INFO",
+           "tag": "preview-snapshot",
+           "text": "Snapshot the pristine database for replay"
+          },
+          {
+           "active": false,
+           "children": [],
+           "current": 0,
+           "expected": null,
+           "id": 49,
+           "record_count": 2,
+           "records": [
+            {
+             "implicit_finish": false,
+             "kind": "Scope",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Reserve 0 cyclic definitions"
+            },
+            {
+             "implicit_finish": true,
+             "kind": "Finish",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Reserve 0 cyclic definitions"
+            }
+           ],
+           "severity": "INFO",
+           "tag": "preview-cycles",
+           "text": "Reserve 0 cyclic definitions"
+          },
+          {
+           "active": false,
+           "children": [],
+           "current": 0,
+           "expected": null,
+           "id": 50,
+           "record_count": 2,
+           "records": [
+            {
+             "implicit_finish": false,
+             "kind": "Scope",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Materialize definition: Type_85_IIA_CHI"
+            },
+            {
+             "implicit_finish": true,
+             "kind": "Finish",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Materialize definition: Type_85_IIA_CHI"
+            }
+           ],
+           "severity": "INFO",
+           "tag": "preview-row",
+           "text": "Materialize definition: Type_85_IIA_CHI"
+          },
+          {
+           "active": false,
+           "children": [],
+           "current": 0,
+           "expected": null,
+           "id": 51,
+           "record_count": 2,
+           "records": [
+            {
+             "implicit_finish": false,
+             "kind": "Scope",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Materialize definition: Type_85_IIA_CHI"
+            },
+            {
+             "implicit_finish": true,
+             "kind": "Finish",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Materialize definition: Type_85_IIA_CHI"
+            }
+           ],
+           "severity": "INFO",
+           "tag": "preview-row",
+           "text": "Materialize definition: Type_85_IIA_CHI"
+          },
+          {
+           "active": false,
+           "children": [],
+           "current": 0,
+           "expected": null,
+           "id": 52,
+           "record_count": 2,
+           "records": [
+            {
+             "implicit_finish": false,
+             "kind": "Scope",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Materialize ndf_unit_registration: Type_85_IIA_CHI"
+            },
+            {
+             "implicit_finish": true,
+             "kind": "Finish",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Materialize ndf_unit_registration: Type_85_IIA_CHI"
+            }
+           ],
+           "severity": "INFO",
+           "tag": "preview-row",
+           "text": "Materialize ndf_unit_registration: Type_85_IIA_CHI"
+          },
+          {
+           "active": false,
+           "children": [],
+           "current": 0,
+           "expected": null,
+           "id": 53,
+           "record_count": 2,
+           "records": [
+            {
+             "implicit_finish": false,
+             "kind": "Scope",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Materialize definition: Type_85_III_CHI"
+            },
+            {
+             "implicit_finish": true,
+             "kind": "Finish",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Materialize definition: Type_85_III_CHI"
+            }
+           ],
+           "severity": "INFO",
+           "tag": "preview-row",
+           "text": "Materialize definition: Type_85_III_CHI"
+          },
+          {
+           "active": false,
+           "children": [],
+           "current": 0,
+           "expected": null,
+           "id": 54,
+           "record_count": 2,
+           "records": [
+            {
+             "implicit_finish": false,
+             "kind": "Scope",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Materialize definition: Type_85_III_CHI"
+            },
+            {
+             "implicit_finish": true,
+             "kind": "Finish",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Materialize definition: Type_85_III_CHI"
+            }
+           ],
+           "severity": "INFO",
+           "tag": "preview-row",
+           "text": "Materialize definition: Type_85_III_CHI"
+          },
+          {
+           "active": false,
+           "children": [],
+           "current": 0,
+           "expected": null,
+           "id": 55,
+           "record_count": 2,
+           "records": [
+            {
+             "implicit_finish": false,
+             "kind": "Scope",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Materialize ndf_unit_registration: Type_85_III_CHI"
+            },
+            {
+             "implicit_finish": true,
+             "kind": "Finish",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Materialize ndf_unit_registration: Type_85_III_CHI"
+            }
+           ],
+           "severity": "INFO",
+           "tag": "preview-row",
+           "text": "Materialize ndf_unit_registration: Type_85_III_CHI"
+          },
+          {
+           "active": false,
+           "children": [],
+           "current": 0,
+           "expected": null,
+           "id": 56,
+           "record_count": 2,
+           "records": [
+            {
+             "implicit_finish": false,
+             "kind": "Scope",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Materialize definition: XJU9_ZTZ_99A_CHI"
+            },
+            {
+             "implicit_finish": true,
+             "kind": "Finish",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Materialize definition: XJU9_ZTZ_99A_CHI"
+            }
+           ],
+           "severity": "INFO",
+           "tag": "preview-row",
+           "text": "Materialize definition: XJU9_ZTZ_99A_CHI"
+          },
+          {
+           "active": false,
+           "children": [],
+           "current": 0,
+           "expected": null,
+           "id": 57,
+           "record_count": 2,
+           "records": [
+            {
+             "implicit_finish": false,
+             "kind": "Scope",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Materialize definition: XJU9_ZTZ_99A_CHI"
+            },
+            {
+             "implicit_finish": true,
+             "kind": "Finish",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Materialize definition: XJU9_ZTZ_99A_CHI"
+            }
+           ],
+           "severity": "INFO",
+           "tag": "preview-row",
+           "text": "Materialize definition: XJU9_ZTZ_99A_CHI"
+          },
+          {
+           "active": false,
+           "children": [],
+           "current": 0,
+           "expected": null,
+           "id": 58,
+           "record_count": 2,
+           "records": [
+            {
+             "implicit_finish": false,
+             "kind": "Scope",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Materialize ndf_unit_registration: XJU9_ZTZ_99A_CHI"
+            },
+            {
+             "implicit_finish": true,
+             "kind": "Finish",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Materialize ndf_unit_registration: XJU9_ZTZ_99A_CHI"
+            }
+           ],
+           "severity": "INFO",
+           "tag": "preview-row",
+           "text": "Materialize ndf_unit_registration: XJU9_ZTZ_99A_CHI"
+          },
+          {
+           "active": false,
+           "children": [],
+           "current": 0,
+           "expected": null,
+           "id": 59,
+           "record_count": 2,
+           "records": [
+            {
+             "implicit_finish": false,
+             "kind": "Scope",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Finalize replay and 0 unit removals"
+            },
+            {
+             "implicit_finish": true,
+             "kind": "Finish",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Finalize replay and 0 unit removals"
+            }
+           ],
+           "severity": "INFO",
+           "tag": "preview-finalize",
+           "text": "Finalize replay and 0 unit removals"
+          },
+          {
+           "active": false,
+           "children": [],
+           "current": 0,
+           "expected": null,
+           "id": 60,
+           "record_count": 2,
+           "records": [
+            {
+             "implicit_finish": false,
+             "kind": "Scope",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Apply authored display names"
+            },
+            {
+             "implicit_finish": true,
+             "kind": "Finish",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Apply authored display names"
+            }
+           ],
+           "severity": "INFO",
+           "tag": "preview-names",
+           "text": "Apply authored display names"
+          }
+         ],
+         "current": 21,
+         "expected": 12,
+         "id": 31,
+         "record_count": 5,
+         "records": [
+          {
+           "implicit_finish": false,
+           "kind": "Scope",
+           "message_key": 15739477031205167183,
+           "severity": "INFO",
+           "text": "Preparing database preview"
+          },
+          {
+           "implicit_finish": false,
+           "kind": "Note",
+           "message_key": 3575910622551214471,
+           "severity": "WARN",
+           "text": "Type_85_IIA_CHI: owner 'file:data~wargame~pc~131544~ndf_win:pc/ndf/patchable/gfx/everything.ndfbin' has an unavailable declaration at 'XJU9_ZTZ_99A_CHI'"
+          },
+          {
+           "implicit_finish": false,
+           "kind": "Note",
+           "message_key": 3575910622551214471,
+           "severity": "WARN",
+           "text": "Type_85_III_CHI: Firing event weapon_effet_tag3 resolves to 3 mounts; select an unambiguous event"
+          },
+          {
+           "implicit_finish": false,
+           "kind": "Note",
+           "message_key": 3575910622551214471,
+           "severity": "WARN",
+           "text": "XJU9_ZTZ_99A_CHI: owner 'file:data~wargame~pc~131544~ndf_win:pc/ndf/patchable/gfx/everything.ndfbin' has an unavailable declaration at 'Type_85_III_CHI'"
+          },
+          {
+           "implicit_finish": false,
+           "kind": "Finish",
+           "message_key": 1644271723869257249,
+           "severity": "WARN",
+           "text": "Preview: 9 saved edits applied; 3 unavailable"
+          }
+         ],
+         "severity": "WARN",
+         "tag": "preview",
+         "text": "Preparing database preview"
+        },
+        {
+         "active": false,
+         "children": [],
+         "current": 2,
+         "expected": 2,
+         "id": 61,
+         "record_count": 4,
+         "records": [
+          {
+           "implicit_finish": false,
+           "kind": "Scope",
+           "message_key": 8312460294489268788,
+           "severity": "INFO",
+           "text": "Preparing the weapon catalog"
+          },
+          {
+           "implicit_finish": false,
+           "kind": "Step",
+           "message_key": 16966115503431890430,
+           "severity": "INFO",
+           "text": "Loaded 2096 weapon entries"
+          },
+          {
+           "implicit_finish": false,
+           "kind": "Step",
+           "message_key": 16591121348357681608,
+           "severity": "INFO",
+           "text": "Indexing units that carry weapons"
+          },
+          {
+           "implicit_finish": true,
+           "kind": "Finish",
+           "message_key": null,
+           "severity": "INFO",
+           "text": "Indexing units that carry weapons"
+          }
+         ],
+         "severity": "INFO",
+         "tag": "weapon-catalogue",
+         "text": "Indexing units that carry weapons"
+        },
+        {
+         "active": false,
+         "children": [],
+         "current": 0,
+         "expected": null,
+         "id": 62,
+         "record_count": 2,
+         "records": [
+          {
+           "implicit_finish": false,
+           "kind": "Scope",
+           "message_key": 11877596831953120138,
+           "severity": "INFO",
+           "text": "Indexing module owners"
+          },
+          {
+           "implicit_finish": true,
+           "kind": "Finish",
+           "message_key": null,
+           "severity": "INFO",
+           "text": "Indexing module owners"
+          }
+         ],
+         "severity": "INFO",
+         "tag": "sr-module-owners",
+         "text": "Indexing module owners"
+        },
+        {
+         "active": false,
+         "children": [],
+         "current": 1,
+         "expected": null,
+         "id": 63,
+         "record_count": 3,
+         "records": [
+          {
+           "implicit_finish": false,
+           "kind": "Scope",
+           "message_key": null,
+           "severity": "INFO",
+           "text": "Preparing replay cache image"
+          },
+          {
+           "implicit_finish": false,
+           "kind": "Step",
+           "message_key": 7979718700079800021,
+           "severity": "INFO",
+           "text": "Preview cache not saved: source issues remain"
+          },
+          {
+           "implicit_finish": true,
+           "kind": "Finish",
+           "message_key": null,
+           "severity": "INFO",
+           "text": "Preview cache not saved: source issues remain"
+          }
+         ],
+         "severity": "INFO",
+         "tag": "preview-cache",
+         "text": "Preview cache not saved: source issues remain"
+        },
+        {
+         "active": false,
+         "children": [],
+         "current": 0,
+         "expected": null,
+         "id": 64,
+         "record_count": 2,
+         "records": [
+          {
+           "implicit_finish": false,
+           "kind": "Scope",
+           "message_key": 2012278043701592426,
+           "severity": "INFO",
+           "text": "Reading map manifests"
+          },
+          {
+           "implicit_finish": false,
+           "kind": "Finish",
+           "message_key": 10545924356069588134,
+           "severity": "OK",
+           "text": "Map manifests read"
+          }
+         ],
+         "severity": "OK",
+         "tag": "map-manifests",
+         "text": "Reading map manifests"
+        },
+        {
+         "active": false,
+         "children": [
+          {
+           "active": false,
+           "children": [],
+           "current": 0,
+           "expected": null,
+           "id": 66,
+           "record_count": 2,
+           "records": [
+            {
+             "implicit_finish": false,
+             "kind": "Scope",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Reading pristine interface database"
+            },
+            {
+             "implicit_finish": true,
+             "kind": "Finish",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Reading pristine interface database"
+            }
+           ],
+           "severity": "INFO",
+           "tag": "interface-native",
+           "text": "Reading pristine interface database"
+          },
+          {
+           "active": false,
+           "children": [
+            {
+             "active": false,
+             "children": [],
+             "current": 0,
+             "expected": null,
+             "id": 68,
+             "record_count": 2,
+             "records": [
+              {
+               "implicit_finish": false,
+               "kind": "Scope",
+               "message_key": 1613101126699601116,
+               "severity": "INFO",
+               "text": "Preparing interface reference index"
+              },
+              {
+               "implicit_finish": true,
+               "kind": "Finish",
+               "message_key": null,
+               "severity": "INFO",
+               "text": "Preparing interface reference index"
+              }
+             ],
+             "severity": "INFO",
+             "tag": "address-index",
+             "text": "Preparing interface reference index"
+            },
+            {
+             "active": false,
+             "children": [],
+             "current": 0,
+             "expected": null,
+             "id": 69,
+             "record_count": 2,
+             "records": [
+              {
+               "implicit_finish": false,
+               "kind": "Scope",
+               "message_key": 18005285243383724436,
+               "severity": "INFO",
+               "text": "Resolving and verifying interface addresses"
+              },
+              {
+               "implicit_finish": true,
+               "kind": "Finish",
+               "message_key": null,
+               "severity": "INFO",
+               "text": "Resolving and verifying interface addresses"
+              }
+             ],
+             "severity": "INFO",
+             "tag": "address-verify",
+             "text": "Resolving and verifying interface addresses"
+            }
+           ],
+           "current": 0,
+           "expected": null,
+           "id": 67,
+           "record_count": 2,
+           "records": [
+            {
+             "implicit_finish": false,
+             "kind": "Scope",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Resolving pristine interface addresses"
+            },
+            {
+             "implicit_finish": false,
+             "kind": "Finish",
+             "message_key": null,
+             "severity": "OK",
+             "text": "Verified pristine interface addresses"
+            }
+           ],
+           "severity": "OK",
+           "tag": "interface-addresses",
+           "text": "Resolving pristine interface addresses"
+          },
+          {
+           "active": false,
+           "children": [],
+           "current": 0,
+           "expected": null,
+           "id": 70,
+           "record_count": 2,
+           "records": [
+            {
+             "implicit_finish": false,
+             "kind": "Scope",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Replaying authored interface edits"
+            },
+            {
+             "implicit_finish": true,
+             "kind": "Finish",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Replaying authored interface edits"
+            }
+           ],
+           "severity": "INFO",
+           "tag": "interface-replay",
+           "text": "Replaying authored interface edits"
+          },
+          {
+           "active": false,
+           "children": [],
+           "current": 0,
+           "expected": null,
+           "id": 71,
+           "record_count": 2,
+           "records": [
+            {
+             "implicit_finish": false,
+             "kind": "Scope",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Resolving authored interface addresses"
+            },
+            {
+             "implicit_finish": true,
+             "kind": "Finish",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Resolving authored interface addresses"
+            }
+           ],
+           "severity": "INFO",
+           "tag": "interface-authored-addresses",
+           "text": "Resolving authored interface addresses"
+          },
+          {
+           "active": false,
+           "children": [],
+           "current": 0,
+           "expected": null,
+           "id": 72,
+           "record_count": 2,
+           "records": [
+            {
+             "implicit_finish": false,
+             "kind": "Scope",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Reading interface composition and symbols"
+            },
+            {
+             "implicit_finish": true,
+             "kind": "Finish",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Reading interface composition and symbols"
+            }
+           ],
+           "severity": "INFO",
+           "tag": "interface-composition",
+           "text": "Reading interface composition and symbols"
+          },
+          {
+           "active": false,
+           "children": [],
+           "current": 0,
+           "expected": null,
+           "id": 73,
+           "record_count": 2,
+           "records": [
+            {
+             "implicit_finish": false,
+             "kind": "Scope",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Reading pristine interface image corpus"
+            },
+            {
+             "implicit_finish": true,
+             "kind": "Finish",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Reading pristine interface image corpus"
+            }
+           ],
+           "severity": "INFO",
+           "tag": "interface-image-base",
+           "text": "Reading pristine interface image corpus"
+          },
+          {
+           "active": false,
+           "children": [],
+           "current": 0,
+           "expected": null,
+           "id": 74,
+           "record_count": 2,
+           "records": [
+            {
+             "implicit_finish": false,
+             "kind": "Scope",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Reading authored interface images"
+            },
+            {
+             "implicit_finish": true,
+             "kind": "Finish",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Reading authored interface images"
+            }
+           ],
+           "severity": "INFO",
+           "tag": "interface-image-overlay",
+           "text": "Reading authored interface images"
+          },
+          {
+           "active": false,
+           "children": [],
+           "current": 0,
+           "expected": null,
+           "id": 75,
+           "record_count": 2,
+           "records": [
+            {
+             "implicit_finish": false,
+             "kind": "Scope",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Reading interface screens and style guides"
+            },
+            {
+             "implicit_finish": true,
+             "kind": "Finish",
+             "message_key": null,
+             "severity": "INFO",
+             "text": "Reading interface screens and style guides"
+            }
+           ],
+           "severity": "INFO",
+           "tag": "interface-screens",
+           "text": "Reading interface screens and style guides"
+          }
+         ],
+         "current": 0,
+         "expected": null,
+         "id": 65,
+         "record_count": 2,
+         "records": [
+          {
+           "implicit_finish": false,
+           "kind": "Scope",
+           "message_key": null,
+           "severity": "INFO",
+           "text": "Preparing interface resources"
+          },
+          {
+           "implicit_finish": false,
+           "kind": "Finish",
+           "message_key": null,
+           "severity": "OK",
+           "text": "Interface resources ready"
+          }
+         ],
+         "severity": "OK",
+         "tag": "interface",
+         "text": "Preparing interface resources"
+        },
+        {
+         "active": false,
+         "children": [],
+         "current": 8,
+         "expected": 8,
+         "id": 76,
+         "record_count": 2,
+         "records": [
+          {
+           "implicit_finish": false,
+           "kind": "Scope",
+           "message_key": 8476075637496415839,
+           "severity": "INFO",
+           "text": "Loading hangar textures"
+          },
+          {
+           "implicit_finish": true,
+           "kind": "Finish",
+           "message_key": null,
+           "severity": "INFO",
+           "text": "Loading hangar textures"
+          }
+         ],
+         "severity": "INFO",
+         "tag": "hangar",
+         "text": "Loading hangar textures"
+        },
+        {
+         "active": false,
+         "children": [],
+         "current": 0,
+         "expected": null,
+         "id": 77,
+         "record_count": 3,
+         "records": [
+          {
+           "implicit_finish": false,
+           "kind": "Scope",
+           "message_key": 6339344198377176286,
+           "severity": "INFO",
+           "text": "Applying mod translations"
+          },
+          {
+           "implicit_finish": false,
+           "kind": "Note",
+           "message_key": 4697713682991077604,
+           "severity": "INFO",
+           "text": "Clone names loaded"
+          },
+          {
+           "implicit_finish": false,
+           "kind": "Finish",
+           "message_key": 17719615961635237635,
+           "severity": "INFO",
+           "text": "Mod translations loaded"
+          }
+         ],
+         "severity": "INFO",
+         "tag": "dic-overlay",
+         "text": "Applying mod translations"
+        }
+       ],
+       "current": 21,
+       "expected": 22,
+       "id": 11,
+       "record_count": 24,
+       "records": [
+        {
+         "implicit_finish": false,
+         "kind": "Step",
+         "message_key": 5273349530197087012,
+         "severity": "INFO",
+         "text": "Identifying edited properties"
+        },
+        {
+         "implicit_finish": false,
+         "kind": "Step",
+         "message_key": 13536204682791560660,
+         "severity": "INFO",
+         "text": "Marking edited objects in the showroom"
+        },
+        {
+         "implicit_finish": false,
+         "kind": "Step",
+         "message_key": 13051009902093612643,
+         "severity": "INFO",
+         "text": "Calculating the saved-edit checksum"
+        },
+        {
+         "implicit_finish": false,
+         "kind": "Step",
+         "message_key": 8724931195965183820,
+         "severity": "INFO",
+         "text": "Preparing interface resources"
+        },
+        {
+         "implicit_finish": false,
+         "kind": "Step",
+         "message_key": null,
+         "severity": "INFO",
+         "text": "Loading the base effect catalog"
+        },
+        {
+         "implicit_finish": false,
+         "kind": "Step",
+         "message_key": null,
+         "severity": "INFO",
+         "text": "Loading the showroom stand"
+        },
+        {
+         "implicit_finish": false,
+         "kind": "Step",
+         "message_key": null,
+         "severity": "INFO",
+         "text": "building texture index (megapacks)"
+        },
+        {
+         "implicit_finish": false,
+         "kind": "Note",
+         "message_key": 13724857712979026752,
+         "severity": "INFO",
+         "text": "Reusing the workspace texture index"
+        },
+        {
+         "implicit_finish": false,
+         "kind": "Step",
+         "message_key": null,
+         "severity": "INFO",
+         "text": "Loading the showroom hangar"
+        },
+        {
+         "implicit_finish": false,
+         "kind": "Step",
+         "message_key": null,
+         "severity": "INFO",
+         "text": "Loading the showroom sky"
+        },
+        {
+         "implicit_finish": false,
+         "kind": "Step",
+         "message_key": null,
+         "severity": "INFO",
+         "text": "Preparing translations"
+        },
+        {
+         "implicit_finish": false,
+         "kind": "Step",
+         "message_key": null,
+         "severity": "INFO",
+         "text": "Loading the translation index"
+        },
+        {
+         "implicit_finish": false,
+         "kind": "Step",
+         "message_key": null,
+         "severity": "INFO",
+         "text": "Finding weapon models"
+        },
+        {
+         "implicit_finish": false,
+         "kind": "Step",
+         "message_key": null,
+         "severity": "INFO",
+         "text": "Finishing workspace setup"
+        },
+        {
+         "implicit_finish": true,
+         "kind": "Finish",
+         "message_key": null,
+         "severity": "WARN",
+         "text": "Finishing workspace setup"
+        },
+        {
+         "implicit_finish": false,
+         "kind": "Leak",
+         "message_key": null,
+         "severity": "WARN",
+         "text": "closed at 21/22"
+        }
+       ],
+       "severity": "INFO",
+       "tag": "bundle",
+       "text": "Finishing workspace setup"
+      },
+      {
+       "active": false,
+       "children": [],
+       "current": 0,
+       "expected": null,
+       "id": 78,
+       "record_count": 2,
+       "records": [
+        {
+         "implicit_finish": false,
+         "kind": "Scope",
+         "message_key": 14418990064911088442,
+         "severity": "INFO",
+         "text": "Loading prepared workspace"
+        },
+        {
+         "implicit_finish": true,
+         "kind": "Finish",
+         "message_key": null,
+         "severity": "INFO",
+         "text": "Loading prepared workspace"
+        }
+       ],
+       "severity": "INFO",
+       "tag": "open-adopt",
+       "text": "Loading prepared workspace"
+      },
+      {
+       "active": false,
+       "children": [],
+       "current": 2,
+       "expected": 2,
+       "id": 79,
+       "record_count": 7,
+       "records": [
+        {
+         "implicit_finish": false,
+         "kind": "Scope",
+         "message_key": null,
+         "severity": "INFO",
+         "text": "Preparing workspace views"
+        },
+        {
+         "implicit_finish": false,
+         "kind": "Note",
+         "message_key": null,
+         "severity": "OK",
+         "text": "Weapon catalog: 2096 weapons; 360 with 3D models"
+        },
+        {
+         "implicit_finish": false,
+         "kind": "Note",
+         "message_key": null,
+         "severity": "INFO",
+         "text": "Applied 9 saved edits; 3 unavailable. Affected source entries remain editable"
+        },
+        {
+         "implicit_finish": false,
+         "kind": "Step",
+         "message_key": 10864479344178380182,
+         "severity": "INFO",
+         "text": "Mod list scanned"
+        },
+        {
+         "implicit_finish": false,
+         "kind": "Note",
+         "message_key": 18149836225208536261,
+         "severity": "INFO",
+         "text": "Pack scan started"
+        },
+        {
+         "implicit_finish": false,
+         "kind": "Step",
+         "message_key": 12905888657794361081,
+         "severity": "INFO",
+         "text": "Updated edited-object markers"
+        },
+        {
+         "implicit_finish": false,
+         "kind": "Finish",
+         "message_key": null,
+         "severity": "WARN",
+         "text": "Workspace ready"
+        }
+       ],
+       "severity": "WARN",
+       "tag": "settle",
+       "text": "Updated edited-object markers"
+      }
+     ],
+     "current": 7,
+     "expected": 7,
+     "id": 4,
+     "record_count": 19,
+     "records": [
+      {
+       "implicit_finish": false,
+       "kind": "Step",
+       "message_key": 17706864258008033288,
+       "severity": "OK",
+       "text": "Workspace loaded"
+      },
+      {
+       "implicit_finish": false,
+       "kind": "Note",
+       "message_key": null,
+       "severity": "WARN",
+       "text": "Workspace metadata contains an unrecognized entry: corpus.pc"
+      },
+      {
+       "implicit_finish": false,
+       "kind": "Step",
+       "message_key": 12398962885609541409,
+       "severity": "OK",
+       "text": "Packs: 0 extracted; 607 reused from cache"
+      },
+      {
+       "implicit_finish": false,
+       "kind": "Step",
+       "message_key": 8562507161081586024,
+       "severity": "INFO",
+       "text": "Base asset index ready"
+      },
+      {
+       "implicit_finish": false,
+       "kind": "Step",
+       "message_key": 3098006279473362470,
+       "severity": "OK",
+       "text": "Unit database loaded"
+      },
+      {
+       "implicit_finish": false,
+       "kind": "Note",
+       "message_key": 743984163372542597,
+       "severity": "INFO",
+       "text": "Indexing base effects"
+      },
+      {
+       "implicit_finish": false,
+       "kind": "Step",
+       "message_key": 2500814077094821425,
+       "severity": "INFO",
+       "text": "Model exports prepared"
+      },
+      {
+       "implicit_finish": false,
+       "kind": "Note",
+       "message_key": 10962624775795575877,
+       "severity": "INFO",
+       "text": "Indexing scenery packs"
+      },
+      {
+       "implicit_finish": false,
+       "kind": "Note",
+       "message_key": 13221967627689488006,
+       "severity": "INFO",
+       "text": "Registered 1020 scenery models"
+      },
+      {
+       "implicit_finish": false,
+       "kind": "Note",
+       "message_key": 45885350059841076,
+       "severity": "INFO",
+       "text": "Additional model candidates: 75 of 6142 pack entries"
+      },
+      {
+       "implicit_finish": false,
+       "kind": "Note",
+       "message_key": 11904586622113943773,
+       "severity": "INFO",
+       "text": "Removed 0 unused models from 3287 cached models"
+      },
+      {
+       "implicit_finish": false,
+       "kind": "Step",
+       "message_key": 8445732163244126888,
+       "severity": "INFO",
+       "text": "Scenery packs indexed"
+      },
+      {
+       "implicit_finish": false,
+       "kind": "Step",
+       "message_key": 3840211489607372562,
+       "severity": "INFO",
+       "text": "Workspace data prepared"
+      },
+      {
+       "implicit_finish": false,
+       "kind": "Note",
+       "message_key": null,
+       "severity": "INFO",
+       "text": "Pack coverage: 0.01% read; 21513 MiB unread across 607 packs"
+      },
+      {
+       "implicit_finish": false,
+       "kind": "Note",
+       "message_key": null,
+       "severity": "WARN",
+       "text": "extracted 0 pack(s), 607 cached (0.0 MB) in 1.7s [+FBX-consolidated meshes] - Some authored definitions cannot preview; their source entries are marked broken."
+      },
+      {
+       "implicit_finish": false,
+       "kind": "Finish",
+       "message_key": null,
+       "severity": "WARN",
+       "text": "Workspace ready with warnings"
+      }
+     ],
+     "severity": "WARN",
+     "tag": "wire",
+     "text": "Workspace data prepared"
+    },
+    {
+     "active": false,
+     "children": [],
+     "current": 4,
+     "expected": 4,
+     "id": 83,
+     "record_count": 2,
+     "records": [
+      {
+       "implicit_finish": false,
+       "kind": "Scope",
+       "message_key": 17136110839669699968,
+       "severity": "INFO",
+       "text": "Checking mod status"
+      },
+      {
+       "implicit_finish": false,
+       "kind": "Finish",
+       "message_key": 3734750716233106162,
+       "severity": "OK",
+       "text": "Scanned 4 mods"
+      }
+     ],
+     "severity": "OK",
+     "tag": "modmgr",
+     "text": "Checking mod status"
+    },
+    {
+     "active": false,
+     "children": [
+      {
+       "active": false,
+       "children": [],
+       "current": 643,
+       "expected": 643,
+       "id": 85,
+       "record_count": 2,
+       "records": [
+        {
+         "implicit_finish": false,
+         "kind": "Scope",
+         "message_key": 17962863321619329756,
+         "severity": "INFO",
+         "text": "Analyzing coverage for 643 packs"
+        },
+        {
+         "implicit_finish": false,
+         "kind": "Finish",
+         "message_key": 17617923901706134229,
+         "severity": "OK",
+         "text": "Coverage analysis finished for 643 packs"
+        }
+       ],
+       "severity": "OK",
+       "tag": "coverage-dataset",
+       "text": "Analyzing coverage for 643 packs"
+      }
+     ],
+     "current": 0,
+     "expected": null,
+     "id": 84,
+     "record_count": 3,
+     "records": [
+      {
+       "implicit_finish": false,
+       "kind": "Scope",
+       "message_key": null,
+       "severity": "INFO",
+       "text": "Analyzing pack coverage"
+      },
+      {
+       "implicit_finish": false,
+       "kind": "Note",
+       "message_key": null,
+       "severity": "INFO",
+       "text": "Pack coverage: 96.36% read; 1055 MiB unread across 643 packs"
+      },
+      {
+       "implicit_finish": false,
+       "kind": "Finish",
+       "message_key": null,
+       "severity": "OK",
+       "text": "Coverage analysis finished for 643 packs"
+      }
+     ],
+     "severity": "OK",
+     "tag": "coverage",
+     "text": "Analyzing pack coverage"
+    },
+    {
+     "active": false,
+     "children": [
+      {
+       "active": false,
+       "children": [
+        {
+         "active": false,
+         "children": [],
+         "current": 786,
+         "expected": 6102,
+         "id": 88,
+         "record_count": 2,
+         "records": [
+          {
+           "implicit_finish": false,
+           "kind": "Scope",
+           "message_key": 4886671435822984283,
+           "severity": "INFO",
+           "text": "Preparing meshes in the background"
+          },
+          {
+           "implicit_finish": false,
+           "kind": "Finish",
+           "message_key": 16356309935214894945,
+           "severity": "INFO",
+           "text": "Background mesh preparation paused at 786/6102: 772 cached, 14 prepared, 0 failed"
+          }
+         ],
+         "severity": "INFO",
+         "tag": "warm",
+         "text": "Preparing meshes in the background"
+        }
+       ],
+       "current": 0,
+       "expected": null,
+       "id": 87,
+       "record_count": 2,
+       "records": [
+        {
+         "implicit_finish": false,
+         "kind": "Scope",
+         "message_key": 18270037362042437946,
+         "severity": "INFO",
+         "text": "Reading mesh preparation list"
+        },
+        {
+         "implicit_finish": true,
+         "kind": "Finish",
+         "message_key": null,
+         "severity": "INFO",
+         "text": "Reading mesh preparation list"
+        }
+       ],
+       "severity": "INFO",
+       "tag": "warm",
+       "text": "Reading mesh preparation list"
+      },
+      {
+       "active": false,
+       "children": [],
+       "current": 0,
+       "expected": null,
+       "id": 92,
+       "record_count": 2,
+       "records": [
+        {
+         "implicit_finish": false,
+         "kind": "Scope",
+         "message_key": 18270037362042437946,
+         "severity": "INFO",
+         "text": "Reading mesh preparation list"
+        },
+        {
+         "implicit_finish": true,
+         "kind": "Finish",
+         "message_key": null,
+         "severity": "INFO",
+         "text": "Reading mesh preparation list"
+        }
+       ],
+       "severity": "INFO",
+       "tag": "warm",
+       "text": "Reading mesh preparation list"
+      },
+      {
+       "active": false,
+       "children": [
+        {
+         "active": false,
+         "children": [],
+         "current": 6102,
+         "expected": 6102,
+         "id": 94,
+         "record_count": 2,
+         "records": [
+          {
+           "implicit_finish": false,
+           "kind": "Scope",
+           "message_key": 4886671435822984283,
+           "severity": "INFO",
+           "text": "Preparing meshes in the background"
+          },
+          {
+           "implicit_finish": false,
+           "kind": "Finish",
+           "message_key": 10140464326240641867,
+           "severity": "INFO",
+           "text": "Background mesh preparation complete: 6045 cached, 57 prepared, 0 failed"
+          }
+         ],
+         "severity": "INFO",
+         "tag": "warm",
+         "text": "Preparing meshes in the background"
+        }
+       ],
+       "current": 0,
+       "expected": null,
+       "id": 93,
+       "record_count": 2,
+       "records": [
+        {
+         "implicit_finish": false,
+         "kind": "Scope",
+         "message_key": 18270037362042437946,
+         "severity": "INFO",
+         "text": "Reading mesh preparation list"
+        },
+        {
+         "implicit_finish": true,
+         "kind": "Finish",
+         "message_key": null,
+         "severity": "INFO",
+         "text": "Reading mesh preparation list"
+        }
+       ],
+       "severity": "INFO",
+       "tag": "warm",
+       "text": "Reading mesh preparation list"
+      }
+     ],
+     "current": 0,
+     "expected": null,
+     "id": 86,
+     "record_count": 2,
+     "records": [
+      {
+       "implicit_finish": false,
+       "kind": "Scope",
+       "message_key": null,
+       "severity": "INFO",
+       "text": "Preparing the workspace mesh cache"
+      },
+      {
+       "implicit_finish": true,
+       "kind": "Finish",
+       "message_key": null,
+       "severity": "INFO",
+       "text": "Preparing the workspace mesh cache"
+      }
+     ],
+     "severity": "INFO",
+     "tag": "mesh-warming",
+     "text": "Preparing the workspace mesh cache"
+    }
+   ],
+   "current": 0,
+   "expected": null,
+   "id": 3,
+   "record_count": 4,
+   "records": [
+    {
+     "implicit_finish": false,
+     "kind": "Scope",
+     "message_key": null,
+     "severity": "INFO",
+     "text": "Queued #1: Open workspace: D:\\codex\\rd_mod\\development\\build\\modeling\\toolkit-workspace (ztz99a_chi)"
+    },
+    {
+     "implicit_finish": false,
+     "kind": "Note",
+     "message_key": null,
+     "severity": "INFO",
+     "text": "Starting queued job"
+    },
+    {
+     "implicit_finish": false,
+     "kind": "Note",
+     "message_key": null,
+     "severity": "OK",
+     "text": "Dispatched #1: Open workspace: D:\\codex\\rd_mod\\development\\build\\modeling\\toolkit-workspace (ztz99a_chi)"
+    },
+    {
+     "implicit_finish": true,
+     "kind": "Finish",
+     "message_key": null,
+     "severity": "WARN",
+     "text": "Queued #1: Open workspace: D:\\codex\\rd_mod\\development\\build\\modeling\\toolkit-workspace (ztz99a_chi)"
+    }
+   ],
+   "severity": "OK",
+   "tag": "mod-queue",
+   "text": "Queued #1: Open workspace: D:\\codex\\rd_mod\\development\\build\\modeling\\toolkit-workspace (ztz99a_chi)"
+  },
+  {
+   "active": false,
+   "children": [
+    {
+     "active": false,
+     "children": [
+      {
+       "active": false,
+       "children": [],
+       "current": 1,
+       "expected": 1,
+       "id": 82,
+       "record_count": 2,
+       "records": [
+        {
+         "implicit_finish": false,
+         "kind": "Scope",
+         "message_key": 13330778327960097535,
+         "severity": "INFO",
+         "text": "Reading the base model index"
+        },
+        {
+         "implicit_finish": false,
+         "kind": "Finish",
+         "message_key": 1642911491400829139,
+         "severity": "OK",
+         "text": "Base model index loaded"
+        }
+       ],
+       "severity": "OK",
+       "tag": "mesh-directory",
+       "text": "Reading the base model index"
+      }
+     ],
+     "current": 1,
+     "expected": 1,
+     "id": 81,
+     "record_count": 2,
+     "records": [
+      {
+       "implicit_finish": false,
+       "kind": "Scope",
+       "message_key": null,
+       "severity": "INFO",
+       "text": "Preparing viewport animation and attachment assets"
+      },
+      {
+       "implicit_finish": false,
+       "kind": "Finish",
+       "message_key": null,
+       "severity": "OK",
+       "text": "1 assets prepared; 0 unavailable"
+      }
+     ],
+     "severity": "OK",
+     "tag": "viewport-assets",
+     "text": "Preparing viewport animation and attachment assets"
+    }
+   ],
+   "current": 0,
+   "expected": null,
+   "id": 80,
+   "record_count": 2,
+   "records": [
+    {
+     "implicit_finish": false,
+     "kind": "Scope",
+     "message_key": null,
+     "severity": "INFO",
+     "text": "Refreshing viewport assets"
+    },
+    {
+     "implicit_finish": true,
+     "kind": "Finish",
+     "message_key": null,
+     "severity": "OK",
+     "text": "Refreshing viewport assets"
+    }
+   ],
+   "severity": "INFO",
+   "tag": "viewport-refresh",
+   "text": "Refreshing viewport assets"
+  },
+  {
+   "active": false,
+   "children": [],
+   "current": 0,
+   "expected": null,
+   "id": 89,
+   "record_count": 2,
+   "records": [
+    {
+     "implicit_finish": false,
+     "kind": "Scope",
+     "message_key": null,
+     "severity": "FAIL",
+     "text": "gui_mod_repack: The GUI game field differs from the loaded workspace's game directory"
+    },
+    {
+     "implicit_finish": false,
+     "kind": "Finish",
+     "message_key": null,
+     "severity": "FAIL",
+     "text": "gui_mod_repack: The GUI game field differs from the loaded workspace's game directory"
+    }
+   ],
+   "severity": "FAIL",
+   "tag": "automation",
+   "text": "gui_mod_repack: The GUI game field differs from the loaded workspace's game directory"
+  },
+  {
+   "active": false,
+   "children": [],
+   "current": 0,
+   "expected": null,
+   "id": 90,
+   "record_count": 4,
+   "records": [
+    {
+     "implicit_finish": false,
+     "kind": "Scope",
+     "message_key": null,
+     "severity": "INFO",
+     "text": "Queued #2: Repack: ztz99a_chi"
+    },
+    {
+     "implicit_finish": false,
+     "kind": "Note",
+     "message_key": null,
+     "severity": "INFO",
+     "text": "Starting queued job"
+    },
+    {
+     "implicit_finish": false,
+     "kind": "Note",
+     "message_key": null,
+     "severity": "OK",
+     "text": "Dispatched #2: Repack: ztz99a_chi"
+    },
+    {
+     "implicit_finish": true,
+     "kind": "Finish",
+     "message_key": null,
+     "severity": "OK",
+     "text": "Queued #2: Repack: ztz99a_chi"
+    }
+   ],
+   "severity": "OK",
+   "tag": "mod-queue",
+   "text": "Queued #2: Repack: ztz99a_chi"
+  },
+  {
+   "active": false,
+   "children": [],
+   "current": 0,
+   "expected": null,
+   "id": 91,
+   "record_count": 3,
+   "records": [
+    {
+     "implicit_finish": false,
+     "kind": "Scope",
+     "message_key": null,
+     "severity": "INFO",
+     "text": "Checking pending cleanup for ztz99a_chi"
+    },
+    {
+     "implicit_finish": false,
+     "kind": "Note",
+     "message_key": null,
+     "severity": "INFO",
+     "text": "Queue request #2: Repack: ztz99a_chi"
+    },
+    {
+     "implicit_finish": false,
+     "kind": "Finish",
+     "message_key": null,
+     "severity": "OK",
+     "text": ""
+    }
+   ],
+   "severity": "OK",
+   "tag": "modjob",
+   "text": "Checking pending cleanup for ztz99a_chi"
+  },
+  {
+   "active": false,
+   "children": [],
+   "current": 0,
+   "expected": null,
+   "id": 95,
+   "record_count": 2,
+   "records": [
+    {
+     "implicit_finish": false,
+     "kind": "Scope",
+     "message_key": null,
+     "severity": "FAIL",
+     "text": "gui_confirmation_respond: The GUI game field differs from the loaded workspace's game directory"
+    },
+    {
+     "implicit_finish": false,
+     "kind": "Finish",
+     "message_key": null,
+     "severity": "FAIL",
+     "text": "gui_confirmation_respond: The GUI game field differs from the loaded workspace's game directory"
+    }
+   ],
+   "severity": "FAIL",
+   "tag": "automation",
+   "text": "gui_confirmation_respond: The GUI game field differs from the loaded workspace's game directory"
+  },
+  {
+   "active": false,
+   "children": [
+    {
+     "active": false,
+     "children": [
+      {
+       "active": false,
+       "children": [],
+       "current": 6,
+       "expected": 6,
+       "id": 98,
+       "record_count": 9,
+       "records": [
+        {
+         "implicit_finish": false,
+         "kind": "Scope",
+         "message_key": 5196754117873156262,
+         "severity": "INFO",
+         "text": "resolving this mod's rows"
+        },
+        {
+         "implicit_finish": false,
+         "kind": "Step",
+         "message_key": 5399519345586709228,
+         "severity": "INFO",
+         "text": "rematching card targets"
+        },
+        {
+         "implicit_finish": false,
+         "kind": "Step",
+         "message_key": 12308985514415471138,
+         "severity": "INFO",
+         "text": "registry rows"
+        },
+        {
+         "implicit_finish": false,
+         "kind": "Step",
+         "message_key": 11457641559191964259,
+         "severity": "INFO",
+         "text": "unit-database rows"
+        },
+        {
+         "implicit_finish": false,
+         "kind": "Step",
+         "message_key": 1416752379394085015,
+         "severity": "INFO",
+         "text": "unit card rows"
+        },
+        {
+         "implicit_finish": false,
+         "kind": "Note",
+         "message_key": 13588980222424982935,
+         "severity": "INFO",
+         "text": "reused 3 resolved row(s): 4 card file(s) unchanged"
+        },
+        {
+         "implicit_finish": false,
+         "kind": "Step",
+         "message_key": 2695031711044998919,
+         "severity": "INFO",
+         "text": "mirroring registry rows"
+        },
+        {
+         "implicit_finish": false,
+         "kind": "Step",
+         "message_key": 14527966482578690016,
+         "severity": "INFO",
+         "text": "rows ready"
+        },
+        {
+         "implicit_finish": true,
+         "kind": "Finish",
+         "message_key": null,
+         "severity": "INFO",
+         "text": "rows ready"
+        }
+       ],
+       "severity": "INFO",
+       "tag": "rows",
+       "text": "rows ready"
+      },
+      {
+       "active": false,
+       "children": [],
+       "current": 0,
+       "expected": null,
+       "id": 99,
+       "record_count": 2,
+       "records": [
+        {
+         "implicit_finish": false,
+         "kind": "Scope",
+         "message_key": null,
+         "severity": "INFO",
+         "text": "Preparing 3 selected definitions with 3 workers"
+        },
+        {
+         "implicit_finish": true,
+         "kind": "Finish",
+         "message_key": null,
+         "severity": "INFO",
+         "text": "Preparing 3 selected definitions with 3 workers"
+        }
+       ],
+       "severity": "INFO",
+       "tag": "source-definition-project",
+       "text": "Preparing 3 selected definitions with 3 workers"
+      },
+      {
+       "active": false,
+       "children": [],
+       "current": 12,
+       "expected": 12,
+       "id": 100,
+       "record_count": 14,
+       "records": [
+        {
+         "implicit_finish": false,
+         "kind": "Scope",
+         "message_key": 10277195140725301426,
+         "severity": "INFO",
+         "text": "composing overlay files"
+        },
+        {
+         "implicit_finish": false,
+         "kind": "Step",
+         "message_key": 17423186863546503632,
+         "severity": "INFO",
+         "text": "pc/localisation/dev/localisation/unites.dic 2 edit(s)"
+        },
+        {
+         "implicit_finish": false,
+         "kind": "Step",
+         "message_key": 17423186863546503632,
+         "severity": "INFO",
+         "text": "pc/localisation/fr/localisation/unites.dic 2 edit(s)"
+        },
+        {
+         "implicit_finish": false,
+         "kind": "Step",
+         "message_key": 17423186863546503632,
+         "severity": "INFO",
+         "text": "pc/localisation/ger/localisation/unites.dic 2 edit(s)"
+        },
+        {
+         "implicit_finish": false,
+         "kind": "Step",
+         "message_key": 17423186863546503632,
+         "severity": "INFO",
+         "text": "pc/localisation/ita/localisation/unites.dic 2 edit(s)"
+        },
+        {
+         "implicit_finish": false,
+         "kind": "Step",
+         "message_key": 17423186863546503632,
+         "severity": "INFO",
+         "text": "pc/localisation/jpn/localisation/unites.dic 2 edit(s)"
+        },
+        {
+         "implicit_finish": false,
+         "kind": "Step",
+         "message_key": 17423186863546503632,
+         "severity": "INFO",
+         "text": "pc/localisation/kor/localisation/unites.dic 2 edit(s)"
+        },
+        {
+         "implicit_finish": false,
+         "kind": "Step",
+         "message_key": 17423186863546503632,
+         "severity": "INFO",
+         "text": "pc/localisation/pol/localisation/unites.dic 2 edit(s)"
+        },
+        {
+         "implicit_finish": false,
+         "kind": "Step",
+         "message_key": 17423186863546503632,
+         "severity": "INFO",
+         "text": "pc/localisation/ru/localisation/unites.dic 2 edit(s)"
+        },
+        {
+         "implicit_finish": false,
+         "kind": "Step",
+         "message_key": 17423186863546503632,
+         "severity": "INFO",
+         "text": "pc/localisation/spa/localisation/unites.dic 2 edit(s)"
+        },
+        {
+         "implicit_finish": false,
+         "kind": "Step",
+         "message_key": 17423186863546503632,
+         "severity": "INFO",
+         "text": "pc/localisation/tc/localisation/unites.dic 2 edit(s)"
+        },
+        {
+         "implicit_finish": false,
+         "kind": "Step",
+         "message_key": 17423186863546503632,
+         "severity": "INFO",
+         "text": "pc/localisation/ukr/localisation/unites.dic 2 edit(s)"
+        },
+        {
+         "implicit_finish": false,
+         "kind": "Step",
+         "message_key": 17423186863546503632,
+         "severity": "INFO",
+         "text": "pc/localisation/us/localisation/unites.dic 2 edit(s)"
+        },
+        {
+         "implicit_finish": true,
+         "kind": "Finish",
+         "message_key": null,
+         "severity": "INFO",
+         "text": "pc/localisation/us/localisation/unites.dic 2 edit(s)"
+        }
+       ],
+       "severity": "INFO",
+       "tag": "materialize-write",
+       "text": "pc/localisation/us/localisation/unites.dic 2 edit(s)"
+      }
+     ],
+     "current": 9,
+     "expected": 9,
+     "id": 97,
+     "record_count": 11,
+     "records": [
+      {
+       "implicit_finish": false,
+       "kind": "Scope",
+       "message_key": 14862431228443146047,
+       "severity": "INFO",
+       "text": "materializing this mod's state"
+      },
+      {
+       "implicit_finish": false,
+       "kind": "Step",
+       "message_key": 3085915093406963626,
+       "severity": "INFO",
+       "text": "map layer overlays"
+      },
+      {
+       "implicit_finish": false,
+       "kind": "Step",
+       "message_key": 4392641161553376586,
+       "severity": "INFO",
+       "text": "domain card state files"
+      },
+      {
+       "implicit_finish": false,
+       "kind": "Step",
+       "message_key": 8888618808076594289,
+       "severity": "INFO",
+       "text": "reading unit clone specs"
+      },
+      {
+       "implicit_finish": false,
+       "kind": "Step",
+       "message_key": 1545131739796047493,
+       "severity": "INFO",
+       "text": "NDF card state"
+      },
+      {
+       "implicit_finish": false,
+       "kind": "Step",
+       "message_key": 3085915093406963626,
+       "severity": "INFO",
+       "text": "map layer overlays"
+      },
+      {
+       "implicit_finish": false,
+       "kind": "Step",
+       "message_key": 7094429583112380241,
+       "severity": "INFO",
+       "text": "audio overlays"
+      },
+      {
+       "implicit_finish": false,
+       "kind": "Step",
+       "message_key": 8158264114502488822,
+       "severity": "INFO",
+       "text": "object mesh textures"
+      },
+      {
+       "implicit_finish": false,
+       "kind": "Step",
+       "message_key": 8295615501977887705,
+       "severity": "INFO",
+       "text": "fx overlays"
+      },
+      {
+       "implicit_finish": false,
+       "kind": "Step",
+       "message_key": 7016682088871904,
+       "severity": "INFO",
+       "text": "sweeping derived overlays"
+      },
+      {
+       "implicit_finish": true,
+       "kind": "Finish",
+       "message_key": null,
+       "severity": "INFO",
+       "text": "sweeping derived overlays"
+      }
+     ],
+     "severity": "INFO",
+     "tag": "materialize",
+     "text": "sweeping derived overlays"
+    },
+    {
+     "active": false,
+     "children": [
+      {
+       "active": false,
+       "children": [
+        {
+         "active": false,
+         "children": [],
+         "current": 4,
+         "expected": 4,
+         "id": 103,
+         "record_count": 6,
+         "records": [
+          {
+           "implicit_finish": false,
+           "kind": "Scope",
+           "message_key": 17694564473821620236,
+           "severity": "INFO",
+           "text": "loading the base packs"
+          },
+          {
+           "implicit_finish": false,
+           "kind": "Step",
+           "message_key": 1201849202176865193,
+           "severity": "INFO",
+           "text": "finding this install's pack tips"
+          },
+          {
+           "implicit_finish": false,
+           "kind": "Step",
+           "message_key": 15063121536112666120,
+           "severity": "INFO",
+           "text": "reading the base mesh pack"
+          },
+          {
+           "implicit_finish": false,
+           "kind": "Step",
+           "message_key": 66999204601445138,
+           "severity": "INFO",
+           "text": "reading the unit database"
+          },
+          {
+           "implicit_finish": false,
+           "kind": "Step",
+           "message_key": 16649444742517872718,
+           "severity": "INFO",
+           "text": "decompressing and parsing the unit database"
+          },
+          {
+           "implicit_finish": false,
+           "kind": "Finish",
+           "message_key": null,
+           "severity": "OK",
+           "text": "base packs loaded; 126032 object(s)"
+          }
+         ],
+         "severity": "OK",
+         "tag": "load",
+         "text": "decompressing and parsing the unit database"
+        }
+       ],
+       "current": 2,
+       "expected": 9,
+       "id": 102,
+       "record_count": 5,
+       "records": [
+        {
+         "implicit_finish": false,
+         "kind": "Scope",
+         "message_key": 9148136538790772763,
+         "severity": "INFO",
+         "text": "cloning units"
+        },
+        {
+         "implicit_finish": false,
+         "kind": "Step",
+         "message_key": 12018122360992950236,
+         "severity": "INFO",
+         "text": "loading base packs and the unit database"
+        },
+        {
+         "implicit_finish": false,
+         "kind": "Step",
+         "message_key": 11288840674812520877,
+         "severity": "INFO",
+         "text": "replaying the ledger and materializing 3 clone(s)"
+        },
+        {
+         "implicit_finish": true,
+         "kind": "Finish",
+         "message_key": null,
+         "severity": "OK",
+         "text": "replaying the ledger and materializing 3 clone(s)"
+        },
+        {
+         "implicit_finish": false,
+         "kind": "Leak",
+         "message_key": null,
+         "severity": "WARN",
+         "text": "closed at 2/9"
+        }
+       ],
+       "severity": "INFO",
+       "tag": "clone",
+       "text": "replaying the ledger and materializing 3 clone(s)"
+      },
+      {
+       "active": false,
+       "children": [
+        {
+         "active": false,
+         "children": [],
+         "current": 0,
+         "expected": null,
+         "id": 105,
+         "record_count": 2,
+         "records": [
+          {
+           "implicit_finish": false,
+           "kind": "Scope",
+           "message_key": 15066865600028258207,
+           "severity": "INFO",
+           "text": "collecting name tokens"
+          },
+          {
+           "implicit_finish": false,
+           "kind": "Finish",
+           "message_key": 2787745205900401831,
+           "severity": "INFO",
+           "text": "swept 126937/3/4352"
+          }
+         ],
+         "severity": "INFO",
+         "tag": "replay",
+         "text": "collecting name tokens"
+        }
+       ],
+       "current": 4,
+       "expected": 4,
+       "id": 104,
+       "record_count": 6,
+       "records": [
+        {
+         "implicit_finish": false,
+         "kind": "Scope",
+         "message_key": 15837103682051629472,
+         "severity": "INFO",
+         "text": "Applying saved mod edits"
+        },
+        {
+         "implicit_finish": false,
+         "kind": "Step",
+         "message_key": 6243171324393778020,
+         "severity": "INFO",
+         "text": "reserving ids 6"
+        },
+        {
+         "implicit_finish": false,
+         "kind": "Step",
+         "message_key": 17661232700573077348,
+         "severity": "INFO",
+         "text": "applying rows 6"
+        },
+        {
+         "implicit_finish": false,
+         "kind": "Step",
+         "message_key": 2617965388454561578,
+         "severity": "INFO",
+         "text": "verifying every row landed"
+        },
+        {
+         "implicit_finish": false,
+         "kind": "Step",
+         "message_key": 1299544783673101531,
+         "severity": "INFO",
+         "text": "auditing references"
+        },
+        {
+         "implicit_finish": true,
+         "kind": "Finish",
+         "message_key": null,
+         "severity": "INFO",
+         "text": "auditing references"
+        }
+       ],
+       "severity": "INFO",
+       "tag": "replay",
+       "text": "auditing references"
+      }
+     ],
+     "current": 1,
+     "expected": 1,
+     "id": 101,
+     "record_count": 3,
+     "records": [
+      {
+       "implicit_finish": false,
+       "kind": "Scope",
+       "message_key": 12143270734404411101,
+       "severity": "INFO",
+       "text": "wiring authored units"
+      },
+      {
+       "implicit_finish": false,
+       "kind": "Step",
+       "message_key": 3116119605418523000,
+       "severity": "INFO",
+       "text": "cloning the authored meshes"
+      },
+      {
+       "implicit_finish": true,
+       "kind": "Finish",
+       "message_key": null,
+       "severity": "OK",
+       "text": "cloning the authored meshes"
+      }
+     ],
+     "severity": "INFO",
+     "tag": "clone",
+     "text": "cloning the authored meshes"
+    }
+   ],
+   "current": 0,
+   "expected": null,
+   "id": 96,
+   "record_count": 3,
+   "records": [
+    {
+     "implicit_finish": false,
+     "kind": "Scope",
+     "message_key": null,
+     "severity": "INFO",
+     "text": "repacking 'ztz99a_chi'"
+    },
+    {
+     "implicit_finish": false,
+     "kind": "Note",
+     "message_key": 13588980222424982935,
+     "severity": "INFO",
+     "text": "reused 3 resolved row(s): 4 card file(s) unchanged"
+    },
+    {
+     "implicit_finish": false,
+     "kind": "Finish",
+     "message_key": null,
+     "severity": "FAIL",
+     "text": "Install error: the unit-clone pass failed for 3 unit(s); nothing from this batch is safe to ship: 1 authored row(s) failed clone replay: ndf_effect_binding 'Type_85_III_CHI': Firing event weapon_effet_tag3 resolves to 3 mounts; select an unambiguous event; refusing incomplete output"
+    }
+   ],
+   "severity": "FAIL",
+   "tag": "modjob",
+   "text": "repacking 'ztz99a_chi'"
+  },
+  {
+   "active": false,
+   "children": [],
+   "current": 4,
+   "expected": 4,
+   "id": 106,
+   "record_count": 2,
+   "records": [
+    {
+     "implicit_finish": false,
+     "kind": "Scope",
+     "message_key": 17136110839669699968,
+     "severity": "INFO",
+     "text": "Checking mod status"
+    },
+    {
+     "implicit_finish": false,
+     "kind": "Finish",
+     "message_key": 3734750716233106162,
+     "severity": "OK",
+     "text": "Scanned 4 mods"
+    }
+   ],
+   "severity": "OK",
+   "tag": "modmgr",
+   "text": "Checking mod status"
+  },
+  {
+   "active": false,
+   "children": [
+    {
+     "active": false,
+     "children": [],
+     "current": 6102,
+     "expected": 6102,
+     "id": 108,
+     "record_count": 2,
+     "records": [
+      {
+       "implicit_finish": false,
+       "kind": "Scope",
+       "message_key": 4886671435822984283,
+       "severity": "INFO",
+       "text": "Preparing meshes in the background"
+      },
+      {
+       "implicit_finish": false,
+       "kind": "Finish",
+       "message_key": 10140464326240641867,
+       "severity": "INFO",
+       "text": "Background mesh preparation complete: 6102 cached, 0 prepared, 0 failed"
+      }
+     ],
+     "severity": "INFO",
+     "tag": "warm",
+     "text": "Preparing meshes in the background"
+    }
+   ],
+   "current": 0,
+   "expected": 0,
+   "id": 107,
+   "record_count": 2,
+   "records": [
+    {
+     "implicit_finish": false,
+     "kind": "Scope",
+     "message_key": 18270037362042437946,
+     "severity": "INFO",
+     "text": "Reading mesh preparation list"
+    },
+    {
+     "implicit_finish": true,
+     "kind": "Finish",
+     "message_key": null,
+     "severity": "INFO",
+     "text": "Reading mesh preparation list"
+    }
+   ],
+   "severity": "INFO",
+   "tag": "warm",
+   "text": "Reading mesh preparation list"
+  }
+ ],
+ "truncated": true
+}
