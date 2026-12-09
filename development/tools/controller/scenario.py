@@ -11,10 +11,35 @@ from formats import Edat, unpack_ndf, pack_ndf, replace_sections, u32
 from reader import DB, db
 
 
+def national_deck_patches(database, points):
+    manager_ids = [i for i in range(len(database.o))
+                   if database.cls(i) == 'TShowRoomDeckRuleManager']
+    if len(manager_ids) != 1:
+        raise ValueError('Expected one deck rule manager')
+    manager = database.read(manager_ids[0])
+    base = manager['DefaultActivationPoints']
+    before, after = points['before'] - base, points['after'] - base
+    patches = {}
+    for _, country in manager['ModifiersForCountry']:
+        oid = country['ref']
+        if database.read(oid).get('ActivationPoints') != before:
+            continue
+        patches[oid] = {
+            'object': oid,
+            'fields': {'ActivationPoints': {'before': before, 'after': after}},
+        }
+    if not patches:
+        raise ValueError('No national deck uses the requested starting point total')
+    return list(patches.values())
+
+
 def edit_objects(member, recipe, log):
     data, sections = unpack_ndf(member)
     checked = DB({n: bytes(data[o:o+s]) for n, (o, s) in sections.items()})
     objects = [bytearray(x) for x in checked.o]
+    patches = list(recipe.get('objects', []))
+    if 'national_deck_points' in recipe:
+        patches.extend(national_deck_patches(checked, recipe['national_deck_points']))
     aliases = {}
     expectations = []
     topo_o, topo_s = sections['TOPO']
@@ -87,7 +112,7 @@ def edit_objects(member, recipe, log):
             else:
                 raise ValueError(f'No existing typed template for {key}')
         return field_templates[key]
-    for patch in recipe.get('objects', []):
+    for patch in patches:
         oid = patch['object']
         oid = aliases[oid] if isinstance(oid, str) else oid
         original_id = next((c['source'] for c in recipe.get('clones', [])
@@ -117,7 +142,7 @@ def edit_objects(member, recipe, log):
                 raw.extend(struct.pack('<I', prop) + encoded)
             if kind in (5,6):result=struct.unpack_from('<'+{5:'f',6:'d'}[kind],encoded,4)[0]
             expectations.append((oid, field, result))
-            log.append((patch['unit_id'], f'object[{oid}].{field}', '', '', before, result))
+            log.append((patch.get('unit_id', ''), f'object[{oid}].{field}', '', '', before, result))
     for patch in recipe.get('action_refs', []):
         oid = patch['object']
         spans = {}
@@ -144,7 +169,7 @@ def edit_objects(member, recipe, log):
         if readback.read(oid)[field] != expected:
             raise ValueError(f'Object readback failed {oid}/{field}')
     changed = set(aliases.values()) | {p['object'] for p in recipe.get('action_refs', [])}
-    changed |= {aliases.get(p['object'], p['object']) for p in recipe.get('objects', [])}
+    changed |= {aliases.get(p['object'], p['object']) for p in patches}
     if any(readback.o[i] != checked.o[i] for i in range(len(checked.o)) if i not in changed):
         raise ValueError('Unexpected object modified')
     for patch in recipe.get('action_refs', []):

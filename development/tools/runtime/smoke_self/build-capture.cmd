@@ -1,0 +1,30 @@
+@echo off
+setlocal
+call "C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvars32.bat" >nul
+if errorlevel 1 exit /b 1
+set "SMOKE_CAPTURE_FLAGS="
+set "SMOKE_CAPTURE_SOURCE=%~dp0capture.cpp"
+set "SMOKE_CAPTURE_BUILD=%~dp0..\..\..\build\smoke-self\capture"
+if /i "%~1"=="proof" (
+    set "SMOKE_CAPTURE_FLAGS=/DSMOKE_CREATE_PROOF"
+    set "SMOKE_CAPTURE_BUILD=%~dp0..\..\..\build\smoke-self\capture-proof"
+)
+if /i "%~1"=="unit-proof" (
+    set "SMOKE_CAPTURE_FLAGS=/DSMOKE_UNIT_PROOF"
+    set "SMOKE_CAPTURE_BUILD=%~dp0..\..\..\build\smoke-self\capture-unit-proof"
+)
+if /i "%~1"=="ability" (
+    set "SMOKE_CAPTURE_SOURCE=%~dp0runtime.cpp"
+    set "SMOKE_CAPTURE_BUILD=%~dp0..\..\..\build\smoke-self\ability"
+)
+if /i "%~1"=="fpv" (
+    set "SMOKE_CAPTURE_SOURCE=%~dp0runtime.cpp"
+    set "SMOKE_CAPTURE_FLAGS=/DRD_FPV /I %~dp0..\..\..\build\fpv\data"
+    set "SMOKE_CAPTURE_BUILD=%~dp0..\..\..\build\fpv\runtime"
+)
+if not exist "%SMOKE_CAPTURE_BUILD%" mkdir "%SMOKE_CAPTURE_BUILD%"
+pushd "%SMOKE_CAPTURE_BUILD%"
+cl /nologo /W4 /WX /LD /EHsc /std:c++17 /O2 %SMOKE_CAPTURE_FLAGS% /I "%~dp0..\..\..\build\wrg-patcher\include" "%SMOKE_CAPTURE_SOURCE%" /Fe:smoke_capture.wrgp.dll /link /MACHINE:X86
+set "SMOKE_CAPTURE_EXIT=%ERRORLEVEL%"
+popd
+exit /b %SMOKE_CAPTURE_EXIT%

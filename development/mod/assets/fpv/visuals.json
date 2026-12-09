@@ -1,0 +1,18 @@
+{
+  "model_resource": "GameData:/Assets/3D/Units/ZZ_XJU9_FPV_Visual_CHI/ZZ_XJU9_FPV_Visual_CHI.Ase2NdfBin",
+  "rotation_speed": 1200.0,
+  "source": "https://www.innerscene.com/tools/library/3d-parts/fpv-quadcopter-5-in-freestyle-assembled-8b538f52",
+  "license": "CC0-1.0",
+  "real_quad_dimensions_m": [
+    0.373604,
+    0.395948,
+    0.13111
+  ],
+  "display_scale": 2.5,
+  "display_quad_dimensions_m": [
+    0.93401,
+    0.98987,
+    0.327775
+  ],
+  "payload": "authored simplified visual 60mm mortar round, fixed in body"
+}

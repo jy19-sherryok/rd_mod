@@ -1,0 +1,745 @@
+// Native HUD integration, initially for local offline development.
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+#include <algorithm>
+#include <array>
+#include <mutex>
+#include <vector>
+#include "wrg_patcher.h"
+#include "ability.h"
+#include "native_unit.h"
+#include "bindings.h"
+#ifdef RD_FPV
+#include "../fpv/live.h"
+#include "../fpv/native_hud.h"
+#include "../fpv/native_link.h"
+#endif
+
+namespace {
+using namespace rd::smoke;
+using namespace rd::smoke::native;
+const WrgApi* api = nullptr;
+constexpr unsigned kAction = 0x534d4b;
+constexpr unsigned kQuery = kAction + 1;
+Ability ability;
+std::recursive_mutex state_lock;
+void* battle_world = nullptr;
+std::uint64_t battle = 0;
+std::uint32_t last_tick = 0;
+struct Identity { unsigned ui; void* unit; unsigned generation; };
+std::map<unsigned, Identity> identities;
+unsigned next_generation = 0;
+unsigned hud_epoch = 1;
+std::map<unsigned, View> published;
+ULONGLONG last_query = 0;
+bool query_pending = false;
+#ifdef RD_FPV
+constexpr unsigned kDrone = kAction + 2;
+rd::fpv::live::Manager drones;
+rd::fpv::drawing::Links drone_links;
+void __fastcall fpv_path_frame(void* manager,void*,float elapsed) {
+    std::lock_guard<std::recursive_mutex> guard(state_lock);
+    // Run visual construction on the native drawing-manager callback, using
+    // immutable endpoint snapshots published by the simulation task.
+    drone_links.update(manager,drones.links(),api->log);
+    using Original=void (__thiscall*)(void*,float);
+    at<Original>(0xB47330)(manager,elapsed);
+}
+std::map<unsigned,rd::fpv::live::View> published_drones;
+void* drone_button = nullptr;
+void __fastcall fpv_experience_changed(void* experience,void*,unsigned before,unsigned after) {
+    const unsigned entity=field<unsigned>(experience,8);
+    using Resolve=void* (__thiscall*)(const unsigned*);
+    void* unit=at<Resolve>(0xB00690)(&entity);
+    void* descriptor=unit ? field<void*>(unit,0x28) : nullptr;
+    if (unit && field<unsigned>(unit)==0x19a99a0 && descriptor &&
+        !std::memcmp(static_cast<std::uint8_t*>(descriptor)+0xc,rd::fpv::data::unit_guid.data(),16)) {
+        // Orders create TUniteGhost previews without a movement module. A free
+        // carrier's ghost recalculates its grade from zero-price thresholds;
+        // C9D140 would pass nullptr to the helicopter movement modifier.
+        // Publish the preview grade through the base handler, retaining the
+        // full native callback for actual FPV units and every other unit.
+        using Base=void (__thiscall*)(void*,unsigned,unsigned);
+        at<Base>(0xA94D00)(experience,before,after);
+        api->log("fpv: ghost experience published without physics entity=%08x",entity);
+        return;
+    }
+    using Original=void (__thiscall*)(void*,unsigned,unsigned);
+    at<Original>(0xC9D2E0)(experience,before,after);
+}
+float __fastcall fpv_experience_threshold(void* experience,void*,unsigned level) {
+    void* calculation=experience;
+    const unsigned entity=field<unsigned>(experience,8);
+    using Resolve=void* (__thiscall*)(const unsigned*);
+    void* unit=at<Resolve>(0xB00690)(&entity);
+    void* descriptor=unit ? field<void*>(unit,0x28) : nullptr;
+    if (descriptor && !std::memcmp(static_cast<std::uint8_t*>(descriptor)+0xc,rd::fpv::data::unit_guid.data(),16)) {
+        void* owner=rd::fpv::native::spawning_operator;
+        const unsigned source=drones.shot_source(entity);
+        if (!owner && source!=entity) owner=at<Resolve>(0xB00690)(&source);
+        if (owner) {
+            void* native_experience=rd::fpv::native::module_by_vtable(owner,0x19b5a98);
+            if (native_experience) calculation=native_experience;
+        }
+    }
+    // The carrier is free to spawn, so its own price-derived thresholds are
+    // all zero. Reuse its operator's native thresholds instead of promoting
+    // every inherited positive XP balance immediately to Elite.
+    using Original=float (__thiscall*)(void*,unsigned);
+    return at<Original>(0xC9B920)(calculation,level);
+}
+void __fastcall fpv_experience_init(void* experience,void*,unsigned context) {
+    const auto* training=rd::fpv::native::spawning_training;
+    if (training) {
+        std::memcpy(static_cast<std::uint8_t*>(experience)+0x10,&training->level,4);
+        std::memcpy(static_cast<std::uint8_t*>(experience)+0x14,&training->modifier,4);
+    }
+    using Original=void (__thiscall*)(void*,unsigned);
+    at<Original>(0xA96FC0)(experience,context);
+    if (training) {
+        std::memcpy(static_cast<std::uint8_t*>(experience)+0x18,&training->experience,4);
+        using Publish=void (__thiscall*)(void*);
+        at<Publish>(0xA969E0)(experience);
+    } else if (rd::fpv::native::remember_initial_training(experience)) {
+        api->log("fpv: hunter initial training source=%08x level=%u modifier=%d xp=%.3f",field<unsigned>(experience,8),
+            field<unsigned>(experience,0x10),field<int>(experience,0x14),field<float>(experience,0x18));
+    }
+}
+void __fastcall fpv_position(void* position,void*,const Float3* requested,const void* rotation) {
+    Float3 value{};
+    {
+        std::lock_guard<std::recursive_mutex> guard(state_lock);
+        value=drones.constrain_position(position,*requested);
+    }
+    using Original=void (__thiscall*)(void*,const Float3*,const void*);
+    at<Original>(0xB53E90)(position,&value,rotation);
+}
+void __fastcall fpv_movement_event(void* writer,void*,const void* event) {
+    // Native 98DC80/9745B0 copy this fixed-size event; no owning pointers.
+    alignas(16) std::array<std::uint8_t,0x64> value{};
+    std::memcpy(value.data(),event,value.size());
+    bool adjusted=false;
+    {
+        std::lock_guard<std::recursive_mutex> guard(state_lock);
+        adjusted=drones.constrain_movement_event(writer,value.data());
+    }
+    using Original=void (__thiscall*)(void*,const void*);
+    at<Original>(0x9782E0)(writer,adjusted ? value.data() : event);
+}
+void __fastcall fpv_hit_roll(void* rule,void*,const void* ammo,const unsigned* shooter,
+                            const void* target,float distance,void* result) {
+    std::lock_guard<std::recursive_mutex> guard(state_lock);
+    unsigned owner=shooter ? *shooter : ~0u;
+    const bool fpv=rd::fpv::live::collision_ammo(ammo);
+    if (fpv) owner=drones.shot_source(owner);
+    using Original=void (__thiscall*)(void*,const void*,const unsigned*,const void*,float,void*);
+    // Let retail accuracy calculate training, morale, movement, range and target
+    // modifiers. Only substitute this special ammunition's actual operator.
+    at<Original>(0xC8F700)(rule,ammo,fpv ? &owner : shooter,target,distance,result);
+    if (fpv && shooter && owner!=*shooter && result) {
+        static unsigned previous_source=~0u;
+        static float previous_probability=-1;
+        const float probability=field<float>(result,4);
+        if (previous_source!=owner || previous_probability!=probability) {
+            previous_source=owner; previous_probability=probability;
+            api->log("fpv: native accuracy drone=%08x hunter=%08x base=%.4f final=%.4f",*shooter,owner,
+                     field<float>(result,0xc),probability);
+        }
+    }
+}
+bool __fastcall fpv_weapon_blocked(void* weapon,void*) {
+    std::lock_guard<std::recursive_mutex> guard(state_lock);
+    if (drones.weapon_locked(weapon)) return true;
+    using Original=bool (__thiscall*)(void*);
+    return at<Original>(0xCE1E80)(weapon);
+}
+void __fastcall fpv_impact(void* engine,void*,void* shot) {
+    std::lock_guard<std::recursive_mutex> guard(state_lock);
+    if (shot && rd::fpv::live::collision_ammo(field<void*>(shot))) {
+        drones.defer_impact(engine,shot);
+        return;
+    }
+    using Original=void (__thiscall*)(void*,void*);
+    at<Original>(0xCF8490)(engine,shot);
+}
+void __fastcall fpv_impact_fx(void* engine,void*,void* shot,const void* impact,unsigned hit,float scale) {
+    const void* ammo=shot ? field<void*>(shot) : nullptr;
+    using Original=void (__thiscall*)(void*,void*,const void*,unsigned,float);
+    if (rd::fpv::live::collision_ammo(ammo) &&
+        !std::memcmp(static_cast<const std::uint8_t*>(ammo)+0xc,rd::fpv::data::he_guid.data(),16)) {
+        // Keep the damage record untouched. Only the native visual event uses
+        // the terrain/airburst branch, as a tank HE shell does on a miss.
+        // Retail CFD4F0 chooses ground material or air from the impact height;
+        // CFB220 then emits the original explosion happening and its sound.
+        alignas(4) std::array<std::uint8_t,0x68> visual{};
+        std::memcpy(visual.data(),shot,visual.size());
+        const unsigned terrain=~0u;
+        std::memcpy(visual.data()+4,&terrain,4);
+        at<Original>(0xCFB220)(engine,visual.data(),impact,0,scale);
+        const auto position=field<Float3>(shot,0x2c);
+        api->log("fpv: native HE explosion xyz=%.3f,%.3f,%.3f",position.x,position.y,position.z);
+        return;
+    }
+    at<Original>(0xCFB220)(engine,shot,impact,hit,scale);
+}
+void* __cdecl fpv_damage(void* result,const void* ammo,const void* victim,const void* shot,
+                        unsigned side,unsigned type,float distance,const void* position) {
+    const bool fpv=rd::fpv::live::collision_ammo(ammo);
+    // C842C0's top-attack branch returns side 4. DA3A20 passes the side
+    // unchanged to C9B800, which reads the victim's native armor array.
+    const unsigned applied=fpv ? 4u : side;
+    using Original=void* (__cdecl*)(void*,const void*,const void*,const void*,unsigned,unsigned,float,const void*);
+    void* value=at<Original>(0xCFA120)(result,ammo,victim,shot,applied,type,distance,position);
+    if (fpv && result) api->log("fpv: native damage target=%08x side_before=%u side=%u type=%u arme=%u armor=%u damage=%.4f",
+        victim ? field<unsigned>(victim,0x20) : ~0u,side,applied,type,field<unsigned>(result,0x14),
+        field<unsigned>(result,0x18),field<float>(result,0xc));
+    return value;
+}
+#endif
+
+template<class T> void put(void* p, std::size_t offset, const T& value) {
+    std::memcpy(static_cast<std::uint8_t*>(p) + offset, &value, sizeof(value));
+}
+void reset() {
+    ability.end_battle(); identities.clear(); published.clear(); battle_world = nullptr; last_tick = 0;
+    query_pending = false;
+#ifdef RD_FPV
+    drones.reset(); published_drones.clear(); drone_button=nullptr;
+#endif
+}
+bool clock(std::uint64_t& ms) {
+    void* world = global(0x201D31C);
+    if (!world || !global(0x201D318)) { reset(); return false; }
+    const auto tick = field<std::uint32_t>(world, 0x2bc);
+    if (world != battle_world || tick < last_tick) {
+        reset(); battle_world = world; ability.begin_battle(++battle);
+    }
+    last_tick = tick;
+    ms = static_cast<std::uint64_t>(tick) * 200;
+    return true;
+}
+UnitSnapshot snapshot(unsigned ui, const UnitPose& pose, const Binding& binding) {
+    auto found = identities.find(pose.entity);
+    if (found == identities.end() || found->second.ui != ui || found->second.unit != pose.unit) {
+        if (found != identities.end())
+            ability.forget({battle, pose.entity, found->second.generation});
+        identities[pose.entity] = {ui, pose.unit, ++next_generation};
+    }
+    const auto scale = [](const Float3& p) {
+        return Vec3{p.x / kUnitsPerMetre, p.y / kUnitsPerMetre, p.z / kUnitsPerMetre};
+    };
+    UnitSnapshot unit;
+    unit.key = {battle, pose.entity, identities.at(pose.entity).generation};
+    unit.descriptor = binding.config.descriptor;
+    unit.position = scale(pose.position);
+    unit.hull_forward = {pose.hull_forward.x, pose.hull_forward.y, pose.hull_forward.z};
+    unit.alive = true; unit.locally_owned = true;
+    return unit;
+}
+class Sink final : public SpawnSink {
+    const void* team_;
+public:
+    explicit Sink(const void* team) : team_(team) {}
+    std::uintptr_t context() const override {
+        return reinterpret_cast<std::uintptr_t>(team_);
+    }
+    bool unit_pose(std::uint32_t entity, Vec3& position, Vec3& forward) override {
+        UnitPose pose;
+        if (!resolve_entity(entity, pose)) return false;
+        position = Vec3{pose.position.x / kUnitsPerMetre,
+                        pose.position.y / kUnitsPerMetre,
+                        pose.position.z / kUnitsPerMetre};
+        forward = Vec3{pose.hull_forward.x, pose.hull_forward.y, pose.hull_forward.z};
+        return true;
+    }
+    bool ground_height(double x, double y, double& z) override {
+        Float3 p{static_cast<float>(x * kUnitsPerMetre), static_cast<float>(y * kUnitsPerMetre),
+                 static_cast<float>(z * kUnitsPerMetre)};
+        if (!project_ground(p)) return false;
+        z = p.z / kUnitsPerMetre; return true;
+    }
+    bool spawn(const SpawnRequest& request) override {
+        const Binding* selected_binding = nullptr;
+        for (const auto* binding : kBindings)
+            if (binding->config.smoke_descriptor == request.smoke_descriptor) { selected_binding = binding; break; }
+        if (!selected_binding) return false;
+        const void* owner = request.context
+                            ? reinterpret_cast<const void*>(request.context) : team_;
+        Float3 p{static_cast<float>(request.position.x * kUnitsPerMetre),
+                 static_cast<float>(request.position.y * kUnitsPerMetre),
+                 static_cast<float>(request.position.z * kUnitsPerMetre)};
+        void* created = rd::smoke::native::spawn(owner, selected_binding->smoke_guid, p);
+        api->log("smoke self: spawn=%p position=(%.2f,%.2f,%.2f)", created, p.x, p.y, p.z);
+        return created != nullptr;
+    }
+};
+
+// The same engine task and scheduler used by Stop. A private marker is consumed
+// at its simulation execute call, before it can become a native vehicle order.
+bool enqueue(const std::vector<unsigned>& ids, unsigned action) {
+    if (ids.empty() || ids.size() > 256 || !global(0x2006000)) return false;
+    using Allocate = void* (__cdecl*)(unsigned, unsigned, unsigned, unsigned);
+    using AllocateIds = void* (__thiscall*)(void*, unsigned);
+    using Init = void* (__thiscall*)(void*);
+    using Schedule = void (__thiscall*)(void*);
+    auto* task = at<Allocate>(0x528C00)(1, 0x24, 1, field<unsigned>(reinterpret_cast<void*>(0x1d6b084)));
+    if (!task) return false;
+    std::memset(task, 0, 0x24);
+    at<Init>(0x588A40)(task);
+    put(task, 0, std::uintptr_t{0x1a1433c});
+    put(task, 0xc, action);
+    auto* list = reinterpret_cast<PropertyList32*>(static_cast<std::uint8_t*>(task) + 0x10);
+    list->capacity = list->count = static_cast<unsigned>(ids.size()) + 1;
+    list->data = reinterpret_cast<unsigned>(at<AllocateIds>(0x51F2E0)(list, list->count));
+    if (!list->data) {
+        list->capacity = list->count = 0;
+        using Destroy = void* (__thiscall*)(void*, unsigned);
+        at<Destroy>(0x1357430)(task, 1); return false;
+    }
+    put(reinterpret_cast<void*>(list->data), 0, hud_epoch);
+    std::memcpy(reinterpret_cast<void*>(list->data + 4), ids.data(), ids.size() * sizeof(unsigned));
+    at<Schedule>(0x58DA80)(task);
+    return true;
+}
+void __cdecl execute(unsigned action, PropertyList32* ids, unsigned queued) {
+    if (action != kAction && action != kQuery
+#ifdef RD_FPV
+        && action != kDrone
+#endif
+       ) {
+        // Native tasks still service due barrage puffs, so a long naval
+        // barrage keeps running even when the selection changes.
+        {
+            std::lock_guard<std::recursive_mutex> guard(state_lock);
+            if (ability.has_pending()) {
+                std::uint64_t ms = 0;
+                if (clock(ms)) {
+                    Sink backlog(nullptr);
+                    const auto released = ability.pump(ms, backlog);
+                    if (released)
+                        api->log("smoke self: spread released=%u tick=%u", released, last_tick);
+                }
+            }
+        }
+        using Original = void (__cdecl*)(unsigned, PropertyList32*, unsigned);
+        at<Original>(0xCFE1D0)(action, ids, queued); return;
+    }
+    std::lock_guard<std::recursive_mutex> guard(state_lock);
+    std::uint64_t ms = 0;
+    if (!ids || ids->count < 2 || ids->count > 257 || !ids->data ||
+        field<unsigned>(reinterpret_cast<void*>(ids->data)) != hud_epoch) return;
+    if (action == kQuery) query_pending = false;
+    if (!clock(ms)) return;
+#ifdef RD_FPV
+    drones.pump(last_tick);
+    if (action == kQuery) published_drones.clear();
+#endif
+    if (ability.has_pending()) {
+        Sink backlog(nullptr);
+        const auto released = ability.pump(ms, backlog);
+        if (released) api->log("smoke self: spread released=%u tick=%u", released, last_tick);
+    }
+    if (action == kQuery) published.clear();
+    for (unsigned i = 1; i < ids->count; ++i) {
+        const auto id = field<unsigned>(reinterpret_cast<void*>(ids->data), i * 4);
+        UnitPose pose;
+        const Binding* binding = resolve_ui_unit(id, pose) ? binding_for(pose.descriptor) : nullptr;
+#ifdef RD_FPV
+        if (binding) {
+            if (action == kDrone) drones.launch(pose,last_tick);
+            published_drones[id]=drones.view(pose);
+        }
+        if (action == kDrone) continue;
+#endif
+        if (!binding) {
+            published[id] = {};
+            continue;
+        }
+        auto unit = snapshot(id, pose, *binding);
+        Result result = Result::Ready;
+        if (action == kAction) {
+            Sink sink(pose.team);
+            result = ability.activate(unit, ms, sink);
+        }
+        const auto view = ability.view(unit, ms);
+        published[id] = view;
+        if (action == kAction)
+            api->log("smoke self: entity=%08x tick=%u result=%u remaining=%u thread=%lu",
+                     pose.entity, last_tick, static_cast<unsigned>(result), view.remaining, GetCurrentThreadId());
+    }
+}
+
+// SmartText owns a managed UTF-16 string. Keep all native refcount operations in
+// native constructors/assignments/destructors, including saved original labels.
+struct Text { unsigned type = 3, token = 0, string = 0, object = 0; };
+using AssignText = void* (__thiscall*)(Text*, const Text*);
+using DestroyText = void (__thiscall*)(Text*);
+#ifdef RD_FPV
+// Adapt the native information panel's rows, without giving the hunter a
+// fireable weapon or changing simulation descriptors for presentation.
+void __fastcall fpv_card_row(void* self,void*,void** slot,const void* name,const void* hint,
+                             float value,float maximum,const Text* display) {
+    using Original=void (__thiscall*)(void*,void**,const void*,const void*,float,float,const Text*);
+    void* list=field<void*>(self,0xf0);
+    void* mount=list && field<unsigned>(self,0xf4) ? field<void*>(list) : nullptr;
+    void* ammo=mount ? field<void*>(mount,0xc) : nullptr;
+    const bool inventory=ammo && field<std::uintptr_t>(ammo)==0x19b00ac &&
+        !std::memcmp(static_cast<const std::uint8_t*>(ammo)+0xc,rd::fpv::data::inventory_guid.data(),16);
+    const bool fpv=inventory || rd::fpv::live::collision_ammo(ammo);
+    const auto offset=reinterpret_cast<std::uintptr_t>(slot)-reinterpret_cast<std::uintptr_t>(self);
+    const wchar_t* literal=nullptr;
+    if (fpv) {
+        if (offset==0xc0 || offset==0xc4) { literal=L"750 m"; value=33.3333f; }
+        else if (offset==0xd0) { literal=L"10"; value=33.3333f; }
+        else if (offset==0xd4) { literal=L"5"; value=50.0f; }
+        else if (offset==0xd8) { literal=L"109"; value=36.3333f; }
+        else if (offset==0xdc) { literal=L"100 km"; value=100.0f; }
+    }
+    if (!literal) { at<Original>(0x11ebc00)(self,slot,name,hint,value,maximum,display); return; }
+    struct BorrowedWide { const wchar_t* data; unsigned padding[3]; unsigned size,capacity; };
+    const unsigned length=static_cast<unsigned>(lstrlenW(literal));
+    // MSVC's native wstring uses inline storage below capacity 8. This
+    // borrowed layout contains an external pointer, even for short numbers.
+    BorrowedWide source{literal,{},length,std::max(length,8u)};
+    unsigned shared=0;
+    using MakeString=void* (__thiscall*)(unsigned*,const void*);
+    at<MakeString>(0x4D7C80)(&shared,&source);
+    Text text;
+    using MakeText=void* (__thiscall*)(Text*,const unsigned*,unsigned);
+    at<MakeText>(0x731050)(&text,&shared,0);
+    std::array<unsigned,2> label{},tooltip{};
+    if (offset==0xdc) {
+        using Name=void* (__thiscall*)(void*,const char*);
+        // Existing localized unit-panel keys, not newly registered UI objects.
+        at<Name>(0x4F7420)(label.data(),"AUTONOMY");
+        at<Name>(0x4F7420)(tooltip.data(),"HAUTONOMY");
+        name=label.data(); hint=tooltip.data();
+    }
+    at<Original>(0x11ebc00)(self,slot,name,hint,value,maximum,&text);
+    at<DestroyText>(0x732230)(&text);
+    using DestroyString=void (__thiscall*)(void*);
+    at<DestroyString>(0x4F92A0)(&shared);
+    // 4F7420 creates an eight-byte value token, not a shared string.
+    // Its hash words have no refcount or destructor. Calling 4F9270 on
+    // them treats the hash as an address and corrupts unrelated memory.
+    api->log("fpv: native weapon card row=%x inventory=%u",static_cast<unsigned>(offset),inventory?1u:0u);
+}
+#endif
+void set_label(void* button, const char* label) {
+    wchar_t wide[64]{};
+    const auto length = MultiByteToWideChar(CP_UTF8, 0, label, -1, wide, 64) - 1;
+    if (length < 8) return;
+    struct BorrowedWide { const wchar_t* data; unsigned padding[3]; unsigned size, capacity; };
+    BorrowedWide source{wide, {}, static_cast<unsigned>(length), static_cast<unsigned>(length)};
+    unsigned shared = 0;
+    using MakeString = void* (__thiscall*)(unsigned*, const void*);
+    at<MakeString>(0x4D7C80)(&shared, &source);
+    Text text;
+    using MakeText = void* (__thiscall*)(Text*, const unsigned*, unsigned);
+    at<MakeText>(0x731050)(&text, &shared, 0);
+    using SetText = void (__thiscall*)(void*, const Text*);
+    at<SetText>(0x11737A0)(static_cast<std::uint8_t*>(button) + 8, &text);
+    at<DestroyText>(0x732230)(&text);
+    using DestroyString = void (__thiscall*)(unsigned*);
+    at<DestroyString>(0x4F92A0)(&shared);
+}
+struct Label { Text original, desired; unsigned remaining = ~0u; bool replaced = false; };
+std::map<void*, Label> labels;
+void clear_labels() {
+    for (auto& item : labels) {
+        at<DestroyText>(0x732230)(&item.second.original);
+        at<DestroyText>(0x732230)(&item.second.desired);
+    }
+    labels.clear();
+}
+std::vector<unsigned> selected(void* root) {
+    using GetWorld = void* (__thiscall*)(void*);
+    void* world = at<GetWorld>(0x93DB30)(field<void*>(root, 0xc0));
+    if (!world) return {};
+    void* selection = field<void*>(world, 0x24);
+    if (!selection) return {};
+    auto n = field<unsigned>(selection, 0x1c);
+    auto* p = field<const unsigned*>(selection, 0x18);
+    if (field<unsigned>(selection, 0x3c)) {
+        n = field<unsigned>(selection, 0x3c); p = field<const unsigned*>(selection, 0x38);
+    }
+    if (!n || n > 256 || !p) return {};
+    return {p, p + n};
+}
+bool supported(const std::vector<unsigned>& ids) {
+    if (ids.empty()) return false;
+    for (auto id : ids) {
+        auto value = published.find(id);
+        if (value == published.end() || value->second.result == Result::Unsupported) return false;
+    }
+    return true;
+}
+void bind_smoke(void* root, void* button, bool show = true) {
+    // Fixed action rows contain three reusable native buttons, including empty
+    // slots. Bind an unused slot through the same routine as the native HUD.
+    void* orders = field<void*>(field<void*>(field<void*>(field<void*>(root, 0xc0), 0x14), 0x18), 0x8c);
+    const auto count = field<unsigned>(orders, 0x48);
+    auto* descriptors = field<void**>(orders, 0x44);
+    if (count > 64 || !descriptors) return;
+    for (unsigned i = 0; i < count; ++i) {
+        if (field<unsigned>(descriptors[i], 0x30) != 10) continue;
+        using Bind = void (__thiscall*)(void*, const std::uint8_t*, void*, unsigned, void*);
+        const std::uint8_t flags[2]{static_cast<std::uint8_t>(show),static_cast<std::uint8_t>(show)};
+        at<Bind>(0x11C9EE0)(root, flags, descriptors[i], 0x20, button);
+        return;
+    }
+}
+void refresh(void* root) {
+    std::lock_guard<std::recursive_mutex> guard(state_lock);
+    const auto ids = selected(root);
+    // Only the native simulation task resolves live entities and reads its
+    // clock. UI polling uses wall time solely to limit query traffic.
+    const auto wall = GetTickCount64();
+    if ((!ids.empty()
+#ifdef RD_FPV
+         || drones.active()
+#endif
+        ) && !query_pending && wall - last_query >= 100) {
+        last_query = wall;
+        query_pending = enqueue(ids.empty() ? std::vector<unsigned>{~0u} : ids, kQuery);
+    }
+    const bool use = supported(ids);
+    unsigned remaining = ~0u;
+    unsigned capacity = 0;
+    bool ready = false;
+    if (use) {
+        for (auto id : ids) {
+            const auto v = published.at(id);
+            if (v.remaining < remaining) { remaining = v.remaining; capacity = v.capacity; }
+            ready |= v.result == Result::Ready;
+        }
+    }
+    const auto count = field<unsigned>(root, 0x120);
+    auto* buttons = field<void**>(root, 0x11c);
+    if (count > 16 || !buttons) return;
+#ifdef RD_FPV
+    // Callback argument one is an event-context pointer, NOT the button.
+    // Give the drone its own callback action so it cannot alias Smoke Pos.
+    if (drone_button && std::find(buttons,buttons+count,drone_button)==buttons+count)
+        drone_button=nullptr;
+#endif
+    bool bound = false;
+    for (unsigned i = 0; i < count; ++i) {
+        void* button = buttons[i];
+        if (!button || field<std::uintptr_t>(button) != 0x19fa75c) continue;
+        if (use && !bound && field<unsigned>(button, 0xc0) == ~0u) bind_smoke(root, button);
+        if (field<unsigned>(button, 0xc0) != 10 || bound) continue;
+        bound = true;
+        auto found = labels.find(button);
+        if (use) {
+            if (found == labels.end()) {
+                auto& l = labels[button];
+                at<AssignText>(0x7329F0)(&l.original, reinterpret_cast<const Text*>(static_cast<std::uint8_t*>(button) + 0x100));
+                found = labels.find(button);
+                api->log("smoke self: HUD connected button=%p thread=%lu", button, GetCurrentThreadId());
+            }
+            auto& label = found->second;
+            if (!label.replaced || label.remaining != remaining) {
+                set_label(button, View{Result::Ready, remaining, capacity, 0}.label().c_str());
+                at<AssignText>(0x7329F0)(&label.desired, reinterpret_cast<const Text*>(static_cast<std::uint8_t*>(button) + 0x100));
+                label.remaining = remaining; label.replaced = true;
+            }
+            using EqualText = bool (__thiscall*)(const Text*, const Text*);
+            if (!at<EqualText>(0x732A80)(&label.desired, reinterpret_cast<const Text*>(static_cast<std::uint8_t*>(button) + 0x100))) {
+                using SetText = void (__thiscall*)(void*, const Text*);
+                at<SetText>(0x11737A0)(static_cast<std::uint8_t*>(button) + 8, &label.desired);
+            }
+            using Enable = void (__thiscall*)(void*, unsigned);
+            at<Enable>(0x1169360)(static_cast<std::uint8_t*>(button) + 8, ready ? 1 : 0);
+        } else if (found != labels.end() && found->second.replaced) {
+            using EqualText = bool (__thiscall*)(const Text*, const Text*);
+            using SetText = void (__thiscall*)(void*, const Text*);
+            if (at<EqualText>(0x732A80)(&found->second.desired, reinterpret_cast<const Text*>(static_cast<std::uint8_t*>(button) + 0x100)))
+                at<SetText>(0x11737A0)(static_cast<std::uint8_t*>(button) + 8, &found->second.original);
+            found->second.replaced = false;
+        }
+    }
+#ifdef RD_FPV
+    bool drone_use = !ids.empty();
+    bool drone_ready = false;
+    unsigned rounds=2;
+    for (auto id:ids) {
+        const auto it=published_drones.find(id);
+        if (it==published_drones.end() || !it->second.supported) { drone_use=false; break; }
+        rounds=std::min(rounds,it->second.remaining);
+        drone_ready |= it->second.ready;
+    }
+    if (drone_button && field<unsigned>(drone_button,0xc0)!=kDrone) drone_button=nullptr;
+    if (!drone_use && drone_button) {
+        bind_smoke(root,drone_button,false); drone_button=nullptr;
+    }
+    if (drone_use) {
+        for (unsigned i=0; !drone_button && i<count; ++i) {
+            void* b=buttons[i];
+            if (!b || field<std::uintptr_t>(b)!=0x19fa75c) continue;
+            // Keep the Smoke Self button and all original commands. Reuse
+            // another genuinely empty native slot, or our previous slot.
+            if (field<unsigned>(b,0xc0)!=~0u) continue;
+            bind_smoke(root,b);
+            if (field<unsigned>(b,0xc0)!=10) continue;
+            using Callback=void (__thiscall*)(void*,void*,unsigned);
+            at<Callback>(0x1169460)(static_cast<std::uint8_t*>(b)+8,
+                                  static_cast<std::uint8_t*>(root)+0xb0,kDrone);
+            drone_button=b;
+            api->log("fpv: HUD connected button=%p action=%x",b,kDrone);
+        }
+        if (drone_button) {
+            const auto label=std::string("drone(")+std::to_string(rounds)+"/2)";
+            set_label(drone_button,label.c_str());
+            using Enable=void (__thiscall*)(void*,unsigned);
+            at<Enable>(0x1169360)(static_cast<std::uint8_t*>(drone_button)+8,drone_ready?1u:0u);
+        }
+    }
+#endif
+}
+void __fastcall update(void* root, void*, void* frame) {
+    using Original = void (__thiscall*)(void*, void*);
+    at<Original>(0x11D0A60)(root, frame);
+#ifdef RD_FPV
+    if (rd::fpv::hud::ensure_six_buttons(root)) api->log("fpv: advanced orders expanded to 2x3");
+#endif
+    refresh(root);
+}
+void __fastcall click(void* self, void*, void* button, unsigned action) {
+#ifdef RD_FPV
+    {
+        std::lock_guard<std::recursive_mutex> guard(state_lock);
+        if (action==kDrone) {
+            const auto ids=selected(static_cast<std::uint8_t*>(self)-0xb0);
+            api->log("fpv: click selected=%u",static_cast<unsigned>(ids.size()));
+            enqueue(ids,kDrone); return;
+        }
+    }
+#endif
+    if (action == 10) {
+        std::lock_guard<std::recursive_mutex> guard(state_lock);
+        const auto ids = selected(static_cast<std::uint8_t*>(self) - 0xb0);
+        if (supported(ids)) { enqueue(ids, kAction); return; }
+    }
+    using Original = void (__thiscall*)(void*, void*, unsigned);
+    at<Original>(0x11CB3B0)(self, button, action);
+}
+void* destroy(void* self, unsigned flags, std::uintptr_t original) {
+    {
+        std::lock_guard<std::recursive_mutex> guard(state_lock);
+        clear_labels(); reset(); ++hud_epoch; last_query = 0;
+#ifdef RD_FPV
+        rd::fpv::hud::forget();
+#endif
+    }
+    using Original = void* (__thiscall*)(void*, unsigned);
+    return at<Original>(original)(self, flags);
+}
+void* __fastcall destroy0(void* self, void*, unsigned flags) { return destroy(self, flags, 0x11c4f20); }
+void* __fastcall destroy68(void* self, void*, unsigned flags) { return destroy(self, flags, 0x11c45f9); }
+void* __fastcall destroyb8(void* self, void*, unsigned flags) { return destroy(self, flags, 0x11c4601); }
+
+bool read(const void* address, void* out, std::size_t size) {
+    SIZE_T got = 0;
+    return ReadProcessMemory(GetCurrentProcess(), address, out, size, &got) && got == size;
+}
+int install() {
+    const auto base = api->module_base("WarGame3.exe");
+    if (base != kImageBase) return WRG_ERR_VERSION;
+    IMAGE_DOS_HEADER dos{}; IMAGE_NT_HEADERS32 nt{};
+    if (!read(reinterpret_cast<void*>(base), &dos, sizeof(dos)) || dos.e_magic != IMAGE_DOS_SIGNATURE ||
+        !read(reinterpret_cast<void*>(base + dos.e_lfanew), &nt, sizeof(nt)) ||
+        nt.Signature != IMAGE_NT_SIGNATURE || nt.FileHeader.TimeDateStamp != 1725971169 ||
+        nt.OptionalHeader.SizeOfImage != 0x1e68000) return WRG_ERR_VERSION;
+    struct Patch { unsigned address; std::vector<std::uint8_t> expected, replacement; };
+    std::vector<Patch> patches;
+    const auto pointer = [&](unsigned address, unsigned expected, auto replacement) {
+        Patch p{address, std::vector<std::uint8_t>(4), std::vector<std::uint8_t>(4)};
+        const auto value = reinterpret_cast<unsigned>(replacement);
+        std::memcpy(p.expected.data(), &expected, 4); std::memcpy(p.replacement.data(), &value, 4);
+        patches.push_back(std::move(p));
+    };
+    pointer(0x19ffef4, 0x11d0a60, &update);
+    pointer(0x19fff38, 0x11cb3b0, &click);
+    pointer(0x19ffeec, 0x11c4f20, &destroy0);
+    pointer(0x19fff2c, 0x11c45f9, &destroy68);
+    pointer(0x19fff40, 0x11c4601, &destroyb8);
+    Patch order{0x1359d1f, {0xe8, 0xac, 0x44, 0x9a, 0xff}, {0xe8, 0, 0, 0, 0}};
+    const auto displacement = reinterpret_cast<unsigned>(&execute) - order.address - 5;
+    std::memcpy(order.replacement.data() + 1, &displacement, 4);
+    patches.push_back(std::move(order));
+#ifdef RD_FPV
+    pointer(0x19b4834,0xC8F700,&fpv_hit_roll);
+    pointer(0x19b5ad0,0xA96FC0,&fpv_experience_init);
+    pointer(0x19b5af8,0xC9B920,&fpv_experience_threshold);
+    pointer(0x19b5b00,0xC9D2E0,&fpv_experience_changed);
+    const auto call=[&](unsigned site,unsigned original,auto replacement) {
+        Patch p{site,{0xe8,0,0,0,0},{0xe8,0,0,0,0}};
+        const unsigned before=original-site-5;
+        const unsigned after=reinterpret_cast<unsigned>(replacement)-site-5;
+        std::memcpy(p.expected.data()+1,&before,4);
+        std::memcpy(p.replacement.data()+1,&after,4);
+        patches.push_back(std::move(p));
+    };
+    call(0xCFF663,0xCF8490,&fpv_impact);
+    call(0xD87D57,0xCE1E80,&fpv_weapon_blocked);
+    call(0xD87DF1,0xCE1E80,&fpv_weapon_blocked);
+    call(0xCF9549,0xCFB220,&fpv_impact_fx);
+    call(0xCF96D0,0xCFA120,&fpv_damage);
+    call(0xBB3E56,0xB47330,&fpv_path_frame);
+    call(0xB1D205,0x9782E0,&fpv_movement_event);
+    call(0xB1D31B,0x9782E0,&fpv_movement_event);
+    for (const unsigned site:{0x11eee33u,0x11eeefau,0x11eefbdu,0x11ef114u,0x11ef2dau,
+                             0x11ef3b4u,0x11ef5d4u,0x11ef6dbu,0x11ef7e6u,0x11ef9b9u,0x11efa8au})
+        call(site,0x11ebc00,&fpv_card_row);
+    // The four real call instructions targeting the native Position setter.
+    // Check every original displacement before patching any of them.
+    for (const unsigned site:{0xB50EB5u,0xB543FEu,0xB544DDu,0xB545BDu}) {
+        Patch pose{site,{0xe8,0,0,0,0},{0xe8,0,0,0,0}};
+        const unsigned before=0xB53E90u-site-5;
+        const unsigned after=reinterpret_cast<unsigned>(&fpv_position)-site-5;
+        std::memcpy(pose.expected.data()+1,&before,4);
+        std::memcpy(pose.replacement.data()+1,&after,4);
+        patches.push_back(std::move(pose));
+    }
+#endif
+    for (const auto& p : patches) {
+        std::uint8_t bytes[5]{};
+        if (!read(reinterpret_cast<void*>(p.address), bytes, p.expected.size()) ||
+            std::memcmp(bytes, p.expected.data(), p.expected.size())) return WRG_ERR_VERSION;
+    }
+    std::size_t done = 0;
+    for (; done < patches.size(); ++done) {
+        const auto& p = patches[done];
+        const auto result = api->write_mem(p.address, p.replacement.data(), p.replacement.size());
+        if (result != WRG_OK) {
+            while (done) { const auto& undo = patches[--done]; api->write_mem(undo.address, undo.expected.data(), undo.expected.size()); }
+            FlushInstructionCache(GetCurrentProcess(), nullptr, 0); return result;
+        }
+    }
+    FlushInstructionCache(GetCurrentProcess(), nullptr, 0);
+    return WRG_OK;
+}
+void on_event(WrgEvent event, const void*, void*) {
+    if (event != WRG_EV_GAME_LOADED) return;
+    api->log("smoke self: HUD/task integration install=%d", install());
+}
+}
+extern "C" __declspec(dllexport) int WrgPluginInit(const WrgApi* host, WrgPlugin* self) {
+    if (!host || !self || host->api_version != 0x10000) return WRG_ERR_VERSION;
+    api = host;
+#ifdef RD_FPV
+    drones.log(host->log);
+#endif
+    for (const auto* binding : kBindings) ability.configure(binding->config);
+    self->api_version = 0x10000;
+    self->name = "ZTZ-100 Smoke Self (offline development)";
+    self->version =
+#ifdef RD_FPV
+        "0.6.0-fpv-dev";
+#else
+        "0.5.4-dev";
+#endif
+    return api->on_event(on_event, nullptr);
+}

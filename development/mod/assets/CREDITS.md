@@ -17,3 +17,69 @@
 - 修改：居中裁切、缩放为 164×84，转换为 BC1/DXT1 并压缩为游戏 TGV。
 
 原图保存在开发目录；发布包包含两张单位卡纹理的差分。
+
+## ZTZ-99A
+
+- 模型作者 Xdhsqj。[ZTZ-99A Main Battle Tank](https://www.thingiverse.com/thing:4324227)
+- 许可为 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。
+- 修改包括重新组装并简化 STL、重建可独立旋转的轮组和履带、制作迷彩材质、绑定红龙枢轴，以及重新渲染单位卡立绘。原件和转换产物保存在本地开发目录。
+
+## ZTZ-100 三维模型
+
+- 模型作者 wannawow。[ztz-100战车（百式）—沙漠迷彩皮肤版](https://makerworld.com/zh/models/1775345)
+- 许可为 Standard Digital File License（署名、仅限个人使用）。该许可允许个人使用与修改，但不允许再分发原始文件；本仓库不收录源文件，只在本机开发目录使用。
+- 原始素材为 1:35 多件打印套件（6 个打印盘、GLB，含 28 页装配说明 PDF）。修改包括：从各盘装配车体下壳、上甲板、后甲板与无人炮塔/主炮，按红龙枢轴重建 6 对负重轮、主动轮、诱导轮和履带，重绘迷彩、履带钢与光学件材质，减面到约 1.0 万三角面，绑定 `Chassis`/`Tourelle_01`/`Axe_Canon_01`/`Canon_01` 及副武器和效果挂点，并导出嵌贴图 FBX。源 GLB 与装配说明保存在 `development/build/modeling/ztz100/source/`。
+
+## 歼-20 三维模型
+
+- 模型作者 andertan。[Chengdu J-20 Fighter](https://sketchfab.com/3d-models/chengdu-j-20-fighter-817bcfb55c3e4fcb864e4296e2e57a95)
+- 许可为 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)：允许改编与再分发，需署名。
+- 修改包括：删除展示轨道、降低并应用 Subdivision、合并为单一机体、重绘深灰隐身蒙皮与透明座舱材质、按 J-7C 参照统一尺寸与朝向、在机头左侧添加 23 mm 机炮及炮口/尾流/应激挂点、导出嵌贴图 FBX，并在红龙内新增整卡 4 架的 J-20 单位。原始 `.blend` 保存在本地开发目录。
+
+## ZTQ-15 三维模型与立绘
+
+- 模型作者 KojfDiscord。[ZTQ-15 (Armored Warfare)](https://sketchfab.com/3d-models/ztq-15-armored-warfare-9c4cbc8f3c624625a1621032d7f58dc1)
+- 许可为 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)：允许改编与再分发，需署名。
+- 修改包括：拆分 36 个命名分件、从左右悬挂中分离 12 个负重轮、按车体/炮塔/炮管分组并重建红龙枢轴、减面到 2.1 万三角面、保留原贴图、导出嵌贴图 FBX；在红龙内克隆 M8 AGS 数据并改为中国 ZTQ-15。
+- 单位立绘取自该模型商店页截图，按零售卡图 164×84 BC1 规格重编码。原始 OBJ、贴图与截图保存在本地开发目录。
+
+
+## 四单位照片立绘
+
+- ztz100 摄影 Unknown photographer，Source attribution retained, local test photo; original already present。裁切、缩放、BC1 编码。[来源](https://forum.warthunder.com/t/the-ztz-100-type-100/299061)
+- ztz99a 摄影 Tyg728，CC BY-SA 4.0。裁切、缩放、BC1 编码。[来源](https://commons.wikimedia.org/wiki/File:ZTZ-99A_tank_front_right_20170902.jpg)
+- ztq15 摄影 颐园居，CC BY-SA 4.0。裁切、缩放、BC1 编码。[来源](https://commons.wikimedia.org/wiki/File:Type_15_tank_20221020.jpg)
+- j20 摄影 N509FZ，CC BY-SA 4.0。裁切、缩放、BC1 编码。[来源](https://commons.wikimedia.org/wiki/File:J-20_at_CCAS2022_(20220827103424).jpg)
+
+## 四单位照片立绘
+
+- ztz100 摄影 Xinhua / People.cn，News photograph, personal local mod。裁切、缩放、BC1 编码。[来源](https://portuguese.people.com.cn/n3/2025/0903/c309809-20361522.html)
+- ztz99a 摄影 Tyg728，CC BY-SA 4.0。裁切、缩放、BC1 编码。[来源](https://commons.wikimedia.org/wiki/File:ZTZ-99A_tank_front_right_20170902.jpg)
+- ztq15 摄影 颐园居，CC BY-SA 4.0。裁切、缩放、BC1 编码。[来源](https://commons.wikimedia.org/wiki/File:Type_15_tank_20221020.jpg)
+- j20 摄影 N509FZ，CC BY-SA 4.0。裁切、缩放、BC1 编码。[来源](https://commons.wikimedia.org/wiki/File:J-20_at_CCAS2022_(20220827103424).jpg)
+
+## 四单位照片立绘
+
+- ztz100 摄影 Xinhua / People.cn，News photograph, personal local mod。裁切、缩放、BC1 编码。[来源](https://portuguese.people.com.cn/n3/2025/0903/c309809-20361522.html)
+- ztz99a 摄影 Tyg728，CC BY-SA 4.0。裁切、缩放、BC1 编码。[来源](https://commons.wikimedia.org/wiki/File:ZTZ-99A_tank_front_right_20170902.jpg)
+- ztq15 摄影 颐园居，CC BY-SA 4.0。裁切、缩放、BC1 编码。[来源](https://commons.wikimedia.org/wiki/File:Type_15_tank_20221020.jpg)
+- j20 摄影 N509FZ，CC BY-SA 4.0。裁切、缩放、BC1 编码。[来源](https://commons.wikimedia.org/wiki/File:J-20_at_CCAS2022_(20220827103424).jpg)
+
+## 四单位照片立绘
+
+- ztz100 摄影 Xinhua / People.cn，News photograph, personal local mod。裁切、缩放、BC1 编码。[来源](https://portuguese.people.com.cn/n3/2025/0903/c309809-20361522.html)
+- ztz99a 摄影 Tyg728，CC BY-SA 4.0。裁切、缩放、BC1 编码。[来源](https://commons.wikimedia.org/wiki/File:ZTZ-99A_tank_front_right_20170902.jpg)
+- ztq15 摄影 颐园居，CC BY-SA 4.0。裁切、缩放、BC1 编码。[来源](https://commons.wikimedia.org/wiki/File:Type_15_tank_20221020.jpg)
+- j20 摄影 N509FZ，CC BY-SA 4.0。裁切、缩放、BC1 编码。[来源](https://commons.wikimedia.org/wiki/File:J-20_at_CCAS2022_(20220827103424).jpg)
+
+## 四单位照片立绘
+
+- ztz100 摄影 Xinhua / People.cn，News photograph, personal local mod。裁切、缩放、BC1 编码。[来源](https://portuguese.people.com.cn/n3/2025/0903/c309809-20361522.html)
+- ztz99a 摄影 Tyg728，CC BY-SA 4.0。裁切、缩放、BC1 编码。[来源](https://commons.wikimedia.org/wiki/File:ZTZ-99A_tank_front_right_20170902.jpg)
+- ztq15 摄影 颐园居，CC BY-SA 4.0。裁切、缩放、BC1 编码。[来源](https://commons.wikimedia.org/wiki/File:Type_15_tank_20221020.jpg)
+- j20 摄影 N509FZ，CC BY-SA 4.0。裁切、缩放、BC1 编码。[来源](https://commons.wikimedia.org/wiki/File:J-20_at_CCAS2022_(20220827103424).jpg)
+
+## FPV 四轴无人机（2026-12-09）
+
+- 四轴机体来源：[Innerscene — FPV quadcopter 5 in freestyle, assembled](https://www.innerscene.com/tools/library/3d-parts/fpv-quadcopter-5-in-freestyle-assembled-8b538f52)，CC0-1.0。下载的 GLB SHA-256：`f2d97d9d75527b52cebf401940d0f58deb117bbd31e5d9a7e3e9e5194d825c5e`。本项目按七寸级比例放大、减面、合并颜色贴图，重新建立四个旋翼的刚性骨骼并转换为红龙资源。
+- 机腹炮弹为本项目制作的简化 60mm 迫击炮弹视觉网格，已获用户同意替代未找到独立网格的原生弹道特效。固定合并进机体；不是从游戏提取的炮弹模型，也不产生第二份玩法弹药。

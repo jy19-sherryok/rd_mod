@@ -1,0 +1,80 @@
+#pragma once
+
+#include <cstring>
+#include "ability.h"
+#include "native_layout.h"
+#include "unit_registry.h"
+
+namespace rd::smoke {
+
+// Every land unit (infantry included, amphibious vehicles while swimming) uses
+// the ZTZ-100 spread; every helicopter uses the Z-9A spread; warships use the
+// sustained barrage. Descriptor ids come from the generated unit registry.
+inline Config make_land_config() {
+    Config c;
+    c.descriptor = "land";
+    c.smoke_descriptor = "000000000000000004000000ef030000";
+    c.capacity = 8;
+    c.cooldown_ms = 5000;
+    c.forward_m = 75;
+    c.direction = Direction::Hull;
+    c.placement = Placement::GroundProjected;
+    c.main_count = 2;
+    c.extra_count = 4;
+    c.extra_forward_m = 50;
+    c.extra_lateral_m = 50;
+    c.extra_delay_ms = 200;
+    return c;
+}
+inline Config make_heli_config() {
+    Config c = make_land_config();
+    c.descriptor = "heli";
+    c.capacity = 2;
+    c.placement = Placement::AboveGroundClamped;
+    c.clearance_m = 25;
+    c.below_count = 2;
+    return c;
+}
+inline Config make_naval_config() {
+    Config c;
+    c.descriptor = "naval";
+    c.smoke_descriptor = "000000000000000004000000ed030000";
+    c.capacity = 16;
+    c.cooldown_ms = 15000;
+    c.direction = Direction::Hull;
+    c.placement = Placement::SourceHeight;
+    c.main_count = 2;
+    c.pattern = Pattern::Barrage;
+    c.waves = 10;
+    c.wave_interval_ms = 1000;
+    c.barrage_ahead_m = 200;
+    c.barrage_side_ahead_m = 100;
+    c.barrage_side_m = 75;
+    c.air_count = 2;
+    c.air_m = 150;
+    c.air_delay_ms = 200;
+    return c;
+}
+
+struct Binding {
+    std::array<std::uint8_t, 16> unit_guid;
+    std::array<std::uint8_t, 16> smoke_guid;
+    Config config;
+};
+
+inline const Binding kLandBinding{{}, native::kSmokeGuid, make_land_config()};
+inline const Binding kHeliBinding{{}, native::kSmokeGuid, make_heli_config()};
+inline const Binding kNavalBinding{{}, native::kNavalSmokeGuid, make_naval_config()};
+inline const Binding* const kBindings[]{&kLandBinding, &kHeliBinding, &kNavalBinding};
+
+inline const Binding* binding_for(const void* descriptor) {
+    if (!descriptor) return nullptr;
+    const auto* guid = static_cast<const std::uint8_t*>(descriptor) + 0xc;
+    if (!std::memcmp(guid, native::kKongoGuid.data(), native::kKongoGuid.size()))
+        return &kNavalBinding;
+    if (native::is_land(guid)) return &kLandBinding;
+    if (native::is_heli(guid)) return &kHeliBinding;
+    return nullptr;
+}
+
+} // namespace rd::smoke

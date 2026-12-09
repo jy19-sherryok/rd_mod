@@ -1,6 +1,10 @@
 {
-  "version": "0.4.2",
-  "description": "0.4.2 restores the 0.4.0 ZTZ-100 short-range smoke discharger for investigation; payload is byte-identical to 0.4.0; no game launch by the agent",
+  "version": "0.5.0",
+  "description": "ZTZ-100 independent Smoke Self runtime: remove legacy smoke mortar, retain three combat weapons; eight charges, five-second simulation cooldown, hull-forward 20 m.",
+  "national_deck_points": {
+    "before": 60,
+    "after": 100
+  },
   "clones": [
     {
       "source": 85333,
@@ -55,16 +59,6 @@
     {
       "source": 94292,
       "key": "rd_mod/ztz100/coax-hit/v1",
-      "unit_id": 20067
-    },
-    {
-      "source": 113096,
-      "key": "rd_mod/smoke/ammo/v1",
-      "unit_id": 20067
-    },
-    {
-      "source": 72210,
-      "key": "rd_mod/smoke/mount/v1",
       "unit_id": 20067
     }
   ],
@@ -447,9 +441,6 @@
             },
             {
               "ref": "rd_mod/ztz100/coax-mount/v1"
-            },
-            {
-              "ref": "rd_mod/smoke/mount/v1"
             }
           ]
         }
@@ -599,7 +590,7 @@
             1,
             6,
             20,
-            8,
+            -1,
             -1,
             -1,
             -1,
@@ -626,110 +617,6 @@
             -1,
             -1
           ]
-        }
-      }
-    },
-    {
-      "unit_id": 20067,
-      "object": "rd_mod/smoke/ammo/v1",
-      "fields": {
-        "PorteeMinimale": {
-          "before": 52000.0,
-          "after": 0.0
-        },
-        "PorteeMaximale": {
-          "before": 182000.0,
-          "after": 1300.0
-        },
-        "PorteeMinimaleBateaux": {
-          "before": 52000.0,
-          "after": 0.0
-        },
-        "PorteeMaximaleBateaux": {
-          "before": 182000.0,
-          "after": 1300.0
-        },
-        "NbTirParSalves": {
-          "before": 8,
-          "after": 1
-        },
-        "AffichageMunitionParSalve": {
-          "before": 8,
-          "after": 1
-        },
-        "NbrProjectilesSimultanes": {
-          "before": 2,
-          "after": 1
-        },
-        "TempsEntreDeuxTirs": {
-          "before": 0.20000000298023224,
-          "after": 2.0
-        },
-        "TempsEntreDeuxFx": {
-          "before": 0.20000000298023224,
-          "after": 2.0
-        },
-        "TempsEntreDeuxSalves": {
-          "before": 4.0,
-          "after": 2.0
-        },
-        "TirReflexe": {
-          "before": true,
-          "after": false
-        },
-        "FireTriggeringProbability": {
-          "before": 0.05000000074505806,
-          "after": 0.0
-        },
-        "SupplyCost": {
-          "before": 180,
-          "after": 300
-        },
-        "SmokeDescriptor": {
-          "before": {
-            "ref": 94377
-          },
-          "after": {
-            "ref": 94363
-          }
-        },
-        "InterfaceWeaponTexture": {
-          "before": {
-            "ref": 113097
-          },
-          "after": {
-            "ref": 94362
-          }
-        },
-        "Name": {
-          "before": "2a4ccbb8d1010000",
-          "after": "63b7d69259918c05"
-        }
-      }
-    },
-    {
-      "unit_id": 20067,
-      "object": "rd_mod/smoke/mount/v1",
-      "fields": {
-        "Ammunition": {
-          "before": {
-            "ref": 81911
-          },
-          "after": {
-            "ref": "rd_mod/smoke/ammo/v1"
-          }
-        },
-        "SalvoStockIndex": {
-          "before": 1,
-          "after": 3
-        },
-        "SalvoStockIndex_ForInterface": {
-          "before": 1,
-          "after": 3
-        },
-        "TirContinu": {
-          "before": true,
-          "after": false
         }
       }
     }
@@ -791,15 +678,6 @@
       "unit_id": 20067,
       "token": "b30f22453a8ae40f",
       "text": "7.62 mm Coax"
-    },
-    {
-      "unit_id": 20067,
-      "token": "63b7d69259918c05",
-      "text": "Smoke",
-      "translations": {
-        "tc": "烟幕弹",
-        "us": "Smoke"
-      }
     }
   ]
 }

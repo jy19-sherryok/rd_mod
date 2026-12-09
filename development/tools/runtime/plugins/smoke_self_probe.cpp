@@ -17,6 +17,7 @@ static const Site kSites[] = {
     {0xB36161, 0xB361B0, "giveOrder2:0xB361B0"},
     {0xCFAE97, 0xCFA970, "shootOrderA:0xCFA970"},
     {0xD2BEBF, 0xAC0DB0, "makeTargetFromPos:0xAC0DB0"},
+    {0xB59D7E, 0xB597D0, "spawnHelper:0xB597D0"},
 };
 
 static const WrgApi *g_api = nullptr;
@@ -257,17 +258,8 @@ extern "C" __declspec(dllexport) int WrgPluginInit(const WrgApi *api, WrgPlugin 
     g_api = api;
     self->api_version = (WRG_API_VERSION_MAJOR << 16) | WRG_API_VERSION_MINOR;
     self->name = "smoke_self_probe";
-    self->version = "1.1";
-    api->log("smoke_self_probe: init 1.1 (full unit and packet dump)");
+    self->version = "1.2";
+    api->log("smoke_self_probe: init 1.2 (spawn helper probe)");
     api->on_event(on_event, nullptr);
     return 0;
 }
-
-
-
-
-
-
-
-
-

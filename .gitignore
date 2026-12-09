@@ -69,6 +69,10 @@ venv/
 # Original portrait files are obtained locally; attribution stays in source
 /development/mod/assets/*
 !/development/mod/assets/CREDITS.md
+!/development/mod/assets/fpv/
+/development/mod/assets/fpv/*
+!/development/mod/assets/fpv/visuals.json
+!/development/mod/assets/fpv/README.md
 
 # Player packages are reproducible output, separate from development source
 /release/*

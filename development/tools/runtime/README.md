@@ -1,5 +1,9 @@
 # 运行时扩展：自建加载器插件（路线 D）
 
+FPV v1 入口为 [../../../fpv.md](../../../fpv.md)。共享运行时 `smoke_self/runtime.cpp` 以 `smoke_self/build-capture.cmd fpv` 构建；`fpv/test.cmd` 验证离线控制核心及原生适配编译，`fpv/verify_data.py` 回读本机生成的数据候选。构建需要本机游戏资源及加载器头文件，GitHub 只保存源码与制作配方。
+
+当前状态（2026-12-08）：Smoke Self 已扩展到全部陆地单位与全部直升机，并为军舰加入持续弹幕（Kongo 实装测试）。`smoke_self/runtime.cpp` 使用原生 HUD 空槽与仿真任务；机制规格见 [new schema.md](../../../new%20schema.md)，实现与验证见 [SMOKE_SELF.md](../../docs/SMOKE_SELF.md)。`smoke_self_probe` 1.2 和捕获/proof 构建属于历史诊断，不要作为能力部署；下文探针记录保留为历史。
+
 本目录保存我们自己的运行时插件方案：不修改、不反编译 BlackTeaRemos 的工具，而是基于 **WRG-Patcher 的 Apache-2.0 源码**构建一个带插件加载的 `version.dll`，再用我们自己的插件实现数据层做不到的行为（例如 Smoke Self 按钮）。
 
 ## 许可边界（先读）
@@ -80,7 +84,7 @@ host_test.exe smoke_self_probe.wrgp.dll
 
 - 官方 release 加载器不加载任意插件；本方案需要玩家使用我们的 `version.dll`。它与官方加载器同源，保留对官方签名扩展的信任，因此现有模型 Mod 仍可加载。
 - 插件加载任意 DLL 是安全边界：只有放进启用 Mod 目录的 `*.wrgp.dll` 才会被加载，发布时应只带我们自己的插件。
-- 本插件目前只做日志与事件订阅，尚未改动游戏逻辑；Smoke Self 的具体钩子（UI 按钮/订单、生成烟幕实体）仍需按 `Smoke Self` 设计稿继续实现。
+- 下文 `plugins/smoke_self_probe.cpp` 是历史探针；实际能力入口是 `smoke_self/runtime.cpp`，构建命令 `smoke_self/build-capture.cmd ability`。
 
 ## 逆向进展：烟幕网络动作（2026-12-06）
 
