@@ -1,0 +1,272 @@
+{
+  "files": [
+    {
+      "original_path": "development/build/modeling/j20/README.md",
+      "path": "development/archive/local-investigations/v1.1.0-dev.1/development/build/modeling/j20/README.md",
+      "sha256": "14a46a6ddbe8329479eebd3c4b4763e2a72765a9960d1312813461a4cc844ef4",
+      "bytes": 3841,
+      "category": "historical_local_investigation",
+      "git_blob_sha256": "14a46a6ddbe8329479eebd3c4b4763e2a72765a9960d1312813461a4cc844ef4"
+    },
+    {
+      "original_path": "development/build/modeling/m1-injection/failed-v1-unit.wsd",
+      "path": "development/archive/local-investigations/v1.1.0-dev.1/development/build/modeling/m1-injection/failed-v1-unit.wsd",
+      "sha256": "454a30a8a7ea5c6213efa57846813d2fa6a3387870799befb029542d36c7e101",
+      "bytes": 71855,
+      "category": "historical_local_investigation",
+      "git_blob_sha256": "454a30a8a7ea5c6213efa57846813d2fa6a3387870799befb029542d36c7e101"
+    },
+    {
+      "original_path": "development/build/modeling/ztq15/README.md",
+      "path": "development/archive/local-investigations/v1.1.0-dev.1/development/build/modeling/ztq15/README.md",
+      "sha256": "1a8ecbc9ef101999be7e74c86e9c3e9c01cc6a83c1954dc9dc74c87d93605e05",
+      "bytes": 4211,
+      "category": "historical_local_investigation",
+      "git_blob_sha256": "1a8ecbc9ef101999be7e74c86e9c3e9c01cc6a83c1954dc9dc74c87d93605e05"
+    },
+    {
+      "original_path": "development/build/modeling/ztz100/README.md",
+      "path": "development/archive/local-investigations/v1.1.0-dev.1/development/build/modeling/ztz100/README.md",
+      "sha256": "1c2e0335e9fa23fd181c8971203dac80c0ecbc2b2dcdb6c15958188f94fa3b7d",
+      "bytes": 6159,
+      "category": "historical_local_investigation",
+      "git_blob_sha256": "1c2e0335e9fa23fd181c8971203dac80c0ecbc2b2dcdb6c15958188f94fa3b7d"
+    },
+    {
+      "original_path": "development/build/modeling/ztz99a/ztz99a-toolkit-original.unit.wsd",
+      "path": "development/archive/local-investigations/v1.1.0-dev.1/development/build/modeling/ztz99a/ztz99a-toolkit-original.unit.wsd",
+      "sha256": "2f621e6714bb783b29bca6f5e93c83db9b73f740399244cad0aaef4f567b152a",
+      "bytes": 73003,
+      "category": "historical_local_investigation",
+      "git_blob_sha256": "2f621e6714bb783b29bca6f5e93c83db9b73f740399244cad0aaef4f567b152a"
+    },
+    {
+      "original_path": "development/build/campaign-map-research/verify_art_replacement.py",
+      "path": "development/archive/local-investigations/v1.1.0-dev.1/development/build/campaign-map-research/verify_art_replacement.py",
+      "sha256": "fb871b90fe10a7e65d161bf644541aa5f3363e035848cfc24b285965ca6cec74",
+      "bytes": 6394,
+      "category": "historical_local_investigation",
+      "git_blob_sha256": "fb871b90fe10a7e65d161bf644541aa5f3363e035848cfc24b285965ca6cec74"
+    },
+    {
+      "original_path": "development/build/shoreline-lab/toolkit-release-guide.md",
+      "path": "development/archive/local-investigations/v1.1.0-dev.1/development/build/shoreline-lab/toolkit-release-guide.md",
+      "sha256": "7dcab00ccff4082fef52274eb4292e2bfe5f3c0d03f6301fd702b2e88abe9f13",
+      "bytes": 534,
+      "category": "historical_local_investigation",
+      "git_blob_sha256": "7dcab00ccff4082fef52274eb4292e2bfe5f3c0d03f6301fd702b2e88abe9f13"
+    },
+    {
+      "original_path": "development/build/air-command/airport_nines.py",
+      "path": "development/archive/local-investigations/v1.1.0-dev.1/development/build/air-command/airport_nines.py",
+      "sha256": "7a25762e1db47995734cd61da8f6d88dd8aa4053ad90a166b8ff7dfc5abc3416",
+      "bytes": 407,
+      "category": "historical_local_investigation",
+      "git_blob_sha256": "7a25762e1db47995734cd61da8f6d88dd8aa4053ad90a166b8ff7dfc5abc3416"
+    },
+    {
+      "original_path": "development/build/air-command/airport_refs.py",
+      "path": "development/archive/local-investigations/v1.1.0-dev.1/development/build/air-command/airport_refs.py",
+      "sha256": "26c1d5745d81d9ef6c8cd12da1e1deda93ff5816380adc2a897fa977e101c3b1",
+      "bytes": 666,
+      "category": "historical_local_investigation",
+      "git_blob_sha256": "26c1d5745d81d9ef6c8cd12da1e1deda93ff5816380adc2a897fa977e101c3b1"
+    },
+    {
+      "original_path": "development/build/air-command/buy_limits.py",
+      "path": "development/archive/local-investigations/v1.1.0-dev.1/development/build/air-command/buy_limits.py",
+      "sha256": "d91968abba33bb73277f286e245f0ba28dbadfb49113eacf62c7371b3d671fb1",
+      "bytes": 465,
+      "category": "historical_local_investigation",
+      "git_blob_sha256": "d91968abba33bb73277f286e245f0ba28dbadfb49113eacf62c7371b3d671fb1"
+    },
+    {
+      "original_path": "development/build/air-command/data_limits.py",
+      "path": "development/archive/local-investigations/v1.1.0-dev.1/development/build/air-command/data_limits.py",
+      "sha256": "42f7aab1f0db82693a6f88e84b85e2447b08a7f081f18a38ae61b41b4e9d3ba9",
+      "bytes": 607,
+      "category": "historical_local_investigation",
+      "git_blob_sha256": "42f7aab1f0db82693a6f88e84b85e2447b08a7f081f18a38ae61b41b4e9d3ba9"
+    },
+    {
+      "original_path": "development/build/air-command/extra_data.py",
+      "path": "development/archive/local-investigations/v1.1.0-dev.1/development/build/air-command/extra_data.py",
+      "sha256": "13efca83bec68db19ce7b3c700b766261c10be1cf4de64db2ce5f95d402e5512",
+      "bytes": 653,
+      "category": "historical_local_investigation",
+      "git_blob_sha256": "13efca83bec68db19ce7b3c700b766261c10be1cf4de64db2ce5f95d402e5512"
+    },
+    {
+      "original_path": "development/build/air-command/find_caps.py",
+      "path": "development/archive/local-investigations/v1.1.0-dev.1/development/build/air-command/find_caps.py",
+      "sha256": "3c2f7ecd9754d24368b88fda5f5df620b2b7d4bcba535c3384ce6a132fdb1b8f",
+      "bytes": 1227,
+      "category": "historical_local_investigation",
+      "git_blob_sha256": "3c2f7ecd9754d24368b88fda5f5df620b2b7d4bcba535c3384ce6a132fdb1b8f"
+    },
+    {
+      "original_path": "development/build/air-command/naval_planes.py",
+      "path": "development/archive/local-investigations/v1.1.0-dev.1/development/build/air-command/naval_planes.py",
+      "sha256": "300085b55f53f93d956e25ac91cd13e8b623eb4616553623820d850b722be60f",
+      "bytes": 584,
+      "category": "historical_local_investigation",
+      "git_blob_sha256": "300085b55f53f93d956e25ac91cd13e8b623eb4616553623820d850b722be60f"
+    },
+    {
+      "original_path": "development/build/air-command/nines_data.py",
+      "path": "development/archive/local-investigations/v1.1.0-dev.1/development/build/air-command/nines_data.py",
+      "sha256": "9d067d7316cd64f9211621f97b2a3a7ff0b25ed826b5e67a7c7800c405f6ebeb",
+      "bytes": 614,
+      "category": "historical_local_investigation",
+      "git_blob_sha256": "9d067d7316cd64f9211621f97b2a3a7ff0b25ed826b5e67a7c7800c405f6ebeb"
+    },
+    {
+      "original_path": "development/build/air-command/probe_data.py",
+      "path": "development/archive/local-investigations/v1.1.0-dev.1/development/build/air-command/probe_data.py",
+      "sha256": "03c8885239a90ce2d3ae5ed391ed5c7a12e7b8a654de28d86982814a20224799",
+      "bytes": 1115,
+      "category": "historical_local_investigation",
+      "git_blob_sha256": "03c8885239a90ce2d3ae5ed391ed5c7a12e7b8a654de28d86982814a20224799"
+    },
+    {
+      "original_path": "development/build/air-command/probe_native.py",
+      "path": "development/archive/local-investigations/v1.1.0-dev.1/development/build/air-command/probe_native.py",
+      "sha256": "3b57974ac95c23a013b0bea759444c12710d51b26a27714a8dba970981ef7f66",
+      "bytes": 735,
+      "category": "historical_local_investigation",
+      "git_blob_sha256": "3b57974ac95c23a013b0bea759444c12710d51b26a27714a8dba970981ef7f66"
+    },
+    {
+      "original_path": "development/build/air-command/probe_strings.py",
+      "path": "development/archive/local-investigations/v1.1.0-dev.1/development/build/air-command/probe_strings.py",
+      "sha256": "9d9e3c8023c585efef6a5a1d86b134044c6f249888324bcbe4a589f3f7a5a39f",
+      "bytes": 1163,
+      "category": "historical_local_investigation",
+      "git_blob_sha256": "9d9e3c8023c585efef6a5a1d86b134044c6f249888324bcbe4a589f3f7a5a39f"
+    },
+    {
+      "original_path": "development/build/special-category/crash_read.py",
+      "path": "development/archive/local-investigations/v1.1.0-dev.1/development/build/special-category/crash_read.py",
+      "sha256": "56d339a3dfab1ca23aff72e3185d48bab2180a95a80f98955d8e2b84dbf3b183",
+      "bytes": 1777,
+      "category": "historical_local_investigation",
+      "git_blob_sha256": "56d339a3dfab1ca23aff72e3185d48bab2180a95a80f98955d8e2b84dbf3b183"
+    },
+    {
+      "original_path": "development/build/special-category/data_audit.py",
+      "path": "development/archive/local-investigations/v1.1.0-dev.1/development/build/special-category/data_audit.py",
+      "sha256": "05bed15f35a0e84388a7fff54c4a15d078eaf6fd66b144ba147e614ce67952b6",
+      "bytes": 2240,
+      "category": "historical_local_investigation",
+      "git_blob_sha256": "05bed15f35a0e84388a7fff54c4a15d078eaf6fd66b144ba147e614ce67952b6"
+    },
+    {
+      "original_path": "development/build/special-category/exports.py",
+      "path": "development/archive/local-investigations/v1.1.0-dev.1/development/build/special-category/exports.py",
+      "sha256": "ae54b1df0f9936c3ed825ebc66759642163505c43717d5ef87c6a545a2e73d24",
+      "bytes": 656,
+      "category": "historical_local_investigation",
+      "git_blob_sha256": "ae54b1df0f9936c3ed825ebc66759642163505c43717d5ef87c6a545a2e73d24"
+    },
+    {
+      "original_path": "development/build/special-category/make_code.py",
+      "path": "development/archive/local-investigations/v1.1.0-dev.1/development/build/special-category/make_code.py",
+      "sha256": "e8b7aa604b68c97e851325ea9f555f2bf2dc9192996d7178a9edecbd26d35616",
+      "bytes": 569,
+      "category": "historical_local_investigation",
+      "git_blob_sha256": "e8b7aa604b68c97e851325ea9f555f2bf2dc9192996d7178a9edecbd26d35616"
+    },
+    {
+      "original_path": "development/build/special-category/native.py",
+      "path": "development/archive/local-investigations/v1.1.0-dev.1/development/build/special-category/native.py",
+      "sha256": "8f872d5cb14b3985c9bf2f77663ada59bf5d354b016c00ecfc8aa62ac682652c",
+      "bytes": 877,
+      "category": "historical_local_investigation",
+      "git_blob_sha256": "8f872d5cb14b3985c9bf2f77663ada59bf5d354b016c00ecfc8aa62ac682652c"
+    },
+    {
+      "original_path": "development/build/special-category/scan.py",
+      "path": "development/archive/local-investigations/v1.1.0-dev.1/development/build/special-category/scan.py",
+      "sha256": "cd1ad7a87330a46bf2509d389bbe980c7000bf70bbd8122a78bdc3e834723fa4",
+      "bytes": 603,
+      "category": "historical_local_investigation",
+      "git_blob_sha256": "cd1ad7a87330a46bf2509d389bbe980c7000bf70bbd8122a78bdc3e834723fa4"
+    },
+    {
+      "original_path": "development/build/deck-layout/country_fields.py",
+      "path": "development/archive/local-investigations/v1.1.0-dev.1/development/build/deck-layout/country_fields.py",
+      "sha256": "6efd64a4c3913edc3489abc3caf923ea20ea4d0d710874d3a8e3cfb4af1f75f2",
+      "bytes": 1313,
+      "category": "historical_local_investigation",
+      "git_blob_sha256": "6efd64a4c3913edc3489abc3caf923ea20ea4d0d710874d3a8e3cfb4af1f75f2"
+    },
+    {
+      "original_path": "development/build/deck-layout/loc_probe.py",
+      "path": "development/archive/local-investigations/v1.1.0-dev.1/development/build/deck-layout/loc_probe.py",
+      "sha256": "c665885764ae18ddda3e9f1b8dda629144c8c75e85f14df2d26c099ddb97cd3a",
+      "bytes": 861,
+      "category": "historical_local_investigation",
+      "git_blob_sha256": "c665885764ae18ddda3e9f1b8dda629144c8c75e85f14df2d26c099ddb97cd3a"
+    },
+    {
+      "original_path": "development/build/deck-layout/nations_native.py",
+      "path": "development/archive/local-investigations/v1.1.0-dev.1/development/build/deck-layout/nations_native.py",
+      "sha256": "2fee952cd42448a218511fcef9cc2c781211709bcda02a7164f977d5e610b83e",
+      "bytes": 602,
+      "category": "historical_local_investigation",
+      "git_blob_sha256": "2fee952cd42448a218511fcef9cc2c781211709bcda02a7164f977d5e610b83e"
+    },
+    {
+      "original_path": "development/build/deck-layout/nations_probe.py",
+      "path": "development/archive/local-investigations/v1.1.0-dev.1/development/build/deck-layout/nations_probe.py",
+      "sha256": "547ffd472dedd4b3a953906227bd5fcd0dc65fc87c4abab753e46b65233126cf",
+      "bytes": 2317,
+      "category": "historical_local_investigation",
+      "git_blob_sha256": "547ffd472dedd4b3a953906227bd5fcd0dc65fc87c4abab753e46b65233126cf"
+    },
+    {
+      "original_path": "development/build/country-probe/factions_probe.py",
+      "path": "development/archive/local-investigations/v1.1.0-dev.1/development/build/country-probe/factions_probe.py",
+      "sha256": "edf1ae08785a38b25093094ae1165420a63d71d5f225670da327228e68d3aef5",
+      "bytes": 1067,
+      "category": "historical_local_investigation",
+      "git_blob_sha256": "edf1ae08785a38b25093094ae1165420a63d71d5f225670da327228e68d3aef5"
+    },
+    {
+      "original_path": "development/build/modeling/toolkit-workspace/imports/shoreline_lab/ShorelineLab/Map.ndf",
+      "path": "development/mod/map_sources/shoreline_lab/Map.ndf",
+      "sha256": "7077723bcf8ed3df164fd36842a798a2b816903ea77f0b915baa62751621078b",
+      "bytes": 193,
+      "category": "map_authoring_definition",
+      "git_blob_sha256": "7077723bcf8ed3df164fd36842a798a2b816903ea77f0b915baa62751621078b"
+    },
+    {
+      "original_path": "development/build/modeling/toolkit-workspace/imports/shoreline_lab/ShorelineLab/GraphicSettings.ndf",
+      "path": "development/mod/map_sources/shoreline_lab/GraphicSettings.ndf",
+      "sha256": "a9e4898d0d719def37b4fe10ffb41d380cc8a81e6509052cc54555863b4aca39",
+      "bytes": 420,
+      "category": "map_authoring_definition",
+      "git_blob_sha256": "a9e4898d0d719def37b4fe10ffb41d380cc8a81e6509052cc54555863b4aca39"
+    },
+    {
+      "original_path": "development/build/modeling/toolkit-workspace/imports/shoreline_lab/ShorelineLab/shoreline-source.json",
+      "path": "development/mod/map_sources/shoreline_lab/shoreline-source.json",
+      "sha256": "240608e024c8e2093fe4e3a190c7e7b97b71955ac8c42a9d9fcc52e4406960d5",
+      "bytes": 520,
+      "category": "map_authoring_definition",
+      "git_blob_sha256": "240608e024c8e2093fe4e3a190c7e7b97b71955ac8c42a9d9fcc52e4406960d5"
+    },
+    {
+      "original_path": "development/build/modeling/toolkit-workspace/imports/shoreline_lab/ShorelineLab/shoreline-objects.json",
+      "path": "development/mod/map_sources/shoreline_lab/shoreline-objects.json",
+      "sha256": "0a9f0b7683d52771f8eed98c3254e78ef2ffa03e618d4ab8cf3f0ac0c1254ebd",
+      "bytes": 724,
+      "category": "map_authoring_definition",
+      "git_blob_sha256": "0a9f0b7683d52771f8eed98c3254e78ef2ffa03e618d4ab8cf3f0ac0c1254ebd"
+    }
+  ],
+  "exclusions": [
+    "Third-party python-deps and WRG-Patcher are local dependencies, not authored project sources.",
+    "Binary map authoring inputs are hashed in shoreline-authoring-files.csv, not copied into Git."
+  ]
+}
