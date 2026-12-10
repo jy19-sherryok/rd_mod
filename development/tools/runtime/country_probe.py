@@ -184,6 +184,9 @@ def build(include_russia=False):
 
 def deploy(action):
     import subprocess
+    awacs=ROOT/'development/build/awacs/deployment.json'
+    if awacs.exists() and json.loads(awacs.read_text(encoding='utf8'))['status']=='installed':
+        raise RuntimeError('Restore awacs first, then change the country layer')
     special_state = ROOT/'development/build/special-category/deployment.json'
     if special_state.exists() and json.loads(special_state.read_text(encoding='utf8'))['status'] == 'installed':
         raise RuntimeError('Restore special_category first, then change the country layer')

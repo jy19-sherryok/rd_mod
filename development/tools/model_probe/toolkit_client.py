@@ -1,6 +1,7 @@
 """Small client for the WGRD Toolkit GUI MCP bridge (stdio)."""
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -11,7 +12,11 @@ EXE = ROOT / 'development/tools/modeling/wgrd-toolkit-0.13.6/wgrd-gui.exe'
 
 
 def session_file():
-    return [p for p in WORKSPACE.glob('.cache/gui-mcp-*.json') if not p.name.endswith('.client.json')][0]
+    sessions = [p for p in WORKSPACE.glob('.cache/gui-mcp-*.json')
+                if not p.name.endswith('.client.json')]
+    if os.environ.get('WGRD_TOOLKIT_SESSION'):
+        return Path(os.environ['WGRD_TOOLKIT_SESSION'])
+    return max(sessions, key=lambda p: p.stat().st_mtime_ns)
 
 
 class Client:

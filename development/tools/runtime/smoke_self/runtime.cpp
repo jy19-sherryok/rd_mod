@@ -10,6 +10,9 @@
 #include "ability.h"
 #include "native_unit.h"
 #include "bindings.h"
+#ifdef RD_AWACS
+#include "../awacs/native.h"
+#endif
 #ifdef RD_FPV
 #include "../fpv/live.h"
 #include "../fpv/native_hud.h"
@@ -37,6 +40,10 @@ unsigned hud_epoch = 1;
 std::map<unsigned, View> published;
 ULONGLONG last_query = 0;
 bool query_pending = false;
+#ifdef RD_AWACS
+rd::awacs::native::Manager awacs;
+#include "../awacs/panel.h"
+#endif
 #ifdef RD_MISSILES
 rd::missile::native::Manager hj9;
 void __fastcall hj9_shot(void* guided,void*,const void* rule) {
@@ -179,6 +186,12 @@ void __fastcall fpv_hit_roll(void* rule,void*,const void* ammo,const unsigned* s
 }
 bool __fastcall fpv_weapon_blocked(void* weapon,void*) {
     std::lock_guard<std::recursive_mutex> guard(state_lock);
+#ifdef RD_AWACS
+    const void* mount=weapon ? field<void*>(weapon,0x14) : nullptr;
+    const void* ammo=mount ? field<void*>(mount,0xc) : nullptr;
+    if(ammo && !std::memcmp(static_cast<const std::uint8_t*>(ammo)+0xc,
+                            rd::awacs::data::radar_guid.data(),16))return true;
+#endif
     if (drones.weapon_locked(weapon)) return true;
     using Original=bool (__thiscall*)(void*);
     return at<Original>(0xCE1E80)(weapon);
@@ -245,6 +258,9 @@ template<class T> void put(void* p, std::size_t offset, const T& value) {
 void reset() {
     ability.end_battle(); identities.clear(); published.clear(); battle_world = nullptr; last_tick = 0;
     query_pending = false;
+#ifdef RD_AWACS
+    awacs.reset();awacs_panel::selected.clear();
+#endif
 #ifdef RD_MISSILES
     hj9.reset();
 #endif
@@ -260,6 +276,9 @@ bool clock(std::uint64_t& ms) {
         reset(); battle_world = world; ability.begin_battle(++battle);
     }
     last_tick = tick;
+#ifdef RD_AWACS
+    awacs.pump(tick,api->log);
+#endif
     ms = static_cast<std::uint64_t>(tick) * 200;
     return true;
 }
@@ -385,8 +404,14 @@ void __cdecl execute(unsigned action, PropertyList32* ids, unsigned queued) {
         if (released) api->log("smoke self: spread released=%u tick=%u", released, last_tick);
     }
     if (action == kQuery) published.clear();
+#ifdef RD_AWACS
+    if(action==kQuery)awacs_panel::selected.clear();
+#endif
     for (unsigned i = 1; i < ids->count; ++i) {
         const auto id = field<unsigned>(reinterpret_cast<void*>(ids->data), i * 4);
+#ifdef RD_AWACS
+        if(action==kQuery && id!=~0u)awacs_panel::publish(id);
+#endif
         UnitPose pose;
         const Binding* binding = resolve_ui_unit(id, pose) ? binding_for(pose.descriptor) : nullptr;
 #ifdef RD_FPV
@@ -541,6 +566,9 @@ void refresh(void* root) {
     // clock. UI polling uses wall time solely to limit query traffic.
     const auto wall = GetTickCount64();
     if ((!ids.empty()
+#ifdef RD_AWACS
+         || (global(0x201D31C) && global(0x201D318))
+#endif
 #ifdef RD_FPV
          || drones.active()
 #endif
@@ -765,6 +793,15 @@ int install() {
         patches.push_back(std::move(pose));
     }
 #endif
+#ifdef RD_AWACS
+    for(unsigned site:{0x120af28u,0x120cc66u,0x11f1fa6u,0x11f1fd3u,
+                       0x12c0a6bu,0x12c0b63u,0x12c11d0u,0x12c12c0u})
+        call(site,0x11ec740,&awacs_panel::info);
+    call(0x11ece6a,0x11ee650,&awacs_panel::weapons);
+    call(0x11ed517,0x135f0f0,&awacs_panel::air_optics);
+    pointer(0x1a01758,0x11f9ec0,&awacs_panel::draw);
+    pointer(0x1a01750,0x11eb4d0,&awacs_panel::destroy);
+#endif
     bool compatible=true;
     for (const auto& p : patches) {
         std::uint8_t bytes[5]{};
@@ -809,13 +846,17 @@ extern "C" __declspec(dllexport) int WrgPluginInit(const WrgApi* host, WrgPlugin
     for (const auto* binding : kBindings) ability.configure(binding->config);
     self->api_version = 0x10000;
     self->name =
-#ifdef RD_MISSILES
+#ifdef RD_AWACS
+        "Smoke Self + FPV + allied AWACS aura (offline development)";
+#elif defined(RD_MISSILES)
         "Smoke Self + FPV + HJ-9/HJ-8 (offline development)";
 #else
         "ZTZ-100 Smoke Self (offline development)";
 #endif
     self->version =
-#ifdef RD_MISSILES
+#ifdef RD_AWACS
+        "0.10.0-awacs-dev";
+#elif defined(RD_MISSILES)
         "0.9.0-missile-dev";
 #elif defined(RD_FPV)
         "0.6.0-fpv-dev";

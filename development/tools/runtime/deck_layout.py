@@ -106,6 +106,9 @@ def main():
         (STAGE/'report.json').write_text(json.dumps(report, indent=2), encoding='utf8')
         print(json.dumps(report, indent=2))
         return
+    awacs=ROOT/'development/build/awacs/deployment.json'
+    if awacs.exists() and json.loads(awacs.read_text(encoding='utf8'))['status']=='installed':
+        raise RuntimeError('Restore awacs first, then change the deck layer')
     special_state = ROOT/'development/build/special-category/deployment.json'
     if special_state.exists() and json.loads(special_state.read_text(encoding='utf8'))['status'] == 'installed':
         raise RuntimeError('Restore special_category first, then change the deck layer')

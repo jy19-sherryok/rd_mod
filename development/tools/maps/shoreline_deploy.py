@@ -99,6 +99,9 @@ def prepare():
 
 
 def install(enable):
+    awacs=ROOT/'development/build/awacs/deployment.json'
+    if awacs.exists() and json.loads(awacs.read_text(encoding='utf8'))['status']=='installed':
+        raise RuntimeError('Restore awacs first, then change the shared map registration')
     processes=subprocess.check_output(['tasklist','/FI','IMAGENAME eq WarGame3.exe','/FO','CSV'],text=True)
     assert 'wargame3.exe' not in processes.lower(), 'Close Red Dragon before installation'
     source=WORK/'install-ready/NDF_Win.dat';assert source.is_file()

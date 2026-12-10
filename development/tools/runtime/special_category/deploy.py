@@ -15,6 +15,9 @@ STATE=STAGE/'deployment.json'
 LAYERS=['fpv','deck-layout','country-probe','air-command']
 
 def deploy(action):
+    awacs=fpv.ROOT/'development/build/awacs/deployment.json'
+    if awacs.exists() and json.loads(awacs.read_text(encoding='utf8'))['status']=='installed':
+        raise RuntimeError('Restore awacs first, then change the SPECIAL layer')
     if 'wargame3.exe' in subprocess.check_output(['tasklist','/FI','IMAGENAME eq WarGame3.exe','/FO','CSV'],text=True).lower():
         raise RuntimeError('Exit game before deployment')
     executable_evidence(fpv.GAME/'WarGame3.exe')

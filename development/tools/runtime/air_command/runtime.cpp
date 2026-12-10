@@ -40,7 +40,7 @@ int install() {
        nt->FileHeader.TimeDateStamp!=1725971169 || nt->OptionalHeader.SizeOfImage!=0x1e68000)
         return WRG_ERR_VERSION;
     struct Patch { unsigned address; std::vector<std::uint8_t> before,after; };
-    std::vector<Patch> patches{{0xcc638c,{0x83,0x7b,0x20,9},{0x83,0x7b,0x20,18}}};
+    std::vector<Patch> patches{{0xcc638c,{0x83,0x7b,0x20,9},{0x83,0x7b,0x20,27}}};
     const auto call=[&](unsigned site,unsigned original,unsigned replacement) {
         Patch p{site,{0xe8,0,0,0,0},{0xe8,0,0,0,0}};
         const auto before=original-site-5;
@@ -86,6 +86,6 @@ extern "C" __declspec(dllexport) int WrgPluginInit(const WrgApi* host,WrgPlugin*
     if(!host || !self || host->api_version!=0x10000) return WRG_ERR_VERSION;
     api=host; self->api_version=0x10000;
     self->name="Air and naval command banks (offline development)";
-    self->version="0.2.0-probe";
+    self->version="0.3.0-special";
     return api->on_event(event,nullptr);
 }

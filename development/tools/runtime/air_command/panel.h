@@ -18,16 +18,16 @@ struct Panel { Callback callback; void* root=nullptr; unsigned selected=0; bool 
 inline std::map<void*,Panel> panels;
 inline void __fastcall clicked(void* self,void*,void*,unsigned action) {
     auto& panel=*static_cast<Panel*>(self);
-    if(action<0xa100 || action>0xa101 || !panel.root) return;
+    if(action<0xa100 || action>0xa102 || !panel.root) return;
     panel.selected=action-0xa100;
-    for(unsigned i=0;i<2;++i) {
+    for(unsigned i=0;i<3;++i) {
         using Select=void (__thiscall*)(void*,unsigned);
         at<Select>(0x11693e0)(panel.buttons[i],0); // release the previous selection lock
         at<Select>(0x1169490)(panel.buttons[i],i==panel.selected);
         at<Select>(0x11693e0)(panel.buttons[i],i==panel.selected);
     }
     panel.dirty=true;
-    api->log("air-command: selected %s",panel.selected==0?"air":"naval");
+    api->log("air-command: selected %s",panel.selected==0?"air":panel.selected==1?"naval":"special");
 }
 inline const unsigned callback_vtable[]{reinterpret_cast<unsigned>(&clicked)};
 inline void label(void* button,const wchar_t* value) {
@@ -87,7 +87,7 @@ inline void ensure(void* root) {
         put(bounds,0x10,123.0f); put(bounds,0x14,24.0f);
         label(button,names[i]);
         at<Bind>(0x1169380)(button,&panel.callback,0xa100+i);
-        at<Enable>(0x1169360)(offset(button,8),i<2);
+        at<Enable>(0x1169360)(offset(button,8),1);
         at<Enable>(0x1169490)(button,i==0);
         at<Enable>(0x11693e0)(button,i==0);
         at<Add>(0x10cb4c0)(row,offset(button,8));
