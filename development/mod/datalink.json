@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "name": "IL-102 DATALINK",
+  "donor": 20678,
+  "guided_bomb_ammunition": 91867,
+  "speed_donor": 20672,
+  "fpv_visual_donor": 127439,
+  "damage_he": 10.0,
+  "optical_strength": 220.0,
+  "search_radius_metres": 1000.0,
+  "agility_multiplier": 3.0,
+  "simultaneous_projectiles": 1,
+  "release_interval_seconds": 0.2,
+  "release_range_metres": 1000.0,
+  "target_limits": {"tank": 8, "vehicle": 4, "infantry": 2}
+}

@@ -1,0 +1,40 @@
+#pragma once
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdint>
+#include <vector>
+namespace rd::datalink {
+constexpr unsigned none=~0u;
+struct Vec {double x=0,y=0,z=0;};
+inline bool finite(Vec p){return std::isfinite(p.x)&&std::isfinite(p.y)&&std::isfinite(p.z);}
+struct Target {unsigned id=none,kind=2;std::uintptr_t identity=0;Vec position{};unsigned reserved=0;};
+inline unsigned choose(Vec origin,double radius,const std::array<unsigned,3>& limits,const std::vector<Target>& options){
+    unsigned best=none,kind=3;double distance=0;
+    if(!finite(origin)||!std::isfinite(radius)||radius<0)return best;
+    for(const auto& t:options){
+        const double dx=t.position.x-origin.x,dy=t.position.y-origin.y,d=dx*dx+dy*dy;
+        if(!finite(t.position)||t.id==none||t.kind>=3||t.reserved>=limits[t.kind]||d>radius*radius)continue;
+        if(t.kind<kind||(t.kind==kind&&(d<distance||(d==distance&&t.id<best)))){best=t.id;kind=t.kind;distance=d;}
+    }
+    return best;
+}
+struct Segment {Vec position{},velocity{};};
+// All arguments use native world units. Gravity is read from the same retail
+// per-tick decrement used by CEEDB0, rather than a guessed Earth-gravity value.
+inline Segment advance(Vec p,Vec v,Vec target,double ground,double speed_cap,double acceleration,double turn_rate,double gravity_step){
+    constexpr double dt=.2;
+    const double g=gravity_step/dt,height=std::max(0.0,p.z-ground);
+    const double fall=std::max(dt,(v.z+std::sqrt(v.z*v.z+2*g*height))/g);
+    double tx=(target.x-p.x)/fall,ty=(target.y-p.y)/fall;
+    const double desired=std::hypot(tx,ty);
+    if(desired>speed_cap){tx*=speed_cap/desired;ty*=speed_cap/desired;}
+    const double old_speed=std::hypot(v.x,v.y),new_speed=std::hypot(tx,ty);
+    double angle=std::atan2(ty,tx),old_angle=std::atan2(v.y,v.x);
+    double difference=std::remainder(angle-old_angle,2*3.141592653589793);
+    if(old_speed>1)angle=old_angle+std::clamp(difference,-turn_rate*dt,turn_rate*dt);
+    const double speed=old_speed+std::clamp(new_speed-old_speed,-acceleration*dt,acceleration*dt);
+    const double vx=std::cos(angle)*speed,vy=std::sin(angle)*speed,vz=v.z-gravity_step;
+    return {{p.x+(v.x+vx)*dt*.5,p.y+(v.y+vy)*dt*.5,p.z+(v.z+vz)*dt*.5},{vx,vy,vz}};
+}
+}

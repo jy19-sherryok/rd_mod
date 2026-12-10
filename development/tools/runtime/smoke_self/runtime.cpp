@@ -35,6 +35,9 @@
 #ifdef RD_ILLUMINATION
 #include "../illumination/native.h"
 #endif
+#ifdef RD_DATALINK
+#include "../datalink/native.h"
+#endif
 
 namespace {
 using namespace rd::smoke;
@@ -70,6 +73,9 @@ rd::awacs::native::Manager awacs;
 #endif
 #ifdef RD_EW
 rd::ew::native::Manager electronic_warfare;
+#ifdef RD_DATALINK
+void datalink_sensor(void*,const unsigned*,float);
+#endif
 #ifdef RD_AIR_EW
 rd::air_ew::native::Manager airborne_ew;
 rd::air_ew::CircleSnapshot ew_circles;
@@ -84,42 +90,90 @@ bool __cdecl ew_emitter(const unsigned* target) {
 }
 float __cdecl ew_detection(const unsigned* target,unsigned kind,unsigned special,void* scanner) {
     std::lock_guard<std::recursive_mutex> guard(state_lock);
-    return electronic_warfare.detection(target,kind,special,scanner);
+    const float result=electronic_warfare.detection(target,kind,special,scanner);
+#ifdef RD_DATALINK
+    datalink_sensor(scanner,target,result);
+#endif
+    return result;
 }
 bool __cdecl ew_eligible(void* ammo,void* source,void* target,const Float3* origin,void* snapshot,bool forced,unsigned channel) {
     std::lock_guard<std::recursive_mutex> guard(state_lock);
     return electronic_warfare.eligible(ammo,source,target,origin,snapshot,forced,channel);
 }
 #endif
+#ifdef RD_DATALINK
+rd::datalink::native::Manager datalink;
+void datalink_sensor(void* scanner,const unsigned* target,float strength){datalink.sensor(scanner,target,strength);}
+void __cdecl datalink_observers(void* lists) {
+    using Original=void (__cdecl*)(void*);at<Original>(0xD9F230)(lists);
+    std::lock_guard<std::recursive_mutex> guard(state_lock);datalink.observers(lists);
+}
+void __fastcall datalink_refresh(void* guided,void*) {
+    std::lock_guard<std::recursive_mutex> guard(state_lock);
+    if(datalink.refresh(guided))return;
+    using Original=void (__thiscall*)(void*);at<Original>(0xCEF6B0)(guided);
+}
+void __fastcall datalink_state(void* guided,void*) {
+    std::lock_guard<std::recursive_mutex> guard(state_lock);
+    if(datalink.maintain(guided))return;
+    using Original=void (__thiscall*)(void*);at<Original>(0xCED810)(guided);
+}
+#endif
+#if defined(RD_MISSILES) || defined(RD_DATALINK)
 #ifdef RD_MISSILES
 rd::missile::native::Manager hj9;
+#endif
 void __fastcall hj9_shot(void* guided,void*,const void* rule) {
     std::lock_guard<std::recursive_mutex> guard(state_lock);
     using Original=void (__thiscall*)(void*,const void*);
     at<Original>(0xCEDD10)(guided,rule);
+#ifdef RD_MISSILES
     hj9.remember(guided);
+#endif
+#ifdef RD_DATALINK
+    datalink.remember(guided);
+#endif
 }
 void* __fastcall hj9_destroy(void* guided,void*,unsigned flags) {
     std::lock_guard<std::recursive_mutex> guard(state_lock);
+#ifdef RD_MISSILES
     hj9.forget(guided);
+#endif
+#ifdef RD_DATALINK
+    datalink.forget(guided);
+#endif
     using Original=void* (__thiscall*)(void*,unsigned);
     return at<Original>(0xCD0A10)(guided,flags);
 }
 bool __fastcall hj9_collision(void* guided,void*) {
     std::lock_guard<std::recursive_mutex> guard(state_lock);
+#ifdef RD_DATALINK
+    if(rd::datalink::native::ammunition(field<void*>(guided,0x14)))return datalink.collision(guided);
+#endif
+#ifdef RD_MISSILES
     return hj9.collision(guided);
+#else
+    using Original=bool (__thiscall*)(void*);return at<Original>(0xCED210)(guided);
+#endif
 }
 void __fastcall hj9_motion(void* movement,void*) {
     std::lock_guard<std::recursive_mutex> guard(state_lock);
+#ifdef RD_DATALINK
+    if(datalink.motion(movement))return;
+#endif
+#ifdef RD_MISSILES
     if(hj9.motion(movement)) return;
+#endif
     using Original=void (__thiscall*)(void*);
     at<Original>(0xCEE580)(movement);
 }
+#ifdef RD_MISSILES
 void __fastcall hj9_contact(void* guided,void*,const Float3* from,const Float3* impact,float fraction,
                             const unsigned* target,float radius,unsigned hit,unsigned flags) {
     std::lock_guard<std::recursive_mutex> guard(state_lock);
     hj9.contact(guided,from,impact,fraction,target,radius,hit,flags);
 }
+#endif
 #endif
 #ifdef RD_FPV
 constexpr unsigned kDrone = kAction + 2;
@@ -374,6 +428,9 @@ void reset() {
 #endif
 #ifdef RD_MISSILES
     hj9.reset();
+#endif
+#ifdef RD_DATALINK
+    datalink.reset();
 #endif
 #ifdef RD_FPV
     drones.reset(); published_drones.clear(); drone_button=nullptr;
@@ -910,7 +967,7 @@ int install() {
     call(0xBB3E56,0xB47330,&fpv_path_frame);
     call(0xB1D205,0x9782E0,&fpv_movement_event);
     call(0xB1D31B,0x9782E0,&fpv_movement_event);
-#ifdef RD_MISSILES
+#if defined(RD_MISSILES) || defined(RD_DATALINK)
     // Both shot-rule initialization calls, native collision/kinematics and
     // lifecycle cleanup. Every site is checked before any patch is written.
     pointer(0x19b9e44,0xCD0A10,&hj9_destroy);
@@ -918,7 +975,14 @@ int install() {
     call(0xCEE19F,0xCEDD10,&hj9_shot);
     call(0xCF400E,0xCED210,&hj9_collision);
     call(0xCF2C96,0xCEE580,&hj9_motion);
+#ifdef RD_MISSILES
     call(0xCED5B8,0xCDE770,&hj9_contact);
+#endif
+#ifdef RD_DATALINK
+    call(0xCF4007,0xCEF6B0,&datalink_refresh);
+    call(0xCF4019,0xCED810,&datalink_state);
+    call(0xDB3A49,0xD9F230,&datalink_observers);
+#endif
     // CED72D is the signed extension's ground-impact hook. Retain it;
     // direct unit contacts use CED5B8 and carry our armor provenance there.
 #endif
@@ -1009,13 +1073,18 @@ extern "C" __declspec(dllexport) int WrgPluginInit(const WrgApi* host, WrgPlugin
 #ifdef RD_MISSILES
     hj9.log=host->log;
 #endif
+#ifdef RD_DATALINK
+    datalink.log=host->log;
+#endif
 #ifdef RD_FPV
     drones.log(host->log);
 #endif
     for (const auto* binding : kBindings) ability.configure(binding->config);
     self->api_version = 0x10000;
     self->name =
-#ifdef RD_ILLUMINATION
+#ifdef RD_DATALINK
+        "Smoke Self + FPV + AWACS + EW + firefighter + illumination + datalink (offline development)";
+#elif defined(RD_ILLUMINATION)
         "Smoke Self + FPV + AWACS + EW + firefighter + illumination (offline development)";
 #elif defined(RD_FIREFIGHTER)
         "Smoke Self + FPV + AWACS + electronic warfare + firefighter (offline development)";
@@ -1031,7 +1100,9 @@ extern "C" __declspec(dllexport) int WrgPluginInit(const WrgApi* host, WrgPlugin
         "ZTZ-100 Smoke Self (offline development)";
 #endif
     self->version =
-#ifdef RD_ILLUMINATION
+#ifdef RD_DATALINK
+        "0.15.0-datalink-dev";
+#elif defined(RD_ILLUMINATION)
         "0.14.0-illumination-dev";
 #elif defined(RD_FIREFIGHTER)
         "0.13.0-firefighter-dev";

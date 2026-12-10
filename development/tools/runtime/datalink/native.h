@@ -1,0 +1,169 @@
+#pragma once
+#include "policy.h"
+#include "datalink_data.h"
+#include "../fpv/native_factory.h"
+#include "../awacs/native.h"
+#include <map>
+namespace rd::datalink::native {
+using namespace rd::smoke::native;
+inline Vec vector(Float3 p){return {p.x,p.y,p.z};}
+inline Float3 floats(Vec p){return {static_cast<float>(p.x),static_cast<float>(p.y),static_cast<float>(p.z)};}
+template<class T> inline void put(void* p,unsigned offset,const T& value){std::memcpy(static_cast<unsigned char*>(p)+offset,&value,sizeof(value));}
+inline void* module(void* u,unsigned vt){return rd::fpv::native::module_by_vtable(u,vt);}
+inline void* resolve(unsigned id){if(id==none)return nullptr;using Get=void* (__thiscall*)(const unsigned*);void* u=at<Get>(0xB00690)(&id);return u&&field<unsigned>(u,0x20)==id?u:nullptr;}
+inline const data::Profile* profile(const void* a){
+    if(a&&field<unsigned>(a)==0x19b00ac)for(const auto& p:data::profiles)
+        if(!std::memcmp(static_cast<const unsigned char*>(a)+0xc,p.ammunition.data(),16))return &p;
+    return nullptr;
+}
+inline bool ammunition(const void* a){return profile(a)!=nullptr;}
+inline unsigned category(void* u){
+    const void* desc=field<void*>(u,0x28);if(!desc)return 3;
+    data::Guid guid{};std::memcpy(guid.data(),static_cast<const unsigned char*>(desc)+0xc,16);
+    const auto found=std::lower_bound(data::classes.begin(),data::classes.end(),guid,[](const auto& a,const auto& b){return a.guid<b;});
+    return found!=data::classes.end()&&found->guid==guid?found->kind:3;
+}
+struct Record {
+    void* guided=nullptr;unsigned entity=none,source=none,target=none;std::uintptr_t target_identity=0;
+    const void* team=nullptr;Vec origin{},last{},velocity{};unsigned born=0,planned=none;
+    const data::Profile* config=nullptr;
+    bool searched=false,reserved=false,sensor_logged=false,registered=false;Segment segment{};Vec start{};
+};
+class Manager {
+    std::map<void*,Record> records_;
+    void* world_=nullptr;unsigned tick_=0;
+    bool clock(){void* w=global(0x201d31c);if(!w||!global(0x201d318)){reset();return false;}
+        const auto t=field<unsigned>(w,0x2bc);if(w!=world_||t<tick_){reset();world_=w;}tick_=t;return true;}
+    bool observe(unsigned id,const void* viewer,Target& out){
+        void* u=resolve(id);if(!u||field<unsigned>(u)!=0x199440c||!field<unsigned char>(u,0x40)||!module(u,0x19b5b08))return false;
+        const void* owner=rd::awacs::native::team(u);using Enemy=bool (__thiscall*)(const void*,const void*);
+        if(!owner||!viewer||!at<Enemy>(0xB7ABF0)(owner,viewer))return false;
+        using Visible=bool (__thiscall*)(void*,const void*);if(!at<Visible>(0xA737F0)(u,viewer))return false;
+        void* p=module(u,0x19a1184);const unsigned kind=category(u);if(!p||kind>=3)return false;
+        out={id,kind,reinterpret_cast<std::uintptr_t>(u),vector(field<Float3>(p,0x30)),0};return finite(out.position);
+    }
+    unsigned reservations(const Target& target,const Record& self){unsigned n=0;
+        for(const auto& pair:records_){const auto& r=pair.second;if(r.reserved&&r.target==target.id&&r.target_identity==target.identity&&rd::awacs::native::allied(r.team,self.team))++n;}
+        return n;}
+    void search(Record& r){
+        std::vector<Target> options;
+        for(unsigned w=0;w<32;++w){const auto table=reinterpret_cast<void*>(0x2037d34+w*0x50);
+            auto** entries=field<void**>(table);const unsigned n=field<unsigned>(table,4);if(!entries||n>65536)continue;
+            for(unsigned i=0;i<n;++i){void* u=entries[i];if(!u||field<unsigned>(u)!=0x199440c||field<unsigned>(u,0x20)!=(w<<16|i))continue;
+                Target target;if(!observe(w<<16|i,r.team,target))continue;target.reserved=reservations(target,r);options.push_back(target);}}
+        const unsigned id=choose(r.origin,r.config->search_radius,r.config->limits,options);
+        if(id!=none){const auto it=std::find_if(options.begin(),options.end(),[&](const auto& t){return t.id==id;});
+            r.target=id;r.target_identity=it->identity;r.last=it->position;r.reserved=true;}
+        else if(r.target!=none){
+            // An explicit right-click remains the fallback, but tracking it
+            // also consumes a reservation. Overflow bombs use its last known
+            // coordinate rather than silently exceeding the 8/4/2 registry.
+            Target original;
+            if(observe(r.target,r.team,original)&&original.identity==r.target_identity&&reservations(original,r)<r.config->limits[original.kind])r.reserved=true;
+            else r.target=none;
+        }
+        r.searched=true;
+        const auto selected=std::find_if(options.begin(),options.end(),[&](const auto& t){return t.id==id;});
+        if(log)log("datalink: assign munition=%08x target=%08x reserved=%u fallback=%u candidates=%u prior=%u kind=%u",r.entity,r.target,r.reserved?1u:0u,id==none?1u:0u,static_cast<unsigned>(options.size()),selected!=options.end()?selected->reserved:0,selected!=options.end()?selected->kind:3);
+    }
+    void target(Record& r){
+        // Wait for the first native reverse scan, including the very first
+        // bomb of a pass. Otherwise it can never use its own newly born eye.
+        if(!r.searched&&r.registered)search(r);
+        Target t;if(r.target!=none&&observe(r.target,r.team,t)&&t.identity==r.target_identity)r.last=t.position;
+        else if(r.target!=none){if(log)log("datalink: target lost munition=%08x target=%08x last=%.1f,%.1f,%.1f",r.entity,r.target,r.last.x,r.last.y,r.last.z);r.target=none;r.reserved=false;}
+        // Supply only the position last obtained through team visibility. This
+        // also prevents CEF6B0 from dereferencing a destroyed target's cache.
+        put(r.guided,0x1c,none);put(r.guided,0x24,none);put(r.guided,0x28,floats(r.last));put(r.guided,0x34,Float3{});
+        void* movement=field<void*>(r.guided,0xa8);put(movement,0x188,floats(r.last));put(movement,0x194,Float3{});
+    }
+    bool prepare(Record& r,void* movement){
+        void* position=field<void*>(r.guided,0xb0);const Vec p=vector(field<Float3>(position,0x30));
+        if(r.planned==tick_&&std::hypot(p.x-r.start.x,p.y-r.start.y)<.01&&std::abs(p.z-r.start.z)<.01)return true;
+        target(r);Float3 ground=floats(r.last);if(!project_ground(ground))return false;
+        const float gravity=field<float>(reinterpret_cast<void*>(0x19ba9e0));
+        const double cap=field<float>(movement,0x130),accel=field<float>(movement,0x1c8),turn=field<float>(movement,0x1d4);
+        if(!finite(p)||!finite(r.velocity)||!finite(r.last)||!std::isfinite(gravity)||gravity<=0||!std::isfinite(cap)||cap<=0||!std::isfinite(accel)||accel<0||!std::isfinite(turn)||turn<=0)return false;
+        r.start=p;r.segment=advance(p,r.velocity,r.last,ground.z,cap,accel,turn,gravity);r.planned=tick_;
+        return finite(r.segment.position)&&finite(r.segment.velocity);
+    }
+public:
+    using Log=void (__cdecl*)(const char*,...);Log log=nullptr;
+    void observers(void* lists){
+        if(!clock()||!lists)return;
+        // Retail D9F230 gathers only the team's gameplay-unit tree. Native
+        // munitions live outside that tree, so explicitly append their UIDs to
+        // this frame's reverse-scan inputs (never to the permanent unit tree).
+        std::vector<Record*> active;
+        for(auto& pair:records_)active.push_back(&pair.second);
+        std::sort(active.begin(),active.end(),[](auto a,auto b){return a->entity<b->entity;});
+        for(auto* r:active){
+            void* u=resolve(r->entity);if(!u||!module(u,0x19aabfc)||!module(u,0x19b7044)||!module(u,0x19a1bb8))continue;
+            const unsigned team_index=field<unsigned>(r->team,0x5c);if(team_index>=25)continue;
+            auto* list=static_cast<unsigned char*>(lists)+team_index*16;
+            unsigned n=field<unsigned>(list,0xc),capacity=field<unsigned>(list);
+            if(n>capacity||capacity>65536)continue;
+            auto* values=field<unsigned*>(list,8);
+            if(n&&(!values||std::find(values,values+n,r->entity)!=values+n))continue;
+            if(n==capacity){using Grow=void (__thiscall*)(void*);at<Grow>(0x5808a0)(list);values=field<unsigned*>(list,8);}
+            if(!values||field<unsigned>(list)<=n)continue;
+            values[n]=r->entity;put(list,0xc,n+1);
+            if(!r->registered){r->registered=true;if(log)log("datalink: observer registered munition=%08x team=%u tick=%u",r->entity,team_index,tick_);}
+        }
+    }
+    void sensor(void* scanner,const unsigned* target,float strength){
+        if(!scanner||!target||!std::isfinite(strength)||strength<=0)return;
+        const unsigned id=field<unsigned>(scanner,8);
+        for(auto& pair:records_){auto& r=pair.second;if(r.entity==id&&!r.sensor_logged){
+            r.sensor_logged=true;if(log)log("datalink: native sensor munition=%08x target=%08x strength=%.1f",id,*target,strength);
+        }}
+    }
+    void reset(){records_.clear();world_=nullptr;tick_=0;}
+    void remember(void* guided){
+        if(!clock()||!guided||field<unsigned>(guided)!=0x19b9e40||!ammunition(field<void*>(guided,0x14)))return;
+        if(records_.count(field<void*>(guided,0xa8)))return;
+        void* movement=field<void*>(guided,0xa8);void* position=field<void*>(guided,0xb0);
+        if(!movement||!position||field<unsigned>(movement)!=0x19b9da4||field<unsigned>(position)!=0x19a1184)return;
+        Record r;r.guided=guided;r.entity=field<unsigned>(guided,8);r.source=field<unsigned>(guided,0x18);r.born=tick_;r.config=profile(field<void*>(guided,0x14));
+        void* source=resolve(r.source);r.team=source?rd::awacs::native::team(source):nullptr;if(!r.team)return;
+        r.origin=vector(field<Float3>(position,0x30));r.last=vector(field<Float3>(guided,0x28));
+        r.target=field<unsigned>(guided,0x1c);Target original;
+        if(observe(r.target,r.team,original)){r.target_identity=original.identity;r.last=original.position;}else r.target=none;
+        Float3 direction=field<Float3>(movement,0x1a0);const double length=std::hypot(direction.x,direction.y);
+        if(length<.001||!finite(r.origin)||!finite(r.last))return;
+        r.velocity=vector(field<Float3>(position,0x3c));
+        if(r.config->ballistic){
+            r.velocity={direction.x/length*r.config->initial_speed,direction.y/length*r.config->initial_speed,0};
+            put(movement,0x1d8,r.config->initial_speed);put(movement,0x17c,floats(r.velocity));put(position,0x3c,floats(r.velocity));
+        }
+        records_[movement]=r;
+        void* entity=resolve(r.entity);
+        if(log)log("datalink: launch munition=%08x tick=%u source=%08x target=%08x speed=%.1f scanner=%p origin=%.1f,%.1f,%.1f aim=%.1f,%.1f,%.1f",r.entity,tick_,r.source,r.target,r.config->initial_speed,entity?module(entity,0x19a1bb8):nullptr,r.origin.x,r.origin.y,r.origin.z,r.last.x,r.last.y,r.last.z);
+    }
+    void forget(void* guided){for(auto it=records_.begin();it!=records_.end();)if(it->second.guided==guided){if(log)log("datalink: removed munition=%08x",it->second.entity);it=records_.erase(it);}else ++it;}
+    Record* find(void* guided){if(!clock()||!guided)return nullptr;const auto it=records_.find(field<void*>(guided,0xa8));return it!=records_.end()&&it->second.guided==guided&&it->second.entity==field<unsigned>(guided,8)?&it->second:nullptr;}
+    bool refresh(void* guided){auto* r=find(guided);if(!r)return false;target(*r);put(field<void*>(guided,0xa8),0x160,1u);return true;}
+    bool maintain(void* guided){auto* r=find(guided);if(!r)return false;
+        // Retail CED810 deliberately loses a coordinate-only target. The
+        // datalink owns guidance, including its explicit last-position state.
+        put(field<void*>(guided,0xa8),0x160,1u);return true;
+    }
+    bool collision(void* guided){using Original=bool (__thiscall*)(void*);auto* r=find(guided);if(!r)return at<Original>(0xCED210)(guided);
+        void* movement=field<void*>(guided,0xa8);if(!r->config->ballistic||!prepare(*r,movement))return at<Original>(0xCED210)(guided);
+        void* position=field<void*>(guided,0xb0);const auto saved=field<Float3>(position,0x3c);
+        const auto& p=r->segment.position;const auto& s=r->start;
+        put(position,0x3c,floats({(p.x-s.x)/.2,(p.y-s.y)/.2,(p.z-s.z)/.2}));
+        const bool hit=at<Original>(0xCED210)(guided);put(position,0x3c,saved);return hit;
+    }
+    bool motion(void* movement){if(!clock())return false;auto it=records_.find(movement);if(it==records_.end())return false;auto& r=it->second;
+        if(!r.config->ballistic||!prepare(r,movement))return false;const auto& p=r.segment.position;const auto& s=r.start;const auto& v=r.segment.velocity;
+        const double speed=std::sqrt(v.x*v.x+v.y*v.y+v.z*v.z);if(speed<=0)return false;
+        put(movement,0x164,floats(p));put(movement,0x170,floats({p.x-s.x,p.y-s.y,p.z-s.z}));put(movement,0x17c,floats(v));put(movement,0x1e8,floats(p));
+        put(movement,0x1a0,floats({v.x/speed,v.y/speed,v.z/speed}));put(movement,0x1d8,static_cast<float>(speed));put(movement,0x1dc,0.0f);r.velocity=v;
+#ifdef RD_DATALINK_TRACE
+        if(log)log("datalink: step munition=%08x tick=%u target=%08x p=%.1f,%.1f,%.1f v=%.1f,%.1f,%.1f",r.entity,tick_,r.target,p.x,p.y,p.z,v.x,v.y,v.z);
+#endif
+        return true;
+    }
+};
+}

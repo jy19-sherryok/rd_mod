@@ -1,6 +1,10 @@
 # 运行时扩展：自建加载器插件（路线 D）
 
-本地最新整合层为 `0.14.0-illumination-dev`：使用 `smoke_self/build-capture.cmd illumination`
+本地最新整合层为 `0.15.0-datalink-dev`：使用 `smoke_self/build-capture.cmd datalink`，
+加入原生制导弹药的独立视野、共享目标登记与中国 SPECIAL IL-102 测试机。
+构建和验证边界见 [弹药数据链](../../docs/DATALINK.md)。
+
+其下层 `0.14.0-illumination-dev` 使用 `smoke_self/build-capture.cmd illumination`
 保留主动烟雾、FPV、空警、地面／空中电子战和消防飞机，加入 YW-381 照明弹。
 私有数据头、部署顺序与单机实测见 [照明弹](../../docs/ILLUMINATION.md)；
 [消防飞机](../../docs/FIREFIGHTER.md) 是其下层。下文 fpv／missile 命令是各历史层入口。

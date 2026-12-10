@@ -1,5 +1,10 @@
 # 战争游戏：红龙 Mod 控制器
 
+本地新增 **0.15.0-datalink-dev**：中国 SPECIAL `IL-102 DATALINK`，14枚小FPV外观
+制导弹药、每枚10 HE、独立原生侦察及共享8/4/2目标登记。逐枚间隔0.2秒，
+后出舱弹药读取在飞登记；机制与验证边界见 [弹药数据链](development/docs/DATALINK.md)。
+朋友分发包仍为下述0.11快照。
+
 本地开发新增 **0.14.0-illumination-dev**：YW-381 烟雾位接入闪光照明弹，
 750米、15秒内所有阵营隐蔽减半，以半透明红色圆面标记。
 构建、单机已测结果和待验收项见 [照明弹](development/docs/ILLUMINATION.md)。
