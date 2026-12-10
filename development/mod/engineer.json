@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "name": "FANG HUA ENGINEER",
+  "donor": 18892,
+  "tools_name": "engineer tools",
+  "radius_metres": 500.0,
+  "interval_seconds": 10.0,
+  "contact_metres": 25.0,
+  "aim_seconds": 1.0,
+  "tools_stock": 5000
+}

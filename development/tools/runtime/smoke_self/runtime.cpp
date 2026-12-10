@@ -38,6 +38,9 @@
 #ifdef RD_DATALINK
 #include "../datalink/native.h"
 #endif
+#ifdef RD_ENGINEER
+#include "../engineer/native.h"
+#endif
 
 namespace {
 using namespace rd::smoke;
@@ -45,6 +48,12 @@ using namespace rd::smoke::native;
 const WrgApi* api = nullptr;
 constexpr unsigned kAction = 0x534d4b;
 constexpr unsigned kQuery = kAction + 1;
+#ifdef RD_ENGINEER
+constexpr unsigned kEngineer=kAction+3;
+rd::engineer::native::Manager engineers;
+std::map<unsigned,rd::engineer::native::View> published_engineers;
+void* engineer_button=nullptr;
+#endif
 Ability ability;
 std::recursive_mutex state_lock;
 #ifdef RD_FIREFIGHTER
@@ -410,6 +419,9 @@ template<class T> void put(void* p, std::size_t offset, const T& value) {
 void reset() {
     ability.end_battle(); identities.clear(); published.clear(); battle_world = nullptr; last_tick = 0;
     query_pending = false;
+#ifdef RD_ENGINEER
+    engineers.reset();published_engineers.clear();engineer_button=nullptr;
+#endif
 #ifdef RD_FIREFIGHTER
     firefighter.reset();
 #endif
@@ -444,6 +456,9 @@ bool clock(std::uint64_t& ms) {
         reset(); battle_world = world; ability.begin_battle(++battle);
     }
     last_tick = tick;
+#ifdef RD_ENGINEER
+    engineers.pump(tick);
+#endif
 #ifdef RD_ILLUMINATION
     illumination.pump(tick);
 #endif
@@ -549,6 +564,9 @@ bool enqueue(const std::vector<unsigned>& ids, unsigned action) {
 }
 void __cdecl execute(unsigned action, PropertyList32* ids, unsigned queued) {
     if (action != kAction && action != kQuery
+#ifdef RD_ENGINEER
+        && action != kEngineer
+#endif
 #ifdef RD_FPV
         && action != kDrone
 #endif
@@ -586,11 +604,19 @@ void __cdecl execute(unsigned action, PropertyList32* ids, unsigned queued) {
         if (released) api->log("smoke self: spread released=%u tick=%u", released, last_tick);
     }
     if (action == kQuery) published.clear();
+#ifdef RD_ENGINEER
+    if(action==kQuery)published_engineers.clear();
+#endif
 #ifdef RD_ILLUMINATION
     if(action==kQuery)published_reveal.clear();
 #endif
 #ifdef RD_AWACS
     if(action==kQuery)awacs_panel::selected.clear();
+#endif
+#ifdef RD_ENGINEER
+    bool engineer_enable=true;
+    if(action==kEngineer)for(unsigned i=1;i<ids->count;++i){UnitPose p;
+        if(resolve_ui_unit(field<unsigned>(reinterpret_cast<void*>(ids->data),i*4),p)&&engineers.view(p).active){engineer_enable=false;break;}}
 #endif
     for (unsigned i = 1; i < ids->count; ++i) {
         const auto id = field<unsigned>(reinterpret_cast<void*>(ids->data), i * 4);
@@ -599,6 +625,13 @@ void __cdecl execute(unsigned action, PropertyList32* ids, unsigned queued) {
 #endif
         UnitPose pose;
         const Binding* binding = resolve_ui_unit(id, pose) ? binding_for(pose.descriptor) : nullptr;
+#ifdef RD_ENGINEER
+        if(pose.unit&&rd::engineer::native::supported(pose.descriptor)){
+            if(action==kEngineer)engineers.activate(pose,last_tick,engineer_enable);
+            published_engineers[id]=engineers.view(pose);
+        }
+        if(action==kEngineer)continue;
+#endif
 #ifdef RD_ILLUMINATION
         if(action==kQuery)published_reveal[id]=pose.descriptor&&illumination.supported(pose.descriptor);
 #endif
@@ -701,6 +734,28 @@ void set_label(void* button, const char* label) {
     using DestroyString = void (__thiscall*)(unsigned*);
     at<DestroyString>(0x4F92A0)(&shared);
 }
+#ifdef RD_ENGINEER
+void set_engineer_help(void* button) {
+    Text texts[3];
+    const char* captions[]{"ENGINEER", "Toggle automatic wreck clearance. Search 500 m; work within 25 m, aim 1 s, reload 10 s per squad. A new order cancels the task.", ""};
+    for(unsigned i=0;i<3;++i){
+        wchar_t wide[256]{};
+        const auto length=MultiByteToWideChar(CP_UTF8,0,captions[i],-1,wide,256)-1;
+        struct BorrowedWide {const wchar_t* data;unsigned padding[3];unsigned size,capacity;};
+        BorrowedWide source{wide,{},static_cast<unsigned>(length),static_cast<unsigned>(length)};
+        unsigned shared=0;
+        using MakeString=void* (__thiscall*)(unsigned*,const void*);
+        at<MakeString>(0x4d7c80)(&shared,&source);
+        using MakeText=void* (__thiscall*)(Text*,const unsigned*,unsigned);
+        at<MakeText>(0x731050)(&texts[i],&shared,0);
+        using DestroyString=void (__thiscall*)(unsigned*);
+        at<DestroyString>(0x4f92a0)(&shared);
+    }
+    using Help=void (__thiscall*)(void*,const Text*,const Text*,const Text*);
+    at<Help>(0x1173860)(static_cast<std::uint8_t*>(button)+8,&texts[0],&texts[1],&texts[2]);
+    for(auto& text:texts)at<DestroyText>(0x732230)(&text);
+}
+#endif
 struct Label { Text original, desired; unsigned remaining = ~0u; bool replaced = false; };
 std::map<void*, Label> labels;
 void clear_labels() {
@@ -827,6 +882,45 @@ void refresh(void* root) {
             found->second.replaced = false;
         }
     }
+#ifdef RD_ENGINEER
+    const bool engineer_use=!ids.empty()&&std::all_of(ids.begin(),ids.end(),[](unsigned id){
+        const auto p=published_engineers.find(id);return p!=published_engineers.end()&&p->second.supported;});
+    const bool engineer_on=engineer_use&&std::any_of(ids.begin(),ids.end(),[](unsigned id){return published_engineers.at(id).active;});
+    if(engineer_button&&std::find(buttons,buttons+count,engineer_button)==buttons+count)engineer_button=nullptr;
+    if(engineer_button&&field<unsigned>(engineer_button,0xc0)!=kEngineer){
+        // Retail rebinds this shared slot when selection changes. Release our
+        // latch before returning the button to another unit's native command.
+        using Flag=void (__thiscall*)(void*,unsigned);
+        at<Flag>(0x11693e0)(engineer_button,0);
+        at<Flag>(0x1169490)(engineer_button,0);
+        engineer_button=nullptr;
+    }
+    if(!engineer_use&&engineer_button){
+        using Flag=void (__thiscall*)(void*,unsigned);
+        at<Flag>(0x11693e0)(engineer_button,0);
+        at<Flag>(0x1169490)(engineer_button,0);
+        bind_smoke(root,engineer_button,false);engineer_button=nullptr;
+    }
+    if(engineer_use){
+        for(unsigned i=count==6?3u:0u;!engineer_button&&i<count;++i){
+            void* b=buttons[i];if(!b||field<std::uintptr_t>(b)!=0x19fa75c||field<unsigned>(b,0xc0)!=~0u)continue;
+            bind_smoke(root,b);if(field<unsigned>(b,0xc0)!=10)continue;
+            using Callback=void (__thiscall*)(void*,void*,unsigned);
+            at<Callback>(0x1169460)(static_cast<std::uint8_t*>(b)+8,static_cast<std::uint8_t*>(root)+0xb0,kEngineer);
+            set_engineer_help(b);
+            engineer_button=b;api->log("engineer: HUD connected button=%p",b);
+        }
+        if(engineer_button){
+            set_label(engineer_button,engineer_on?"ENGINEER ON":"ENGINEER");
+            using Enable=void (__thiscall*)(void*,unsigned);
+            at<Enable>(0x1169360)(static_cast<std::uint8_t*>(engineer_button)+8,1);
+            // Native latched button sequence, also used by retail 11CA5B6.
+            at<Enable>(0x11693e0)(engineer_button,0);
+            at<Enable>(0x1169490)(engineer_button,engineer_on?1u:0u);
+            at<Enable>(0x11693e0)(engineer_button,engineer_on?1u:0u);
+        }
+    }
+#endif
 #ifdef RD_FPV
     bool drone_use = !ids.empty();
     bool drone_ready = false;
@@ -874,6 +968,12 @@ void __fastcall update(void* root, void*, void* frame) {
     refresh(root);
 }
 void __fastcall click(void* self, void*, void* button, unsigned action) {
+#ifdef RD_ENGINEER
+    if(action==kEngineer){
+        std::lock_guard<std::recursive_mutex> guard(state_lock);
+        enqueue(selected(static_cast<std::uint8_t*>(self)-0xb0),kEngineer);return;
+    }
+#endif
 #ifdef RD_FPV
     {
         std::lock_guard<std::recursive_mutex> guard(state_lock);
@@ -926,6 +1026,24 @@ int install() {
         !read(reinterpret_cast<void*>(base + dos.e_lfanew), &nt, sizeof(nt)) ||
         nt.Signature != IMAGE_NT_SIGNATURE || nt.FileHeader.TimeDateStamp != 1725971169 ||
         nt.OptionalHeader.SizeOfImage != 0x1e68000) return WRG_ERR_VERSION;
+#ifdef RD_ENGINEER
+    struct EngineerSignature{unsigned address;std::array<std::uint8_t,5> bytes;};
+    const EngineerSignature engineer_checks[]{
+        {0xb71550,{0x8b,0x44,0x24,0x04,0x56}},
+        {0xb6d010,{0xa1,0x20,0xaf,0x03,0x02}},
+        {0xb6d520,{0xa1,0x20,0xaf,0x03,0x02}},
+        {0xcfa730,{0x55,0x8b,0xec,0x6a,0xff}},
+        {0xa75d30,{0x55,0x8b,0xec,0x6a,0xff}},
+        {0xb12640,{0x55,0x8b,0xec,0x6a,0xff}},
+        {0xb1b400,{0x53,0x55,0x8b,0x6c,0x24}},
+        {0xb15c70,{0x83,0xec,0x0c,0xa1,0x18}},
+        {0x11693e0,{0x8a,0x44,0x24,0x04,0x88}},
+        {0x1169490,{0x80,0x79,0x05,0x00,0x74}},
+        {0x1173860,{0x55,0x8b,0xec,0x6a,0xff}},
+    };
+    for(const auto& check:engineer_checks){std::array<std::uint8_t,5> actual{};
+        if(!read(reinterpret_cast<void*>(check.address),actual.data(),actual.size())||actual!=check.bytes)return WRG_ERR_VERSION;}
+#endif
     struct Patch { unsigned address; std::vector<std::uint8_t> expected, replacement; };
     std::vector<Patch> patches;
     const auto pointer = [&](unsigned address, unsigned expected, auto replacement) {
@@ -1055,6 +1173,9 @@ void on_event(WrgEvent event, const void*, void*) {
 }
 extern "C" __declspec(dllexport) int WrgPluginInit(const WrgApi* host, WrgPlugin* self) {
     if (!host || !self || host->api_version != 0x10000) return WRG_ERR_VERSION;
+#ifdef RD_ENGINEER
+    engineers.log=host->log;
+#endif
     api = host;
 #ifdef RD_ILLUMINATION
     illumination.log=host->log;
@@ -1082,7 +1203,9 @@ extern "C" __declspec(dllexport) int WrgPluginInit(const WrgApi* host, WrgPlugin
     for (const auto* binding : kBindings) ability.configure(binding->config);
     self->api_version = 0x10000;
     self->name =
-#ifdef RD_DATALINK
+#ifdef RD_ENGINEER
+        "Smoke Self + FPV + EW + datalink + engineer (offline development)";
+#elif defined(RD_DATALINK)
         "Smoke Self + FPV + AWACS + EW + firefighter + illumination + datalink (offline development)";
 #elif defined(RD_ILLUMINATION)
         "Smoke Self + FPV + AWACS + EW + firefighter + illumination (offline development)";
@@ -1100,7 +1223,9 @@ extern "C" __declspec(dllexport) int WrgPluginInit(const WrgApi* host, WrgPlugin
         "ZTZ-100 Smoke Self (offline development)";
 #endif
     self->version =
-#ifdef RD_DATALINK
+#ifdef RD_ENGINEER
+        "0.16.0-engineer-dev";
+#elif defined(RD_DATALINK)
         "0.15.0-datalink-dev";
 #elif defined(RD_ILLUMINATION)
         "0.14.0-illumination-dev";
