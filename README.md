@@ -1,5 +1,9 @@
 # 战争游戏：红龙 Mod 控制器
 
+本地正在验证 **0.12.0-air-ew-dev**：中国 SPECIAL J-16D／J-15D、独立 radar X、
+同型四机上限和双方净压制。规则、重建与实测边界见
+[空中电子战](development/docs/AIRBORNE_EW.md)。下述朋友包仍是0.11快照。
+
 当前朋友测试包为 **0.11.0-ew-test**：整合空警-2000 团队光环、SX250 EW
 2000米电磁压制与 NAVY SEALS FPV 测试技能，支持无开发环境的控制器首次安装。
 完整内容和操作见 [朋友测试包](development/docs/FRIEND_TEST_PACKAGE.md)，

@@ -8,6 +8,7 @@
 namespace rd::ew::native {
 using namespace rd::smoke::native;
 using rd::awacs::native::team;
+inline float (*radius_scale)(const void*)=nullptr;
 inline bool enemy(const void* a,const void* b) {
     using Enemy=bool (__thiscall*)(const void*,const void*);
     return a && b && at<Enemy>(0xb7abf0)(a,b);
@@ -60,11 +61,21 @@ public:
     bool covers(const UnitPose& target,bool hostile) const {
         for(const auto& source:sources_) {
             const bool related=hostile?enemy(source.owner,target.team):rd::awacs::native::allied(source.owner,target.team);
-            if(!related || !inside(target.position.x,target.position.y,source.position.x,source.position.y,data::radius_units))continue;
+            const float radius=data::radius_units*(radius_scale?radius_scale(source.owner):1.0f);
+            if(!related || !inside(target.position.x,target.position.y,source.position.x,source.position.y,radius))continue;
             UnitPose current;
             if(resolve_entity(source.entity,current,false) && current.unit==source.identity && field<unsigned char>(current.unit,0x40))return true;
         }
         return false;
+    }
+    std::vector<std::pair<Float3,float>> circles() const {
+        std::vector<std::pair<Float3,float>> result;
+        for(const auto& source:sources_) {
+            UnitPose current;
+            if(resolve_entity(source.entity,current,false) && current.unit==source.identity)
+                result.push_back({current.position,radius_scale?radius_scale(source.owner):1.0f});
+        }
+        return result;
     }
     bool protected_target(unsigned id) const {
         UnitPose pose;

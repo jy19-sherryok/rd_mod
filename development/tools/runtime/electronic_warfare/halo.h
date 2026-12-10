@@ -5,14 +5,26 @@
 namespace rd::ew::halo {
 using namespace rd::smoke::native;
 inline thread_local bool continuous=false;
+inline float (*circle_scale)(const Float3&)=nullptr;
 inline void __fastcall evaluate(void* self,void*,void* a,void* properties,void* context) {
     const void* descriptor=field<void*>(self,0x10);
     // Build audit reserves this exact default radius for the private halo.
     const bool previous=continuous;
     continuous=descriptor && field<unsigned>(descriptor)==0x19c8dc0 &&
         field<float>(descriptor,0x18)==data::radius_units;
+    alignas(4) std::array<unsigned char,0x20> local{};
+    if(continuous && circle_scale) {
+        alignas(16) float position[4]{};
+        using Position=float* (__thiscall*)(void*,float*);
+        const float* p=at<Position>(0x1495640)(properties,position);
+        const float factor=p?circle_scale({p[0],p[1],p[2]}):1.0f;
+        std::memcpy(local.data(),descriptor,local.size());
+        const float radius=data::radius_units*factor;std::memcpy(local.data()+0x18,&radius,4);
+        const void* temporary=local.data();std::memcpy(static_cast<unsigned char*>(self)+0x10,&temporary,4);
+    }
     using Original=void (__thiscall*)(void*,void*,void*,void*);
     at<Original>(0xe0aae0)(self,a,properties,context);
+    if(continuous && circle_scale)std::memcpy(static_cast<unsigned char*>(self)+0x10,&descriptor,4);
     continuous=previous;
 }
 inline float __fastcall active(void* properties,void*,unsigned key,void* context) {

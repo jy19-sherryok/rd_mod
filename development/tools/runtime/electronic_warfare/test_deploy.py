@@ -6,9 +6,10 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 import electronic_warfare.deploy as deploy
 
 class Deployment(unittest.TestCase):
+    stage_name='electronic-warfare'
     def setUp(self):
         temp=tempfile.TemporaryDirectory();self.addCleanup(temp.cleanup)
-        self.root=Path(temp.name);self.stage=self.root/'development/build/electronic-warfare'
+        self.root=Path(temp.name);self.stage=self.root/'development/build'/self.stage_name
         self.stage.mkdir(parents=True);(self.stage/'runtime').mkdir()
         self.game=self.root/'game';self.active=self.game/'mods/test';self.active.mkdir(parents=True)
         self.profile=self.root/'profile.xml';self.lower=self.root/'awacs.json'

@@ -16,9 +16,11 @@ from fpv.build_data import Editor,Edat,MEMBER
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--out',type=Path,required=True)
+    parser.add_argument('--ndf',type=Path,default=STAGE/'NDF_Win.dat')
+    parser.add_argument('--air-ew-report',type=Path)
     opt=parser.parse_args()
     report=json.loads((STAGE/'report.json').read_text())
-    db=Editor(Edat(STAGE/'NDF_Win.dat').get(MEMBER)).db
+    db=Editor(Edat(opt.ndf).get(MEMBER)).db
     platforms={}
     for i in range(len(db.o)):
         if db.cls(i)!='TUniteAuSolDescriptor':continue
@@ -32,6 +34,15 @@ def main():
                 'accuracy':rule.get('HitProbability'),'range_tba':row.get('PorteeMaximaleTBA'),
                 'range_ha':row.get('PorteeMaximaleHA'),'anti_ship':pair['anti_ship'],
                 'range_sea':row.get('PorteeMaximaleBateaux')}
+    if opt.air_ew_report:
+        tiers=json.loads(opt.air_ew_report.read_text())['tiers']
+        for tier in tiers:
+            for pair,oid in zip(report['ammo_pairs'],tier['ammunition']):
+                row=db.read(oid);rule=db.read(row['HitRollRule']['ref'])
+                ammo[row['DescriptorId']]={'object':oid,'boosted':True,
+                    'suppression':tier['coefficient'],'accuracy':rule.get('HitProbability'),
+                    'range_tba':row.get('PorteeMaximaleTBA'),'range_ha':row.get('PorteeMaximaleHA'),
+                    'anti_ship':pair['anti_ship'],'range_sea':row.get('PorteeMaximaleBateaux')}
     pids=re.findall(rb'"WarGame3.exe","(\d+)"',subprocess.check_output(
         ['tasklist','/FI','IMAGENAME eq WarGame3.exe','/FO','CSV','/NH']),re.I)
     assert len(pids)==1,'Expected one running game'

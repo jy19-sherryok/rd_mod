@@ -25,6 +25,10 @@
 #include "../electronic_warfare/native.h"
 #include "../electronic_warfare/halo.h"
 #endif
+#ifdef RD_AIR_EW
+#include "../airborne_ew/native.h"
+#include "../airborne_ew/circles.h"
+#endif
 
 namespace {
 using namespace rd::smoke;
@@ -50,6 +54,13 @@ rd::awacs::native::Manager awacs;
 #endif
 #ifdef RD_EW
 rd::ew::native::Manager electronic_warfare;
+#ifdef RD_AIR_EW
+rd::air_ew::native::Manager airborne_ew;
+rd::air_ew::CircleSnapshot ew_circles;
+float air_suppression(const void* owner){return airborne_ew.against(owner);}
+float ew_radius_scale(const void* owner){return rd::air_ew::scale(airborne_ew.against(owner));}
+float ew_circle_scale(const Float3& position){return ew_circles.at(position.x,position.y);}
+#endif
 bool ew_fpv_blocked(const UnitPose& source) {return electronic_warfare.covers(source,true);}
 bool __cdecl ew_emitter(const unsigned* target) {
     std::lock_guard<std::recursive_mutex> guard(state_lock);
@@ -212,6 +223,9 @@ bool __fastcall fpv_weapon_blocked(void* weapon,void*) {
     if(ammo && !std::memcmp(static_cast<const std::uint8_t*>(ammo)+0xc,
                             rd::awacs::data::radar_guid.data(),16))return true;
 #endif
+#ifdef RD_AIR_EW
+    if(rd::air_ew::native::radar(ammo))return true;
+#endif
     if (drones.weapon_locked(weapon)) return true;
     using Original=bool (__thiscall*)(void*);
     return at<Original>(0xCE1E80)(weapon);
@@ -278,6 +292,10 @@ template<class T> void put(void* p, std::size_t offset, const T& value) {
 void reset() {
     ability.end_battle(); identities.clear(); published.clear(); battle_world = nullptr; last_tick = 0;
     query_pending = false;
+#ifdef RD_AIR_EW
+    airborne_ew.reset();
+    ew_circles.publish({});
+#endif
 #ifdef RD_EW
     electronic_warfare.reset();
 #endif
@@ -299,8 +317,16 @@ bool clock(std::uint64_t& ms) {
         reset(); battle_world = world; ability.begin_battle(++battle);
     }
     last_tick = tick;
+#ifdef RD_AIR_EW
+    airborne_ew.pump(tick,api->log);
+#endif
 #ifdef RD_EW
     electronic_warfare.pump(tick);
+#ifdef RD_AIR_EW
+    std::vector<rd::air_ew::Circle> circles;
+    for(const auto& c:electronic_warfare.circles())circles.push_back({c.first.x,c.first.y,c.second});
+    ew_circles.publish(std::move(circles));
+#endif
 #endif
 #ifdef RD_AWACS
     awacs.pump(tick,api->log);
@@ -871,6 +897,13 @@ void on_event(WrgEvent event, const void*, void*) {
 extern "C" __declspec(dllexport) int WrgPluginInit(const WrgApi* host, WrgPlugin* self) {
     if (!host || !self || host->api_version != 0x10000) return WRG_ERR_VERSION;
     api = host;
+#ifdef RD_AIR_EW
+    rd::awacs::native::suppression_against=&air_suppression;
+    rd::awacs::native::attenuation_tier=&rd::air_ew::native::tier;
+    rd::awacs::native::attenuated_ammunition=&rd::air_ew::native::ammunition;
+    rd::ew::native::radius_scale=&ew_radius_scale;
+    rd::ew::halo::circle_scale=&ew_circle_scale;
+#endif
 #ifdef RD_EW
     electronic_warfare.log=host->log;
     rd::fpv::live::electromagnetic_blocked=&ew_fpv_blocked;
@@ -884,7 +917,9 @@ extern "C" __declspec(dllexport) int WrgPluginInit(const WrgApi* host, WrgPlugin
     for (const auto* binding : kBindings) ability.configure(binding->config);
     self->api_version = 0x10000;
     self->name =
-#ifdef RD_EW
+#ifdef RD_AIR_EW
+        "Smoke Self + FPV + AWACS + bilateral airborne electronic warfare (offline development)";
+#elif defined(RD_EW)
         "Smoke Self + FPV + AWACS + electronic suppression (offline development)";
 #elif defined(RD_AWACS)
         "Smoke Self + FPV + allied AWACS aura (offline development)";
@@ -894,7 +929,9 @@ extern "C" __declspec(dllexport) int WrgPluginInit(const WrgApi* host, WrgPlugin
         "ZTZ-100 Smoke Self (offline development)";
 #endif
     self->version =
-#ifdef RD_EW
+#ifdef RD_AIR_EW
+        "0.12.0-air-ew-dev";
+#elif defined(RD_EW)
         "0.11.0-ew-dev";
 #elif defined(RD_AWACS)
         "0.10.0-awacs-dev";

@@ -8,6 +8,9 @@
 
 namespace rd::awacs::native {
 using namespace rd::smoke::native;
+inline float (*suppression_against)(const void*)=nullptr;
+inline unsigned (*attenuation_tier)(float)=nullptr;
+inline const void* (*attenuated_ammunition)(unsigned,unsigned)=nullptr;
 inline void* module(void* u,unsigned vtable) {
     const unsigned n=field<unsigned>(u,0x30)&0x7ffffff;
     const auto* list=field<const unsigned char*>(u,0x34);
@@ -55,7 +58,7 @@ class Manager {
     std::vector<Source> sources_;
     // Stable for the process lifetime, including HUD destruction and world
     // changes: native cursors may outlive the HUD's reset callback.
-    std::map<const void*,Mount> mounts_;
+    std::map<std::pair<const void*,unsigned>,Mount> mounts_;
     std::map<const void*,const void*> originals_;
     unsigned source_count_=~0u;
     bool trace_=false;
@@ -64,30 +67,37 @@ public:
     Bonus bonus(const void* owner) const {
         std::vector<Bonus> candidates;
         for(const auto& s:sources_)if(allied(owner,s.team))candidates.push_back(s.bonus);
-        return strongest(candidates);
+        Bonus result=strongest(candidates);
+        const float factor=suppression_against?1.0f/(1.0f+suppression_against(owner)):1.0f;
+        result.vision=1+(result.vision-1)*factor;
+        result.range=1+(result.range-1)*factor;
+        result.accuracy=1+(result.accuracy-1)*factor;
+        return result;
     }
     const void* base_mount(const void* m) const {
         const auto it=originals_.find(m);return it==originals_.end()?m:it->second;
     }
-    const void* enhanced(const void* m,unsigned kind) {
+    const void* enhanced(const void* m,unsigned kind,float suppression=0) {
         m=base_mount(m);
         if(!m || field<unsigned>(m)!=0x19ba048)return m;
         const void* ammo=field<void*>(m,0xc);
         if(!ammo || field<unsigned>(ammo)!=0x19b00ac)return m;
-        for(const auto& pair:data::ammunition) {
+        const unsigned level=attenuation_tier?attenuation_tier(suppression):0;
+        for(unsigned index=0;index<data::ammunition.size();++index) {
+            const auto& pair=data::ammunition[index];
             if(kind==3 && !pair.anti_ship)continue;
             if(kind==1 && !pair.fire_and_forget && !pair.anti_ship)continue;
             if(std::memcmp(static_cast<const unsigned char*>(ammo)+0xc,pair.base.data(),16))continue;
-            auto found=mounts_.find(m);
+            const auto key=std::make_pair(m,level);
+            auto found=mounts_.find(key);
             if(found!=mounts_.end())return found->second.bytes.data();
             using Find=void* (__cdecl*)(const void*,int);
             alignas(4) const auto guid=pair.boosted;
-            void* replacement=at<Find>(0xb59d70)(guid.data(),0);
-            if(!replacement || field<unsigned>(replacement)!=0x19b00ac ||
-               std::memcmp(static_cast<unsigned char*>(replacement)+0xc,guid.data(),16))return m;
+            const void* replacement=attenuated_ammunition?attenuated_ammunition(index,level):at<Find>(0xb59d70)(guid.data(),0);
+            if(!replacement || field<unsigned>(replacement)!=0x19b00ac)return m;
             Mount copy;copy.original=m;std::memcpy(copy.bytes.data(),m,copy.bytes.size());
             std::memcpy(copy.bytes.data()+0xc,&replacement,4);
-            auto& saved=mounts_.emplace(m,copy).first->second;
+            auto& saved=mounts_.emplace(key,copy).first->second;
             originals_[saved.bytes.data()]=m;
             return saved.bytes.data();
         }
@@ -178,7 +188,8 @@ public:
                 for(unsigned wi=0;wi<n;++wi) {
                     auto* cursor=cursors+wi*0x70;
                     const void* m=field<void*>(cursor,0x14);
-                    const void* selected=b.range>1?enhanced(m,p->kind):base_mount(m);
+                    const float suppression=suppression_against?suppression_against(team(u)):0;
+                    const void* selected=b.range>1?enhanced(m,p->kind,suppression):base_mount(m);
                     if(selected!=m)std::memcpy(cursor+0x14,&selected,4);
                 }
             }

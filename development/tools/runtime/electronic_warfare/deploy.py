@@ -13,6 +13,8 @@ LOWER=fpv.ROOT/'development/build/awacs/deployment.json'
 
 def deploy(action):
     if 'wargame3.exe' in subprocess.check_output(['tasklist','/FI','IMAGENAME eq WarGame3.exe','/FO','CSV'],text=True).lower():raise RuntimeError('Exit game before deployment')
+    upper=fpv.ROOT/'development/build/airborne-ew/deployment.json'
+    if STAGE.name=='electronic-warfare' and upper.exists() and json.loads(upper.read_text())['status']=='installed':raise RuntimeError('Restore airborne EW before changing its lower EW layer')
     executable_evidence(fpv.GAME/'WarGame3.exe')
     deck.STAGE,deck.STATE=STAGE,STATE
     current=json.loads(STATE.read_text()) if STATE.exists() else None

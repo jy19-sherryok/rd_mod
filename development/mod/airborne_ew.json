@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "stacking": "linear_one_to_four_cap_twice_x",
+  "aircraft": [
+    {"name": "J-16D", "model": "J16D", "donor": 20809, "radar": {"type": "radar", "X": 2}},
+    {"name": "J-15D", "model": "J15D", "donor": 20808, "radar": {"type": "radar", "X": 1.8}}
+  ]
+}
