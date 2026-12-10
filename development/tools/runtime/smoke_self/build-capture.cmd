@@ -47,6 +47,11 @@ if /i "%~1"=="firefighter" (
     set "SMOKE_CAPTURE_FLAGS=/DRD_FPV /DRD_AWACS /DRD_EW /DRD_AIR_EW /DRD_FIREFIGHTER /I %~dp0..\..\..\build\firefighter /I %~dp0..\..\..\build\fpv\data /I %~dp0..\..\..\build\electronic-warfare"
     set "SMOKE_CAPTURE_BUILD=%~dp0..\..\..\build\firefighter\runtime"
 )
+if /i "%~1"=="illumination" (
+    set "SMOKE_CAPTURE_SOURCE=%~dp0runtime.cpp"
+    set "SMOKE_CAPTURE_FLAGS=/DRD_FPV /DRD_AWACS /DRD_EW /DRD_AIR_EW /DRD_FIREFIGHTER /DRD_ILLUMINATION /I %~dp0..\..\..\build\illumination /I %~dp0..\..\..\build\fpv\data /I %~dp0..\..\..\build\electronic-warfare"
+    set "SMOKE_CAPTURE_BUILD=%~dp0..\..\..\build\illumination\runtime"
+)
 if not exist "%SMOKE_CAPTURE_BUILD%" mkdir "%SMOKE_CAPTURE_BUILD%"
 pushd "%SMOKE_CAPTURE_BUILD%"
 cl /nologo /W4 /WX /LD /EHsc /std:c++17 /O2 %SMOKE_CAPTURE_FLAGS% /I "%~dp0..\..\..\build\wrg-patcher\include" "%SMOKE_CAPTURE_SOURCE%" /Fe:smoke_capture.wrgp.dll /link /MACHINE:X86

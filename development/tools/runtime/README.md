@@ -1,9 +1,9 @@
 # 运行时扩展：自建加载器插件（路线 D）
 
-本地最新整合层为 `0.13.0-firefighter-dev`：使用 `smoke_self/build-capture.cmd firefighter`
-保留主动烟雾、FPV、空警、地面／空中电子战并加入 IL-102 灭火烟幕。构建所需
-私有数据头、部署顺序与单机实测见 [消防飞机](../../docs/FIREFIGHTER.md)；
-[空中电子战](../../docs/AIRBORNE_EW.md) 是其下层。下文 fpv／missile 命令是各历史层入口。
+本地最新整合层为 `0.14.0-illumination-dev`：使用 `smoke_self/build-capture.cmd illumination`
+保留主动烟雾、FPV、空警、地面／空中电子战和消防飞机，加入 YW-381 照明弹。
+私有数据头、部署顺序与单机实测见 [照明弹](../../docs/ILLUMINATION.md)；
+[消防飞机](../../docs/FIREFIGHTER.md) 是其下层。下文 fpv／missile 命令是各历史层入口。
 
 FPV v1 入口为 [../../../fpv.md](../../../fpv.md)。共享运行时 `smoke_self/runtime.cpp` 以 `smoke_self/build-capture.cmd fpv` 构建；`fpv/test.cmd` 验证离线控制核心及原生适配编译，`fpv/verify_data.py` 回读本机生成的数据候选。构建需要本机游戏资源及加载器头文件，GitHub 只保存源码与制作配方。
 

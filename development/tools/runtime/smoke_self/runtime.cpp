@@ -32,6 +32,9 @@
 #ifdef RD_FIREFIGHTER
 #include "../firefighter/native.h"
 #endif
+#ifdef RD_ILLUMINATION
+#include "../illumination/native.h"
+#endif
 
 namespace {
 using namespace rd::smoke;
@@ -43,6 +46,13 @@ Ability ability;
 std::recursive_mutex state_lock;
 #ifdef RD_FIREFIGHTER
 rd::firefighter::native::Manager firefighter;
+#endif
+#ifdef RD_ILLUMINATION
+rd::illumination::native::Manager illumination;
+std::map<unsigned,bool> published_reveal;
+void __fastcall illumination_visibility(void* self,void*) {
+    std::lock_guard<std::recursive_mutex> guard(state_lock);illumination.apply(self);
+}
 #endif
 void* battle_world = nullptr;
 std::uint64_t battle = 0;
@@ -238,6 +248,11 @@ bool __fastcall fpv_weapon_blocked(void* weapon,void*) {
 }
 void __fastcall fpv_impact(void* engine,void*,void* shot) {
     std::lock_guard<std::recursive_mutex> guard(state_lock);
+#ifdef RD_ILLUMINATION
+    if(shot&&rd::illumination::native::command(field<void*>(shot))) {
+        illumination.impact(engine,shot);return;
+    }
+#endif
     if (shot && rd::fpv::live::collision_ammo(field<void*>(shot))) {
         drones.defer_impact(engine,shot);
         return;
@@ -252,9 +267,35 @@ void __fastcall fpv_impact(void* engine,void*,void* shot) {
     if(spec)firefighter.impact(*spec,field<const void*>(shot,0xc),field<Float3>(shot,0x2c),api->log);
 #endif
 }
+#ifdef RD_ILLUMINATION
+unsigned __cdecl illumination_fx_environment(void* shot,const void* impact,unsigned type,unsigned hit,unsigned* material) {
+    if(shot&&rd::illumination::native::impact_ammo(field<void*>(shot))) {
+        if(material)*material=1;
+        return 5; // Retail cluster FarGround branch; OnGround sticks to terrain.
+    }
+    using Original=unsigned (__cdecl*)(void*,const void*,unsigned,unsigned,unsigned*);
+    return at<Original>(0xcfd4f0)(shot,impact,type,hit,material);
+}
+#endif
 void __fastcall fpv_impact_fx(void* engine,void*,void* shot,const void* impact,unsigned hit,float scale) {
     const void* ammo=shot ? field<void*>(shot) : nullptr;
     using Original=void (__thiscall*)(void*,void*,const void*,unsigned,float);
+#ifdef RD_ILLUMINATION
+    if(rd::illumination::native::impact_ammo(ammo)) {
+        alignas(4) std::array<unsigned char,0x68> visual{};std::memcpy(visual.data(),shot,visual.size());
+        Float3 position=field<Float3>(shot,0x2c);project_ground(position);position.z+=rd::illumination::data::extra_height;
+        std::memcpy(visual.data()+0x2c,&position,sizeof(position));
+        const unsigned terrain=~0u;std::memcpy(visual.data()+4,&terrain,4);
+        // FarGround's local flash is 500 units along its up vector. Keep that
+        // vector vertical, then add another 500 only to the cosmetic origin.
+        alignas(4) std::array<unsigned char,0xa4> visual_impact{};std::memcpy(visual_impact.data(),impact,visual_impact.size());
+        const Float3 down{0,0,-1},zero{0,0,0};
+        std::memcpy(visual_impact.data(),&down,sizeof(down));std::memcpy(visual_impact.data()+0xc,&zero,sizeof(zero));
+        at<Original>(0xcfb220)(engine,visual.data(),visual_impact.data(),0,scale);
+        api->log("illumination: elevated cluster FX extra_z=%.2f xyz=%.2f,%.2f,%.2f",rd::illumination::data::extra_height,position.x,position.y,position.z);
+        return;
+    }
+#endif
     if (rd::fpv::live::collision_ammo(ammo) &&
         !std::memcmp(static_cast<const std::uint8_t*>(ammo)+0xc,rd::fpv::data::he_guid.data(),16)) {
         // Keep the damage record untouched. Only the native visual event uses
@@ -284,6 +325,16 @@ void* __cdecl fpv_damage(void* result,const void* ammo,const void* victim,const 
     const unsigned applied=force_top ? 4u : side;
     using Original=void* (__cdecl*)(void*,const void*,const void*,const void*,unsigned,unsigned,float,const void*);
     void* value=at<Original>(0xCFA120)(result,ammo,victim,shot,applied,type,distance,position);
+#ifdef RD_ILLUMINATION
+    if(rd::illumination::native::impact_ammo(ammo)&&result) {
+        const void* owner=shot?field<const void*>(shot,0xc):nullptr;
+        const bool hostile=rd::illumination::native::enemy(owner,const_cast<void*>(victim));
+        // C2C650's jump table: type 1 reads SuppressDamages (+B4),
+        // type 2 reads PhysicalDamages (+AC). Preserve enemy suppression only.
+        if(!hostile||type!=1) {const float zero=0;std::memcpy(static_cast<unsigned char*>(result)+0xc,&zero,4);}
+        api->log("illumination: native damage target=%08x type=%u hostile=%u amount=%.5f",victim?field<unsigned>(victim,0x20):~0u,type,hostile?1u:0u,field<float>(result,0xc));
+    }
+#endif
     if (fpv && result) api->log("fpv: native damage target=%08x side_before=%u side=%u type=%u arme=%u armor=%u damage=%.4f",
         victim ? field<unsigned>(victim,0x20) : ~0u,side,applied,type,field<unsigned>(result,0x14),
         field<unsigned>(result,0x18),field<float>(result,0xc));
@@ -307,6 +358,9 @@ void reset() {
     query_pending = false;
 #ifdef RD_FIREFIGHTER
     firefighter.reset();
+#endif
+#ifdef RD_ILLUMINATION
+    illumination.reset();published_reveal.clear();
 #endif
 #ifdef RD_AIR_EW
     airborne_ew.reset();
@@ -333,6 +387,9 @@ bool clock(std::uint64_t& ms) {
         reset(); battle_world = world; ability.begin_battle(++battle);
     }
     last_tick = tick;
+#ifdef RD_ILLUMINATION
+    illumination.pump(tick);
+#endif
 #ifdef RD_AIR_EW
     airborne_ew.pump(tick,api->log);
 #endif
@@ -472,6 +529,9 @@ void __cdecl execute(unsigned action, PropertyList32* ids, unsigned queued) {
         if (released) api->log("smoke self: spread released=%u tick=%u", released, last_tick);
     }
     if (action == kQuery) published.clear();
+#ifdef RD_ILLUMINATION
+    if(action==kQuery)published_reveal.clear();
+#endif
 #ifdef RD_AWACS
     if(action==kQuery)awacs_panel::selected.clear();
 #endif
@@ -482,6 +542,9 @@ void __cdecl execute(unsigned action, PropertyList32* ids, unsigned queued) {
 #endif
         UnitPose pose;
         const Binding* binding = resolve_ui_unit(id, pose) ? binding_for(pose.descriptor) : nullptr;
+#ifdef RD_ILLUMINATION
+        if(action==kQuery)published_reveal[id]=pose.descriptor&&illumination.supported(pose.descriptor);
+#endif
 #ifdef RD_FPV
         if (binding) {
             if (action == kDrone) drones.launch(pose,last_tick);
@@ -644,7 +707,11 @@ void refresh(void* root) {
         last_query = wall;
         query_pending = enqueue(ids.empty() ? std::vector<unsigned>{~0u} : ids, kQuery);
     }
-    const bool use = supported(ids);
+    bool reveal=false;
+#ifdef RD_ILLUMINATION
+    reveal=!ids.empty()&&std::all_of(ids.begin(),ids.end(),[](unsigned id){const auto p=published_reveal.find(id);return p!=published_reveal.end()&&p->second;});
+#endif
+    const bool use = supported(ids)&&!reveal;
     unsigned remaining = ~0u;
     unsigned capacity = 0;
     bool ready = false;
@@ -674,7 +741,7 @@ void refresh(void* root) {
         if (field<unsigned>(button, 0xc0) != 10 || bound) continue;
         bound = true;
         auto found = labels.find(button);
-        if (use) {
+        if (use||reveal) {
             if (found == labels.end()) {
                 auto& l = labels[button];
                 at<AssignText>(0x7329F0)(&l.original, reinterpret_cast<const Text*>(static_cast<std::uint8_t*>(button) + 0x100));
@@ -682,10 +749,11 @@ void refresh(void* root) {
                 api->log("smoke self: HUD connected button=%p thread=%lu", button, GetCurrentThreadId());
             }
             auto& label = found->second;
-            if (!label.replaced || label.remaining != remaining) {
-                set_label(button, View{Result::Ready, remaining, capacity, 0}.label().c_str());
+            if (!label.replaced || label.remaining != (reveal?0x5245564cu:remaining)) {
+                const auto caption=reveal?std::string("REVEAL POS"):View{Result::Ready, remaining, capacity, 0}.label();
+                set_label(button, caption.c_str());
                 at<AssignText>(0x7329F0)(&label.desired, reinterpret_cast<const Text*>(static_cast<std::uint8_t*>(button) + 0x100));
-                label.remaining = remaining; label.replaced = true;
+                label.remaining = reveal?0x5245564cu:remaining; label.replaced = true;
             }
             using EqualText = bool (__thiscall*)(const Text*, const Text*);
             if (!at<EqualText>(0x732A80)(&label.desired, reinterpret_cast<const Text*>(static_cast<std::uint8_t*>(button) + 0x100))) {
@@ -693,7 +761,7 @@ void refresh(void* root) {
                 at<SetText>(0x11737A0)(static_cast<std::uint8_t*>(button) + 8, &label.desired);
             }
             using Enable = void (__thiscall*)(void*, unsigned);
-            at<Enable>(0x1169360)(static_cast<std::uint8_t*>(button) + 8, ready ? 1 : 0);
+            if(!reveal)at<Enable>(0x1169360)(static_cast<std::uint8_t*>(button) + 8, ready ? 1 : 0);
         } else if (found != labels.end() && found->second.replaced) {
             using EqualText = bool (__thiscall*)(const Text*, const Text*);
             using SetText = void (__thiscall*)(void*, const Text*);
@@ -762,7 +830,11 @@ void __fastcall click(void* self, void*, void* button, unsigned action) {
     if (action == 10) {
         std::lock_guard<std::recursive_mutex> guard(state_lock);
         const auto ids = selected(static_cast<std::uint8_t*>(self) - 0xb0);
-        if (supported(ids)) { enqueue(ids, kAction); return; }
+        bool reveal=false;
+#ifdef RD_ILLUMINATION
+        reveal=!ids.empty()&&std::all_of(ids.begin(),ids.end(),[](unsigned id){const auto p=published_reveal.find(id);return p!=published_reveal.end()&&p->second;});
+#endif
+        if (supported(ids)&&!reveal) { enqueue(ids, kAction); return; }
     }
     using Original = void (__thiscall*)(void*, void*, unsigned);
     at<Original>(0x11CB3B0)(self, button, action);
@@ -831,6 +903,9 @@ int install() {
     call(0xD87D57,0xCE1E80,&fpv_weapon_blocked);
     call(0xD87DF1,0xCE1E80,&fpv_weapon_blocked);
     call(0xCF9549,0xCFB220,&fpv_impact_fx);
+#ifdef RD_ILLUMINATION
+    call(0xcfb306,0xcfd4f0,&illumination_fx_environment);
+#endif
     call(0xCF96D0,0xCFA120,&fpv_damage);
     call(0xBB3E56,0xB47330,&fpv_path_frame);
     call(0xB1D205,0x9782E0,&fpv_movement_event);
@@ -878,6 +953,10 @@ int install() {
     pointer(0x19c8e04,0xe0aae0,&rd::ew::halo::evaluate);
     call(0xe0ab3e,0x1495210,&rd::ew::halo::active);
 #endif
+#ifdef RD_ILLUMINATION
+    for(unsigned site:{0xb7ca8du,0xba6f58u,0xba6f7au,0xba81beu,0xba94fbu,0xba9f45u,0xbb0ddau})
+        call(site,0xba9df0,&illumination_visibility);
+#endif
     bool compatible=true;
     for (const auto& p : patches) {
         std::uint8_t bytes[5]{};
@@ -913,6 +992,9 @@ void on_event(WrgEvent event, const void*, void*) {
 extern "C" __declspec(dllexport) int WrgPluginInit(const WrgApi* host, WrgPlugin* self) {
     if (!host || !self || host->api_version != 0x10000) return WRG_ERR_VERSION;
     api = host;
+#ifdef RD_ILLUMINATION
+    illumination.log=host->log;
+#endif
 #ifdef RD_AIR_EW
     rd::awacs::native::suppression_against=&air_suppression;
     rd::awacs::native::attenuation_tier=&rd::air_ew::native::tier;
@@ -933,7 +1015,9 @@ extern "C" __declspec(dllexport) int WrgPluginInit(const WrgApi* host, WrgPlugin
     for (const auto* binding : kBindings) ability.configure(binding->config);
     self->api_version = 0x10000;
     self->name =
-#ifdef RD_FIREFIGHTER
+#ifdef RD_ILLUMINATION
+        "Smoke Self + FPV + AWACS + EW + firefighter + illumination (offline development)";
+#elif defined(RD_FIREFIGHTER)
         "Smoke Self + FPV + AWACS + electronic warfare + firefighter (offline development)";
 #elif defined(RD_AIR_EW)
         "Smoke Self + FPV + AWACS + bilateral airborne electronic warfare (offline development)";
@@ -947,7 +1031,9 @@ extern "C" __declspec(dllexport) int WrgPluginInit(const WrgApi* host, WrgPlugin
         "ZTZ-100 Smoke Self (offline development)";
 #endif
     self->version =
-#ifdef RD_FIREFIGHTER
+#ifdef RD_ILLUMINATION
+        "0.14.0-illumination-dev";
+#elif defined(RD_FIREFIGHTER)
         "0.13.0-firefighter-dev";
 #elif defined(RD_AIR_EW)
         "0.12.0-air-ew-dev";

@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "unit": 20189,
+  "name": "FLASH ILLUM",
+  "smoke_ammunition": 89035,
+  "cluster_donor": 85348,
+  "suppression": 400.0,
+  "physical_damage": 0.0,
+  "radius_metres": 750.0,
+  "duration_seconds": 15.0,
+  "stealth_factor": 0.5,
+  "fill_color_bgra": [48, 48, 255, 20],
+  "overlap": "strongest",
+  "cluster_flash_local_height": 500.0,
+  "burst_height_multiplier": 2.0
+}

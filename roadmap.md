@@ -168,3 +168,12 @@
   混合机型实战取最大已观察；联机验收另行记录。
 - [规则与构建](development/docs/AIRBORNE_EW.md)、[实测记录](development/logs/2026-12-10-airborne-ew.md)。
 
+## 20. 迫击炮闪光照明弹
+
+- 中国 YW-381 烟雾位替换 FLASH ILLUM，按钮 REVEAL POS，原普通榴弹与机枪不变。
+- 原生 CLU 空爆视觉，伤害0、敌方压制400；地面750米、15秒内所有阵营隐蔽
+  乘0.5，动态刷新，重叠不重复减半。原生补给圈材质展开为红色半透明圆面。
+- 已观察单机购买、发射、友军隐蔽减半、不叠加、到期恢复与圆面清理。
+  敌方压制、移动跨圈、各类单位覆盖及联机另行验收；未接入持续点光源。
+- [机制与构建](development/docs/ILLUMINATION.md)、[实测记录](development/logs/2026-12-10-illumination.md)。
+

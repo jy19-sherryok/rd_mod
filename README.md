@@ -1,5 +1,10 @@
 # 战争游戏：红龙 Mod 控制器
 
+本地开发新增 **0.14.0-illumination-dev**：YW-381 烟雾位接入闪光照明弹，
+750米、15秒内所有阵营隐蔽减半，以半透明红色圆面标记。
+构建、单机已测结果和待验收项见 [照明弹](development/docs/ILLUMINATION.md)。
+控制器整体恢复原版／重新启用已校验；下述朋友包仍是0.11快照。
+
 本地已接入 **0.13.0-firefighter-dev**：中国 SPECIAL IL-102 FIRE，炸弹伤害／
 压制1，命中灭火并逐火生成十秒60mm真烟幕。实现与单机实测见
 [消防飞机](development/docs/FIREFIGHTER.md)。此前的中国 SPECIAL J-16D／J-15D、
