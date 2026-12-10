@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "name": "IL-102 FIRE",
+  "donor": 20678,
+  "bomb_damage": 1.0,
+  "bomb_suppression": 1.0,
+  "smoke_donor": 94363,
+  "smoke_seconds": 10.0
+}

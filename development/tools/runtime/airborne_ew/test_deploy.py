@@ -1,5 +1,5 @@
 """Exercise the aircraft wrapper against temporary SX250 ledgers and files."""
-import sys,unittest
+import json,sys,unittest
 from pathlib import Path
 from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
@@ -21,5 +21,13 @@ class Deployment(GroundDeployment):
         def wrapper(action):
             with patch.object(layer,'deploy',original_deploy):aircraft.deploy(action)
         patch.object(layer,'deploy',wrapper).start()
+
+    def test_installed_firefighter_blocks_lower_mutation(self):
+        upper=self.stage.parent/'firefighter/deployment.json'
+        upper.parent.mkdir();upper.write_text(json.dumps({'status':'installed'}))
+        for action in ('install','restore'):
+            with self.assertRaisesRegex(SystemExit,'Restore firefighter'):
+                aircraft.deploy(action)
+        for p,value in self.original.items():self.assertEqual(p.read_bytes(),value)
 
 if __name__=='__main__':unittest.main()

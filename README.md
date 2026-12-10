@@ -1,7 +1,9 @@
 # 战争游戏：红龙 Mod 控制器
 
-本地正在验证 **0.12.0-air-ew-dev**：中国 SPECIAL J-16D／J-15D、独立 radar X、
-同型四机上限和双方净压制。规则、重建与实测边界见
+本地已接入 **0.13.0-firefighter-dev**：中国 SPECIAL IL-102 FIRE，炸弹伤害／
+压制1，命中灭火并逐火生成十秒60mm真烟幕。实现与单机实测见
+[消防飞机](development/docs/FIREFIGHTER.md)。此前的中国 SPECIAL J-16D／J-15D、
+同型四机上限与双方净压制已完成单机验证，见
 [空中电子战](development/docs/AIRBORNE_EW.md)。下述朋友包仍是0.11快照。
 
 当前朋友测试包为 **0.11.0-ew-test**：整合空警-2000 团队光环、SX250 EW

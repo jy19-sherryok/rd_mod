@@ -1,0 +1,46 @@
+"""Bounded, read-only world 7/8 fire/smoke snapshots; never call or write game memory."""
+import argparse,ctypes as ct,json,re,struct,subprocess,time
+from ctypes import wintypes as wt
+from pathlib import Path
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--out',type=Path,required=True)
+    p.add_argument('--samples',type=int,default=1);p.add_argument('--interval',type=float,default=.5);o=p.parse_args()
+    assert 1<=o.samples<=3600 and .1<=o.interval<=10
+    ids=re.findall(rb'"WarGame3.exe","(\d+)"',subprocess.check_output(['tasklist','/FI','IMAGENAME eq WarGame3.exe','/FO','CSV','/NH']),re.I)
+    assert len(ids)==1
+    k=ct.WinDLL('kernel32',use_last_error=True);k.OpenProcess.argtypes=[wt.DWORD,wt.BOOL,wt.DWORD];k.OpenProcess.restype=wt.HANDLE
+    k.ReadProcessMemory.argtypes=[wt.HANDLE,ct.c_void_p,ct.c_void_p,ct.c_size_t,ct.POINTER(ct.c_size_t)];k.CloseHandle.argtypes=[wt.HANDLE]
+    h=k.OpenProcess(0x410,False,int(ids[0]));assert h
+    def read(a,n):
+        assert 0<n<=262144
+        b=ct.create_string_buffer(n);count=ct.c_size_t()
+        if not k.ReadProcessMemory(h,a,b,n,ct.byref(count)) or count.value!=n:return bytes(n)
+        return b.raw
+    def u(a):return struct.unpack('<I',read(a,4))[0]
+    result={'pid':int(ids[0]),'read_only':True,'samples':[]}
+    try:
+        for sample in range(o.samples):
+            w=u(0x201d31c);row={'tick':u(w+0x2bc) if w else None,'entities':[]}
+            for world in (7,8):
+                entries,count=struct.unpack('<II',read(0x2037d34+world*0x50,8))
+                if not entries or not 0<count<=65536:continue
+                for i in range(count):
+                    at=u(entries+4*i)
+                    if not at:continue
+                    head=read(at,0x44);uid=struct.unpack_from('<I',head,0x20)[0]
+                    if uid!=world<<16|i or not head[0x40]:continue
+                    desc=u(at+0x28);n,mp=struct.unpack_from('<II',head,0x30);n&=0x7ffffff
+                    item={'uid':hex(uid),'address':hex(at),'vtable':hex(u(at)),'descriptor':read(desc+0xc,16).hex(),'modules':[]}
+                    if mp and n<=128:
+                        for j in range(n):
+                            mod=u(mp+8*j+4)
+                            if not mod:continue
+                            vt=u(mod);item['modules'].append({'vtable':hex(vt),'data':read(mod,64).hex()})
+                            if vt==0x19a1184:item['position']=struct.unpack('<fff',read(mod+0x30,12))
+                    row['entities'].append(item)
+            result['samples'].append(row);o.out.parent.mkdir(parents=True,exist_ok=True);o.out.write_text(json.dumps(result,indent=2))
+            if o.samples>1 and sample+1<o.samples:time.sleep(o.interval)
+    finally:k.CloseHandle(h)
+    print(json.dumps({'samples':len(result['samples']),'tick':row['tick'],'counts':{str(w):sum(int(e['uid'],16)>>16==w for e in row['entities']) for w in (7,8)},'out':str(o.out)}))
+if __name__=='__main__':main()

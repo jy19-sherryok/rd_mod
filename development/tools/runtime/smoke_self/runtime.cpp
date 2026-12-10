@@ -29,6 +29,9 @@
 #include "../airborne_ew/native.h"
 #include "../airborne_ew/circles.h"
 #endif
+#ifdef RD_FIREFIGHTER
+#include "../firefighter/native.h"
+#endif
 
 namespace {
 using namespace rd::smoke;
@@ -38,6 +41,9 @@ constexpr unsigned kAction = 0x534d4b;
 constexpr unsigned kQuery = kAction + 1;
 Ability ability;
 std::recursive_mutex state_lock;
+#ifdef RD_FIREFIGHTER
+rd::firefighter::native::Manager firefighter;
+#endif
 void* battle_world = nullptr;
 std::uint64_t battle = 0;
 std::uint32_t last_tick = 0;
@@ -238,6 +244,13 @@ void __fastcall fpv_impact(void* engine,void*,void* shot) {
     }
     using Original=void (__thiscall*)(void*,void*);
     at<Original>(0xCF8490)(engine,shot);
+#ifdef RD_FIREFIGHTER
+    // CF8490 applies the unchanged native damage and computes the actual
+    // scattered impact at shot+2C before our fire cleanup. +0C is the native
+    // team pointer used by the retail smoke-spawn branch CF935A/CF945F.
+    const auto* spec=shot?rd::firefighter::native::bomb(field<void*>(shot)):nullptr;
+    if(spec)firefighter.impact(*spec,field<const void*>(shot,0xc),field<Float3>(shot,0x2c),api->log);
+#endif
 }
 void __fastcall fpv_impact_fx(void* engine,void*,void* shot,const void* impact,unsigned hit,float scale) {
     const void* ammo=shot ? field<void*>(shot) : nullptr;
@@ -292,6 +305,9 @@ template<class T> void put(void* p, std::size_t offset, const T& value) {
 void reset() {
     ability.end_battle(); identities.clear(); published.clear(); battle_world = nullptr; last_tick = 0;
     query_pending = false;
+#ifdef RD_FIREFIGHTER
+    firefighter.reset();
+#endif
 #ifdef RD_AIR_EW
     airborne_ew.reset();
     ew_circles.publish({});
@@ -917,7 +933,9 @@ extern "C" __declspec(dllexport) int WrgPluginInit(const WrgApi* host, WrgPlugin
     for (const auto* binding : kBindings) ability.configure(binding->config);
     self->api_version = 0x10000;
     self->name =
-#ifdef RD_AIR_EW
+#ifdef RD_FIREFIGHTER
+        "Smoke Self + FPV + AWACS + electronic warfare + firefighter (offline development)";
+#elif defined(RD_AIR_EW)
         "Smoke Self + FPV + AWACS + bilateral airborne electronic warfare (offline development)";
 #elif defined(RD_EW)
         "Smoke Self + FPV + AWACS + electronic suppression (offline development)";
@@ -929,7 +947,9 @@ extern "C" __declspec(dllexport) int WrgPluginInit(const WrgApi* host, WrgPlugin
         "ZTZ-100 Smoke Self (offline development)";
 #endif
     self->version =
-#ifdef RD_AIR_EW
+#ifdef RD_FIREFIGHTER
+        "0.13.0-firefighter-dev";
+#elif defined(RD_AIR_EW)
         "0.12.0-air-ew-dev";
 #elif defined(RD_EW)
         "0.11.0-ew-dev";
