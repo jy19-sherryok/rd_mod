@@ -93,3 +93,10 @@
 
 - WRG-Patcher 的许可证随包附于 `LICENSE_WRG-Patcher.txt`；自建加载器和原生扩展以游戏插件形式包含，不附 Windows 系统 DLL。
 - Toolkit / blacktearemos 扩展来源：[BlackTeaRemos](https://github.com/BlackTeaRemos)，对应工具生成的 Mod 元信息保留作者与链接。Toolkit 编辑器不随玩家包分发。
+
+## 新增装备兵牌整理（2026-12-10）
+
+- KJ-2000：摄影 Danny Yu，[KJ2000 at 2014 Zhuhai Air Show](https://commons.wikimedia.org/wiki/File:KJ2000_at_2014_Zhuhai_Air_Show.jpg)，CC BY-SA 4.0。裁切、缩放、添加AEW用途角标和BC1编码；改编图片继续采用CC BY-SA 4.0。
+- J-16D：摄影中华民国国防部，[Shenyang J-16D](https://commons.wikimedia.org/wiki/File:Shenyang_J-16D.jpg)，Government Website Open Information Announcement，需署名。裁切、缩放、EW角标和BC1编码。
+- J-15D：摄影 Z3144228，[Two J-15Ts and a J-15D in Zhuhai airshow 2024](https://commons.wikimedia.org/wiki/File:Two_J-15Ts_and_a_J-15D_in_Zhuhai_airshow_2024.jpg)，CC0 1.0。裁切图中双座、带电子战吊舱的93号机，缩放、EW角标和BC1编码。
+- J-20、ZTQ-15、ZTZ-99A和ZTZ-100沿用上文照片及各自许可；增加独立的兵牌资源引用。M1、SX250 EW、YW-381及两架IL-102机制改装的立绘来自玩家已安装的零售游戏，仅在Mod补丁内引用／适配，不提供独立原始美术资源。

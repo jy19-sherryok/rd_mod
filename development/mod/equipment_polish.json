@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "description": "Moderate game-scale tuning; costs are balance judgments, not real procurement prices. Preserve all special mechanics and descriptor/deck identities.",
+  "units": [
+    {"id":20061,"name":"DF-17 (TEST)","price":300,"year":2019,"badge":"TEST"},
+    {"id":20066,"name":"M1 MODEL TEST","price":80,"badge":"TEST","portrait_donor":19390},
+    {"id":20067,"name":"ZTZ-100","price":220,"badge":"PROTO","independent":true},
+    {"id":20189,"name":"YW-381 ILLUM","price":55,"badge":"ILLUM"},
+    {"id":126387,"name":"J-20","price":200,"year":2017,"ecm":50,"stealth":2.0,"endurance_seconds":180,"fuel_litres":10000,"air_optics":300,"sea_optics":80,"photo":"j20","missiles":[{"ammo":127437,"name":"PL-10","range_air":5250,"range_helo":2800,"accuracy":0.7},{"ammo":127438,"name":"PL-15","range_air":8400,"accuracy":0.7}],"stocks":{"2":2,"3":4}},
+    {"id":126643,"name":"ZTQ-15","price":85,"year":2018,"operational":true,"independent":true,"speed":60,"road_speed":70,"armor":[8,4,2,2],"gun":{"name":"105mm ZTQ-15","ap":20,"range":2450,"accuracy":0.70,"reload":6.0,"rounds":38},"photo":"ztq15"},
+    {"id":126813,"name":"ZTZ-99A","price":180,"year":2011,"operational":true,"independent":true,"speed":65,"road_speed":80,"gun":{"name":"125mm ZPT-98","ap":24,"range":2450,"accuracy":0.70,"reload":7.5,"rounds":42},"photo":"ztz99a"},
+    {"id":127538,"name":"KJ-2000","price":250,"year":2007,"speed":750,"air_optics":300,"sea_optics":220,"photo":"kj2000","badge":"AEW"},
+    {"id":128043,"name":"SX250 EW","price":80,"badge":"EW"},
+    {"id":128060,"name":"J-16D","price":220,"year":2021,"operational":true,"independent":true,"ecm":50,"endurance_seconds":210,"photo":"j16d","badge":"EW"},
+    {"id":128077,"name":"J-15D","price":200,"year":2024,"ecm":40,"photo":"j15d","badge":"EW"},
+    {"id":133418,"name":"IL-102 FIRE","price":80,"badge":"FIRE"},
+    {"id":133452,"name":"IL-102 LINK","price":220,"badge":"LINK"}
+  ],
+  "photos": {
+    "kj2000":{"url":"https://upload.wikimedia.org/wikipedia/commons/9/90/KJ2000_at_2014_Zhuhai_Air_Show.jpg","source":"https://commons.wikimedia.org/wiki/File:KJ2000_at_2014_Zhuhai_Air_Show.jpg","author":"Danny Yu","license":"CC BY-SA 4.0","crop":[0,90,1200,705]},
+    "j16d":{"url":"https://upload.wikimedia.org/wikipedia/commons/9/94/Shenyang_J-16D.jpg","source":"https://commons.wikimedia.org/wiki/File:Shenyang_J-16D.jpg","author":"Ministry of National Defense, Republic of China","license":"Government Website Open Information Announcement (attribution)","crop":[0,700,4752,2900]},
+    "j15d":{"url":"https://upload.wikimedia.org/wikipedia/commons/6/63/Two_J-15Ts_and_a_J-15D_in_Zhuhai_airshow_2024.jpg","source":"https://commons.wikimedia.org/wiki/File:Two_J-15Ts_and_a_J-15D_in_Zhuhai_airshow_2024.jpg","author":"Z3144228","license":"CC0 1.0","crop":[900,1500,3700,2650]}
+  }
+}
