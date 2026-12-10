@@ -1,0 +1,21 @@
+{
+  "status": "installed",
+  "checkpoint": "D:\\codex\\rd_mod\\development\\build\\deck-layout\\checkpoints\\20261209T155745265669Z",
+  "files": {
+    "D:\\SteamLibrary\\steamapps\\common\\Wargame Red Dragon\\mods\\ztz85iia_model_probe\\131544\\NDF_Win.dat": {
+      "backup": "D:\\codex\\rd_mod\\development\\build\\deck-layout\\checkpoints\\20261209T155745265669Z\\0-NDF_Win.dat",
+      "original": "786d56eaa47a0bd15360e7e434b4fc8cc4c731eff20eb568b31ea82537fb1cb0",
+      "installed": "e50e8f47bec45448ac9db7cff84da5291c11960f3e43e7161f2937db423852a7"
+    },
+    "D:\\codex\\rd_mod\\controller-data\\installs\\870c605eb220e9160cd187b9\\model-loader.xml": {
+      "backup": "D:\\codex\\rd_mod\\development\\build\\deck-layout\\checkpoints\\20261209T155745265669Z\\1-model-loader.xml",
+      "original": "52e09a959f491b68fec3717df48c713652d249c031cd6a173a72864b9ee4216d",
+      "installed": "74dbbb434fcb67c994215be27f7ce9b536d05515dfb2245c0914a1afa55bc2ed"
+    },
+    "D:\\codex\\rd_mod\\development\\build\\fpv\\deployment.json": {
+      "backup": "D:\\codex\\rd_mod\\development\\build\\deck-layout\\checkpoints\\20261209T155745265669Z\\2-deployment.json",
+      "original": "800ada3c931f383b67e39ff2e7fd7e7912330684e487a2142ae3957c0fd389ca",
+      "installed": "210641850029799c9a0bedcaec6009718fd22a17eef46535bcc55c8a148b9434"
+    }
+  }
+}

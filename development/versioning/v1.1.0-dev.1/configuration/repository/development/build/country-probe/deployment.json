@@ -1,0 +1,36 @@
+{
+  "status": "installed",
+  "checkpoint": "D:\\codex\\rd_mod\\development\\build\\country-probe\\checkpoints\\20261209T164945825477Z",
+  "files": {
+    "D:\\SteamLibrary\\steamapps\\common\\Wargame Red Dragon\\mods\\ztz85iia_model_probe\\131544\\NDF_Win.dat": {
+      "backup": "D:\\codex\\rd_mod\\development\\build\\country-probe\\checkpoints\\20261209T164945825477Z\\0-NDF_Win.dat",
+      "original": "ff0a97d45b69662b35ec4d244d95369c6e616983778bad2681ad4b53b347887c",
+      "installed": "e50e8f47bec45448ac9db7cff84da5291c11960f3e43e7161f2937db423852a7"
+    },
+    "D:\\SteamLibrary\\steamapps\\common\\Wargame Red Dragon\\mods\\ztz85iia_model_probe\\130278\\131544\\ZZ_Win.dat": {
+      "backup": "D:\\codex\\rd_mod\\development\\build\\country-probe\\checkpoints\\20261209T164945825477Z\\1-ZZ_Win.dat",
+      "original": "6878a96169d209926c6f3cf777b51b465b3e6a3087d829ceb1cf7449ab654b9a",
+      "installed": "90526a7164f827249810c75550153c5bf21579d43f887ab6d5a33b616b883c67"
+    },
+    "D:\\SteamLibrary\\steamapps\\common\\Wargame Red Dragon\\mods\\ztz85iia_model_probe\\116084\\130278\\ZZ_Win.dat": {
+      "backup": null,
+      "original": null,
+      "installed": "3efc75212b6b374f5aefd520d4f027dc716182d3b1954247717a9444a75ff2ee"
+    },
+    "D:\\codex\\rd_mod\\controller-data\\installs\\870c605eb220e9160cd187b9\\model-loader.xml": {
+      "backup": "D:\\codex\\rd_mod\\development\\build\\country-probe\\checkpoints\\20261209T164945825477Z\\3-model-loader.xml",
+      "original": "2c6b2a92ffa84e5cd9f1fe5a2c62745f0eb9f5e62dbf2ec1f02e99021e685ab7",
+      "installed": "74dbbb434fcb67c994215be27f7ce9b536d05515dfb2245c0914a1afa55bc2ed"
+    },
+    "D:\\codex\\rd_mod\\development\\build\\fpv\\deployment.json": {
+      "backup": "D:\\codex\\rd_mod\\development\\build\\country-probe\\checkpoints\\20261209T164945825477Z\\4-deployment.json",
+      "original": "93f71a01a8145102b6cdae8097d2644751819f28a8aadcaae7c58c7ae07a4d89",
+      "installed": "210641850029799c9a0bedcaec6009718fd22a17eef46535bcc55c8a148b9434"
+    },
+    "D:\\codex\\rd_mod\\development\\build\\deck-layout\\deployment.json": {
+      "backup": "D:\\codex\\rd_mod\\development\\build\\country-probe\\checkpoints\\20261209T164945825477Z\\5-deployment.json",
+      "original": "fa0444074d3e86b42ecfa2ccc4b6a75d382bc579dba21a74878a8179834e341a",
+      "installed": "d4d150324caa97188f72ea66bb2d0793cb0ef8813343e1e2aaa92d4883156b73"
+    }
+  }
+}

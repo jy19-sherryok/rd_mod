@@ -1,0 +1,31 @@
+{
+  "status": "installed",
+  "checkpoint": "D:\\codex\\rd_mod\\development\\build\\air-command\\checkpoints\\20261209T192651834278Z",
+  "files": {
+    "D:\\SteamLibrary\\steamapps\\common\\Wargame Red Dragon\\mods\\ztz85iia_model_probe\\air_command.wrgp.dll": {
+      "backup": null,
+      "original": null,
+      "installed": "e9d3f4b18b99fe6b8a662fa0688ae3797446f0eb6b07067d020d488be9c1a700"
+    },
+    "D:\\codex\\rd_mod\\controller-data\\installs\\870c605eb220e9160cd187b9\\model-loader.xml": {
+      "backup": "D:\\codex\\rd_mod\\development\\build\\air-command\\checkpoints\\20261209T192651834278Z\\1-model-loader.xml",
+      "original": "b83a3cb23f6d70c5cd385d1d649d0750bea6268c47009637536cd94ac9b13d63",
+      "installed": "74dbbb434fcb67c994215be27f7ce9b536d05515dfb2245c0914a1afa55bc2ed"
+    },
+    "D:\\codex\\rd_mod\\development\\build\\fpv\\deployment.json": {
+      "backup": "D:\\codex\\rd_mod\\development\\build\\air-command\\checkpoints\\20261209T192651834278Z\\2-deployment.json",
+      "original": "dafb46c12c61cf94fb4655a5a14f518962e349bdd24c2fef7ee39832e7496855",
+      "installed": "210641850029799c9a0bedcaec6009718fd22a17eef46535bcc55c8a148b9434"
+    },
+    "D:\\codex\\rd_mod\\development\\build\\deck-layout\\deployment.json": {
+      "backup": "D:\\codex\\rd_mod\\development\\build\\air-command\\checkpoints\\20261209T192651834278Z\\3-deployment.json",
+      "original": "4282030e00a7df0bc0f9dba1caf958e49bfe2ae7df279d6676b11fc3b6e0a239",
+      "installed": "d4d150324caa97188f72ea66bb2d0793cb0ef8813343e1e2aaa92d4883156b73"
+    },
+    "D:\\codex\\rd_mod\\development\\build\\country-probe\\deployment.json": {
+      "backup": "D:\\codex\\rd_mod\\development\\build\\air-command\\checkpoints\\20261209T192651834278Z\\4-deployment.json",
+      "original": "08ffa8a094f0b60ba7b0cea9a19981d150389249573cd6c076eef42077ee9daf",
+      "installed": "be3ea7e3d0250b81feb271bd86d5e8510166e74c02a0033da40768da7530b72d"
+    }
+  }
+}

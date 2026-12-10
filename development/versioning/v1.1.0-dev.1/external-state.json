@@ -1,0 +1,759 @@
+{
+  "schema": 1,
+  "captured_utc": "2026-12-10T03:47:07.791694+00:00",
+  "policy": "Source and records in Git; binaries, caches, backups and private settings remain local.",
+  "limits": [
+    "Retail baseline comparison covers only the three previously verified original archives.",
+    "Ignored repository artifacts use metadata plus SHA-256 for text/source files up to 8 MiB.",
+    "Personal settings and credentials are excluded; no tokens or save contents are copied."
+  ],
+  "inventories": {
+    "game": {
+      "root": "D:\\SteamLibrary\\steamapps\\common\\Wargame Red Dragon",
+      "inventory": "game-files.csv",
+      "files": 724,
+      "bytes": 27104343686,
+      "sha256_files": 724,
+      "metadata_only_files": 0,
+      "errors": []
+    },
+    "ignored_repository": {
+      "root": "D:\\codex\\rd_mod",
+      "inventory": "local-artifacts.csv",
+      "files": 81497,
+      "bytes": 128616204842,
+      "sha256_files": 5728,
+      "metadata_only_files": 75769,
+      "errors": []
+    },
+    "saved_game": {
+      "root": "C:\\Users\\xnovo\\Saved Games\\EugenSystems\\WarGame3",
+      "inventory": "saved_game-files.csv",
+      "files": 630,
+      "bytes": 3287759062,
+      "sha256_files": 630,
+      "metadata_only_files": 0,
+      "errors": []
+    },
+    "legacy_controller": {
+      "root": "C:\\Users\\xnovo\\AppData\\Local\\RDModController",
+      "inventory": "legacy_controller-files.csv",
+      "files": 3,
+      "bytes": 11667,
+      "sha256_files": 3,
+      "metadata_only_files": 0,
+      "errors": []
+    },
+    "shoreline_authoring_source": {
+      "root": "D:\\codex\\rd_mod\\development\\build\\modeling\\toolkit-workspace\\imports\\shoreline_lab\\ShorelineLab",
+      "inventory": "shoreline-authoring-files.csv",
+      "files": 19,
+      "bytes": 98548723,
+      "sha256_files": 19,
+      "metadata_only_files": 0,
+      "errors": []
+    }
+  },
+  "loader_checks": [
+    {
+      "path": "mods/ztz85iia_model_probe/mod.json",
+      "kind": "check",
+      "expected": "cb52a4bc3679e2f0309089d30b6ae30e3b3a7453454458e4b77d79bd02c089cd",
+      "actual": "cb52a4bc3679e2f0309089d30b6ae30e3b3a7453454458e4b77d79bd02c089cd",
+      "matches": true
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/blacktearemos_extensions.dll",
+      "kind": "check",
+      "expected": "c7a28ec30fee2d3d08f5271c4651519675b84805d7038b75a0144e9bb8722de1",
+      "actual": "c7a28ec30fee2d3d08f5271c4651519675b84805d7038b75a0144e9bb8722de1",
+      "matches": true
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/130278/131544/ZZ_3b.dat",
+      "kind": "check",
+      "expected": "beef5e156a181c2548705f1b6fcd9a7d58c9fe8b67683b437bc47b6a7a1f932c",
+      "actual": "beef5e156a181c2548705f1b6fcd9a7d58c9fe8b67683b437bc47b6a7a1f932c",
+      "matches": true
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/48574/ZZ_1.dat",
+      "kind": "check",
+      "expected": "9960a32ac925e4f9f430ae84a0ee88af9cb7b2b664d4f346fbc82193b7a2f5c1",
+      "actual": "9960a32ac925e4f9f430ae84a0ee88af9cb7b2b664d4f346fbc82193b7a2f5c1",
+      "matches": true
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/116084/130278/ZZ_1.dat",
+      "kind": "check",
+      "expected": "8e49cb00d430a102e48498e5f7e1d94c792f19b9f017fe3f8f70f5444c82f254",
+      "actual": "8e49cb00d430a102e48498e5f7e1d94c792f19b9f017fe3f8f70f5444c82f254",
+      "matches": true
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/130278/131544/ZZ_1.dat",
+      "kind": "check",
+      "expected": "6b6862a44417f390d009eadf942ac62e1600399414fd9406e1af27547e569905",
+      "actual": "6b6862a44417f390d009eadf942ac62e1600399414fd9406e1af27547e569905",
+      "matches": true
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/131544/NDF_Win.dat",
+      "kind": "check",
+      "expected": "e50e8f47bec45448ac9db7cff84da5291c11960f3e43e7161f2937db423852a7",
+      "actual": "e50e8f47bec45448ac9db7cff84da5291c11960f3e43e7161f2937db423852a7",
+      "matches": true
+    },
+    {
+      "path": "version.dll",
+      "kind": "file",
+      "expected": "160a1e4b63cc16ce61a25668fe547d708f8c5970761d6f25792e6f6f0c7fffd1",
+      "actual": "160a1e4b63cc16ce61a25668fe547d708f8c5970761d6f25792e6f6f0c7fffd1",
+      "matches": true
+    },
+    {
+      "path": "version_real.dll",
+      "kind": "file",
+      "expected": "4f66b88731e84be8e1545eefc589a79e701cca426ce916e4ac9322e60ea9680b",
+      "actual": "4f66b88731e84be8e1545eefc589a79e701cca426ce916e4ac9322e60ea9680b",
+      "matches": true
+    },
+    {
+      "path": "mods/load_order.txt",
+      "kind": "check",
+      "expected": "337d78f181977a4ca8e2fea64d63fddee5bcc1f4932e8248728f822656ea1362",
+      "actual": "337d78f181977a4ca8e2fea64d63fddee5bcc1f4932e8248728f822656ea1362",
+      "matches": true
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/130278/131544/ZZ_Win.dat",
+      "kind": "check",
+      "expected": "90526a7164f827249810c75550153c5bf21579d43f887ab6d5a33b616b883c67",
+      "actual": "90526a7164f827249810c75550153c5bf21579d43f887ab6d5a33b616b883c67",
+      "matches": true
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/116084/130278/ZZ_4.dat",
+      "kind": "check",
+      "expected": "96478303e7e8146596d900e399010592ca1906ef706d219ced4d4058c7da9263",
+      "actual": "96478303e7e8146596d900e399010592ca1906ef706d219ced4d4058c7da9263",
+      "matches": true
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/smoke_capture.wrgp.dll",
+      "kind": "check",
+      "expected": "20d5c6c98a9ea95d6c89b69e4f9f4771dc610b4da257a980ff8abd3d17ea0c2c",
+      "actual": "20d5c6c98a9ea95d6c89b69e4f9f4771dc610b4da257a980ff8abd3d17ea0c2c",
+      "matches": true
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/116084/130278/ZZ_Win.dat",
+      "kind": "check",
+      "expected": "3efc75212b6b374f5aefd520d4f027dc716182d3b1954247717a9444a75ff2ee",
+      "actual": "3efc75212b6b374f5aefd520d4f027dc716182d3b1954247717a9444a75ff2ee",
+      "matches": true
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/air_command.wrgp.dll",
+      "kind": "check",
+      "expected": "e9d3f4b18b99fe6b8a662fa0688ae3797446f0eb6b07067d020d488be9c1a700",
+      "actual": "e9d3f4b18b99fe6b8a662fa0688ae3797446f0eb6b07067d020d488be9c1a700",
+      "matches": true
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/special_category.wrgp.dll",
+      "kind": "check",
+      "expected": "9ffbd607b271456eb3a014d526ce0da937ff3d6d534a0723b8ad8983be54f7df",
+      "actual": "9ffbd607b271456eb3a014d526ce0da937ff3d6d534a0723b8ad8983be54f7df",
+      "matches": true
+    },
+    {
+      "path": "mods/shoreline_lab/131547/NDF_Win.dat",
+      "kind": "check",
+      "expected": "32d685abfd6e08166e3d7ffb638e0a07efa9491d71d813cddd8d99cb73b27a43",
+      "actual": "32d685abfd6e08166e3d7ffb638e0a07efa9491d71d813cddd8d99cb73b27a43",
+      "matches": true
+    },
+    {
+      "path": "mods/shoreline_lab/131547/DataMap.dat",
+      "kind": "check",
+      "expected": "5e43c16e20a138dfad2c58a22efc597f86f32050644ac60b1dc768b66467b6f3",
+      "actual": "5e43c16e20a138dfad2c58a22efc597f86f32050644ac60b1dc768b66467b6f3",
+      "matches": true
+    },
+    {
+      "path": "mods/shoreline_lab/131547/ZZ_Win.dat",
+      "kind": "check",
+      "expected": "b5eb7667a2ad2b9d0106c1b452379f53008ac834bb2d9a651e88ad7c7bd40f55",
+      "actual": "b5eb7667a2ad2b9d0106c1b452379f53008ac834bb2d9a651e88ad7c7bd40f55",
+      "matches": true
+    },
+    {
+      "path": "mods/shoreline_lab/Maps/WarGame/PC/map_5b780e56019ce122d2d889afbcfa3a71.dat",
+      "kind": "check",
+      "expected": "07c5c843dcd6d3db5252f13e46d316ffe8060a8be7aa058798412555f2c3d060",
+      "actual": "07c5c843dcd6d3db5252f13e46d316ffe8060a8be7aa058798412555f2c3d060",
+      "matches": true
+    }
+  ],
+  "retail_checks": [
+    {
+      "path": "Data/WarGame/PC/131544/NDF_Win.dat",
+      "expected": "172e481d80b4e07c057b43b758191e389e5f79b34d0e566357f768a1e2be151b",
+      "actual": "7bcce13dd531b578e5231b2d9a2bf50e6fa852e02fbe1cd49c03672b8ad32dc0",
+      "matches_original": false
+    },
+    {
+      "path": "Data/WarGame/PC/130278/131544/ZZ_Win.dat",
+      "expected": "1adcc75bb803761a9e1cb48eb4fd157899a3cde42222f4c62f0afff272280b7b",
+      "actual": "5d0ee5e5fd7d4e3acf249c0cd24421468b895b21e358c494ecce3c7af8ebd603",
+      "matches_original": false
+    },
+    {
+      "path": "Data/WarGame/PC/116084/130278/ZZ_4.dat",
+      "expected": "fe584cd8e0df6c23e5826a20eb3419af80b22c8f195fafdeeee126ec3f94b83b",
+      "actual": "6757317d0d60d91c4143cde2de6cb9057ee23590ec0085b3eed768e3f59a7ffb",
+      "matches_original": false
+    }
+  ],
+  "deployment_records": [
+    {
+      "record": "development/build/fpv/deployment.json",
+      "status": "installed",
+      "files": [
+        {
+          "scope": "game",
+          "path": "mods/ztz85iia_model_probe/131544/NDF_Win.dat",
+          "recorded_installed": "e50e8f47bec45448ac9db7cff84da5291c11960f3e43e7161f2937db423852a7",
+          "actual": "e50e8f47bec45448ac9db7cff84da5291c11960f3e43e7161f2937db423852a7",
+          "matches_record": true,
+          "backup": "D:\\codex\\rd_mod\\development\\build\\fpv\\checkpoints\\20261208T164639388037Z\\0-NDF_Win.dat",
+          "backup_exists": true
+        },
+        {
+          "scope": "game",
+          "path": "mods/ztz85iia_model_probe/130278/131544/ZZ_Win.dat",
+          "recorded_installed": "90526a7164f827249810c75550153c5bf21579d43f887ab6d5a33b616b883c67",
+          "actual": "90526a7164f827249810c75550153c5bf21579d43f887ab6d5a33b616b883c67",
+          "matches_record": true,
+          "backup": "D:\\codex\\rd_mod\\development\\build\\fpv\\checkpoints\\20261208T164639388037Z\\1-ZZ_Win.dat",
+          "backup_exists": true
+        },
+        {
+          "scope": "game",
+          "path": "mods/ztz85iia_model_probe/smoke_capture.wrgp.dll",
+          "recorded_installed": "20d5c6c98a9ea95d6c89b69e4f9f4771dc610b4da257a980ff8abd3d17ea0c2c",
+          "actual": "20d5c6c98a9ea95d6c89b69e4f9f4771dc610b4da257a980ff8abd3d17ea0c2c",
+          "matches_record": true,
+          "backup": "D:\\codex\\rd_mod\\development\\build\\fpv\\checkpoints\\20261208T164639388037Z\\2-smoke_capture.wrgp.dll",
+          "backup_exists": true
+        },
+        {
+          "scope": "game",
+          "path": "mods/ztz85iia_model_probe/130278/131544/ZZ_3b.dat",
+          "recorded_installed": "beef5e156a181c2548705f1b6fcd9a7d58c9fe8b67683b437bc47b6a7a1f932c",
+          "actual": "beef5e156a181c2548705f1b6fcd9a7d58c9fe8b67683b437bc47b6a7a1f932c",
+          "matches_record": true,
+          "backup": "D:\\codex\\rd_mod\\development\\build\\fpv\\checkpoints\\20261209T014755806062Z\\3-ZZ_3b.dat",
+          "backup_exists": true
+        },
+        {
+          "scope": "game",
+          "path": "mods/ztz85iia_model_probe/116084/130278/ZZ_1.dat",
+          "recorded_installed": "8e49cb00d430a102e48498e5f7e1d94c792f19b9f017fe3f8f70f5444c82f254",
+          "actual": "8e49cb00d430a102e48498e5f7e1d94c792f19b9f017fe3f8f70f5444c82f254",
+          "matches_record": true,
+          "backup": "D:\\codex\\rd_mod\\development\\build\\fpv\\checkpoints\\20261209T014755806062Z\\4-ZZ_1.dat",
+          "backup_exists": true
+        },
+        {
+          "scope": "game",
+          "path": "mods/ztz85iia_model_probe/130278/131544/ZZ_1.dat",
+          "recorded_installed": "6b6862a44417f390d009eadf942ac62e1600399414fd9406e1af27547e569905",
+          "actual": "6b6862a44417f390d009eadf942ac62e1600399414fd9406e1af27547e569905",
+          "matches_record": true,
+          "backup": "D:\\codex\\rd_mod\\development\\build\\fpv\\checkpoints\\20261209T014755806062Z\\5-ZZ_1.dat",
+          "backup_exists": true
+        },
+        {
+          "scope": "game",
+          "path": "mods/load_order.txt",
+          "recorded_installed": "01088dbcbfb00b5d82f3ec9cf798fd73b373581bcf3bd9ef6d5f00e136d772f8",
+          "actual": "337d78f181977a4ca8e2fea64d63fddee5bcc1f4932e8248728f822656ea1362",
+          "matches_record": false,
+          "backup": "D:\\codex\\rd_mod\\development\\build\\fpv\\checkpoints\\20261209T014755806062Z\\6-load_order.txt",
+          "backup_exists": true
+        },
+        {
+          "scope": "repository",
+          "path": "controller-data/installs/870c605eb220e9160cd187b9/model-loader.xml",
+          "recorded_installed": "74dbbb434fcb67c994215be27f7ce9b536d05515dfb2245c0914a1afa55bc2ed",
+          "actual": "35ca8ca384314abf0536acce839f935168104dd6886270c6ec455349e6d39665",
+          "matches_record": false,
+          "backup": "D:\\codex\\rd_mod\\development\\build\\fpv\\checkpoints\\20261208T164639388037Z\\3-model-loader.xml",
+          "backup_exists": true
+        },
+        {
+          "scope": "repository",
+          "path": "development/logs/smoke-self-capture/installed.json",
+          "recorded_installed": "c4f7de01ea2dad373ea0f0da0b4dde02b4f1db3266af005cb8b6341b5476ffc7",
+          "actual": "c4f7de01ea2dad373ea0f0da0b4dde02b4f1db3266af005cb8b6341b5476ffc7",
+          "matches_record": true,
+          "backup": "D:\\codex\\rd_mod\\development\\build\\fpv\\checkpoints\\20261208T164639388037Z\\4-installed.json",
+          "backup_exists": true
+        }
+      ]
+    },
+    {
+      "record": "development/build/missile/deployment.json",
+      "status": "installed",
+      "files": [
+        {
+          "scope": "game",
+          "path": "mods/ztz85iia_model_probe/131544/NDF_Win.dat",
+          "recorded_installed": "6af65a38508614327e96c8648881699ee9c94c48861a44b5419c0553912b4671",
+          "actual": "e50e8f47bec45448ac9db7cff84da5291c11960f3e43e7161f2937db423852a7",
+          "matches_record": false,
+          "backup": "D:\\codex\\rd_mod\\development\\build\\missile\\checkpoints\\20261209T051954482780Z\\0-NDF_Win.dat",
+          "backup_exists": true
+        },
+        {
+          "scope": "game",
+          "path": "mods/ztz85iia_model_probe/smoke_capture.wrgp.dll",
+          "recorded_installed": "dfa13883d454ed753aef28ed8f65d63359f770d64946254729c523b9dd97df8e",
+          "actual": "20d5c6c98a9ea95d6c89b69e4f9f4771dc610b4da257a980ff8abd3d17ea0c2c",
+          "matches_record": false,
+          "backup": "D:\\codex\\rd_mod\\development\\build\\missile\\checkpoints\\20261209T051954482780Z\\1-smoke_capture.wrgp.dll",
+          "backup_exists": true
+        },
+        {
+          "scope": "repository",
+          "path": "controller-data/installs/870c605eb220e9160cd187b9/model-loader.xml",
+          "recorded_installed": "2d5980ff33ba99620b2ac97d60f83ccdb2e698bd1ea514798f62ae3e798ab2b2",
+          "actual": "35ca8ca384314abf0536acce839f935168104dd6886270c6ec455349e6d39665",
+          "matches_record": false,
+          "backup": "D:\\codex\\rd_mod\\development\\build\\missile\\checkpoints\\20261209T051954482780Z\\2-model-loader.xml",
+          "backup_exists": true
+        },
+        {
+          "scope": "repository",
+          "path": "development/logs/smoke-self-capture/installed.json",
+          "recorded_installed": "448f97053aac33e4e9608c12da4ffb84c5318febee0b88023a84d7accd3e6e44",
+          "actual": "c4f7de01ea2dad373ea0f0da0b4dde02b4f1db3266af005cb8b6341b5476ffc7",
+          "matches_record": false,
+          "backup": "D:\\codex\\rd_mod\\development\\build\\missile\\checkpoints\\20261209T051954482780Z\\3-installed.json",
+          "backup_exists": true
+        },
+        {
+          "scope": "repository",
+          "path": "development/build/fpv/deployment.json",
+          "recorded_installed": "a6ec2321375ddd1eb8852517740a10dcb1a2463703fc5c9d0b6948863d4a5412",
+          "actual": "210641850029799c9a0bedcaec6009718fd22a17eef46535bcc55c8a148b9434",
+          "matches_record": false,
+          "backup": "D:\\codex\\rd_mod\\development\\build\\missile\\checkpoints\\20261209T051954482780Z\\4-deployment.json",
+          "backup_exists": true
+        }
+      ]
+    },
+    {
+      "record": "development/build/deck-layout/deployment.json",
+      "status": "installed",
+      "files": [
+        {
+          "scope": "game",
+          "path": "mods/ztz85iia_model_probe/131544/NDF_Win.dat",
+          "recorded_installed": "e50e8f47bec45448ac9db7cff84da5291c11960f3e43e7161f2937db423852a7",
+          "actual": "e50e8f47bec45448ac9db7cff84da5291c11960f3e43e7161f2937db423852a7",
+          "matches_record": true,
+          "backup": "D:\\codex\\rd_mod\\development\\build\\deck-layout\\checkpoints\\20261209T155745265669Z\\0-NDF_Win.dat",
+          "backup_exists": true
+        },
+        {
+          "scope": "repository",
+          "path": "controller-data/installs/870c605eb220e9160cd187b9/model-loader.xml",
+          "recorded_installed": "74dbbb434fcb67c994215be27f7ce9b536d05515dfb2245c0914a1afa55bc2ed",
+          "actual": "35ca8ca384314abf0536acce839f935168104dd6886270c6ec455349e6d39665",
+          "matches_record": false,
+          "backup": "D:\\codex\\rd_mod\\development\\build\\deck-layout\\checkpoints\\20261209T155745265669Z\\1-model-loader.xml",
+          "backup_exists": true
+        },
+        {
+          "scope": "repository",
+          "path": "development/build/fpv/deployment.json",
+          "recorded_installed": "210641850029799c9a0bedcaec6009718fd22a17eef46535bcc55c8a148b9434",
+          "actual": "210641850029799c9a0bedcaec6009718fd22a17eef46535bcc55c8a148b9434",
+          "matches_record": true,
+          "backup": "D:\\codex\\rd_mod\\development\\build\\deck-layout\\checkpoints\\20261209T155745265669Z\\2-deployment.json",
+          "backup_exists": true
+        }
+      ]
+    },
+    {
+      "record": "development/build/country-probe/deployment.json",
+      "status": "installed",
+      "files": [
+        {
+          "scope": "game",
+          "path": "mods/ztz85iia_model_probe/131544/NDF_Win.dat",
+          "recorded_installed": "e50e8f47bec45448ac9db7cff84da5291c11960f3e43e7161f2937db423852a7",
+          "actual": "e50e8f47bec45448ac9db7cff84da5291c11960f3e43e7161f2937db423852a7",
+          "matches_record": true,
+          "backup": "D:\\codex\\rd_mod\\development\\build\\country-probe\\checkpoints\\20261209T164945825477Z\\0-NDF_Win.dat",
+          "backup_exists": true
+        },
+        {
+          "scope": "game",
+          "path": "mods/ztz85iia_model_probe/130278/131544/ZZ_Win.dat",
+          "recorded_installed": "90526a7164f827249810c75550153c5bf21579d43f887ab6d5a33b616b883c67",
+          "actual": "90526a7164f827249810c75550153c5bf21579d43f887ab6d5a33b616b883c67",
+          "matches_record": true,
+          "backup": "D:\\codex\\rd_mod\\development\\build\\country-probe\\checkpoints\\20261209T164945825477Z\\1-ZZ_Win.dat",
+          "backup_exists": true
+        },
+        {
+          "scope": "game",
+          "path": "mods/ztz85iia_model_probe/116084/130278/ZZ_Win.dat",
+          "recorded_installed": "3efc75212b6b374f5aefd520d4f027dc716182d3b1954247717a9444a75ff2ee",
+          "actual": "3efc75212b6b374f5aefd520d4f027dc716182d3b1954247717a9444a75ff2ee",
+          "matches_record": true,
+          "backup": null,
+          "backup_exists": false
+        },
+        {
+          "scope": "repository",
+          "path": "controller-data/installs/870c605eb220e9160cd187b9/model-loader.xml",
+          "recorded_installed": "74dbbb434fcb67c994215be27f7ce9b536d05515dfb2245c0914a1afa55bc2ed",
+          "actual": "35ca8ca384314abf0536acce839f935168104dd6886270c6ec455349e6d39665",
+          "matches_record": false,
+          "backup": "D:\\codex\\rd_mod\\development\\build\\country-probe\\checkpoints\\20261209T164945825477Z\\3-model-loader.xml",
+          "backup_exists": true
+        },
+        {
+          "scope": "repository",
+          "path": "development/build/fpv/deployment.json",
+          "recorded_installed": "210641850029799c9a0bedcaec6009718fd22a17eef46535bcc55c8a148b9434",
+          "actual": "210641850029799c9a0bedcaec6009718fd22a17eef46535bcc55c8a148b9434",
+          "matches_record": true,
+          "backup": "D:\\codex\\rd_mod\\development\\build\\country-probe\\checkpoints\\20261209T164945825477Z\\4-deployment.json",
+          "backup_exists": true
+        },
+        {
+          "scope": "repository",
+          "path": "development/build/deck-layout/deployment.json",
+          "recorded_installed": "d4d150324caa97188f72ea66bb2d0793cb0ef8813343e1e2aaa92d4883156b73",
+          "actual": "d4d150324caa97188f72ea66bb2d0793cb0ef8813343e1e2aaa92d4883156b73",
+          "matches_record": true,
+          "backup": "D:\\codex\\rd_mod\\development\\build\\country-probe\\checkpoints\\20261209T164945825477Z\\5-deployment.json",
+          "backup_exists": true
+        }
+      ]
+    },
+    {
+      "record": "development/build/air-command/deployment.json",
+      "status": "installed",
+      "files": [
+        {
+          "scope": "game",
+          "path": "mods/ztz85iia_model_probe/air_command.wrgp.dll",
+          "recorded_installed": "e9d3f4b18b99fe6b8a662fa0688ae3797446f0eb6b07067d020d488be9c1a700",
+          "actual": "e9d3f4b18b99fe6b8a662fa0688ae3797446f0eb6b07067d020d488be9c1a700",
+          "matches_record": true,
+          "backup": null,
+          "backup_exists": false
+        },
+        {
+          "scope": "repository",
+          "path": "controller-data/installs/870c605eb220e9160cd187b9/model-loader.xml",
+          "recorded_installed": "74dbbb434fcb67c994215be27f7ce9b536d05515dfb2245c0914a1afa55bc2ed",
+          "actual": "35ca8ca384314abf0536acce839f935168104dd6886270c6ec455349e6d39665",
+          "matches_record": false,
+          "backup": "D:\\codex\\rd_mod\\development\\build\\air-command\\checkpoints\\20261209T192651834278Z\\1-model-loader.xml",
+          "backup_exists": true
+        },
+        {
+          "scope": "repository",
+          "path": "development/build/fpv/deployment.json",
+          "recorded_installed": "210641850029799c9a0bedcaec6009718fd22a17eef46535bcc55c8a148b9434",
+          "actual": "210641850029799c9a0bedcaec6009718fd22a17eef46535bcc55c8a148b9434",
+          "matches_record": true,
+          "backup": "D:\\codex\\rd_mod\\development\\build\\air-command\\checkpoints\\20261209T192651834278Z\\2-deployment.json",
+          "backup_exists": true
+        },
+        {
+          "scope": "repository",
+          "path": "development/build/deck-layout/deployment.json",
+          "recorded_installed": "d4d150324caa97188f72ea66bb2d0793cb0ef8813343e1e2aaa92d4883156b73",
+          "actual": "d4d150324caa97188f72ea66bb2d0793cb0ef8813343e1e2aaa92d4883156b73",
+          "matches_record": true,
+          "backup": "D:\\codex\\rd_mod\\development\\build\\air-command\\checkpoints\\20261209T192651834278Z\\3-deployment.json",
+          "backup_exists": true
+        },
+        {
+          "scope": "repository",
+          "path": "development/build/country-probe/deployment.json",
+          "recorded_installed": "be3ea7e3d0250b81feb271bd86d5e8510166e74c02a0033da40768da7530b72d",
+          "actual": "be3ea7e3d0250b81feb271bd86d5e8510166e74c02a0033da40768da7530b72d",
+          "matches_record": true,
+          "backup": "D:\\codex\\rd_mod\\development\\build\\air-command\\checkpoints\\20261209T192651834278Z\\4-deployment.json",
+          "backup_exists": true
+        }
+      ]
+    },
+    {
+      "record": "development/build/special-category/deployment.json",
+      "status": "installed",
+      "files": [
+        {
+          "scope": "game",
+          "path": "mods/ztz85iia_model_probe/131544/NDF_Win.dat",
+          "recorded_installed": "e50e8f47bec45448ac9db7cff84da5291c11960f3e43e7161f2937db423852a7",
+          "actual": "e50e8f47bec45448ac9db7cff84da5291c11960f3e43e7161f2937db423852a7",
+          "matches_record": true,
+          "backup": "D:\\codex\\rd_mod\\development\\build\\special-category\\checkpoints\\20261209T212432706833Z\\0-NDF_Win.dat",
+          "backup_exists": true
+        },
+        {
+          "scope": "game",
+          "path": "mods/ztz85iia_model_probe/special_category.wrgp.dll",
+          "recorded_installed": "9ffbd607b271456eb3a014d526ce0da937ff3d6d534a0723b8ad8983be54f7df",
+          "actual": "9ffbd607b271456eb3a014d526ce0da937ff3d6d534a0723b8ad8983be54f7df",
+          "matches_record": true,
+          "backup": null,
+          "backup_exists": false
+        },
+        {
+          "scope": "repository",
+          "path": "controller-data/installs/870c605eb220e9160cd187b9/model-loader.xml",
+          "recorded_installed": "74dbbb434fcb67c994215be27f7ce9b536d05515dfb2245c0914a1afa55bc2ed",
+          "actual": "35ca8ca384314abf0536acce839f935168104dd6886270c6ec455349e6d39665",
+          "matches_record": false,
+          "backup": "D:\\codex\\rd_mod\\development\\build\\special-category\\checkpoints\\20261209T212432706833Z\\2-model-loader.xml",
+          "backup_exists": true
+        },
+        {
+          "scope": "repository",
+          "path": "development/build/fpv/deployment.json",
+          "recorded_installed": "210641850029799c9a0bedcaec6009718fd22a17eef46535bcc55c8a148b9434",
+          "actual": "210641850029799c9a0bedcaec6009718fd22a17eef46535bcc55c8a148b9434",
+          "matches_record": true,
+          "backup": "D:\\codex\\rd_mod\\development\\build\\special-category\\checkpoints\\20261209T212432706833Z\\3-deployment.json",
+          "backup_exists": true
+        },
+        {
+          "scope": "repository",
+          "path": "development/build/deck-layout/deployment.json",
+          "recorded_installed": "d4d150324caa97188f72ea66bb2d0793cb0ef8813343e1e2aaa92d4883156b73",
+          "actual": "d4d150324caa97188f72ea66bb2d0793cb0ef8813343e1e2aaa92d4883156b73",
+          "matches_record": true,
+          "backup": "D:\\codex\\rd_mod\\development\\build\\special-category\\checkpoints\\20261209T212432706833Z\\4-deployment.json",
+          "backup_exists": true
+        },
+        {
+          "scope": "repository",
+          "path": "development/build/country-probe/deployment.json",
+          "recorded_installed": "be3ea7e3d0250b81feb271bd86d5e8510166e74c02a0033da40768da7530b72d",
+          "actual": "be3ea7e3d0250b81feb271bd86d5e8510166e74c02a0033da40768da7530b72d",
+          "matches_record": true,
+          "backup": "D:\\codex\\rd_mod\\development\\build\\special-category\\checkpoints\\20261209T212432706833Z\\5-deployment.json",
+          "backup_exists": true
+        },
+        {
+          "scope": "repository",
+          "path": "development/build/air-command/deployment.json",
+          "recorded_installed": "3de3f52a0d61ec71ddfb46ee9ab0c6ea3d141954ef78cc6baaa5f2eba59756ac",
+          "actual": "3de3f52a0d61ec71ddfb46ee9ab0c6ea3d141954ef78cc6baaa5f2eba59756ac",
+          "matches_record": true,
+          "backup": "D:\\codex\\rd_mod\\development\\build\\special-category\\checkpoints\\20261209T212432706833Z\\6-deployment.json",
+          "backup_exists": true
+        }
+      ]
+    }
+  ],
+  "private_paths_excluded": 1,
+  "load_order": [
+    "ztz85iia_model_probe",
+    "shoreline_lab"
+  ],
+  "configuration_snapshots": [
+    {
+      "source": "D:\\SteamLibrary\\steamapps\\common\\Wargame Red Dragon\\mods\\shoreline_lab\\mod.json",
+      "snapshot": "configuration/game/mods/shoreline_lab/mod.json",
+      "sha256": "b1d26d7c0ddded5884f6739d444de25345c7c179b5782665ecb57b4b84fcf9a5"
+    },
+    {
+      "source": "D:\\SteamLibrary\\steamapps\\common\\Wargame Red Dragon\\mods\\ztz85iia_axis_probe\\mod.json",
+      "snapshot": "configuration/game/mods/ztz85iia_axis_probe/mod.json",
+      "sha256": "41ec434960a12c69ad7c5218e95f667e699d3d19f7233b85b4327f66b71fffe4"
+    },
+    {
+      "source": "D:\\SteamLibrary\\steamapps\\common\\Wargame Red Dragon\\mods\\ztz85iia_model_probe\\mod.json",
+      "snapshot": "configuration/game/mods/ztz85iia_model_probe/mod.json",
+      "sha256": "cb52a4bc3679e2f0309089d30b6ae30e3b3a7453454458e4b77d79bd02c089cd"
+    },
+    {
+      "source": "D:\\SteamLibrary\\steamapps\\common\\Wargame Red Dragon\\mods\\ztz99a_chi\\mod.json",
+      "snapshot": "configuration/game/mods/ztz99a_chi/mod.json",
+      "sha256": "9e0bbfc9c4875647e6bc4a9b06e87ebc2be31f00bd5668128c24648847839d01"
+    },
+    {
+      "source": "D:\\SteamLibrary\\steamapps\\common\\Wargame Red Dragon\\mods\\load_order.txt",
+      "snapshot": "configuration/game/mods/load_order.txt",
+      "sha256": "337d78f181977a4ca8e2fea64d63fddee5bcc1f4932e8248728f822656ea1362"
+    },
+    {
+      "source": "D:\\SteamLibrary\\steamapps\\common\\Wargame Red Dragon\\mods\\patcher_version.txt",
+      "snapshot": "configuration/game/mods/patcher_version.txt",
+      "sha256": "064814f3ae3ab6fee3f7ee7121b54764bc8f2fa5128efffe82d5e4c0d04dfb58"
+    },
+    {
+      "source": "D:\\codex\\rd_mod\\controller-data\\installs\\870c605eb220e9160cd187b9\\model-loader.xml",
+      "snapshot": "configuration/controller/870c605eb220e9160cd187b9/model-loader.xml",
+      "sha256": "35ca8ca384314abf0536acce839f935168104dd6886270c6ec455349e6d39665"
+    },
+    {
+      "source": "D:\\codex\\rd_mod\\release\\manifest.xml",
+      "snapshot": "configuration/repository/release/manifest.xml",
+      "sha256": "5abed42a553c1d0ed7c93e67732986b04669286560e88bb99c740e46074d352e"
+    },
+    {
+      "source": "D:\\codex\\rd_mod\\development\\build\\fpv\\deployment.json",
+      "snapshot": "configuration/repository/development/build/fpv/deployment.json",
+      "sha256": "210641850029799c9a0bedcaec6009718fd22a17eef46535bcc55c8a148b9434"
+    },
+    {
+      "source": "D:\\codex\\rd_mod\\development\\build\\missile\\deployment.json",
+      "snapshot": "configuration/repository/development/build/missile/deployment.json",
+      "sha256": "7405725b1ea325033be3534850e96153da2eff5d58e555a5ec65e015a703278b"
+    },
+    {
+      "source": "D:\\codex\\rd_mod\\development\\build\\deck-layout\\deployment.json",
+      "snapshot": "configuration/repository/development/build/deck-layout/deployment.json",
+      "sha256": "d4d150324caa97188f72ea66bb2d0793cb0ef8813343e1e2aaa92d4883156b73"
+    },
+    {
+      "source": "D:\\codex\\rd_mod\\development\\build\\country-probe\\deployment.json",
+      "snapshot": "configuration/repository/development/build/country-probe/deployment.json",
+      "sha256": "be3ea7e3d0250b81feb271bd86d5e8510166e74c02a0033da40768da7530b72d"
+    },
+    {
+      "source": "D:\\codex\\rd_mod\\development\\build\\air-command\\deployment.json",
+      "snapshot": "configuration/repository/development/build/air-command/deployment.json",
+      "sha256": "3de3f52a0d61ec71ddfb46ee9ab0c6ea3d141954ef78cc6baaa5f2eba59756ac"
+    },
+    {
+      "source": "D:\\codex\\rd_mod\\development\\build\\special-category\\deployment.json",
+      "snapshot": "configuration/repository/development/build/special-category/deployment.json",
+      "sha256": "08340e55ac9b8400ccae177ff5325599dbf5458508af9e4784ffe2fb08be1cea"
+    },
+    {
+      "source": "D:\\codex\\rd_mod\\development\\build\\shoreline-lab\\installed-audit.json",
+      "snapshot": "configuration/repository/development/build/shoreline-lab/installed-audit.json",
+      "sha256": "f46d135e096b3fce2a931ee979d2f795ddb4ad0eb3af8a8846d2d0e5bb2acd3b"
+    },
+    {
+      "source": "D:\\codex\\rd_mod\\development\\build\\shoreline-lab\\install-1796868839146341000\\receipt.json",
+      "snapshot": "configuration/repository/development/build/shoreline-lab/install-1796868839146341000/receipt.json",
+      "sha256": "bf66da03a7f87cf0f1f0e2989aaeec1039e24795e2b88e4c47b306a62ae9cbdf"
+    }
+  ],
+  "map_deployment_record": {
+    "source": "development/build/shoreline-lab/install-1796868839146341000/receipt.json",
+    "enabled": true,
+    "files": [
+      {
+        "target": "D:\\codex\\rd_mod\\development\\build\\modeling\\toolkit-workspace\\mods\\shoreline_lab\\.dist\\131547\\NDF_Win.dat",
+        "expected": "32d685abfd6e08166e3d7ffb638e0a07efa9491d71d813cddd8d99cb73b27a43",
+        "actual": "32d685abfd6e08166e3d7ffb638e0a07efa9491d71d813cddd8d99cb73b27a43",
+        "matches": true,
+        "backup": "D:\\codex\\rd_mod\\development\\build\\shoreline-lab\\install-1796868839146341000\\before-0-NDF_Win.dat"
+      },
+      {
+        "target": "D:\\SteamLibrary\\steamapps\\common\\Wargame Red Dragon\\mods\\shoreline_lab\\131547\\NDF_Win.dat",
+        "expected": "32d685abfd6e08166e3d7ffb638e0a07efa9491d71d813cddd8d99cb73b27a43",
+        "actual": "32d685abfd6e08166e3d7ffb638e0a07efa9491d71d813cddd8d99cb73b27a43",
+        "matches": true,
+        "backup": "D:\\codex\\rd_mod\\development\\build\\shoreline-lab\\install-1796868839146341000\\before-1-NDF_Win.dat"
+      },
+      {
+        "target": "D:\\SteamLibrary\\steamapps\\common\\Wargame Red Dragon\\mods\\load_order.txt",
+        "expected": "337d78f181977a4ca8e2fea64d63fddee5bcc1f4932e8248728f822656ea1362",
+        "actual": "337d78f181977a4ca8e2fea64d63fddee5bcc1f4932e8248728f822656ea1362",
+        "matches": true,
+        "backup": "D:\\codex\\rd_mod\\development\\build\\shoreline-lab\\install-1796868839146341000\\before-2-load_order.txt"
+      },
+      {
+        "target": "D:\\codex\\rd_mod\\development\\build\\modeling\\toolkit-workspace\\mods\\shoreline_lab\\.dist\\131547\\DataMap.dat",
+        "expected": "5e43c16e20a138dfad2c58a22efc597f86f32050644ac60b1dc768b66467b6f3",
+        "actual": "5e43c16e20a138dfad2c58a22efc597f86f32050644ac60b1dc768b66467b6f3",
+        "matches": true,
+        "backup": "D:\\codex\\rd_mod\\development\\build\\shoreline-lab\\install-1796868839146341000\\before-3-DataMap.dat"
+      },
+      {
+        "target": "D:\\SteamLibrary\\steamapps\\common\\Wargame Red Dragon\\mods\\shoreline_lab\\131547\\DataMap.dat",
+        "expected": "5e43c16e20a138dfad2c58a22efc597f86f32050644ac60b1dc768b66467b6f3",
+        "actual": "5e43c16e20a138dfad2c58a22efc597f86f32050644ac60b1dc768b66467b6f3",
+        "matches": true,
+        "backup": "D:\\codex\\rd_mod\\development\\build\\shoreline-lab\\install-1796868839146341000\\before-4-DataMap.dat"
+      },
+      {
+        "target": "D:\\codex\\rd_mod\\development\\build\\modeling\\toolkit-workspace\\mods\\shoreline_lab\\.dist\\131547\\ZZ_Win.dat",
+        "expected": "b5eb7667a2ad2b9d0106c1b452379f53008ac834bb2d9a651e88ad7c7bd40f55",
+        "actual": "b5eb7667a2ad2b9d0106c1b452379f53008ac834bb2d9a651e88ad7c7bd40f55",
+        "matches": true,
+        "backup": "D:\\codex\\rd_mod\\development\\build\\shoreline-lab\\install-1796868839146341000\\before-5-ZZ_Win.dat"
+      },
+      {
+        "target": "D:\\SteamLibrary\\steamapps\\common\\Wargame Red Dragon\\mods\\shoreline_lab\\131547\\ZZ_Win.dat",
+        "expected": "b5eb7667a2ad2b9d0106c1b452379f53008ac834bb2d9a651e88ad7c7bd40f55",
+        "actual": "b5eb7667a2ad2b9d0106c1b452379f53008ac834bb2d9a651e88ad7c7bd40f55",
+        "matches": true,
+        "backup": "D:\\codex\\rd_mod\\development\\build\\shoreline-lab\\install-1796868839146341000\\before-6-ZZ_Win.dat"
+      },
+      {
+        "target": "D:\\codex\\rd_mod\\development\\build\\modeling\\toolkit-workspace\\mods\\shoreline_lab\\.dist\\Maps\\WarGame\\PC\\map_5b780e56019ce122d2d889afbcfa3a71.dat",
+        "expected": "07c5c843dcd6d3db5252f13e46d316ffe8060a8be7aa058798412555f2c3d060",
+        "actual": "07c5c843dcd6d3db5252f13e46d316ffe8060a8be7aa058798412555f2c3d060",
+        "matches": true,
+        "backup": "D:\\codex\\rd_mod\\development\\build\\shoreline-lab\\install-1796868839146341000\\before-7-map_5b780e56019ce122d2d889afbcfa3a71.dat"
+      },
+      {
+        "target": "D:\\SteamLibrary\\steamapps\\common\\Wargame Red Dragon\\mods\\shoreline_lab\\Maps\\WarGame\\PC\\map_5b780e56019ce122d2d889afbcfa3a71.dat",
+        "expected": "07c5c843dcd6d3db5252f13e46d316ffe8060a8be7aa058798412555f2c3d060",
+        "actual": "07c5c843dcd6d3db5252f13e46d316ffe8060a8be7aa058798412555f2c3d060",
+        "matches": true,
+        "backup": "D:\\codex\\rd_mod\\development\\build\\shoreline-lab\\install-1796868839146341000\\before-8-map_5b780e56019ce122d2d889afbcfa3a71.dat"
+      },
+      {
+        "target": "D:\\codex\\rd_mod\\controller-data\\installs\\870c605eb220e9160cd187b9\\model-loader.xml",
+        "expected": "35ca8ca384314abf0536acce839f935168104dd6886270c6ec455349e6d39665",
+        "actual": "35ca8ca384314abf0536acce839f935168104dd6886270c6ec455349e6d39665",
+        "matches": true,
+        "backup": "D:\\codex\\rd_mod\\development\\build\\shoreline-lab\\install-1796868839146341000\\before-9-model-loader.xml"
+      }
+    ]
+  },
+  "controller_release_checks": [
+    {
+      "path": "Data/WarGame/PC/131544/NDF_Win.dat",
+      "release_version": "0.4.2",
+      "expected_modified": "7bcce13dd531b578e5231b2d9a2bf50e6fa852e02fbe1cd49c03672b8ad32dc0",
+      "actual": "7bcce13dd531b578e5231b2d9a2bf50e6fa852e02fbe1cd49c03672b8ad32dc0",
+      "matches_release": true
+    },
+    {
+      "path": "Data/WarGame/PC/130278/131544/ZZ_Win.dat",
+      "release_version": "0.4.2",
+      "expected_modified": "5d0ee5e5fd7d4e3acf249c0cd24421468b895b21e358c494ecce3c7af8ebd603",
+      "actual": "5d0ee5e5fd7d4e3acf249c0cd24421468b895b21e358c494ecce3c7af8ebd603",
+      "matches_release": true
+    },
+    {
+      "path": "Data/WarGame/PC/116084/130278/ZZ_4.dat",
+      "release_version": "0.4.2",
+      "expected_modified": "6757317d0d60d91c4143cde2de6cb9057ee23590ec0085b3eed768e3f59a7ffb",
+      "actual": "6757317d0d60d91c4143cde2de6cb9057ee23590ec0085b3eed768e3f59a7ffb",
+      "matches_release": true
+    }
+  ],
+  "completed_utc": "2026-12-10T03:49:34.107530+00:00"
+}

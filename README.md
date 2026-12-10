@@ -1,5 +1,7 @@
 # 战争游戏：红龙 Mod 控制器
 
+**当前开发整合检查点：v1.1.0-dev.1（2026-12-09）。** master 新增装甲九槽与 SAHOL 联盟、AIR/NAV 各九架独立分页、SPECIAL 第十类及 Shoreline Lab 地图流程。开发状态、自动检查、未验收项和本机部署差异见 [本轮整合记录](development/versioning/v1.1.0-dev.1/RELEASE.md)。该检查点是开发版本；下方 v1.0.0 稳定归档及其清单保留原样。
+
 **重大阶段版本 v1.0.0：统一 master 稳定归档基线（2026-12-09）。** 合并控制器、编辑器、主动烟雾、FPV、模型工具及 HJ-9/HJ-8 候选源码，纳入现代单位数据设计和历史调查。功能验收范围、已知限制、分支关系与本机外部部署见 [阶段版本说明](development/versioning/v1.0.0/RELEASE.md)；文件分类见 [模型工具索引](development/tools/model_probe/README.md) 和 [逐文件清单](development/versioning/v1.0.0/file-catalog.json)。稳定标记用于这一已保存的开发基线，不表示尚待游戏验收的候选机制已经全部通过。
 
 下文保留旧控制器玩家包和各功能的历史记录；当前磁盘安装状态以 [外部状态审计](development/versioning/v1.0.0/external-state.json) 为准。

@@ -1,0 +1,125 @@
+{
+  "archive_entries_verified": 274,
+  "menu_object": 357,
+  "menu_parent_objects": [
+    54
+  ],
+  "mode": "Conquest",
+  "mixed_land_naval": true,
+  "root_item_counts": {
+    "TGameDesignAddOn_StartingPoint": 2,
+    "TGameDesignAddOn_CommandPoints": 8,
+    "TGameDesignAddOn_AerialCorridor": 2,
+    "TGameDesignAddOn_ReinforcementLocation": 2,
+    "TGameDesignAddOn_MaritimeCorridor": 2,
+    "TGameDesignAddOn_StartingCommandUnit": 2,
+    "TGameDesignAddOn_StartingFOB": 2
+  },
+  "area_counts": [
+    0,
+    8,
+    9,
+    0
+  ],
+  "water_z": 8525.0,
+  "positions": {
+    "scenario_import_3a2c4615fba4510a30263c67be60efba_StartingPoint_0": [
+      104857.6015625,
+      1035468.8125,
+      12826.923828125
+    ],
+    "scenario_import_3a2c4615fba4510a30263c67be60efba_StartingPoint_1": [
+      1035468.8125,
+      104857.6015625,
+      12824.779296875
+    ],
+    "shoreline_lab_1v1__deployment_command_0": [
+      104857.6015625,
+      1035468.8125,
+      12826.923828125
+    ],
+    "shoreline_lab_1v1__deployment_command_1": [
+      1035468.8125,
+      104857.6015625,
+      12824.779296875
+    ],
+    "HOTEL": [
+      1055129.625,
+      1055129.625,
+      999.611328125
+    ],
+    "GOLF": [
+      655360.0,
+      655360.0,
+      4980.240234375
+    ],
+    "ECHO": [
+      360448.0,
+      668467.1875,
+      13950.328125
+    ],
+    "FOXTROT": [
+      668467.1875,
+      360448.0,
+      13545.671875
+    ],
+    "CHARLIE": [
+      478412.8125,
+      851968.0,
+      6780.01953125
+    ],
+    "DELTA": [
+      851968.0,
+      478412.8125,
+      999.611328125
+    ],
+    "scenario_import_3a2c4615fba4510a30263c67be60efba_AerialCorridor_5": [
+      983040.0,
+      49152.0,
+      12824.779296875
+    ],
+    "scenario_import_3a2c4615fba4510a30263c67be60efba_ReinforcementLocation_6": [
+      1035468.8125,
+      49152.0,
+      12824.779296875
+    ],
+    "Shoreline_NavalA": [
+      812646.375,
+      1035468.8125,
+      8525.0
+    ],
+    "Shoreline_NavalB": [
+      1035468.8125,
+      812646.375,
+      8525.0
+    ],
+    "Shoreline_StartingCommandUnit_A": [
+      111411.203125,
+      1028915.1875,
+      12826.923828125
+    ],
+    "Shoreline_StartingCommandUnit_B": [
+      1028915.1875,
+      111411.203125,
+      12824.779296875
+    ],
+    "Shoreline_StartingFOB_A": [
+      144179.203125,
+      1022361.625,
+      12826.923828125
+    ],
+    "Shoreline_StartingFOB_B": [
+      1022361.625,
+      144179.203125,
+      12824.779296875
+    ]
+  },
+  "preview_entries": [
+    "pc\\texture\\map\\levelbuild\\map_5b780e56019ce122d2d889afbcfa3a71\\icone.tgv",
+    "pc\\texture\\map\\levelbuild\\map_5b780e56019ce122d2d889afbcfa3a71\\minimap.tgv",
+    "pc\\texture\\map\\levelbuild\\map_5b780e56019ce122d2d889afbcfa3a71\\overview.tgv"
+  ],
+  "display_name": "Shoreline Lab 1v1",
+  "unit_database_override_absent": true,
+  "gameplay_verified": false
+}

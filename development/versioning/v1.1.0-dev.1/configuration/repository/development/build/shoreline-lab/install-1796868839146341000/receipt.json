@@ -1,0 +1,49 @@
+{
+  "enabled": true,
+  "load_order": [
+    "ztz85iia_model_probe",
+    "shoreline_lab"
+  ],
+  "files": {
+    "D:\\codex\\rd_mod\\development\\build\\modeling\\toolkit-workspace\\mods\\shoreline_lab\\.dist\\131547\\NDF_Win.dat": {
+      "sha256": "32d685abfd6e08166e3d7ffb638e0a07efa9491d71d813cddd8d99cb73b27a43",
+      "backup": "D:\\codex\\rd_mod\\development\\build\\shoreline-lab\\install-1796868839146341000\\before-0-NDF_Win.dat"
+    },
+    "D:\\SteamLibrary\\steamapps\\common\\Wargame Red Dragon\\mods\\shoreline_lab\\131547\\NDF_Win.dat": {
+      "sha256": "32d685abfd6e08166e3d7ffb638e0a07efa9491d71d813cddd8d99cb73b27a43",
+      "backup": "D:\\codex\\rd_mod\\development\\build\\shoreline-lab\\install-1796868839146341000\\before-1-NDF_Win.dat"
+    },
+    "D:\\SteamLibrary\\steamapps\\common\\Wargame Red Dragon\\mods\\load_order.txt": {
+      "sha256": "337d78f181977a4ca8e2fea64d63fddee5bcc1f4932e8248728f822656ea1362",
+      "backup": "D:\\codex\\rd_mod\\development\\build\\shoreline-lab\\install-1796868839146341000\\before-2-load_order.txt"
+    },
+    "D:\\codex\\rd_mod\\development\\build\\modeling\\toolkit-workspace\\mods\\shoreline_lab\\.dist\\131547\\DataMap.dat": {
+      "sha256": "5e43c16e20a138dfad2c58a22efc597f86f32050644ac60b1dc768b66467b6f3",
+      "backup": "D:\\codex\\rd_mod\\development\\build\\shoreline-lab\\install-1796868839146341000\\before-3-DataMap.dat"
+    },
+    "D:\\SteamLibrary\\steamapps\\common\\Wargame Red Dragon\\mods\\shoreline_lab\\131547\\DataMap.dat": {
+      "sha256": "5e43c16e20a138dfad2c58a22efc597f86f32050644ac60b1dc768b66467b6f3",
+      "backup": "D:\\codex\\rd_mod\\development\\build\\shoreline-lab\\install-1796868839146341000\\before-4-DataMap.dat"
+    },
+    "D:\\codex\\rd_mod\\development\\build\\modeling\\toolkit-workspace\\mods\\shoreline_lab\\.dist\\131547\\ZZ_Win.dat": {
+      "sha256": "b5eb7667a2ad2b9d0106c1b452379f53008ac834bb2d9a651e88ad7c7bd40f55",
+      "backup": "D:\\codex\\rd_mod\\development\\build\\shoreline-lab\\install-1796868839146341000\\before-5-ZZ_Win.dat"
+    },
+    "D:\\SteamLibrary\\steamapps\\common\\Wargame Red Dragon\\mods\\shoreline_lab\\131547\\ZZ_Win.dat": {
+      "sha256": "b5eb7667a2ad2b9d0106c1b452379f53008ac834bb2d9a651e88ad7c7bd40f55",
+      "backup": "D:\\codex\\rd_mod\\development\\build\\shoreline-lab\\install-1796868839146341000\\before-6-ZZ_Win.dat"
+    },
+    "D:\\codex\\rd_mod\\development\\build\\modeling\\toolkit-workspace\\mods\\shoreline_lab\\.dist\\Maps\\WarGame\\PC\\map_5b780e56019ce122d2d889afbcfa3a71.dat": {
+      "sha256": "07c5c843dcd6d3db5252f13e46d316ffe8060a8be7aa058798412555f2c3d060",
+      "backup": "D:\\codex\\rd_mod\\development\\build\\shoreline-lab\\install-1796868839146341000\\before-7-map_5b780e56019ce122d2d889afbcfa3a71.dat"
+    },
+    "D:\\SteamLibrary\\steamapps\\common\\Wargame Red Dragon\\mods\\shoreline_lab\\Maps\\WarGame\\PC\\map_5b780e56019ce122d2d889afbcfa3a71.dat": {
+      "sha256": "07c5c843dcd6d3db5252f13e46d316ffe8060a8be7aa058798412555f2c3d060",
+      "backup": "D:\\codex\\rd_mod\\development\\build\\shoreline-lab\\install-1796868839146341000\\before-8-map_5b780e56019ce122d2d889afbcfa3a71.dat"
+    },
+    "D:\\codex\\rd_mod\\controller-data\\installs\\870c605eb220e9160cd187b9\\model-loader.xml": {
+      "sha256": "35ca8ca384314abf0536acce839f935168104dd6886270c6ec455349e6d39665",
+      "backup": "D:\\codex\\rd_mod\\development\\build\\shoreline-lab\\install-1796868839146341000\\before-9-model-loader.xml"
+    }
+  }
+}

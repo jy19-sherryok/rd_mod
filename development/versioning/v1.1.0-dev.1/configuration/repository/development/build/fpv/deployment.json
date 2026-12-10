@@ -1,0 +1,51 @@
+{
+  "status": "installed",
+  "files": {
+    "D:\\SteamLibrary\\steamapps\\common\\Wargame Red Dragon\\mods\\ztz85iia_model_probe\\131544\\NDF_Win.dat": {
+      "backup": "D:\\codex\\rd_mod\\development\\build\\fpv\\checkpoints\\20261208T164639388037Z\\0-NDF_Win.dat",
+      "original": "414978b60a844221865cdaeebb85a98ae6b5a79d9633ad22aedf47985db7b6db",
+      "installed": "e50e8f47bec45448ac9db7cff84da5291c11960f3e43e7161f2937db423852a7"
+    },
+    "D:\\SteamLibrary\\steamapps\\common\\Wargame Red Dragon\\mods\\ztz85iia_model_probe\\130278\\131544\\ZZ_Win.dat": {
+      "backup": "D:\\codex\\rd_mod\\development\\build\\fpv\\checkpoints\\20261208T164639388037Z\\1-ZZ_Win.dat",
+      "original": "ad1fc3f674d422cecc69af64f0dd95edfb5bd041cbe47a724cd1ae8a9055123e",
+      "installed": "90526a7164f827249810c75550153c5bf21579d43f887ab6d5a33b616b883c67"
+    },
+    "D:\\SteamLibrary\\steamapps\\common\\Wargame Red Dragon\\mods\\ztz85iia_model_probe\\smoke_capture.wrgp.dll": {
+      "backup": "D:\\codex\\rd_mod\\development\\build\\fpv\\checkpoints\\20261208T164639388037Z\\2-smoke_capture.wrgp.dll",
+      "original": "98751d6e2b9c1716f1d1040c80acd4500d363d388057a107830e764f86bf5832",
+      "installed": "20d5c6c98a9ea95d6c89b69e4f9f4771dc610b4da257a980ff8abd3d17ea0c2c"
+    },
+    "D:\\SteamLibrary\\steamapps\\common\\Wargame Red Dragon\\mods\\ztz85iia_model_probe\\130278\\131544\\ZZ_3b.dat": {
+      "backup": "D:\\codex\\rd_mod\\development\\build\\fpv\\checkpoints\\20261209T014755806062Z\\3-ZZ_3b.dat",
+      "original": "514acee1cc212812d095713b41a089f35f1b4658be295bfd5b0b328fa86db404",
+      "installed": "beef5e156a181c2548705f1b6fcd9a7d58c9fe8b67683b437bc47b6a7a1f932c"
+    },
+    "D:\\SteamLibrary\\steamapps\\common\\Wargame Red Dragon\\mods\\ztz85iia_model_probe\\116084\\130278\\ZZ_1.dat": {
+      "backup": "D:\\codex\\rd_mod\\development\\build\\fpv\\checkpoints\\20261209T014755806062Z\\4-ZZ_1.dat",
+      "original": "0963e58ea13ce2bafc3f716e00fd9673b9f1097fa74ed1a76ca8c4ee907c4e7f",
+      "installed": "8e49cb00d430a102e48498e5f7e1d94c792f19b9f017fe3f8f70f5444c82f254"
+    },
+    "D:\\SteamLibrary\\steamapps\\common\\Wargame Red Dragon\\mods\\ztz85iia_model_probe\\130278\\131544\\ZZ_1.dat": {
+      "backup": "D:\\codex\\rd_mod\\development\\build\\fpv\\checkpoints\\20261209T014755806062Z\\5-ZZ_1.dat",
+      "original": "ef3eca0c15a2b363e4668c0210fdc39563590e8fda47ec393e5cbe9f152ba660",
+      "installed": "6b6862a44417f390d009eadf942ac62e1600399414fd9406e1af27547e569905"
+    },
+    "D:\\SteamLibrary\\steamapps\\common\\Wargame Red Dragon\\mods\\load_order.txt": {
+      "backup": "D:\\codex\\rd_mod\\development\\build\\fpv\\checkpoints\\20261209T014755806062Z\\6-load_order.txt",
+      "original": "1658b74a33407394385036a44c8d4d7167b5c78b09493b10c57951b306d0b832",
+      "installed": "01088dbcbfb00b5d82f3ec9cf798fd73b373581bcf3bd9ef6d5f00e136d772f8"
+    },
+    "D:\\codex\\rd_mod\\controller-data\\installs\\870c605eb220e9160cd187b9\\model-loader.xml": {
+      "backup": "D:\\codex\\rd_mod\\development\\build\\fpv\\checkpoints\\20261208T164639388037Z\\3-model-loader.xml",
+      "original": "50f1e41290d0109ea801df72256db628d4a9ba98b050d0acc9b326fac3d6dc9b",
+      "installed": "74dbbb434fcb67c994215be27f7ce9b536d05515dfb2245c0914a1afa55bc2ed"
+    },
+    "D:\\codex\\rd_mod\\development\\logs\\smoke-self-capture\\installed.json": {
+      "backup": "D:\\codex\\rd_mod\\development\\build\\fpv\\checkpoints\\20261208T164639388037Z\\4-installed.json",
+      "original": "4c0948668ddf9b0bbf0b8e6bdaa2fbb2713dbda118a56d3984beb0ca123f944c",
+      "installed": "c4f7de01ea2dad373ea0f0da0b4dde02b4f1db3266af005cb8b6341b5476ffc7"
+    }
+  },
+  "checkpoint": "D:\\codex\\rd_mod\\development\\build\\fpv\\checkpoints\\20261209T152530278624Z"
+}

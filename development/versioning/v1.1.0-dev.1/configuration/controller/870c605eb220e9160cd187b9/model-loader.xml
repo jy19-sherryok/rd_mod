@@ -1,0 +1,15 @@
+<?xml version='1.0' encoding='utf-8'?>
+<modelLoader schema="1" game="D:\SteamLibrary\steamapps\common\Wargame Red Dragon" enabled="true">
+  <check path="mods/ztz85iia_model_probe/mod.json" sha256="cb52a4bc3679e2f0309089d30b6ae30e3b3a7453454458e4b77d79bd02c089cd" />
+  <check path="mods/ztz85iia_model_probe/blacktearemos_extensions.dll" sha256="c7a28ec30fee2d3d08f5271c4651519675b84805d7038b75a0144e9bb8722de1" />
+  <check path="mods/ztz85iia_model_probe/130278/131544/ZZ_3b.dat" sha256="beef5e156a181c2548705f1b6fcd9a7d58c9fe8b67683b437bc47b6a7a1f932c" />
+  <check path="mods/ztz85iia_model_probe/48574/ZZ_1.dat" sha256="9960a32ac925e4f9f430ae84a0ee88af9cb7b2b664d4f346fbc82193b7a2f5c1" />
+  <check path="mods/ztz85iia_model_probe/116084/130278/ZZ_1.dat" sha256="8e49cb00d430a102e48498e5f7e1d94c792f19b9f017fe3f8f70f5444c82f254" />
+  <check path="mods/ztz85iia_model_probe/130278/131544/ZZ_1.dat" sha256="6b6862a44417f390d009eadf942ac62e1600399414fd9406e1af27547e569905" />
+  <check path="mods/ztz85iia_model_probe/131544/NDF_Win.dat" sha256="e50e8f47bec45448ac9db7cff84da5291c11960f3e43e7161f2937db423852a7" />
+  <file path="version.dll" sha256="160a1e4b63cc16ce61a25668fe547d708f8c5970761d6f25792e6f6f0c7fffd1" />
+  <file path="version_real.dll" sha256="4f66b88731e84be8e1545eefc589a79e701cca426ce916e4ac9322e60ea9680b" />
+  <check path="mods/load_order.txt" sha256="337d78f181977a4ca8e2fea64d63fddee5bcc1f4932e8248728f822656ea1362" />
+  <check path="mods/ztz85iia_model_probe/130278/131544/ZZ_Win.dat" sha256="90526a7164f827249810c75550153c5bf21579d43f887ab6d5a33b616b883c67" />
+  <check path="mods/ztz85iia_model_probe/116084/130278/ZZ_4.dat" sha256="96478303e7e8146596d900e399010592ca1906ef706d219ced4d4058c7da9263" />
+<check path="mods/ztz85iia_model_probe/smoke_capture.wrgp.dll" sha256="20d5c6c98a9ea95d6c89b69e4f9f4771dc610b4da257a980ff8abd3d17ea0c2c" /><check path="mods/ztz85iia_model_probe/116084/130278/ZZ_Win.dat" sha256="3efc75212b6b374f5aefd520d4f027dc716182d3b1954247717a9444a75ff2ee" /><check path="mods/ztz85iia_model_probe/air_command.wrgp.dll" sha256="e9d3f4b18b99fe6b8a662fa0688ae3797446f0eb6b07067d020d488be9c1a700" /><check path="mods/ztz85iia_model_probe/special_category.wrgp.dll" sha256="9ffbd607b271456eb3a014d526ce0da937ff3d6d534a0723b8ad8983be54f7df" /><check path="mods/shoreline_lab/131547/NDF_Win.dat" sha256="32d685abfd6e08166e3d7ffb638e0a07efa9491d71d813cddd8d99cb73b27a43" /><check path="mods/shoreline_lab/131547/DataMap.dat" sha256="5e43c16e20a138dfad2c58a22efc597f86f32050644ac60b1dc768b66467b6f3" /><check path="mods/shoreline_lab/131547/ZZ_Win.dat" sha256="b5eb7667a2ad2b9d0106c1b452379f53008ac834bb2d9a651e88ad7c7bd40f55" /><check path="mods/shoreline_lab/Maps/WarGame/PC/map_5b780e56019ce122d2d889afbcfa3a71.dat" sha256="07c5c843dcd6d3db5252f13e46d316ffe8060a8be7aa058798412555f2c3d060" /></modelLoader>

@@ -1,0 +1,41 @@
+{
+  "status": "installed",
+  "checkpoint": "D:\\codex\\rd_mod\\development\\build\\special-category\\checkpoints\\20261209T212432706833Z",
+  "files": {
+    "D:\\SteamLibrary\\steamapps\\common\\Wargame Red Dragon\\mods\\ztz85iia_model_probe\\131544\\NDF_Win.dat": {
+      "backup": "D:\\codex\\rd_mod\\development\\build\\special-category\\checkpoints\\20261209T212432706833Z\\0-NDF_Win.dat",
+      "original": "7080ff73f592d54f0ccb01d4696a4d36217e1308842f4a0e4540ce1fd1553117",
+      "installed": "e50e8f47bec45448ac9db7cff84da5291c11960f3e43e7161f2937db423852a7"
+    },
+    "D:\\SteamLibrary\\steamapps\\common\\Wargame Red Dragon\\mods\\ztz85iia_model_probe\\special_category.wrgp.dll": {
+      "backup": null,
+      "original": null,
+      "installed": "9ffbd607b271456eb3a014d526ce0da937ff3d6d534a0723b8ad8983be54f7df"
+    },
+    "D:\\codex\\rd_mod\\controller-data\\installs\\870c605eb220e9160cd187b9\\model-loader.xml": {
+      "backup": "D:\\codex\\rd_mod\\development\\build\\special-category\\checkpoints\\20261209T212432706833Z\\2-model-loader.xml",
+      "original": "922a2d0f70409c95a002c18e6f0a3fe7be00143fe516074c739ccdc85e060e1a",
+      "installed": "74dbbb434fcb67c994215be27f7ce9b536d05515dfb2245c0914a1afa55bc2ed"
+    },
+    "D:\\codex\\rd_mod\\development\\build\\fpv\\deployment.json": {
+      "backup": "D:\\codex\\rd_mod\\development\\build\\special-category\\checkpoints\\20261209T212432706833Z\\3-deployment.json",
+      "original": "1c7fdeebea21fde6e5d7235dcb957c5b30614cca66ca0f3174b3a0f22ee35dc5",
+      "installed": "210641850029799c9a0bedcaec6009718fd22a17eef46535bcc55c8a148b9434"
+    },
+    "D:\\codex\\rd_mod\\development\\build\\deck-layout\\deployment.json": {
+      "backup": "D:\\codex\\rd_mod\\development\\build\\special-category\\checkpoints\\20261209T212432706833Z\\4-deployment.json",
+      "original": "a3d7efa4c262f68c7baacb1e29eb6d6254346f5fe64ec62dac7d114b5805da0a",
+      "installed": "d4d150324caa97188f72ea66bb2d0793cb0ef8813343e1e2aaa92d4883156b73"
+    },
+    "D:\\codex\\rd_mod\\development\\build\\country-probe\\deployment.json": {
+      "backup": "D:\\codex\\rd_mod\\development\\build\\special-category\\checkpoints\\20261209T212432706833Z\\5-deployment.json",
+      "original": "93490a6b57390b76b2a8dbbe81a07b59c914b728e439b4a6f29758b826c0c10f",
+      "installed": "be3ea7e3d0250b81feb271bd86d5e8510166e74c02a0033da40768da7530b72d"
+    },
+    "D:\\codex\\rd_mod\\development\\build\\air-command\\deployment.json": {
+      "backup": "D:\\codex\\rd_mod\\development\\build\\special-category\\checkpoints\\20261209T212432706833Z\\6-deployment.json",
+      "original": "cc9749057713272eab9b47d6c820201609c1a392522dfc7d523244e0eb9cc29a",
+      "installed": "3de3f52a0d61ec71ddfb46ee9ab0c6ea3d141954ef78cc6baaa5f2eba59756ac"
+    }
+  }
+}

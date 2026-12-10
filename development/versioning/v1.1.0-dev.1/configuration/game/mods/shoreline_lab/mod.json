@@ -1,0 +1,25 @@
+{
+  "name": "shoreline_lab",
+  "version": "1.0",
+  "author": "",
+  "description": "Small square 1v1 amphibious map experiment",
+  "offset": "DT3E",
+  "delivery": "append",
+  "packs": [
+    "131547/NDF_Win.dat",
+    "131547/ZZ_1.dat",
+    "131547/ZZ_2.dat",
+    "131547/ZZ_3a.dat",
+    "131547/ZZ_3b.dat",
+    "131547/ZZ_4.dat",
+    "131547/ZZ_Win.dat",
+    "131547/Data.dat",
+    "131547/DataMap.dat",
+    "Maps/WarGame/PC/map_5b780e56019ce122d2d889afbcfa3a71.dat"
+  ],
+  "required_extensions": [
+    "blacktearemos.extensions"
+  ],
+  "built_from_revision": "131544",
+  "created_with": "Created with WGRD Mod Toolkit by BlackTeaRemos (https://github.com/BlackTeaRemos)"
+}

@@ -15,6 +15,8 @@ import xml.etree.ElementTree as ET
 ROOT = Path(__file__).resolve().parents[3]
 TEXT_SOURCE = {'.py', '.cpp', '.h', '.ps1', '.cmd', '.wsd', '.md', '.json', '.xml', '.csv', '.txt'}
 PRIVATE = {'.codex', '.agents', '.env', '.idea', '.vs', '.vscode'}
+DEPLOYMENT_RECORDS = tuple(f'development/build/{name}/deployment.json' for name in
+                           ['fpv', 'missile', 'deck-layout', 'country-probe', 'air-command', 'special-category'])
 
 
 def digest(path):
@@ -70,8 +72,21 @@ def record_configuration(game, out, result, game_hashes):
     selected += [(p, Path('controller') / p.parent.name / p.name)
                  for p in (ROOT / 'controller-data/installs').glob('*/model-loader.xml')]
     selected += [(ROOT / name, Path('repository') / name) for name in [
-        'release/manifest.xml', 'development/build/fpv/deployment.json',
-        'development/build/missile/deployment.json']]
+        'release/manifest.xml', *DEPLOYMENT_RECORDS,
+        'development/build/shoreline-lab/installed-audit.json']]
+    receipts = list((ROOT / 'development/build/shoreline-lab').glob('install-*/receipt.json'))
+    if receipts:
+        receipt = max(receipts, key=lambda p: p.stat().st_mtime_ns)
+        selected.append((receipt, Path('repository') / receipt.relative_to(ROOT)))
+        data = json.loads(receipt.read_text(encoding='utf-8'))
+        result['map_deployment_record'] = {'source': receipt.relative_to(ROOT).as_posix(),
+                                           'enabled': data.get('enabled'), 'files': []}
+        for target, expected in data.get('files', {}).items():
+            target = Path(target)
+            actual = digest(target) if target.is_file() else None
+            result['map_deployment_record']['files'].append({'target': str(target),
+                'expected': expected['sha256'], 'actual': actual, 'matches': actual == expected['sha256'],
+                'backup': expected.get('backup')})
     for source, relative in selected:
         if not source.is_file():
             continue
@@ -131,6 +146,10 @@ def main():
             result['inventories'][label] = inventory(files(folder), folder, out / f'{label}-files.csv', True)
         else:
             result['inventories'][label] = {'root': str(folder), 'exists': False}
+    map_source = ROOT / 'development/build/modeling/toolkit-workspace/imports/shoreline_lab/ShorelineLab'
+    if map_source.is_dir():
+        result['inventories']['shoreline_authoring_source'] = inventory(
+            files(map_source), map_source, out / 'shoreline-authoring-files.csv', True)
     game_hashes = {}
     with (out / 'game-files.csv').open(encoding='utf-8', newline='') as stream:
         for row in csv.DictReader(stream):
@@ -151,7 +170,7 @@ def main():
                                              'actual': actual, 'matches': actual == item.get('sha256')})
     load_order = game / 'mods/load_order.txt'
     result['load_order'] = load_order.read_text(encoding='utf-8-sig').splitlines() if load_order.exists() else []
-    for relative in ['development/build/fpv/deployment.json', 'development/build/missile/deployment.json']:
+    for relative in DEPLOYMENT_RECORDS:
         source = ROOT / relative
         if not source.exists():
             continue
@@ -159,12 +178,18 @@ def main():
         entry = {'record': relative, 'status': record.get('status'), 'files': []}
         for target, state in record.get('files', {}).items():
             path = Path(target)
-            if not path.is_relative_to(game):
+            if path.is_relative_to(game):
+                scope = 'game'
+                relative_target = path.relative_to(game).as_posix()
+                actual = game_hashes.get(relative_target)
+            elif path.is_relative_to(ROOT):
+                scope = 'repository'
+                relative_target = path.relative_to(ROOT).as_posix()
+                actual = digest(path) if path.is_file() else None
+            else:
                 continue
-            relative_target = path.relative_to(game).as_posix()
-            actual = game_hashes.get(relative_target)
             backup = Path(state['backup']) if state.get('backup') else None
-            entry['files'].append({'path': relative_target, 'recorded_installed': state.get('installed'),
+            entry['files'].append({'scope': scope, 'path': relative_target, 'recorded_installed': state.get('installed'),
                                    'actual': actual, 'matches_record': actual == state.get('installed'),
                                    'backup': str(backup) if backup else None,
                                    'backup_exists': backup.is_file() if backup else False})
