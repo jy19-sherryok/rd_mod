@@ -1,5 +1,12 @@
 # 战争游戏：红龙 Mod 控制器
 
+当前朋友测试包为 **0.11.0-ew-test**：整合空警-2000 团队光环、SX250 EW
+2000米电磁压制与 NAVY SEALS FPV 测试技能，支持无开发环境的控制器首次安装。
+完整内容和操作见 [朋友测试包](development/docs/FRIEND_TEST_PACKAGE.md)，
+实现及待实战验证项见 [电磁压制](development/docs/ELECTRONIC_WARFARE.md)。
+Shoreline Lab 已从本机活动资源与分发内容撤下，只保留说明和测试工具。
+后文阶段归档中的地图与旧包状态是历史记录，不代表当前安装。
+
 **当前开发整合检查点：v1.1.0-dev.1（2026-12-09）。** master 新增装甲九槽与 SAHOL 联盟、AIR/NAV 各九架独立分页、SPECIAL 第十类及 Shoreline Lab 地图流程。开发状态、自动检查、未验收项和本机部署差异见 [本轮整合记录](development/versioning/v1.1.0-dev.1/RELEASE.md)。该检查点是开发版本；下方 v1.0.0 稳定归档及其清单保留原样。
 
 **重大阶段版本 v1.0.0：统一 master 稳定归档基线（2026-12-09）。** 合并控制器、编辑器、主动烟雾、FPV、模型工具及 HJ-9/HJ-8 候选源码，纳入现代单位数据设计和历史调查。功能验收范围、已知限制、分支关系与本机外部部署见 [阶段版本说明](development/versioning/v1.0.0/RELEASE.md)；文件分类见 [模型工具索引](development/tools/model_probe/README.md) 和 [逐文件清单](development/versioning/v1.0.0/file-catalog.json)。稳定标记用于这一已保存的开发基线，不表示尚待游戏验收的候选机制已经全部通过。

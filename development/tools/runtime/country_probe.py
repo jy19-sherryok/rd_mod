@@ -238,7 +238,7 @@ def deploy(action):
         elif node is None or node.get('sha256').lower() != deck.digest(target):
             raise RuntimeError(f'Stale controller registration: {target}')
         node.set('sha256', deck.digest(source))
-    tree.write(STAGE/'profile.xml', encoding='utf8', xml_declaration=True)
+    tree.write(STAGE/'profile.xml', encoding='utf-8', xml_declaration=True)
     mapping[fpv.PROFILE] = STAGE/'profile.xml'
     for path in (fpv.STATE, deck_state_path):
         ledger = ledgers[path]

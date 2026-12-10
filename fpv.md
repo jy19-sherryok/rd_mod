@@ -482,3 +482,9 @@ MSVC DLL、生命周期/命令/弹药测试和原生适配编译通过，NDF仍�
 最终该架提交flags7原生载荷，明确选择HE，库存1→0；接触后执行CF8490、native HE explosion、contact native_shot1和ended，指定空地出现短暂爆炸火光。日志motion2-runtime.log，其他样本motion2-{hover,dive,contact}.json。之后本方指挥单位被AI摧毁，游戏正常进入败北结算，未再放飞第二架；正常退出游戏，保留候选安装。这次平地成功不能覆盖第一轮山坡T失败，也未重验装甲/直升机伤害、敌方视角、惊慌、联机或回放。
 
 构建和检查：fpv/test.cmd通过生命周期、命令、碰撞、库存、插值及原生适配编译；新增共享运动用例验证200→10400速度、每tick步长、单调接近、不越终点、1秒刹停/半秒路程、停稳后不反滑、从实际停点恢复，以及无效时间/减速度拒绝。smoke_self/build-capture.cmd fpv构建实际DLL通过；sample_motion.py语法检查通过。只读采样器从inspect_live快照获取已知单位，限30秒、50ms采样，仅OpenProcess查询/读取权限；每次核对实体表指针、UID、Position类型及归属，记录仿真tick、坐标、速度、AGL和最后发布坐标，不写游戏内存。运行日志、内存快照、生成DLL与游戏资产仍只留本机。
+## SX250 EW 测试包补充
+
+0.11.0-ew-test 给美国 NAVY SEALS 复制两发 FPV 技能用于敌我对抗测试；
+原有三组武器/库存保持，FPV 使用第四组库存。普通猎人和 SPECIAL 猎人仍用
+第三组库存。电磁压制圈内敌方操作者禁放、敌 FPV 入圈销毁及后续载荷取消，
+实现与验收边界见 [电磁压制](development/docs/ELECTRONIC_WARFARE.md)。

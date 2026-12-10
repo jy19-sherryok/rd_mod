@@ -98,6 +98,7 @@ internal sealed class PanelWindow : Form {
     readonly Label backupStatus = new Label { AutoSize=true, Margin=new Padding(0,6,0,8) };
     Controller engine;
     string mode;
+    bool switching;
     internal PanelWindow(string root,string state) {
         game=root; store=state; Text="红龙 Mod 控制器"; Font=new Font("Microsoft YaHei UI",10);
         StartPosition=FormStartPosition.CenterScreen; AutoSize=true; AutoSizeMode=AutoSizeMode.GrowAndShrink;
@@ -139,12 +140,20 @@ internal sealed class PanelWindow : Form {
         toggle.Click+=(s,e)=>SwitchTo(mode=="vanilla" || mode=="previous");
         restore.Click+=(s,e)=>SwitchTo(false);
         Shown+=(s,e)=>RefreshState();
+        FormClosing+=(s,e)=> {if(switching)e.Cancel=true;};
     }
     void SwitchTo(bool enable) {
-        try {
-            Enabled=false; UseWaitCursor=true; App.SwitchCurrent(game,store,enable);
-        } catch (Exception error) { MessageBox.Show(error.Message,Text,MessageBoxButtons.OK,MessageBoxIcon.Error); }
-        finally { Enabled=true; UseWaitCursor=false; RefreshState(); }
+        if(switching)return;
+        switching=true;Enabled=false;UseWaitCursor=true;
+        status.Text=enable?"正在校验并安装 Mod；首次安装资源需要一些时间，请等待完成。":"正在恢复原版，请等待完成。";
+        var worker=new BackgroundWorker();
+        worker.DoWork+=(s,e)=>App.SwitchCurrent(game,store,enable);
+        worker.RunWorkerCompleted+=(s,e)=> {
+            switching=false;Enabled=true;UseWaitCursor=false;RefreshState();
+            if(e.Error!=null)MessageBox.Show(e.Error.Message,Text,MessageBoxButtons.OK,MessageBoxIcon.Error);
+            worker.Dispose();
+        };
+        worker.RunWorkerAsync();
     }
     void Open(string item) {
         try { Process.Start(new ProcessStartInfo(item){UseShellExecute=true}); }
@@ -351,7 +360,32 @@ internal sealed class Controller {
     static void ApplyPatch(string source, string patch, string target) {
         using (var input = File.OpenRead(patch))
         using (var reader = new BinaryReader(input)) {
-            if (Encoding.ASCII.GetString(reader.ReadBytes(8)) != "RDSPLT1\0") {
+            string magic=Encoding.ASCII.GetString(reader.ReadBytes(8));
+            if(magic=="RDCOPY2\0") {
+                long copyLength=reader.ReadInt64();uint copyCount=reader.ReadUInt32();
+                if(copyLength<0)throw new InvalidDataException("复制补丁长度无效");
+                byte[] buffer=new byte[1024*1024];
+                using(var original=File.OpenRead(source))
+                using(var output=new FileStream(target,FileMode.CreateNew,FileAccess.Write,FileShare.None)) {
+                    for(uint i=0;i<copyCount;i++) {
+                        byte kind=reader.ReadByte();long offset=kind==0?reader.ReadInt64():0;uint size=reader.ReadUInt32();
+                        if(kind>1 || size>copyLength-output.Position || (kind==0 && (offset<0 || offset>original.Length || size>original.Length-offset)))
+                            throw new InvalidDataException("复制补丁区间无效");
+                        if(kind==0)original.Position=offset;
+                        uint remaining=size;
+                        while(remaining>0) {
+                            int requested=(int)Math.Min((uint)buffer.Length,remaining);
+                            int got=(kind==0?original:input).Read(buffer,0,requested);
+                            if(got==0)throw new EndOfStreamException();
+                            output.Write(buffer,0,got);remaining-=(uint)got;
+                        }
+                    }
+                    if(output.Position!=copyLength || input.Position!=input.Length)throw new InvalidDataException("复制补丁长度或尾部无效");
+                    output.Flush(true);
+                }
+                return;
+            }
+            if (magic != "RDSPLT1\0") {
                 if (!ApplyDeltaW(0,source,patch,target)) throw new Win32Exception(Marshal.GetLastWin32Error());
                 return;
             }
@@ -441,12 +475,110 @@ internal sealed class Controller {
         Log(txn,"rolled-back","","","");
         File.Delete(Journal);
     }
+    sealed class BundleFile {
+        internal string Relative, Hash, Before;
+        internal bool Loader;
+    }
+    // Optional portable runtime/model bundle. Every input is verified and
+    // reconstructed in the private object cache before any game file changes.
+    void PrepareBundle() {
+        string spec=Path.Combine(Release,"bundle.xml");
+        if(!File.Exists(spec)) return;
+        XElement bundle=XElement.Load(spec);
+        if(bundle.Name!="modelBundle" || Attr(bundle,"schema")!="1") throw new InvalidDataException("不支持的资源包清单。");
+        Verify(Path.Combine(Game,"WarGame3.exe"),Digest(bundle,"executable"));
+        string profile=Path.Combine(State,"model-loader.xml");
+        var known=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
+        if(File.Exists(profile)) {
+            XElement previous;
+            using(var input=new StreamReader(profile,Encoding.UTF8,true)) previous=XElement.Load(input);
+            if(previous.Name!="modelLoader" || !Path.GetFullPath(Attr(previous,"game")).TrimEnd('\\','/').Equals(Game,StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException("已有资源配置属于其他游戏目录。");
+            foreach(XElement e in previous.Elements()) known[Attr(e,"path")]=Digest(e,"sha256");
+        }
+        var files=new List<BundleFile>();
+        foreach(XElement item in bundle.Elements("file")) {
+            string rel=Attr(item,"path"), hash=Digest(item,"sha256"), kind=Attr(item,"kind");
+            bool loader=rel=="version.dll";
+            if((!loader && !rel.StartsWith("mods/",StringComparison.OrdinalIgnoreCase)) ||
+                files.Any(f=>f.Relative.Equals(rel,StringComparison.OrdinalIgnoreCase)))
+                throw new InvalidDataException("资源目标无效或重复："+rel);
+            string live=Child(Game,rel), payload=Child(Release,Attr(item,"payload"));
+            Verify(payload,Digest(item,"payloadHash"));
+            if(!File.Exists(Cache(hash))) {
+                if(kind=="copy") SaveCopy(payload,Cache(hash),hash);
+                else if(kind=="delta") {
+                    string baseRel=Attr(item,"base"), baseHash=Digest(item,"original");
+                    if(!baseRel.StartsWith("Data/",StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("补丁源必须是原版数据。");
+                    if(!File.Exists(Cache(baseHash))) {
+                        string original=Child(Game,baseRel); Verify(original,baseHash); SaveCopy(original,Cache(baseHash),baseHash);
+                    }
+                    Verify(Cache(baseHash),baseHash);
+                    string tmp=Cache(hash)+"."+Guid.NewGuid().ToString("N");
+                    try {ApplyPatch(Cache(baseHash),payload,tmp); Verify(tmp,hash); File.Move(tmp,Cache(hash));}
+                    finally {if(File.Exists(tmp)) File.Delete(tmp);}
+                } else throw new InvalidDataException("未知资源类型："+kind);
+            }
+            Verify(Cache(hash),hash);
+            string current=File.Exists(live)?Hash(live):"missing", registered;
+            if(current!="missing" && current!=hash && (!known.TryGetValue(rel,out registered) || current!=registered))
+                throw new InvalidDataException("目标已有未登记文件，未覆盖："+rel);
+            if(current!="missing") SaveCopy(live,Cache(current),current);
+            files.Add(new BundleFile{Relative=rel,Hash=hash,Before=current,Loader=loader});
+        }
+        if(files.Count==0 || files.Count(f=>f.Loader)!=1 || !files.Any(f=>f.Relative=="mods/load_order.txt"))
+            throw new InvalidDataException("资源包缺少加载器或加载顺序。");
+        // Never redistribute a Windows system DLL. Use the player's own x86
+        // version library, which the x86 game loader forwards to.
+        string system=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),
+            Environment.Is64BitOperatingSystem?"SysWOW64":"System32","version.dll");
+        string systemHash=Hash(system); SaveCopy(system,Cache(systemHash),systemHash);
+        string real=Path.Combine(Game,"version_real.dll"), oldReal=File.Exists(real)?Hash(real):"missing", knownReal;
+        if(oldReal!="missing" && oldReal!=systemHash && (!known.TryGetValue("version_real.dll",out knownReal) || oldReal!=knownReal))
+            throw new InvalidDataException("已有未知 version_real.dll，未覆盖。");
+        var next=new XElement("modelLoader",new XAttribute("schema","1"),new XAttribute("game",Game),new XAttribute("enabled","true"));
+        foreach(BundleFile f in files.Where(f=>!f.Loader))
+            next.Add(new XElement("check",new XAttribute("path",f.Relative),new XAttribute("sha256",f.Hash)));
+        next.Add(new XElement("file",new XAttribute("path","version.dll"),new XAttribute("sha256",files.Single(f=>f.Loader).Hash)));
+        next.Add(new XElement("file",new XAttribute("path","version_real.dll"),new XAttribute("sha256",systemHash)));
+        string profileTmp=Path.Combine(State,"bundle-profile-"+Guid.NewGuid().ToString("N")+".xml");next.Save(profileTmp);
+        var replaced=new List<BundleFile>();
+        // Keep the hook disabled while updating resource archives. Existing
+        // loader/profile identities are validated by this call before writes.
+        SyncModelLoader(false);
+        try {
+            foreach(BundleFile f in files.Where(f=>!f.Loader)) {
+                string live=Child(Game,f.Relative), current=File.Exists(live)?Hash(live):"missing";
+                if(current!=f.Before) throw new IOException("资源被同时修改："+f.Relative);
+                if(current==f.Hash)continue;
+                Directory.CreateDirectory(Path.GetDirectoryName(live));string tmp=live+".rdmod-"+Guid.NewGuid().ToString("N")+".tmp";
+                try {
+                    DurableCopy(Cache(f.Hash),tmp); Verify(tmp,f.Hash);
+                    if(File.Exists(live))File.Replace(tmp,live,null);else File.Move(tmp,live);
+                    replaced.Add(f);
+                } finally {if(File.Exists(tmp))File.Delete(tmp);}
+            }
+            foreach(BundleFile f in files.Where(f=>!f.Loader))Verify(Child(Game,f.Relative),f.Hash);
+            if(File.Exists(profile))File.Replace(profileTmp,profile,null);else File.Move(profileTmp,profile);
+        } catch {
+            foreach(BundleFile f in replaced.AsEnumerable().Reverse()) {
+                string live=Child(Game,f.Relative);
+                if(f.Before=="missing")File.Delete(live);
+                else {string tmp=live+".rollback-"+Guid.NewGuid().ToString("N");DurableCopy(Cache(f.Before),tmp);File.Replace(tmp,live,null);}
+            }
+            throw;
+        } finally {if(File.Exists(profileTmp))File.Delete(profileTmp);}
+    }
     // Optional, local model-loader profile. The two DLLs were absent before
     // installation; restored games must not keep loading an overriding NDF.
     void SyncModelLoader(bool enable) {
         string profile=Path.Combine(State,"model-loader.xml");
         if(!File.Exists(profile)) return;
-        XElement doc=XElement.Load(profile);
+        // TextReader decodes the already UTF-8 local file before XML parsing;
+        // accept historical Python profiles declaring the unsupported "utf8"
+        // alias as well as canonical "utf-8", without changing their hashes.
+        XElement doc;
+        using(var input=new StreamReader(profile,Encoding.UTF8,true)) doc=XElement.Load(input);
         if(doc.Name!="modelLoader" || Attr(doc,"schema")!="1" ||
             !Path.GetFullPath(Attr(doc,"game")).TrimEnd('\\','/').Equals(Game,StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("模型加载器配置与游戏目录不匹配。");
@@ -458,8 +590,13 @@ internal sealed class Controller {
         // Validate all inputs before any game file changes.
         foreach(XElement item in files) {
             string hash=Digest(item,"sha256"), live=Child(Game,Attr(item,"path"));
+            if(File.Exists(live)) {
+                Verify(live,hash);
+                // Development can register a newer loader before its first
+                // controller toggle. Back up only that exact registered DLL.
+                if(!File.Exists(Cache(hash))) SaveCopy(live,Cache(hash),hash);
+            }
             Verify(Cache(hash),hash);
-            if(File.Exists(live)) Verify(live,hash);
         }
         if(active) foreach(XElement item in doc.Elements("check"))
             Verify(Child(Game,Attr(item,"path")),Digest(item,"sha256"));
@@ -495,11 +632,12 @@ internal sealed class Controller {
                 throw new InvalidDataException("未知游戏文件，已停止切换：" + String.Join(", ",mismatches.Select(t=>t.Relative)));
             }
             string wanted=enable?"mod":"vanilla";
-            if (state==wanted) { SyncModelLoader(enable); return wanted; }
+            if (state==wanted) { if(enable)PrepareBundle(); SyncModelLoader(enable); return wanted; }
             string record=Path.Combine(State,"releases",id);
             SaveCopy(manifest,Path.Combine(record,"manifest.xml"),id);
             SaveCopy(Path.Combine(Release,"changes.csv"),Path.Combine(record,"changes.csv"),changesHash);
             for (int i=0; i<targets.Count; i++) EnsureTarget(targets[i],current[i],enable);
+            if(enable)PrepareBundle();
             SyncModelLoader(false);
             string txn=Guid.NewGuid().ToString("N");
             var p=new XElement("switch",new XAttribute("transaction",txn),new XAttribute("manifest",id),

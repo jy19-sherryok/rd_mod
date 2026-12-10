@@ -1,0 +1,108 @@
+#pragma once
+#include "policy.h"
+#include "ew_data.h"
+#include "fpv_data.h"
+#include "../awacs/native.h"
+#include <set>
+
+namespace rd::ew::native {
+using namespace rd::smoke::native;
+using rd::awacs::native::team;
+inline bool enemy(const void* a,const void* b) {
+    using Enemy=bool (__thiscall*)(const void*,const void*);
+    return a && b && at<Enemy>(0xb7abf0)(a,b);
+}
+class Manager {
+    struct Source {unsigned entity;void* identity;const void* owner;Float3 position;};
+    std::vector<Source> sources_;
+    void* world_=nullptr;
+    unsigned tick_=~0u;
+    std::set<unsigned> spotted_,lost_;
+public:
+    using Log=void (__cdecl*)(const char*,...);
+    Log log=nullptr;
+    void reset() {sources_.clear();world_=nullptr;tick_=~0u;spotted_.clear();lost_.clear();}
+    void pump(unsigned tick) {
+        void* world=global(0x201d31c);
+        if(!world || !global(0x201d318)){reset();return;}
+        if(world!=world_ || tick<tick_){reset();world_=world;}
+        if(tick==tick_)return;
+        tick_=tick;sources_.clear();
+        std::vector<unsigned> drones;
+        for(unsigned w=0;w<32;++w) {
+            const auto table=reinterpret_cast<void*>(0x2037d34+w*0x50);
+            auto** entries=field<void**>(table);const auto n=field<unsigned>(table,4);
+            if(!entries || n>65536)continue;
+            for(unsigned i=0;i<n;++i) {
+                void* unit=entries[i];
+                if(!unit || field<unsigned>(unit)!=0x199440c || !field<unsigned char>(unit,0x40))continue;
+                const unsigned id=field<unsigned>(unit,0x20);
+                if(id!=(w<<16|i))continue;
+                const void* descriptor=field<void*>(unit,0x28);
+                if(descriptor && !std::memcmp(static_cast<const unsigned char*>(descriptor)+0xc,rd::fpv::data::unit_guid.data(),16))
+                    drones.push_back(id);
+                if(!descriptor || std::memcmp(static_cast<const unsigned char*>(descriptor)+0xc,data::jammer_guid.data(),16))continue;
+                UnitPose pose;
+                if(resolve_entity(id,pose,false))sources_.push_back({id,unit,pose.team,pose.position});
+            }
+        }
+        // Include enemy/external FPVs even if no local flight record exists.
+        // Defer removal until registry enumeration has completed.
+        for(unsigned id:drones) {
+            UnitPose pose;
+            if(!resolve_entity(id,pose,false) || !covers(pose,true))continue;
+            const unsigned attacker=~0u;
+            using Kill=void (__cdecl*)(const unsigned*,unsigned,const unsigned*);
+            at<Kill>(0xafe8c0)(&id,0,&attacker);
+            if(log)log("ew: intercepted hostile FPV=%08x tick=%u",id,tick);
+        }
+    }
+    bool covers(const UnitPose& target,bool hostile) const {
+        for(const auto& source:sources_) {
+            const bool related=hostile?enemy(source.owner,target.team):rd::awacs::native::allied(source.owner,target.team);
+            if(!related || !inside(target.position.x,target.position.y,source.position.x,source.position.y,data::radius_units))continue;
+            UnitPose current;
+            if(resolve_entity(source.entity,current,false) && current.unit==source.identity && field<unsigned char>(current.unit,0x40))return true;
+        }
+        return false;
+    }
+    bool protected_target(unsigned id) const {
+        UnitPose pose;
+        return resolve_entity(id,pose,false) && covers(pose,false);
+    }
+    bool protected_from(unsigned id,const void* observer) const {
+        UnitPose target;
+        return resolve_entity(id,target,false) && enemy(target.team,observer) && covers(target,false);
+    }
+    bool emitter(const unsigned* id) {
+        using Original=bool (__cdecl*)(const unsigned*);
+        if(id && protected_target(*id)) {
+            if(log && lost_.insert(*id).second)log("ew: SEAD target=%08x shielded; retail radar-off/target-loss branch",*id);
+            return false;
+        }
+        return at<Original>(0xdb0610)(id);
+    }
+    float detection(const unsigned* target,unsigned kind,unsigned special,void* scanner) {
+        using Original=float (__cdecl*)(const unsigned*,unsigned,unsigned,void*);
+        const auto original=at<Original>(0xcaaad0);
+        if(!target || !scanner || field<unsigned>(scanner)!=0x19a1bb8)return original(target,kind,special,scanner);
+        UnitPose observer;
+        if(!resolve_entity(field<unsigned>(scanner,8),observer,false) || !protected_from(*target,observer.team))
+            return original(target,kind,special,scanner);
+        const float saved=field<float>(scanner,0x38),zero=0;
+        std::memcpy(static_cast<unsigned char*>(scanner)+0x38,&zero,4);
+        const float value=original(target,kind,special,scanner);
+        std::memcpy(static_cast<unsigned char*>(scanner)+0x38,&saved,4);
+        if(log && saved>0 && spotted_.insert(*target).second)
+            log("ew: denied anti-radar illumination target=%08x observer=%08x; normal optics retained",*target,observer.entity);
+        return value;
+    }
+    bool eligible(void* ammo,void* source,void* target,const Float3* origin,void* snapshot,bool forced,unsigned channel) {
+        using Original=bool (__cdecl*)(void*,void*,void*,const Float3*,void*,bool,unsigned);
+        if(ammo && field<unsigned>(ammo)==0x19b00ac && field<unsigned>(ammo,0x108)==2 &&
+           source && target && field<unsigned>(target)==0x199440c &&
+           protected_from(field<unsigned>(target,0x20),team(source)))return false;
+        return at<Original>(0xda2c70)(ammo,source,target,origin,snapshot,forced,channel);
+    }
+};
+}

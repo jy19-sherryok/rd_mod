@@ -62,7 +62,7 @@ def deploy(action):
     if tree.getroot().find(f"check[@path='{rel}']") is not None:
         raise RuntimeError('Airport plugin already registered')
     ET.SubElement(tree.getroot(),'check',path=rel,sha256=deck.digest(candidate))
-    tree.write(STAGE/'profile.xml',encoding='utf8',xml_declaration=True)
+    tree.write(STAGE/'profile.xml',encoding='utf-8',xml_declaration=True)
     mapping = {PLUGIN:candidate,fpv.PROFILE:STAGE/'profile.xml'}
     # Update nested ledgers bottom-up; restoring this layer restores exact originals.
     for index,p in enumerate(paths):

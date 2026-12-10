@@ -56,7 +56,7 @@ def deploy(action):
         if ledger['status']!='installed':raise RuntimeError('Expected all four installed lower layers')
         for p,r in ledger['files'].items():
             if deck.optional_digest(Path(p))!=r['installed']:raise RuntimeError(f'Stale lower layer: {p}')
-    tree.write(STAGE/'profile.xml',encoding='utf8',xml_declaration=True)
+    tree.write(STAGE/'profile.xml',encoding='utf-8',xml_declaration=True)
     mapping[fpv.PROFILE]=STAGE/'profile.xml'
     for index,p in enumerate(paths):
         ledger=ledgers[p]

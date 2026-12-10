@@ -83,3 +83,13 @@
 
 - 四轴机体来源：[Innerscene — FPV quadcopter 5 in freestyle, assembled](https://www.innerscene.com/tools/library/3d-parts/fpv-quadcopter-5-in-freestyle-assembled-8b538f52)，CC0-1.0。下载的 GLB SHA-256：`f2d97d9d75527b52cebf401940d0f58deb117bbd31e5d9a7e3e9e5194d825c5e`。本项目按七寸级比例放大、减面、合并颜色贴图，重新建立四个旋翼的刚性骨骼并转换为红龙资源。
 - 机腹炮弹为本项目制作的简化 60mm 迫击炮弹视觉网格，已获用户同意替代未找到独立网格的原生弹道特效。固定合并进机体；不是从游戏提取的炮弹模型，也不产生第二份玩法弹药。
+
+## 空警-2000
+
+- 模型来源：[CadNav KJ-2000](https://www.cadnav.com/3d-models/model-46530.html)。下载说明允许改编并要求署名，禁止作为独立模型再分发；网站标为非商业用途。本包用于私人非商业游戏 Mod 测试，只包含游戏适配补丁，不附原始模型或可独立使用的 FBX/3DS。
+- 改编：统一朝向与尺寸、静态机身/控制翼面、适配游戏 LOD 与贴图、移除供体飞行员、封闭两侧舱门、四发动机尾焰挂点；独立起落架沿用玩家已安装的零售资源。
+
+## 运行时加载器
+
+- WRG-Patcher 的许可证随包附于 `LICENSE_WRG-Patcher.txt`；自建加载器和原生扩展以游戏插件形式包含，不附 Windows 系统 DLL。
+- Toolkit / blacktearemos 扩展来源：[BlackTeaRemos](https://github.com/BlackTeaRemos)，对应工具生成的 Mod 元信息保留作者与链接。Toolkit 编辑器不随玩家包分发。

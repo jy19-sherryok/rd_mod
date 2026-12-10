@@ -112,8 +112,8 @@ class Editor:
                             if key_kind == 8 else len(first))
                 pairs.append(first + self.encode(template[8+key_size:], right))
             return head + struct.pack('<I', len(value)) + b''.join(pairs)
-        fmt = {0: '?', 1: 'B', 2: 'i', 3: 'I', 4: 'Q', 5: 'f', 6: 'd', 11: '3f'}[kind]
-        return head + struct.pack('<' + fmt, *(value if kind == 11 else [value]))
+        fmt = {0: '?', 1: 'B', 2: 'i', 3: 'I', 4: 'Q', 5: 'f', 6: 'd', 11: '3f', 13: '4B'}[kind]
+        return head + struct.pack('<' + fmt, *(value if kind in (11,13) else [value]))
 
     def template(self, source, field):
         spans = {}

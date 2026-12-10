@@ -4,6 +4,9 @@
 #include "ability.h"
 #include "native_layout.h"
 #include "unit_registry.h"
+#ifdef RD_EW
+#include "ew_data.h"
+#endif
 
 namespace rd::smoke {
 
@@ -70,6 +73,9 @@ inline const Binding* const kBindings[]{&kLandBinding, &kHeliBinding, &kNavalBin
 inline const Binding* binding_for(const void* descriptor) {
     if (!descriptor) return nullptr;
     const auto* guid = static_cast<const std::uint8_t*>(descriptor) + 0xc;
+#ifdef RD_EW
+    if(!std::memcmp(guid,rd::ew::data::jammer_guid.data(),16))return &kLandBinding;
+#endif
     if (!std::memcmp(guid, native::kKongoGuid.data(), native::kKongoGuid.size()))
         return &kNavalBinding;
     if (native::is_land(guid)) return &kLandBinding;

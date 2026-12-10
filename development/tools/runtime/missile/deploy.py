@@ -103,7 +103,7 @@ def main():
         if node is None: raise RuntimeError(f'Missing runtime registration: {relative}')
         if node.get('sha256').lower() != digest(target): raise RuntimeError('Stale controller registration')
         node.set('sha256', digest(source))
-    tree.write(checkpoint/'profile.xml', encoding='utf8', xml_declaration=True)
+    tree.write(checkpoint/'profile.xml', encoding='utf-8', xml_declaration=True)
     smoke = json.loads(SMOKE_STATE.read_text(encoding='utf-8-sig'))
     if smoke['sha256'].lower() != digest(runtime): raise RuntimeError('Stale runtime registration')
     smoke.update(sha256=digest(mapping[runtime]).upper(), fpv=True, hj9=True)

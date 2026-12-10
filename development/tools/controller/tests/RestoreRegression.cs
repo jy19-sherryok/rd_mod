@@ -7,6 +7,15 @@ using System.Xml.Linq;
 internal static class RestoreRegression {
     static void Check(bool value,string message) { if(!value) throw new Exception(message); }
     static int Main() {
+        try {return Run();}
+        catch(Exception error) {
+            Console.WriteLine("FAIL TYPE: "+error.GetType().Name);
+            Console.WriteLine(error.Message);
+            Console.WriteLine(error.StackTrace);
+            return 1;
+        }
+    }
+    static int Run() {
         string root=AppDomain.CurrentDomain.BaseDirectory;
         string game=Path.Combine(root,"fixture-game"), store=Path.Combine(root,"fixture-state-"+Guid.NewGuid().ToString("N"));
         string target=Path.Combine(game,"Data","test.dat");
@@ -76,10 +85,12 @@ internal static class RestoreRegression {
         var loaderDoc=new XElement("modelLoader",new XAttribute("schema","1"),new XAttribute("game",game),new XAttribute("enabled","true"));
         foreach(string dll in new[]{"version.dll","version_real.dll"}) {
             string live=Path.Combine(game,dll); File.WriteAllText(live,"synthetic "+dll);
-            string hash=Controller.Hash(live); File.Copy(live,Path.Combine(objects,hash),true);
+            string hash=Controller.Hash(live);
+            if(dll!="version.dll") File.Copy(live,Path.Combine(objects,hash),true);
             loaderDoc.Add(new XElement("file",new XAttribute("path",dll),new XAttribute("sha256",hash)));
         }
-        loaderDoc.Save(Path.Combine(opened.State,"model-loader.xml"));
+        File.WriteAllText(Path.Combine(opened.State,"model-loader.xml"),
+            "<?xml version='1.0' encoding='utf8'?>\n"+loaderDoc.ToString(),new UTF8Encoding(false));
         Check(new Controller(game,store).Switch(false)=="vanilla" && !File.Exists(Path.Combine(game,"version.dll")) && !File.Exists(Path.Combine(game,"version_real.dll")),"Restore must park both model loader DLLs");
         Check(new Controller(game,store).Switch(true)=="mod" && File.Exists(Path.Combine(game,"version.dll")),"Enable must restore the verified model loader");
         File.WriteAllText(Path.Combine(game,"version.dll"),"unknown DLL");

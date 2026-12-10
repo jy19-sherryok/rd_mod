@@ -11,6 +11,8 @@ STAGE=fpv.ROOT/'development/build/awacs'
 STATE=STAGE/'deployment.json'
 LAYERS=['fpv','deck-layout','country-probe','air-command','special-category']
 def deploy(action):
+    upper=fpv.ROOT/'development/build/electronic-warfare/deployment.json'
+    if upper.exists() and json.loads(upper.read_text())['status']=='installed':raise RuntimeError('Restore electronic-warfare before changing AWACS')
     if 'wargame3.exe' in subprocess.check_output(['tasklist','/FI','IMAGENAME eq WarGame3.exe','/FO','CSV'],text=True).lower():raise RuntimeError('Exit game before deployment')
     executable_evidence(fpv.GAME/'WarGame3.exe')
     deck.STAGE,deck.STATE=STAGE,STATE
@@ -57,7 +59,7 @@ def deploy(action):
             if actual!=r['installed']:
                 if p not in shared or receipt is None:raise RuntimeError(f'Stale lower layer: {p}')
                 inherited.append({'path':p,'recorded':r['installed'],'actual':actual,'receipt':str(receipt)})
-    tree.write(STAGE/'profile.xml',encoding='utf8',xml_declaration=True);mapping[fpv.PROFILE]=STAGE/'profile.xml'
+    tree.write(STAGE/'profile.xml',encoding='utf-8',xml_declaration=True);mapping[fpv.PROFILE]=STAGE/'profile.xml'
     (STAGE/'inherited-state.json').write_text(json.dumps({'inherited_shared_differences':inherited,
         'lower_ledger_sha256':{str(p):deck.digest(p) for p in paths}},indent=2),encoding='utf8')
     deck.transaction(mapping,'installed')

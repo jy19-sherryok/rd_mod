@@ -9,6 +9,9 @@
 namespace rd::fpv::live {
 using namespace rd::smoke::native;
 using Log = void (*)(const char*, ...);
+// The EW adapter installs this simulation-only predicate. Ordinary FPV builds
+// keep the original behavior; view() and launch() share the same readiness gate.
+inline bool (*electromagnetic_blocked)(const UnitPose&)=nullptr;
 inline bool resolve_tracked(unsigned entity,UnitPose& pose) {
     return rd::smoke::native::resolve_entity(entity,pose,false);
 }
@@ -117,14 +120,16 @@ inline void stop_company(unsigned company) {
     using Stop=void (__cdecl*)(unsigned,PropertyList32*,unsigned);
     at<Stop>(0xCFE1D0)(0,&selection,0);
 }
-inline bool debit(void* unit) {
+inline bool debit(const UnitPose& source) {
+    void* unit=source.unit;
+    const unsigned index=native::inventory_slot(source);
     void* wm = module(unit,0x19bf3a8);
-    if (!wm || stock(unit,2) == 0) return false;
+    if (!wm || stock(unit,index) == 0) return false;
     using Get = unsigned (__thiscall*)(void*,unsigned);
-    const unsigned cost=at<Get>(0xDA3570)(wm,2);
+    const unsigned cost=at<Get>(0xDA3570)(wm,index);
     if (!cost) return false;
     using Delta = void (__thiscall*)(void*,unsigned,float);
-    at<Delta>(0xDAF890)(wm,2,-static_cast<float>(cost));
+    at<Delta>(0xDAF890)(wm,index,-static_cast<float>(cost));
     using Publish = void (__thiscall*)(void*);
     at<Publish>(0xDAF8F0)(wm);
     return true;
@@ -182,7 +187,8 @@ inline bool target_position(unsigned entity,Float3& position,bool* point=nullptr
     position=field<Float3>(location,0x30);
     return std::isfinite(position.x) && std::isfinite(position.y) && std::isfinite(position.z);
 }
-inline bool inventory_enabled(void* unit) {
+inline bool inventory_enabled(const UnitPose& source) {
+    void* unit=source.unit;
     void* wm=module(unit,0x19bf3a8);
     if (!wm || field<unsigned>(wm,0x24)>32) return false;
     auto turrets=field<void**>(wm,0x20);
@@ -198,7 +204,7 @@ inline bool inventory_enabled(void* unit) {
             // FPV inventory replaces index 2, independently of turret order.
             using Index=int (__thiscall*)(void*);
             using Blocked=bool (__thiscall*)(void*);
-            if (at<Index>(0xCE0F00)(weapon)==2 && !at<Blocked>(0xCE1E80)(weapon)) return true;
+            if (at<Index>(0xCE0F00)(weapon)==static_cast<int>(native::inventory_slot(source)) && !at<Blocked>(0xCE1E80)(weapon)) return true;
         }
     }
     return false;
@@ -348,10 +354,11 @@ public:
     }
     View view(const UnitPose& p) const {
         if (!rd::fpv::native::is_hunter(p) || !rd::fpv::native::descriptor()) return {};
-        const unsigned rounds = std::min(stock(p.unit,2),2u);
+        const unsigned rounds = std::min(stock(p.unit,native::inventory_slot(p)),2u);
         const auto failed=rejected_.find(p.entity);
         const bool blocked=failed!=rejected_.end() && failed->second==p.unit;
-        return {rounds, rounds && inventory_enabled(p.unit) && !flights_.count(p.entity) && !blocked && !panicked(p.unit) && !moving(p.unit), true};
+        return {rounds, rounds && inventory_enabled(p) && !flights_.count(p.entity) && !blocked && !panicked(p.unit) && !moving(p.unit)
+            && !(electromagnetic_blocked && electromagnetic_blocked(p)), true};
     }
     bool launch(const UnitPose& source,unsigned tick) {
         const auto v=view(source);
@@ -381,14 +388,14 @@ public:
         }
         // Keep the carrier's native salvo intact. Its availability query is
         // gated during ascent instead of simulating ammunition consumption.
-        if (!debit(source.unit)) {
+        if (!debit(source)) {
             kill(receipt.entity);
             flights_[source.entity].terminating=true;
             if (log_) log_("fpv: debit failed; removed entity=%08x",receipt.entity);
             return false;
         }
         if (log_) log_("fpv: launch source=%08x unit=%08x company=%08x ptr=%p stock=%u position=(%.2f,%.2f,%.2f)",
-                      source.entity,receipt.entity,receipt.company,receipt.unit,stock(source.unit,2),
+                      source.entity,receipt.entity,receipt.company,receipt.unit,stock(source.unit,native::inventory_slot(source)),
                       receipt.requested.x,receipt.requested.y,receipt.requested.z);
         return true;
     }
@@ -414,6 +421,12 @@ public:
                 }
             }
             if (f.terminating) { ++it; continue; }
+            if(electromagnetic_blocked && electromagnetic_blocked(drone)) {
+                f.impacts.clear();f.payload_committed=false;
+                kill(f.entity);f.terminating=true;
+                if(log_)log_("fpv: electromagnetic interception unit=%08x tick=%u; pending payload discarded",f.entity,tick);
+                ++it;continue;
+            }
             if (void* damage=module(drone.unit,0x19b5b08)) {
                 const float received=field<float>(damage,0x19c);
                 if (received!=f.observed_damage) {

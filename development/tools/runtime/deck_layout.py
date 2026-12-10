@@ -148,7 +148,7 @@ def main():
     if node is None or node.get('sha256').lower() != digest(NDF):
         raise RuntimeError('Stale controller registration')
     node.set('sha256', report['ndf_sha256'])
-    tree.write(STAGE/'profile.xml', encoding='utf8', xml_declaration=True)
+    tree.write(STAGE/'profile.xml', encoding='utf-8', xml_declaration=True)
     mapping = {NDF: STAGE/'NDF_Win.dat', fpv_deploy.PROFILE: STAGE/'profile.xml'}
     for target, source in mapping.items():
         fpv['files'][str(target)]['installed'] = digest(source)

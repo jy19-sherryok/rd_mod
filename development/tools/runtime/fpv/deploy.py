@@ -79,7 +79,7 @@ def main():
         element=tree.getroot().find(f"check[@path='{rel}']")
         if element is None: element=ET.SubElement(tree.getroot(),'check',path=rel)
         element.set('sha256',digest(source))
-    tree.write(checkpoint/'profile.xml',encoding='utf8',xml_declaration=True)
+    tree.write(checkpoint/'profile.xml',encoding='utf-8',xml_declaration=True)
     smoke=json.loads(SMOKE_STATE.read_text(encoding='utf-8-sig'))
     smoke['sha256']=digest(mapping[ACTIVE/'smoke_capture.wrgp.dll']).upper()
     smoke['fpv']=True

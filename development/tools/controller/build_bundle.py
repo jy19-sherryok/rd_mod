@@ -1,0 +1,173 @@
+"""Create a Windows-only friend-test ZIP from the verified installed EW mod.
+
+Ships patches against retail archives, never build tools or Windows system DLLs.
+Does not install, start the game, or send the ZIP anywhere.
+"""
+import csv,ctypes as ct,hashlib,json,mmap,os,shutil,struct,subprocess,sys,zipfile
+from pathlib import Path
+import xml.etree.ElementTree as ET
+
+ROOT=Path(__file__).resolve().parents[3]
+GAME=Path('D:/SteamLibrary/steamapps/common/Wargame Red Dragon')
+WORK=ROOT/'development/build/friend-package'
+PACKAGE=WORK/'RD_Mod_0.11_EW_Test'
+RELEASE=PACKAGE/'release'
+PROFILE=ROOT/'controller-data/installs/870c605eb220e9160cd187b9/model-loader.xml'
+
+def digest(path):
+    with path.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
+
+class DeltaInput(ct.Structure):
+    _fields_=[('start',ct.c_void_p),('size',ct.c_size_t),('editable',ct.c_bool)]
+
+def small_delta(source,target,out):
+    dll=ct.WinDLL('msdelta',use_last_error=True);create=dll.CreateDeltaW
+    create.argtypes=([ct.c_int64]*3+[ct.c_wchar_p]*4+
+        [DeltaInput,ct.POINTER(ct.c_uint64),ct.c_uint32,ct.c_wchar_p])
+    if not create(1,0,0,str(source),str(target),None,None,DeltaInput(),ct.byref(ct.c_uint64(0)),0,str(out)):
+        raise ct.WinError(ct.get_last_error())
+
+def copy_delta(source,target,out):
+    # EDAT's appended members can shift old blocks. Copy matching original
+    # blocks by offset instead of redistributing shifted retail textures.
+    block=4096;index={}
+    def ranges(data):
+        # Anchor chunks to member starts as well as archive metadata. Toolkit
+        # rebuilds can shift every member by a non-4096-byte header expansion.
+        assert data[:8]==b'edat\x02\0\0\0'
+        start,size,base=struct.unpack_from('<III',data,25);spans=[]
+        def walk(pos,end):
+            while pos<end:
+                head,span=struct.unpack_from('<II',data,pos);stop=pos+span if span else end
+                assert pos<stop<=end
+                if head:walk(pos+head,stop)
+                else:
+                    offset,length=struct.unpack_from('<QQ',data,pos+8);spans.append((base+offset,base+offset+length))
+                pos=stop
+        walk(start,start+size);result=[];cursor=0
+        for a,b in sorted(spans):
+            assert cursor<=a<=b<=len(data)
+            if cursor<a:result.append((cursor,a))
+            if a<b:result.append((a,b))
+            cursor=b
+        if cursor<len(data):result.append((cursor,len(data)))
+        return result
+    with source.open('rb') as f,mmap.mmap(f.fileno(),0,access=mmap.ACCESS_READ) as data:
+        for start,end in ranges(data):
+            for offset in range(start,end,block):
+                index.setdefault(hashlib.sha256(data[offset:min(offset+block,end)]).digest(),offset)
+    records=[];literal=bytearray();copy_start=None;copy_size=0
+    def flush_literal():
+        if literal:records.append((1,bytes(literal)));literal.clear()
+    def flush_copy():
+        nonlocal copy_start,copy_size
+        if copy_start is not None:records.append((0,(copy_start,copy_size)));copy_start=None;copy_size=0
+    with target.open('rb') as f,mmap.mmap(f.fileno(),0,access=mmap.ACCESS_READ) as data:
+        for start,end in ranges(data):
+            for pos in range(start,end,block):
+                chunk=data[pos:min(pos+block,end)]
+                offset=index.get(hashlib.sha256(chunk).digest())
+                if offset is None:
+                    flush_copy();literal.extend(chunk)
+                    if len(literal)>=1024*1024:flush_literal()
+                else:
+                    flush_literal()
+                    if copy_start is not None and offset==copy_start+copy_size:copy_size+=len(chunk)
+                    else:flush_copy();copy_start=offset;copy_size=len(chunk)
+    flush_copy();flush_literal()
+    with out.open('wb') as f:
+        f.write(b'RDCOPY2\0'+struct.pack('<QI',target.stat().st_size,len(records)))
+        for kind,value in records:
+            f.write(bytes([kind]))
+            if kind==0:f.write(struct.pack('<QI',*value))
+            else:f.write(struct.pack('<I',len(value)));f.write(value)
+    # Reconstruct independently and compare the complete byte stream hash.
+    check=hashlib.sha256()
+    with source.open('rb') as old:
+        for kind,value in records:
+            if kind:check.update(value)
+            else:
+                offset,size=value;old.seek(offset)
+                while size:
+                    data=old.read(min(size,1024*1024));assert data;check.update(data);size-=len(data)
+    assert check.hexdigest()==digest(target)
+
+def main():
+    RELEASE.mkdir(parents=True,exist_ok=True);(RELEASE/'payload').mkdir(exist_ok=True)
+    assert (GAME/'mods/load_order.txt').read_text().splitlines()==['ztz85iia_model_probe'],'Retire map/other mod entries first'
+    state=json.loads((ROOT/'development/build/electronic-warfare/deployment.json').read_text())
+    assert state['status']=='installed'
+    for path,r in state['files'].items():assert digest(Path(path))==r['installed'],path
+    profile=ET.parse(PROFILE).getroot()
+    for item in profile:assert digest(GAME/item.get('path'))==item.get('sha256')
+    legacy=ET.parse(ROOT/'release/manifest.xml').getroot()
+    for name in ('NDF_Win.delta','ZZ_Win.delta','ZZ_4.delta'):
+        shutil.copy2(ROOT/'release'/name,RELEASE/name)
+    changes=RELEASE/'changes.csv';shutil.copy2(ROOT/'release/changes.csv',changes)
+    additions=json.loads((ROOT/'development/mod/friend_bundle_features.json').read_text(encoding='utf8'))
+    with changes.open('a',newline='',encoding='utf8') as f:
+        writer=csv.writer(f)
+        for item in additions:writer.writerow(['bundle',item['name'],'','',item['before'],item['after']])
+    legacy.set('version','0.11.0-ew-test');legacy.set('changes',digest(changes))
+    ET.ElementTree(legacy).write(RELEASE/'manifest.xml',encoding='utf-8',xml_declaration=True)
+    files={'version.dll','mods/load_order.txt'}
+    version=GAME/'mods/patcher_version.txt'
+    if version.exists():files.add('mods/patcher_version.txt')
+    mod=GAME/'mods/ztz85iia_model_probe'
+    files.add('mods/ztz85iia_model_probe/mod.json')
+    files.update('mods/ztz85iia_model_probe/'+p for p in json.loads((mod/'mod.json').read_text())['packs'])
+    files.update(p.relative_to(GAME).as_posix() for p in mod.glob('*.dll'))
+    bundle=ET.Element('modelBundle',schema='1',version='0.11.0-ew-test',executable=digest(GAME/'WarGame3.exe'))
+    baselines={e.get('path'):e.get('original') for e in legacy}
+    for rel in sorted(files):
+        assert 'shoreline' not in rel.lower() and 'version_real' not in rel.lower()
+        target=GAME/rel;final=digest(target);base_rel=None;original=None
+        if rel.startswith('mods/ztz85iia_model_probe/') and target.suffix=='.dat':
+            base_rel='Data/WarGame/PC/'+rel.split('mods/ztz85iia_model_probe/',1)[1]
+            source=GAME/base_rel
+            if base_rel in baselines:
+                source=ROOT/'controller-data/installs/870c605eb220e9160cd187b9/objects'/baselines[base_rel]
+            assert source.is_file(),source
+            original=digest(source)
+            payload=RELEASE/'payload'/(final+'.delta')
+            if not payload.exists():
+                if max(source.stat().st_size,target.stat().st_size)<=32*1024*1024:small_delta(source,target,payload)
+                else:copy_delta(source,target,payload)
+            kind='delta'
+        else:
+            payload=RELEASE/'payload'/(final+'.bin');shutil.copy2(target,payload);kind='copy'
+        values={'path':rel,'sha256':final,'kind':kind,'payload':payload.relative_to(RELEASE).as_posix(),'payloadHash':digest(payload)}
+        if base_rel:values.update(base=base_rel,original=original)
+        ET.SubElement(bundle,'file',values)
+        print(json.dumps({'path':rel,'payload_bytes':payload.stat().st_size,'kind':kind}),flush=True)
+    ET.indent(bundle);ET.ElementTree(bundle).write(RELEASE/'bundle.xml',encoding='utf-8',xml_declaration=True)
+    csc=Path(os.environ['WINDIR'])/'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
+    subprocess.run([str(csc),'/nologo','/optimize+','/target:winexe','/platform:x64','/utf8output','/codepage:65001',
+        '/r:System.Windows.Forms.dll','/r:System.Drawing.dll',f'/out:{RELEASE/"RDController.exe"}',str(Path(__file__).with_name('Controller.cs'))],check=True)
+    for source,name in [(ROOT/'development/docs/FRIEND_TEST_PACKAGE.md','README_安装与修改清单.md'),
+                        (ROOT/'development/mod/assets/CREDITS.md','CREDITS.md'),
+                        (ROOT/'development/build/wrg-patcher/LICENSE','LICENSE_WRG-Patcher.txt')]:
+        shutil.copy2(source,PACKAGE/name)
+    (PACKAGE/'打开Mod控制器.cmd').write_text('@echo off\r\nstart "" "%~dp0release\\RDController.exe"\r\n',encoding='ascii')
+    shutil.copy2(Path(__file__).with_name('Collect-Logs.ps1'),PACKAGE/'Collect-Logs.ps1')
+    (PACKAGE/'收集联机日志.cmd').write_text('@echo off\r\npowershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0Collect-Logs.ps1"\r\npause\r\n',encoding='ascii')
+    # Explicit shipping inventory: never accidentally ZIP local diagnostics,
+    # installation state, or stale payloads from an earlier rebuild.
+    shipping={'打开Mod控制器.cmd','收集联机日志.cmd','Collect-Logs.ps1','README_安装与修改清单.md',
+              'CREDITS.md','LICENSE_WRG-Patcher.txt','release/RDController.exe','release/manifest.xml',
+              'release/bundle.xml','release/changes.csv'}
+    shipping.update('release/'+e.get('patch') for e in legacy)
+    shipping.update('release/'+e.get('payload') for e in bundle)
+    manifest={name:digest(PACKAGE/name) for name in sorted(shipping)}
+    assert not any('shoreline' in p.lower() or p.lower().endswith(('version_real.dll','.fbx','.blend','.3ds')) for p in manifest)
+    (PACKAGE/'files.sha256.json').write_text(json.dumps(manifest,indent=2),encoding='utf8')
+    out=ROOT/'dist/RD_Mod_0.11_EW_Test.zip';out.parent.mkdir(exist_ok=True)
+    temporary=out.with_suffix('.zip.tmp')
+    with zipfile.ZipFile(temporary,'w',zipfile.ZIP_DEFLATED,compresslevel=6) as z:
+        for name in sorted(shipping|{'files.sha256.json'}):z.write(PACKAGE/name,Path(PACKAGE.name)/name)
+    temporary.replace(out)
+    (WORK/'package.json').write_text(json.dumps({'zip':str(out),'sha256':digest(out),'bytes':out.stat().st_size,
+        'runtime_files':len(files),'gameplay_ndf_sha256':digest(mod/'131544/NDF_Win.dat')},indent=2))
+    print('ZIP',out,'bytes',out.stat().st_size,flush=True)
+
+if __name__=='__main__':main()

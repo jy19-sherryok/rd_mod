@@ -21,6 +21,10 @@
 #ifdef RD_MISSILES
 #include "../missile/native.h"
 #endif
+#ifdef RD_EW
+#include "../electronic_warfare/native.h"
+#include "../electronic_warfare/halo.h"
+#endif
 
 namespace {
 using namespace rd::smoke;
@@ -43,6 +47,22 @@ bool query_pending = false;
 #ifdef RD_AWACS
 rd::awacs::native::Manager awacs;
 #include "../awacs/panel.h"
+#endif
+#ifdef RD_EW
+rd::ew::native::Manager electronic_warfare;
+bool ew_fpv_blocked(const UnitPose& source) {return electronic_warfare.covers(source,true);}
+bool __cdecl ew_emitter(const unsigned* target) {
+    std::lock_guard<std::recursive_mutex> guard(state_lock);
+    return electronic_warfare.emitter(target);
+}
+float __cdecl ew_detection(const unsigned* target,unsigned kind,unsigned special,void* scanner) {
+    std::lock_guard<std::recursive_mutex> guard(state_lock);
+    return electronic_warfare.detection(target,kind,special,scanner);
+}
+bool __cdecl ew_eligible(void* ammo,void* source,void* target,const Float3* origin,void* snapshot,bool forced,unsigned channel) {
+    std::lock_guard<std::recursive_mutex> guard(state_lock);
+    return electronic_warfare.eligible(ammo,source,target,origin,snapshot,forced,channel);
+}
 #endif
 #ifdef RD_MISSILES
 rd::missile::native::Manager hj9;
@@ -258,6 +278,9 @@ template<class T> void put(void* p, std::size_t offset, const T& value) {
 void reset() {
     ability.end_battle(); identities.clear(); published.clear(); battle_world = nullptr; last_tick = 0;
     query_pending = false;
+#ifdef RD_EW
+    electronic_warfare.reset();
+#endif
 #ifdef RD_AWACS
     awacs.reset();awacs_panel::selected.clear();
 #endif
@@ -276,6 +299,9 @@ bool clock(std::uint64_t& ms) {
         reset(); battle_world = world; ability.begin_battle(++battle);
     }
     last_tick = tick;
+#ifdef RD_EW
+    electronic_warfare.pump(tick);
+#endif
 #ifdef RD_AWACS
     awacs.pump(tick,api->log);
 #endif
@@ -802,6 +828,14 @@ int install() {
     pointer(0x1a01758,0x11f9ec0,&awacs_panel::draw);
     pointer(0x1a01750,0x11eb4d0,&awacs_panel::destroy);
 #endif
+#ifdef RD_EW
+    call(0xcef6ff,0xdb0610,&ew_emitter);
+    for(unsigned site:{0xc44143u,0xd87e24u,0xd8bb6du,0xd8d8e4u,0xdaee0bu})
+        call(site,0xda2c70,&ew_eligible);
+    pointer(0xcaaa75,0xcaaad0,&ew_detection);
+    pointer(0x19c8e04,0xe0aae0,&rd::ew::halo::evaluate);
+    call(0xe0ab3e,0x1495210,&rd::ew::halo::active);
+#endif
     bool compatible=true;
     for (const auto& p : patches) {
         std::uint8_t bytes[5]{};
@@ -837,6 +871,10 @@ void on_event(WrgEvent event, const void*, void*) {
 extern "C" __declspec(dllexport) int WrgPluginInit(const WrgApi* host, WrgPlugin* self) {
     if (!host || !self || host->api_version != 0x10000) return WRG_ERR_VERSION;
     api = host;
+#ifdef RD_EW
+    electronic_warfare.log=host->log;
+    rd::fpv::live::electromagnetic_blocked=&ew_fpv_blocked;
+#endif
 #ifdef RD_MISSILES
     hj9.log=host->log;
 #endif
@@ -846,7 +884,9 @@ extern "C" __declspec(dllexport) int WrgPluginInit(const WrgApi* host, WrgPlugin
     for (const auto* binding : kBindings) ability.configure(binding->config);
     self->api_version = 0x10000;
     self->name =
-#ifdef RD_AWACS
+#ifdef RD_EW
+        "Smoke Self + FPV + AWACS + electronic suppression (offline development)";
+#elif defined(RD_AWACS)
         "Smoke Self + FPV + allied AWACS aura (offline development)";
 #elif defined(RD_MISSILES)
         "Smoke Self + FPV + HJ-9/HJ-8 (offline development)";
@@ -854,7 +894,9 @@ extern "C" __declspec(dllexport) int WrgPluginInit(const WrgApi* host, WrgPlugin
         "ZTZ-100 Smoke Self (offline development)";
 #endif
     self->version =
-#ifdef RD_AWACS
+#ifdef RD_EW
+        "0.11.0-ew-dev";
+#elif defined(RD_AWACS)
         "0.10.0-awacs-dev";
 #elif defined(RD_MISSILES)
         "0.9.0-missile-dev";

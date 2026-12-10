@@ -9,6 +9,9 @@
 #include <windows.h>
 #include "../smoke_self/native_unit.h"
 #include "fpv_data.h" // Generated in development/build/fpv/data by build_data.py.
+#ifdef RD_EW
+#include "ew_data.h"
+#endif
 #include <stdexcept>
 #include <map>
 
@@ -45,9 +48,21 @@ inline bool supported_executable() {
 // Type 9 calls the team's CreateSpawnedUnit entry with a world pose.
 // A fake target has sensors/HP/model but cannot become a controllable company.
 inline bool is_hunter(const UnitPose& source) {
+#ifdef RD_EW
+    if(source.descriptor)for(const auto& op:rd::ew::data::operators)
+        if(!std::memcmp(static_cast<const std::uint8_t*>(source.descriptor)+0xc,op.guid.data(),16))return true;
+#endif
     return source.descriptor &&
         std::memcmp(static_cast<const std::uint8_t*>(source.descriptor)+0xc,
                     data::hunter_guid.data(), 16) == 0;
+}
+inline unsigned inventory_slot(const UnitPose& source) {
+#ifdef RD_EW
+    if(source.descriptor)for(const auto& op:rd::ew::data::operators)
+        if(!std::memcmp(static_cast<const std::uint8_t*>(source.descriptor)+0xc,op.guid.data(),16))return op.stock;
+#endif
+    (void)source;
+    return 2;
 }
 
 inline void* find_descriptor(const std::array<std::uint8_t,16>& guid,std::uintptr_t vtable=0x19a8858) {
