@@ -20,17 +20,30 @@ inline bool fpv(void* unit) {
     for(const auto& g:data::fpv)if(!std::memcmp(static_cast<const unsigned char*>(d)+0xc,g.data(),16))return true;
     return false;
 }
+inline Kind target_kind(void* unit) {
+    if(!unit||field<unsigned>(unit)!=0x199440c)return Kind::Other;
+    const void* d=field<void*>(unit,0x28);if(!d)return Kind::Other;
+    data::Guid guid{};std::memcpy(guid.data(),static_cast<const unsigned char*>(d)+0xc,16);
+    const auto it=std::lower_bound(data::targets.begin(),data::targets.end(),guid,
+                                  [](const auto& a,const auto& b){return a.guid<b;});
+    return it!=data::targets.end()&&it->guid==guid?static_cast<Kind>(it->kind):Kind::Other;
+}
+inline bool aps_ammunition(void* ammo) {
+    return ammo&&field<unsigned>(ammo)==0x19b00ac&&
+           !std::memcmp(static_cast<const unsigned char*>(ammo)+0xc,data::aps_ammo.data(),16);
+}
 inline void* resolve(unsigned id) {
     if(id==~0u)return nullptr;
     using Get=void* (__thiscall*)(const unsigned*);
     void* u=at<Get>(0xb00690)(&id);return u&&field<unsigned>(u,0x20)==id?u:nullptr;
 }
 inline bool rejects(void* ammo,void* target) {
+    if(aps_ammunition(ammo))return !permits_aps(target_kind(target),fpv(target));
     const auto* a=ammunition(ammo);return a&&fpv(target)&&!permits_fpv(static_cast<Kind>(a->kind));
 }
 class Manager {
     struct Record {void* ammo=nullptr;unsigned sequence=0,entity=~0u;void* identity=nullptr;
-        Point start{},end{};unsigned born=0,due=0;double duration=0;bool intercepted=false;};
+        Point start{},end{};unsigned born=0,due=0;double duration=0;bool intercepted=false,straight=false;};
     std::map<std::pair<void*,unsigned>,Record> shots_;
     std::set<std::pair<const void*,const void*>> denied_;
     void* world_=nullptr;unsigned tick_=0,pumped_=~0u;
@@ -59,8 +72,10 @@ public:
     void reset(){shots_.clear();denied_.clear();world_=nullptr;tick_=0;pumped_=~0u;}
     bool deny(void* ammo,void* target) {
         if(!rejects(ammo,target))return false;
-        if(log&&denied_.insert({ammo,field<void*>(target,0x28)}).second)
-            log("weapon-targets: denied RADAR_AA -> FPV target=%08x",field<unsigned>(target,0x20));
+        const bool unit=target&&field<unsigned>(target)==0x199440c;
+        if(log&&denied_.insert({ammo,unit?field<void*>(target,0x28):target}).second)
+            log("weapon-targets: denied %s target=%08x kind=%u",aps_ammunition(ammo)?"ZTZ99A APS whitelist":"RADAR_AA -> FPV",
+                unit?field<unsigned>(target,0x20):0u,static_cast<unsigned>(target_kind(target)));
         return true;
     }
     void remember(void* shot) {
@@ -82,6 +97,7 @@ public:
         }
         Record r;r.ammo=ammo;r.sequence=key.second;r.entity=field<unsigned>(unit,0x20);r.identity=unit;
         r.start={start.x,start.y,start.z};r.end={end.x,end.y,end.z};r.duration=duration;
+        r.straight=static_cast<Kind>(a->kind)==Kind::RPG;
         r.born=tick_;r.due=due;
         shots_.emplace(key,r);
         if(log)log("weapon-targets: proxy kind=%u shot=%u entity=%08x flight=%.3f born=%u due=%u",a->kind,key.second,r.entity,duration,tick_,r.due);
@@ -100,7 +116,7 @@ public:
                 if(log)log("weapon-targets: intercepted proxy shot=%u entity=%08x; impact suppressed",r.sequence,r.entity);
             }
             if(!r.intercepted) {
-                const auto p=ballistic_position(r.start,r.end,r.duration,(tick_-r.born)*.2,gravity);
+                const auto p=ballistic_position(r.start,r.end,r.duration,(tick_-r.born)*.2,r.straight?0.:gravity);
                 if(void* position=rd::fpv::native::module_by_vtable(unit,0x19a1184)) {
                     const Float3 value{static_cast<float>(p.x),static_cast<float>(p.y),static_cast<float>(p.z)};
                     using Set=void (__thiscall*)(void*,const Float3*,const void*);

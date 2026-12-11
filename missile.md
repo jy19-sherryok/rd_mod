@@ -1,8 +1,9 @@
 # 弹药／FPV目标体系与红箭9／红箭8开发记录
 
-2026-12-11新增工作沿用本记录；当前 `0.19.1-weapon-targets-dev` 已完成本机
-事务注入，叠加在 `fpv-variants` 整合层上；已进入Skirmish完成首轮霍克对FPV
-俯冲实测，详见末尾实机记录。其他弹药拦截及非雷达武器兼容仍须分别验证。
+2026-12-11新增工作沿用本记录；本轮 `0.20.0-ztz99a-aps-dev` 增加ZTZ-99A隐藏
+第四武器、独立火箭筒弹种与巡飞弹分类预留，叠加在 `fpv-variants` 整合层上。
+0.19.1已进入Skirmish完成首轮霍克对FPV俯冲实测；该实测不代表0.20新增拦截
+链路已通过。当前候选的安装状态与离线／实战边界见末尾0.20记录。
 下文2026-12-08的HJ-8／HJ-9安装记录仍是历史，
 不表示本次重装了历史导弹层。当前工作详见本文末尾“0.19目标体系”。
 
@@ -406,3 +407,113 @@ Mi-1（Duan）由M727 I-HAWK（Catando）击落，损失35点；因此敌方雷�
 实际通过子进程捕获总控制器`--runtime-status`返回码0、
 `mod runtime=0.19.1-weapon-targets-dev`。实战摘要另保存至本机忽略目录
 diagnostics/combat-test.json；它与离线verification.json分开，避免污染候选封存。
+
+## 0.20 ZTZ-99A隐藏第四武器与火箭筒弹（2026-12-11）
+
+本轮继续使用同一记录器。配方为
+[weapon_targets.json](development/mod/weapon_targets.json)，独立数据实现为
+[aps.py](development/tools/runtime/weapon_targets/aps.py)，运行时目标门为
+[native.h](development/tools/runtime/weapon_targets/native.h)。版本为
+`0.20.0-ztz99a-aps-dev`，总控制器仍以weapon-targets上层扩展侦测。
+安装元数据附带APS对象、白名单、炮塔参数、分类计数与`record=missile.md`。
+
+### 最终配置与共享隔离
+
+目标单位为126813 `Unit_XJU9_ZTZ_99A_CHI`，GUID
+`c46f71c0ba5aca9b261ced9c9f5b730b`。仅替换该单位的私有WeaponManager和外观引用，
+不修改供体QW-1、原主炮、机枪或其他单位的共享描述符。原有三份弹药挂载保留，
+第四份挂载新增至独立的第三个逻辑炮塔；不是给原主炮炮塔追加同轴挂载。
+
+| 项目 | 回读配置 |
+|---|---|
+| 弹药／原生制导 | 克隆QW-1弹药82738；ProjectileType=5、Guidance=0、射后不理；本体系归IR_AA |
+| 隐藏 | 库存索引3，4发；SalvoStockIndex_ForInterface=-1，AffichageMenu=False |
+| 射程 | Projectile与TBA均500米；地面、高空飞机、舰船射程为0，最小射程为0 |
+| 瞄准 | TempsDeVisee=0.1秒；仍受原生发现、视线、目标资格、弹药及炮塔角度约束 |
+| 独立炮塔 | tourelle3／TagIndex3；720°/秒（4π弧度/秒），水平全周，俯仰−20°～＋40° |
+| 发射位置 | Axe_Canon_01炮盾／火炮俯仰枢轴；不新增可见发射器或炮塔模型 |
+| 特效与弹丸模型 | 原主炮AP效果Action import166，保留其内嵌弹丸外观；单发计数1 |
+| 发射音效 | 猎人Type69-I火箭筒实际引用的TSoundHappening59045；含原近／远音效 |
+| 补给 | QW-1的SupplyCost=63、NbTirParSalves=1、AffichageMunitionParSalve=1 |
+| 未另指定的战斗参数 | 沿用QW-1命中规则94324、伤害5、各射击间隔6秒、制导修正设置和溅射参数 |
+
+用户追加要求后，将初稿的主炮同轴方案改为独立隐藏炮塔；转速720°/秒，俯仰
+按随后指定的−20°～＋40°，不采用初稿主炮−10°～＋25°或临时全俯仰方案。
+两个原炮塔描述符引用逐项保留。外观Operators没有添加tourelle3模型旋转绑定，
+所以其逻辑瞄准不驱动坦克主炮外观；炮盾发射位置跟随原主炮的实际骨骼位置。
+独立TargetPositionTurret3／FlyingTimeAndHit3同时写入炮塔和TFiringHappening，
+使特效读取本武器目标／飞行时间，避免使用主炮或机枪的目标坐标。
+
+“没有实体”按不新增外露武器和QW-1导弹网格实现；内部仍保留不可见的原生
+制导弹丸实体来承担追踪、碰撞与伤害。私有导弹移除ApparenceModel，保留QW-1
+GuidedMissile与MouvementHandler。复用主炮视觉不等于把制导逻辑改成坦克炮弹。
+未导入新网格，也未增加飞行员或其他乘员绑定。
+
+### 仅此武器的目标门
+
+按私有APS弹药GUID识别此武器，再根据目标描述符GUID查分类，允许且仅允许：
+火箭筒弹RPG、已注册FPV、巡飞弹LOITERING、SEAD、ATGM。雷达／红外防空弹、
+反舰弹、曲射炮弹／MLRS、航弹、精确制导炸弹和普通飞机／直升机均不通过该门。
+普通地面单位、舰船同样不通过。白名单通过后继续走原生资格判断，不绕过敌我、
+存活、视野、射程等判断。TBA500米用于保持直升机原生标志的FPV；不扩大到普通
+直升机，因为私有GUID目标门先行。其他DEF武器继续使用原判定。
+
+私有导弹本身仍属于IR_AA，因此不会被同类APS允许攻击。巡飞弹预留Kind10／
+TypeUnit角色48；配置loitering_units与loitering_ammunition均为空。尚未生成
+巡飞弹单位、视野、数据链、主观移动或新操控系统；后续必须接入注册表及原生
+Projectile／TBA射程通道，不能把任意普通直升机当作巡飞弹自动放行。
+
+### 新增火箭筒弹种
+
+以游戏自身TypeArme=`e162010000000000`且ProjectileType=0判定，共68份弹药，
+独立为Kind9／TypeUnit角色47。MLRS仍是INDIRECT，ATGM仍是ATGM，不按现实
+武器知识推断分类。原始68份火箭筒弹药逐字节保持不变，包括伤害和直射弹道。
+
+复用原有CE1B50→CF7FE0直接射击队列入口，为每发创建不可见、可受伤目标代理，
+绑定弹药地址和原生sequence；代理死亡则在原生impact门取消原伤害。代理沿实际
+起终点和飞行时长作直线插值，不套用曲射炮弹重力项；可见弹道仍由原生射击负责。
+该拦截机制的离线链路已接入，真实火箭筒射击、代理生成与拦截成功仍待实战。
+共享泵按原生约200毫秒tick更新代理；0.1秒瞄准不代表整条链路有0.1秒响应保证。
+
+### 构建问题与解决
+
+首次构建失败于外观Actions映射的序列化：通用编辑器假定固定长度字符串键，
+但该字段使用长度不同的list<string>键，导致把右侧对象引用作为字符串写入。
+增加局部APSEditor支持，按原模板键长度定位值模板；保留每个新键自己的长度。
+新增回归覆盖两元素原键替换为三元素与一元素事件，检查import引用类型与字符串
+表均不被破坏。没有改通用编辑器，从而避免影响其他模型／功能构建。
+
+另为私有APS拒绝空目标及非实体假目标时的日志读取加保护；只对原生单位vtable
+读取UID和描述符，不因记录拒绝而解引用空指针或假目标的单位字段。
+仍使用0.19.1九处已校验call，不重新挂钩CDE829／CDE8B4，避免再次冲突签名扩展。
+
+### 离线验证与安装
+
+已通过完整NDF／LOC回读：原有2459个变更对象与预期集合完全一致；检查隐藏库存、
+独立炮塔、转速／俯仰、两通道500米、0.1秒、QW-1供体字段、炮盾挂点、AP效果、
+火箭筒声音、FPV控制器隔离和9处原生call。分类计数为雷达弹1440、非雷达弹120
+（含此APS）、ATGM151、SEAD15、曲射／MLRS231、航弹106、精确制导炸弹9、
+反舰弹722、火箭筒弹68、巡飞弹0；计数是弹药描述符份数，不是装备型号数。
+
+16项Python回归、C++白名单／代理生命周期／轨迹检查、共享运行时和航空路由
+DLL的/W4 /WX编译通过；总控制器候选重编译、版本识别／篡改拒绝／禁用加载器
+回归通过。旧0.19.1先正常退出游戏，再于检查点20261211T175543029083Z恢复下层，
+没有在上层已修改NDF上继续叠加。候选封存、最终安装检查点与回读结果随后记录。
+
+本轮尚未启动游戏测试新增武器。军械库隐藏效果、独立炮塔实际开火、炮盾特效
+方向、四发库存消耗／补给，以及五类目标的实际拦截均为待实战项目；上一节霍克
+实测只属于0.19.1的FPV雷达过滤验证。
+
+最终已完成七文件事务安装，检查点`20261211T180557259190Z`。逐个回读已安装文件
+SHA-256与deployment.json的installed值全部一致；下层fpv-variants部署记录保持
+原样。总控制器实际子进程返回码0，输出`mod runtime=0.20.0-ztz99a-aps-dev`。
+`seal.py --check`通过；verification.json继续标注combat_tested=False，安装元数据
+也不伪装为实战通过。安装当前哈希如下，其余profile／metadata／控制器哈希详见
+本机`development/build/weapon-targets/deployment.json`，不纳入Git。
+
+| 已安装载荷 | SHA-256 |
+|---|---|
+| NDF_Win.dat | `043e6bf4b9428d2ddb9b8a2c99aad52b5e7118a489ded887354bcd913ec710e7` |
+| ZZ_Win.dat | `2f0347616e39f77760e840ae4e4ce360d7875ec2190addb4b46cdb913d41864b` |
+| smoke_capture.wrgp.dll | `5425476a29c97fdcb4e9a02b282cf0ecb043f6a838a6af9d7f2b4cac3fbb8573` |
+| air_command.wrgp.dll | `83ed9cd101660b683d3dd444cce3ba72d254e16e3e46c1f69e15d5fa670ac00a` |

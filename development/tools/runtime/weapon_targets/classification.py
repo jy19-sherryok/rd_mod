@@ -12,16 +12,20 @@ class Kind(IntEnum):
     BOMB = 6
     GUIDED_BOMB = 7
     ANTISHIP = 8
+    RPG = 9
+    LOITERING = 10
 
 
 ROLE_FPV = 38
-ROLE_BASE = 38  # ammunition roles are 39..46
+ROLE_BASE = 38  # ammunition roles are 39..48; 48 is reserved until implemented
 LABELS = {
     Kind.RADAR_AA: 'RADAR AA MISSILE', Kind.IR_AA: 'IR AA MISSILE',
     Kind.ATGM: 'ATGM', Kind.SEAD: 'SEAD MISSILE',
     Kind.INDIRECT: 'ARTILLERY / ROCKET PROJECTILE', Kind.BOMB: 'BOMB',
     Kind.GUIDED_BOMB: 'PRECISION GUIDED BOMB', Kind.ANTISHIP: 'ANTI-SHIP MISSILE',
+    Kind.RPG: 'ROCKET LAUNCHER PROJECTILE', Kind.LOITERING: 'LOITERING MUNITION',
 }
+RPG_TOKEN = 'e162010000000000'
 GUIDED_BOMB_TOKEN = '32e3ea116e5a0000'
 AA_TOKENS = {'d7d2010000000000', 'd7d295bb89010000', 'd7b2000000000000', 'd7d245de02000000'}
 ATGM_TOKENS = {'57e42d0000000000', '57b4000000000000'}
@@ -30,6 +34,8 @@ ANTISHIP_TOKEN = '57d7010000000000'
 
 def classify(a, native_antiship=False):
     projectile = a.get('ProjectileType', 0)
+    if a.get('TypeArme') == RPG_TOKEN and projectile == 0:
+        return Kind.RPG
     if projectile == 1:
         return Kind.INDIRECT
     if projectile == 4:

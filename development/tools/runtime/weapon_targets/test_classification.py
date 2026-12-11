@@ -2,7 +2,7 @@ import sys
 import unittest
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from weapon_targets.classification import classify, Kind, GUIDED_BOMB_TOKEN
+from weapon_targets.classification import classify, Kind, GUIDED_BOMB_TOKEN, RPG_TOKEN
 
 
 class Categories(unittest.TestCase):
@@ -27,6 +27,10 @@ class Categories(unittest.TestCase):
     def test_artillery_and_rocket_same_class(self):
         for token in ('b7fae72e4f4b0000','e8ac9b56c95d0000'):
             self.assertEqual(classify(dict(ProjectileType=1,TypeArme=token)),Kind.INDIRECT)
+    def test_infantry_rocket_separate_from_mlrs_and_atgm(self):
+        self.assertEqual(classify(dict(TypeArme=RPG_TOKEN,PorteeMaximale=52000)),Kind.RPG)
+        self.assertEqual(classify(dict(TypeArme=RPG_TOKEN,ProjectileType=1)),Kind.INDIRECT)
+        self.assertNotEqual(classify(dict(TypeArme='e1d2010000000000')),Kind.RPG)
 
 
 if __name__=='__main__': unittest.main()

@@ -22,7 +22,7 @@ class Deployment(Base):
         self.lower.parent.mkdir();self.lower.write_bytes(data);self.original[self.lower]=data
         patch.object(layer,'LOWER',self.lower.parent).start();patch.object(common,'deploy',layer.deploy).start()
         r=json.loads((self.stage/'report.json').read_text())
-        r.update(version='test',categories={},ndf_sha256=layer.deck.digest(self.stage/'NDF_Win.dat'),loc_sha256=layer.deck.digest(self.stage/'ZZ_Win.dat'))
+        r.update(version='test',categories={},aps={'unit':126813,'rounds':4},ndf_sha256=layer.deck.digest(self.stage/'NDF_Win.dat'),loc_sha256=layer.deck.digest(self.stage/'ZZ_Win.dat'))
         (self.stage/'report.json').write_text(json.dumps(r))
         (self.stage/'verification.json').write_text(json.dumps({'status':'passed','ndf_sha256':r['ndf_sha256'],'loc_sha256':r['loc_sha256']}))
         controller=self.root/'release/RDController.exe';controller.parent.mkdir();controller.write_bytes(b'old controller')

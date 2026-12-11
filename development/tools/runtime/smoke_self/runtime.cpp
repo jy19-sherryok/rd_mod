@@ -1272,7 +1272,7 @@ extern "C" __declspec(dllexport) int WrgPluginInit(const WrgApi* host, WrgPlugin
 #endif
     self->version =
 #ifdef RD_WEAPON_TARGETS
-        "0.19.1-weapon-targets-dev";
+        "0.20.0-ztz99a-aps-dev";
 #elif defined(RD_FPV_VARIANTS)
         "0.18.0-fpv-variants-dev";
 #elif defined(RD_DATALINK_REVISION)

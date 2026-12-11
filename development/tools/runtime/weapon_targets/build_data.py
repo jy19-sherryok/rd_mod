@@ -12,6 +12,7 @@ from fpv.build_data import ROOT, Edat, MEMBER, extend_dictionary
 from fpv.deploy import ACTIVE
 from awacs.build_data import body
 from weapon_targets.classification import Kind, ROLE_FPV, ROLE_BASE, LABELS, classify_in_db
+from weapon_targets.aps import APSEditor, recipe as aps_recipe
 
 STAGE = ROOT/'development/build/weapon-targets'
 LOWER = STAGE.parent/'fpv-variants'
@@ -57,7 +58,7 @@ def recipe(e, config):
     # A class is independent of its native movement controller. Do not change
     # Guidance, IsFireAndForget or ProjectileType on any ammunition.
     for aid, a in ammo:
-        kind = classify_in_db(d, a)
+        kind = Kind.LOITERING if aid in config['loitering_ammunition'] else classify_in_db(d, a)
         if kind == Kind.OTHER:
             continue
         old = a.get('MissileDescriptor', {}).get('ref')
@@ -82,7 +83,7 @@ def recipe(e, config):
             mid = copies[key]
             e.patch(aid, MissileDescriptor=e.ref(mid))
         else:
-            # Keep retail shells/bombs and their cosmetic trajectory unchanged.
+            # Keep retail shells/bombs/RPGs and their cosmetic trajectory unchanged.
             # An invisible world entity supplies their targeting/damage surface;
             # native shot sequence binds its death to impact cancellation.
             if kind not in proxies:
@@ -98,9 +99,18 @@ def recipe(e, config):
             mid = proxies[kind]
         records.append(dict(ammo=aid, kind=int(kind), missile=mid, native_missile=old,
                             representation='missile' if old is not None else 'native-shot-proxy'))
-    return dict(ammunition=records, fpv_units=fpvs, roles={str(int(k)):v for k,v in roles.items()},
+    qw=d.read(config['ztz99a_aps']['supply_donor_ammo'])
+    targetable_qw=copies[(qw['MissileDescriptor']['ref'],Kind.IR_AA)]
+    aps=aps_recipe(e,config['ztz99a_aps'],dict(e.changes[targetable_qw]['Modules']))
+    records.append(dict(ammo=aps['ammo'],kind=int(Kind.IR_AA),missile=aps['missile'],
+                        native_missile=qw['MissileDescriptor']['ref'],representation='missile'))
+    for i in config['loitering_units']:
+        assert d.cls(i) in ('TUniteDescriptor','TUniteAuSolDescriptor') and 'DescriptorId' in d.read(i)
+    counts=Counter(Kind(r['kind']).name for r in records)
+    return dict(ammunition=records, fpv_units=fpvs, roles={str(int(k)):v for k,v in roles.items()},aps=aps,
+                loitering_units=config['loitering_units'],
                 proxies={str(int(k)):v for k,v in proxies.items()},
-                categories=dict(Counter(Kind(r['kind']).name for r in records)))
+                categories={k.name:counts[k.name] for k in Kind if k!=Kind.OTHER})
 
 
 def main():
@@ -114,13 +124,14 @@ def main():
         assert digest(Path(p)) == r['installed'], f'Stale lower layer: {p}'
     source = ACTIVE/'131544/NDF_Win.dat'
     shutil.copy2(source, STAGE/'source-NDF_Win.dat')
-    archive = Edat(source); e = AircraftEditor(archive.get(MEMBER))
+    archive = Edat(source); e = APSEditor(archive.get(MEMBER))
     config = json.loads(CONFIG.read_text()); result, labels = None, None
     # recipe carries labels through the token dictionary below.
     result = recipe(e, config)
     packed, after = e.finish(); archive.write(STAGE/'NDF_Win.dat', {MEMBER:packed})
     labels = {token('weapon-targets/v1/'+v):v.encode('utf-16le') for v in LABELS.values()}
     labels[token('weapon-targets/v1/FPV')] = 'FPV / DRONE'.encode('utf-16le')
+    labels[bytes.fromhex(result['aps']['name_token'])] = 'ZTZ-99A APS'.encode('utf-16le')
     loc = Edat(ACTIVE/'130278/131544/ZZ_Win.dat')
     loc.write(STAGE/'ZZ_Win.dat', {n:extend_dictionary(loc.get(n), labels, {}) for n in loc.entries
                                   if n.endswith(r'\localisation\unites.dic')})
@@ -132,7 +143,12 @@ def main():
     for r in sorted(result['ammunition'], key=lambda r:after.read(r['ammo'])['DescriptorId']):
         lines.append(f'Ammo{{{guid(r["ammo"])},{r["kind"]},{guid(r["missile"])},{str(r["native_missile"] is None).lower()}}},')
     lines += ['}};', f'inline const std::array<Guid,{len(result["fpv_units"])}> fpv{{{{']
-    lines += [guid(i)+',' for i in result['fpv_units']]+['}};','}']
+    lines += [guid(i)+',' for i in result['fpv_units']]+['}};']
+    targets={r['missile']:r['kind'] for r in result['ammunition']}
+    targets.update({i:int(Kind.LOITERING) for i in result['loitering_units']})
+    lines += ['struct Target {Guid guid;unsigned kind;};',f'inline const std::array<Target,{len(targets)}> targets{{{{']
+    lines += [f'Target{{{guid(i)},{kind}}},' for i,kind in sorted(targets.items(),key=lambda p:after.read(p[0])['DescriptorId'])]+['}};']
+    lines += [f'inline const Guid aps_ammo{guid(result["aps"]["ammo"])};','}']
     (STAGE/'weapon_targets_data.h').write_text('\n'.join(lines)+'\n')
     for header in LOWER.glob('*.h'): shutil.copy2(header, STAGE/header.name)
     result.update(version=config['version'],source_sha256=digest(source),ndf_sha256=digest(STAGE/'NDF_Win.dat'),

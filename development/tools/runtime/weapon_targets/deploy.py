@@ -40,7 +40,8 @@ def deploy(action):
     assert routing['ndf_sha256']==report['ndf_sha256'] and routing['dll_sha256']==deck.digest(air/'air_command.wrgp.dll')
     metadata=dict(schema=1,feature='weapon-targets',version=report['version'],record='missile.md',
                   categories=report['categories'],fpv_role=38,combat_tested=False,
-                  interception_policy='native-DEF-only; detailed rules not yet defined')
+                  interception_policy='native-DEF-plus-private-ZTZ99A-whitelist',
+                  aps=report['aps'],reserved_loitering_role=48)
     (STAGE/'feature.json').write_text(json.dumps(metadata,indent=2))
     tree=ET.parse(fpv.PROFILE);mapping={}
     files={'131544/NDF_Win.dat':STAGE/'NDF_Win.dat','130278/131544/ZZ_Win.dat':STAGE/'ZZ_Win.dat',
