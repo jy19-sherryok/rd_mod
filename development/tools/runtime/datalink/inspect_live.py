@@ -5,7 +5,8 @@ from pathlib import Path
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--out',type=Path,required=True)
-    p.add_argument('--samples',type=int,default=1);p.add_argument('--interval',type=float,default=.5);o=p.parse_args()
+    p.add_argument('--samples',type=int,default=1);p.add_argument('--interval',type=float,default=.5)
+    p.add_argument('--descriptor',action='append',default=[],help='Only capture these descriptor GUIDs (including companies)');o=p.parse_args()
     assert 1<=o.samples<=3600 and .1<=o.interval<=10
     ids=re.findall(rb'"WarGame3.exe","(\d+)"',subprocess.check_output(['tasklist','/FI','IMAGENAME eq WarGame3.exe','/FO','CSV','/NH']),re.I)
     assert len(ids)==1
@@ -37,9 +38,12 @@ def main():
                     at=u(entries+4*i)
                     if not at:continue
                     head=read(at,0x44);uid=struct.unpack_from('<I',head,0x20)[0]
-                    if uid!=world<<16|i or not head[0x40]:continue
+                    if uid!=world<<16|i or (not o.descriptor and not head[0x40]):continue
                     desc=u(at+0x28);n,mp=struct.unpack_from('<II',head,0x30);n&=0x7ffffff
+                    fake=u(at)==0x19a94e4
+                    if o.descriptor and read(desc+0xc,16).hex() not in o.descriptor and not fake:continue
                     item={'uid':hex(uid),'address':hex(at),'vtable':hex(u(at)),'descriptor':read(desc+0xc,16).hex(),'modules':[]}
+                    if fake:item['fake_target']={'flag40':head[0x40],'data':read(at,0xc0).hex()}
                     if mp and n<=128:
                         for j in range(n):
                             mod=u(mp+8*j+4)
@@ -49,7 +53,14 @@ def main():
                                 item['modules'].append({'vtable':hex(vt),'address':hex(mod),'data':read(mod,0x200 if vt==0x19b9da4 else 0xb4).hex()})
                             if vt==0x19aabfc:item['stealth']={'base':struct.unpack('<f',read(u(mod+4)+0x18,4))[0],'current':struct.unpack('<f',read(mod+0x24,4))[0]}
                             if vt==0x19b5b08:item['hp']=struct.unpack('<f',read(mod+0x194,4))[0]-struct.unpack('<f',read(mod+0x19c,4))[0]
-                            if vt==0x19a1184:item['position']=struct.unpack('<fff',read(mod+0x30,12))
+                            if vt==0x19a1184:
+                                item['position']=struct.unpack('<fff',read(mod+0x30,12))
+                                item['velocity']=struct.unpack('<fff',read(mod+0x3c,12))
+                            if vt==0x19a26b4:
+                                item['order']={'token':hex(u(mod+0x10)),'generation':u(mod+0x14),'params':hex(u(mod+0x18)),'data':read(u(mod+0x18),96).hex()}
+                                item['state_engine']=read(mod,0xc0).hex()
+                            if vt==0x19b2350:item['company']=hex(u(mod+0x10))
+                            if vt==0x19ba120:item['flight']=read(mod,0x300).hex()
                     row['entities'].append(item)
             result['samples'].append(row)
             if o.samples>1 and sample+1<o.samples:time.sleep(o.interval)

@@ -15,6 +15,9 @@ struct Params {
 };
 static_assert(sizeof(Params)==0x34);
 class Links {
+    const char* style_="rd_fpv_link";
+    unsigned fixed_color_=0;
+    float opacity_=.22f;
     struct Entry {
         void* identity=nullptr;
         void* path=nullptr;
@@ -38,6 +41,8 @@ class Links {
         entry.path=nullptr;
     }
 public:
+    Links()=default;
+    Links(const char* style,unsigned color,float opacity):style_(style),fixed_color_(color),opacity_(opacity){}
     void update(void* manager,const std::vector<live::LinkView>& links,live::Log log) {
         if (!manager || field<unsigned>(manager)!=0x19a09b0) return;
         if (manager_!=manager) { entries_.clear(); manager_=manager; }
@@ -66,6 +71,7 @@ public:
             // Preserve the player's current alpha/green and exchange red/blue.
             params.color=(params.color&0xff00ff00u) |
                 ((params.color&0x000000ffu)<<16) | ((params.color&0x00ff0000u)>>16);
+            if(fixed_color_)params.color=fixed_color_;
             if (entry.path && !contains(entry.path)) entry.path=nullptr;
             if (!entry.path && GetTickCount64()-entry.attempted>=1000) {
                 entry.attempted=GetTickCount64();
@@ -75,7 +81,7 @@ public:
                 using CreatePath=void* (__thiscall*)(void*,const void*,const Params*);
                 // A55C8E uses a shared narrow string, not the compact UI token
                 // constructor 4F7420 (which cannot encode this path key).
-                at<Key>(0x4E6B00)(&key,"rd_fpv_link");
+                at<Key>(0x4E6B00)(&key,style_);
                 entry.path=at<CreatePath>(0xB44C40)(manager,&key,&params);
                 at<Destroy>(0x4F9270)(&key);
                 if (log) log("fpv: native link source=%08x path=%p color=%08x",link.source,entry.path,params.color);
@@ -84,7 +90,7 @@ public:
                 // Constructor multiplies alpha by descriptor opacity; Move
                 // copies the packed color verbatim and needs that same factor.
                 params.color=(params.color&0x00ffffffu) |
-                    (static_cast<unsigned>((params.color>>24)*0.22f)<<24);
+                    (static_cast<unsigned>((params.color>>24)*opacity_)<<24);
                 using Move=void (__thiscall*)(void*,const Params*);
                 at<Move>(0xB49140)(entry.path,&params);
             }

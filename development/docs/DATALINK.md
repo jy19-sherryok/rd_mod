@@ -1,21 +1,24 @@
 # 弹药独立视野与数据链
 
-本地整合版本 `0.15.0-datalink-dev`。中国 SPECIAL 新增 `IL-102 DATALINK`，
+本地整合版本更新至 `0.17.0-datalink-revision-dev`（验收范围见末节）。中国 SPECIAL 的显示名为 `IL-102 LINK`，
 复制苏联 IL-102，保留两门机炮、供体属性和14枚库存。炸弹位改为原生制导
 弹药，使用小 FPV 外观，每枚10 HE，不可单独选择或操作。飞行员绑定删除，
 起落架保留原生军械库显示条件。原版 IL-102、消防飞机不受此配方修改。
 
 ## 投放、侦察和分配
 
-- 单次生成1枚，间隔0.2秒。投放距离1000米；保留原生射击、库存及重新装填。
-- 离舱水平速度取 B-5/H-5 的原生39000；重力取游戏每 tick 的原生常量。
+- 单次生成1枚，间隔0.2秒（用户确认保留，约300发／分钟），投放距离4500米、最小距离0；保留14枚库存及原生重新装填。
+- 默认飞行和低空飞行高度采用原版F-14的78000游戏单位，最低飞行高度采用其原生15600，保留引擎的高度控制余量。
+- 每枚离舱水平速度取载机Position模块此刻的水平速度矢量，垂直初速0；重力取游戏每 tick 的原生常量。
   F-117制导炸弹的最大速度、加速度、转向能力乘3，半转向时间除3。
 - 弹药拥有原生 Visibility、Scanner 和 ScannerConfiguration，光学强度220。
   每帧加入所属团队的原生逆向侦察输入，保留地形、隐蔽、可见性与玩家显示流程。
   不创建可操控的替身单位，也不绕过团队可见性读取隐藏敌人位置。
-- 每枚以自己的出舱位置投影为固定圆心，在1000米水平半径内选敌人。
-  等首次原生扫描后执行一次初选，通常比出生晚1 tick（0.2秒）。
-- 优先坦克，然后其他地面／海面载具，再步兵；同类按距离、UID排序。
+- 每枚以自己的出舱位置投影为固定圆心，记录载机该刻机头朝向，在正前方120°、6000米半径扇区内选敌。
+  角度左右各60°，角度／距离边界包含；该区域不随载机继续转向而改变。此处按120°扇区解释用户的“半圆”。
+  等首次原生扫描后开始搜索，通常比出生晚1 tick（0.2秒）；未登记目标时每tick重试，
+  在等待期间沿用轰炸命令点。首个真实目标登记成功后停止重新选敌，之后失见攻击最后位置。
+- 优先坦克，然后其他地面／海面载具和直升机，再步兵；同类按距离、UID排序。
   同时登记上限分别8、4、2。记录覆盖所有仍在飞行的己方及盟军同机制弹药，
   后出舱的弹药读取先出舱弹药的实时登记，不按单架飞机或单次齐射重置。
 - 自动选不到目标时，使用原生 T 地板点或右键单位。右键跟踪也占登记名额；
@@ -24,7 +27,8 @@
   记录；每帧侦察列表自动重建，弹药消失后不再提供新扫描。
 
 坦克分类由描述符产生：TNK内非卡车及 TypeUnitValue=7 的侦察坦克；
-GroupeCombat为步兵，其余非航空移动载具归其他载具。特殊指挥坦克等边缘
+GroupeCombat为步兵，直升机与其余非航空移动载具归其他载具。固定翼和FPV不作为自动候选。
+直升机按其最后可见空中坐标制导，重力不变、弹药不会改为爬升导弹。特殊指挥坦克等边缘
 描述符应在新增时检查分类，不能依赖兵牌图标猜测。
 
 ## 原生适配与复用
@@ -36,19 +40,45 @@ GroupeCombat为步兵，其余非航空移动载具归其他载具。特殊指�
 `ballistic=false` 保留原生导弹运动，只接管可见目标坐标、共享登记与侦察。
 当前仅此炸弹完成游戏验证，其他导弹类型仍需单独接入与实测。
 
+出舱搜索扇区只是自动选敌的范围；原生侦察仍按Scanner及地形、隐蔽结算，不保证6000米内所有敌人可见。
+五倍尺寸使用独立 `ZZ_XJU9_FPV_Link_Bomb_CHI` 编译网格及骨架，不改步兵FPV资源。
+蓝色掉落轨迹复用原生路径绘制器和材质，取弹药最近10个仿真位置构成短尾迹，弹药销毁即清除；
+仅显示本地队伍弹药，避免通过轨迹暴露敌方隐藏投弹。不是新增带伤害的视觉弹药。
+
 原生制导弹药不在普通单位团队树中。只增加 ScannerConfiguration 不会供眼；
 增加 Visibility 仍不足以注册。`DB3A49 → D9F230` 保留原调用后，将在飞弹药UID
 按顺序附加到当帧团队逆向扫描列表，使用原生容器扩容，不改持久单位树。
 `CAAAD0` 结果仍由原生侦察处理。目标位置只有原生 `A737F0` 判为可见后才读取。
+弹药 Position 的 `InGeoDb`／`AddToHexagonMap` 保持关闭；独立供眼不依赖把
+投射物注册成普通地面单位。此设置下已再次记录弹药自身的原生扫描来源，并正常完成战后清理。
 
 IL-102原生 Bombardier 炮塔不能发射 type-5 制导弹药，私有复制改用 F-117 的
-Unit 炮塔；供体机炮不变。原生坐标目标维护会把弹药切入丢失目标状态，因此
+Unit 炮塔；供体机炮不变。私有投弹器俯仰范围放开至±90°，关闭要求机身配合俯仰的标志。
+高度使用F-14的默认／最低高度组合，不能把默认高度同时设成硬性最低高度。
+原生坐标目标维护会把弹药切入丢失目标状态，因此
 本机制接管自己的刷新与维护；销毁、碰撞、爆炸仍走原生链。运动和碰撞共用
 每 tick 的同一段积分，避免在两个回调中重复施加重力。
 
 ## 构建和部署
 
-需要照明弹下层已安装、游戏关闭。构建不自动安装，安装不自动启动游戏。
+当前修订构建在equipment-polish之上，保留既有单位／公司／弹药GUID和卡组身份。
+游戏关闭后分别执行，构建、安装、启动分开：
+
+```powershell
+python development/tools/runtime/datalink_revision/stage_visuals.py
+python development/tools/runtime/datalink_revision/build_data.py
+cmd /c development\tools\runtime\smoke_self\build-capture.cmd datalink-revision
+cmd /c development\tools\runtime\air_command\build.cmd development\build\datalink-revision\NDF_Win.dat
+cmd /c development\tools\runtime\special_category\build.cmd
+python development/tools/runtime/datalink_revision/verify_data.py
+cmd /c development\tools\runtime\datalink\test.cmd
+python development/tools/runtime/datalink_revision/test_deploy.py
+```
+
+另次执行 `python development/tools/runtime/datalink_revision/deploy.py install`；restore精确回到装备整理层。
+模型编译输出需要本机Toolkit工作区；不把商业游戏资源和FBX加入Git。
+
+以下保留初次数据链层的从零构建入口，需要照明弹下层已安装、游戏关闭。
 
 ```powershell
 python development/tools/runtime/datalink/build_data.py
@@ -80,3 +110,8 @@ python development/tools/runtime/datalink/test_deploy.py
 归因于弹药；独立供眼的证据来自隔离实验原生探测来源。盟友跨玩家共享、
 全部目标类型、命中效果量化、联机同步和录像重放仍待专项验收。朋友包仍是
 0.11快照，本轮没有重建分发包。
+
+本轮修订另见[修订验证记录](../logs/2026-12-10-datalink-revision.md)：实际水平速度继承、
+等待期间首次获敌、五倍编译网格、SPECIAL购买栏顺序均有对应检查。
+最终候选单局两条远端T航线各投放14枚并弹尽撤离；受击样本继续沿原航向进场，
+战后正常返回菜单并退出。该样本没有复现提前盘旋，尚不能覆盖所有地图和攻击姿态。

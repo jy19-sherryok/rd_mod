@@ -1,5 +1,5 @@
 """Private IL-102 sensor-equipped guided bombs above illumination; never install."""
-import argparse,json,shutil,sys
+import argparse,json,math,shutil,sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from airborne_ew.build_data import AircraftEditor,token,digest
@@ -11,13 +11,36 @@ from special_category.build import export_units
 STAGE=ROOT/'development/build/datalink'
 CONFIG=ROOT/'development/mod/datalink.json'
 
+def add_trail(e,key):
+    d=e.db;ref=e.ref
+    gfx=e.clone(115046,key+'/drop-gfx');e.patch(gfx,UseCurvature=False,Width=85.,ArrowLength=0.,ArrowWidth=0.,EndPathShapeMode=0)
+    path=e.clone(115039,key+'/drop-path');e.patch(path,GfxPath=ref(gfx),NearClipOffset=0.,FarClipOffset=0.,Opacity=.65,GrowingDuration=0.,WaitingDuration=-2.,FadingOffDuration=0.)
+    bank=list(d.read(115032)['PathDrawerBank']);assert 'rd_datalink_drop' not in dict(bank)
+    e.patch(115032,PathDrawerBank=bank+[['rd_datalink_drop',ref(path)]])
+    return path,gfx
+
+def profile_header(r,c,d):
+    guid=lambda i:'{{'+','.join(str(x) for x in bytes.fromhex(d.read(i)['DescriptorId']))+'}}'
+    h=['#pragma once','#include <array>','#include <cstdint>','namespace rd::datalink::data {','using Guid=std::array<std::uint8_t,16>;']
+    for k in ('unit','ammunition','projectile'):h.append(f'inline const Guid {k}={guid(r[k])};')
+    h += [f'inline constexpr float initial_speed={r["initial_speed"]:.8f}f;',f'inline constexpr float search_radius={c["search_radius_metres"]*520/7:.8f}f;',
+          f'inline constexpr float search_cosine={math.cos(math.radians(c.get("search_angle_degrees",360)/2)):.8f}f;',
+          f'inline constexpr std::array<unsigned,3> limits{{{c["target_limits"]["tank"]},{c["target_limits"]["vehicle"]},{c["target_limits"]["infantry"]}}};',
+          'struct Profile {Guid ammunition;float initial_speed,search_radius;std::array<unsigned,3> limits;bool ballistic;float search_cosine;bool inherit_carrier_velocity;};',
+          'inline const std::array<Profile,1> profiles{{Profile{ammunition,initial_speed,search_radius,limits,true,search_cosine,'+str(c.get('inherit_carrier_velocity',False)).lower()+'}}};']
+    classes=sorted(set((bytes.fromhex(d.read(i)['DescriptorId']),target_kind(d,d.read(i))) for i in range(len(d.o)) if d.cls(i)=='TUniteAuSolDescriptor' and target_kind(d,d.read(i)) is not None))
+    h+=['struct TargetClass {Guid guid;unsigned kind;};',f'inline const std::array<TargetClass,{len(classes)}> classes{{{{']
+    h+=['TargetClass{{{'+','.join(str(x) for x in g)+'}},'+str(k)+'},' for g,k in classes]+['}};','}']
+    return '\n'.join(h)+'\n',len(classes)
+
 def target_kind(d,row):
     mods=dict(row['Modules'])
     if 'GroupeCombat' in mods:return 2
     if 'MouvementHandler' not in mods:return None
     move=d.read(body(d,mods['MouvementHandler']))
+    if 'FPV' in row.get('ClassNameForDebug',''):return None
+    if 'HeliApparence' in mods or d.cls(body(d,mods['MouvementHandler']))=='TMouvementHandlerHelicopterDescriptor':return 1
     if 'PhysicsConfiguration' in move or 'HeliApparence' in mods:return None
-    if d.cls(body(d,mods['MouvementHandler']))=='TMouvementHandlerHelicopterDescriptor':return None
     unit_type=d.read(body(d,mods['TypeUnit'])).get('TypeUnitValue',0)
     return 0 if (row.get('Factory')==9 and unit_type!=10) or unit_type==7 else 1
 
@@ -43,6 +66,10 @@ def recipe(e,c,isolate_carrier_vision=False):
         fields={k:0.0 for k in d.read(original_scanner) if k.startswith(('PorteeVision','Detection','OpticalStrength'))}
         fields.update(SpecializedOpticalStrengths=[],SpecializedDetections=[])
         e.patch(private_scanner,**fields);mods['ScannerConfiguration']=ref(private_scanner)
+    if 'altitude_donor' in c:
+        donor_mods=dict(d.read(c['altitude_donor'])['Modules']);flight=d.read(body(d,donor_mods['MouvementHandler']));alt=flight['FlyingAltitude']
+        mid=e.clone(body(d,mods['MouvementHandler']),key+'/carrier-altitude');e.patch(mid,FlyingAltitude=alt,MinimalAltitude=flight['MinimalAltitude']);mods['MouvementHandler']=ref(mid)
+        pos=e.clone(body(d,mods['Position']),key+'/carrier-height');e.patch(pos,LowAltitudeFlyingAltitude=alt);mods['Position']=ref(pos)
     source_ammo=c['guided_bomb_ammunition'];base=d.read(source_ammo);source_missile=base['MissileDescriptor']['ref']
     missile=e.clone(source_missile,key+'/projectile');mm=dict(d.read(source_missile)['Modules'])
     source_movement=body(d,mm['MouvementHandler']);movement=e.clone(source_movement,key+'/movement')
@@ -53,6 +80,13 @@ def recipe(e,c,isolate_carrier_vision=False):
     fpv=dict(d.read(c['fpv_visual_donor'])['Modules'])
     # Keep a real native guided munition. No company, order or selection module.
     app=e.clone(body(d,fpv['ApparenceModel']),key+'/fpv-appearance');e.patch(app,PickableObject=False)
+    if 'model_resource' in c:
+        ac=d.read(body(d,fpv['ApparenceModel']))['Depiction']['ref'];template=d.read(ac)['DepictionTemplate']['ref'];depictions=[]
+        for index,item in enumerate(d.read(template)['DepictionAlternatives']):
+            dep=e.clone(item['ref'],key+f'/visual-{index}');mesh=e.clone(d.read(item['ref'])['MeshDescriptor']['ref'],key+f'/mesh-{index}')
+            e.patch(mesh,FileName=c['model_resource']);e.patch(dep,MeshDescriptor=ref(mesh));depictions.append(ref(dep))
+        tp=e.clone(template,key+'/fpv-template');e.patch(tp,DepictionAlternatives=depictions)
+        carry=e.clone(ac,key+'/fpv-carrier');e.patch(carry,DepictionTemplate=ref(tp));e.patch(app,Depiction=ref(carry))
     mm['ApparenceModel']=ref(app)
     scanner=e.clone(body(d,fpv['ScannerConfiguration']),key+'/scanner-config')
     e.patch(scanner,OpticalStrength=c['optical_strength'],OpticalStrengthAltitude=c['optical_strength'])
@@ -61,7 +95,9 @@ def recipe(e,c,isolate_carrier_vision=False):
     # A scanner configuration alone is never put in the reverse scan list.
     mm['Visibility']=ref(body(d,fpv['Visibility']))
     position=e.clone(body(d,mm['Position']),key+'/projectile-position')
-    e.patch(position,InGeoDb=True,AddToHexagonMap=True,PorteurMustBeVisible=True)
+    # Reverse-scan observer inputs are temporary. Do not register a native
+    # munition in persistent gameplay-unit spatial indices.
+    e.patch(position,InGeoDb=False,AddToHexagonMap=False,PorteurMustBeVisible=True)
     mm['Position']=ref(position)
     e.patch(missile,Modules=list(mm.items()),ClassNameForDebug='Missile_RD_Datalink_FPV',_ShortDatabaseName='Descriptor_Missile_RD_Datalink_FPV')
     ammo=e.clone(source_ammo,key+'/ammunition')
@@ -85,7 +121,9 @@ def recipe(e,c,isolate_carrier_vision=False):
             # The bombardier's ballistic release gate cannot launch type-5
             # guided munitions. F-117 uses this native Unit turret at the same
             # tourelle2 / weapon_effet_tag3 anchors as IL-102's bomb bay.
-            turret=e.clone(57248,key+'/turret');e.patch(turret,MountedWeaponDescriptorList=mounts);turrets.append(ref(turret))
+            turret=e.clone(57248,key+'/turret');e.patch(turret,MountedWeaponDescriptorList=mounts,
+                AngleRotationMinPitch=-math.pi/2,AngleRotationMaxPitch=math.pi/2,
+                OwnerTurnHisChassisVerticallyToAttack=False);turrets.append(ref(turret))
         else:turrets.append(tr)
     assert replaced==[original_bomb],replaced
     mods['WeaponManager']=ref(e.selector(mods['WeaponManager']['ref'],key+'/weapons',TurretDescriptorList=turrets)[0])
@@ -101,6 +139,7 @@ def recipe(e,c,isolate_carrier_vision=False):
     e.patch(unit,Factory=14,MotherCountry='CHI',Nationalite=1,NameInMenuToken=name.hex(),
             TextureMotherCountryForInterface=d.read(20807)['TextureMotherCountryForInterface'],Modules=list(mods.items()),
             ClassNameForDebug='Unit_RD_IL102_DATALINK',_ShortDatabaseName='Descriptor_Unit_RD_IL102_DATALINK')
+    add_trail(e,key)
     serializer=next(i for i in range(len(d.o)) if d.cls(i)=='TShowRoomDeckSerializer')
     ids=d.read(serializer)['PactUnitIds'];sid=next(i for i in range(1,2048) if i not in dict(ids))
     e.patch(serializer,PactUnitIds=ids+[[sid,ref(unit)]])
@@ -121,25 +160,11 @@ def main():
     source=ACTIVE/'131544/NDF_Win.dat';shutil.copy2(source,STAGE/'source-NDF_Win.dat');a=Edat(source)
     e=AircraftEditor(a.get(MEMBER));c=json.loads(CONFIG.read_text());r,labels=recipe(e,c,args.isolate_carrier_vision)
     packed,after=e.finish();packed=export_units(packed,[r]);a.write(STAGE/'NDF_Win.dat',{MEMBER:packed})
-    final=AircraftEditor(packed).db;changed=[i for i in range(len(e.db.o)) if e.db.o[i]!=after.o[i]];assert changed==[18632,122358],changed
+    final=AircraftEditor(packed).db;changed=[i for i in range(len(e.db.o)) if e.db.o[i]!=after.o[i]];assert changed==[18632,115032,122358],changed
     loc=Edat(ACTIVE/'130278/131544/ZZ_Win.dat');loc.write(STAGE/'ZZ_Win.dat',{n:extend_dictionary(loc.get(n),labels,{}) for n in loc.entries if n.endswith(r'\localisation\unites.dic')})
-    guid=lambda i:'{{'+','.join(str(x) for x in bytes.fromhex(final.read(i)['DescriptorId']))+'}}'
-    h=['#pragma once','#include <array>','#include <cstdint>','namespace rd::datalink::data {','using Guid=std::array<std::uint8_t,16>;']
-    for k in ('unit','ammunition','projectile'):h.append(f'inline const Guid {k}={guid(r[k])};')
-    h += [f'inline constexpr float initial_speed={r["initial_speed"]:.8f}f;',f'inline constexpr float search_radius={c["search_radius_metres"]*520/7:.8f}f;',
-          f'inline constexpr std::array<unsigned,3> limits{{{c["target_limits"]["tank"]},{c["target_limits"]["vehicle"]},{c["target_limits"]["infantry"]}}};']
-    h += ['struct Profile {Guid ammunition;float initial_speed,search_radius;std::array<unsigned,3> limits;bool ballistic;};',
-          'inline const std::array<Profile,1> profiles{{Profile{ammunition,initial_speed,search_radius,limits,true}}};']
-    # Descriptor-derived categories avoid using deck icons or translated names.
-    classes=[]
-    for i in range(len(final.o)):
-        if final.cls(i)!='TUniteAuSolDescriptor':continue
-        row=final.read(i);kind=target_kind(final,row)
-        if kind is not None:classes.append((bytes.fromhex(row['DescriptorId']),kind))
-    classes=sorted(set(classes));h += ['struct TargetClass {Guid guid;unsigned kind;};',f'inline const std::array<TargetClass,{len(classes)}> classes{{{{']
-    h += ['TargetClass{{{'+','.join(str(x) for x in g)+'}},'+str(k)+'},' for g,k in classes];h+=['}};','}']
-    (STAGE/'datalink_data.h').write_text('\n'.join(h)+'\n')
+    h,class_count=profile_header(r,c,final)
+    (STAGE/'datalink_data.h').write_text(h)
     for f in ('illumination_data.h','firefighter_data.h','air_ew_data.h','awacs_data.h'):shutil.copy2(STAGE.parent/'illumination'/f,STAGE/f)
-    r.update(source_sha256=digest(source),ndf_sha256=digest(STAGE/'NDF_Win.dat'),modified_original_objects=changed,original_objects=len(e.db.o),class_count=len(classes))
+    r.update(source_sha256=digest(source),ndf_sha256=digest(STAGE/'NDF_Win.dat'),modified_original_objects=changed,original_objects=len(e.db.o),class_count=class_count)
     (STAGE/'report.json').write_text(json.dumps(r,indent=2));print(json.dumps(r,indent=2))
 if __name__=='__main__':main()

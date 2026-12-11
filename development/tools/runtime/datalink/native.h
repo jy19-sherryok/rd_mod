@@ -3,6 +3,7 @@
 #include "datalink_data.h"
 #include "../fpv/native_factory.h"
 #include "../awacs/native.h"
+#include "../fpv/native_link.h"
 #include <map>
 namespace rd::datalink::native {
 using namespace rd::smoke::native;
@@ -25,9 +26,10 @@ inline unsigned category(void* u){
 }
 struct Record {
     void* guided=nullptr;unsigned entity=none,source=none,target=none;std::uintptr_t target_identity=0;
-    const void* team=nullptr;Vec origin{},last{},velocity{};unsigned born=0,planned=none;
+    const void* team=nullptr;Vec origin{},last{},velocity{},forward{1,0,0};unsigned born=0,planned=none;
     const data::Profile* config=nullptr;
-    bool searched=false,reserved=false,sensor_logged=false,registered=false;Segment segment{};Vec start{};
+    bool reserved=false,sensor_logged=false,registered=false;Segment segment{};Vec start{};Acquisition acquisition;
+    std::vector<Vec> trail;unsigned trail_tick=none;
 };
 class Manager {
     std::map<void*,Record> records_;
@@ -46,12 +48,13 @@ class Manager {
         for(const auto& pair:records_){const auto& r=pair.second;if(r.reserved&&r.target==target.id&&r.target_identity==target.identity&&rd::awacs::native::allied(r.team,self.team))++n;}
         return n;}
     void search(Record& r){
+        r.acquisition.last_tick=tick_;
         std::vector<Target> options;
         for(unsigned w=0;w<32;++w){const auto table=reinterpret_cast<void*>(0x2037d34+w*0x50);
             auto** entries=field<void**>(table);const unsigned n=field<unsigned>(table,4);if(!entries||n>65536)continue;
             for(unsigned i=0;i<n;++i){void* u=entries[i];if(!u||field<unsigned>(u)!=0x199440c||field<unsigned>(u,0x20)!=(w<<16|i))continue;
                 Target target;if(!observe(w<<16|i,r.team,target))continue;target.reserved=reservations(target,r);options.push_back(target);}}
-        const unsigned id=choose(r.origin,r.config->search_radius,r.config->limits,options);
+        const unsigned id=choose(r.origin,r.config->search_radius,r.config->limits,options,r.forward,r.config->search_cosine);
         if(id!=none){const auto it=std::find_if(options.begin(),options.end(),[&](const auto& t){return t.id==id;});
             r.target=id;r.target_identity=it->identity;r.last=it->position;r.reserved=true;}
         else if(r.target!=none){
@@ -62,14 +65,16 @@ class Manager {
             if(observe(r.target,r.team,original)&&original.identity==r.target_identity&&reservations(original,r)<r.config->limits[original.kind])r.reserved=true;
             else r.target=none;
         }
-        r.searched=true;
+        // A ground-point fallback is provisional. Retry once each simulation
+        // tick until the first real target is reserved, then never retarget.
+        r.acquisition.sampled(tick_,r.reserved);
         const auto selected=std::find_if(options.begin(),options.end(),[&](const auto& t){return t.id==id;});
-        if(log)log("datalink: assign munition=%08x target=%08x reserved=%u fallback=%u candidates=%u prior=%u kind=%u",r.entity,r.target,r.reserved?1u:0u,id==none?1u:0u,static_cast<unsigned>(options.size()),selected!=options.end()?selected->reserved:0,selected!=options.end()?selected->kind:3);
+        if(log)log("datalink: assign munition=%08x tick=%u target=%08x reserved=%u fallback=%u candidates=%u prior=%u kind=%u",r.entity,tick_,r.target,r.reserved?1u:0u,id==none?1u:0u,static_cast<unsigned>(options.size()),selected!=options.end()?selected->reserved:0,selected!=options.end()?selected->kind:3);
     }
     void target(Record& r){
         // Wait for the first native reverse scan, including the very first
         // bomb of a pass. Otherwise it can never use its own newly born eye.
-        if(!r.searched&&r.registered)search(r);
+        if(r.acquisition.due(r.registered,tick_))search(r);
         Target t;if(r.target!=none&&observe(r.target,r.team,t)&&t.identity==r.target_identity)r.last=t.position;
         else if(r.target!=none){if(log)log("datalink: target lost munition=%08x target=%08x last=%.1f,%.1f,%.1f",r.entity,r.target,r.last.x,r.last.y,r.last.z);r.target=none;r.reserved=false;}
         // Supply only the position last obtained through team visibility. This
@@ -84,11 +89,23 @@ class Manager {
         const float gravity=field<float>(reinterpret_cast<void*>(0x19ba9e0));
         const double cap=field<float>(movement,0x130),accel=field<float>(movement,0x1c8),turn=field<float>(movement,0x1d4);
         if(!finite(p)||!finite(r.velocity)||!finite(r.last)||!std::isfinite(gravity)||gravity<=0||!std::isfinite(cap)||cap<=0||!std::isfinite(accel)||accel<0||!std::isfinite(turn)||turn<=0)return false;
-        r.start=p;r.segment=advance(p,r.velocity,r.last,ground.z,cap,accel,turn,gravity);r.planned=tick_;
+        // A helicopter's aim point is airborne: plan horizontal arrival at its
+        // last visible altitude, while retaining the same native gravity.
+        r.start=p;r.segment=advance(p,r.velocity,r.last,std::max<double>(ground.z,r.last.z),cap,accel,turn,gravity);r.planned=tick_;
         return finite(r.segment.position)&&finite(r.segment.velocity);
     }
 public:
     using Log=void (__cdecl*)(const char*,...);Log log=nullptr;
+    std::vector<rd::fpv::live::LinkView> trails() const {
+        std::vector<rd::fpv::live::LinkView> out;
+        for(const auto& pair:records_){const auto& r=pair.second;
+            // Cosmetics use only published simulation coordinates and the local
+            // team's own ammunition; never reveal enemy trajectories through fog.
+            if(!is_local_team(r.team))continue;
+            for(unsigned i=1;i<r.trail.size();++i)out.push_back({r.entity*16+i,r.guided,r.team,floats(r.trail[i-1]),floats(r.trail[i]),tick_});
+        }
+        return out;
+    }
     void observers(void* lists){
         if(!clock()||!lists)return;
         // Retail D9F230 gathers only the team's gameplay-unit tree. Native
@@ -132,13 +149,24 @@ public:
         Float3 direction=field<Float3>(movement,0x1a0);const double length=std::hypot(direction.x,direction.y);
         if(length<.001||!finite(r.origin)||!finite(r.last))return;
         r.velocity=vector(field<Float3>(position,0x3c));
+        r.forward={direction.x/length,direction.y/length,0};
+        void* carrier_position=module(source,0x19a1184);
+        const Vec carrier_velocity=carrier_position?vector(field<Float3>(carrier_position,0x3c)):Vec{};
+        UnitPose carrier_pose;
+        if(resolve_entity(r.source,carrier_pose,false))r.forward=vector(carrier_pose.hull_forward);
         if(r.config->ballistic){
-            r.velocity={direction.x/length*r.config->initial_speed,direction.y/length*r.config->initial_speed,0};
-            put(movement,0x1d8,r.config->initial_speed);put(movement,0x17c,floats(r.velocity));put(position,0x3c,floats(r.velocity));
+            // Capture the actual horizontal velocity once per release, including
+            // banked turns and acceleration. Never substitute nominal Maxspeed.
+            if(r.config->inherit_carrier_velocity){
+                if(!carrier_position||!finite(carrier_velocity))return;
+                r.velocity={carrier_velocity.x,carrier_velocity.y,0};
+            }else r.velocity={direction.x/length*r.config->initial_speed,direction.y/length*r.config->initial_speed,0};
+            const float launch_speed=static_cast<float>(std::hypot(r.velocity.x,r.velocity.y));
+            put(movement,0x1d8,launch_speed);put(movement,0x17c,floats(r.velocity));put(position,0x3c,floats(r.velocity));
         }
         records_[movement]=r;
         void* entity=resolve(r.entity);
-        if(log)log("datalink: launch munition=%08x tick=%u source=%08x target=%08x speed=%.1f scanner=%p origin=%.1f,%.1f,%.1f aim=%.1f,%.1f,%.1f",r.entity,tick_,r.source,r.target,r.config->initial_speed,entity?module(entity,0x19a1bb8):nullptr,r.origin.x,r.origin.y,r.origin.z,r.last.x,r.last.y,r.last.z);
+        if(log)log("datalink: launch munition=%08x tick=%u source=%08x target=%08x speed=%.1f scanner=%p origin=%.1f,%.1f,%.1f aim=%.1f,%.1f,%.1f carrier_v=%.1f,%.1f forward=%.4f,%.4f",r.entity,tick_,r.source,r.target,std::hypot(r.velocity.x,r.velocity.y),entity?module(entity,0x19a1bb8):nullptr,r.origin.x,r.origin.y,r.origin.z,r.last.x,r.last.y,r.last.z,carrier_velocity.x,carrier_velocity.y,r.forward.x,r.forward.y);
     }
     void forget(void* guided){for(auto it=records_.begin();it!=records_.end();)if(it->second.guided==guided){if(log)log("datalink: removed munition=%08x",it->second.entity);it=records_.erase(it);}else ++it;}
     Record* find(void* guided){if(!clock()||!guided)return nullptr;const auto it=records_.find(field<void*>(guided,0xa8));return it!=records_.end()&&it->second.guided==guided&&it->second.entity==field<unsigned>(guided,8)?&it->second:nullptr;}
@@ -160,6 +188,10 @@ public:
         const double speed=std::sqrt(v.x*v.x+v.y*v.y+v.z*v.z);if(speed<=0)return false;
         put(movement,0x164,floats(p));put(movement,0x170,floats({p.x-s.x,p.y-s.y,p.z-s.z}));put(movement,0x17c,floats(v));put(movement,0x1e8,floats(p));
         put(movement,0x1a0,floats({v.x/speed,v.y/speed,v.z/speed}));put(movement,0x1d8,static_cast<float>(speed));put(movement,0x1dc,0.0f);r.velocity=v;
+        if(r.trail_tick!=tick_){
+            if(r.trail.empty())r.trail.push_back(s);
+            r.trail.push_back(p);if(r.trail.size()>10)r.trail.erase(r.trail.begin());r.trail_tick=tick_;
+        }
 #ifdef RD_DATALINK_TRACE
         if(log)log("datalink: step munition=%08x tick=%u target=%08x p=%.1f,%.1f,%.1f v=%.1f,%.1f,%.1f",r.entity,tick_,r.target,p.x,p.y,p.z,v.x,v.y,v.z);
 #endif

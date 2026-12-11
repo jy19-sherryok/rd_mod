@@ -9,12 +9,24 @@ constexpr unsigned none=~0u;
 struct Vec {double x=0,y=0,z=0;};
 inline bool finite(Vec p){return std::isfinite(p.x)&&std::isfinite(p.y)&&std::isfinite(p.z);}
 struct Target {unsigned id=none,kind=2;std::uintptr_t identity=0;Vec position{};unsigned reserved=0;};
-inline unsigned choose(Vec origin,double radius,const std::array<unsigned,3>& limits,const std::vector<Target>& options){
+struct Acquisition {
+    unsigned last_tick=none;bool locked=false;
+    bool due(bool registered,unsigned tick) const {return registered&&!locked&&last_tick!=tick;}
+    void sampled(unsigned tick,bool acquired){last_tick=tick;locked=acquired;}
+};
+inline bool in_sector(Vec origin,Vec forward,Vec position,double radius,double cosine=-1){
+    if(!finite(origin)||!finite(forward)||!finite(position)||!std::isfinite(radius)||radius<0||!std::isfinite(cosine)||cosine < -1||cosine>1)return false;
+    const double x=position.x-origin.x,y=position.y-origin.y,d=std::hypot(x,y),n=std::hypot(forward.x,forward.y);
+    if(d>radius)return false;
+    if(cosine<=-1||d<.001)return true;
+    return n>.001&&(x*forward.x+y*forward.y)>=d*n*cosine-1e-6;
+}
+inline unsigned choose(Vec origin,double radius,const std::array<unsigned,3>& limits,const std::vector<Target>& options,Vec forward={1,0,0},double cosine=-1){
     unsigned best=none,kind=3;double distance=0;
     if(!finite(origin)||!std::isfinite(radius)||radius<0)return best;
     for(const auto& t:options){
         const double dx=t.position.x-origin.x,dy=t.position.y-origin.y,d=dx*dx+dy*dy;
-        if(!finite(t.position)||t.id==none||t.kind>=3||t.reserved>=limits[t.kind]||d>radius*radius)continue;
+        if(!in_sector(origin,forward,t.position,radius,cosine)||t.id==none||t.kind>=3||t.reserved>=limits[t.kind])continue;
         if(t.kind<kind||(t.kind==kind&&(d<distance||(d==distance&&t.id<best)))){best=t.id;kind=t.kind;distance=d;}
     }
     return best;

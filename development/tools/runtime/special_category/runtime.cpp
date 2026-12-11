@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <cstring>
 #include <vector>
+#include <algorithm>
 #include "wrg_patcher.h"
 
 namespace {
@@ -40,6 +41,23 @@ unsigned __cdecl production_category(unsigned factory) {
 unsigned __cdecl production_factory(unsigned category) {
     using Original=unsigned (__cdecl*)(unsigned);
     return category==11?14:at<Original>(0xbcc990)(category);
+}
+struct Availability {unsigned category;unsigned status;};
+static_assert(sizeof(Availability)==8);
+void __fastcall ordered_availability(void* self,void*,void* output,bool multiple) {
+    using Original=void (__thiscall*)(void*,void*,bool);
+    at<Original>(0x132ffe0)(self,output,multiple);
+    // This is the purchase panel's temporary list, not its category identities
+    // or availability map. The inserted category 11 otherwise sorts first.
+    const auto count=*static_cast<const unsigned*>(output)&0x7ffffffu;
+    auto* rows=*reinterpret_cast<Availability**>(static_cast<unsigned char*>(output)+4);
+    if(!rows||count>32)return;
+    const auto rank=[](unsigned category){
+        const unsigned factory=production_factory(category);
+        const auto it=std::find(std::begin(categories),std::end(categories),factory);
+        return static_cast<unsigned>(it-std::begin(categories));
+    };
+    std::stable_sort(rows,rows+count,[&](const auto& a,const auto& b){return rank(a.category)<rank(b.category);});
 }
 bool __fastcall seed_production_category(void* map,void*,const unsigned* key,unsigned** result) {
     using Insert=bool (__thiscall*)(void*,const unsigned*,unsigned**);
@@ -85,6 +103,7 @@ int install() {
     for(unsigned site:{0x11d9f0cu,0x11db837u,0x12e07a9u,0x1330080u,0x13309bdu,0x1330d65u,0x1331fa2u})
         call(site,0xbcbff0,reinterpret_cast<unsigned>(&production_category));
     call(0x11dbcda,0xbcc990,reinterpret_cast<unsigned>(&production_factory));
+    call(0x11dbcac,0x132ffe0,reinterpret_cast<unsigned>(&ordered_availability));
     call(0x1330010,0xd59850,reinterpret_cast<unsigned>(&seed_production_category));
     for(unsigned site:{0xb237e7u,0xb238ccu,0xb252f7u,0xb5195au,0xb53550u,
                        0xba4c15u,0xbce1f0u,0xc0bf0eu,0xc0bfb8u,0x1349f03u})
@@ -114,5 +133,5 @@ void event(WrgEvent ev,const void*,void*) {
 extern "C" __declspec(dllexport) int WrgPluginInit(const WrgApi* host,WrgPlugin* self) {
     if(!host || !self || host->api_version!=0x10000) return WRG_ERR_VERSION;
     api=host; self->api_version=0x10000; self->name="Independent special category (offline experiment)";
-    self->version="0.1.0-probe"; return api->on_event(event,nullptr);
+    self->version="0.2.0-purchase-order"; return api->on_event(event,nullptr);
 }

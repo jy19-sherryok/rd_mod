@@ -22,6 +22,26 @@ int main(){
     --stream[2].reserved;assert(choose({},1000,limits,stream)==10);
     std::vector<Target> ties{{2,0,1,{10,0,0},0},{1,0,2,{-10,0,0},0}};
     assert(choose({},1000,limits,ties)==1);
+    // Fixed release-heading sector, inclusive at 6000m and +/-60 degrees.
+    const double r=6000,edge=std::sqrt(3.)*3000;
+    assert(in_sector({}, {2,0,0},{3000,edge,900},r,.5));
+    assert(in_sector({}, {2,0,0},{3000,-edge,-50},r,.5));
+    assert(!in_sector({}, {1,0,0},{2999,edge,0},r,.5));
+    assert(!in_sector({}, {1,0,0},{-1,0,0},r,.5));
+    assert(!in_sector({}, {1,0,0},{6000.01,0,0},r,.5));
+    assert(in_sector({10,20,0}, {0,1,0},{10,6020,0},r,.5));
+    assert(!in_sector({}, {},{1,0,0},r,.5));
+    std::vector<Target> cone{{1,0,1,{-10,0,0},0},{2,1,2,{5000,0,0},0}};
+    assert(choose({},r,limits,cone,{1,0,0},.5)==2);
+    Acquisition waiting;assert(!waiting.due(false,1)&&waiting.due(true,1));
+    waiting.sampled(1,false);assert(!waiting.due(true,1)&&waiting.due(true,2));
+    std::vector<Target> late;
+    assert(choose({},r,limits,late,{1,0,0},.5)==none);
+    late.push_back({50,1,50,{5000,0,1000},0}); // helicopter appears during fall
+    assert(choose({},r,limits,late,{1,0,0},.5)==50);
+    waiting.sampled(2,true);assert(!waiting.due(true,2)&&!waiting.due(true,200));
+    // Losing the first acquired target releases capacity, not the search lock.
+    late.clear();assert(!waiting.due(true,201));
     const auto s=advance({0,0,10000},{39000,0,0},{10000,0,0},0,117000,156000,.785398,421.83005);
     assert(std::abs(s.velocity.z+421.83005)<1e-6);assert(s.position.z<10000);assert(s.velocity.x<39000);
     const auto t=advance({0,0,10000},{39000,0,0},{0,10000,0},0,117000,156000,.785398,421.83005);
