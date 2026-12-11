@@ -74,7 +74,7 @@ if /i "%~1"=="fpv-variants" (
 )
 if /i "%~1"=="weapon-targets" (
     set "SMOKE_CAPTURE_SOURCE=%~dp0runtime.cpp"
-    set "SMOKE_CAPTURE_FLAGS=/DRD_FPV /DRD_AWACS /DRD_EW /DRD_AIR_EW /DRD_FIREFIGHTER /DRD_ILLUMINATION /DRD_DATALINK /DRD_ENGINEER /DRD_FPV_VARIANTS /DRD_WEAPON_TARGETS /I %~dp0..\..\..\build\weapon-targets /I %~dp0..\..\..\build\fpv\data /I %~dp0..\..\..\build\electronic-warfare"
+    set "SMOKE_CAPTURE_FLAGS=/DRD_FPV /DRD_AWACS /DRD_EW /DRD_AIR_EW /DRD_FIREFIGHTER /DRD_ILLUMINATION /DRD_DATALINK /DRD_ENGINEER /DRD_FPV_VARIANTS /DRD_WEAPON_TARGETS /DRD_MISSILES /I %~dp0..\..\..\build\weapon-targets /I %~dp0..\..\..\build\fpv\data /I %~dp0..\..\..\build\electronic-warfare"
     set "SMOKE_CAPTURE_BUILD=%~dp0..\..\..\build\weapon-targets\runtime"
 )
 if not exist "%SMOKE_CAPTURE_BUILD%" mkdir "%SMOKE_CAPTURE_BUILD%"

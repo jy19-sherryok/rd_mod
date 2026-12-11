@@ -4,8 +4,9 @@ from pathlib import Path
 import struct
 import sys
 import math
+import subprocess
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from weapon_targets.build_data import STAGE, CONFIG
+from weapon_targets.build_data import STAGE, CONFIG, ROOT
 from weapon_targets.classification import Kind, ROLE_BASE, ROLE_FPV, classify_in_db
 from airborne_ew.build_data import AircraftEditor, digest
 from fpv.build_data import Edat, MEMBER
@@ -20,7 +21,14 @@ def verify():
     assert digest(STAGE/'NDF_Win.dat')==r['ndf_sha256']
     assert digest(STAGE/'ZZ_Win.dat')==r['loc_sha256']
     original=Edat(STAGE/'source-NDF_Win.dat');candidate=Edat(STAGE/'NDF_Win.dat')
-    old=AircraftEditor(original.get(MEMBER)).db;d=AircraftEditor(candidate.get(MEMBER)).db
+    baseline=AircraftEditor(original.get(MEMBER)).db;d=AircraftEditor(candidate.get(MEMBER)).db
+    assert config['integrate_top_attack'] and r['missile']
+    mechanics=STAGE/'missile'
+    assert digest(mechanics/'NDF_Win.dat')==r['taxonomy_input_sha256']==r['missile']['ndf_sha256']
+    assert r['missile']['source_sha256']==r['source_sha256']
+    subprocess.run([sys.executable,str(ROOT/'development/tools/runtime/missile/verify_data.py'),
+                    '--out',str(mechanics),'--source',str(STAGE/'source-NDF_Win.dat')],check=True)
+    old=AircraftEditor(Edat(mechanics/'NDF_Win.dat').get(MEMBER)).db
     assert all(candidate.get(n)==original.get(n) for n in original.entries if n!=MEMBER)
     index={a['ammo']:a for a in r['ammunition']}
     expected=set(config['fpv_units'])|{config['ztz99a_aps']['unit']}
@@ -55,7 +63,11 @@ def verify():
         assert d.read(body(d,mods['TypeUnit']))['TypeUnitValue']==ROLE_FPV
         assert d.cls(body(d,mods['MouvementHandler']))=='TMouvementHandlerHelicopterDescriptor'
     changed={i for i in range(len(old.o)) if old.o[i]!=d.o[i]}
-    assert changed==expected and sorted(changed)==r['modified_original_objects']
+    assert changed==expected
+    root_changed={i for i in range(len(baseline.o)) if baseline.o[i]!=d.o[i]}
+    assert root_changed=={i for i in expected if i<len(baseline.o)}|{20194,20544}
+    assert sorted(root_changed)==r['modified_original_objects']
+    verify_integrated_missiles(d,r,index)
     assert set(r['categories'])=={k.name for k in Kind if k!=Kind.OTHER}
     verify_aps(old,d,r['aps'],config['ztz99a_aps'])
     exe=GAME/'WarGame3.exe';assert digest(exe)=='5eaa6d6168c9570ff9789bffb3b2cc16fd908be61263b12fcc1e8b2f09efc75d'
@@ -70,10 +82,30 @@ def verify():
     assert im[0xcf81e4-base:0xcf81e7-base]==bytes.fromhex('c22c00')
     assert im[0xcf83dd-base:0xcf83e0-base]==bytes.fromhex('c23000')
     result=dict(status='passed',ndf_sha256=r['ndf_sha256'],loc_sha256=r['loc_sha256'],
-                categories=r['categories'],fpv_role=ROLE_FPV,original_changes=len(changed),
+                categories=r['categories'],fpv_role=ROLE_FPV,original_changes=len(root_changed),
+                components=r['components'],top_attack_integrated=True,
                 native_calls=checks,installed=False,combat_tested=False)
     (STAGE/'verification.json').write_text(json.dumps(result,indent=2))
     print(json.dumps(result))
+
+
+def verify_integrated_missiles(d,r,index):
+    assert (STAGE/'missile_data.h').read_bytes()==(STAGE/'missile/missile_data.h').read_bytes()
+    for m in (r['missile'],r['missile']['hj8']):
+        ammo=d.read(m['ammo']);top=d.read(m['top_ammo'])
+        assert ammo['IsFireAndForget'] and top['IsFireAndForget']
+        assert ammo['DescriptorId']==m['ammo_guid'] and top['DescriptorId']==m['top_ammo_guid']
+        assert {k:v for k,v in ammo.items() if k!='DescriptorId'}=={k:v for k,v in top.items() if k!='DescriptorId'}
+        for key in ('ammo','top_ammo'):
+            entry=index[m[key]];assert entry['kind']==int(Kind.ATGM)
+            assert entry['native_missile']==m['missile']
+            mods=dict(d.read(entry['missile'])['Modules'])
+            assert mods['MouvementHandler']=={'ref':m['movement']}
+        wm=d.read(body(d,dict(d.read(m['unit'])['Modules'])['WeaponManager']))
+        mounted=[d.read(mr['ref'])['Ammunition']['ref'] for tr in wm['TurretDescriptorList']
+                 for mr in d.read(tr['ref'])['MountedWeaponDescriptorList']]
+        assert m['ammo'] in mounted and m['top_ammo'] not in mounted
+    assert r['missile']['terminal_multiplier']==r['missile']['hj8']['terminal_multiplier']==1.2
 
 
 def verify_aps(old,d,r,c):

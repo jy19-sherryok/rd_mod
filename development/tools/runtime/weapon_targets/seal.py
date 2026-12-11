@@ -15,9 +15,12 @@ def sources():
 
 
 def payloads(stage):
-    return {str(p.relative_to(ROOT)):digest(p) for p in [stage/'NDF_Win.dat',stage/'ZZ_Win.dat',
+    paths=[stage/'NDF_Win.dat',stage/'ZZ_Win.dat',
             stage/'runtime/smoke_capture.wrgp.dll',stage/'controller/RDController.exe',stage/'verification.json',
-            ROOT/'development/build/air-command/runtime/air_command.wrgp.dll']}
+            ROOT/'development/build/air-command/runtime/air_command.wrgp.dll']
+    paths += [stage/'missile_data.h',stage/'missile/report.json',stage/'missile/NDF_Win.dat']
+    paths += [stage/'report.json']+list(stage.glob('*.h'))
+    return {str(p.relative_to(ROOT)):digest(p) for p in paths}
 
 
 def validate(stage):

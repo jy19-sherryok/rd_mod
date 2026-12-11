@@ -1,6 +1,7 @@
 {
   "schema": 1,
-  "version": "0.20.2-fpv-hud-dev",
+  "version": "0.21.0-integrated-weapons-dev",
+  "integrate_top_attack": true,
   "fpv_units": [127439, 133646],
   "fpv_role": 38,
   "non_radar_aa_name": "IR",

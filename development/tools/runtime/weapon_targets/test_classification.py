@@ -6,6 +6,13 @@ from weapon_targets.classification import classify, Kind, GUIDED_BOMB_TOKEN, RPG
 
 
 class Categories(unittest.TestCase):
+    def test_classified_input_is_rejected_before_rebuilding(self):
+        from types import SimpleNamespace
+        from weapon_targets.build_data import recipe
+        db=SimpleNamespace(o=[b''],cls=lambda i:'TUniteDescriptor',
+                           read=lambda i:{'ClassNameForDebug':'Missile_HJ9_WT_ATGM'})
+        with self.assertRaisesRegex(ValueError,'Already classified input'):
+            recipe(SimpleNamespace(db=db),{})
     def test_atgm_ship_range_does_not_mean_asm(self):
         a=dict(ProjectileType=5,TypeArme='57e42d0000000000',PorteeMaximale=100,PorteeMaximaleBateaux=100)
         self.assertEqual(classify(a),Kind.ATGM)

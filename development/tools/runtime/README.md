@@ -1,5 +1,11 @@
 # 运行时扩展：自建加载器插件（路线 D）
 
+当前统一开发层为`0.21.0-integrated-weapons-dev`，使用
+`weapon_targets/build.cmd`离线构建全部已接入机制；`weapon_targets/deploy.py`
+统一install/restore，游戏须关闭。输入固定为0.18整合包对应的fpv-variants层，先
+生成HJ-9/HJ-8机制图，再生成可拦截分类，保留680米APS和五架库存HUD。
+不在当前上层运行下文历史单功能安装器；当前基线与验证记录见[missile.md](../../../missile.md)。
+
 本地最新整合层为 `0.15.0-datalink-dev`：使用 `smoke_self/build-capture.cmd datalink`，
 加入原生制导弹药的独立视野、共享目标登记与中国 SPECIAL IL-102 测试机。
 构建和验证边界见 [弹药数据链](../../docs/DATALINK.md)。

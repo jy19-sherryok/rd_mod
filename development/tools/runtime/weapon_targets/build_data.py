@@ -4,6 +4,7 @@ import hashlib
 import json
 from pathlib import Path
 import shutil
+import subprocess
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -21,6 +22,12 @@ CONFIG = ROOT/'development/mod/weapon_targets.json'
 
 def recipe(e, config):
     d = e.db
+    # The interception flags we add are not an original ASM signature. Refuse
+    # classified input rather than re-inferring its types from those flags.
+    if any('_WT_' in d.read(i).get('ClassNameForDebug','') or
+           d.read(i).get('ClassNameForDebug')=='Projectile_RD_ZTZ99A_APS'
+           for i in range(len(d.o)) if d.cls(i)=='TUniteDescriptor'):
+        raise ValueError('Already classified input; rebuild from the fpv-variants baseline')
     labels = {}
     ammo = [(i, d.read(i)) for i in range(len(d.o)) if d.cls(i) == 'TAmmunition']
     records, copies, fpvs, proxies = [], {}, [], {}
@@ -124,8 +131,19 @@ def main():
         assert digest(Path(p)) == r['installed'], f'Stale lower layer: {p}'
     source = ACTIVE/'131544/NDF_Win.dat'
     shutil.copy2(source, STAGE/'source-NDF_Win.dat')
-    archive = Edat(source); e = APSEditor(archive.get(MEMBER))
+    archive = Edat(source); original = APSEditor(archive.get(MEMBER)).db
     config = json.loads(CONFIG.read_text()); result, labels = None, None
+    assert config['integrate_top_attack'], 'Unified build must include HJ-9/HJ-8'
+    missile_stage=STAGE/'missile'
+    # First materialize the legacy private mechanism graph on the clean lower
+    # input. Then classify that graph, preserving ammo GUIDs and movement.
+    script=ROOT/'development/tools/runtime/missile/build_data.py'
+    run=subprocess.run([sys.executable,str(script),'--ndf',str(STAGE/'source-NDF_Win.dat'),
+                        '--out',str(missile_stage),'--runtime-source',str(ACTIVE/'smoke_capture.wrgp.dll')],
+                       check=True,capture_output=True,text=True)
+    (missile_stage/'build.log').write_text(run.stdout)
+    mechanism=json.loads((missile_stage/'report.json').read_text())
+    e=APSEditor(Edat(missile_stage/'NDF_Win.dat').get(MEMBER))
     # recipe carries labels through the token dictionary below.
     result = recipe(e, config)
     packed, after = e.finish(); archive.write(STAGE/'NDF_Win.dat', {MEMBER:packed})
@@ -151,9 +169,15 @@ def main():
     lines += [f'inline const Guid aps_ammo{guid(result["aps"]["ammo"])};','}']
     (STAGE/'weapon_targets_data.h').write_text('\n'.join(lines)+'\n')
     for header in LOWER.glob('*.h'): shutil.copy2(header, STAGE/header.name)
+    shutil.copy2(missile_stage/'missile_data.h',STAGE/'missile_data.h')
     result.update(version=config['version'],source_sha256=digest(source),ndf_sha256=digest(STAGE/'NDF_Win.dat'),
-                  loc_sha256=digest(STAGE/'ZZ_Win.dat'), original_objects=len(e.db.o),
-                  modified_original_objects=[i for i in range(len(e.db.o)) if e.db.o[i]!=after.o[i]],
+                  loc_sha256=digest(STAGE/'ZZ_Win.dat'), original_objects=len(original.o),
+                  modified_original_objects=[i for i in range(len(original.o)) if original.o[i]!=after.o[i]],
+                  taxonomy_input_sha256=digest(missile_stage/'NDF_Win.dat'),missile=mechanism,
+                  components=['models-and-equipment','deck-layout','sahol','special-category','air-command',
+                              'smoke-self','fpv','awacs','electronic-warfare','airborne-ew','firefighter',
+                              'illumination','datalink-revision','engineer','fpv-variants',
+                              'hj9-hj8-top-attack-retarget','weapon-targets','ztz99a-aps'],
                   status='offline-candidate',combat_tested=False)
     (STAGE/'report.json').write_text(json.dumps(result,indent=2))
     print(json.dumps({k:result[k] for k in ('version','categories','original_objects','fpv_units')}))

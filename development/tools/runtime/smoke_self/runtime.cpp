@@ -1251,7 +1251,7 @@ extern "C" __declspec(dllexport) int WrgPluginInit(const WrgApi* host, WrgPlugin
     self->api_version = 0x10000;
     self->name =
 #ifdef RD_WEAPON_TARGETS
-        "Smoke Self + FPV + EW + datalink + engineer + weapon taxonomy (offline development)";
+        "Integrated Smoke Self + FPV + AWACS + EW + datalink + engineer + top-attack + weapon taxonomy";
 #elif defined(RD_ENGINEER)
         "Smoke Self + FPV + EW + datalink + engineer (offline development)";
 #elif defined(RD_DATALINK)
@@ -1273,7 +1273,7 @@ extern "C" __declspec(dllexport) int WrgPluginInit(const WrgApi* host, WrgPlugin
 #endif
     self->version =
 #ifdef RD_WEAPON_TARGETS
-        "0.20.2-fpv-hud-dev";
+        "0.21.0-integrated-weapons-dev";
 #elif defined(RD_FPV_VARIANTS)
         "0.18.0-fpv-variants-dev";
 #elif defined(RD_DATALINK_REVISION)

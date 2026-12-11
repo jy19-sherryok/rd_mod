@@ -90,12 +90,9 @@ def main():
     link=load('datalink-revision');target=selected[link['ammunition']]['missile']
     bm=dict(old.read(link['projectile'])['Modules']);am=dict(d.read(target)['Modules'])
     link_modules={k:am.get(k)==v for k,v in bm.items() if k not in ('TypeUnit','Flags','Position','Damage')}
-    missile=load('missile')
-    # Decode GUIDs directly from the historical candidate for both HJ profiles.
-    legacy=Editor(Edat(build/'missile/data/NDF_Win.dat').get(MEMBER)).db
-    legacy_ids=[missile['ammo'],missile['missile'],missile['top_ammo']]
-    legacy_ids += [missile['hj8'][k] for k in ('ammo','missile','top_ammo')]
-    missing=[legacy.read(i)['DescriptorId'] for i in legacy_ids if legacy.read(i)['DescriptorId'] not in guids]
+    missile=report.get('missile') or load('missile')
+    required=[m[k+'_guid'] for m in (missile,missile['hj8']) for k in ('ammo','missile','top_ammo')]
+    missing=[g for g in required if g not in guids]
     batch=(ROOT/'development/tools/runtime/smoke_self/build-capture.cmd').read_text()
     flags=batch.split('if /i "%~1"=="weapon-targets" (',1)[1].split('\n)',1)[0]
     symbols=sorted(set(re.findall(r'/D(RD_\w+)',flags)))
@@ -134,6 +131,8 @@ def main():
         existing_roles_overlapping_new=sorted(roles&set(range(38,49))),special_ammunition=specials,
         datalink_projectile=target,datalink_preserved_modules=link_modules,
         build_symbols=symbols,legacy_top_attack_missing_guids=missing,
+        integrated_components=report.get('components',[]),
+        mechanism_input_matches_source=(missile['source_sha256']==report['source_sha256']),
         current_data_reclassification_changes=len(reclassification),
         patch_audit=dict(available=pre.exists(),sites=len(patches),overlaps=overlaps,retail_mismatches=pe_mismatch,
                          limits='Own three plugins only; signed third-party extension verified by historical startup evidence, not source audit'),
