@@ -1,4 +1,9 @@
-# 红箭 9 / 红箭 8：射后不理与条件攻顶候选
+# 弹药／FPV目标体系与红箭9／红箭8开发记录
+
+2026-12-11新增工作沿用本记录；本轮 `0.19.0-weapon-targets-dev` 已完成本机
+事务注入，叠加在 `fpv-variants` 整合层上，尚未启动游戏或进行本轮实战验证。
+下文2026-12-08的HJ-8／HJ-9安装记录仍是历史，
+不表示本次重装了历史导弹层。当前工作详见本文末尾“0.19目标体系”。
 
 2026-12-09 阶段归档校正：以下“已安装”为导弹开发当时的记录。后续 FPV 安装已覆盖本机的导弹 NDF 与运行时 DLL，当前磁盘匹配 FPV 部署记录，导弹 0.9.0 源码候选仍完整保留在 master。实际安装哈希见 [v1.0.0 外部状态审计](development/versioning/v1.0.0/external-state.json)；本次版本整理没有重新安装导弹候选。
 
@@ -161,3 +166,174 @@ python development/tools/runtime/missile/deploy.py install
 4. 对前甲 / 顶甲差异明显的坦克，比较完整爬升后 `full_climb=1 side=4` 与提前俯冲 / 直射的原生实际命中面，并回读 HP；同帧碰撞完成边界和四连发独立资格需重点验证。
 5. Z-9A HJ-8 射后不理、4 秒高度调整、当前高度门槛、完整 / 未完整爬升的命中面与实伤；低空 / 高空发射各测。其他单位的 HJ-8、TY-90 型 Z-9、FPV 与 Smoke Self 游戏内回归。
 6. 两型弹分别测试原目标死亡和失去团队视野：同编组合格候选优先；同编组越界时转其他合法候选；步兵 / 友军 / 隐藏单位不能被选；700 / 1050 / 300 米、30° 限制；换目标不重置爬升资格。无候选、成功换目标后再次丢失均走原版失控坠落，四连发每枚各一次。新 0.9.0 仍为本机候选。
+
+## 2026-12-11：0.19目标体系（开发候选，安装状态见部署账本）
+
+### 用户要求与分类口径
+
+- 猎人／海豹FPV127439及朝鲜狙击手打击无人机133646定义为独立FPV角色，
+  保持原生直升机运动、操控、操作者库存与控制链。新角色值38，不增组卡Factory。
+- 雷达防空导弹不能以FPV为目标；非雷达防空导弹统一命名“红外防空导弹”。
+  本轮严格按游戏Guidance字段，不另根据现实导引方式拆分RBS70／ADATS等。
+- 雷达／红外防空炮、机炮、机枪保持原生攻击资格和射程。本轮不把原先没有
+  对低空射程的所有地面枪炮强行改成防空武器。
+- 雷达防空导弹、红外防空导弹、ATGM、SEAD、曲射炮弹／火箭炮弹、航弹、
+  精确制导炸弹分开；既有反舰导弹保留独立类别。空空弹按相同雷达／非雷达口径归类。
+- 所列弹药建立可被拦截的实体配置；不新增拦截器、拦截半径或自定义权限矩阵。
+  既有DEF武器仍走原生弹丸通道。具体拦截规则由用户下一轮指定。
+- 用户中途要求暂停，澄清“非红外非雷达”不是已发现的原生第三制导类；随后
+  明确恢复开发并确认所有非雷达防空武器统一归入红外类。
+
+### 实现文件与新角色
+
+配方：[weapon_targets.json](development/mod/weapon_targets.json)。
+工具位于 `development/tools/runtime/weapon_targets/`；共享适配仍在
+`development/tools/runtime/smoke_self/runtime.cpp`，入口编译参数 `weapon-targets`。
+
+| 角色值 | 独立类型 |
+| --- | --- |
+| 38 | FPV / DRONE |
+| 39 | RADAR AA MISSILE |
+| 40 | IR AA MISSILE |
+| 41 | ATGM |
+| 42 | SEAD MISSILE |
+| 43 | ARTILLERY / ROCKET PROJECTILE |
+| 44 | BOMB |
+| 45 | PRECISION GUIDED BOMB |
+| 46 | ANTI-SHIP MISSILE |
+
+这是现有实体类上的新TypeUnitValue与自有GUID分类注册，不是新增C++实体工厂。
+原生运动模块不因新角色而更换；未知原生AI／UI消费者对38～46的兼容性需要
+实际加载与对局检查，不能把NDF序列化通过写成原生各消费者均已验收。
+
+构建时按源数据识别类别，生成GUID排序表供运行时查找。原版武器类型token优先，
+Guidance=1/非1划分雷达／红外；SEAD与精确炸弹单独识别，已有反舰弹的可受伤
+模块身份予以保留。零射程的控制／库存记录不当作真实在途弹药。
+
+### 导弹实体与FPV目标门控
+
+- 给导弹描述符按类别独立克隆TypeUnit、Flags和Position；保留原GuidedMissile、
+  原运动模块、原外观、Guidance、射后不理、命中、射程和弹头数值。
+- 增加空间索引InGeoDb及flag10／57／109，移除原普通导弹的flag78；缺受伤模块
+  的导弹增加默认1HP配置。已有反舰弹受伤配置保持原值。
+- 弹药原对象只改MissileDescriptor引用，使原挂载、库存、经验、EW分档和
+  数据链的弹药GUID继续对应；未分类对象保持逐字节不变。
+- FPV单位只切换私有TypeUnit引用到角色38，其他模块／字段逐字节保持。
+- 五个既有DA2C70调用点在原EW资格检查之前拒绝RadarAA→FPV：
+  C44143、D87E24、D8BB6D、D8D8E4、DAEE0B。雷达炮因不是雷达防空导弹，
+  不触发该拒绝。IR类继续调用原生资格流程，而不是绕过可见性／射程强制命中。
+
+### 曲射炮弹／火箭弹和普通航弹：原生射击记录的受伤载体
+
+这些弹药默认不创建GuidedMissile单位，不能仅给TAmmunition增加一个自造布尔。
+本候选保留原ProjectileType=1/4和原生飞行、散布、库存、结算及视觉事件，
+为其创建没有模型的独立Position／Flags／Damage载体，提供拦截目标实体。
+
+原生队列记录大小0x68：ammo+00、source+04、team+0C、起点+14、终点+20、
+到期tick+4C、射击序号+5C、飞行秒数+60。待结算队列由CFF3E0搬运至结算队列；
+数组可能重排／扩容，因此按“弹药指针＋射击序号”绑定，不持有队列元素地址。
+
+- CF7FE0返回0x68射击记录，清栈0x2C；三个调用点CDE829、CDF2E3、CE1B50。
+- CF81F0同样返回射击记录，清栈0x30；三个调用点C71AD5、C821D8、CDE8B4。
+- 包装器先执行原函数，再为曲射／航弹记录创建载体；不为普通枪弹和库存控制
+  记录创建载体。场景切换重置，生存记录校验实体UID和对象身份，防止复用。
+- 载体位置按原起点、终点、飞行时长与原生重力输入计算抛物线。**这是拦截用
+  位置近似，尚未证明与各原生视觉弹道逐帧重合**；原弹视觉和实际落点仍归原生。
+- CF8490结算前检查载体。若其已死亡／消失／UID复用，则取消原弹结算，避免
+  载体被击毁后原弹迟到伤害；正常到期则销毁载体并继续原生结算。
+- 创建失败会明确记proxy spawn FAILED并保留原生弹药，不隐式取消正常攻击。
+  因此必须通过游戏日志确认每类载体实际创建成功，才能宣称该类运行时已可拦截。
+- 保留有限期死亡记录至原弹结算；原生异常丢弃的射击在飞行时长后20秒回收。
+
+### 调查与修复记录
+
+1. **类型误判**：初版用对舰射程识别反舰弹，将ATGM与AGM误归反舰类。
+   已改成游戏武器类型优先、结合原实体图。用户指出ATGM普遍具有对舰射程。
+   回读源库104个有效ATGM类型记录全部有对舰射程，101个等于对地射程；
+   Eryx82628／82629、Bumbar86609是1050m对地／875m对舰。未改原射程。
+2. **虚假弹药分类**：发现一个零射程的ATGM类型控制记录，增加无有效射程的
+   导弹控制记录排除条件，避免为非发射记录生成类别和载体。
+3. **位置接口空指针**：反汇编B53E90确认第二参数会无条件读取四元数；已使用
+   Position+60的原四元数，不传nullptr，避免首次移动载体时崩溃。
+4. **队列指针生存期**：原生搬运／扩容会移动shot记录；只在发射回调读取字段，
+   持久登记使用序号，创建载体前拷贝必要字段，不跨tick保留原数组指针。
+5. **重复更新**：主任务可能同tick多次询问时钟；载体pump增加tick去重，避免
+   同一仿真帧反复写Position和重跑全部弹药。
+6. **控制器编译调用路径**：首次直接向旧.NET编译器传斜杠相对路径，报CS1504。
+   改用subprocess参数列表和Windows绝对路径，控制器与隔离回归程序随后编译通过。
+7. **防止复用旧验证结果**：verification.json加入候选NDF／语言包哈希，部署时
+   必须与report一致；seal再绑定源码和二进制，避免数据重建后误用旧的通过记录。
+
+### 构建、检查、控制器侦测与事务部署
+
+```powershell
+python development/tools/runtime/weapon_targets/build_data.py
+python development/tools/runtime/weapon_targets/verify_data.py
+python development/tools/runtime/weapon_targets/test_classification.py
+python development/tools/runtime/weapon_targets/test_deploy.py
+cmd /c development\tools\runtime\weapon_targets\test.cmd
+cmd /c development\tools\runtime\smoke_self\build-capture.cmd weapon-targets
+cmd /c development\tools\runtime\air_command\build.cmd development\build\weapon-targets\NDF_Win.dat
+```
+
+安装前还需编译带运行扩展侦测的总控制器至本机候选目录，执行seal.py绑定源码、
+生成数据、共享运行时、路由DLL和控制器哈希，然后单独执行：
+
+```powershell
+python development/tools/runtime/weapon_targets/seal.py
+python development/tools/runtime/weapon_targets/deploy.py install
+python development/tools/runtime/weapon_targets/deploy.py restore
+```
+
+部署账本 `development/build/weapon-targets/deployment.json` 是本轮安装状态权威。
+事务备份NDF、语言包、共享运行时、路由DLL、新功能元数据、控制器登记和
+总控制器EXE；失败完整回滚。下层fpv-variants账本不改写，增加上层保护，必须先
+restore weapon-targets才能回退fpv-variants。
+
+总控制器model-loader.xml增加runtimeFeature／runtimeVersion，并逐文件登记新
+哈希和weapon_targets.json。控制器增加 `--runtime-status` 只读查询及界面运行扩展
+版本行；启用加载器时校验扩展输入，异常哈希不报告为已校验扩展。
+外部状态审计也加入weapon-targets和此前各整合层。生成数据、反汇编、DLL、
+controller候选与检查点只保留在本机忽略目录，不加入Git。
+
+### 验证边界
+
+离线检查与实战观察必须分开。候选数据回读、x86严格编译、分类单测、生命周期
+策略测试和部署回滚测试只证明相应离线条件；不证明原生角色38～46的全部UI／AI
+消费者、载体实际创建、真实拦截、雷达弹禁锁、非雷达武器继续攻击、晚到伤害
+取消及多人同步都已在游戏内通过。完成安装后仍需按类别逐项对局验证。
+
+### 本轮最终离线结果与实际安装（2026-12-11 UTC）
+
+- 数据回读：原输入133672对象，修改原对象2458个，其中2456个为导弹弹药引用，
+  另2个为FPV的TypeUnit引用。其余原对象与其他EDAT成员逐字节一致。
+- 分类注册表共2793个弹药配置：雷达防空1440、红外防空119、ATGM151、SEAD15、
+  曲射／火箭弹231、航弹106、精确制导炸弹9、既有反舰722。数目包含现有EW
+  分档副本，不代表2793种不同现实武器或新增可选单位。
+- 6项分类测试通过，事务测试运行8项通过（含继承的基础部署用例）；C++策略
+  测试通过。11处原生call指令及两种射击队列构造函数清栈大小核对通过。
+- 共享运行时、航空路由DLL均经MSVC x86 `/W4 /WX` 编译；插件导出WrgPluginInit。
+  总控制器与新C#隔离回归程序编译通过，版本侦测、改动元数据拒绝和停用加载器
+  三组行为通过。未将离线策略测试当作实际拦截验证。
+- 安装命令：`python development/tools/runtime/weapon_targets/deploy.py install`。
+  检查点：`development/build/weapon-targets/checkpoints/20261211T170213496765Z/`。
+- 安装后核对7项事务目标及其备份、17项加载器登记全部匹配。
+  实际总控制器 `release/RDController.exe --runtime-status` 使用默认本地状态目录，
+  返回 `mod runtime=0.19.0-weapon-targets-dev`。首次手动查询错误地将--state指向
+  controller-data而非controller-data/installs，显示runtime=none；纠正查询路径后
+  以及不传--state使用默认目录时均识别成功，没有因此更改安装数据。
+- 复核产物：`development/build/weapon-targets/post-install.json`。源码／候选封存：
+  同目录sealed.json。完整回退仍执行本节restore命令，恢复七项安装前文件。
+
+| 本机文件 | 本轮已安装SHA256 |
+| --- | --- |
+| NDF_Win.dat | 4cae5e1bb5037d1afe206e004287ba5916bd38897939b34a3aa23177f1755837 |
+| ZZ_Win.dat | 8f57c0f5c601f892b842ab1803116e3d676adf2917b36bd7ab4dce8df165af9a |
+| smoke_capture.wrgp.dll | 0256dceeb2476e3742d8c130adbcc68081ff3378b6188d2e168c868babafddcc |
+| air_command.wrgp.dll | 9e5446ce05ce61f737e4d44c2345bb251f237dc446be3ecc23c3297f3682a88f |
+| RDController.exe | 809ed7ce59febba6941a26c4a272c118880e1c9d4ce06f2d6a658e4bfafb7724 |
+
+本轮没有启动WarGame3。后续首次启动须确认patcher.log中0.19版本和install=0；
+重点检查原生新角色编号的军械库／选中面板、FPV雷达弹禁锁与枪炮／红外弹攻击、
+各类原生导弹存活受伤、曲射与航弹proxy创建及近似轨迹、拦截后不再结算原弹。
+这些全部保持“待游戏内验证”，没有提前记为通过。

@@ -1,0 +1,32 @@
+import sys
+import unittest
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from weapon_targets.classification import classify, Kind, GUIDED_BOMB_TOKEN
+
+
+class Categories(unittest.TestCase):
+    def test_atgm_ship_range_does_not_mean_asm(self):
+        a=dict(ProjectileType=5,TypeArme='57e42d0000000000',PorteeMaximale=100,PorteeMaximaleBateaux=100)
+        self.assertEqual(classify(a),Kind.ATGM)
+        a['PorteeMaximaleBateaux']=80
+        self.assertEqual(classify(a),Kind.ATGM)
+    def test_non_radar_command_and_ir_share_category(self):
+        for weapon in ('d7d2010000000000','d7d245de02000000','d7b2000000000000'):
+            a=dict(ProjectileType=5,TypeArme=weapon,PorteeMaximaleTBA=100)
+            self.assertEqual(classify(a),Kind.IR_AA)
+            a['Guidance']=1
+            self.assertEqual(classify(a),Kind.RADAR_AA)
+    def test_gun_is_not_radar_missile(self):
+        self.assertEqual(classify(dict(Guidance=1,PorteeMaximaleTBA=100)),Kind.OTHER)
+    def test_pgm_before_existing_interception_surface(self):
+        a=dict(ProjectileType=5,TypeArme=GUIDED_BOMB_TOKEN,PorteeMaximale=100)
+        self.assertEqual(classify(a,native_antiship=True),Kind.GUIDED_BOMB)
+    def test_no_targetable_fake_inventory(self):
+        self.assertEqual(classify(dict(ProjectileType=5,TypeArme='57e42d0000000000')),Kind.OTHER)
+    def test_artillery_and_rocket_same_class(self):
+        for token in ('b7fae72e4f4b0000','e8ac9b56c95d0000'):
+            self.assertEqual(classify(dict(ProjectileType=1,TypeArme=token)),Kind.INDIRECT)
+
+
+if __name__=='__main__': unittest.main()

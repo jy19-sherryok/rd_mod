@@ -1,0 +1,146 @@
+"""Build taxonomy and targetable ordnance above FPV variants. Never install."""
+from collections import Counter
+import hashlib
+import json
+from pathlib import Path
+import shutil
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from airborne_ew.build_data import AircraftEditor, digest, token
+from fpv.build_data import ROOT, Edat, MEMBER, extend_dictionary
+from fpv.deploy import ACTIVE
+from awacs.build_data import body
+from weapon_targets.classification import Kind, ROLE_FPV, ROLE_BASE, LABELS, classify_in_db
+
+STAGE = ROOT/'development/build/weapon-targets'
+LOWER = STAGE.parent/'fpv-variants'
+CONFIG = ROOT/'development/mod/weapon_targets.json'
+
+
+def recipe(e, config):
+    d = e.db
+    labels = {}
+    ammo = [(i, d.read(i)) for i in range(len(d.o)) if d.cls(i) == 'TAmmunition']
+    records, copies, fpvs, proxies = [], {}, [], {}
+    prefix = 'weapon-targets/v1/'
+
+    def role(kind):
+        name = 'FPV' if kind == 'fpv' else LABELS[kind]
+        value = ROLE_FPV if kind == 'fpv' else ROLE_BASE+int(kind)
+        label = token(prefix+name)
+        labels[label] = name.encode('utf-16le')
+        typ = e.clone(102864, prefix+'role/'+str(kind))
+        e.patch(typ, TypeUnitValue=value, TypeUnitHintToken=label.hex(), GenerateName=False)
+        return typ
+
+    roles = {k: role(k) for k in Kind if k != Kind.OTHER}
+    fpv_hint = token(prefix+'FPV'); labels[fpv_hint] = 'FPV / DRONE'.encode('utf-16le')
+    for uid in config['fpv_units']:
+        u = d.read(uid)
+        assert 'FPV' in u['ClassNameForDebug'], (uid, u['ClassNameForDebug'])
+        mods = dict(u['Modules'])
+        src = body(d, mods['TypeUnit'])
+        typ = e.clone(src, prefix+f'fpv-role/{uid}')
+        e.patch(typ, TypeUnitValue=ROLE_FPV, TypeUnitHintToken=fpv_hint.hex())
+        # Spawned-unit selectors already use Selection=[]; preserve that gate.
+        if d.cls(mods['TypeUnit']['ref']) == 'TModuleSelector':
+            selector = e.clone(mods['TypeUnit']['ref'], prefix+f'fpv-selector/{uid}')
+            e.patch(selector, Default=e.ref(typ)); mods['TypeUnit'] = e.ref(selector)
+        else:
+            mods['TypeUnit'] = e.ref(typ)
+        e.patch(uid, Modules=list(mods.items()))
+        fpvs.append(uid)
+
+    damage = e.clone(108789, prefix+'damage')
+    e.patch(damage, MaxDamages=float(config['new_projectile_health']), MaxHPForHUD=config['new_projectile_health'])
+    # A class is independent of its native movement controller. Do not change
+    # Guidance, IsFireAndForget or ProjectileType on any ammunition.
+    for aid, a in ammo:
+        kind = classify_in_db(d, a)
+        if kind == Kind.OTHER:
+            continue
+        old = a.get('MissileDescriptor', {}).get('ref')
+        if old is not None:
+            key = (old, kind)
+            if key not in copies:
+                m = d.read(old); mods = dict(m['Modules'])
+                flags = e.clone(body(d, mods['Flags']), prefix+f'flags/{old}/{int(kind)}')
+                original_flags = d.read(body(d, mods['Flags']))['InitialFlagSet']
+                e.patch(flags, InitialFlagSet=[x for x in original_flags if x != 78]+
+                        [x for x in (10, 57, 109) if x not in original_flags])
+                position = e.clone(body(d, mods['Position']), prefix+f'position/{old}/{int(kind)}')
+                e.patch(position, InGeoDb=True)
+                mods.update(TypeUnit=e.ref(roles[kind]), Flags=e.ref(flags), Position=e.ref(position))
+                if 'Damage' not in mods:
+                    mods['Damage'] = e.ref(damage)
+                mid = e.clone(old, prefix+f'missile/{old}/{int(kind)}')
+                e.patch(mid, Modules=list(mods.items()),
+                        ClassNameForDebug=m['ClassNameForDebug']+'_WT_'+kind.name,
+                        _ShortDatabaseName=m.get('_ShortDatabaseName', '')+'_WT_'+kind.name)
+                copies[key] = mid
+            mid = copies[key]
+            e.patch(aid, MissileDescriptor=e.ref(mid))
+        else:
+            # Keep retail shells/bombs and their cosmetic trajectory unchanged.
+            # An invisible world entity supplies their targeting/damage surface;
+            # native shot sequence binds its death to impact cancellation.
+            if kind not in proxies:
+                proxy = e.clone(100026, prefix+'proxy/'+kind.name)
+                mods = dict(d.read(100026)['Modules'])
+                mods = {k: v for k, v in mods.items() if k in ('Position','Flags','LinkTeam','Experience')}
+                mods.update(TypeUnit=e.ref(roles[kind]), Damage=e.ref(damage))
+                e.patch(proxy, Modules=list(mods.items()), WorldIndex=0,
+                        ClassNameForDebug='Projectile_RD_WT_'+kind.name,
+                        _ShortDatabaseName='Descriptor_Projectile_RD_WT_'+kind.name)
+                if proxy not in e.topo: e.topo.append(proxy)
+                proxies[kind] = proxy
+            mid = proxies[kind]
+        records.append(dict(ammo=aid, kind=int(kind), missile=mid, native_missile=old,
+                            representation='missile' if old is not None else 'native-shot-proxy'))
+    return dict(ammunition=records, fpv_units=fpvs, roles={str(int(k)):v for k,v in roles.items()},
+                proxies={str(int(k)):v for k,v in proxies.items()},
+                categories=dict(Counter(Kind(r['kind']).name for r in records)))
+
+
+def main():
+    STAGE.mkdir(parents=True, exist_ok=True)
+    state = STAGE/'deployment.json'
+    if state.exists() and json.loads(state.read_text())['status'] == 'installed':
+        raise RuntimeError('Restore weapon-targets before rebuilding')
+    lower = json.loads((LOWER/'deployment.json').read_text())
+    assert lower['status'] == 'installed'
+    for p,r in lower['files'].items():
+        assert digest(Path(p)) == r['installed'], f'Stale lower layer: {p}'
+    source = ACTIVE/'131544/NDF_Win.dat'
+    shutil.copy2(source, STAGE/'source-NDF_Win.dat')
+    archive = Edat(source); e = AircraftEditor(archive.get(MEMBER))
+    config = json.loads(CONFIG.read_text()); result, labels = None, None
+    # recipe carries labels through the token dictionary below.
+    result = recipe(e, config)
+    packed, after = e.finish(); archive.write(STAGE/'NDF_Win.dat', {MEMBER:packed})
+    labels = {token('weapon-targets/v1/'+v):v.encode('utf-16le') for v in LABELS.values()}
+    labels[token('weapon-targets/v1/FPV')] = 'FPV / DRONE'.encode('utf-16le')
+    loc = Edat(ACTIVE/'130278/131544/ZZ_Win.dat')
+    loc.write(STAGE/'ZZ_Win.dat', {n:extend_dictionary(loc.get(n), labels, {}) for n in loc.entries
+                                  if n.endswith(r'\localisation\unites.dic')})
+    guid = lambda i: '{{'+','.join(str(x) for x in bytes.fromhex(after.read(i)['DescriptorId']))+'}}'
+    lines = ['#pragma once','#include <array>','#include <cstdint>',
+             'namespace rd::weapon_targets::data {','using Guid=std::array<std::uint8_t,16>;',
+             'struct Ammo {Guid guid;unsigned kind;Guid projectile;bool proxy;};',
+             f'inline const std::array<Ammo,{len(result["ammunition"])}> ammo{{{{']
+    for r in sorted(result['ammunition'], key=lambda r:after.read(r['ammo'])['DescriptorId']):
+        lines.append(f'Ammo{{{guid(r["ammo"])},{r["kind"]},{guid(r["missile"])},{str(r["native_missile"] is None).lower()}}},')
+    lines += ['}};', f'inline const std::array<Guid,{len(result["fpv_units"])}> fpv{{{{']
+    lines += [guid(i)+',' for i in result['fpv_units']]+['}};','}']
+    (STAGE/'weapon_targets_data.h').write_text('\n'.join(lines)+'\n')
+    for header in LOWER.glob('*.h'): shutil.copy2(header, STAGE/header.name)
+    result.update(version=config['version'],source_sha256=digest(source),ndf_sha256=digest(STAGE/'NDF_Win.dat'),
+                  loc_sha256=digest(STAGE/'ZZ_Win.dat'), original_objects=len(e.db.o),
+                  modified_original_objects=[i for i in range(len(e.db.o)) if e.db.o[i]!=after.o[i]],
+                  status='offline-candidate',combat_tested=False)
+    (STAGE/'report.json').write_text(json.dumps(result,indent=2))
+    print(json.dumps({k:result[k] for k in ('version','categories','original_objects','fpv_units')}))
+
+
+if __name__ == '__main__': main()

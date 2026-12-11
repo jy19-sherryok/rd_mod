@@ -41,6 +41,9 @@
 #ifdef RD_ENGINEER
 #include "../engineer/native.h"
 #endif
+#ifdef RD_WEAPON_TARGETS
+#include "../weapon_targets/native.h"
+#endif
 
 namespace {
 using namespace rd::smoke;
@@ -56,6 +59,23 @@ void* engineer_button=nullptr;
 #endif
 Ability ability;
 std::recursive_mutex state_lock;
+#ifdef RD_WEAPON_TARGETS
+rd::weapon_targets::native::Manager weapon_targets;
+void* __fastcall ordnance_emit_a(void* manager,void*,void* ammo,const unsigned* source,const unsigned* target,
+    float duration,bool next,const Float3* start,const Float3* end,float angle,unsigned flags,float extra,bool enabled) {
+    using Original=void* (__thiscall*)(void*,void*,const unsigned*,const unsigned*,float,bool,const Float3*,const Float3*,float,unsigned,float,bool);
+    std::lock_guard<std::recursive_mutex> guard(state_lock);
+    void* result=at<Original>(0xcf7fe0)(manager,ammo,source,target,duration,next,start,end,angle,flags,extra,enabled);
+    weapon_targets.remember(result);return result;
+}
+void* __fastcall ordnance_emit_b(void* manager,void*,void* ammo,const void* team,unsigned target_kind,const unsigned* source,
+    float duration,bool next,const Float3* start,const Float3* end,float angle,unsigned flags,float extra,bool enabled) {
+    using Original=void* (__thiscall*)(void*,void*,const void*,unsigned,const unsigned*,float,bool,const Float3*,const Float3*,float,unsigned,float,bool);
+    std::lock_guard<std::recursive_mutex> guard(state_lock);
+    void* result=at<Original>(0xcf81f0)(manager,ammo,team,target_kind,source,duration,next,start,end,angle,flags,extra,enabled);
+    weapon_targets.remember(result);return result;
+}
+#endif
 #ifdef RD_FIREFIGHTER
 rd::firefighter::native::Manager firefighter;
 #endif
@@ -107,6 +127,9 @@ float __cdecl ew_detection(const unsigned* target,unsigned kind,unsigned special
 }
 bool __cdecl ew_eligible(void* ammo,void* source,void* target,const Float3* origin,void* snapshot,bool forced,unsigned channel) {
     std::lock_guard<std::recursive_mutex> guard(state_lock);
+#ifdef RD_WEAPON_TARGETS
+    if(weapon_targets.deny(ammo,target))return false;
+#endif
     return electronic_warfare.eligible(ammo,source,target,origin,snapshot,forced,channel);
 }
 #endif
@@ -316,6 +339,9 @@ bool __fastcall fpv_weapon_blocked(void* weapon,void*) {
 }
 void __fastcall fpv_impact(void* engine,void*,void* shot) {
     std::lock_guard<std::recursive_mutex> guard(state_lock);
+#ifdef RD_WEAPON_TARGETS
+    if(!weapon_targets.impact(shot))return;
+#endif
 #ifdef RD_ILLUMINATION
     if(shot&&rd::illumination::native::command(field<void*>(shot))) {
         illumination.impact(engine,shot);return;
@@ -449,6 +475,9 @@ void reset() {
 #ifdef RD_DATALINK
     datalink.reset();
 #endif
+#ifdef RD_WEAPON_TARGETS
+    weapon_targets.reset();
+#endif
 #ifdef RD_FPV
     drones.reset(); published_drones.clear(); drone_button=nullptr;
 #endif
@@ -461,6 +490,9 @@ bool clock(std::uint64_t& ms) {
         reset(); battle_world = world; ability.begin_battle(++battle);
     }
     last_tick = tick;
+#ifdef RD_WEAPON_TARGETS
+    weapon_targets.pump(tick);
+#endif
 #ifdef RD_ENGINEER
     engineers.pump(tick);
 #endif
@@ -1087,6 +1119,10 @@ int install() {
     call(0xcfb306,0xcfd4f0,&illumination_fx_environment);
 #endif
     call(0xCF96D0,0xCFA120,&fpv_damage);
+#ifdef RD_WEAPON_TARGETS
+    for(unsigned site:{0xcde829u,0xcdf2e3u,0xce1b50u})call(site,0xcf7fe0,&ordnance_emit_a);
+    for(unsigned site:{0xc71ad5u,0xc821d8u,0xcde8b4u})call(site,0xcf81f0,&ordnance_emit_b);
+#endif
     call(0xBB3E56,0xB47330,&fpv_path_frame);
     call(0xB1D205,0x9782E0,&fpv_movement_event);
     call(0xB1D31B,0x9782E0,&fpv_movement_event);
@@ -1182,6 +1218,9 @@ extern "C" __declspec(dllexport) int WrgPluginInit(const WrgApi* host, WrgPlugin
     engineers.log=host->log;
 #endif
     api = host;
+#ifdef RD_WEAPON_TARGETS
+    weapon_targets.log=host->log;
+#endif
 #ifdef RD_ILLUMINATION
     illumination.log=host->log;
 #endif
@@ -1208,7 +1247,9 @@ extern "C" __declspec(dllexport) int WrgPluginInit(const WrgApi* host, WrgPlugin
     for (const auto* binding : kBindings) ability.configure(binding->config);
     self->api_version = 0x10000;
     self->name =
-#ifdef RD_ENGINEER
+#ifdef RD_WEAPON_TARGETS
+        "Smoke Self + FPV + EW + datalink + engineer + weapon taxonomy (offline development)";
+#elif defined(RD_ENGINEER)
         "Smoke Self + FPV + EW + datalink + engineer (offline development)";
 #elif defined(RD_DATALINK)
         "Smoke Self + FPV + AWACS + EW + firefighter + illumination + datalink (offline development)";
@@ -1228,7 +1269,9 @@ extern "C" __declspec(dllexport) int WrgPluginInit(const WrgApi* host, WrgPlugin
         "ZTZ-100 Smoke Self (offline development)";
 #endif
     self->version =
-#ifdef RD_FPV_VARIANTS
+#ifdef RD_WEAPON_TARGETS
+        "0.19.0-weapon-targets-dev";
+#elif defined(RD_FPV_VARIANTS)
         "0.18.0-fpv-variants-dev";
 #elif defined(RD_DATALINK_REVISION)
         "0.17.0-datalink-revision-dev";

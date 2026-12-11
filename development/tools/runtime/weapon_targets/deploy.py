@@ -1,0 +1,67 @@
+"""Checkpointed weapon taxonomy layer; controller hashes and lower guards included."""
+import argparse
+import json
+from pathlib import Path
+import subprocess
+import sys
+import xml.etree.ElementTree as ET
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from weapon_targets.build_data import STAGE, LOWER
+import deck_layout as deck
+import fpv.deploy as fpv
+from air_command_probe import executable_evidence
+
+
+def deploy(action):
+    if 'wargame3.exe' in subprocess.check_output(['tasklist','/FI','IMAGENAME eq WarGame3.exe','/FO','CSV'],text=True).lower():
+        raise RuntimeError('Exit game before deployment')
+    executable_evidence(fpv.GAME/'WarGame3.exe')
+    state=STAGE/'deployment.json';deck.STAGE,deck.STATE=STAGE,state
+    current=json.loads(state.read_text()) if state.exists() else None
+    if action=='restore':
+        if not current or current['status']!='installed':raise RuntimeError('No installed weapon-targets')
+        for p,r in current['files'].items():
+            if deck.optional_digest(Path(p))!=r['installed'] or deck.optional_digest(Path(r['backup']) if r['backup'] else None)!=r['original']:
+                raise RuntimeError(f'External change: {p}')
+        deck.transaction({Path(p):Path(r['backup']) if r['backup'] else None for p,r in current['files'].items()},'restored')
+        return
+    if current and current['status']=='installed':raise RuntimeError('Restore weapon-targets before reinstalling')
+    lower=LOWER/'deployment.json';before=deck.digest(lower);old=json.loads(lower.read_text());assert old['status']=='installed'
+    for p,r in old['files'].items():
+        if deck.optional_digest(Path(p))!=r['installed']:raise RuntimeError(f'Stale fpv-variants: {p}')
+    report=json.loads((STAGE/'report.json').read_text())
+    assert deck.digest(fpv.ACTIVE/'131544/NDF_Win.dat')==report['source_sha256']
+    assert deck.digest(STAGE/'NDF_Win.dat')==report['ndf_sha256'] and deck.digest(STAGE/'ZZ_Win.dat')==report['loc_sha256']
+    verification=json.loads((STAGE/'verification.json').read_text());assert verification['status']=='passed'
+    assert verification['ndf_sha256']==report['ndf_sha256'] and verification['loc_sha256']==report['loc_sha256'],'Stale verification'
+    from weapon_targets.seal import validate
+    validate(STAGE)
+    air=STAGE.parent/'air-command/runtime';routing=json.loads((air/'build.json').read_text())
+    assert routing['ndf_sha256']==report['ndf_sha256'] and routing['dll_sha256']==deck.digest(air/'air_command.wrgp.dll')
+    metadata=dict(schema=1,feature='weapon-targets',version=report['version'],record='missile.md',
+                  categories=report['categories'],fpv_role=38,combat_tested=False,
+                  interception_policy='native-DEF-only; detailed rules not yet defined')
+    (STAGE/'feature.json').write_text(json.dumps(metadata,indent=2))
+    tree=ET.parse(fpv.PROFILE);mapping={}
+    files={'131544/NDF_Win.dat':STAGE/'NDF_Win.dat','130278/131544/ZZ_Win.dat':STAGE/'ZZ_Win.dat',
+           'smoke_capture.wrgp.dll':STAGE/'runtime/smoke_capture.wrgp.dll','air_command.wrgp.dll':air/'air_command.wrgp.dll',
+           'weapon_targets.json':STAGE/'feature.json'}
+    for rel,source in files.items():
+        target=fpv.ACTIVE/rel;node=tree.getroot().find(f"check[@path='{target.relative_to(fpv.GAME).as_posix()}']")
+        if node is None:
+            if target.exists():raise RuntimeError(f'Unregistered target: {target}')
+            node=ET.SubElement(tree.getroot(),'check',path=target.relative_to(fpv.GAME).as_posix())
+        elif node.get('sha256')!=deck.digest(target):raise RuntimeError(f'Stale registration: {target}')
+        node.set('sha256',deck.digest(source));mapping[target]=source
+    tree.getroot().set('runtimeFeature','weapon-targets');tree.getroot().set('runtimeVersion',report['version'])
+    tree.write(STAGE/'profile.xml',encoding='utf8',xml_declaration=True);mapping[fpv.PROFILE]=STAGE/'profile.xml'
+    controller=fpv.ROOT/'release/RDController.exe'
+    seal=json.loads((STAGE/'sealed.json').read_text())
+    assert deck.digest(controller)==seal['source_controller_sha256'],'Controller changed since candidate build'
+    mapping[controller]=STAGE/'controller/RDController.exe'
+    deck.transaction(mapping,'installed');assert deck.digest(lower)==before
+
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('action',choices=['install','restore'])
+    deploy(parser.parse_args().action)

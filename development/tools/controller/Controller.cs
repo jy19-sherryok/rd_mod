@@ -55,20 +55,20 @@ internal static class App {
     }
     [STAThread]
     static int Main(string[] args) {
-        bool cli = args.Any(a=>new[]{"--status","--enable","--restore","--prepare","--diagnose"}.Contains(a));
+        bool cli = args.Any(a=>new[]{"--status","--runtime-status","--enable","--restore","--prepare","--diagnose"}.Contains(a));
         try {
             string game=null, store=DefaultState, action=null;
             for (int i=0;i<args.Length;i++) {
                 if (args[i]=="--game" && i+1<args.Length) game=args[++i];
                 else if (args[i]=="--state" && i+1<args.Length) store=Path.GetFullPath(args[++i]);
-                else if (action==null && new[]{"--status","--enable","--restore","--prepare","--diagnose"}.Contains(args[i])) action=args[i];
+                else if (action==null && new[]{"--status","--runtime-status","--enable","--restore","--prepare","--diagnose"}.Contains(args[i])) action=args[i];
                 else throw new ArgumentException("参数无效：" + args[i]);
             }
             game=game??Detect();
             if (cli) {
                 if (game==null) throw new IOException("未找到游戏，请使用 --game 指定目录。");
                 var engine=new Controller(game,store);
-                string result=action=="--diagnose"?engine.Diagnose():action=="--prepare"?engine.Prepare():action=="--status"?engine.Status():engine.Switch(action=="--enable");
+                string result=action=="--diagnose"?engine.Diagnose():action=="--prepare"?engine.Prepare():action=="--runtime-status"?engine.RuntimeStatus():action=="--status"?engine.Status():engine.Switch(action=="--enable");
                 Console.WriteLine(result); return 0;
             }
             Application.EnableVisualStyles();
@@ -167,6 +167,7 @@ internal sealed class PanelWindow : Form {
             statePath.Text=engine.State; backupStatus.Text=engine.BackupStatus();
             repair.Enabled=mode!="unknown"; diagnostics.Enabled=true;
             status.Text="当前状态　" + Controller.Label(mode) + "       发布版本　" + engine.Version;
+            if(!String.IsNullOrEmpty(engine.RuntimeVersion))status.Text+="\r\n运行扩展　"+engine.RuntimeVersion;
             toggle.Text=mode=="vanilla"?"启用 Mod":mode=="mod"?"恢复原版":mode=="previous"?"更新 Mod":mode=="unknown"?"无法切换":"修复并恢复原版";
             restore.Visible=mode=="previous";
             toggle.Enabled=mode!="unknown"; log.Enabled=Directory.Exists(engine.State);
@@ -181,6 +182,7 @@ internal sealed class Target {
 internal sealed class Controller {
     internal static readonly string Release = AppDomain.CurrentDomain.BaseDirectory;
     internal readonly string Game, State, Version;
+    internal string RuntimeVersion { get; private set; }
     readonly string id, manifest, changesHash, build;
     Dictionary<string,HashSet<string>> historical;
     readonly List<Target> targets = new List<Target>();
@@ -293,8 +295,23 @@ internal sealed class Controller {
         return "mixed";
     }
     internal string Status() {
+        RuntimeVersion=null;
         if(Pending)return "pending";
         string mode=Mode(Scan());
+        string runtimeProfile=Path.Combine(State,"model-loader.xml");
+        if(mode!="vanilla" && mode!="unknown" && File.Exists(runtimeProfile) && File.Exists(Path.Combine(Game,"version.dll"))) {
+            XElement runtime;
+            using(var input=new StreamReader(runtimeProfile,Encoding.UTF8,true))runtime=XElement.Load(input);
+            var version=runtime.Attribute("runtimeVersion");
+            if(version!=null && (string)runtime.Attribute("enabled")=="true") {
+                if(runtime.Name!="modelLoader" || (string)runtime.Attribute("schema")!="1" ||
+                   !Path.GetFullPath(Attr(runtime,"game")).TrimEnd('\\','/').Equals(Game,StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidDataException("运行扩展登记与游戏目录不匹配。");
+                foreach(XElement item in runtime.Elements("check").Concat(runtime.Elements("file")))
+                    Verify(Child(Game,Attr(item,"path")),Digest(item,"sha256"));
+                RuntimeVersion=version.Value;
+            }
+        }
         if(mode=="mod" && recovery!=null) {
             string bundle=Path.Combine(Release,"bundle.xml");
             if(!File.Exists(Path.Combine(State,"model-loader.xml")) ||
@@ -303,6 +320,10 @@ internal sealed class Controller {
                 return "previous";
         }
         return mode;
+    }
+    internal string RuntimeStatus() {
+        string mode=Status();
+        return mode+" runtime="+(String.IsNullOrEmpty(RuntimeVersion)?"none":RuntimeVersion);
     }
     internal static string Label(string mode) {
         switch (mode) {

@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "version": "0.19.0-weapon-targets-dev",
+  "fpv_units": [127439, 133646],
+  "fpv_role": 38,
+  "non_radar_aa_name": "IR",
+  "block_radar_aa_missiles_against_fpv": true,
+  "new_projectile_health": 1,
+  "interceptor_permissions": "retain-existing-native-DEF; detailed-policy-pending-user",
+  "record": "missile.md"
+}

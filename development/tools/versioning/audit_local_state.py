@@ -16,7 +16,10 @@ ROOT = Path(__file__).resolve().parents[3]
 TEXT_SOURCE = {'.py', '.cpp', '.h', '.ps1', '.cmd', '.wsd', '.md', '.json', '.xml', '.csv', '.txt'}
 PRIVATE = {'.codex', '.agents', '.env', '.idea', '.vs', '.vscode'}
 DEPLOYMENT_RECORDS = tuple(f'development/build/{name}/deployment.json' for name in
-                           ['fpv', 'missile', 'deck-layout', 'country-probe', 'air-command', 'special-category'])
+                           ['fpv', 'missile', 'deck-layout', 'country-probe', 'air-command', 'special-category',
+                            'awacs', 'electronic-warfare', 'airborne-ew', 'firefighter', 'illumination',
+                            'datalink', 'engineer', 'equipment-polish', 'datalink-revision',
+                            'fpv-variants', 'weapon-targets'])
 
 
 def digest(path):
