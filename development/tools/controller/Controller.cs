@@ -185,6 +185,7 @@ internal sealed class Controller {
     Dictionary<string,HashSet<string>> historical;
     readonly List<Target> targets = new List<Target>();
     readonly string originalRoot;
+    readonly XElement recovery;
     string Journal { get { return Path.Combine(State, "pending.xml"); } }
     internal bool Pending { get { return File.Exists(Journal); } }
 
@@ -235,6 +236,23 @@ internal sealed class Controller {
             targets.Add(t);
         }
         if (targets.Count == 0) throw new InvalidDataException("清单未包含文件。");
+        if (doc.Attribute("recovery")!=null) {
+            string path=Path.Combine(Release,"recovery.xml"); Verify(path,Digest(doc,"recovery"));
+            recovery=XElement.Load(path);
+            if(recovery.Name!="recovery" || Attr(recovery,"schema")!="1" || Attr(recovery,"build")!=build)
+                throw new InvalidDataException("不支持的旧包恢复清单。");
+            foreach(XElement e in recovery.Elements("original")) {
+                string rel=Attr(e,"path"); Child(Game,rel); Digest(e,"modified"); Digest(e,"original");
+                if(!targets.Any(t=>t.Relative==rel && t.Vanilla==Digest(e,"original")))
+                    throw new InvalidDataException("恢复清单包含未知原版目标。");
+                Child(Release,Attr(e,"payload")); Digest(e,"payloadHash");
+            }
+            foreach(XElement e in recovery.Elements("file")) {
+                string rel=Attr(e,"path"); Child(Game,rel); Digest(e,"sha256");
+                if(rel!="version.dll" && !rel.StartsWith("mods/",StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidDataException("恢复清单包含无效资源目标。");
+            }
+        }
     }
     string[] Scan() { return targets.Select(t => File.Exists(t.File) ? Hash(t.File) : "missing").ToArray(); }
     IEnumerable<string> StateDirectories() {
@@ -242,6 +260,7 @@ internal sealed class Controller {
     }
     bool Known(Target target, string hash) {
         if (hash==target.Vanilla || hash==target.Mod) return true;
+        if(recovery!=null && recovery.Elements("original").Any(e=>Attr(e,"path")==target.Relative && Digest(e,"modified")==hash)) return true;
         if (historical==null) {
             historical=new Dictionary<string,HashSet<string>>(StringComparer.OrdinalIgnoreCase);
             foreach(string oldState in StateDirectories()) {
@@ -273,7 +292,18 @@ internal sealed class Controller {
         if (targets.Where((t,i) => hashes[i] == t.Vanilla).Count() == 0) return "previous";
         return "mixed";
     }
-    internal string Status() { return Pending ? "pending" : Mode(Scan()); }
+    internal string Status() {
+        if(Pending)return "pending";
+        string mode=Mode(Scan());
+        if(mode=="mod" && recovery!=null) {
+            string bundle=Path.Combine(Release,"bundle.xml");
+            if(!File.Exists(Path.Combine(State,"model-loader.xml")) ||
+                targets.Any(t=>!File.Exists(Cache(t.Vanilla)) || Hash(Cache(t.Vanilla))!=t.Vanilla) ||
+                XElement.Load(bundle).Elements("file").Any(e=>!File.Exists(Child(Game,Attr(e,"path"))) || Hash(Child(Game,Attr(e,"path")))!=Digest(e,"sha256")))
+                return "previous";
+        }
+        return mode;
+    }
     internal static string Label(string mode) {
         switch (mode) {
             case "vanilla": return "原版"; case "mod": return "Mod 已启用";
@@ -320,6 +350,18 @@ internal sealed class Controller {
               catch(IOException) { continue; }
             SaveCopy(source,cached,t.Vanilla);
             Log(Guid.NewGuid().ToString("N"),"import-original",t.Relative,"missing",t.Vanilla,source);
+            return;
+        }
+        XElement reverse=recovery==null?null:recovery.Elements("original").FirstOrDefault(e=>Attr(e,"path")==t.Relative && Digest(e,"modified")==current);
+        if(reverse!=null) {
+            string patch=Child(Release,Attr(reverse,"payload")); Verify(patch,Digest(reverse,"payloadHash"));
+            Directory.CreateDirectory(Path.GetDirectoryName(cached));
+            string tmp=cached+"."+Guid.NewGuid().ToString("N");
+            try {
+                Verify(t.File,current); ApplyPatch(t.File,patch,tmp); Verify(tmp,t.Vanilla);
+                SaveCopy(tmp,cached,t.Vanilla);
+            } finally {if(File.Exists(tmp))File.Delete(tmp);}
+            Log(Guid.NewGuid().ToString("N"),"reconstruct-original",t.Relative,current,t.Vanilla);
             return;
         }
         throw new InvalidDataException("缺少经验证的原版备份："+t.Relative+"\r\n所需 SHA-256："+t.Vanilla+
@@ -479,6 +521,57 @@ internal sealed class Controller {
         internal string Relative, Hash, Before;
         internal bool Loader;
     }
+    // Recover only exact identities shipped in our compatibility catalog. All
+    // live resources and reverse patches are checked before parking the hook.
+    void PrepareRecovery() {
+        Verify(Path.Combine(Game,"WarGame3.exe"),Digest(recovery,"executable"));
+        foreach(XElement e in XElement.Load(Path.Combine(Release,"bundle.xml")).Elements("file"))
+            Verify(Child(Release,Attr(e,"payload")),Digest(e,"payloadHash"));
+        string[] current=Scan();
+        if(Mode(current)=="unknown")throw new InvalidDataException("存在未知游戏数据，未清理或覆盖。");
+        var liveFiles=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
+        foreach(var group in recovery.Elements("file").GroupBy(e=>Attr(e,"path"),StringComparer.OrdinalIgnoreCase)) {
+            string rel=group.Key, live=Child(Game,rel);
+            if(!File.Exists(live))continue;
+            string hash=Hash(live);
+            if(!group.Any(e=>Digest(e,"sha256")==hash))throw new InvalidDataException("目标已有未登记文件，未清理或覆盖："+rel);
+            liveFiles.Add(rel,hash);
+        }
+        string system=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),Environment.Is64BitOperatingSystem?"SysWOW64":"System32","version.dll");
+        string systemHash=Hash(system), real=Path.Combine(Game,"version_real.dll");
+        if(File.Exists(real))Verify(real,systemHash);
+        // Rebuild originals into the private cache; never back up a modified
+        // archive under an original identity, even when old state was deleted.
+        for(int i=0;i<targets.Count;i++)EnsureTarget(targets[i],current[i],false);
+        foreach(var file in liveFiles)SaveCopy(Child(Game,file.Key),Cache(file.Value),file.Value);
+        SaveCopy(system,Cache(systemHash),systemHash);
+        string loaderHash;
+        if(!liveFiles.TryGetValue("version.dll",out loaderHash)) {
+            XElement loader=XElement.Load(Path.Combine(Release,"bundle.xml")).Elements("file").Single(e=>Attr(e,"path")=="version.dll");
+            string payload=Child(Release,Attr(loader,"payload")); Verify(payload,Digest(loader,"payloadHash"));
+            loaderHash=Digest(loader,"sha256"); SaveCopy(payload,Cache(loaderHash),loaderHash);
+        }
+        var profile=new XElement("modelLoader",new XAttribute("schema","1"),new XAttribute("game",Game),new XAttribute("enabled","true"));
+        foreach(var file in liveFiles.Where(f=>f.Key!="version.dll"))
+            profile.Add(new XElement("check",new XAttribute("path",file.Key),new XAttribute("sha256",file.Value)));
+        profile.Add(new XElement("file",new XAttribute("path","version.dll"),new XAttribute("sha256",loaderHash)),
+            new XElement("file",new XAttribute("path","version_real.dll"),new XAttribute("sha256",systemHash)));
+        string path=Path.Combine(State,"model-loader.xml"),tmp=path+"."+Guid.NewGuid().ToString("N");
+        try {profile.Save(tmp);if(File.Exists(path))File.Replace(tmp,path,null);else File.Move(tmp,path);}
+        finally {if(File.Exists(tmp))File.Delete(tmp);}
+    }
+    void CleanRecoveredResources() {
+        EnsureClosed();
+        string txn=Guid.NewGuid().ToString("N");
+        foreach(var group in recovery.Elements("file").Where(e=>Attr(e,"path")!="version.dll").GroupBy(e=>Attr(e,"path"),StringComparer.OrdinalIgnoreCase)) {
+            string rel=group.Key,live=Child(Game,rel);
+            if(!File.Exists(live))continue;
+            string hash=Hash(live);
+            if(!group.Any(e=>Digest(e,"sha256")==hash))throw new InvalidDataException("清理前资源发生变化，已停止："+rel);
+            SaveCopy(live,Cache(hash),hash); File.Delete(live);
+            Log(txn,"remove-known-resource",rel,hash,"missing");
+        }
+    }
     // Optional portable runtime/model bundle. Every input is verified and
     // reconstructed in the private object cache before any game file changes.
     void PrepareBundle() {
@@ -626,6 +719,16 @@ internal sealed class Controller {
         Directory.CreateDirectory(State);
         using (var gate=new FileStream(Path.Combine(State,"controller.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None)) {
             if (Pending) Recover();
+            if(recovery!=null) {
+                PrepareRecovery();
+                SwitchCore(false);
+                CleanRecoveredResources();
+                if(!enable)return "vanilla";
+            }
+            return SwitchCore(enable);
+        }
+    }
+    string SwitchCore(bool enable) {
             string[] current=Scan(); string state=Mode(current);
             if (state=="unknown") {
                 var mismatches=targets.Where((t,i)=> current[i]!=t.Vanilla && current[i]!=t.Mod);
@@ -656,6 +759,5 @@ internal sealed class Controller {
             } catch { Recover(); throw; }
             SyncModelLoader(enable);
             return wanted;
-        }
     }
 }

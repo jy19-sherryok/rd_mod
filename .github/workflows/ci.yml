@@ -29,9 +29,13 @@ jobs:
           New-Item -ItemType Directory -Path $out -Force | Out-Null
           $compiler = Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
           $controller = (Resolve-Path 'development\tools\controller\Controller.cs').Path
-          $regression = (Resolve-Path 'development\tools\controller\tests\RestoreRegression.cs').Path
-          $testExe = Join-Path $out 'RestoreRegression.exe'
-          & $compiler /nologo /optimize+ /target:exe /platform:x64 /utf8output /codepage:65001 /r:System.Windows.Forms.dll /r:System.Drawing.dll /main:RestoreRegression "/out:$testExe" $controller $regression
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          & $testExe
-          exit $LASTEXITCODE
+          foreach ($name in @('RestoreRegression','BundleRegression','RecoveryRegression')) {
+            $testDir = Join-Path $out $name.Substring(0,3)
+            New-Item -ItemType Directory -Path $testDir -Force | Out-Null
+            $regression = (Resolve-Path "development\tools\controller\tests\$name.cs").Path
+            $testExe = Join-Path $testDir 'test.exe'
+            & $compiler /nologo /optimize+ /target:exe /platform:x64 /utf8output /codepage:65001 /r:System.Windows.Forms.dll /r:System.Drawing.dll "/main:$name" "/out:$testExe" $controller $regression
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            & $testExe
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }

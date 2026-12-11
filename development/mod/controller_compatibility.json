@@ -1,0 +1,129 @@
+{
+  "schema": 1,
+  "build": "15652829",
+  "versions": [
+    "0.11.0-ew-test",
+    "0.18.0-integrated-test"
+  ],
+  "originals": [
+    {
+      "path": "Data/WarGame/PC/131544/NDF_Win.dat",
+      "original": "172e481d80b4e07c057b43b758191e389e5f79b34d0e566357f768a1e2be151b",
+      "modified": "7bcce13dd531b578e5231b2d9a2bf50e6fa852e02fbe1cd49c03672b8ad32dc0",
+      "patch": "NDF_Win.delta",
+      "sha256": "b962fcf4823bc376bda652441ed3807801781de0bbe7b5eb517414cd33573cae"
+    },
+    {
+      "path": "Data/WarGame/PC/130278/131544/ZZ_Win.dat",
+      "original": "1adcc75bb803761a9e1cb48eb4fd157899a3cde42222f4c62f0afff272280b7b",
+      "modified": "5d0ee5e5fd7d4e3acf249c0cd24421468b895b21e358c494ecce3c7af8ebd603",
+      "patch": "ZZ_Win.delta",
+      "sha256": "8386faae38c29d98740497859e2f32189900e56275b4056c45459b7188aa03d1"
+    },
+    {
+      "path": "Data/WarGame/PC/116084/130278/ZZ_4.dat",
+      "original": "fe584cd8e0df6c23e5826a20eb3419af80b22c8f195fafdeeee126ec3f94b83b",
+      "modified": "6757317d0d60d91c4143cde2de6cb9057ee23590ec0085b3eed768e3f59a7ffb",
+      "patch": "ZZ_4.delta",
+      "sha256": "9003a3ead16db6c0e15f28ecad067938fecbd9477c93d07e21ffb02f3420b9a5"
+    }
+  ],
+  "files": [
+    {
+      "path": "mods/load_order.txt",
+      "sha256": "01088dbcbfb00b5d82f3ec9cf798fd73b373581bcf3bd9ef6d5f00e136d772f8"
+    },
+    {
+      "path": "mods/patcher_version.txt",
+      "sha256": "064814f3ae3ab6fee3f7ee7121b54764bc8f2fa5128efffe82d5e4c0d04dfb58"
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/116084/130278/ZZ_1.dat",
+      "sha256": "3efaaefc64b514f726adc870c65f7123746bb8fb5f0d8d3b78f599f07b649ef4"
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/116084/130278/ZZ_1.dat",
+      "sha256": "e8e689bc465eb61961652b2f5ac60bd21c2c8d77cda4d505b8f09ed5895d8f38"
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/116084/130278/ZZ_4.dat",
+      "sha256": "528f0f1553a723f046e68ebfb176d41a030c3623d2ac00f00b9a28c0362b1ad0"
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/116084/130278/ZZ_4.dat",
+      "sha256": "96478303e7e8146596d900e399010592ca1906ef706d219ced4d4058c7da9263"
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/130278/131544/ZZ_1.dat",
+      "sha256": "89c231c1e5088e5b022c710b8cc1700202f0e9a5633187f29b700f1e48685e31"
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/130278/131544/ZZ_1.dat",
+      "sha256": "96e53ba6c0c238bc39a13e2d9b0721d0c8c34dd78cf03fb4cccd047250acd0d6"
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/130278/131544/ZZ_3b.dat",
+      "sha256": "1276aeb92496205860d23e288768c560300c86095079f48802367031e2241d46"
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/130278/131544/ZZ_3b.dat",
+      "sha256": "867ddfc3b0b9e4d2d81a7878ff28d48d4dd9ecb10de1834145e1d8a7d90f62b5"
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/130278/131544/ZZ_Win.dat",
+      "sha256": "68cea5658ea95bcb7939005229c0ed8e44ea57a8679f3fa05807b8f19f68d8b7"
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/130278/131544/ZZ_Win.dat",
+      "sha256": "a89394d58a40912b0defc79679c900c16187294b330a08636be802a2d15726fc"
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/131544/NDF_Win.dat",
+      "sha256": "2228273bfd79c78271ab6090c838fd71415f2ba3ba4b5a3217ce39a99ca45cf6"
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/131544/NDF_Win.dat",
+      "sha256": "45102e3ce03353f40d4fb8e1d23d9880d6985a061eb8ac49b7a571c9ac5397cd"
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/48574/ZZ_1.dat",
+      "sha256": "9960a32ac925e4f9f430ae84a0ee88af9cb7b2b664d4f346fbc82193b7a2f5c1"
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/air_command.wrgp.dll",
+      "sha256": "95618a0a078ee8f9b0c4332967450951d41d4ca1ceafa08154b3101cbc03323c"
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/air_command.wrgp.dll",
+      "sha256": "c6774d288ba76c40824ca85cb0f2e0b79fa3e70e7d4db2ad75d80b060bf92e07"
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/blacktearemos_extensions.dll",
+      "sha256": "c7a28ec30fee2d3d08f5271c4651519675b84805d7038b75a0144e9bb8722de1"
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/mod.json",
+      "sha256": "cb52a4bc3679e2f0309089d30b6ae30e3b3a7453454458e4b77d79bd02c089cd"
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/smoke_capture.wrgp.dll",
+      "sha256": "132c35910c3a725aff9e7185fcc34ff61505babb22552ed6be40e7e80ed9b97a"
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/smoke_capture.wrgp.dll",
+      "sha256": "fe1935d38999afe2b8bbe8c6378bc2b8104e1ecf6dc3899dbbb69ce9d7f67ab0"
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/special_category.wrgp.dll",
+      "sha256": "46494ee1b7f2de3291643a03346c9d55e1d2206dfc8daca2d08ad14c92ae96ee"
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/special_category.wrgp.dll",
+      "sha256": "9ffbd607b271456eb3a014d526ce0da937ff3d6d534a0723b8ad8983be54f7df"
+    },
+    {
+      "path": "version.dll",
+      "sha256": "160a1e4b63cc16ce61a25668fe547d708f8c5970761d6f25792e6f6f0c7fffd1"
+    }
+  ]
+}

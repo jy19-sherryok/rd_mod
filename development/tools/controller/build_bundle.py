@@ -2,6 +2,8 @@
 
 Ships patches against retail archives, never build tools or Windows system DLLs.
 Does not install, start the game, or send the ZIP anywhere.
+Retain every published version's identities in controller_compatibility.json
+before preparing later releases, so deletion of old portable state stays safe.
 """
 import csv,ctypes as ct,hashlib,json,mmap,os,shutil,struct,subprocess,sys,zipfile
 from pathlib import Path
@@ -14,6 +16,7 @@ VERSION='0.18.0-integrated-test'
 PACKAGE=WORK/'RD_Mod_0.18_Integrated_Test'
 RELEASE=PACKAGE/'release'
 PROFILE=ROOT/'controller-data/installs/870c605eb220e9160cd187b9/model-loader.xml'
+CACHE=PROFILE.parent/'objects'
 
 def digest(path):
     with path.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
@@ -142,6 +145,29 @@ def main():
         ET.SubElement(bundle,'file',values)
         print(json.dumps({'path':rel,'payload_bytes':payload.stat().st_size,'kind':kind}),flush=True)
     ET.indent(bundle);ET.ElementTree(bundle).write(RELEASE/'bundle.xml',encoding='utf-8',xml_declaration=True)
+    # Ship identities and reverse deltas, not original archives or old packages.
+    # A fresh portable controller can undo our released root edits without the
+    # previous package's controller-data, then remove only known mod resources.
+    compatibility=json.loads((ROOT/'development/mod/controller_compatibility.json').read_text(encoding='utf8'))
+    assert compatibility['schema']==1 and compatibility['build']==legacy.get('build')
+    recovery=ET.Element('recovery',schema='1',build=legacy.get('build'),executable=bundle.get('executable'))
+    original_entries={(e['path'],e['modified']):e for e in compatibility['originals']}
+    original_entries.update({(e.get('path'),e.get('modified')):dict(e.attrib) for e in legacy})
+    for (rel,modified),entry in sorted(original_entries.items()):
+        source=CACHE/modified;target=CACHE/entry['original']
+        assert digest(source)==modified and digest(target)==entry['original'],rel
+        payload=RELEASE/'payload'/f'restore-{modified}-{entry["original"]}.delta'
+        if not payload.exists():
+            if max(source.stat().st_size,target.stat().st_size)<=32*1024*1024:small_delta(source,target,payload)
+            else:copy_delta(source,target,payload)
+        ET.SubElement(recovery,'original',path=rel,modified=modified,original=entry['original'],
+                      payload=payload.relative_to(RELEASE).as_posix(),payloadHash=digest(payload))
+    identities={(e['path'],e['sha256']) for e in compatibility['files']}
+    identities.update((e.get('path'),e.get('sha256')) for e in bundle)
+    for rel,hash_value in sorted(identities):ET.SubElement(recovery,'file',path=rel,sha256=hash_value)
+    ET.indent(recovery);ET.ElementTree(recovery).write(RELEASE/'recovery.xml',encoding='utf-8',xml_declaration=True)
+    legacy.set('recovery',digest(RELEASE/'recovery.xml'))
+    ET.ElementTree(legacy).write(RELEASE/'manifest.xml',encoding='utf-8',xml_declaration=True)
     csc=Path(os.environ['WINDIR'])/'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
     subprocess.run([str(csc),'/nologo','/optimize+','/target:winexe','/platform:x64','/utf8output','/codepage:65001',
         '/r:System.Windows.Forms.dll','/r:System.Drawing.dll',f'/out:{RELEASE/"RDController.exe"}',str(Path(__file__).with_name('Controller.cs'))],check=True)
@@ -156,9 +182,10 @@ def main():
     # installation state, or stale payloads from an earlier rebuild.
     shipping={'打开Mod控制器.cmd','收集联机日志.cmd','Collect-Logs.ps1','README_安装与修改清单.md',
               'CREDITS.md','LICENSE_WRG-Patcher.txt','release/RDController.exe','release/manifest.xml',
-              'release/bundle.xml','release/changes.csv'}
+              'release/bundle.xml','release/changes.csv','release/recovery.xml'}
     shipping.update('release/'+e.get('patch') for e in legacy)
     shipping.update('release/'+e.get('payload') for e in bundle)
+    shipping.update('release/'+e.get('payload') for e in recovery.findall('original'))
     manifest={name:digest(PACKAGE/name) for name in sorted(shipping)}
     assert not any('shoreline' in p.lower() or p.lower().endswith(('version_real.dll','.fbx','.blend','.3ds')) for p in manifest)
     (PACKAGE/'files.sha256.json').write_text(json.dumps(manifest,indent=2),encoding='utf8')
