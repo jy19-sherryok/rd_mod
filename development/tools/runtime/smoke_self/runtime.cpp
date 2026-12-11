@@ -209,8 +209,7 @@ void __fastcall fpv_experience_changed(void* experience,void*,unsigned before,un
     using Resolve=void* (__thiscall*)(const unsigned*);
     void* unit=at<Resolve>(0xB00690)(&entity);
     void* descriptor=unit ? field<void*>(unit,0x28) : nullptr;
-    if (unit && field<unsigned>(unit)==0x19a99a0 && descriptor &&
-        !std::memcmp(static_cast<std::uint8_t*>(descriptor)+0xc,rd::fpv::data::unit_guid.data(),16)) {
+    if (unit && field<unsigned>(unit)==0x19a99a0 && rd::fpv::native::is_drone_descriptor(descriptor)) {
         // Orders create TUniteGhost previews without a movement module. A free
         // carrier's ghost recalculates its grade from zero-price thresholds;
         // C9D140 would pass nullptr to the helicopter movement modifier.
@@ -230,7 +229,7 @@ float __fastcall fpv_experience_threshold(void* experience,void*,unsigned level)
     using Resolve=void* (__thiscall*)(const unsigned*);
     void* unit=at<Resolve>(0xB00690)(&entity);
     void* descriptor=unit ? field<void*>(unit,0x28) : nullptr;
-    if (descriptor && !std::memcmp(static_cast<std::uint8_t*>(descriptor)+0xc,rd::fpv::data::unit_guid.data(),16)) {
+    if (rd::fpv::native::is_drone_descriptor(descriptor)) {
         void* owner=rd::fpv::native::spawning_operator;
         const unsigned source=drones.shot_source(entity);
         if (!owner && source!=entity) owner=at<Resolve>(0xB00690)(&source);
@@ -1229,7 +1228,9 @@ extern "C" __declspec(dllexport) int WrgPluginInit(const WrgApi* host, WrgPlugin
         "ZTZ-100 Smoke Self (offline development)";
 #endif
     self->version =
-#ifdef RD_DATALINK_REVISION
+#ifdef RD_FPV_VARIANTS
+        "0.18.0-fpv-variants-dev";
+#elif defined(RD_DATALINK_REVISION)
         "0.17.0-datalink-revision-dev";
 #elif defined(RD_ENGINEER)
         "0.16.0-engineer-dev";

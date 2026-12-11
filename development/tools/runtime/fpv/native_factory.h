@@ -9,6 +9,9 @@
 #include <windows.h>
 #include "../smoke_self/native_unit.h"
 #include "fpv_data.h" // Generated in development/build/fpv/data by build_data.py.
+#ifdef RD_FPV_VARIANTS
+#include "fpv_variants_data.h"
+#endif
 #ifdef RD_EW
 #include "ew_data.h"
 #endif
@@ -48,6 +51,10 @@ inline bool supported_executable() {
 // Type 9 calls the team's CreateSpawnedUnit entry with a world pose.
 // A fake target has sensors/HP/model but cannot become a controllable company.
 inline bool is_hunter(const UnitPose& source) {
+#ifdef RD_FPV_VARIANTS
+    if(source.descriptor)for(const auto& op:variants::operators)
+        if(!std::memcmp(static_cast<const std::uint8_t*>(source.descriptor)+0xc,op.guid.data(),16))return true;
+#endif
 #ifdef RD_EW
     if(source.descriptor)for(const auto& op:rd::ew::data::operators)
         if(!std::memcmp(static_cast<const std::uint8_t*>(source.descriptor)+0xc,op.guid.data(),16))return true;
@@ -57,6 +64,10 @@ inline bool is_hunter(const UnitPose& source) {
                     data::hunter_guid.data(), 16) == 0;
 }
 inline unsigned inventory_slot(const UnitPose& source) {
+#ifdef RD_FPV_VARIANTS
+    if(source.descriptor)for(const auto& op:variants::operators)
+        if(!std::memcmp(static_cast<const std::uint8_t*>(source.descriptor)+0xc,op.guid.data(),16))return op.stock;
+#endif
 #ifdef RD_EW
     if(source.descriptor)for(const auto& op:rd::ew::data::operators)
         if(!std::memcmp(static_cast<const std::uint8_t*>(source.descriptor)+0xc,op.guid.data(),16))return op.stock;
@@ -74,7 +85,24 @@ inline void* find_descriptor(const std::array<std::uint8_t,16>& guid,std::uintpt
         || std::memcmp(static_cast<const std::uint8_t*>(value)+0xc, key.data(), 16)) return nullptr;
     return value;
 }
-inline void* descriptor() { return find_descriptor(data::unit_guid); }
+inline bool is_drone_descriptor(const void* descriptor) {
+    if(!descriptor)return false;
+    const auto* guid=static_cast<const std::uint8_t*>(descriptor)+0xc;
+#ifdef RD_FPV_VARIANTS
+    for(const auto& op:variants::operators)if(!std::memcmp(guid,op.unit.data(),16))return true;
+#endif
+    return !std::memcmp(guid,data::unit_guid.data(),16);
+}
+inline const std::array<std::uint8_t,16>& drone_guid(const UnitPose& source,bool company=false) {
+#ifdef RD_FPV_VARIANTS
+    if(source.descriptor)for(const auto& op:variants::operators)
+        if(!std::memcmp(static_cast<const std::uint8_t*>(source.descriptor)+0xc,op.guid.data(),16))return company?op.company:op.unit;
+#else
+    (void)source;
+#endif
+    return company?data::company_guid:data::unit_guid;
+}
+inline void* descriptor(const UnitPose& source) { return find_descriptor(drone_guid(source)); }
 
 struct SpawnReceipt {
     unsigned entity = 0xffffffff;
@@ -153,7 +181,7 @@ inline void fill_params(detail::NativeParams& params,const UnitPose& source,cons
     bytes[4]=1;
 }
 inline void* create_card(const UnitPose& source,const Float3& position,void* unit_descriptor) {
-    void* company_descriptor=find_descriptor(data::company_guid,0x19a8cc8);
+    void* company_descriptor=find_descriptor(drone_guid(source,true),0x19a8cc8);
     if (!company_descriptor) return nullptr;
     // Mirror C4EA40's company construction, using our own company descriptor.
     // Native split messages cannot attach a newly created unit: DB4133 first
@@ -192,7 +220,7 @@ inline SpawnReceipt spawn_for_probe(const UnitPose& source) {
     // layer. live.h owns the locked one-second climb from 25 m to 80 m.
     position.z += static_cast<float>(data::launch_height_m*kUnitsPerMetre);
     if (!std::isfinite(position.x) || !std::isfinite(position.y) || !std::isfinite(position.z)) return {};
-    void* unit_descriptor = descriptor();
+    void* unit_descriptor = descriptor(current);
     if (!unit_descriptor) return {};
     void* team_link=module_by_vtable(current.unit,0x199cb64);
     if (!team_link || field<unsigned>(team_link,0x10)==~0u) return {};

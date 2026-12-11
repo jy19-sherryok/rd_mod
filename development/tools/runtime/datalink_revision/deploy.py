@@ -7,6 +7,8 @@ import deck_layout as deck
 import fpv.deploy as fpv
 from air_command_probe import executable_evidence
 def deploy(action):
+    upper=STAGE.parent/'fpv-variants/deployment.json'
+    if upper.exists() and json.loads(upper.read_text())['status']=='installed':raise RuntimeError('Restore fpv-variants before changing datalink-revision')
     if 'wargame3.exe' in subprocess.check_output(['tasklist','/FI','IMAGENAME eq WarGame3.exe','/FO','CSV'],text=True).lower():raise RuntimeError('Exit game before deployment')
     executable_evidence(fpv.GAME/'WarGame3.exe');state=STAGE/'deployment.json';deck.STAGE,deck.STATE=STAGE,state
     current=json.loads(state.read_text()) if state.exists() else None

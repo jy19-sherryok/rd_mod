@@ -353,8 +353,8 @@ public:
         return requested;
     }
     View view(const UnitPose& p) const {
-        if (!rd::fpv::native::is_hunter(p) || !rd::fpv::native::descriptor()) return {};
-        const unsigned rounds = std::min(stock(p.unit,native::inventory_slot(p)),2u);
+        if (!rd::fpv::native::is_hunter(p) || !rd::fpv::native::descriptor(p)) return {};
+        const unsigned rounds = stock(p.unit,native::inventory_slot(p));
         const auto failed=rejected_.find(p.entity);
         const bool blocked=failed!=rejected_.end() && failed->second==p.unit;
         return {rounds, rounds && inventory_enabled(p) && !flights_.count(p.entity) && !blocked && !panicked(p.unit) && !moving(p.unit)

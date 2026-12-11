@@ -1,6 +1,8 @@
 # 猎人 FPV：实现手册与问题记录
 
-更新：2026-12-09（检查点名称使用UTC）。本文是当前实现的总入口，历史原始调查保留在 [development/docs/FPV.md](development/docs/FPV.md)。本文区分数据回读、离线模拟、原生代码候选和游戏实测；编译成功不代表游戏功能已经完成。
+更新：2026-12-10（检查点名称使用UTC）。当前0.18整合版已将猎人／SPECIAL猎人／海豹／朝鲜JEONGCHALDAE库存统一为5，朝鲜独立打击无人机为5生命、四向1甲、200km/h、优秀侦察；用户已确认朝鲜单机测试无明显问题。详见[最新扩展](development/docs/FPV_VARIANTS.md)。下文保留最初两发版本的实现过程与历史验证，不将其库存数字视为当前配置。
+
+本文是实现总入口，历史原始调查保留在 [development/docs/FPV.md](development/docs/FPV.md)。本文区分数据回读、离线模拟、原生代码候选和游戏实测；编译成功不代表游戏功能已经完成。
 
 全局高级指令换排、九格装甲卡组和国家／联盟调查的本轮实机记录见 [组卡与阵营验证](development/docs/DECK_AND_FACTIONS.md)。
 

@@ -2,6 +2,7 @@
 #include "policy.h"
 #include "ew_data.h"
 #include "fpv_data.h"
+#include "../fpv/native_factory.h"
 #include "../awacs/native.h"
 #include <set>
 
@@ -40,7 +41,7 @@ public:
                 const unsigned id=field<unsigned>(unit,0x20);
                 if(id!=(w<<16|i))continue;
                 const void* descriptor=field<void*>(unit,0x28);
-                if(descriptor && !std::memcmp(static_cast<const unsigned char*>(descriptor)+0xc,rd::fpv::data::unit_guid.data(),16))
+                if(rd::fpv::native::is_drone_descriptor(descriptor))
                     drones.push_back(id);
                 if(!descriptor || std::memcmp(static_cast<const unsigned char*>(descriptor)+0xc,data::jammer_guid.data(),16))continue;
                 UnitPose pose;

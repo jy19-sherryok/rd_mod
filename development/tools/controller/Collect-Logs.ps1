@@ -45,9 +45,21 @@ try {
     foreach ($name in @('patcher.log','load_order.txt','patcher_version.txt')) {
         Add-LogFile (Join-Path $Game ('mods/' + $name)) ('game/mods/' + $name)
     }
-    $dumps = @(Get-ChildItem -LiteralPath $Game -Filter 'wargame3_*_crash_*.mdmp' -File |
-        Where-Object { $_.LastWriteTime -gt (Get-Date).AddDays(-1) } | Sort-Object LastWriteTime -Descending | Select-Object -First 5)
-    foreach ($dump in $dumps) { Add-LogFile $dump.FullName ('crashes/' + $dump.Name) }
+    # Retail also writes 131544_Wargame Final_*.dmp into the user's temporary
+    # directory. Absence from the game root must not hide those crash reports.
+    $crashLocations = @(
+        @{Root=$Game; Filter='wargame3_*_crash_*.mdmp'; Origin='game'},
+        @{Root=[IO.Path]::GetTempPath(); Filter='*_Wargame Final_*.dmp'; Origin='temp'}
+    )
+    $candidates = @(foreach ($location in $crashLocations) {
+        try {
+            Get-ChildItem -LiteralPath $location.Root -Filter $location.Filter -File |
+                Where-Object { $_.LastWriteTime -gt (Get-Date).AddDays(-1) } |
+                ForEach-Object { [pscustomobject]@{File=$_; Origin=$location.Origin} }
+        } catch { $errors.Add('Crash search ' + $location.Origin + ': ' + $_.Exception.Message) }
+    })
+    $dumps = @($candidates | Sort-Object {$_.File.LastWriteTime} -Descending | Select-Object -First 5)
+    foreach ($dump in $dumps) { Add-LogFile $dump.File.FullName ('crashes/' + $dump.Origin + '/' + $dump.File.Name) }
     foreach ($profile in $profiles) {
         $reader = [IO.StreamReader]::new($profile.FullName, [Text.Encoding]::UTF8, $true)
         try { $xml = [xml]$reader.ReadToEnd() } finally { $reader.Dispose() }

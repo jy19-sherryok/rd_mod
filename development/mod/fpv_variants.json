@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "carried": 5,
+  "operators": [{"unit":18889,"slot":2},{"unit":127509,"slot":2},{"unit":20111,"slot":3}],
+  "strike": {"operator":19563,"name":"STRIKE DRONE","health":5,"armor_descriptor":81199,"speed_kmh":200,"optical_strength":170}
+}

@@ -1,4 +1,4 @@
-"""Create a Windows-only friend-test ZIP from the verified installed EW mod.
+"""Create a Windows-only friend-test ZIP from the verified installed integration.
 
 Ships patches against retail archives, never build tools or Windows system DLLs.
 Does not install, start the game, or send the ZIP anywhere.
@@ -10,7 +10,8 @@ import xml.etree.ElementTree as ET
 ROOT=Path(__file__).resolve().parents[3]
 GAME=Path('D:/SteamLibrary/steamapps/common/Wargame Red Dragon')
 WORK=ROOT/'development/build/friend-package'
-PACKAGE=WORK/'RD_Mod_0.11_EW_Test'
+VERSION='0.18.0-integrated-test'
+PACKAGE=WORK/'RD_Mod_0.18_Integrated_Test'
 RELEASE=PACKAGE/'release'
 PROFILE=ROOT/'controller-data/installs/870c605eb220e9160cd187b9/model-loader.xml'
 
@@ -95,7 +96,7 @@ def copy_delta(source,target,out):
 def main():
     RELEASE.mkdir(parents=True,exist_ok=True);(RELEASE/'payload').mkdir(exist_ok=True)
     assert (GAME/'mods/load_order.txt').read_text().splitlines()==['ztz85iia_model_probe'],'Retire map/other mod entries first'
-    state=json.loads((ROOT/'development/build/electronic-warfare/deployment.json').read_text())
+    state=json.loads((ROOT/'development/build/fpv-variants/deployment.json').read_text())
     assert state['status']=='installed'
     for path,r in state['files'].items():assert digest(Path(path))==r['installed'],path
     profile=ET.parse(PROFILE).getroot()
@@ -108,7 +109,7 @@ def main():
     with changes.open('a',newline='',encoding='utf8') as f:
         writer=csv.writer(f)
         for item in additions:writer.writerow(['bundle',item['name'],'','',item['before'],item['after']])
-    legacy.set('version','0.11.0-ew-test');legacy.set('changes',digest(changes))
+    legacy.set('version',VERSION);legacy.set('changes',digest(changes))
     ET.ElementTree(legacy).write(RELEASE/'manifest.xml',encoding='utf-8',xml_declaration=True)
     files={'version.dll','mods/load_order.txt'}
     version=GAME/'mods/patcher_version.txt'
@@ -117,7 +118,7 @@ def main():
     files.add('mods/ztz85iia_model_probe/mod.json')
     files.update('mods/ztz85iia_model_probe/'+p for p in json.loads((mod/'mod.json').read_text())['packs'])
     files.update(p.relative_to(GAME).as_posix() for p in mod.glob('*.dll'))
-    bundle=ET.Element('modelBundle',schema='1',version='0.11.0-ew-test',executable=digest(GAME/'WarGame3.exe'))
+    bundle=ET.Element('modelBundle',schema='1',version=VERSION,executable=digest(GAME/'WarGame3.exe'))
     baselines={e.get('path'):e.get('original') for e in legacy}
     for rel in sorted(files):
         assert 'shoreline' not in rel.lower() and 'version_real' not in rel.lower()
@@ -161,7 +162,7 @@ def main():
     manifest={name:digest(PACKAGE/name) for name in sorted(shipping)}
     assert not any('shoreline' in p.lower() or p.lower().endswith(('version_real.dll','.fbx','.blend','.3ds')) for p in manifest)
     (PACKAGE/'files.sha256.json').write_text(json.dumps(manifest,indent=2),encoding='utf8')
-    out=ROOT/'dist/RD_Mod_0.11_EW_Test.zip';out.parent.mkdir(exist_ok=True)
+    out=ROOT/'dist'/f'{PACKAGE.name}.zip';out.parent.mkdir(exist_ok=True)
     temporary=out.with_suffix('.zip.tmp')
     with zipfile.ZipFile(temporary,'w',zipfile.ZIP_DEFLATED,compresslevel=6) as z:
         for name in sorted(shipping|{'files.sha256.json'}):z.write(PACKAGE/name,Path(PACKAGE.name)/name)
