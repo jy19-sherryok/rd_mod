@@ -59,7 +59,7 @@ def verify():
     exe=GAME/'WarGame3.exe';assert digest(exe)=='5eaa6d6168c9570ff9789bffb3b2cc16fd908be61263b12fcc1e8b2f09efc75d'
     pe=pefile.PE(str(exe));im=pe.get_memory_mapped_image();base=pe.OPTIONAL_HEADER.ImageBase
     checks=[]
-    for target,sites in ((0xcf7fe0,(0xcde829,0xcdf2e3,0xce1b50)),(0xcf81f0,(0xc71ad5,0xc821d8,0xcde8b4)),
+    for target,sites in ((0xcf7fe0,(0xcdf2e3,0xce1b50)),(0xcf81f0,(0xc71ad5,0xc821d8)),
                          (0xda2c70,(0xc44143,0xd87e24,0xd8bb6d,0xd8d8e4,0xdaee0b))):
         for site in sites:
             expected_bytes=b'\xe8'+struct.pack('<i',target-site-5)

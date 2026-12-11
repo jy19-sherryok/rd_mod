@@ -1120,8 +1120,10 @@ int install() {
 #endif
     call(0xCF96D0,0xCFA120,&fpv_damage);
 #ifdef RD_WEAPON_TARGETS
-    for(unsigned site:{0xcde829u,0xcdf2e3u,0xce1b50u})call(site,0xcf7fe0,&ordnance_emit_a);
-    for(unsigned site:{0xc71ad5u,0xc821d8u,0xcde8b4u})call(site,0xcf81f0,&ordnance_emit_b);
+    // CDE829/CDE8B4 are guided-contact calls owned by the signed extension.
+    // Ballistic proxies only need the independent shell/bomb emission paths.
+    for(unsigned site:{0xcdf2e3u,0xce1b50u})call(site,0xcf7fe0,&ordnance_emit_a);
+    for(unsigned site:{0xc71ad5u,0xc821d8u})call(site,0xcf81f0,&ordnance_emit_b);
 #endif
     call(0xBB3E56,0xB47330,&fpv_path_frame);
     call(0xB1D205,0x9782E0,&fpv_movement_event);
@@ -1270,7 +1272,7 @@ extern "C" __declspec(dllexport) int WrgPluginInit(const WrgApi* host, WrgPlugin
 #endif
     self->version =
 #ifdef RD_WEAPON_TARGETS
-        "0.19.0-weapon-targets-dev";
+        "0.19.1-weapon-targets-dev";
 #elif defined(RD_FPV_VARIANTS)
         "0.18.0-fpv-variants-dev";
 #elif defined(RD_DATALINK_REVISION)
