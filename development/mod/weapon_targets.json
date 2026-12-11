@@ -1,13 +1,14 @@
 {
   "schema": 1,
-  "version": "0.21.0-integrated-weapons-dev",
+  "version": "0.22.0-loitering-dev",
   "integrate_top_attack": true,
+  "integrate_loitering": true,
   "fpv_units": [127439, 133646],
   "fpv_role": 38,
   "non_radar_aa_name": "IR",
   "block_radar_aa_missiles_against_fpv": true,
   "new_projectile_health": 1,
-  "interceptor_permissions": "native-DEF-plus-private-ZTZ99A-whitelist",
+  "interceptor_permissions": "native-DEF-full-AA-cannon-half-other-AA-private-APS-whitelist",
   "loitering_units": [],
   "loitering_ammunition": [],
   "ztz99a_aps": {

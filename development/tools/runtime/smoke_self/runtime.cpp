@@ -45,6 +45,9 @@
 #ifdef RD_WEAPON_TARGETS
 #include "../weapon_targets/native.h"
 #endif
+#ifdef RD_LOITERING
+#include "../loitering/native.h"
+#endif
 
 namespace {
 using namespace rd::smoke;
@@ -60,6 +63,9 @@ void* engineer_button=nullptr;
 #endif
 Ability ability;
 std::recursive_mutex state_lock;
+#ifdef RD_LOITERING
+rd::loitering::native::Manager loitering;
+#endif
 #ifdef RD_WEAPON_TARGETS
 rd::weapon_targets::native::Manager weapon_targets;
 void* __fastcall ordnance_emit_a(void* manager,void*,void* ammo,const unsigned* source,const unsigned* target,
@@ -67,6 +73,9 @@ void* __fastcall ordnance_emit_a(void* manager,void*,void* ammo,const unsigned* 
     using Original=void* (__thiscall*)(void*,void*,const unsigned*,const unsigned*,float,bool,const Float3*,const Float3*,float,unsigned,float,bool);
     std::lock_guard<std::recursive_mutex> guard(state_lock);
     void* result=at<Original>(0xcf7fe0)(manager,ammo,source,target,duration,next,start,end,angle,flags,extra,enabled);
+#ifdef RD_LOITERING
+    if(loitering.remember(manager,result))return result;
+#endif
     weapon_targets.remember(result);return result;
 }
 void* __fastcall ordnance_emit_b(void* manager,void*,void* ammo,const void* team,unsigned target_kind,const unsigned* source,
@@ -74,6 +83,9 @@ void* __fastcall ordnance_emit_b(void* manager,void*,void* ammo,const void* team
     using Original=void* (__thiscall*)(void*,void*,const void*,unsigned,const unsigned*,float,bool,const Float3*,const Float3*,float,unsigned,float,bool);
     std::lock_guard<std::recursive_mutex> guard(state_lock);
     void* result=at<Original>(0xcf81f0)(manager,ammo,team,target_kind,source,duration,next,start,end,angle,flags,extra,enabled);
+#ifdef RD_LOITERING
+    if(loitering.remember(manager,result))return result;
+#endif
     weapon_targets.remember(result);return result;
 }
 #endif
@@ -120,7 +132,10 @@ bool __cdecl ew_emitter(const unsigned* target) {
 }
 float __cdecl ew_detection(const unsigned* target,unsigned kind,unsigned special,void* scanner) {
     std::lock_guard<std::recursive_mutex> guard(state_lock);
-    const float result=electronic_warfare.detection(target,kind,special,scanner);
+    float result=electronic_warfare.detection(target,kind,special,scanner);
+#ifdef RD_LOITERING
+    result=loitering.detection(scanner,target,result);
+#endif
 #ifdef RD_DATALINK
     datalink_sensor(scanner,target,result);
 #endif
@@ -140,6 +155,9 @@ void datalink_sensor(void* scanner,const unsigned* target,float strength){datali
 void __cdecl datalink_observers(void* lists) {
     using Original=void (__cdecl*)(void*);at<Original>(0xD9F230)(lists);
     std::lock_guard<std::recursive_mutex> guard(state_lock);datalink.observers(lists);
+#ifdef RD_LOITERING
+    loitering.observers(lists);
+#endif
 }
 void __fastcall datalink_refresh(void* guided,void*) {
     std::lock_guard<std::recursive_mutex> guard(state_lock);
@@ -340,6 +358,9 @@ bool __fastcall fpv_weapon_blocked(void* weapon,void*) {
 }
 void __fastcall fpv_impact(void* engine,void*,void* shot) {
     std::lock_guard<std::recursive_mutex> guard(state_lock);
+#ifdef RD_LOITERING
+    if(loitering.suppress(shot))return;
+#endif
 #ifdef RD_WEAPON_TARGETS
     if(!weapon_targets.impact(shot))return;
 #endif
@@ -479,6 +500,9 @@ void reset() {
 #ifdef RD_WEAPON_TARGETS
     weapon_targets.reset();
 #endif
+#ifdef RD_LOITERING
+    loitering.reset();
+#endif
 #ifdef RD_FPV
     drones.reset(); published_drones.clear(); drone_button=nullptr;
 #endif
@@ -493,6 +517,9 @@ bool clock(std::uint64_t& ms) {
     last_tick = tick;
 #ifdef RD_WEAPON_TARGETS
     weapon_targets.pump(tick);
+#endif
+#ifdef RD_LOITERING
+    loitering.pump(tick);
 #endif
 #ifdef RD_ENGINEER
     engineers.pump(tick);
@@ -1244,6 +1271,9 @@ extern "C" __declspec(dllexport) int WrgPluginInit(const WrgApi* host, WrgPlugin
 #ifdef RD_DATALINK
     datalink.log=host->log;
 #endif
+#ifdef RD_LOITERING
+    loitering.log=host->log;
+#endif
 #ifdef RD_FPV
     drones.log(host->log);
 #endif
@@ -1273,7 +1303,7 @@ extern "C" __declspec(dllexport) int WrgPluginInit(const WrgApi* host, WrgPlugin
 #endif
     self->version =
 #ifdef RD_WEAPON_TARGETS
-        "0.21.0-integrated-weapons-dev";
+        "0.22.0-loitering-dev";
 #elif defined(RD_FPV_VARIANTS)
         "0.18.0-fpv-variants-dev";
 #elif defined(RD_DATALINK_REVISION)

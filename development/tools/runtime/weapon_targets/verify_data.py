@@ -8,6 +8,7 @@ import subprocess
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from weapon_targets.build_data import STAGE, CONFIG, ROOT
 from weapon_targets.classification import Kind, ROLE_BASE, ROLE_FPV, classify_in_db
+from weapon_targets.interception import projectile_range
 from airborne_ew.build_data import AircraftEditor, digest
 from fpv.build_data import Edat, MEMBER
 from fpv.deploy import GAME
@@ -17,6 +18,7 @@ from awacs.build_data import body
 def verify():
     import pefile
     r=json.loads((STAGE/'report.json').read_text());config=json.loads(CONFIG.read_text())
+    loit=r['loitering'];config=dict(config,loitering_ammunition=[loit['ammo']],loitering_units=[loit['entity']])
     assert digest(STAGE/'source-NDF_Win.dat')==r['source_sha256']
     assert digest(STAGE/'NDF_Win.dat')==r['ndf_sha256']
     assert digest(STAGE/'ZZ_Win.dat')==r['loc_sha256']
@@ -24,23 +26,35 @@ def verify():
     baseline=AircraftEditor(original.get(MEMBER)).db;d=AircraftEditor(candidate.get(MEMBER)).db
     assert config['integrate_top_attack'] and r['missile']
     mechanics=STAGE/'missile'
-    assert digest(mechanics/'NDF_Win.dat')==r['taxonomy_input_sha256']==r['missile']['ndf_sha256']
+    assert digest(mechanics/'NDF_Win.dat')==r['missile']['ndf_sha256']
+    assert digest(STAGE/'loitering/NDF_Win.dat')==r['taxonomy_input_sha256']==loit['ndf_sha256']
     assert r['missile']['source_sha256']==r['source_sha256']
     subprocess.run([sys.executable,str(ROOT/'development/tools/runtime/missile/verify_data.py'),
                     '--out',str(mechanics),'--source',str(STAGE/'source-NDF_Win.dat')],check=True)
-    old=AircraftEditor(Edat(mechanics/'NDF_Win.dat').get(MEMBER)).db
+    from loitering.verify_data import verify as verify_loitering
+    from loitering.build_data import FX_MEMBER
+    verify_loitering(mechanics/'NDF_Win.dat',STAGE/'loitering/NDF_Win.dat',loit)
+    old=AircraftEditor(Edat(STAGE/'loitering/NDF_Win.dat').get(MEMBER)).db
     assert all(candidate.get(n)==original.get(n) for n in original.entries if n!=MEMBER)
+    assert candidate.get(FX_MEMBER)==Edat(STAGE/'loitering/NDF_Win.dat').get(FX_MEMBER)
     index={a['ammo']:a for a in r['ammunition']}
-    expected=set(config['fpv_units'])|{config['ztz99a_aps']['unit']}
+    interceptor_index={a['ammo']:a for a in r['interceptors']}
+    expected=set(config['fpv_units'])|{config['ztz99a_aps']['unit'],loit['entity']}
     for i in range(len(old.o)):
         if old.cls(i)!='TAmmunition':continue
         a=old.read(i);kind=Kind.LOITERING if i in config['loitering_ammunition'] else classify_in_db(old,a)
+        maximum,rule=projectile_range(a,classify_in_db(old,a))
+        after=d.read(i)
+        assert after.get('PorteeMaximaleProjectile',0.)==maximum
+        if maximum>0:assert interceptor_index[i]['range']==maximum and interceptor_index[i]['rule']==rule
+        range_changed=maximum!=a.get('PorteeMaximaleProjectile',0.)
+        if range_changed:expected.add(i)
         if kind==Kind.OTHER:
-            assert d.o[i]==old.o[i],i
+            assert {k:v for k,v in after.items() if k!='PorteeMaximaleProjectile'}=={k:v for k,v in a.items() if k!='PorteeMaximaleProjectile'},i
             continue
         entry=index[i];assert entry['kind']==int(kind)
-        after=d.read(i)
-        assert {k:v for k,v in after.items() if k!='MissileDescriptor'}=={k:v for k,v in a.items() if k!='MissileDescriptor'},i
+        ignore={'MissileDescriptor','PorteeMaximaleProjectile'}
+        assert {k:v for k,v in after.items() if k not in ignore}=={k:v for k,v in a.items() if k not in ignore},i
         missile=entry['missile'];m=d.read(missile);mods=dict(m['Modules'])
         assert d.cls(missile)=='TUniteDescriptor'
         assert d.read(body(d,mods['TypeUnit']))['TypeUnitValue']==ROLE_BASE+int(kind)
@@ -48,13 +62,18 @@ def verify():
         assert {10,57,109}.issubset(flags) and 78 not in flags
         assert d.read(body(d,mods['Position']))['InGeoDb'] is True
         assert d.read(body(d,mods['Damage']))['MaxDamages']>0
-        if entry['native_missile'] is not None:
+        if entry['representation']=='managed-loitering':
+            assert i==loit['ammo'] and missile==loit['entity']
+            assert after==a and not any(k in mods for k in ('GuidedMissile','MouvementHandler','CompanyUnit','Selection'))
+            assert all(k in mods for k in ('ApparenceModel','Scanner','ScannerConfiguration','Visibility'))
+            assert d.read(body(d,mods['Damage']))['MaxDamages']==3
+        elif entry['native_missile'] is not None:
             assert after['MissileDescriptor']=={'ref':missile};expected.add(i)
             previous=dict(old.read(entry['native_missile'])['Modules'])
             assert mods['MouvementHandler']==previous['MouvementHandler']
             assert mods['GuidedMissile']==previous['GuidedMissile']
         else:
-            assert d.o[i]==old.o[i],i
+            assert {k:v for k,v in after.items() if k!='PorteeMaximaleProjectile'}=={k:v for k,v in a.items() if k!='PorteeMaximaleProjectile'},i
             assert not any(k in mods for k in ('GuidedMissile','MouvementHandler','ApparenceModel'))
     for uid in config['fpv_units']:
         u=d.read(uid);ou=old.read(uid);mods=dict(u['Modules']);om=dict(ou['Modules'])
@@ -65,7 +84,7 @@ def verify():
     changed={i for i in range(len(old.o)) if old.o[i]!=d.o[i]}
     assert changed==expected
     root_changed={i for i in range(len(baseline.o)) if baseline.o[i]!=d.o[i]}
-    assert root_changed=={i for i in expected if i<len(baseline.o)}|{20194,20544}
+    assert root_changed=={i for i in expected if i<len(baseline.o)}|{20194,20544,loit['unit']}
     assert sorted(root_changed)==r['modified_original_objects']
     verify_integrated_missiles(d,r,index)
     assert set(r['categories'])=={k.name for k in Kind if k!=Kind.OTHER}
@@ -83,7 +102,7 @@ def verify():
     assert im[0xcf83dd-base:0xcf83e0-base]==bytes.fromhex('c23000')
     result=dict(status='passed',ndf_sha256=r['ndf_sha256'],loc_sha256=r['loc_sha256'],
                 categories=r['categories'],fpv_role=ROLE_FPV,original_changes=len(root_changed),
-                components=r['components'],top_attack_integrated=True,
+                components=r['components'],top_attack_integrated=True,loitering_integrated=True,
                 native_calls=checks,installed=False,combat_tested=False)
     (STAGE/'verification.json').write_text(json.dumps(result,indent=2))
     print(json.dumps(result))

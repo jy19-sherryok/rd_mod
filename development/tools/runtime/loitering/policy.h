@@ -1,0 +1,138 @@
+#pragma once
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <vector>
+namespace rd::loitering {
+constexpr double pi=3.14159265358979323846;
+constexpr unsigned none=~0u;
+struct Vec {double x=0,y=0,z=0;};
+inline Vec operator+(Vec a,Vec b){return {a.x+b.x,a.y+b.y,a.z+b.z};}
+inline Vec operator-(Vec a,Vec b){return {a.x-b.x,a.y-b.y,a.z-b.z};}
+inline Vec operator*(Vec a,double s){return {a.x*s,a.y*s,a.z*s};}
+inline double dot(Vec a,Vec b){return a.x*b.x+a.y*b.y+a.z*b.z;}
+inline double length(Vec a){return std::sqrt(dot(a,a));}
+inline double horizontal(Vec a){return std::hypot(a.x,a.y);}
+inline bool finite(Vec a){return std::isfinite(a.x)&&std::isfinite(a.y)&&std::isfinite(a.z);}
+inline Vec normal(Vec a,Vec fallback={1,0,0}){const double n=length(a);return n>1e-9?a*(1/n):fallback;}
+enum class Phase {Launch,Cruise,Turn,Strike};
+inline const char* name(Phase p){switch(p){case Phase::Launch:return "launch";case Phase::Cruise:return "cruise";case Phase::Turn:return "turn";case Phase::Strike:return "strike";}return "invalid";}
+struct Config {
+    double cruise=80,clearance=500,vertical=28,lookahead=120,radius=100;
+    double terminal_factor=1.5,acceleration_seconds=.5,search_radius=1000,half_angle=pi/6;
+};
+struct Flight {
+    Vec p{},v{},goal{},last{},forward{1,0,0};Phase phase=Phase::Launch;
+    bool locked=false,lost=false;unsigned target=none;std::uintptr_t identity=0;
+    double gravity=0,friction=0,strike_time=0,strike_speed=0;
+};
+// Scale the output of the actual retail mortar FX physics solver. Its drag,
+// gravity and solved elevation are independent of the damage-shot timer.
+inline bool launch(Flight& f,Vec start,Vec goal,Vec native_velocity,double gravity,double friction,double factor=.5){
+    if(!finite(start)||!finite(goal)||!finite(native_velocity)||native_velocity.z<=0||
+       !std::isfinite(gravity)||gravity<=0||!std::isfinite(friction)||friction<0||!std::isfinite(factor)||factor<=0)return false;
+    f={};f.p=start;f.goal=f.last=goal;f.gravity=gravity;f.friction=friction;f.v=native_velocity*factor;
+    f.forward=normal({native_velocity.x,native_velocity.y,0});return true;
+}
+inline bool sector(Vec p,Vec forward,Vec target,double half_angle){
+    const Vec d=target-p;const double n=horizontal(d),h=horizontal(forward);
+    return finite(p)&&finite(forward)&&finite(target)&&h>1e-9&&
+           (n<1e-9||(d.x*forward.x+d.y*forward.y)>=n*h*std::cos(half_angle)-1e-8);
+}
+struct Target {unsigned id=none;std::uintptr_t identity=0;Vec p{};};
+inline unsigned choose(const Flight& f,const Config& c,const std::vector<Target>& options){
+    unsigned best=none;double best_distance=0;
+    if(f.phase==Phase::Launch||f.locked)return best;
+    for(const auto& t:options){const double d=horizontal(t.p-f.goal);
+        if(t.id==none||!finite(t.p)||d>c.search_radius||!sector(f.p,f.forward,t.p,c.half_angle))continue;
+        const double distance=length(t.p-f.p);
+        if(best==none||distance<best_distance||(distance==best_distance&&t.id<best)){best=t.id;best_distance=distance;}}
+    return best;
+}
+inline void acquire(Flight& f,const Target& target){
+    if(f.locked||f.phase==Phase::Launch)return;
+    f.locked=true;f.target=target.id;f.identity=target.identity;f.last=target.p;
+    f.phase=Phase::Turn;
+}
+inline void lose(Flight& f){f.lost=true;f.target=none;}
+inline Vec rotate_towards(Vec direction,Vec desired,double angle){
+    direction=normal(direction);desired=normal(desired,direction);
+    const double difference=std::acos(std::clamp(dot(direction,desired),-1.,1.));
+    if(difference<=angle)return desired;
+    Vec tangent=desired-direction*dot(direction,desired);
+    if(length(tangent)<1e-8){Vec axis=std::abs(direction.z)<.9?Vec{0,0,1}:Vec{0,1,0};tangent=axis-direction*dot(axis,direction);}
+    return normal(direction*std::cos(angle)+normal(tangent)*std::sin(angle));
+}
+// Terrain is sampled around and ahead of the path. Vertical speed is bounded;
+// this never teleports a munition above a ridge, so a steep ridge can kill it.
+template<class Ground> inline bool advance(Flight& f,const Config& c,double dt,Ground ground){
+    if(!finite(f.p)||!finite(f.v)||!std::isfinite(dt)||dt<=0)return false;
+    if(f.phase==Phase::Launch){
+        const double apex=f.friction>1e-9?std::log1p(f.friction*f.v.z/f.gravity)/f.friction:f.v.z/f.gravity;
+        const double rising=std::min(dt,std::max(0.,apex));
+        if(f.friction>1e-9){
+            const double k=f.friction,e=std::exp(-k*rising),integral=-std::expm1(-k*rising)/k;
+            f.p=f.p+Vec{f.v.x*integral,f.v.y*integral,(f.v.z+f.gravity/k)*integral-f.gravity*rising/k};
+            f.v={f.v.x*e,f.v.y*e,(f.v.z+f.gravity/k)*e-f.gravity/k};
+        }else{f.p=f.p+f.v*rising+Vec{0,0,-.5*f.gravity*rising*rising};f.v.z-=f.gravity*rising;}
+        if(rising>=dt-1e-10&&f.v.z>1e-8){f.forward=normal({f.v.x,f.v.y,0},f.forward);return true;}
+        // Split at the apex; no post-apex ballistic tick or premature eye.
+        f.phase=Phase::Cruise;f.v={f.forward.x*c.cruise,f.forward.y*c.cruise,0};
+        dt-=rising;if(dt<=1e-10)return true;
+    }
+    if(!f.locked&&f.phase==Phase::Cruise&&horizontal(f.goal-f.p)<=std::max(c.radius,std::abs(f.p.z-f.goal.z)))
+        f.phase=Phase::Turn;
+    if(f.phase==Phase::Cruise){
+        Vec heading=normal({f.goal.x-f.p.x,f.goal.y-f.p.y,0},f.forward);
+        heading=rotate_towards(f.forward,heading,c.cruise/c.radius*dt);
+        double highest=-1e30;
+        for(double ahead:{0.,.5,1.})for(double side:{-20.,0.,20.}){
+            double z=0;const Vec sample=f.p+heading*(ahead*c.lookahead)+Vec{-heading.y*side,heading.x*side,0};
+            if(!ground(sample.x,sample.y,z)||!std::isfinite(z))return false;highest=std::max(highest,z);
+        }
+        const double vz=std::clamp((highest+c.clearance-f.p.z)/dt,-c.vertical,c.vertical);
+        f.v={heading.x*c.cruise,heading.y*c.cruise,vz};f.p=f.p+f.v*dt;f.forward=heading;
+    }else{
+        const Vec desired=normal(f.last-f.p,normal(f.v));
+        double speed=std::max(c.cruise,length(f.v));
+        if(f.phase==Phase::Turn){
+            const Vec old=normal(f.v,f.forward),next=rotate_towards(old,desired,speed/c.radius*dt);
+            f.p=f.p+(old+next)*(.5*speed*dt);f.v=next*speed;
+            if(dot(next,normal(f.last-f.p,next))>=std::cos(pi/180*5)){
+                f.phase=Phase::Strike;f.strike_time=0;f.strike_speed=speed;
+            }
+        }else{
+            const double before=f.strike_speed*(1+(c.terminal_factor-1)*std::min(1.,f.strike_time/c.acceleration_seconds));
+            f.strike_time+=dt;
+            speed=f.strike_speed*(1+(c.terminal_factor-1)*std::min(1.,f.strike_time/c.acceleration_seconds));
+            const double step=(before+speed)*.5*dt;
+            f.p=f.p+desired*std::min(step,length(f.last-f.p));f.v=desired*speed;
+        }
+        const Vec h{f.v.x,f.v.y,0};if(horizontal(h)>1e-8)f.forward=normal(h);
+    }
+    return finite(f.p)&&finite(f.v);
+}
+// Sample every flight segment, including launch and turning. Return the first
+// terrain contact instead of projecting the endpoint up onto the terrain.
+template<class Ground> inline bool terrain_contact(Vec start,Vec end,double spacing,Ground ground,Vec& hit){
+    const unsigned steps=std::max(1u,static_cast<unsigned>(std::ceil(length(end-start)/spacing)));
+    double previous=0;
+    for(unsigned i=0;i<=steps;++i){const double t=static_cast<double>(i)/steps;Vec p=start+(end-start)*t;double z=0;
+        if(!ground(p.x,p.y,z)||!std::isfinite(z)){hit=p;return true;}
+        // A shell starts at its muzzle; tolerate only exact launch-surface
+        // contact while moving upward, never an entire launch grace period.
+        if(p.z<=z&&(i>0||end.z<start.z)){
+            double lo=previous,hi=t;
+            for(unsigned j=0;j<12;++j){const double mid=(lo+hi)*.5;Vec q=start+(end-start)*mid;double h=0;
+                if(!ground(q.x,q.y,h)||q.z<=h)hi=mid;else lo=mid;}
+            hit=start+(end-start)*hi;return true;
+        }
+        previous=t;
+    }
+    return false;
+}
+inline bool passes_point(Vec start,Vec end,Vec target,double radius){
+    const Vec d=end-start;const double n=dot(d,d);const double t=n>0?std::clamp(dot(target-start,d)/n,0.,1.):0.;
+    return length(start+d*t-target)<=radius;
+}
+}

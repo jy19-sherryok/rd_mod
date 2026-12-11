@@ -14,6 +14,7 @@ from fpv.deploy import ACTIVE
 from awacs.build_data import body
 from weapon_targets.classification import Kind, ROLE_FPV, ROLE_BASE, LABELS, classify_in_db
 from weapon_targets.aps import APSEditor, recipe as aps_recipe
+from weapon_targets.interception import recipe as interception_recipe
 
 STAGE = ROOT/'development/build/weapon-targets'
 LOWER = STAGE.parent/'fpv-variants'
@@ -69,7 +70,11 @@ def recipe(e, config):
         if kind == Kind.OTHER:
             continue
         old = a.get('MissileDescriptor', {}).get('ref')
-        if old is not None:
+        if kind == Kind.LOITERING and aid in config.get('managed_loitering', {}):
+            # The native mortar shot is replaced by one owned flying entity.
+            # It must not receive a second generic shell proxy or late impact.
+            mid=config['managed_loitering'][aid]
+        elif old is not None:
             key = (old, kind)
             if key not in copies:
                 m = d.read(old); mods = dict(m['Modules'])
@@ -105,7 +110,8 @@ def recipe(e, config):
                 proxies[kind] = proxy
             mid = proxies[kind]
         records.append(dict(ammo=aid, kind=int(kind), missile=mid, native_missile=old,
-                            representation='missile' if old is not None else 'native-shot-proxy'))
+                            representation='managed-loitering' if aid in config.get('managed_loitering',{})
+                            else 'missile' if old is not None else 'native-shot-proxy'))
     qw=d.read(config['ztz99a_aps']['supply_donor_ammo'])
     targetable_qw=copies[(qw['MissileDescriptor']['ref'],Kind.IR_AA)]
     aps=aps_recipe(e,config['ztz99a_aps'],dict(e.changes[targetable_qw]['Modules']))
@@ -113,8 +119,11 @@ def recipe(e, config):
                         native_missile=qw['MissileDescriptor']['ref'],representation='missile'))
     for i in config['loitering_units']:
         assert d.cls(i) in ('TUniteDescriptor','TUniteAuSolDescriptor') and 'DescriptorId' in d.read(i)
+        mods=dict(d.read(i)['Modules']);mods['TypeUnit']=e.ref(roles[Kind.LOITERING]);e.patch(i,Modules=list(mods.items()))
     counts=Counter(Kind(r['kind']).name for r in records)
+    interceptors=interception_recipe(e)
     return dict(ammunition=records, fpv_units=fpvs, roles={str(int(k)):v for k,v in roles.items()},aps=aps,
+                interceptors=interceptors,
                 loitering_units=config['loitering_units'],
                 proxies={str(int(k)):v for k,v in proxies.items()},
                 categories={k.name:counts[k.name] for k in Kind if k!=Kind.OTHER})
@@ -143,13 +152,21 @@ def main():
                        check=True,capture_output=True,text=True)
     (missile_stage/'build.log').write_text(run.stdout)
     mechanism=json.loads((missile_stage/'report.json').read_text())
-    e=APSEditor(Edat(missile_stage/'NDF_Win.dat').get(MEMBER))
+    assert config['integrate_loitering']
+    from loitering.build_data import build as build_loitering
+    loitering_stage=STAGE/'loitering'
+    loitering,loitering_labels=build_loitering(missile_stage/'NDF_Win.dat',loitering_stage)
+    config=dict(config,loitering_units=[loitering['entity']],loitering_ammunition=[loitering['ammo']],
+                managed_loitering={loitering['ammo']:loitering['entity']})
+    archive=Edat(loitering_stage/'NDF_Win.dat')
+    e=APSEditor(archive.get(MEMBER))
     # recipe carries labels through the token dictionary below.
     result = recipe(e, config)
     packed, after = e.finish(); archive.write(STAGE/'NDF_Win.dat', {MEMBER:packed})
     labels = {token('weapon-targets/v1/'+v):v.encode('utf-16le') for v in LABELS.values()}
     labels[token('weapon-targets/v1/FPV')] = 'FPV / DRONE'.encode('utf-16le')
     labels[bytes.fromhex(result['aps']['name_token'])] = 'ZTZ-99A APS'.encode('utf-16le')
+    labels.update(loitering_labels)
     loc = Edat(ACTIVE/'130278/131544/ZZ_Win.dat')
     loc.write(STAGE/'ZZ_Win.dat', {n:extend_dictionary(loc.get(n), labels, {}) for n in loc.entries
                                   if n.endswith(r'\localisation\unites.dic')})
@@ -159,7 +176,7 @@ def main():
              'struct Ammo {Guid guid;unsigned kind;Guid projectile;bool proxy;};',
              f'inline const std::array<Ammo,{len(result["ammunition"])}> ammo{{{{']
     for r in sorted(result['ammunition'], key=lambda r:after.read(r['ammo'])['DescriptorId']):
-        lines.append(f'Ammo{{{guid(r["ammo"])},{r["kind"]},{guid(r["missile"])},{str(r["native_missile"] is None).lower()}}},')
+        lines.append(f'Ammo{{{guid(r["ammo"])},{r["kind"]},{guid(r["missile"])},{str(r["representation"]=="native-shot-proxy").lower()}}},')
     lines += ['}};', f'inline const std::array<Guid,{len(result["fpv_units"])}> fpv{{{{']
     lines += [guid(i)+',' for i in result['fpv_units']]+['}};']
     targets={r['missile']:r['kind'] for r in result['ammunition']}
@@ -170,14 +187,15 @@ def main():
     (STAGE/'weapon_targets_data.h').write_text('\n'.join(lines)+'\n')
     for header in LOWER.glob('*.h'): shutil.copy2(header, STAGE/header.name)
     shutil.copy2(missile_stage/'missile_data.h',STAGE/'missile_data.h')
+    shutil.copy2(loitering_stage/'loitering_data.h',STAGE/'loitering_data.h')
     result.update(version=config['version'],source_sha256=digest(source),ndf_sha256=digest(STAGE/'NDF_Win.dat'),
                   loc_sha256=digest(STAGE/'ZZ_Win.dat'), original_objects=len(original.o),
                   modified_original_objects=[i for i in range(len(original.o)) if original.o[i]!=after.o[i]],
-                  taxonomy_input_sha256=digest(missile_stage/'NDF_Win.dat'),missile=mechanism,
+                  taxonomy_input_sha256=digest(loitering_stage/'NDF_Win.dat'),missile=mechanism,loitering=loitering,
                   components=['models-and-equipment','deck-layout','sahol','special-category','air-command',
                               'smoke-self','fpv','awacs','electronic-warfare','airborne-ew','firefighter',
                               'illumination','datalink-revision','engineer','fpv-variants',
-                              'hj9-hj8-top-attack-retarget','weapon-targets','ztz99a-aps'],
+                              'hj9-hj8-top-attack-retarget','weapon-targets','ztz99a-aps','vasilek-loitering'],
                   status='offline-candidate',combat_tested=False)
     (STAGE/'report.json').write_text(json.dumps(result,indent=2))
     print(json.dumps({k:result[k] for k in ('version','categories','original_objects','fpv_units')}))

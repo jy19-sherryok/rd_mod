@@ -37,6 +37,20 @@ inline void* resolve(unsigned id) {
     using Get=void* (__thiscall*)(const unsigned*);
     void* u=at<Get>(0xb00690)(&id);return u&&field<unsigned>(u,0x20)==id?u:nullptr;
 }
+inline void* spawn_owned(const void* team,const data::Guid& guid,const Float3& position,unsigned source,Float3 forward={1,0,0}) {
+    if(!team||field<unsigned>(team)!=kTeamVtable)return nullptr;
+    void* descriptor=rd::fpv::native::find_descriptor(guid,0x19a8cc8);if(!descriptor)return nullptr;
+    void* owner=resolve(source);
+    void* link=owner?rd::fpv::native::module_by_vtable(owner,0x199cb64):nullptr;
+    if(!link||field<unsigned>(link,0x10)==~0u)return nullptr;
+    detail::NativeProperties props(position);const unsigned team_entity=field<unsigned>(link,0x10);
+    rd::fpv::native::add_property(props.list,3,-1,&team_entity,sizeof(team_entity));
+    // Smoke kind=1 allocates a generic entity, absent from the unit registry
+    // during Experience initialization. Kind=9 creates a real owned unit.
+    detail::NativeParams params;UnitPose context{};context.team=team;context.hull_forward=forward;
+    rd::fpv::native::fill_params(params,context,position,9);
+    return at<Create>(kCreateUnit)(&params.params,&props.list,descriptor,1,0);
+}
 inline bool rejects(void* ammo,void* target) {
     if(aps_ammunition(ammo))return !permits_aps(target_kind(target),fpv(target));
     const auto* a=ammunition(ammo);return a&&fpv(target)&&!permits_fpv(static_cast<Kind>(a->kind));
@@ -58,14 +72,6 @@ class Manager {
             const unsigned reason=~0u;using Expire=void (__cdecl*)(const unsigned*,const unsigned*);
             at<Expire>(0xafeb30)(&r.entity,&reason);
         }
-    }
-    static void* spawn(const void* team,const data::Guid& guid,const Float3& position) {
-        if(!team||field<unsigned>(team)!=kTeamVtable)return nullptr;
-        void* descriptor=rd::fpv::native::find_descriptor(guid,0x19a8cc8);if(!descriptor)return nullptr;
-        detail::NativeProperties props(position);detail::NativeParams params;
-        fill_smoke_params(params.params,reinterpret_cast<unsigned>(team),position);
-        // Same native owned-entity spawn path as smoke; not a local-only UI object.
-        return at<Create>(kCreateUnit)(&params.params,&props.list,descriptor,1,0);
     }
 public:
     using Log=void (__cdecl*)(const char*,...);Log log=nullptr;
@@ -90,7 +96,7 @@ public:
         if(!std::isfinite(duration)||duration<=0||duration>600||
            !std::isfinite(start.x)||!std::isfinite(start.y)||!std::isfinite(start.z)||
            !std::isfinite(end.x)||!std::isfinite(end.y)||!std::isfinite(end.z))return;
-        void* unit=spawn(field<const void*>(shot,0xc),a->projectile,start);
+        void* unit=spawn_owned(field<const void*>(shot,0xc),a->projectile,start,field<unsigned>(shot,8));
         if(!unit||field<unsigned>(unit)!=0x199440c) {
             if(log)log("weapon-targets: proxy spawn FAILED kind=%u shot=%u",a->kind,key.second);
             return;

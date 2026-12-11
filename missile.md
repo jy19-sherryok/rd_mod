@@ -852,3 +852,169 @@ APS能够在0.21统一层共同运行；20分41秒正常结算，没有观察到
 从接近最大射程发射验证。APS逐发命中率、4发耗尽停止拦截也未在本局完成，不能
 拿3发余量或目标未受伤推断完成。没有为“通过测试”擅自改变680米或其他参数，
 也没有将本轮局部验证升级为所有机制、联机或录像兼容已通过。
+
+### 0.22／VASILEK巡飞弹与统一弹丸射程（2026-12-11）
+
+**集成与登记。** 当前开发安装为`0.22.0-loitering-dev`，仍从完整0.18／FPV变体
+下层构建，顺序为`missile → loitering → weapon_targets → 共享运行时 → air_command
+→ 控制器 → seal`。原有HJ-9/HJ-8攻顶及重选、FPV五架HUD、模型和装备、九槽组卡、
+SAHOL、SPECIAL、烟幕、预警、地面／空中EW、消防、照明、LINK、工程车全部保留。
+新增`development/mod/loitering.json`及`runtime/loitering/`；总控制器登记中的
+`weapon_targets.json`含loitering配方／生成对象、role48、interceptors射程清单与19项
+components，record仍指向本文件。没有更新`dist/RD_Mod_0.18_Integrated_Test.zip`。
+
+**发射器和弹体。** 苏联MT-LB VASILEK（19513）只替换HE挂载85911；弹药仍为
+ProjectileType=1／TirIndirect，保留原生4发弹夹、射程、瞄准、补给及位置攻击。
+烟弹85912、PKT81287挂载保持，烟弹仍与HE共库存槽。生成HE133688、实体133701
+（移除尾焰前为133705），
+分类为LOITERING／role48。实体原生Damage的MaxDamages与MaxHPForHUD均为3；其余
+弹种既有血量不批量改为3。模型复用LINK私有外观，不增加模型、飞行员或可控单位卡。
+
+原生迫击炮正常发射时，在已有弹丸emit入口保存0x68字节POD shot并生成一个带阵营的
+原生TUniteDescriptor；保留原始source／sequence用于归属。它有原生Damage、Position、
+Flags、LinkTeam、Experience、TypeUnit、Scanner／ScannerConfiguration、Visibility及
+ApparenceModel，无Company／Selection／GuidedMissile／MouvementHandler。分类层采用
+`managed-loitering`，不会再为它生成通用炮弹代理。旧迫击炮定时落点始终抑制；自管
+弹体真正碰撞时才以新短段调用原CF8490伤害／FX一次；遭拦截死亡、身份复用或180秒
+超时均取消载荷并清理。180秒只是异常生命周期上限，不是原生操控或新续航需求。
+
+初次实战暴露两处问题，日志和失败结果同样保留。其一，曾为隐藏旧炮弹设置
+FX_tir_sans_physic=True；C2C80B读取弹药+F5，非零跳过F23A80物理解算走直线解，
+不只是渲染开关。已恢复原版字段，旧弹丸只用私有发射动作隐藏。其二，首次真正进入
+发射时崩溃，转储`experience-crash.dmp`／原721d：EIP=C9B92F、EAX=0、读取0xDC，
+栈为BAE5F4／A96FE4／AF6A11／B031F3／AF92C6。烟幕fill_smoke_params的kind=1
+分配普通实体，经验初始化的B00690按单位UID解析为空。已改为FPV同款kind=9、params
+byte4=1，增加property3/global的源单位LinkTeam UID，生成原生战斗单位但不建Company。
+共享`weapon_targets::native::spawn_owned`，通用曲射／炸弹／RPG代理同时修复；不修改
+原生烟幕自己的kind=1。该结论纠正“可以直接用烟幕工厂承载单位经验”的假设。
+
+用户补充“Fire Pos优先满足主要武器射程”的线索已登记。VASILEK的PKT在首炮座、
+HE在第二炮座；HasMainSalvo／SalvoIsMainSalvo原为缺省／全false，目前只确认它们
+标记主要库存，尚不能宣称其等同Fire Pos优先级。未擅自改PKT射程或把库存标记
+当作已证实的优先级修复。初次远距Fire Pos持续机动且不扣弹已观察，采样及日志
+在`no-release-pass.log`／`flight-pass1.json`／`near-order.json`，不算发射通过。
+
+继续对照用户指定的中国特种IL-102 LINK：既有实现位于`datalink/native.h`及
+`datalink_revision/build_data.py`，弹体133461保留GuidedMissile／MouvementHandler，
+配置Scanner／Visibility，并由共享回调临时加入原生反向扫描队列。巡飞弹复用后两者，
+但迫击炮emit与自管平飞没有直接套用LINK原生导弹的出生入口。
+`flight-pass3.json`实际回读到133705实体、HP=3；launch日志也出现，证明kind9创建
+已越过经验初始化。随后渲染崩溃：转储`owned-unit-crash.dmp`，EIP=1483A56，读取4；
+E0AF94→1495210→14839C0在空数值属性表查询。误补自定义动作名常量后再次失败，
+`exhaust-constant-crash.dmp`为EIP=149525F，读取58，查询key=10不存在。
+静态追踪F72395注册的201E6F8服务，F72672写入+34对应字符串19DF10C=`dead`；
+E0AF89读取的正是该固定属性，而非OperatorId。曾误读相邻19DF114=`DamageRatio`，
+补DamageRatio后在`damage-ratio-crash.dmp`仍查询key10失败；逐地址读取字符串后纠正。
+随后曾将私有弹体外观Constants补为`dead=0`，保留LINK原Operators并追加尾焰操作器。
+这一步未解决崩溃；
+不能把两次离线回读通过写成尾焰已经稳定。原始转储和日志保留在忽略build目录。
+
+`dead=0`模板常量在pass6仍失败，同一key10查询，记录`dead-constant-crash.dmp`。
+初步怀疑Constants与TCosmeticLaunchAction读取的属性初始化不同。只读现场确认
+ApparenceModel模块VT199599C（模块key2）拥有+14
+writer与+1C实例编号。原生A760C0／A762B0通过它们转发F75AA0，后者是bool→float
+外观属性发布；A6E1A8使用同一模块的writer／实例路径。已在巡飞弹创建返回后调用
+A762B0发布服务+34的dead=false，再提交姿态；不写渲染线程私有map、不新增补丁点。
+pass7实测仍在149525F读取58崩溃，保存`appearance-publisher-crash.dmp`／log；
+原生发布函数的调用没有解决尾焰缺失属性，不能继续记录成已修复。
+
+用户随后限定尾焰最多再试三轮，不成则移除。限次后的第1轮（总pass8）尝试将
+Constants的dead值从整数wire type2改为浮点wire type5，回读和编译通过，但首发仍
+读取58崩溃，保存`float-constant-crash.dmp`／log及`flight-pass8.json`。因此提前终止
+尾焰尝试，未耗尽上限。最终源码删除尾焰操作器、Actions、Constants、灰色FX图与
+命名空间追加、原生dead属性发布调用；配方明确`exhaust_enabled=false`。保留LINK
+原Operators和外观，SubDepictions为空。gamefx全成员逐字节与下层一致。此前关于
+“Constants不能作为浮点默认值”的判断未获得完整引擎类型证据，仅能确认这些尝试
+均未修复本实例。后续稳定性测试使用无尾焰版本。
+
+**原生初速和仰角的准确来源。** 用户已澄清“100%仰角”指同射程迫击炮原本仰角，
+不指90°或100°。初版推导抛物线方案已在注入前撤换。追踪原生Everything import165
+`FX_Tir_Artillerie`至gamefx root7136／TProjectileInterpolatorActionDescriptor7083，
+其Gravity引用4198=-2150。DC4270准备FX，DC46DD～DC4819调用原纯数学F26D90，
+解结构为horizontal／vertical／valid（12字节）；输入采用该弹药FX_vitesse_de_depart
+36000、FX_frottement约0.01、原生负重力-2150、实际射击水平距离及高度差。
+调用额外保留FX_tir_tendu参数，但当前反汇编未发现F26D90读取该第6参数，不能将
+其表述为已验证的高弧选择。实测近距日志仰角3.621°／5.397°，与原版可见出膛角度
+是否完全一致仍待对照。不可达时照DC4702～DC4776每轮初速乘1.2000000476837158，
+沿用原常量上限。
+解出的整组三维初速乘0.5，因此仰角不变；上升阶段按同线性阻力积分，并精确切分
+最高点。不能拿旧伤害定时器、其他弹种421.83重力或固定角度代替原解。
+
+**最高点之后的飞行和眼睛。** 巡航暂定80米/秒、目标离地500米（用户从100米调整），
+地形前探120米、最大垂向28米/秒，读取周围地形调整而非强行抬高。眼睛只在最高点后
+加入原生反向扫描observer列表，强度120（Good），地面／直升机／海面，水平前向±30°；
+过滤在native detection回调执行。选敌还要求该弹自己的新近正强度探测、敌方／存活／
+原生可见、在原指定落点水平1000米圈内。不能只凭队友视野越扇区选敌。指定目标若有
+UID，发射时冻结其坐标；位置攻击沿用原shot落点。命中前持续搜索；首次选敌后不换敌，
+以100米三维转弯半径尽力对准，在进入直撞阶段后0.5秒加速至1.5倍；失去目标则保持
+最后已知坐标撞击。没有目标最终打原落点。俯冲可以低于巡航AGL。
+
+**全程地形碰撞。** Launch／Cruise／Turn／Strike每个0.02秒子步均扫描路径，采样间隔
+不超过2米，并二分首次地面接触点。没有发射阶段无敌或强制贴地面抬高，因此上升途中
+山脊、巡航地形爬升不及、转弯／直撞均可提前坠毁。离线地形用例通过不等于实战撞山
+已观察；建筑／树木单体碰撞并未作为本次新增需求实现。
+
+**已撤下的灰色固定翼尾焰调查。** 曾取原F-14 reactor链77141→91315→100751／100752
+→100784→import131，原路径`$/GFX/Everything/FX_Binder_Avion_Reacteur`在gamefx为1398。
+复制其138对象引用图并增加灰色常量，合计139；仅3个私有ColorRGB写入器改为
+(0.5,0.5,0.5)，保留alpha演化。原Reactor.tga自身橙色，私有材质改用原版中性
+Spot_32.tga，避免“灰色乘橙色仍橙色”。追加私有export/import328，保留全部原索引及
+原FX对象；只给LINK的Chassis挂尾焰，使用独立出生operator。LINK的Actions原为空，
+直接扩展时缺键／值序列化模板，已在LoiteringEditor寻找同类非空字段模板；不会用
+空数组推断错误结构。上述FX改动已全部撤下，不随当前候选注入；无灰色尾焰实战成功
+观察。SubDepictions为空，无额外Pilot绑定；本轮未导入新模型。
+
+**统一对弹丸射程，以用户最新补充为准。** `weapon_targets/interception.py`逐条从未
+分类的完整下层计算，只改PorteeMaximaleProjectile；不依赖新增DEF标签反推类型。
+
+| 武器 | 最终对弹丸最大射程 |
+|---|---|
+| 原版已有正弹丸射程的舰载DEF等 | 原值保留，最小射程也保留 |
+| 雷达／非雷达防空导弹（含直升机空空导弹）及机炮 | max(TBA,HA) |
+| 其他武器 | max(TBA,HA) × 0.5；均为0则保持0 |
+| 99A私有APS | 单独生成680米，原白名单、4发、0.1秒、720°/秒、−20°～＋40°不变 |
+
+此为全局弹丸通道规则，替代最初“只为巡飞弹开放指定AA武器”的临时设计；有对空
+能力的其他武器也因此具备半程弹丸射程。类别来自游戏Guidance／ProjectileType／
+TypeArme字段；所有非雷达AA按用户约定统一名为IR。旋转机炮TypeArme还包含M134等
+机枪，以原生Arme=3区别炮伤害，机枪走半程。未修改命中率／伤害、瞄准／射速、补给、
+普通对地／TBA／HA／舰射程、Guidance及控制模块。原生库存、视野、视线、仰角、武器
+开关和弹药伤害矩阵仍参与交战；“有射程”不能等同逐种武器实战均已成功命中。
+FPV仍屏蔽雷达防空导弹，雷达炮不误禁。APS只允许RPG／FPV／LOITERING／SEAD／ATGM。
+同高度平地推算680×sin40°≈437米，高500米巡航不在APS可射仰角／斜距交集中；爬升
+或俯冲进入可射域才可能拦截。没有为此扩大680米或放宽40°。
+
+**离线检查／安装证据。** 21项Python回归通过（其中临时事务测试的installed打印仅指
+临时目录），loitering与weapon_targets C++策略测试通过；统一数据／FX隔离回读、
+原攻顶ABI检查、共享DLL和air_command的/W4 /WX编译、控制器编译及seal均通过。
+最终LOITERING1条，其余类别数量不变；1990条full-AA、310条half-AA、416条native-DEF
+有正射程，2300条原弹药记录增加弹丸射程，总原对象修改3447。数量含多种隐藏变体，
+不代表独立装备种数。LOITERING的3HP、role48、原生空间索引及必要flags已回读。
+NDF SHA-256=`ca4dd0020f04314aeb7409e708af12eff487cb2ede04302d9cc872e9e73a3a7a`，
+LOC=`6a0e0fdadb2ad344e4147ef1a14347f72ce2cb58903d4271ef79861c8e4b747a`。
+当前安装检查点`20261211T224619153482Z`，7文件事务；控制器CLI实际返回
+`mod runtime=0.22.0-loitering-dev`。初次0.22启动日志及原0.21完整备份在忽略目录
+`development/build/loitering-probe/`。实战结果另在后文记录，不将此段检查当作验收。
+
+**无尾焰实战pass9。** Mud Fight、RED独立卡组22（BJ212＋VASILEK）、默认RED敌方
+卡组；ELENA出生，单辆VASILEK UID46。近距Fire Pos（屏幕1350,650）发射4枚，
+UID6b～6e，sequence1～4；tick291／294／297／300进入cruise并注册observer，
+tick333～349转入turn／strike，4次impact均为原指定坐标
+(12164.72,18597.14,496.22)米。`flight-pass9.json`回读4枚HP均为3，飞行位置连续
+变化，发射器位置固定，库存100→96。4枚全部完成撞击和清理，无崩溃；此时没有
+捕获敌方，不把observer注册等同视野探测／选敌通过。
+
+随后保持PKT开启，向较远位置（1157,503）Fire Pos，界面距离2678米。sequence5～8
+同样4发完成launch／cruise／turn／strike／impact，目标
+(10982.60,17403.39,496.22)米，库存96→92。`far-order-pass9.json`的tick669～717
+发射器坐标始终(939912.6875,1448347,36870)引擎单位，未向875米机枪射程内机动。
+证明当前构建在这个2678米样例不被PKT第一炮座阻止发射；没有改动主要库存标记。
+此前3347米持续机动的根因仍未确认，不能据此宣布所有Fire Pos问题已经解决。
+8发日志归档`no-exhaust-first-eight.log`。近距轨迹未爬满500米即开始撞击原点；
+第二轮较长巡航达到约996米世界高度，500米AGL仍须结合逐点地形回读验证。
+
+此局2分56秒因我方单位损失正常进入Defeat结算（损失135、击杀0），没有崩溃。
+第三次向DMITRI的更远Fire Pos在本局未取得发射记录；原生眼睛实际探测、千米圈内
+自动捕获、丢失目标撞最后坐标、AA／舰载DEF／APS逐类拦截与3HP扣血、实战撞山，
+以及原生迫击炮可见出膛角度逐射程对照仍待专门场景验证。本轮只确认无尾焰版本
+8发完整无目标航程和正常对局清理，不代表整套交战矩阵已实战验收。

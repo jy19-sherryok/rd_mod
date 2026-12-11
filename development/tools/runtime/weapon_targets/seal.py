@@ -10,7 +10,7 @@ from weapon_targets.build_data import ROOT,STAGE,digest
 
 def sources():
     files=[p for p in (ROOT/'development/tools/runtime').rglob('*') if p.suffix in ('.py','.h','.cpp','.cmd')]
-    files += [ROOT/'development/mod/weapon_targets.json',ROOT/'development/tools/controller/Controller.cs']
+    files += [ROOT/'development/mod/weapon_targets.json',ROOT/'development/mod/loitering.json',ROOT/'development/tools/controller/Controller.cs']
     return {p.relative_to(ROOT).as_posix():digest(p) for p in sorted(files)}
 
 
@@ -19,6 +19,7 @@ def payloads(stage):
             stage/'runtime/smoke_capture.wrgp.dll',stage/'controller/RDController.exe',stage/'verification.json',
             ROOT/'development/build/air-command/runtime/air_command.wrgp.dll']
     paths += [stage/'missile_data.h',stage/'missile/report.json',stage/'missile/NDF_Win.dat']
+    paths += [stage/'loitering_data.h',stage/'loitering/report.json',stage/'loitering/NDF_Win.dat']
     paths += [stage/'report.json']+list(stage.glob('*.h'))
     return {str(p.relative_to(ROOT)):digest(p) for p in paths}
 

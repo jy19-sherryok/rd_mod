@@ -1,8 +1,11 @@
 # 战争游戏：红龙 Mod 控制器
 
-当前本机开发基线为 **0.21.0-integrated-weapons-dev**：以工作区0.18整合包的完整
+当前本机开发基线为 **0.22.0-loitering-dev**：以工作区0.18整合包的完整
 内容为下层，合入HJ-9/HJ-8攻顶、射后不理和重选，保留FPV五架HUD修复、弹药
-目标体系及680米99A APS。构建入口为`weapon_targets/build.cmd`，安装与启动另行
+目标体系及680米99A APS，新增MT-LB VASILEK巡飞弹（3HP、500米AGL、前向视野、
+全程地形碰撞）及全局对弹丸射程规则。固定翼尾焰因首发渲染崩溃已移除；
+巡飞弹仍在实战验证中。构建入口为
+`weapon_targets/build.cmd`，安装与启动另行
 执行；逐项核对、实际安装和验证边界见[missile.md](missile.md)。以下各阶段记录
 及独立导弹安装命令保留作历史，不代表应在当前上层直接覆盖旧NDF或DLL。
 已核对的最新分发快照为`dist/RD_Mod_0.18_Integrated_Test.zip`；本轮仅更新本机

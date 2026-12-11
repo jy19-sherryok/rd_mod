@@ -41,8 +41,10 @@ def deploy(action):
     metadata=dict(schema=1,feature='weapon-targets',version=report['version'],record='missile.md',
                   categories=report['categories'],fpv_role=38,combat_tested=False,
                   components=report.get('components',[]),top_attack=report.get('missile'),
-                  interception_policy='native-DEF-plus-private-ZTZ99A-whitelist',
-                  aps=report['aps'],reserved_loitering_role=48)
+                  loitering=report.get('loitering'),
+                  interception_policy='native-DEF-full-AA-cannon-half-other-AA-private-APS-whitelist',
+                  interceptors=report.get('interceptors',[]),
+                  aps=report['aps'],loitering_role=48)
     (STAGE/'feature.json').write_text(json.dumps(metadata,indent=2))
     tree=ET.parse(fpv.PROFILE);mapping={}
     files={'131544/NDF_Win.dat':STAGE/'NDF_Win.dat','130278/131544/ZZ_Win.dat':STAGE/'ZZ_Win.dat',
