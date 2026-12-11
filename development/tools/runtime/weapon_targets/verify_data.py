@@ -105,8 +105,9 @@ def verify_aps(old,d,r,c):
         assert a.get(key)==q.get(key),(key,a.get(key),q.get(key))
     assert a.get('Guidance',0)==0 and a['ProjectileType']==5 and not a['AffichageMenu']
     assert math.isclose(a['TempsDeVisee'],c['aim_seconds'],rel_tol=1e-6)
+    assert r['range_m']==c['range_m']
     for key in ('PorteeMaximaleTBA','PorteeMaximaleProjectile'):
-        assert math.isclose(a[key],500.*520./7.,rel_tol=1e-6)
+        assert math.isclose(a[key],c['range_m']*520./7.,rel_tol=1e-6)
     assert not any(a.get(k,0) for k in ('PorteeMaximale','PorteeMaximaleHA','PorteeMaximaleBateaux',
         'PorteeMinimale','PorteeMinimaleTBA','PorteeMinimaleHA','PorteeMinimaleProjectile','PorteeMinimaleBateaux'))
     mm=dict(d.read(r['missile'])['Modules']);qm=dict(old.read(q['MissileDescriptor']['ref'])['Modules'])

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "0.20.0-ztz99a-aps-dev",
+  "version": "0.20.2-fpv-hud-dev",
   "fpv_units": [127439, 133646],
   "fpv_role": 38,
   "non_radar_aa_name": "IR",
@@ -13,7 +13,7 @@
     "unit": 126813,
     "stock": 3,
     "rounds": 4,
-    "range_m": 500,
+    "range_m": 680,
     "aim_seconds": 0.1,
     "supply_donor_ammo": 82738,
     "effect_tag": "weapon_effet_tag4",

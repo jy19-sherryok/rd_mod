@@ -1,6 +1,7 @@
 #include "controller.h"
 #include "render_interpolation.h"
 #include "motion.h"
+#include "inventory_display.h"
 #include <cassert>
 #include <functional>
 #include <iostream>
@@ -8,6 +9,19 @@
 
 using namespace rd::fpv;
 namespace {
+void test_inventory_display() {
+    InventoryDisplay empty;
+    assert(empty.label()=="drone(0/0)");
+    for(unsigned rounds=0;rounds<=5;++rounds) {
+        InventoryDisplay display;display.include(rounds,5);
+        assert(display.label()=="drone("+std::to_string(rounds)+"/5)");
+    }
+    InventoryDisplay mixed; mixed.include(5,5);mixed.include(3,5);
+    assert(mixed.label()=="drone(3/5)");
+    mixed.include(0,5);assert(mixed.label()=="drone(0/5)");
+    InventoryDisplay old;old.include(2,2);assert(old.label()=="drone(2/2)");
+    InventoryDisplay other;other.include(8,8);assert(other.label()=="drone(8/8)");
+}
 void test_native_motion() {
     Vec3 position{0,0,80},velocity{},goal{60000,0,0};
     const double speed=helicopter_speed(200);
@@ -323,6 +337,7 @@ void test_locked_ascent() {
 
 }
 int main() {
+    test_inventory_display();
     test_inventory(); test_spawn_and_orders(); test_invalid_source_and_reentry();
     for (bool armored : {false,true})
         for (auto terminal : {Config::Terminal::FixedHeight,Config::Terminal::Dive}) test_impact(armored,terminal);

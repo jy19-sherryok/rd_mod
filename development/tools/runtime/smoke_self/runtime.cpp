@@ -15,6 +15,7 @@
 #endif
 #ifdef RD_FPV
 #include "../fpv/live.h"
+#include "../fpv/inventory_display.h"
 #include "../fpv/native_hud.h"
 #include "../fpv/native_link.h"
 #endif
@@ -961,11 +962,11 @@ void refresh(void* root) {
 #ifdef RD_FPV
     bool drone_use = !ids.empty();
     bool drone_ready = false;
-    unsigned rounds=2;
+    rd::fpv::InventoryDisplay inventory;
     for (auto id:ids) {
         const auto it=published_drones.find(id);
         if (it==published_drones.end() || !it->second.supported) { drone_use=false; break; }
-        rounds=std::min(rounds,it->second.remaining);
+        inventory.include(it->second.remaining,it->second.capacity);
         drone_ready |= it->second.ready;
     }
     if (drone_button && field<unsigned>(drone_button,0xc0)!=kDrone) drone_button=nullptr;
@@ -988,7 +989,7 @@ void refresh(void* root) {
             api->log("fpv: HUD connected button=%p action=%x",b,kDrone);
         }
         if (drone_button) {
-            const auto label=std::string("drone(")+std::to_string(rounds)+"/2)";
+            const auto label=inventory.label();
             set_label(drone_button,label.c_str());
             using Enable=void (__thiscall*)(void*,unsigned);
             at<Enable>(0x1169360)(static_cast<std::uint8_t*>(drone_button)+8,drone_ready?1u:0u);
@@ -1272,7 +1273,7 @@ extern "C" __declspec(dllexport) int WrgPluginInit(const WrgApi* host, WrgPlugin
 #endif
     self->version =
 #ifdef RD_WEAPON_TARGETS
-        "0.20.0-ztz99a-aps-dev";
+        "0.20.2-fpv-hud-dev";
 #elif defined(RD_FPV_VARIANTS)
         "0.18.0-fpv-variants-dev";
 #elif defined(RD_DATALINK_REVISION)

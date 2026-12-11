@@ -32,7 +32,7 @@ inline bool collision_ammo(const void* ammo) {
     const auto* guid=static_cast<const std::uint8_t*>(ammo)+0xc;
     return !std::memcmp(guid,data::he_guid.data(),16) || !std::memcmp(guid,data::heat_guid.data(),16);
 }
-struct View { unsigned remaining = 0; bool ready = false; bool supported = false; };
+struct View { unsigned remaining = 0; bool ready = false; bool supported = false; unsigned capacity = 0; };
 struct LinkView {
     unsigned source;
     void* identity;
@@ -92,6 +92,17 @@ inline unsigned stock(void* unit, unsigned index) {
     using Get = unsigned (__thiscall*)(void*,unsigned);
     const unsigned cost=at<Get>(0xDA3570)(wm,index);
     return cost ? at<Get>(0xDA3490)(wm,index)/cost : 0;
+}
+inline unsigned stock_capacity(void* unit,unsigned index) {
+    void* wm=module(unit,0x19bf3a8);
+    if(!wm || index>=field<unsigned>(wm,0xc8))return 0;
+    const auto* stocks=field<const unsigned char*>(wm,0xc4);
+    if(!stocks)return 0;
+    using Get=unsigned (__thiscall*)(void*,unsigned);
+    const unsigned cost=at<Get>(0xDA3570)(wm,index);
+    // Retail DA3510 divides the three current buckets by +18 to publish the
+    // stock fill ratio. +18 is total capacity in cost units, not round count.
+    return cost?field<unsigned>(stocks,index*0x50+0x18)/cost:0;
 }
 inline bool panicked(void* unit) {
     void* damage=module(unit,0x19b5b08);
@@ -358,7 +369,8 @@ public:
         const auto failed=rejected_.find(p.entity);
         const bool blocked=failed!=rejected_.end() && failed->second==p.unit;
         return {rounds, rounds && inventory_enabled(p) && !flights_.count(p.entity) && !blocked && !panicked(p.unit) && !moving(p.unit)
-            && !(electromagnetic_blocked && electromagnetic_blocked(p)), true};
+            && !(electromagnetic_blocked && electromagnetic_blocked(p)), true,
+            stock_capacity(p.unit,native::inventory_slot(p))};
     }
     bool launch(const UnitPose& source,unsigned tick) {
         const auto v=view(source);
