@@ -1,54 +1,128 @@
-"""Rehearse the shipped controller against an isolated retail-file copy.
+"""Rehearse a portable package and lost-old-package upgrades in a private fixture.
 
-No game launch and no writes to the real installation. Requires the developer's
-verified original cache to seed the copy; the player package needs no Python.
+Uses real retail-file copies, never launches the game or changes its installation.
 """
-import argparse,hashlib,json,os,shutil,subprocess,time
+import argparse
+import hashlib
+import json
+import os
 from pathlib import Path
+import shutil
+import subprocess
+import time
 import xml.etree.ElementTree as ET
+import zipfile
 
 ROOT=Path(__file__).resolve().parents[3]
 GAME=Path('D:/SteamLibrary/steamapps/common/Wargame Red Dragon')
 CACHE=ROOT/'controller-data/installs/870c605eb220e9160cd187b9/objects'
-PACKAGE=ROOT/'development/build/friend-package/RD_Mod_0.18_Integrated_Test'
+PACKAGE=ROOT/'development/build/friend-package/RD_Mod_0.22.3_Integrated_Test'
+
 
 def digest(path):
-    with path.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
+    with path.open('rb') as stream:return hashlib.file_digest(stream,'sha256').hexdigest()
+
+
+def package_inventory(package):
+    records=json.loads((package/'files.sha256.json').read_text(encoding='utf8'))
+    for name,expected in records.items():
+        target=(package/name).resolve()
+        assert target.is_relative_to(package.resolve()),name
+        assert digest(target)==expected,name
+    return records
+
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--fixture',type=Path,required=True);args=p.parse_args()
-    fixture=args.fixture.resolve();allowed=(ROOT/'development/build').resolve()
-    assert fixture.is_relative_to(allowed) and not fixture.exists(),'Use a new isolated folder under development/build'
-    game=fixture/'g';game.mkdir(parents=True);state=fixture/'s'
-    release=PACKAGE/'release';manifest=ET.parse(release/'manifest.xml').getroot();bundle=ET.parse(release/'bundle.xml').getroot()
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--fixture',type=Path,required=True)
+    parser.add_argument('--package',type=Path,default=PACKAGE)
+    parser.add_argument('--upgrade-from',type=Path,action='append',default=[])
+    parser.add_argument('--zip',type=Path)
+    args=parser.parse_args()
+    fixture=args.fixture.resolve();package=args.package.resolve()
+    assert fixture.is_relative_to((ROOT/'development/build').resolve()) and not fixture.exists(),'Use a new isolated fixture under development/build'
+    records=package_inventory(package)
+    if args.zip:
+        with zipfile.ZipFile(args.zip) as archive:
+            expected={package.name+'/'+name for name in records}|{package.name+'/files.sha256.json'}
+            assert set(archive.namelist())==expected,'Unexpected ZIP contents'
+            for name,sha in records.items():
+                with archive.open(package.name+'/'+name) as stream:
+                    assert hashlib.file_digest(stream,'sha256').hexdigest()==sha,name
+    game=fixture/'Steam Library'/'g';game.mkdir(parents=True)
+    release=package/'release'
+    manifest=ET.parse(release/'manifest.xml').getroot()
+    bundle=ET.parse(release/'bundle.xml').getroot()
+    recovery=ET.parse(release/'recovery.xml').getroot()
     required={e.get('path'):e.get('original') for e in manifest}
     required.update({e.get('base'):e.get('original') for e in bundle if e.get('kind')=='delta'})
     required['WarGame3.exe']=bundle.get('executable')
-    for rel,expected in required.items():
-        source=CACHE/expected
+    for rel,sha in required.items():
+        source=CACHE/sha
         if not source.exists():source=GAME/rel
-        assert digest(source)==expected,f'Original unavailable: {rel}'
+        assert digest(source)==sha,f'Original unavailable: {rel}'
         target=game/rel;target.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(source,target)
+    unrelated=game/'mods/unrelated/personal.txt'
+    unrelated.parent.mkdir(parents=True,exist_ok=True);unrelated.write_text('unrelated data stays',encoding='utf8')
     print('Prepared isolated retail-file copy',fixture,flush=True)
-    report={'fixture':str(fixture),'package':str(PACKAGE),'steps':[]}
-    for action in ('enable','restore','enable'):
+    report={'fixture':str(fixture),'package':str(package),'steps':[]}
+
+    def run(action,state,controller=release/'RDController.exe',label=None):
         begin=time.monotonic()
-        result=subprocess.run([str(release/'RDController.exe'),'--game',str(game),'--state',str(state),'--'+action],capture_output=True)
+        result=subprocess.run([str(controller),'--game',str(game),'--state',str(state),'--'+action],capture_output=True)
         message=(result.stdout+result.stderr).decode('gbk',errors='replace').strip()
-        report['steps'].append({'action':action,'exit':result.returncode,'seconds':round(time.monotonic()-begin,2),'output':message})
+        report['steps'].append({'action':label or action,'exit':result.returncode,'seconds':round(time.monotonic()-begin,2),'output':message})
         (fixture/'result.json').write_text(json.dumps(report,indent=2,ensure_ascii=False),encoding='utf8')
         assert result.returncode==0,message
+        print(label or action,'PASS',report['steps'][-1]['seconds'],'seconds',flush=True)
+        return message
+
+    def check(action):
         for item in manifest:
-            expected=item.get('modified' if action=='enable' else 'original')
-            assert digest(game/item.get('path'))==expected,item.get('path')
+            assert digest(game/item.get('path'))==item.get('modified' if action=='enable' else 'original'),item.get('path')
+        assert unrelated.read_text(encoding='utf8')=='unrelated data stays'
         if action=='enable':
-            for item in bundle:assert digest(game/item.get('path'))==item.get('sha256'),item.get('path')
+            for item in bundle:
+                assert item.get('path')!='version_real.dll'
+                assert not (item.get('kind')=='copy' and item.get('path').endswith('.dat'))
+                assert digest(game/item.get('path'))==item.get('sha256'),item.get('path')
             system=Path(os.environ['WINDIR'])/'SysWOW64/version.dll'
             assert digest(game/'version_real.dll')==digest(system)
-        else:assert not any((game/name).exists() for name in ('version.dll','version_real.dll'))
-        print(action,'PASS',report['steps'][-1]['seconds'],'seconds',flush=True)
-    report['passed']=True;report['bundle_files']=len(bundle);report['retail_files']=len(required)
+        else:
+            assert not any((game/x).exists() for x in ['version.dll','version_real.dll'])
+            assert not any((game/e.get('path')).exists() for e in recovery.findall('file')),'Old Mod resources remain after restore'
+
+    state=fixture/'current-state'
+    for action in ['enable','restore','enable']:
+        run(action,state);check(action)
+    expected_runtime=bundle.get('runtimeVersion')
+    if expected_runtime:
+        assert run('runtime-status',state)==f'mod runtime={expected_runtime}'
+    # Even the current version must restore when its portable state is gone.
+    run('restore',fixture/'current-state-lost',label='restore-current-without-backups');check('restore')
+    for index,old_source in enumerate(args.upgrade_from):
+        old_source=old_source.resolve();old_records=package_inventory(old_source)
+        old=fixture/f'old-package-{index}';old.mkdir()
+        for name in [*old_records,'files.sha256.json']:
+            target=old/name;target.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(old_source/name,target)
+        old_state=fixture/f'old-state-{index}'
+        run('enable',old_state,old/'release/RDController.exe',f'install-old-{old_source.name}')
+        # Rename only within this verified fixture: neither old path exists
+        # during the new installation, and no old package/cache is consulted.
+        assert old.is_relative_to(fixture) and old_state.is_relative_to(fixture)
+        old.rename(fixture/f'unavailable-old-package-{index}')
+        old_state.rename(fixture/f'unavailable-old-state-{index}')
+        assert not old.exists() and not old_state.exists()
+        fresh=fixture/f'fresh-upgrade-state-{index}'
+        run('enable',fresh,label=f'upgrade-with-old-package-and-state-missing-{old_source.name}');check('enable')
+        history=next(fresh.glob('*/history.xmls')).read_text(encoding='utf-8-sig')
+        assert history.index('cleanup-complete')<history.rindex('begin-mod'),'Cleanup must precede new injection'
+        if expected_runtime:assert run('runtime-status',fresh)==f'mod runtime={expected_runtime}'
+        run('restore',fixture/f'upgraded-state-lost-{index}',label=f'restore-upgrade-without-backups-{index}');check('restore')
+    report.update(passed=True,bundle_files=len(bundle),retail_files=len(required),
+                  upgrade_versions=[p.name for p in args.upgrade_from],zip_verified=bool(args.zip))
     (fixture/'result.json').write_text(json.dumps(report,indent=2,ensure_ascii=False),encoding='utf8')
-    print('PASS: isolated first install, exact restored retail hashes/proxy removal, and repeat enable',flush=True)
+    print('PASS: portable install/restore, exact payloads and originals, lost-state recovery, and clean-before-inject upgrade',flush=True)
+
 
 if __name__=='__main__':main()

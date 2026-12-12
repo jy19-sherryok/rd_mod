@@ -54,9 +54,13 @@ internal static class BundleRegression {
         var spec=new XElement("modelBundle",new XAttribute("schema","1"),new XAttribute("executable",Controller.Hash(exe)),
             Entry("version.dll",Controller.Hash(loader),"copy",loader),
             Entry("mods/load_order.txt",Controller.Hash(order),"copy",order),delta);
+        spec.SetAttributeValue("runtimeFeature","synthetic-runtime");
+        spec.SetAttributeValue("runtimeVersion","0.22.3-test");
         string specFile=Path.Combine(root,"bundle.xml");spec.Save(specFile);
         var engine=new Controller(game,store);Call(engine,"PrepareBundle");
         string archive=Path.Combine(game,"mods","test","archive.dat");
+        var profile=XElement.Load(Path.Combine(engine.State,"model-loader.xml"));
+        Check((string)profile.Attribute("runtimeVersion")=="0.22.3-test" && (string)profile.Attribute("runtimeFeature")=="synthetic-runtime","Portable install must retain verified runtime version metadata");
         Check(Controller.Hash(archive)==after && Controller.Hash(baseFile)==original,"Fresh install must reconstruct bundle and leave retail data intact");
         Check(!File.Exists(Path.Combine(game,"version.dll")),"Preparation must leave proxy disabled");
         Call(engine,"SyncModelLoader",true);

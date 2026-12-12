@@ -3,15 +3,16 @@
   "build": "15652829",
   "versions": [
     "0.11.0-ew-test",
-    "0.18.0-integrated-test"
+    "0.18.0-integrated-test",
+    "0.22.3-integrated-test"
   ],
   "originals": [
     {
-      "path": "Data/WarGame/PC/131544/NDF_Win.dat",
-      "original": "172e481d80b4e07c057b43b758191e389e5f79b34d0e566357f768a1e2be151b",
-      "modified": "7bcce13dd531b578e5231b2d9a2bf50e6fa852e02fbe1cd49c03672b8ad32dc0",
-      "patch": "NDF_Win.delta",
-      "sha256": "b962fcf4823bc376bda652441ed3807801781de0bbe7b5eb517414cd33573cae"
+      "path": "Data/WarGame/PC/116084/130278/ZZ_4.dat",
+      "original": "fe584cd8e0df6c23e5826a20eb3419af80b22c8f195fafdeeee126ec3f94b83b",
+      "modified": "6757317d0d60d91c4143cde2de6cb9057ee23590ec0085b3eed768e3f59a7ffb",
+      "patch": "ZZ_4.delta",
+      "sha256": "9003a3ead16db6c0e15f28ecad067938fecbd9477c93d07e21ffb02f3420b9a5"
     },
     {
       "path": "Data/WarGame/PC/130278/131544/ZZ_Win.dat",
@@ -21,11 +22,11 @@
       "sha256": "8386faae38c29d98740497859e2f32189900e56275b4056c45459b7188aa03d1"
     },
     {
-      "path": "Data/WarGame/PC/116084/130278/ZZ_4.dat",
-      "original": "fe584cd8e0df6c23e5826a20eb3419af80b22c8f195fafdeeee126ec3f94b83b",
-      "modified": "6757317d0d60d91c4143cde2de6cb9057ee23590ec0085b3eed768e3f59a7ffb",
-      "patch": "ZZ_4.delta",
-      "sha256": "9003a3ead16db6c0e15f28ecad067938fecbd9477c93d07e21ffb02f3420b9a5"
+      "path": "Data/WarGame/PC/131544/NDF_Win.dat",
+      "original": "172e481d80b4e07c057b43b758191e389e5f79b34d0e566357f768a1e2be151b",
+      "modified": "7bcce13dd531b578e5231b2d9a2bf50e6fa852e02fbe1cd49c03672b8ad32dc0",
+      "patch": "NDF_Win.delta",
+      "sha256": "b962fcf4823bc376bda652441ed3807801781de0bbe7b5eb517414cd33573cae"
     }
   ],
   "files": [
@@ -54,6 +55,10 @@
       "sha256": "96478303e7e8146596d900e399010592ca1906ef706d219ced4d4058c7da9263"
     },
     {
+      "path": "mods/ztz85iia_model_probe/116084/130278/ZZ_Win.dat",
+      "sha256": "3efc75212b6b374f5aefd520d4f027dc716182d3b1954247717a9444a75ff2ee"
+    },
+    {
       "path": "mods/ztz85iia_model_probe/130278/131544/ZZ_1.dat",
       "sha256": "89c231c1e5088e5b022c710b8cc1700202f0e9a5633187f29b700f1e48685e31"
     },
@@ -75,6 +80,10 @@
     },
     {
       "path": "mods/ztz85iia_model_probe/130278/131544/ZZ_Win.dat",
+      "sha256": "6a0e0fdadb2ad344e4147ef1a14347f72ce2cb58903d4271ef79861c8e4b747a"
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/130278/131544/ZZ_Win.dat",
       "sha256": "a89394d58a40912b0defc79679c900c16187294b330a08636be802a2d15726fc"
     },
     {
@@ -83,11 +92,19 @@
     },
     {
       "path": "mods/ztz85iia_model_probe/131544/NDF_Win.dat",
+      "sha256": "23f608e070eb02a13d0e2c1a0e45c5c90692a47aef46e654d7821c753c865ec8"
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/131544/NDF_Win.dat",
       "sha256": "45102e3ce03353f40d4fb8e1d23d9880d6985a061eb8ac49b7a571c9ac5397cd"
     },
     {
       "path": "mods/ztz85iia_model_probe/48574/ZZ_1.dat",
       "sha256": "9960a32ac925e4f9f430ae84a0ee88af9cb7b2b664d4f346fbc82193b7a2f5c1"
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/air_command.wrgp.dll",
+      "sha256": "1d65e233bd6633668e766a1b471f288ebd21dfb03d52b9f77e86dfd0550ccd8a"
     },
     {
       "path": "mods/ztz85iia_model_probe/air_command.wrgp.dll",
@@ -111,6 +128,10 @@
     },
     {
       "path": "mods/ztz85iia_model_probe/smoke_capture.wrgp.dll",
+      "sha256": "bbf5fea375ebc751d4f81792e93c14f922eaa436e1c26a4223d63f9353c2e5ff"
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/smoke_capture.wrgp.dll",
       "sha256": "fe1935d38999afe2b8bbe8c6378bc2b8104e1ecf6dc3899dbbb69ce9d7f67ab0"
     },
     {
@@ -120,6 +141,10 @@
     {
       "path": "mods/ztz85iia_model_probe/special_category.wrgp.dll",
       "sha256": "9ffbd607b271456eb3a014d526ce0da937ff3d6d534a0723b8ad8983be54f7df"
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/weapon_targets.json",
+      "sha256": "e33195a31637f5d6a55c353f86053e21174362f000080f96e0b170cbed39564c"
     },
     {
       "path": "version.dll",

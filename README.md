@@ -1,38 +1,14 @@
 # 战争游戏：红龙 Mod 控制器
 
-当前本机开发基线为 **0.22.0-loitering-dev**：以工作区0.18整合包的完整
-内容为下层，合入HJ-9/HJ-8攻顶、射后不理和重选，保留FPV五架HUD修复、弹药
-目标体系及680米99A APS，新增MT-LB VASILEK巡飞弹（3HP、500米AGL、前向视野、
-全程地形碰撞）及全局对弹丸射程规则。固定翼尾焰因首发渲染崩溃已移除；
-巡飞弹仍在实战验证中。构建入口为
-`weapon_targets/build.cmd`，安装与启动另行
-执行；逐项核对、实际安装和验证边界见[missile.md](missile.md)。以下各阶段记录
-及独立导弹安装命令保留作历史，不代表应在当前上层直接覆盖旧NDF或DLL。
-已核对的最新分发快照为`dist/RD_Mod_0.18_Integrated_Test.zip`；本轮仅更新本机
-开发安装，没有改写该ZIP。下方0.11等朋友包状态均为早期阶段记录。
+当前实装为 **0.22.3-loitering-dev**，完整19组件；当前分发包更新为 **0.22.3-integrated-test**，本地路径 `dist/RD_Mod_0.22.3_Integrated_Test.zip`。安装步骤、完整功能和逐项验收边界见 [分发包说明](development/docs/FRIEND_TEST_PACKAGE.md)。
 
-本地新增 **0.15.0-datalink-dev**：中国 SPECIAL `IL-102 DATALINK`，14枚小FPV外观
-制导弹药、每枚10 HE、独立原生侦察及共享8/4/2目标登记。逐枚间隔0.2秒，
-后出舱弹药读取在飞登记；机制与验证边界见 [弹药数据链](development/docs/DATALINK.md)。
-朋友分发包仍为下述0.11快照。
+整合模型与现代单位、主动烟雾、五架FPV及HUD修复、装甲九槽/SAHOL/SPECIAL、AIR/NAVAL/SPECIAL各九架航空指挥、空警-2000光环、地面及空中电子战、消防机、照明弹、LINK数据链、清障工兵、装备整理、HJ-9/HJ-8攻顶与重选、弹药目标体系、99A APS和VASILEK巡飞弹。Shoreline Lab已撤下；未实装的 modern data 设计草案不属于此包。
 
-本地开发新增 **0.14.0-illumination-dev**：YW-381 烟雾位接入闪光照明弹，
-750米、15秒内所有阵营隐蔽减半，以半透明红色圆面标记。
-构建、单机已测结果和待验收项见 [照明弹](development/docs/ILLUMINATION.md)。
-控制器整体恢复原版／重新启用已校验；下述朋友包仍是0.11快照。
+新版控制器先恢复已发布旧版的原版数据并清理全部已登记旧资源，再注入新版；旧包/旧备份删除后仍可恢复，未知残留会阻止混装。打包及隔离安装验证不启动或修改当前游戏。巡飞弹最新1秒开眼规则尚待实战；联机和回放未完整验收。详见 [弹药开发记录](missile.md)。
 
-本地已接入 **0.13.0-firefighter-dev**：中国 SPECIAL IL-102 FIRE，炸弹伤害／
-压制1，命中灭火并逐火生成十秒60mm真烟幕。实现与单机实测见
-[消防飞机](development/docs/FIREFIGHTER.md)。此前的中国 SPECIAL J-16D／J-15D、
-同型四机上限与双方净压制已完成单机验证，见
-[空中电子战](development/docs/AIRBORNE_EW.md)。下述朋友包仍是0.11快照。
+## 历史阶段记录
 
-当前朋友测试包为 **0.11.0-ew-test**：整合空警-2000 团队光环、SX250 EW
-2000米电磁压制与 NAVY SEALS FPV 测试技能，支持无开发环境的控制器首次安装。
-完整内容和操作见 [朋友测试包](development/docs/FRIEND_TEST_PACKAGE.md)，
-实现及待实战验证项见 [电磁压制](development/docs/ELECTRONIC_WARFARE.md)。
-Shoreline Lab 已从本机活动资源与分发内容撤下，只保留说明和测试工具。
-后文阶段归档中的地图与旧包状态是历史记录，不代表当前安装。
+以下分发和安装状态仅代表对应历史时间，以以上当前状态及分发包说明为准。
 
 **当前开发整合检查点：v1.1.0-dev.1（2026-12-09）。** master 新增装甲九槽与 SAHOL 联盟、AIR/NAV 各九架独立分页、SPECIAL 第十类及 Shoreline Lab 地图流程。开发状态、自动检查、未验收项和本机部署差异见 [本轮整合记录](development/versioning/v1.1.0-dev.1/RELEASE.md)。该检查点是开发版本；下方 v1.0.0 稳定归档及其清单保留原样。
 

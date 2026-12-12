@@ -5,21 +5,33 @@ Does not install, start the game, or send the ZIP anywhere.
 Retain every published version's identities in controller_compatibility.json
 before preparing later releases, so deletion of old portable state stays safe.
 """
-import csv,ctypes as ct,hashlib,json,mmap,os,shutil,struct,subprocess,sys,zipfile
+import argparse,csv,ctypes as ct,hashlib,json,mmap,os,shutil,struct,subprocess,sys,zipfile
+from datetime import datetime,timezone
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
 ROOT=Path(__file__).resolve().parents[3]
 GAME=Path('D:/SteamLibrary/steamapps/common/Wargame Red Dragon')
 WORK=ROOT/'development/build/friend-package'
-VERSION='0.18.0-integrated-test'
-PACKAGE=WORK/'RD_Mod_0.18_Integrated_Test'
+VERSION='0.22.3-integrated-test'
+PACKAGE=WORK/'RD_Mod_0.22.3_Integrated_Test'
 RELEASE=PACKAGE/'release'
 PROFILE=ROOT/'controller-data/installs/870c605eb220e9160cd187b9/model-loader.xml'
 CACHE=PROFILE.parent/'objects'
 
 def digest(path):
     with path.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
+
+def reuse_payload(destination):
+    if destination.exists():return True
+    for candidate in sorted(WORK.glob('RD_Mod_*/release/payload/'+destination.name)):
+        inventory=candidate.parents[2]/'files.sha256.json'
+        if not inventory.is_file():continue
+        expected=json.loads(inventory.read_text(encoding='utf8')).get(candidate.relative_to(candidate.parents[2]).as_posix())
+        if expected and digest(candidate)==expected:
+            shutil.copy2(candidate,destination)
+            return True
+    return False
 
 class DeltaInput(ct.Structure):
     _fields_=[('start',ct.c_void_p),('size',ct.c_size_t),('editable',ct.c_bool)]
@@ -97,15 +109,31 @@ def copy_delta(source,target,out):
     assert check.hexdigest()==digest(target)
 
 def main():
+    global VERSION,PACKAGE,RELEASE
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--version',default=VERSION)
+    parser.add_argument('--name',default=PACKAGE.name)
+    args=parser.parse_args()
+    assert args.name and Path(args.name).name==args.name and '/' not in args.name and '\\' not in args.name
+    VERSION=args.version;PACKAGE=WORK/args.name;RELEASE=PACKAGE/'release'
     RELEASE.mkdir(parents=True,exist_ok=True);(RELEASE/'payload').mkdir(exist_ok=True)
     assert (GAME/'mods/load_order.txt').read_text().splitlines()==['ztz85iia_model_probe'],'Retire map/other mod entries first'
-    state=json.loads((ROOT/'development/build/fpv-variants/deployment.json').read_text())
+    state=json.loads((ROOT/'development/build/weapon-targets/deployment.json').read_text())
     assert state['status']=='installed'
     for path,r in state['files'].items():assert digest(Path(path))==r['installed'],path
+    profile_digest=digest(PROFILE)
     profile=ET.parse(PROFILE).getroot()
     for item in profile:assert digest(GAME/item.get('path'))==item.get('sha256')
+    feature=json.loads((GAME/'mods/ztz85iia_model_probe/weapon_targets.json').read_text())
+    report=json.loads((ROOT/'development/build/weapon-targets/report.json').read_text())
+    assert profile.get('runtimeFeature')=='weapon-targets'
+    assert feature['version']==report['version']==profile.get('runtimeVersion')
+    assert digest(GAME/'mods/ztz85iia_model_probe/131544/NDF_Win.dat')==report['ndf_sha256']
+    assert digest(GAME/'mods/ztz85iia_model_probe/130278/131544/ZZ_Win.dat')==report['loc_sha256']
     legacy=ET.parse(ROOT/'release/manifest.xml').getroot()
-    for name in ('NDF_Win.delta','ZZ_Win.delta','ZZ_4.delta'):
+    for entry in legacy:
+        name=entry.get('patch');assert digest(ROOT/'release'/name)==entry.get('sha256')
+        assert digest(GAME/entry.get('path'))==entry.get('modified')
         shutil.copy2(ROOT/'release'/name,RELEASE/name)
     changes=RELEASE/'changes.csv';shutil.copy2(ROOT/'release/changes.csv',changes)
     additions=json.loads((ROOT/'development/mod/friend_bundle_features.json').read_text(encoding='utf8'))
@@ -114,15 +142,26 @@ def main():
         for item in additions:writer.writerow(['bundle',item['name'],'','',item['before'],item['after']])
     legacy.set('version',VERSION);legacy.set('changes',digest(changes))
     ET.ElementTree(legacy).write(RELEASE/'manifest.xml',encoding='utf-8',xml_declaration=True)
-    files={'version.dll','mods/load_order.txt'}
+    files={item.get('path') for item in profile if item.get('path')!='version_real.dll'}
+    assert all(p=='version.dll' or p=='mods/load_order.txt' or p.startswith('mods/ztz85iia_model_probe/') for p in files)
     version=GAME/'mods/patcher_version.txt'
     if version.exists():files.add('mods/patcher_version.txt')
     mod=GAME/'mods/ztz85iia_model_probe'
     files.add('mods/ztz85iia_model_probe/mod.json')
     files.update('mods/ztz85iia_model_probe/'+p for p in json.loads((mod/'mod.json').read_text())['packs'])
     files.update(p.relative_to(GAME).as_posix() for p in mod.glob('*.dll'))
-    bundle=ET.Element('modelBundle',schema='1',version=VERSION,executable=digest(GAME/'WarGame3.exe'))
+    assert {p.relative_to(GAME).as_posix() for p in mod.rglob('*') if p.is_file()}=={p for p in files if p.startswith('mods/ztz85iia_model_probe/')},'Unregistered installed mod contents'
+    bundle=ET.Element('modelBundle',schema='1',version=VERSION,executable=digest(GAME/'WarGame3.exe'),
+                      runtimeFeature=profile.get('runtimeFeature'),runtimeVersion=profile.get('runtimeVersion'))
     baselines={e.get('path'):e.get('original') for e in legacy}
+    published_bases={}
+    for old in WORK.glob('RD_Mod_*/release/bundle.xml'):
+        if old==RELEASE/'bundle.xml':continue
+        for entry in ET.parse(old).getroot():
+            if entry.get('kind')=='delta':
+                key=entry.get('base');value=entry.get('original')
+                assert key not in published_bases or published_bases[key]==value,'Conflicting published retail baseline'
+                published_bases[key]=value
     for rel in sorted(files):
         assert 'shoreline' not in rel.lower() and 'version_real' not in rel.lower()
         target=GAME/rel;final=digest(target);base_rel=None;original=None
@@ -133,8 +172,9 @@ def main():
                 source=ROOT/'controller-data/installs/870c605eb220e9160cd187b9/objects'/baselines[base_rel]
             assert source.is_file(),source
             original=digest(source)
+            if base_rel in published_bases:assert original==published_bases[base_rel],'Retail baseline changed'
             payload=RELEASE/'payload'/(final+'.delta')
-            if not payload.exists():
+            if not reuse_payload(payload):
                 if max(source.stat().st_size,target.stat().st_size)<=32*1024*1024:small_delta(source,target,payload)
                 else:copy_delta(source,target,payload)
             kind='delta'
@@ -157,7 +197,7 @@ def main():
         source=CACHE/modified;target=CACHE/entry['original']
         assert digest(source)==modified and digest(target)==entry['original'],rel
         payload=RELEASE/'payload'/f'restore-{modified}-{entry["original"]}.delta'
-        if not payload.exists():
+        if not reuse_payload(payload):
             if max(source.stat().st_size,target.stat().st_size)<=32*1024*1024:small_delta(source,target,payload)
             else:copy_delta(source,target,payload)
         ET.SubElement(recovery,'original',path=rel,modified=modified,original=entry['original'],
@@ -175,6 +215,16 @@ def main():
                         (ROOT/'development/mod/assets/CREDITS.md','CREDITS.md'),
                         (ROOT/'development/build/wrg-patcher/LICENSE','LICENSE_WRG-Patcher.txt')]:
         shutil.copy2(source,PACKAGE/name)
+    notice=ROOT/'development/build/wrg-patcher/NOTICE'
+    if notice.is_file():shutil.copy2(notice,PACKAGE/'NOTICE_WRG-Patcher.txt')
+    build_info={'package_version':VERSION,'runtime_feature':profile.get('runtimeFeature'),
+        'runtime_version':profile.get('runtimeVersion'),'components':feature['components'],
+        'ndf_sha256':report['ndf_sha256'],'localisation_sha256':report['loc_sha256'],
+        'built_utc':datetime.now(timezone.utc).isoformat(),
+        'source_commit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
+        'upgrade_policy':'restore verified retail files and remove all catalogued old Mod resources before installing; unknown remnants block',
+        'gameplay_acceptance':'See README; latest loitering sensor rule has offline verification only.'}
+    (PACKAGE/'build-info.json').write_text(json.dumps(build_info,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
     (PACKAGE/'打开Mod控制器.cmd').write_text('@echo off\r\nstart "" "%~dp0release\\RDController.exe"\r\n',encoding='ascii')
     shutil.copy2(Path(__file__).with_name('Collect-Logs.ps1'),PACKAGE/'Collect-Logs.ps1')
     (PACKAGE/'收集联机日志.cmd').write_text('@echo off\r\npowershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0Collect-Logs.ps1"\r\npause\r\n',encoding='ascii')
@@ -182,7 +232,8 @@ def main():
     # installation state, or stale payloads from an earlier rebuild.
     shipping={'打开Mod控制器.cmd','收集联机日志.cmd','Collect-Logs.ps1','README_安装与修改清单.md',
               'CREDITS.md','LICENSE_WRG-Patcher.txt','release/RDController.exe','release/manifest.xml',
-              'release/bundle.xml','release/changes.csv','release/recovery.xml'}
+              'release/bundle.xml','release/changes.csv','release/recovery.xml','build-info.json'}
+    if notice.is_file():shipping.add('NOTICE_WRG-Patcher.txt')
     shipping.update('release/'+e.get('patch') for e in legacy)
     shipping.update('release/'+e.get('payload') for e in bundle)
     shipping.update('release/'+e.get('payload') for e in recovery.findall('original'))
@@ -193,8 +244,11 @@ def main():
     temporary=out.with_suffix('.zip.tmp')
     with zipfile.ZipFile(temporary,'w',zipfile.ZIP_DEFLATED,compresslevel=6) as z:
         for name in sorted(shipping|{'files.sha256.json'}):z.write(PACKAGE/name,Path(PACKAGE.name)/name)
+    assert digest(PROFILE)==profile_digest,'Installation registration changed during packaging'
+    for entry in bundle:assert digest(GAME/entry.get('path'))==entry.get('sha256'),'Installed resources changed during packaging'
     temporary.replace(out)
     (WORK/'package.json').write_text(json.dumps({'zip':str(out),'sha256':digest(out),'bytes':out.stat().st_size,
+        'package':str(PACKAGE),'version':VERSION,'runtime_version':profile.get('runtimeVersion'),
         'runtime_files':len(files),'gameplay_ndf_sha256':digest(mod/'131544/NDF_Win.dat')},indent=2))
     print('ZIP',out,'bytes',out.stat().st_size,flush=True)
 

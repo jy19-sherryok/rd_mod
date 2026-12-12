@@ -65,6 +65,11 @@ internal static class RecoveryRegression {
         File.Copy(oldArchive,liveArchive);File.Copy(oldArchive,obsolete);File.WriteAllText(unrelated,"keep this");
         string state=Path.Combine(root,"s");
         Check(new Controller(game,state).Status()=="previous","Old root identities must be recognised without historical state");
+        string unknownResidual=Path.Combine(game,"mods","test","unregistered.dll");
+        File.WriteAllText(unknownResidual,"unregistered leftover");
+        Reject(()=>new Controller(game,state).Switch(true),"Unlisted managed-folder remnants must block cleanup and injection");
+        Check(Controller.Hash(live)==oldHash && File.Exists(obsolete) && File.ReadAllText(unknownResidual)=="unregistered leftover","Unknown remnants must not trigger any game mutation");
+        File.Delete(unknownResidual);
         File.WriteAllText(live,"unknown root data");
         Reject(()=>new Controller(game,state).Switch(true),"Unknown root archives must block cleanup");
         Check(File.ReadAllText(live)=="unknown root data" && File.Exists(obsolete),"Unknown root data must remain untouched");
@@ -89,7 +94,8 @@ internal static class RecoveryRegression {
         Check(new Controller(game,state).Switch(true)=="mod","Fresh controller must recover and upgrade");
         Check(Controller.Hash(live)==nextHash && Controller.Hash(liveArchive)==Controller.Hash(archive) && !File.Exists(obsolete) && File.Exists(unrelated),"Upgrade must replace current resources, remove obsolete known files and preserve unrelated files");
         string history=File.ReadAllText(Path.Combine(new Controller(game,state).State,"history.xmls"));
-        Check(history.IndexOf("commit",StringComparison.Ordinal)<history.LastIndexOf("begin-mod",StringComparison.Ordinal),"Vanilla restoration must commit before new installation begins");
+        Check(history.IndexOf("commit",StringComparison.Ordinal)<history.IndexOf("cleanup-complete",StringComparison.Ordinal) &&
+              history.IndexOf("cleanup-complete",StringComparison.Ordinal)<history.LastIndexOf("begin-mod",StringComparison.Ordinal),"Vanilla restoration and full cleanup must finish before new installation begins");
         // Lose the new state too: the same package must independently restore.
         Check(new Controller(game,Path.Combine(root,"fresh")).Status()=="previous","Missing backups must expose update/recovery instead of misleading installed status");
         Check(new Controller(game,Path.Combine(root,"fresh")).Switch(false)=="vanilla","Restore must work without any old state");

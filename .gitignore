@@ -75,5 +75,6 @@ venv/
 !/development/mod/assets/fpv/README.md
 
 # Player packages are reproducible output, separate from development source
+/dist/
 /release/*
 !/release/README.md

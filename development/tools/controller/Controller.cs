@@ -544,12 +544,36 @@ internal sealed class Controller {
     }
     // Recover only exact identities shipped in our compatibility catalog. All
     // live resources and reverse patches are checked before parking the hook.
+    void ValidateManagedResources() {
+        var known=new HashSet<string>(recovery.Elements("file").Select(e=>Attr(e,"path")),StringComparer.OrdinalIgnoreCase);
+        var roots=known.Where(p=>p.StartsWith("mods/",StringComparison.OrdinalIgnoreCase) && p.Split('/').Length>2)
+            .Select(p=>String.Join("/",p.Split('/').Take(2))).Distinct(StringComparer.OrdinalIgnoreCase);
+        foreach(string relative in roots) {
+            string directory=Child(Game,relative);
+            if(!Directory.Exists(directory))continue;
+            var pending=new Stack<string>();pending.Push(directory);
+            while(pending.Count>0) {
+                string current=pending.Pop();
+                if((File.GetAttributes(current)&FileAttributes.ReparsePoint)!=0)
+                    throw new InvalidDataException("Mod 目录包含链接，未清理或注入："+current);
+                foreach(string entry in Directory.GetFileSystemEntries(current)) {
+                    FileAttributes attributes=File.GetAttributes(entry);
+                    if((attributes&FileAttributes.ReparsePoint)!=0)
+                        throw new InvalidDataException("Mod 目录包含链接，未清理或注入："+entry);
+                    if((attributes&FileAttributes.Directory)!=0) {pending.Push(entry);continue;}
+                    string rel=entry.Substring(Game.Length+1).Replace('\\','/');
+                    if(!known.Contains(rel))throw new InvalidDataException("Mod 目录存在未登记残留，未清理或注入："+rel);
+                }
+            }
+        }
+    }
     void PrepareRecovery() {
         Verify(Path.Combine(Game,"WarGame3.exe"),Digest(recovery,"executable"));
         foreach(XElement e in XElement.Load(Path.Combine(Release,"bundle.xml")).Elements("file"))
             Verify(Child(Release,Attr(e,"payload")),Digest(e,"payloadHash"));
         string[] current=Scan();
         if(Mode(current)=="unknown")throw new InvalidDataException("存在未知游戏数据，未清理或覆盖。");
+        ValidateManagedResources();
         var liveFiles=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
         foreach(var group in recovery.Elements("file").GroupBy(e=>Attr(e,"path"),StringComparer.OrdinalIgnoreCase)) {
             string rel=group.Key, live=Child(Game,rel);
@@ -592,6 +616,11 @@ internal sealed class Controller {
             SaveCopy(live,Cache(hash),hash); File.Delete(live);
             Log(txn,"remove-known-resource",rel,hash,"missing");
         }
+        if(Mode(Scan())!="vanilla" || File.Exists(Path.Combine(Game,"version.dll")) ||
+           File.Exists(Path.Combine(Game,"version_real.dll")) ||
+           recovery.Elements("file").Any(e=>File.Exists(Child(Game,Attr(e,"path")))))
+            throw new InvalidDataException("原版恢复或旧资源清理未完成，未注入新版。");
+        Log(txn,"cleanup-complete","","known-mod-resources","vanilla");
     }
     // Optional portable runtime/model bundle. Every input is verified and
     // reconstructed in the private object cache before any game file changes.
@@ -651,6 +680,8 @@ internal sealed class Controller {
         if(oldReal!="missing" && oldReal!=systemHash && (!known.TryGetValue("version_real.dll",out knownReal) || oldReal!=knownReal))
             throw new InvalidDataException("已有未知 version_real.dll，未覆盖。");
         var next=new XElement("modelLoader",new XAttribute("schema","1"),new XAttribute("game",Game),new XAttribute("enabled","true"));
+        foreach(string attribute in new[]{"runtimeFeature","runtimeVersion"})
+            if(bundle.Attribute(attribute)!=null)next.SetAttributeValue(attribute,(string)bundle.Attribute(attribute));
         foreach(BundleFile f in files.Where(f=>!f.Loader))
             next.Add(new XElement("check",new XAttribute("path",f.Relative),new XAttribute("sha256",f.Hash)));
         next.Add(new XElement("file",new XAttribute("path","version.dll"),new XAttribute("sha256",files.Single(f=>f.Loader).Hash)));
