@@ -156,8 +156,9 @@ def main():
     from loitering.build_data import build as build_loitering
     loitering_stage=STAGE/'loitering'
     loitering,loitering_labels=build_loitering(missile_stage/'NDF_Win.dat',loitering_stage)
-    config=dict(config,loitering_units=[loitering['entity']],loitering_ammunition=[loitering['ammo']],
-                managed_loitering={loitering['ammo']:loitering['entity']})
+    loitering_ammo=[loitering['ammo'],loitering['heat_ammo']]
+    config=dict(config,loitering_units=[loitering['entity']],loitering_ammunition=loitering_ammo,
+                managed_loitering={a:loitering['entity'] for a in loitering_ammo})
     archive=Edat(loitering_stage/'NDF_Win.dat')
     e=APSEditor(archive.get(MEMBER))
     # recipe carries labels through the token dictionary below.

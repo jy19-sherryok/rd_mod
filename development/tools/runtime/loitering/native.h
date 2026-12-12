@@ -45,7 +45,7 @@ inline const data::TargetClass* target_class(void* unit){
 }
 struct Record {
     unsigned entity=none,source=none,sequence=0,born=0,last_tick=0;void* identity=nullptr;void* engine=nullptr;
-    const void* team=nullptr;Flight flight;bool registered=false,sensor_logged=false;
+    const void* team=nullptr;Flight flight;bool registered=false,sensor_logged=false,infantry_payload=false,propulsion=false;
     std::map<unsigned,std::pair<unsigned,std::uintptr_t>> detections;
     alignas(4) std::array<unsigned char,0x68> shot{};
 };
@@ -78,18 +78,51 @@ class Manager {
         for(const auto& eye:r.detections){Target t;if(observe(r,eye.first,t,true))options.push_back(t);}
         const unsigned best=choose(f,config(),options);
         if(best!=none){const auto it=std::find_if(options.begin(),options.end(),[&](const auto& t){return t.id==best;});acquire(f,*it);
+            const auto* cls=target_class(resolve(best));r.infantry_payload=cls&&cls->infantry;
             if(log)log("loitering: acquire entity=%08x target=%08x goal_radius_m=%.2f distance_m=%.2f",r.entity,best,horizontal(it->p-f.goal),length(it->p-f.p));}
     }
     void publish(Record& r){
         void* u=resolve(r.entity);if(u!=r.identity)return;void* p=module(u,0x19a1184);if(!p)return;
         const Vec direction=normal(r.flight.v,r.flight.forward);
         const double yaw=std::atan2(direction.y,direction.x),pitch=-std::atan2(direction.z,horizontal(direction));
-        const double sy=std::sin(yaw*.5),cy=std::cos(yaw*.5),sp=std::sin(pitch*.5),cp=std::cos(pitch*.5);
-        const std::array<float,4> rotation{static_cast<float>(-sp*sy),static_cast<float>(sp*cy),static_cast<float>(cp*sy),static_cast<float>(cp*cy)};
-        const auto value=units(r.flight.p);put(p,0x3c,units(r.flight.v));
+        // Retail stores quaternions as WXYZ, not XYZW. Use the exact
+        // yaw/pitch/roll conversion called by CF3057 for guided munitions.
+        const Float3 angles{static_cast<float>(yaw),static_cast<float>(pitch),0};
+        std::array<float,4> rotation{};
+        using Rotation=void* (__cdecl*)(void*,const Float3*);at<Rotation>(0x540620)(rotation.data(),&angles);
+        const auto value=units(r.flight.p),velocity=units(r.flight.v);put(p,0x3c,velocity);
         using Pose=void (__thiscall*)(void*,const Float3*,const void*);at<Pose>(0xb53e90)(p,&value,rotation.data());
-        // Publish through the same native IA-to-3D bridge used by managed FPV.
-        using Set=void (__thiscall*)(void*,const Float3*);at<Set>(0xb54590)(p,&value);
+        // CF3075..CF3090 (also used by LINK): type 3 / mask 7 carries pose
+        // AND velocity. B54590 is a type-1 position reset without velocity;
+        // calling it after Pose also overwrote the previous IA sample.
+        if(void* writer=field<void*>(p,0x80)){
+            alignas(16) std::array<unsigned char,0x60> state{};
+            alignas(16) std::array<unsigned char,0x70> event{};
+            using State=void* (__thiscall*)(void*,const Float3*,const void*,unsigned,bool,const Float3*);
+            using Event=void* (__thiscall*)(void*,unsigned,unsigned,const void*);
+            using Send=void (__thiscall*)(void*,const void*);
+            at<State>(0x98db10)(state.data(),&value,rotation.data(),field<unsigned>(p,0xe8),false,&velocity);
+            at<Event>(0x98dc80)(event.data(),3,7,state.data());
+            at<Send>(0x9782e0)(writer,event.data());put(p,0xd0,3u);
+        }
+    }
+    void propulsion(Record& r){
+        if(r.propulsion)return;void* u=resolve(r.entity);if(u!=r.identity)return;
+        void* app=module(u,0x199599c);if(!app||!field<void*>(app,0x14)||field<unsigned>(app,0x1c)==none)return;
+        // Same action dispatch as CEA755, using Hellfire's existing on action.
+        // No TCosmeticLaunchActionDesc (which requires the absent dead property).
+        unsigned key=0;using Key=void* (__thiscall*)(void*,const char*);
+        using Init=void* (__thiscall*)(void*);using Play=void (__thiscall*)(void*,const void*,const void*);
+        using Destroy=void (__thiscall*)(void*);
+        // ActionId elements are registry-index names (4E8800), NOT shared
+        // string pointers (4E6B00, used for map path styles). Mixing them
+        // crashes the render-side ActionId comparison in 4FDEB0/4FE070.
+        at<Key>(0x4e8800)(&key,"fx_propulsion_on");
+        const std::array<unsigned,5> names{key,0,0,0,1};
+        alignas(4) std::array<unsigned char,0x18> args{};at<Init>(0x148aee0)(args.data());
+        at<Play>(0xa73970)(app,names.data(),args.data());
+        at<Destroy>(0x662680)(args.data());r.propulsion=true;
+        if(log)log("loitering: retail Hellfire propulsion entity=%08x; motion type=3 mask=7",r.entity);
     }
     void impact(Record& r,Vec start,Vec end){
         // C4B0F0 copies this POD 0x68-byte native shot record. Its UID
@@ -98,13 +131,17 @@ class Manager {
         auto* s=r.shot.data();const auto from=units(start),to=units(end),delta=units(end-start);
         unsigned target=none;
         if(r.flight.locked&&!r.flight.lost){void* u=resolve(r.flight.target);if(reinterpret_cast<std::uintptr_t>(u)==r.flight.identity)target=r.flight.target;}
-        put(s,4,target);put(s,0x14,from);put(s,0x20,to);put(s,0x2c,to);put(s,0x38,delta);
+        const bool heat=r.flight.locked&&!r.infantry_payload;
+        void* payload=rd::fpv::native::find_descriptor(heat?data::heat_ammo:data::ammo,0x19b00ac);
+        if(!payload){if(log)log("loitering: missing payload entity=%08x; impact cancelled",r.entity);return;}
+        put(s,0,payload);put(s,4,target);put(s,0x14,from);put(s,0x20,to);put(s,0x2c,to);put(s,0x38,delta);
         put(s,0x44,static_cast<float>(horizontal(end-start)*scale));put(s,0x4c,tick_);put(s,0x60,.2f);
-        // Flags 6 are the native mortar's damage+FX pass (CDF2E8), not a
-        // second launch. Call the original impact, bypassing our suppression.
-        put(s,0x64,6u);using Apply=void (__thiscall*)(void*,void*);
+        // CF887A gates gameplay damage on bit 1; bits 2/4 drive cosmetics.
+        // Retail CDF2E8 selects a cosmetic-only pass (6) via CFF3D0. Our
+        // single contact pass must include gameplay damage as well (7).
+        put(s,0x64,7u);using Apply=void (__thiscall*)(void*,void*);
         at<Apply>(0xcf8490)(r.engine,s);
-        if(log)log("loitering: impact entity=%08x target=%08x phase=%s p_m=%.2f,%.2f,%.2f",r.entity,target,name(r.flight.phase),end.x,end.y,end.z);
+        if(log)log("loitering: impact entity=%08x target=%08x payload=%s phase=%s p_m=%.2f,%.2f,%.2f",r.entity,target,heat?"20HEAT":"5HE",name(r.flight.phase),end.x,end.y,end.z);
     }
 public:
     using Log=void (__cdecl*)(const char*,...);Log log=nullptr;
@@ -121,7 +158,7 @@ public:
         // Freeze the originally designated point, before mortar dispersion.
         if(void* target=resolve(field<unsigned>(shot,4)))if(void* position=module(target,0x19a1184))goal=metres(field<Float3>(position,0x30));
         const double gravity=-data::native_gravity/scale;
-        if(!native_release(start,end,release)||!launch(r.flight,metres(start),goal,release,gravity,data::native_friction,data::launch_speed_factor)){
+        if(!native_release(start,end,release)||!launch(r.flight,metres(start),goal,release,gravity,data::native_friction,data::launch_speed_factor,data::native_elevation_factor)){
             if(log)log("loitering: invalid native release source=%08x sequence=%u duration=%.3f",r.source,r.sequence,duration);return true;}
         void* descriptor=rd::fpv::native::find_descriptor(data::entity,0x19a8cc8);
         if(!descriptor){if(log)log("loitering: descriptor missing; shot cancelled");return true;}
@@ -129,7 +166,7 @@ public:
         void* u=rd::weapon_targets::native::spawn_owned(r.team,data::entity,start,r.source,forward);
         if(!u||field<unsigned>(u)!=0x199440c){if(log)log("loitering: spawn failed source=%08x sequence=%u; shot cancelled",r.source,r.sequence);return true;}
         r.entity=field<unsigned>(u,0x20);r.identity=u;
-        flights_[r.entity]=r;publish(flights_[r.entity]);
+        flights_[r.entity]=r;publish(flights_[r.entity]);propulsion(flights_[r.entity]);
         if(log)log("loitering: launch entity=%08x source=%08x sequence=%u native_duration=%.3f speed_mps=%.3f native_speed_mps=%.3f elevation_deg=%.3f gravity_mps2=%.5f goal_m=%.2f,%.2f,%.2f",r.entity,r.source,r.sequence,duration,length(r.flight.v),length(r.flight.v)/data::launch_speed_factor,std::atan2(r.flight.v.z,horizontal(r.flight.v))*180/pi,gravity,r.flight.goal.x,r.flight.goal.y,r.flight.goal.z);
         return true;
     }
@@ -172,7 +209,7 @@ public:
                     r.flight.p=hit;publish(r);impact(r,start,hit);expire(r);finished=true;}
             }
             if(finished){it=flights_.erase(it);continue;}
-            publish(r);
+            publish(r);propulsion(r);
             if(previous!=r.flight.phase&&log)log("loitering: phase entity=%08x tick=%u %s->%s z_m=%.2f speed_mps=%.2f",r.entity,tick_,name(previous),name(r.flight.phase),r.flight.p.z,length(r.flight.v));
             for(auto seen=r.detections.begin();seen!=r.detections.end();)if(tick_-seen->second.first>5)seen=r.detections.erase(seen);else ++seen;
             ++it;

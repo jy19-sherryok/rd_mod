@@ -18,7 +18,7 @@ from awacs.build_data import body
 def verify():
     import pefile
     r=json.loads((STAGE/'report.json').read_text());config=json.loads(CONFIG.read_text())
-    loit=r['loitering'];config=dict(config,loitering_ammunition=[loit['ammo']],loitering_units=[loit['entity']])
+    loit=r['loitering'];config=dict(config,loitering_ammunition=[loit['ammo'],loit['heat_ammo']],loitering_units=[loit['entity']])
     assert digest(STAGE/'source-NDF_Win.dat')==r['source_sha256']
     assert digest(STAGE/'NDF_Win.dat')==r['ndf_sha256']
     assert digest(STAGE/'ZZ_Win.dat')==r['loc_sha256']
@@ -63,7 +63,7 @@ def verify():
         assert d.read(body(d,mods['Position']))['InGeoDb'] is True
         assert d.read(body(d,mods['Damage']))['MaxDamages']>0
         if entry['representation']=='managed-loitering':
-            assert i==loit['ammo'] and missile==loit['entity']
+            assert i in config['loitering_ammunition'] and missile==loit['entity']
             assert after==a and not any(k in mods for k in ('GuidedMissile','MouvementHandler','CompanyUnit','Selection'))
             assert all(k in mods for k in ('ApparenceModel','Scanner','ScannerConfiguration','Visibility'))
             assert d.read(body(d,mods['Damage']))['MaxDamages']==3

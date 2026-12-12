@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "0.22.0-loitering-dev",
+  "version": "0.22.2-loitering-dev",
   "integrate_top_attack": true,
   "integrate_loitering": true,
   "fpv_units": [127439, 133646],

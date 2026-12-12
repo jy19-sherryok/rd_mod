@@ -18,7 +18,7 @@ inline Vec normal(Vec a,Vec fallback={1,0,0}){const double n=length(a);return n>
 enum class Phase {Launch,Cruise,Turn,Strike};
 inline const char* name(Phase p){switch(p){case Phase::Launch:return "launch";case Phase::Cruise:return "cruise";case Phase::Turn:return "turn";case Phase::Strike:return "strike";}return "invalid";}
 struct Config {
-    double cruise=80,clearance=500,vertical=28,lookahead=120,radius=100;
+    double cruise=160,clearance=500,vertical=56,lookahead=120,radius=200;
     double terminal_factor=1.5,acceleration_seconds=.5,search_radius=1000,half_angle=pi/6;
 };
 struct Flight {
@@ -26,13 +26,18 @@ struct Flight {
     bool locked=false,lost=false;unsigned target=none;std::uintptr_t identity=0;
     double gravity=0,friction=0,strike_time=0,strike_speed=0;
 };
-// Scale the output of the actual retail mortar FX physics solver. Its drag,
-// gravity and solved elevation are independent of the damage-shot timer.
-inline bool launch(Flight& f,Vec start,Vec goal,Vec native_velocity,double gravity,double friction,double factor=.5){
+// Adjust speed magnitude and elevation independently, retaining the retail
+// solver's range-dependent bearing/angle, drag and gravity as the baseline.
+inline bool launch(Flight& f,Vec start,Vec goal,Vec native_velocity,double gravity,double friction,double factor=.5,double elevation_factor=1.){
     if(!finite(start)||!finite(goal)||!finite(native_velocity)||native_velocity.z<=0||
-       !std::isfinite(gravity)||gravity<=0||!std::isfinite(friction)||friction<0||!std::isfinite(factor)||factor<=0)return false;
-    f={};f.p=start;f.goal=f.last=goal;f.gravity=gravity;f.friction=friction;f.v=native_velocity*factor;
-    f.forward=normal({native_velocity.x,native_velocity.y,0});return true;
+       !std::isfinite(gravity)||gravity<=0||!std::isfinite(friction)||friction<0||!std::isfinite(factor)||factor<=0||
+       !std::isfinite(elevation_factor)||elevation_factor<=0)return false;
+    const double elevation=std::atan2(native_velocity.z,horizontal(native_velocity))*elevation_factor;
+    if(elevation>pi/2)return false;
+    f={};f.p=start;f.goal=f.last=goal;f.gravity=gravity;f.friction=friction;
+    f.forward=normal({native_velocity.x,native_velocity.y,0});
+    const double speed=length(native_velocity)*factor;
+    f.v=f.forward*(speed*std::cos(elevation))+Vec{0,0,speed*std::sin(elevation)};return true;
 }
 inline bool sector(Vec p,Vec forward,Vec target,double half_angle){
     const Vec d=target-p;const double n=horizontal(d),h=horizontal(forward);
@@ -106,7 +111,12 @@ template<class Ground> inline bool advance(Flight& f,const Config& c,double dt,G
             f.strike_time+=dt;
             speed=f.strike_speed*(1+(c.terminal_factor-1)*std::min(1.,f.strike_time/c.acceleration_seconds));
             const double step=(before+speed)*.5*dt;
-            f.p=f.p+desired*std::min(step,length(f.last-f.p));f.v=desired*speed;
+            const Vec old=normal(f.v,f.forward),next=rotate_towards(old,desired,step/c.radius);
+            // Terminal tracking obeys the same curvature bound as cruise and
+            // initial turning; a moved/lost target must not snap the heading.
+            const bool aligned=dot(next,desired)>=std::cos(pi/180*5);
+            const double travel=aligned?std::min(step,length(f.last-f.p)):step;
+            f.p=f.p+(old+next)*(.5*travel);f.v=next*speed;
         }
         const Vec h{f.v.x,f.v.y,0};if(horizontal(h)>1e-8)f.forward=normal(h);
     }

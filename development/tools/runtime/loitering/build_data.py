@@ -37,7 +37,14 @@ def recipe(e,c):
     # The native mortar still needs its physical-flight eligibility solver.
     # Hide its flying cosmetic through the private launch action, not by
     # disabling physics on the ammunition itself.
-    e.patch(ammo,Name=label.hex(),TypeName=label.hex())
+    e.patch(ammo,Name=label.hex(),TypeName=label.hex(),Arme=3,PhysicalDamages=c['infantry_he'],Level=3)
+    # Launch one physical round. At contact choose exactly one native payload,
+    # after the loitering sensor has selected its actual target.
+    heat=e.clone(original,KEY+'heat-payload')
+    e.patch(heat,Name=label.hex(),TypeName=label.hex(),Arme=34+c['other_heat'],PhysicalDamages=1.,Level=2,EfficaciteSelonPortee=False,
+            RadiusSplashPhysicalDamages=d.read(88703)['RadiusSplashPhysicalDamages'])
+    for payload in (ammo,heat):
+        if payload not in e.topo:e.topo.append(payload)
     # Keep the real mortar (including its native range-dependent release
     # solution and four-shot magazine); replace just its HE mount ammunition.
     wm=d.read(body(d,mods['WeaponManager']));turrets=[];replaced=0
@@ -71,12 +78,13 @@ def recipe(e,c):
     e.patch(position,InGeoDb=True,AddToHexagonMap=False,PorteurMustBeVisible=True,RelativeScanningPosition=[0.,0.,0.])
     mm['Position']=ref(position)
     typ=e.clone(102864,KEY+'role');e.patch(typ,TypeUnitValue=48,GenerateName=False);mm['TypeUnit']=ref(typ)
-    visual=dict(d.read(c['visual_donor'])['Modules'])
+    visual_missile=d.read(c['visual_ammunition_donor'])['MissileDescriptor']['ref']
+    assert d.read(visual_missile)['ClassNameForDebug']=='Missile_AGM114A'
+    visual=dict(d.read(visual_missile)['Modules'])
     appid=body(d,visual['ApparenceModel']);app=d.read(appid);carrier=app['Depiction']['ref'];tid=d.read(carrier)['DepictionTemplate']['ref']
     appearance=e.clone(tid,KEY+'template')
-    # Keep the proven LINK visual. The added aircraft-exhaust operator was
-    # removed after repeatable first-shot renderer faults; no dead publisher.
-    e.patch(appearance,SubDepictions=[])
+    # Retail Hellfire mesh and propulsion on/off actions, without any FPV
+    # mesh, rotor or custom aircraft-exhaust operator/property dependency.
     car=e.clone(carrier,KEY+'carrier');e.patch(car,DepictionTemplate=ref(appearance))
     appcopy=e.clone(appid,KEY+'appearance');e.patch(appcopy,Depiction=ref(car),PickableObject=False);mm['ApparenceModel']=ref(appcopy)
     entity=e.clone(template,KEY+'entity');e.patch(entity,Modules=list(mm.items()),WorldIndex=0,
@@ -93,7 +101,8 @@ def recipe(e,c):
     if d.cls(src)=='TModuleSelector':copy=e.selector(src,KEY+'launcher-appearance',Depiction=ref(private_car))[0]
     else:copy=e.clone(src,KEY+'launcher-appearance');e.patch(copy,Depiction=ref(private_car))
     mods['ApparenceModel']=ref(copy);e.patch(uid,Modules=list(mods.items()))
-    return dict(unit=uid,ammo=ammo,entity=entity,scanner=scanner,appearance_template=appearance,
+    return dict(unit=uid,ammo=ammo,heat_ammo=heat,entity=entity,scanner=scanner,appearance_template=appearance,
+                visual_missile=visual_missile,original_appearance_template=tid,
                 launcher_template=private_tp,name_token=label.hex(),original_ammo=original,
                 name=c['name'],config=c,native_launch=dict(initial_speed=a['FX_vitesse_de_depart'],friction=a['FX_frottement'],
                 gravity=-2150.,low_arc=a.get('FX_tir_tendu',False),solver='0xf26d90',interpolator=7083,gravity_constant=4198)),{label:c['name'].encode('utf-16le')}
@@ -111,30 +120,33 @@ def target_kind(d,row):
 def header(d,r):
     c=r['config'];guid=lambda i:'{{'+','.join(str(v) for v in bytes.fromhex(d.read(i)['DescriptorId']))+'}}'
     lines=['#pragma once','#include <array>','#include <cstdint>','namespace rd::loitering::data {',
-           'using Guid=std::array<std::uint8_t,16>;',f'inline const Guid ammo={guid(r["ammo"])};',f'inline const Guid entity={guid(r["entity"])};']
+           'using Guid=std::array<std::uint8_t,16>;',f'inline const Guid ammo={guid(r["ammo"])};',
+           f'inline const Guid heat_ammo={guid(r["heat_ammo"])};',f'inline const Guid entity={guid(r["entity"])};']
     for key in ('launch_speed_factor','native_elevation_factor','search_radius_m','sensor_half_angle_deg','cruise_speed_mps','cruise_clearance_m',
                 'vertical_speed_mps','terrain_lookahead_m','turn_radius_m','terminal_speed_factor','terminal_accel_seconds','terrain_collision_step_m','maximum_lifetime_seconds'):
         lines.append(f'inline constexpr double {key}={float(c[key]):.12g};')
     for key in ('initial_speed','friction','gravity'):lines.append(f'inline constexpr float native_{key}={float(r["native_launch"][key]):.9f}f;')
     lines.append(f'inline constexpr bool native_low_arc={str(r["native_launch"]["low_arc"]).lower()};')
-    classes=sorted((bytes.fromhex(d.read(i)['DescriptorId']),target_kind(d,d.read(i))) for i in range(len(d.o)) if d.cls(i)=='TUniteAuSolDescriptor')
-    classes=[(g,k) for g,k in classes if k is not None]
-    lines+=['struct TargetClass {Guid guid;unsigned kind;};',f'inline const std::array<TargetClass,{len(classes)}> targets{{{{']
-    lines+=['TargetClass{{{'+','.join(str(v) for v in g)+'}},'+str(k)+'},' for g,k in classes]
+    classes=sorted((bytes.fromhex(d.read(i)['DescriptorId']),target_kind(d,d.read(i)),
+                    'GroupeCombat' in dict(d.read(i)['Modules'])) for i in range(len(d.o)) if d.cls(i)=='TUniteAuSolDescriptor')
+    classes=[(g,k,inf) for g,k,inf in classes if k is not None]
+    lines+=['struct TargetClass {Guid guid;unsigned kind;bool infantry;};',f'inline const std::array<TargetClass,{len(classes)}> targets{{{{']
+    lines+=['TargetClass{{{'+','.join(str(v) for v in g)+'}},'+str(k)+','+str(inf).lower()+'},' for g,k,inf in classes]
     lines+=['}};','}']
     return '\n'.join(lines)+'\n'
 
 
 def build(source,out):
     out.mkdir(parents=True,exist_ok=True);c=json.loads(CONFIG.read_text())
-    assert c['launch_speed_factor']==.5 and c['native_elevation_factor']==1
-    archive=Edat(source);assert c['exhaust_enabled'] is False
+    assert c['launch_speed_factor']==1 and c['native_elevation_factor']==2
+    archive=Edat(source);assert c['exhaust_enabled'] is True
     fxdb=APSEditor(archive.get(FX_MEMBER)).db
     assert fxdb.cls(7083)=='TProjectileInterpolatorActionDescriptor'
     assert fxdb.read(7083)['Gravity']=={'ref':4198} and fxdb.read(4198)['Value']==-2150
     e=LoiteringEditor(archive.get(MEMBER));r,labels=recipe(e,c);packed,d=e.finish()
     archive.write(out/'NDF_Win.dat',{MEMBER:packed})
-    r.update(source_sha256=digest(source),ndf_sha256=digest(out/'NDF_Win.dat'),exhaust=dict(enabled=False,reason='removed after reproducible first-shot cosmetic property fault'),
+    r.update(source_sha256=digest(source),ndf_sha256=digest(out/'NDF_Win.dat'),
+             exhaust=dict(enabled=True,method='retail-Hellfire-propulsion-actions',on='fx_propulsion_on',off='fx_propulsion_off'),
              modified_original_objects=[i for i in range(len(e.db.o)) if e.db.o[i]!=d.o[i]])
     (out/'report.json').write_text(json.dumps(r,indent=2));(out/'loitering_data.h').write_text(header(d,r))
     return r,labels
