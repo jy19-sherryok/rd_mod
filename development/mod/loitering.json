@@ -9,6 +9,7 @@
   "launch_speed_factor": 1.0,
   "native_elevation_factor": 2.0,
   "optical_strength": 120.0,
+  "sensor_delay_seconds": 1.0,
   "search_radius_m": 1000.0,
   "sensor_half_angle_deg": 30.0,
   "cruise_speed_mps": 160.0,

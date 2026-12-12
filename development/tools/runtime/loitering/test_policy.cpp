@@ -7,7 +7,8 @@ int main(){
     assert(std::abs(length(f.v)/length(original)-.5)<1e-12);
     assert(std::abs(std::atan2(f.v.z,f.v.x)-std::atan2(original.z,original.x))<1e-12);
     auto flat=[](double,double,double& z){z=0;return true;};
-    assert(choose(f,c,{{1,1,{1800,0,0}}})==none);
+    assert(choose(f,c,{{1,1,{1800,0,0}}},0.)==none);
+    assert(!sensor_ready(.999999,c)&&sensor_ready(1.,c));
     for(unsigned i=0;i<249;++i)assert(advance(f,c,.02,flat));
     assert(f.phase==Phase::Cruise);assert(std::abs(f.v.z)<=c.vertical);
     Flight drag;assert(launch(drag,{0,0,10},{2000,0,0},original,10,.01));
@@ -16,12 +17,29 @@ int main(){
     assert(std::abs(drag.v.z-((49.75+1000)*std::exp(-.01)-1000))<1e-9);
     f.p={0,0,100};f.forward={1,0,0};f.goal={2000,0,0};
     // Radius is centred on the designated point, sector on the moving eye.
-    assert(choose(f,c,{{1,1,{3001,0,0}},{2,2,{2100,1500,0}},{3,3,{2000,0,0}}})==3);
-    assert(choose(f,c,{{1,1,{1000,0,0}}})==1);
-    assert(choose(f,c,{{1,1,{-10,0,0}}})==none);
+    assert(choose(f,c,{{1,1,{3001,0,0}},{2,2,{2100,1500,0}},{3,3,{2000,0,0}}},1.)==3);
+    assert(choose(f,c,{{1,1,{1000,0,0}}},1.)==1);
+    assert(choose(f,c,{{1,1,{-10,0,0}}},1.)==none);
     assert(sector({},{1,0,0},{std::cos(pi/6)*100,std::sin(pi/6)*100,0},pi/6));
     assert(!sector({},{1,0,0},{std::cos(pi/6+.001)*100,std::sin(pi/6+.001)*100,0},pi/6));
-    acquire(f,{3,3,{2000,0,0}});const Vec last=f.last;lose(f);assert(f.locked&&f.lost&&f.target==none&&f.last.x==last.x);
+    assert(acquire(f,c,{3,3,{2000,0,0}},1.));const Vec last=f.last;lose(f);assert(f.locked&&f.lost&&f.target==none&&f.last.x==last.x);
+    assert(!acquire(f,c,{4,4,{1900,0,0}},2.));
+    // Still rising at one second: the timer, rather than the apex, opens the
+    // eye. An eligible target immediately interrupts ballistic ascent.
+    Flight early;assert(launch(early,{0,0,10},{3000,0,0},{400,0,150},28.94231,.01,1.,2.));
+    for(unsigned i=0;i<50;++i)assert(advance(early,c,.02,flat));
+    assert(early.phase==Phase::Launch&&early.v.z>0);
+    const Target early_target{7,7,{2500,0,0}};
+    assert(choose(early,c,{early_target},.8)==none);
+    assert(!acquire(early,c,early_target,.8)&&early.phase==Phase::Launch);
+    assert(choose(early,c,{early_target},1.)==7);
+    assert(choose(early,c,{{8,8,{4001,0,0}},{9,9,{-100,0,0}}},1.)==none);
+    const Vec rising=early.v;assert(acquire(early,c,early_target,1.));
+    assert(early.phase==Phase::Turn&&early.locked&&early.v.z==rising.z);
+    assert(advance(early,c,.02,flat));
+    assert(std::acos(std::clamp(dot(normal(rising),normal(early.v)),-1.,1.))<=length(rising)/200*.02+1e-10);
+    for(unsigned i=0;i<300&&early.phase==Phase::Turn;++i)assert(advance(early,c,.02,flat));
+    assert(early.phase==Phase::Strike);
     f.phase=Phase::Turn;f.v={160,0,0};f.p={0,0,100};f.last={0,1000,100};
     const auto old=f.v;assert(advance(f,c,.02,flat));
     assert(std::abs(std::acos(dot(normal(old),normal(f.v)))-160./200*.02)<1e-10);
@@ -65,5 +83,5 @@ int main(){
     f={};f.phase=Phase::Cruise;f.p={0,0,100};f.goal=f.last={1000,0,0};f.v={80,0,0};
     assert(advance(f,c,.2,ridge));assert(std::abs(f.p.z-111.2)<1e-8);
     assert(passes_point({0,0,10},{20,0,10},{10,0,10},1));
-    std::cout<<"PASS: doubled elevation/speed, apex gate, goal circle/cone, last coordinate, 200m turn including terminal, 240mps strike, terrain sweep\n";
+    std::cout<<"PASS: 1s sensor gate, rising-phase acquisition/terminal entry, goal circle/cone, doubled elevation/speed, 200m turns, last coordinate, terrain sweep\n";
 }

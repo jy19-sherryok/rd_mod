@@ -122,7 +122,7 @@ def header(d,r):
     lines=['#pragma once','#include <array>','#include <cstdint>','namespace rd::loitering::data {',
            'using Guid=std::array<std::uint8_t,16>;',f'inline const Guid ammo={guid(r["ammo"])};',
            f'inline const Guid heat_ammo={guid(r["heat_ammo"])};',f'inline const Guid entity={guid(r["entity"])};']
-    for key in ('launch_speed_factor','native_elevation_factor','search_radius_m','sensor_half_angle_deg','cruise_speed_mps','cruise_clearance_m',
+    for key in ('launch_speed_factor','native_elevation_factor','sensor_delay_seconds','search_radius_m','sensor_half_angle_deg','cruise_speed_mps','cruise_clearance_m',
                 'vertical_speed_mps','terrain_lookahead_m','turn_radius_m','terminal_speed_factor','terminal_accel_seconds','terrain_collision_step_m','maximum_lifetime_seconds'):
         lines.append(f'inline constexpr double {key}={float(c[key]):.12g};')
     for key in ('initial_speed','friction','gravity'):lines.append(f'inline constexpr float native_{key}={float(r["native_launch"][key]):.9f}f;')

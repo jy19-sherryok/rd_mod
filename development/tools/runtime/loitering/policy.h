@@ -20,6 +20,7 @@ inline const char* name(Phase p){switch(p){case Phase::Launch:return "launch";ca
 struct Config {
     double cruise=160,clearance=500,vertical=56,lookahead=120,radius=200;
     double terminal_factor=1.5,acceleration_seconds=.5,search_radius=1000,half_angle=pi/6;
+    double sensor_delay=1.;
 };
 struct Flight {
     Vec p{},v{},goal{},last{},forward{1,0,0};Phase phase=Phase::Launch;
@@ -45,19 +46,20 @@ inline bool sector(Vec p,Vec forward,Vec target,double half_angle){
            (n<1e-9||(d.x*forward.x+d.y*forward.y)>=n*h*std::cos(half_angle)-1e-8);
 }
 struct Target {unsigned id=none;std::uintptr_t identity=0;Vec p{};};
-inline unsigned choose(const Flight& f,const Config& c,const std::vector<Target>& options){
+inline bool sensor_ready(double elapsed,const Config& c){return std::isfinite(elapsed)&&elapsed>=c.sensor_delay;}
+inline unsigned choose(const Flight& f,const Config& c,const std::vector<Target>& options,double elapsed){
     unsigned best=none;double best_distance=0;
-    if(f.phase==Phase::Launch||f.locked)return best;
+    if(!sensor_ready(elapsed,c)||f.locked||f.lost)return best;
     for(const auto& t:options){const double d=horizontal(t.p-f.goal);
         if(t.id==none||!finite(t.p)||d>c.search_radius||!sector(f.p,f.forward,t.p,c.half_angle))continue;
         const double distance=length(t.p-f.p);
         if(best==none||distance<best_distance||(distance==best_distance&&t.id<best)){best=t.id;best_distance=distance;}}
     return best;
 }
-inline void acquire(Flight& f,const Target& target){
-    if(f.locked||f.phase==Phase::Launch)return;
+inline bool acquire(Flight& f,const Config& c,const Target& target,double elapsed){
+    if(!sensor_ready(elapsed,c)||f.locked||f.lost||target.id==none)return false;
     f.locked=true;f.target=target.id;f.identity=target.identity;f.last=target.p;
-    f.phase=Phase::Turn;
+    f.phase=Phase::Turn;return true;
 }
 inline void lose(Flight& f){f.lost=true;f.target=none;}
 inline Vec rotate_towards(Vec direction,Vec desired,double angle){
@@ -81,7 +83,8 @@ template<class Ground> inline bool advance(Flight& f,const Config& c,double dt,G
             f.v={f.v.x*e,f.v.y*e,(f.v.z+f.gravity/k)*e-f.gravity/k};
         }else{f.p=f.p+f.v*rising+Vec{0,0,-.5*f.gravity*rising*rising};f.v.z-=f.gravity*rising;}
         if(rising>=dt-1e-10&&f.v.z>1e-8){f.forward=normal({f.v.x,f.v.y,0},f.forward);return true;}
-        // Split at the apex; no post-apex ballistic tick or premature eye.
+        // An unacquired round splits at its apex into cruise. A visible target
+        // can already have taken it out of Launch after the sensor delay.
         f.phase=Phase::Cruise;f.v={f.forward.x*c.cruise,f.forward.y*c.cruise,0};
         dt-=rising;if(dt<=1e-10)return true;
     }

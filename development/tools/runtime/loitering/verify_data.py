@@ -84,6 +84,7 @@ def verify(source,candidate,r):
     c=r['config'];assert c['launch_speed_factor']==1 and c['native_elevation_factor']==2
     assert c['cruise_clearance_m']==500
     assert c['search_radius_m']==1000 and c['sensor_half_angle_deg']==30
+    assert c['sensor_delay_seconds']==1
     assert c['cruise_speed_mps']==160 and c['vertical_speed_mps']==56
     assert c['turn_radius_m']==200 and c['terminal_speed_factor']==1.5 and c['terminal_accel_seconds']==.5
     print('PASS: loitering mortar/sensors/3HP; native 5HE/20HEAT; retail Hellfire mesh/propulsion; gamefx unchanged')

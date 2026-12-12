@@ -1303,7 +1303,7 @@ extern "C" __declspec(dllexport) int WrgPluginInit(const WrgApi* host, WrgPlugin
 #endif
     self->version =
 #ifdef RD_WEAPON_TARGETS
-        "0.22.2-loitering-dev";
+        "0.22.3-loitering-dev";
 #elif defined(RD_FPV_VARIANTS)
         "0.18.0-fpv-variants-dev";
 #elif defined(RD_DATALINK_REVISION)

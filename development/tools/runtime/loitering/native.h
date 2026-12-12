@@ -15,7 +15,8 @@ inline bool ammunition(const void* a){return a&&field<unsigned>(a)==0x19b00ac&&!
 inline bool ground(double x,double y,double& z){Float3 p=units({x,y,0});if(!project_ground(p))return false;z=p.z/scale;return true;}
 inline Config config(){Config c;c.cruise=data::cruise_speed_mps;c.clearance=data::cruise_clearance_m;c.vertical=data::vertical_speed_mps;
     c.lookahead=data::terrain_lookahead_m;c.radius=data::turn_radius_m;c.terminal_factor=data::terminal_speed_factor;
-    c.acceleration_seconds=data::terminal_accel_seconds;c.search_radius=data::search_radius_m;c.half_angle=data::sensor_half_angle_deg*pi/180;return c;}
+    c.acceleration_seconds=data::terminal_accel_seconds;c.search_radius=data::search_radius_m;c.half_angle=data::sensor_half_angle_deg*pi/180;
+    c.sensor_delay=data::sensor_delay_seconds;return c;}
 inline bool native_release(Float3 from,Float3 to,Vec& velocity){
     struct Solution {float horizontal=0,vertical=0;unsigned valid=0;};
     static_assert(sizeof(Solution)==12,"retail physics solver result");
@@ -54,6 +55,8 @@ class Manager {
     void* world_=nullptr;unsigned tick_=0,pumped_=none;
     bool clock(){void* w=global(0x201d31c);if(!w||!global(0x201d318)){reset();return false;}
         const unsigned t=field<unsigned>(w,0x2bc);if(w!=world_||t<tick_){reset();world_=w;}tick_=t;return true;}
+    double age(const Record& r) const {return tick_>=r.born?(tick_-r.born)*.2:0.;}
+    bool eye_ready(const Record& r) const {return sensor_ready(age(r),config());}
     static void expire(Record& r){void* u=resolve(r.entity);if(u!=r.identity||!u||!field<unsigned char>(u,0x40))return;
         const unsigned reason=none;using Expire=void (__cdecl*)(const unsigned*,const unsigned*);at<Expire>(0xafeb30)(&r.entity,&reason);}
     bool observe(Record& r,unsigned id,Target& t,bool own_eye){
@@ -68,7 +71,7 @@ class Manager {
         return true;
     }
     void search(Record& r){
-        auto& f=r.flight;if(f.phase==Phase::Launch||!r.registered||f.lost)return;
+        auto& f=r.flight;if(!eye_ready(r)||!r.registered||f.lost)return;
         if(f.locked){Target t;
             if(observe(r,f.target,t,true)&&t.identity==f.identity)f.last=t.p;
             else {if(log)log("loitering: lost entity=%08x target=%08x last_m=%.2f,%.2f,%.2f",r.entity,f.target,f.last.x,f.last.y,f.last.z);lose(f);}
@@ -76,10 +79,12 @@ class Manager {
         }
         std::vector<Target> options;
         for(const auto& eye:r.detections){Target t;if(observe(r,eye.first,t,true))options.push_back(t);}
-        const unsigned best=choose(f,config(),options);
-        if(best!=none){const auto it=std::find_if(options.begin(),options.end(),[&](const auto& t){return t.id==best;});acquire(f,*it);
+        const unsigned best=choose(f,config(),options,age(r));
+        if(best!=none){const auto it=std::find_if(options.begin(),options.end(),[&](const auto& t){return t.id==best;});
+            const auto before=f.phase;
+            if(!acquire(f,config(),*it,age(r)))return;
             const auto* cls=target_class(resolve(best));r.infantry_payload=cls&&cls->infantry;
-            if(log)log("loitering: acquire entity=%08x target=%08x goal_radius_m=%.2f distance_m=%.2f",r.entity,best,horizontal(it->p-f.goal),length(it->p-f.p));}
+            if(log)log("loitering: acquire entity=%08x target=%08x goal_radius_m=%.2f distance_m=%.2f age_seconds=%.2f from_phase=%s vz_mps=%.2f",r.entity,best,horizontal(it->p-f.goal),length(it->p-f.p),age(r),name(before),f.v.z);}
     }
     void publish(Record& r){
         void* u=resolve(r.entity);if(u!=r.identity)return;void* p=module(u,0x19a1184);if(!p)return;
@@ -173,7 +178,7 @@ public:
     float detection(void* scanner,const unsigned* target,float strength){
         if(!scanner||!target)return strength;
         const auto it=flights_.find(field<unsigned>(scanner,8));if(it==flights_.end())return strength;auto& r=it->second;
-        if(r.flight.phase==Phase::Launch||!std::isfinite(strength)||strength<=0)return 0;
+        if(!eye_ready(r)||!std::isfinite(strength)||strength<=0)return 0;
         void* u=resolve(*target);void* p=u?module(u,0x19a1184):nullptr;
         if(!u||!target_class(u)||!p||!sector(r.flight.p,r.flight.forward,metres(field<Float3>(p,0x30)),config().half_angle))return 0;
         r.detections[*target]={tick_,reinterpret_cast<std::uintptr_t>(u)};
@@ -182,7 +187,7 @@ public:
     }
     void observers(void* lists){
         if(!lists||!clock())return;
-        for(auto& pair:flights_){auto& r=pair.second;if(r.flight.phase==Phase::Launch)continue;
+        for(auto& pair:flights_){auto& r=pair.second;if(!eye_ready(r))continue;
             void* u=resolve(r.entity);if(u!=r.identity||!u||!field<unsigned char>(u,0x40)||!module(u,0x19aabfc)||!module(u,0x19b7044)||!module(u,0x19a1bb8))continue;
             const unsigned team_index=field<unsigned>(r.team,0x5c);if(team_index>=25)continue;
             auto* list=static_cast<unsigned char*>(lists)+team_index*16;unsigned n=field<unsigned>(list,0xc),capacity=field<unsigned>(list);
@@ -190,7 +195,7 @@ public:
             if(n&&(!values||std::find(values,values+n,r.entity)!=values+n))continue;
             if(n==capacity){using Grow=void (__thiscall*)(void*);at<Grow>(0x5808a0)(list);values=field<unsigned*>(list,8);}
             if(!values||field<unsigned>(list)<=n)continue;values[n]=r.entity;put(list,0xc,n+1);
-            if(!r.registered){r.registered=true;if(log)log("loitering: observer registered entity=%08x tick=%u phase=%s",r.entity,tick_,name(r.flight.phase));}
+            if(!r.registered){r.registered=true;if(log)log("loitering: observer registered entity=%08x tick=%u age_seconds=%.2f phase=%s",r.entity,tick_,age(r),name(r.flight.phase));}
         }
     }
     void pump(unsigned){
