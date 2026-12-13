@@ -1401,6 +1401,386 @@
         "armor_rear": 1,
         "armor_top": 1
       }
+    },
+    {
+      "id": "L_4bd52001c0b0",
+      "platform": "CHI_b186af6b91",
+      "name": "ZTL-11",
+      "donor": 20057,
+      "price": 70,
+      "photo": "230_3",
+      "gun": "105mm ZTL-11",
+      "frame": 18736,
+      "tuning": {
+        "year": 2011,
+        "speed": 75,
+        "combat_speed": 75,
+        "road_speed": 130
+      }
+    },
+    {
+      "id": "L_1be3aafbd73b",
+      "platform": "CHI_737c2c4718",
+      "name": "ZTD-05",
+      "donor": 20040,
+      "price": 65,
+      "photo": "234_3",
+      "gun": "105mm ZTD-05",
+      "frame": 20040,
+      "tuning": {
+        "year": 2005,
+        "speed": 60,
+        "combat_speed": 60,
+        "road_speed": 85
+      }
+    },
+    {
+      "id": "L_9d50c22756c2",
+      "platform": "CHI_acc70b6960",
+      "name": "ZBL-09 REC",
+      "donor": 20025,
+      "price": 40,
+      "photo": "264_4",
+      "frame": 19245,
+      "layout": [
+        "Autocannon",
+        "GPMG"
+      ],
+      "tuning": {
+        "year": 2012,
+        "road_speed": 115
+      }
+    },
+    {
+      "id": "L_521ce3ab3ce7",
+      "platform": "CHI_8cff1cab79",
+      "name": "MENGSHI REC",
+      "donor": 20025,
+      "price": 25,
+      "photo": "242_4",
+      "frame": 19307,
+      "layout": [
+        "QJC-89"
+      ],
+      "tuning": {
+        "year": 2016,
+        "hp": 5,
+        "speed": 80,
+        "combat_speed": 80,
+        "road_speed": 130
+      }
+    },
+    {
+      "id": "L_119019da7b4c",
+      "platform": "CHI_cb2f11d4a5",
+      "name": "AFT-10",
+      "donor": 20159,
+      "price": 85,
+      "photo": "245_1",
+      "frame": 20159,
+      "layout": [
+        "HJ-10"
+      ],
+      "tuning": {
+        "year": 2014,
+        "road_speed": 90,
+        "hp": 10
+      }
+    },
+    {
+      "id": "L_7d3d2a73055d",
+      "platform": "CHI_3837f57877",
+      "name": "AFT-09",
+      "donor": 18780,
+      "price": 65,
+      "photo": "247_0",
+      "frame": 20124,
+      "layout": [
+        "HJ-9"
+      ],
+      "tuning": {
+        "year": 1999,
+        "road_speed": 110,
+        "hp": 10
+      }
+    },
+    {
+      "id": "L_6b18c74a43aa",
+      "platform": "CHI_8666b7f768",
+      "name": "AFT-8",
+      "donor": 20159,
+      "price": 40,
+      "photo": "250_0",
+      "frame": 20159,
+      "layout": [
+        "HJ-8"
+      ],
+      "tuning": {
+        "year": 1990,
+        "road_speed": 80,
+        "hp": 10
+      }
+    },
+    {
+      "id": "L_c9165fc2aefa",
+      "platform": "CHI_f0eac9bcc4",
+      "name": "MENGSHI AT",
+      "donor": 18780,
+      "price": 45,
+      "photo": "248_0",
+      "frame": 19486,
+      "layout": [
+        "HJ"
+      ],
+      "tuning": {
+        "year": 2015,
+        "road_speed": 130,
+        "hp": 5
+      }
+    },
+    {
+      "id": "L_c9165fc2aefa_link",
+      "platform": "CHI_f0eac9bcc4",
+      "name": "MENGSHI AT LINK",
+      "donor": 18780,
+      "price": 60,
+      "photo": "248_0",
+      "frame": 19486,
+      "layout": [
+        "HJ [LINK]"
+      ],
+      "tuning": {
+        "year": 2018,
+        "road_speed": 130,
+        "hp": 5
+      },
+      "link_slot": 0
+    },
+    {
+      "id": "L_a9694d288c97",
+      "platform": "CHI_51f9219638",
+      "name": "HJ-12",
+      "rides": ["ZSL-10"],
+      "donor": 18888,
+      "price": 30,
+      "photo": "260_2",
+      "layout": [
+        "QBZ-191",
+        "HJ-12"
+      ],
+      "tuning": {
+        "year": 2016
+      },
+      "pending_tags": [
+        "TOP"
+      ]
+    },
+    {
+      "id": "L_a9694d288c97_link",
+      "platform": "CHI_51f9219638",
+      "name": "HJ-12 LINK",
+      "rides": ["ZSL-10"],
+      "donor": 18888,
+      "price": 40,
+      "photo": "260_2",
+      "layout": [
+        "QBZ-191",
+        "HJ-12 [LINK]"
+      ],
+      "tuning": {
+        "year": 2016
+      },
+      "link_slot": 1,
+      "pending_tags": [
+        "TOP"
+      ]
+    },
+    {
+      "id": "L_1009633d4ab3",
+      "platform": "CHI_96b0bd426c",
+      "name": "MENGSHI CMD",
+      "donor": 18898,
+      "price": 110,
+      "photo": "242_3",
+      "frame": 19307,
+      "layout": [
+        "GPMG"
+      ],
+      "sources": {
+        "0": 81730
+      },
+      "badges": [
+        "CMD"
+      ],
+      "tuning": {
+        "year": 2016,
+        "road_speed": 130,
+        "hp": 5,
+        "armor_front": 1
+      }
+    },
+    {
+      "id": "L_06decbe949cc",
+      "platform": "CHI_2e28c79d60",
+      "name": "ZSL-10 CMD",
+      "donor": 20161,
+      "price": 120,
+      "photo": "266_3",
+      "frame": 20125,
+      "layout": [
+        "GPMG"
+      ],
+      "sources": {
+        "0": 81730
+      },
+      "badges": [
+        "CMD"
+      ],
+      "tuning": {
+        "year": 2016,
+        "road_speed": 115,
+        "hp": 10,
+        "armor_front": 2
+      }
+    },
+    {
+      "id": "L_98b1c0e2c6ce",
+      "platform": "CHI_990b005e6a",
+      "name": "ZBL-09 CMD",
+      "donor": 20161,
+      "price": 130,
+      "photo": "264_3",
+      "frame": 18709,
+      "layout": [
+        "GPMG"
+      ],
+      "sources": {
+        "0": 81730
+      },
+      "badges": [
+        "CMD"
+      ],
+      "tuning": {
+        "year": 2016,
+        "road_speed": 115,
+        "hp": 10,
+        "armor_front": 3
+      }
+    },
+    {
+      "id": "L_dc0f258b1039",
+      "platform": "CHI_bbf79e690b",
+      "name": "HQ-9B",
+      "donor": 19078,
+      "price": 150,
+      "photo": "271_4",
+      "frame": 19664,
+      "layout": [
+        "HQ-9B"
+      ],
+      "badges": [
+        "R"
+      ],
+      "tuning": {
+        "year": 2017,
+        "road_speed": 105
+      }
+    },
+    {
+      "id": "L_044b16925466",
+      "platform": "CHI_1352aeb604",
+      "name": "HQ-9",
+      "donor": 19078,
+      "price": 130,
+      "photo": "267_1",
+      "frame": 19664,
+      "layout": [
+        "HQ-9"
+      ],
+      "badges": [
+        "R"
+      ],
+      "tuning": {
+        "year": 2001,
+        "road_speed": 105
+      }
+    },
+    {
+      "id": "L_4faffe1abd99",
+      "platform": "CHI_9dd9c0a98b",
+      "name": "HQ-16B",
+      "donor": 19078,
+      "price": 110,
+      "photo": "274_3",
+      "frame": 18658,
+      "layout": [
+        "HQ-16B"
+      ],
+      "badges": [
+        "R"
+      ],
+      "tuning": {
+        "year": 2016,
+        "road_speed": 85
+      }
+    },
+    {
+      "id": "L_f4c5972e7ae0",
+      "platform": "CHI_ba8f28c2ee",
+      "name": "HQ-16A",
+      "donor": 19078,
+      "price": 90,
+      "photo": "274_4",
+      "frame": 18657,
+      "layout": [
+        "HQ-16A"
+      ],
+      "badges": [
+        "R"
+      ],
+      "tuning": {
+        "year": 2011,
+        "road_speed": 85
+      }
+    },
+    {
+      "id": "L_b76fd6608797",
+      "platform": "CHI_668bc37319",
+      "name": "HQ-17",
+      "donor": 19078,
+      "price": 95,
+      "photo": "278_2",
+      "frame": 20011,
+      "layout": [
+        "HQ-17"
+      ],
+      "badges": [
+        "R"
+      ],
+      "tuning": {
+        "year": 2015,
+        "road_speed": 85
+      }
+    },
+    {
+      "id": "L_15f275e240af",
+      "platform": "CHI_5ab462333b",
+      "name": "ZSL-10",
+      "donor": 20160,
+      "price": 15,
+      "photo": "266_2",
+      "frame": 18710,
+      "layout": [
+        "QJC-89"
+      ],
+      "tuning": {
+        "year": 2013,
+        "road_speed": 115
+      },
+      "deck_types": [
+        "motorized",
+        "airborne"
+      ]
     }
   ],
   "photos": {
@@ -1697,6 +2077,114 @@
       "title": "ZSD89式装甲输送车是我军90年代开始装备|63式_新浪新闻",
       "src": "https://k.sinaimg.cn/n/sinacn20190705s/793/w479h314/20190705/0931-hzmafvm4990035.jpg/w700d1q75cms.jpg?by=cms_fixed_width",
       "sha256": "366ba8bf608d361a2aba2bd3d522829fe4129042ed3690f9f2525996ff931785"
+    },
+    "230_3": {
+      "page": "https://k.sina.com.cn/article_6379388705_17c3dbf2100100wvdu.html",
+      "title": "ZTL-11式轮式装甲突击车，火力打击和机动性突出，陆军重要装备|突击车|轮式|机动性|火力|陆军_新浪新闻",
+      "src": "https://k.sinaimg.cn/n/sinakd20106/88/w1024h664/20231116/3edb-0bf64db626a3e7874e37a038436cd842.jpg/w700d1q75cms.jpg?by=cms_fixed_width",
+      "sha256": "69601e7c2e31fcce6bc83b00578a9730e61f0057e4ece65ff80f2d16271b4c1e"
+    },
+    "234_3": {
+      "page": "https://k.sina.com.cn/article_1403915120_53ae0b7002001cctg.html",
+      "title": "新一代高速两栖突击车亮相，105毫米主炮脱胎换骨，配自动装弹机|63A式水陆坦克_新浪新闻",
+      "src": "https://k.sinaimg.cn/n/sinakd20250224s/267/w640h427/20250224/0a08-b783337c4cb602a7db7e304b020125f8.png/w700d1q75cms.jpg?by=cms_fixed_width",
+      "sha256": "6cab914bac4a2fe13a230ea5827f24278cd5d250d6cccc9211524e081810f6f7"
+    },
+    "264_4": {
+      "page": "https://k.sina.com.cn/article_6682994698_18e56680a00100yyuv.html",
+      "title": "我们通常所车称的“大八轮”——ZBL-08式轮式步战车_新浪新闻",
+      "src": "https://k.sinaimg.cn/n/sinacn20190531s/229/w640h389/20190531/5b2a-hxvzhte4383484.jpg/w700d1q75cms.jpg?by=cms_fixed_width",
+      "sha256": "e6fe899f00488c07a7dc81f9f48d08ea79f28e99c802921b10dff848865c9937"
+    },
+    "242_4": {
+      "page": "https://k.sina.com.cn/article_1853873203_6e7fdc3302000jrqw.html",
+      "title": "军事丨三代“猛士”采用遥控机枪，火力凶猛，装甲防护显著提升|猛士|突击车|机枪|火力|防护_新浪新闻",
+      "src": "https://k.sinaimg.cn/n/spider202011/184/w640h344/20200101/26f2-imkzenq3344937.jpg/w700d1q75cms.jpg?by=cms_fixed_width",
+      "sha256": "d17964b0c494d27a6c6f7cede1997ad24aa639ce8f9e333163738e3cd3f42f20"
+    },
+    "245_1": {
+      "page": "https://cj.sina.com.cn/articles/view/1403915120/53ae0b7002001e42q",
+      "title": "朝鲜公开“朝版红箭10”参战画面！用小皮卡搭载，对乌军隔山打牛_新浪财经",
+      "src": "https://k.sinaimg.cn/n/sinakd20250823s/200/w640h360/20250823/5375-107f571685789e8c3972a6c364617cab.jpg/w700d1q75cms.jpg",
+      "sha256": "644a3f65985262eb618463c293d68b715bf68fa9af4f645f4af7aed4af1b7687"
+    },
+    "247_0": {
+      "page": "https://mil.news.sina.com.cn/p/2005-12-13/0718337311.html",
+      "title": "图文：中国红箭-9反坦克导弹实射_新浪军事_新浪网",
+      "src": "https://image2.sina.com.cn/jc/p/2005-12-13/U1335P27T1D337311F3DT20051213071850.jpg",
+      "sha256": "138aeb7239b5143f344b5efd9c1940f114b8025b59fba45612cbc43b88f064eb"
+    },
+    "250_0": {
+      "page": "https://mil.news.sina.com.cn/p/2005-12-13/0715337305.html",
+      "title": "图文：中国红箭-9A反坦克导弹发射系统_新浪军事_新浪网",
+      "src": "https://image2.sina.com.cn/jc/p/2005-12-13/U1335P27T1D337305F3DT20051213071506.jpg",
+      "sha256": "d6118120193f215c50079e15fc7eb3ba0b3b3a26da1221d41cfc35681a83aac1"
+    },
+    "248_0": {
+      "page": "https://mil.news.sina.com.cn/p/2005-12-13/0714337303.html",
+      "title": "中国推出改进型红箭-9A重型反坦克导弹(组图)_新浪军事_新浪网",
+      "src": "https://image2.sina.com.cn/jc/p/2005-12-13/U1335P27T1D337303F3DT20051213071431.jpg",
+      "sha256": "d3f83933f779690935e9d4e19841a560356062e9a9cbfda4d5705ebd16a33cfc"
+    },
+    "260_2": {
+      "page": "https://mil.news.sina.com.cn/china/2022-03-06/doc-imcwiwss4509813.shtml",
+      "title": "解放军展示红箭-12 这款神器为何被誉为中国\"标枪\"|俄罗斯|乌克兰_新浪军事_新浪网",
+      "src": "https://n.sinaimg.cn/mil/crawl/141/w550h391/20220306/c563-13a6ec3c1b53969439234f82b86c9e1c.jpg",
+      "sha256": "c814a08352c8494871f23c48c43c44c2b8bc05e8653f53eec81e45ee363109cc"
+    },
+    "242_3": {
+      "page": "https://k.sina.com.cn/article_1853873203_6e7fdc3302000jrqw.html",
+      "title": "军事丨三代“猛士”采用遥控机枪，火力凶猛，装甲防护显著提升|猛士|突击车|机枪|火力|防护_新浪新闻",
+      "src": "https://k.sinaimg.cn/n/spider202011/232/w640h392/20200101/e6fe-imkzenq3344936.jpg/w700d1q75cms.jpg?by=cms_fixed_width",
+      "sha256": "655d815c46f8c7bedf4a654cd88d8a248566e6dd43918a0aff64908d93d26cd7"
+    },
+    "266_3": {
+      "page": "https://cj.sina.com.cn/articles/view/7301049552/1b32d2cd002001ewf0",
+      "title": "21式步兵战车，解放军批量装备，替换92式，没有悬念_新浪财经",
+      "src": "https://k.sinaimg.cn/n/sinakd20261119s/207/w640h367/20261119/9570-10a7a5ab1c862ccb79203a1b4b29d6bf.png/w700d1q75cms.jpg",
+      "sha256": "d3a3ec50233ca4de6237142b8d36be595ea77ae9985445c58cf91a0cd67db038"
+    },
+    "264_3": {
+      "page": "https://k.sina.com.cn/article_6682994698_18e56680a00100yyuv.html",
+      "title": "我们通常所车称的“大八轮”——ZBL-08式轮式步战车_新浪新闻",
+      "src": "https://k.sinaimg.cn/n/sinacn20190531s/209/w640h369/20190531/2f31-hxvzhte4383430.jpg/w700d1q75cms.jpg?by=cms_fixed_width",
+      "sha256": "492c33f5ab5d08df1101d72f6109e1f0b6c305696faa1e2835e6e0236a058926"
+    },
+    "271_4": {
+      "page": "https://k.sina.com.cn/article_7301049552_1b32d2cd0020014vve.html",
+      "title": "一车12弹，刻不容缓，红旗16导弹小型化，到底有多强悍？|防空导弹|红旗-9|红旗-16|导弹_新浪新闻",
+      "src": "https://k.sinaimg.cn/n/sinakd20240804s/287/w640h447/20240804/b8a0-b0dc11e6eb7302990ca567503d1ae418.png/w700d1q75cms.jpg?by=cms_fixed_width",
+      "sha256": "665441a1da9ff48cbf3a048b8a4fa373a9ee3ea2acc76e131e6e8c7d7f685b1d"
+    },
+    "267_1": {
+      "page": "https://finance.sina.com.cn/jjxw/2024-11-17/doc-incwkprf7604977.shtml",
+      "title": "反导系统、对地对空、岸基打击等导弹展示，珠海航展防空体系全覆盖_新浪财经_新浪网",
+      "src": "https://n.sinaimg.cn/spider20241117/208/w640h368/20241117/3cb3-ebcc6b261fece355f51615117a030a58.jpg",
+      "sha256": "e03430ed50aae6c5d747e1779d4f97db39f9343ebf95b82632aff9b846e3b436"
+    },
+    "274_3": {
+      "page": "https://k.sina.com.cn/article_2748597475_a3d444e3020004lip.html",
+      "title": "红旗16防空导弹是这样整体吊装的|防空导弹|红旗|解放军|集团军|部队_新浪新闻",
+      "src": "https://k.sinaimg.cn/n/translate/w900h600/20180121/xJLv-fyqtwzv3254443.jpg/w700d1q75cms.jpg?by=cms_fixed_width",
+      "sha256": "99ed507a2d04ca8bb1750c9b9459453ef62b8527c8738d2cd1abee7d9c5662f2"
+    },
+    "274_4": {
+      "page": "https://k.sina.com.cn/article_2748597475_a3d444e3020004lip.html",
+      "title": "红旗16防空导弹是这样整体吊装的|防空导弹|红旗|解放军|集团军|部队_新浪新闻",
+      "src": "https://k.sinaimg.cn/n/translate/w900h600/20180121/LGpM-fyqtwzv3254536.jpg/w700d1q75cms.jpg?by=cms_fixed_width",
+      "sha256": "4528a7c08c6d5a88b97c3c875c7101119276fa357d7cf50c5fa83171ebfc631d"
+    },
+    "278_2": {
+      "page": "https://mil.news.sina.com.cn/jssd/2019-03-28/doc-ihtxyzsm1201337.shtml",
+      "title": "中国重装旅防空能力如何：射程还不够 配合有问题|中国|防空导弹|自行高射炮_新浪军事_新浪网",
+      "src": "https://n.sinaimg.cn/mil/crawl/114/w550h364/20190328/YTTk-huxwryv2988346.jpg",
+      "sha256": "b837228caef5f647ad18205d8f61711f4111fc26a3d052bcc9096a639aaf0eaf"
+    },
+    "266_2": {
+      "page": "https://cj.sina.com.cn/articles/view/7301049552/1b32d2cd002001ewf0",
+      "title": "21式步兵战车，解放军批量装备，替换92式，没有悬念_新浪财经",
+      "src": "https://k.sinaimg.cn/n/sinakd20261119s/214/w640h374/20261119/a04a-2d0ea548400ee370f93146575739887b.png/w700d1q75cms.jpg",
+      "sha256": "d382c2447b22eb5b756851217d70ae8579b1744f7847aa815379793316c9160d"
     }
   }
 }

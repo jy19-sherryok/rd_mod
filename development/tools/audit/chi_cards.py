@@ -74,6 +74,8 @@ def appearance_status(spec):
         return ''
     if spec.get('mesh'):
         return '外部机体 '+spec['mesh']+'（同族共用）'
+    if spec.get('frame'):
+        return '游戏外观代用 '+str(spec['frame'])
     if 'chassis' in spec:
         return '游戏底盘代用 '+str(spec['chassis'])
     if spec['role'].startswith('INF') or spec['donor']==18883:
