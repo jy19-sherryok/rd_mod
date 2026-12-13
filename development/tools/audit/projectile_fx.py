@@ -2,68 +2,14 @@
 import json
 from collections import defaultdict
 from pathlib import Path
-import struct
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'runtime'))
-from weapon_targets.build_data import ACTIVE, STAGE, APSEditor, Edat, MEMBER, body, digest
-from weapon_targets.c625 import appearance
-from fpv.build_data import unpack_ndf
+from weapon_targets.build_data import ACTIVE, STAGE, APSEditor, Edat, MEMBER, digest
+from weapon_targets.shot_fx import mounts, paths
+from weapon_targets.artillery_fx import TRACER, verify
 from loitering.build_data import FX_MEMBER
-from reader import names, source
-
-
-def paths(packed, key):
-    """Match imports to exports by full NDF path, not numeric object ID."""
-    raw, sections = unpack_ndf(packed)
-    def section(name):
-        start, size = sections[name]
-        return raw[start:start + size]
-    tokens = names(bytes(section('TRAN')))
-    tree = section(key)
-
-    def visit(offset=0, prefix=()):
-        token, oid, count = struct.unpack_from('<III', tree, offset)
-        path = prefix + (tokens[token],)
-        if oid != 0xffffffff:
-            yield path, oid
-        for delta in struct.unpack_from(f'<{count}I', tree, offset + 12):
-            yield from visit(offset + 12 + delta, path)
-    return dict(visit())
-
-
-def effect_calls(db, event):
-    item = db.read(event)
-    for child in item.get('SubHappenings', []):
-        yield from effect_calls(db, child['ref'])
-    if 'ActionDescriptor' in item:
-        action = db.read(item['ActionDescriptor']['ref'])
-        if 'EffetToLaunch' in action:
-            action = db.read(action['EffetToLaunch']['ref'])
-        if 'import' in action.get('Action', {}):
-            yield action['Action']['import']
-
-
-def mounts(db, ammo):
-    # Only top-level tir actions. Child depictions and other events are out of scope.
-    for uid in range(len(db.o)):
-        if db.cls(uid) != 'TUniteAuSolDescriptor':
-            continue
-        modules = dict(db.read(uid)['Modules'])
-        if not {'WeaponManager', 'ApparenceModel'} <= modules.keys():
-            continue
-        manager = db.read(body(db, modules['WeaponManager']))
-        art = db.read(appearance(db, modules['ApparenceModel']))
-        for turret in manager.get('TurretDescriptorList', []):
-            for weapon in db.read(turret['ref']).get('MountedWeaponDescriptorList', []):
-                mount = db.read(weapon['ref'])
-                aid = mount.get('Ammunition', {}).get('ref')
-                if aid not in ammo:
-                    continue
-                for event, action in art.get('Actions', []):
-                    if event[:2] == [mount.get('EffectTag'), 'tir']:
-                        for imp in effect_calls(db, action['ref']):
-                            yield uid, aid, imp
+from reader import source
 
 
 def branches(fx, root, chain=()):
@@ -92,7 +38,8 @@ def main():
     data, effects = archive.get(MEMBER), archive.get(FX_MEMBER)
     print(report['version'], 'installed NDF matches:', installed.exists() and
           digest(installed) == report['ndf_sha256'])
-    print('gamefx matches baseline:', effects == Edat(source).get(FX_MEMBER))
+    original = Edat(source).get(FX_MEMBER)
+    print('gamefx matches baseline:', effects == original)
     db, fx = APSEditor(data).db, APSEditor(effects).db
     imports = {i: path for path, i in paths(data, 'IMPR').items()}
     exports = paths(effects, 'EXPR')
@@ -112,6 +59,21 @@ def main():
         if path[-1] == 'FX_Tir_Artillerie':
             for pid in sorted({proxies[a] for u, a in pairs}):
                 print('proxy', pid, list(dict(db.read(pid)['Modules'])))
+            if 'artillery_fx' in report:
+                verify(data, original, effects, report)
+                assert not flights
+                root = exports[TRACER]
+                aids = {a for _, a in pairs}
+                mortars = {a for a in aids if db.read(a)['TypeArme'] == 'b799dff405000000'}
+                # M106 A1, MTLB 82 mm and Vasilek smoke. The loitering round
+                # already owns a separate visual. Never give it a second trail.
+                assert {84950, 84951, 85889, 85890, 85912} <= mortars
+                assert report['loitering']['ammo'] not in aids
+                assert len(mortars) == 44
+                print('PASS: attached tracer', root, 'including mortar ammo', len(mortars))
+                classes = {fx.cls(chain[-1]) for chain in branches(fx, root)}
+                assert 'TParticleEvolver_TrailSpawner' in classes
+                assert not {'TActionDescriptorFireAndForget', 'TProjectileInterpolatorActionDescriptor'} & classes
             for chain in branches(fx, root):
                 i = chain[-1]
                 if fx.cls(i) in ('TParticleEvolver_TrailSpawner', 'TParticleRendererTrail_NewSystem',

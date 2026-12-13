@@ -26,6 +26,38 @@ inline void* resolve(unsigned id) {
     using Get=void* (__thiscall*)(const unsigned*);
     void* u=at<Get>(0xb00690)(&id);return u&&field<unsigned>(u,0x20)==id?u:nullptr;
 }
+inline void publish_motion(void* p,const Float3& value,const std::array<float,4>& rotation,const Float3& velocity) {
+    // CF3075..CF3090 (also used by LINK): type 3 / mask 7 carries pose
+    // AND velocity. B54590 is a type-1 position reset without velocity;
+    // calling it after Pose also overwrote the previous IA sample.
+    if(void* writer=field<void*>(p,0x80)){
+        alignas(16) std::array<unsigned char,0x60> state{};
+        alignas(16) std::array<unsigned char,0x70> event{};
+        using State=void* (__thiscall*)(void*,const Float3*,const void*,unsigned,bool,const Float3*);
+        using Event=void* (__thiscall*)(void*,unsigned,unsigned,const void*);
+        using Send=void (__thiscall*)(void*,const void*);
+        at<State>(0x98db10)(state.data(),&value,rotation.data(),field<unsigned>(p,0xe8),false,&velocity);
+        at<Event>(0x98dc80)(event.data(),3,7,state.data());
+        at<Send>(0x9782e0)(writer,event.data());const unsigned type=3;
+        std::memcpy(static_cast<unsigned char*>(p)+0xd0,&type,sizeof(type));
+    }
+}
+inline bool play_attached_fx(void* u) {
+    void* app=rd::fpv::native::module_by_vtable(u,0x199599c);if(!app||!field<void*>(app,0x14)||field<unsigned>(app,0x1c)==~0u)return false;
+    // Same action dispatch as CEA755, using Hellfire's existing on action.
+    // No TCosmeticLaunchActionDesc (which requires the absent dead property).
+    unsigned key=0;using Key=void* (__thiscall*)(void*,const char*);
+    using Init=void* (__thiscall*)(void*);using Play=void (__thiscall*)(void*,const void*,const void*);
+    using Destroy=void (__thiscall*)(void*);
+    // ActionId elements are registry-index names (4E8800), NOT shared
+    // string pointers (4E6B00, used for map path styles). Mixing them
+    // crashes the render-side ActionId comparison in 4FDEB0/4FE070.
+    at<Key>(0x4e8800)(&key,"fx_propulsion_on");
+    const std::array<unsigned,5> names{key,0,0,0,1};
+    alignas(4) std::array<unsigned char,0x18> args{};at<Init>(0x148aee0)(args.data());
+    at<Play>(0xa73970)(app,names.data(),args.data());
+    at<Destroy>(0x662680)(args.data());return true;
+}
 inline void* spawn_owned(const void* team,const data::Guid& guid,const Float3& position,unsigned source,Float3 forward={1,0,0}) {
     if(!team||field<unsigned>(team)!=kTeamVtable)return nullptr;
     void* descriptor=rd::fpv::native::find_descriptor(guid,0x19a8cc8);if(!descriptor)return nullptr;
@@ -287,7 +319,8 @@ class Manager {
         }
     }
     struct Record {void* ammo=nullptr;unsigned sequence=0,entity=~0u;void* identity=nullptr;
-        Point start{},end{};unsigned born=0,due=0;double duration=0;bool damaged=false,lost=false,straight=false;};
+        Point start{},end{};unsigned born=0,due=0;double duration=0;bool damaged=false,lost=false,straight=false;
+        bool artillery=false,playing=false;};
     std::map<std::pair<void*,unsigned>,Record> shots_;
     unsigned sequence(void* unit) const {
         for(const auto& row:shots_)if(row.second.identity==unit && !row.second.lost)return row.second.sequence;
@@ -424,6 +457,7 @@ public:
         r.straight=static_cast<Kind>(a->kind)==Kind::RPG ||
             (tags::has(a->tags,data::Tag::T_ROCKET)&&tags::has(a->tags,data::Tag::T_DIRECT));
         r.born=tick_;r.due=due;
+        r.artillery=a->projectile==data::artillery_proxy;
         shots_.emplace(key,r);
         if(log)log("weapon-targets: proxy kind=%u shot=%u entity=%08x flight=%.3f born=%u due=%u",a->kind,key.second,r.entity,duration,tick_,r.due);
     }
@@ -445,9 +479,24 @@ public:
                 if(void* position=rd::fpv::native::module_by_vtable(unit,0x19a1184)) {
                     const Float3 value{static_cast<float>(p.x),static_cast<float>(p.y),static_cast<float>(p.z)};
                     using Set=void (__thiscall*)(void*,const Float3*,const void*);
-                    // Setter unconditionally reads a quaternion at arg2.
-                    const auto rotation=field<std::array<float,4>>(position,0x60);
+                    auto rotation=field<std::array<float,4>>(position,0x60);
+                    Float3 velocity{};
+                    if(r.artillery) {
+                        const auto v=tracer_velocity(r.start,r.end,r.duration,(tick_-r.born)*.2,gravity);
+                        velocity={static_cast<float>(v.x),static_cast<float>(v.y),static_cast<float>(v.z)};
+                        const Float3 angles{static_cast<float>(std::atan2(v.y,v.x)),
+                            static_cast<float>(-std::atan2(v.z,std::hypot(v.x,v.y))),0};
+                        using Rotation=void* (__cdecl*)(void*,const Float3*);
+                        at<Rotation>(0x540620)(rotation.data(),&angles);
+                    }
                     at<Set>(0xb53e90)(position,&value,rotation.data());
+                    if(r.artillery) {
+                        publish_motion(position,value,rotation,velocity);
+                        if(!r.playing && play_attached_fx(unit)) {
+                            r.playing=true;
+                            if(log)log("weapon-targets: attached HE shot=%u entity=%08x tick=%u",r.sequence,r.entity,tick_);
+                        }
+                    }
                 }
             }
             // Normally erased by impact(). Bound the tombstone's lifetime if

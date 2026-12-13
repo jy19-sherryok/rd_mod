@@ -75,6 +75,9 @@ int main() {
     const auto end=ballistic_position(a,b,10,10,20);
     assert(start.x==a.x&&start.z==a.z&&end.x==b.x&&end.z==b.z);
     assert(middle.x==50&&middle.y==25&&middle.z==300);
+    const auto v=tracer_velocity(a,b,10,5,20);
+    assert(v.x==10 && v.y==5 && v.z==-10);
+    assert(tracer_velocity(a,b,10,0,20).z==90 && tracer_velocity(a,b,10,10,20).z==-110);
     const auto rpg=ballistic_position(a,b,10,5,0);
     assert(rpg.z==50); // Direct-shot RPG proxies must not use artillery gravity.
     std::cout<<"PASS: land matrix, company coverage, range, LINK ties, FPV, proxies\n";

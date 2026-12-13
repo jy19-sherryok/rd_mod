@@ -97,36 +97,12 @@ class Manager {
         using Rotation=void* (__cdecl*)(void*,const Float3*);at<Rotation>(0x540620)(rotation.data(),&angles);
         const auto value=units(r.flight.p),velocity=units(r.flight.v);put(p,0x3c,velocity);
         using Pose=void (__thiscall*)(void*,const Float3*,const void*);at<Pose>(0xb53e90)(p,&value,rotation.data());
-        // CF3075..CF3090 (also used by LINK): type 3 / mask 7 carries pose
-        // AND velocity. B54590 is a type-1 position reset without velocity;
-        // calling it after Pose also overwrote the previous IA sample.
-        if(void* writer=field<void*>(p,0x80)){
-            alignas(16) std::array<unsigned char,0x60> state{};
-            alignas(16) std::array<unsigned char,0x70> event{};
-            using State=void* (__thiscall*)(void*,const Float3*,const void*,unsigned,bool,const Float3*);
-            using Event=void* (__thiscall*)(void*,unsigned,unsigned,const void*);
-            using Send=void (__thiscall*)(void*,const void*);
-            at<State>(0x98db10)(state.data(),&value,rotation.data(),field<unsigned>(p,0xe8),false,&velocity);
-            at<Event>(0x98dc80)(event.data(),3,7,state.data());
-            at<Send>(0x9782e0)(writer,event.data());put(p,0xd0,3u);
-        }
+        rd::weapon_targets::native::publish_motion(p,value,rotation,velocity);
     }
     void propulsion(Record& r){
         if(r.propulsion)return;void* u=resolve(r.entity);if(u!=r.identity)return;
-        void* app=module(u,0x199599c);if(!app||!field<void*>(app,0x14)||field<unsigned>(app,0x1c)==none)return;
-        // Same action dispatch as CEA755, using Hellfire's existing on action.
-        // No TCosmeticLaunchActionDesc (which requires the absent dead property).
-        unsigned key=0;using Key=void* (__thiscall*)(void*,const char*);
-        using Init=void* (__thiscall*)(void*);using Play=void (__thiscall*)(void*,const void*,const void*);
-        using Destroy=void (__thiscall*)(void*);
-        // ActionId elements are registry-index names (4E8800), NOT shared
-        // string pointers (4E6B00, used for map path styles). Mixing them
-        // crashes the render-side ActionId comparison in 4FDEB0/4FE070.
-        at<Key>(0x4e8800)(&key,"fx_propulsion_on");
-        const std::array<unsigned,5> names{key,0,0,0,1};
-        alignas(4) std::array<unsigned char,0x18> args{};at<Init>(0x148aee0)(args.data());
-        at<Play>(0xa73970)(app,names.data(),args.data());
-        at<Destroy>(0x662680)(args.data());r.propulsion=true;
+        if(!rd::weapon_targets::native::play_attached_fx(u))return;
+        r.propulsion=true;
         if(log)log("loitering: retail Hellfire propulsion entity=%08x; motion type=3 mask=7",r.entity);
     }
     void impact(Record& r,Vec start,Vec end){

@@ -36,8 +36,9 @@ def verify():
     from loitering.build_data import FX_MEMBER
     verify_loitering(mechanics/'NDF_Win.dat',STAGE/'loitering/NDF_Win.dat',loit)
     old=AircraftEditor(Edat(STAGE/'loitering/NDF_Win.dat').get(MEMBER)).db
-    assert all(candidate.get(n)==original.get(n) for n in original.entries if n!=MEMBER)
-    assert candidate.get(FX_MEMBER)==Edat(STAGE/'loitering/NDF_Win.dat').get(FX_MEMBER)
+    assert all(candidate.get(n)==original.get(n) for n in original.entries if n not in (MEMBER,FX_MEMBER))
+    from weapon_targets import artillery_fx
+    artillery_fx.verify(candidate.get(MEMBER),original.get(FX_MEMBER),candidate.get(FX_MEMBER),r)
     index={a['ammo']:a for a in r['ammunition']}
     interceptor_index={a['ammo']:a for a in r['interceptors']}
     expected=set(config['fpv_units'])|{config['ztz99a_aps']['unit'],loit['entity']}
@@ -121,7 +122,8 @@ def verify():
             assert mods['GuidedMissile']==previous['GuidedMissile']
         else:
             assert {k:v for k,v in after.items() if k!='PorteeMaximaleProjectile'}=={k:v for k,v in a.items() if k!='PorteeMaximaleProjectile'},i
-            assert not any(k in mods for k in ('GuidedMissile','MouvementHandler','ApparenceModel'))
+            assert not any(k in mods for k in ('GuidedMissile','MouvementHandler'))
+            assert ('ApparenceModel' in mods)==(missile==r['proxies']['artillery'])
     for uid in config['fpv_units']:
         u=d.read(uid);ou=old.read(uid);mods=dict(u['Modules']);om=dict(ou['Modules'])
         assert {k:v for k,v in u.items() if k!='Modules'}=={k:v for k,v in ou.items() if k!='Modules'}

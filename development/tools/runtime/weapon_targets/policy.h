@@ -50,10 +50,14 @@ inline Decision decide(bool aps,Kind source,Kind target,unsigned mask,bool land=
 }
 inline Point ballistic_position(Point start,Point end,double duration,double elapsed,double gravity) {
     const double t=std::clamp(elapsed,0.,duration),f=duration>0?t/duration:1.;
-    // The native shot still owns visuals and damage. This is the independent
-    // targeting surface, with the same endpoints and scheduled flight time.
+    // Target and attached HE visual share this position. Impact remains native.
     return {start.x+(end.x-start.x)*f,start.y+(end.y-start.y)*f,
             start.z+(end.z-start.z)*f+.5*gravity*t*(duration-t)};
+}
+inline Point tracer_velocity(Point start,Point end,double duration,double elapsed,double gravity) {
+    if(duration<=0)return {};
+    return {(end.x-start.x)/duration,(end.y-start.y)/duration,
+            (end.z-start.z)/duration+gravity*(duration*.5-std::clamp(elapsed,0.,duration))};
 }
 // Require real hostile damage. Only the designated flak round also
 // accepts native splash events against nearby proxies.
