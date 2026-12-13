@@ -2612,9 +2612,9 @@
       "donor": 20549,
       "price": 25,
       "photo": "359_1",
-      "frame": 20512,
+      "frame": 20504,
       "layout": [
-        "HMG"
+        "GPMG"
       ],
       "tuning": {
         "year": 2014,
@@ -2629,9 +2629,9 @@
       "donor": 20549,
       "price": 30,
       "photo": "356_3",
-      "frame": 20512,
+      "frame": 20504,
       "layout": [
-        "HMG"
+        "GPMG"
       ],
       "tuning": {
         "year": 2021,
@@ -2677,7 +2677,7 @@
       "donor": 20478,
       "price": 65,
       "photo": "356_0",
-      "frame": 20512,
+      "frame": 20504,
       "tuning": {
         "supply_capacity": 3200,
         "year": 2021,
@@ -2846,6 +2846,575 @@
         "armor_sides": 5,
         "armor_rear": 3,
         "armor_top": 2
+      }
+    },
+    {
+      "id": "L_d6ac4b9c8380",
+      "platform": "CHI_53573a82f4",
+      "name": "PLZ-05",
+      "donor": 20043,
+      "price": 125,
+      "photo": "375_2",
+      "frame": 19179,
+      "layout": [
+        "PLZ-05",
+        "HMG"
+      ],
+      "select": [
+        0,
+        1
+      ],
+      "mapping": {
+        "0": 0,
+        "2": 1
+      },
+      "tuning": {
+        "year": 2008,
+        "speed": 55,
+        "road_speed": 85,
+        "available_trained": 2,
+        "available_hardened": 1
+      }
+    },
+    {
+      "id": "L_d6ac4b9c8380_screen",
+      "platform": "CHI_53573a82f4",
+      "name": "PLZ-05 SMK",
+      "donor": 20043,
+      "price": 130,
+      "photo": "375_2",
+      "frame": 19179,
+      "layout": [
+        "PLZ-05",
+        "HMG",
+        "SMOKE"
+      ],
+      "select": [
+        0,
+        1,
+        2
+      ],
+      "mapping": {
+        "0": 0,
+        "1": 2,
+        "2": 1
+      },
+      "tuning": {
+        "year": 2008,
+        "speed": 55,
+        "road_speed": 85,
+        "available_trained": 2,
+        "available_hardened": 1
+      }
+    },
+    {
+      "id": "L_757367272198",
+      "platform": "CHI_b349b11583",
+      "name": "PLZ-05B",
+      "donor": 20043,
+      "price": 140,
+      "photo": "437_4",
+      "frame": 19179,
+      "layout": [
+        "PLZ-05B",
+        "HMG"
+      ],
+      "select": [
+        0,
+        1
+      ],
+      "mapping": {
+        "0": 0,
+        "2": 1
+      },
+      "tuning": {
+        "year": 2024,
+        "speed": 55,
+        "road_speed": 85,
+        "available_trained": 2,
+        "available_hardened": 1
+      }
+    },
+    {
+      "id": "L_757367272198_screen",
+      "platform": "CHI_b349b11583",
+      "name": "PLZ-05B SMK",
+      "donor": 20043,
+      "price": 145,
+      "photo": "437_4",
+      "frame": 19179,
+      "layout": [
+        "PLZ-05B",
+        "HMG",
+        "SMOKE"
+      ],
+      "select": [
+        0,
+        1,
+        2
+      ],
+      "mapping": {
+        "0": 0,
+        "1": 2,
+        "2": 1
+      },
+      "tuning": {
+        "year": 2024,
+        "speed": 55,
+        "road_speed": 85,
+        "available_trained": 2,
+        "available_hardened": 1
+      }
+    },
+    {
+      "id": "L_2e9e700705ae",
+      "platform": "CHI_d2bd265b7c",
+      "name": "PLL-09",
+      "donor": 20043,
+      "price": 85,
+      "photo": "385_2",
+      "frame": 18641,
+      "layout": [
+        "PLL-09",
+        "GPMG"
+      ],
+      "select": [
+        0,
+        1
+      ],
+      "mapping": {
+        "0": 0,
+        "2": 1
+      },
+      "tuning": {
+        "year": 2011,
+        "speed": 70,
+        "road_speed": 115,
+        "available_trained": 4,
+        "available_hardened": 3
+      },
+      "sources": {
+        "0": 81269,
+        "1": 81270
+      }
+    },
+    {
+      "id": "L_2e9e700705ae_screen",
+      "platform": "CHI_d2bd265b7c",
+      "name": "PLL-09 SMK",
+      "donor": 20043,
+      "price": 90,
+      "photo": "385_2",
+      "frame": 18641,
+      "layout": [
+        "PLL-09",
+        "GPMG",
+        "SMOKE"
+      ],
+      "select": [
+        0,
+        1,
+        2
+      ],
+      "mapping": {
+        "0": 0,
+        "1": 2,
+        "2": 1
+      },
+      "tuning": {
+        "year": 2011,
+        "speed": 70,
+        "road_speed": 115,
+        "available_trained": 4,
+        "available_hardened": 3
+      },
+      "sources": {
+        "0": 81269,
+        "1": 81270
+      }
+    },
+    {
+      "id": "L_a0b2cb108a32",
+      "platform": "CHI_d47d5c1584",
+      "name": "PLZ-89",
+      "donor": 20043,
+      "price": 60,
+      "photo": "372_0",
+      "frame": 18640,
+      "layout": [
+        "PLZ-89"
+      ],
+      "select": [
+        0
+      ],
+      "mapping": {
+        "0": 0
+      },
+      "tuning": {
+        "year": 1990,
+        "speed": 55,
+        "road_speed": 85,
+        "available_trained": 4,
+        "available_hardened": 3
+      }
+    },
+    {
+      "id": "L_a0b2cb108a32_screen",
+      "platform": "CHI_d47d5c1584",
+      "name": "PLZ-89 SMK",
+      "donor": 20043,
+      "price": 65,
+      "photo": "372_0",
+      "frame": 18640,
+      "layout": [
+        "PLZ-89",
+        "SMOKE"
+      ],
+      "select": [
+        0,
+        2
+      ],
+      "mapping": {
+        "0": 0,
+        "1": 1
+      },
+      "tuning": {
+        "year": 1990,
+        "speed": 55,
+        "road_speed": 85,
+        "available_trained": 4,
+        "available_hardened": 3
+      }
+    },
+    {
+      "id": "L_cd7b6cdd3aa2",
+      "platform": "CHI_1f0d0e4708",
+      "name": "PLL-05",
+      "donor": 20043,
+      "price": 65,
+      "photo": "381_0",
+      "frame": 18641,
+      "layout": [
+        "PLL-05",
+        "GPMG"
+      ],
+      "select": [
+        0,
+        1
+      ],
+      "mapping": {
+        "0": 0,
+        "2": 1
+      },
+      "tuning": {
+        "year": 2008,
+        "speed": 70,
+        "road_speed": 115,
+        "available_trained": 4,
+        "available_hardened": 3
+      }
+    },
+    {
+      "id": "L_cd7b6cdd3aa2_screen",
+      "platform": "CHI_1f0d0e4708",
+      "name": "PLL-05 SMK",
+      "donor": 20043,
+      "price": 70,
+      "photo": "381_0",
+      "frame": 18641,
+      "layout": [
+        "PLL-05",
+        "GPMG",
+        "SMOKE"
+      ],
+      "select": [
+        0,
+        1,
+        2
+      ],
+      "mapping": {
+        "0": 0,
+        "1": 2,
+        "2": 1
+      },
+      "tuning": {
+        "year": 2008,
+        "speed": 70,
+        "road_speed": 115,
+        "available_trained": 4,
+        "available_hardened": 3
+      }
+    },
+    {
+      "id": "L_355a2fcc3afb",
+      "platform": "CHI_f3d69899d5",
+      "name": "PLZ-07",
+      "donor": 20043,
+      "price": 75,
+      "photo": "369_0",
+      "frame": 18640,
+      "layout": [
+        "PLZ-07"
+      ],
+      "select": [
+        0
+      ],
+      "mapping": {
+        "0": 0
+      },
+      "tuning": {
+        "year": 2009,
+        "speed": 55,
+        "road_speed": 85,
+        "available_trained": 4,
+        "available_hardened": 3
+      }
+    },
+    {
+      "id": "L_355a2fcc3afb_screen",
+      "platform": "CHI_f3d69899d5",
+      "name": "PLZ-07 SMK",
+      "donor": 20043,
+      "price": 80,
+      "photo": "369_0",
+      "frame": 18640,
+      "layout": [
+        "PLZ-07",
+        "SMOKE"
+      ],
+      "select": [
+        0,
+        2
+      ],
+      "mapping": {
+        "0": 0,
+        "1": 1
+      },
+      "tuning": {
+        "year": 2009,
+        "speed": 55,
+        "road_speed": 85,
+        "available_trained": 4,
+        "available_hardened": 3
+      }
+    },
+    {
+      "id": "L_abb8432311ff",
+      "platform": "CHI_5d74d2e340",
+      "name": "PCL-181",
+      "donor": 20043,
+      "price": 125,
+      "photo": "375_0",
+      "frame": 18862,
+      "layout": [
+        "PCL-181"
+      ],
+      "select": [
+        0
+      ],
+      "mapping": {
+        "0": 0
+      },
+      "tuning": {
+        "year": 2019,
+        "speed": 70,
+        "road_speed": 115,
+        "available_trained": 2,
+        "available_hardened": 1
+      }
+    },
+    {
+      "id": "L_abb8432311ff_screen",
+      "platform": "CHI_5d74d2e340",
+      "name": "PCL-181 SMK",
+      "donor": 20043,
+      "price": 130,
+      "photo": "375_0",
+      "frame": 18862,
+      "layout": [
+        "PCL-181",
+        "SMOKE"
+      ],
+      "select": [
+        0,
+        2
+      ],
+      "mapping": {
+        "0": 0,
+        "1": 1
+      },
+      "tuning": {
+        "year": 2019,
+        "speed": 70,
+        "road_speed": 115,
+        "available_trained": 2,
+        "available_hardened": 1
+      }
+    },
+    {
+      "id": "L_f24147dc0d67",
+      "platform": "CHI_f56c1b890d",
+      "name": "PCL-161",
+      "donor": 20043,
+      "price": 90,
+      "photo": "425_0",
+      "frame": 18862,
+      "layout": [
+        "PCL-161"
+      ],
+      "select": [
+        0
+      ],
+      "mapping": {
+        "0": 0
+      },
+      "tuning": {
+        "year": 2020,
+        "speed": 70,
+        "road_speed": 115,
+        "available_trained": 4,
+        "available_hardened": 3
+      },
+      "sources": {
+        "0": 81269,
+        "1": 81270
+      }
+    },
+    {
+      "id": "L_f24147dc0d67_screen",
+      "platform": "CHI_f56c1b890d",
+      "name": "PCL-161 SMK",
+      "donor": 20043,
+      "price": 95,
+      "photo": "425_0",
+      "frame": 18862,
+      "layout": [
+        "PCL-161",
+        "SMOKE"
+      ],
+      "select": [
+        0,
+        2
+      ],
+      "mapping": {
+        "0": 0,
+        "1": 1
+      },
+      "tuning": {
+        "year": 2020,
+        "speed": 70,
+        "road_speed": 115,
+        "available_trained": 4,
+        "available_hardened": 3
+      },
+      "sources": {
+        "0": 81269,
+        "1": 81270
+      }
+    },
+    {
+      "id": "L_41cc5096845e",
+      "platform": "CHI_2c729e9df2",
+      "name": "PCL-171",
+      "donor": 20043,
+      "price": 80,
+      "photo": "420_3",
+      "frame": 18862,
+      "layout": [
+        "PCL-171"
+      ],
+      "select": [
+        0
+      ],
+      "mapping": {
+        "0": 0
+      },
+      "tuning": {
+        "year": 2021,
+        "speed": 70,
+        "road_speed": 115,
+        "available_trained": 4,
+        "available_hardened": 3
+      },
+      "sources": {
+        "0": 81269,
+        "1": 81270
+      }
+    },
+    {
+      "id": "L_41cc5096845e_screen",
+      "platform": "CHI_2c729e9df2",
+      "name": "PCL-171 SMK",
+      "donor": 20043,
+      "price": 85,
+      "photo": "420_3",
+      "frame": 18862,
+      "layout": [
+        "PCL-171",
+        "SMOKE"
+      ],
+      "select": [
+        0,
+        2
+      ],
+      "mapping": {
+        "0": 0,
+        "1": 1
+      },
+      "tuning": {
+        "year": 2021,
+        "speed": 70,
+        "road_speed": 115,
+        "available_trained": 4,
+        "available_hardened": 3
+      },
+      "sources": {
+        "0": 81269,
+        "1": 81270
+      }
+    },
+    {
+      "id": "L_babedb637bce",
+      "platform": "CHI_85ac22e28b",
+      "name": "PPZ-10",
+      "donor": 20188,
+      "price": 65,
+      "photo": "431_0",
+      "frame": 20189,
+      "layout": [
+        "PPZ-10",
+        "ILLUM",
+        "GPMG"
+      ],
+      "mapping": {
+        "0": 2,
+        "1": 0
+      },
+      "tuning": {
+        "year": 2010,
+        "speed": 60,
+        "road_speed": 85
+      }
+    },
+    {
+      "id": "L_3654757cb02f",
+      "platform": "CHI_6e510b2d8b",
+      "name": "PCP-001",
+      "donor": 20188,
+      "price": 40,
+      "photo": "427_2",
+      "frame": 19774,
+      "layout": [
+        "PCP-001",
+        "ILLUM"
+      ],
+      "mapping": {
+        "0": 0
+      },
+      "tuning": {
+        "year": 2014,
+        "speed": 75,
+        "road_speed": 120
       }
     }
   ],
@@ -3455,6 +4024,72 @@
       "title": "珠海航展2022现场：VN20重型步战_新浪财经",
       "src": "https://k.sinaimg.cn/n/sinakd20118/120/w1440h1080/20221105/c741-84c1b0b617534f1c294c1643761f058a.jpg/w700d1q75cms.jpg",
       "sha256": "79b5c431fe1637f89db781b41d7abb38b90e8b968ed73e8c9581b30c4f35510b"
+    },
+    "375_2": {
+      "page": "https://mil.news.sina.com.cn/zhengming/2020-07-02/doc-iirczymm0089882.shtml",
+      "title": "中国最新锐155毫米重炮亮剑高原 性能完胜印度火炮|加榴炮|印军_新浪军事_新浪网",
+      "src": "https://n.sinaimg.cn/mil/crawl/115/w550h365/20200702/7550-ivwfwmn5238550.jpg",
+      "sha256": "cccb0b6f839f8bb7e0eb94efe8a7e915234d3f34ed04672e56e5a1220f3cd048"
+    },
+    "437_4": {
+      "page": "https://k.sina.com.cn/article_5729800514_15585d14200101ixbu.html",
+      "title": "新155mm自行榴弹炮：履带上有7对负重轮，将成我军属重炮旅主力|信息化|自行榴弹炮|榴弹炮|负重轮|履带_新浪新闻",
+      "src": "https://k.sinaimg.cn/n/sinakd20111/243/w640h403/20231021/b908-9d84e039bd098a3da607f943aa3727ae.jpg/w700d1q75cms.jpg?by=cms_fixed_width",
+      "sha256": "7ba8b927ef81cb825cae1e6d2d1f42218dd3a2208e0673c1a9cb846271ceda43"
+    },
+    "385_2": {
+      "page": "https://mil.news.sina.com.cn/jssd/2016-04-07/doc-ifxrcizs6954005.shtml?from=wap",
+      "title": "深度：中国新战神镇守南疆剑指越南 我军曾吃过大亏|中国|越南|火炮_新浪军事_新浪网",
+      "src": "https://n.sinaimg.cn/mil/transform/20160407/SRsr-fxrckae7588135.jpg",
+      "sha256": "c03b94df1cc8b50e513b887a7145fdacff239a18e64ad89996c44cb7526bc5ec"
+    },
+    "372_0": {
+      "page": "https://mil.news.sina.com.cn/p/2007-06-05/0744448086.html",
+      "title": "图文：解放军PLZ89式122mm自行榴弹炮阵列_新浪军事_新浪网",
+      "src": "https://image2.sina.com.cn/jc/p/2007-06-05/U2142P27T1D448086F3DT20070605074422.jpg",
+      "sha256": "a261ce62ec9b9caabc2d7366f5a16a1fea5b060c413346cee5a29a2e7d318af1"
+    },
+    "381_0": {
+      "page": "https://mil.news.sina.com.cn/2013-05-22/0945725468.html",
+      "title": "解放军38集团军列装PLL05迫榴炮 配备制导炮弹|迫榴炮|北京军区|制导炮弹_新浪军事",
+      "src": "https://i2.sinaimg.cn/jc/2013-05-22/U9298P27T1D725468F3DT20130522094549.jpg",
+      "sha256": "fcb2b682b654378ce5b1ea73ff620ee70b85cefa154bcaa2c697e342dd1c93f3"
+    },
+    "369_0": {
+      "page": "https://t.cj.sina.com.cn/articles/view/6405498781/p17dcc279d00100bcqk",
+      "title": "我军PLZ，07B两栖火炮实弹射击，火力凶猛__财经头条__新浪财经",
+      "src": "https://k.sinaimg.cn/n/sinacn17/253/w640h413/20180828/1cac-hikcahe8118070.png/w700d1q75cms.jpg",
+      "sha256": "5bc9dfec45615ff182510d807a289003f597af18bea33d1537446f6f7ffc6866"
+    },
+    "375_0": {
+      "page": "https://mil.news.sina.com.cn/zhengming/2020-07-02/doc-iirczymm0089882.shtml",
+      "title": "中国最新锐155毫米重炮亮剑高原 性能完胜印度火炮|加榴炮|印军_新浪军事_新浪网",
+      "src": "https://n.sinaimg.cn/mil/crawl/20/w550h270/20200702/0c3a-ivwfwmn5238348.jpg",
+      "sha256": "1d870e3c958f69d639907b912c51b074a493a0df28166b49ac845d9450722749"
+    },
+    "425_0": {
+      "page": "https://mil.news.sina.com.cn/zhengming/2021-02-19/doc-ikftssap7118221.shtml?tj=cxvertical_pc_pager_news&tr=174",
+      "title": "专为高原对印作战 我军两款武器精确打击能力增强|卡车炮|西藏军区_新浪军事_新浪网",
+      "src": "https://n.sinaimg.cn/mil/crawl/44/w550h294/20201016/f44b-kaqzmiv7871682.jpg",
+      "sha256": "6232e84d8f882f89c05944b09c36ed87170d256cb8039638aa99aa320e27574c"
+    },
+    "420_3": {
+      "page": "https://k.sina.com.cn/article_1403915120_53ae0b7002001a6dk.html",
+      "title": "央视这一幕画面，曝光解放军拿手好戏，俄乌打了一年都没搞明白|榴弹炮|央视|俄乌|乌克兰|解放军_新浪新闻",
+      "src": "https://k.sinaimg.cn/n/sinakd20241001s/219/w640h379/20241001/5deb-7516fd9bcd5506be40511842d5f493ba.jpg/w700d1q75cms.jpg?by=cms_fixed_width",
+      "sha256": "4777b3507d59aeeed6a7d00f96a4a6a9c614518fcdf27b7ce0cab730e2bc1778"
+    },
+    "431_0": {
+      "page": "https://mil.news.sina.com.cn/jssd/2018-06-22/doc-ihefphqm6222297.shtml",
+      "title": "我陆军这型自走炮超越美俄 火力凶猛射速一秒一发|迫榴炮|中国陆军|自行火炮_新浪军事_新浪网",
+      "src": "https://n.sinaimg.cn/mil/crawl/80/w550h330/20180622/hPG6-hefphqm6188575.jpg",
+      "sha256": "48e7396f08519bbff74ef4957c82fead961752c8712e609e2714d354d6781d15"
+    },
+    "427_2": {
+      "page": "https://mil.news.sina.com.cn/jssd/2018-07-13/doc-ihfhfwmu7935278.shtml",
+      "title": "我军车载迫击炮最近频繁亮相 射程4km打完就跑真刺激|迫击炮|车载|速射_新浪军事_新浪网",
+      "src": "https://n.sinaimg.cn/mil/crawl/116/w550h366/20180713/enMJ-hfhfwmu7916335.jpg",
+      "sha256": "af1293a4b77bf4b44e6997208bc06e969fe36a2e050c0f137174aa6627fead1b"
     }
   }
 }

@@ -53,7 +53,7 @@ def bindings(db, packed):
         calls[aid].add(imp)
     artillery = {aid for aid, ids in calls.items() if imports[LAUNCH] in ids}
     # A shared ammunition descriptor cannot select two different proxy visuals.
-    assert len(artillery) == 129 and 85029 in artillery
+    assert 85029 in artillery
     for aid in artillery:
         assert calls[aid] == {imports[LAUNCH]} and db.read(aid)['TirIndirect']
     return artillery
@@ -63,6 +63,7 @@ def build(packed, gamefx, result):
     e, f = APSEditor(packed), APSEditor(gamefx)
     d, ref = e.db, e.ref
     selected = bindings(d, packed)
+    assert len(selected) == 129
     launch = paths(gamefx, 'EXPR')[LAUNCH]
     assert launch == 7136 and f.db.read(launch)['Actions'] == [ref(7078), ref(7079)]
     # Leave shared 7078 (including ordinary direct HE), 7083 and 7085 untouched.
@@ -114,7 +115,11 @@ def verify(packed, original, gamefx, report):
     db, old, fx = (APSEditor(data).db for data in (packed, original, gamefx))
     proxy = report['proxies']['artillery']
     selected = bindings(db, packed)
-    assert sorted(selected) == report['artillery_fx']['ammunition']
+    baseline = set(report['artillery_fx']['ammunition'])
+    assert len(baseline) == 129 and 85029 in baseline
+    copies = {item['ammo'] for card in report.get('china', {}).get('cards', [])
+              for item in card.get('equipment', []) if item['source'] in baseline}
+    assert selected == baseline | copies
     assert selected == {r['ammo'] for r in report['ammunition'] if r['missile'] == proxy}
     changes = {7136}
     if 'bomb_fx' in report:

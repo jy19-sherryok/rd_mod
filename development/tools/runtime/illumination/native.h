@@ -47,7 +47,13 @@ public:
     using Log=void (__cdecl*)(const char*,...);
     Log log=nullptr;
     void reset(){world_=nullptr;tick_=~0u;areas_.clear();markers_.clear();affected_.clear();}
-    bool supported(const void* descriptor)const{return guid(descriptor,data::unit);}
+    bool supported(const void* descriptor)const{
+#ifdef RD_WEAPON_TARGETS
+        for(const auto& unit:rd::weapon_targets::data::chi_illum_units)
+            if(guid(descriptor,unit))return true;
+#endif
+        return guid(descriptor,data::unit);
+    }
     void apply(void* visibility) {
         using Original=void (__thiscall*)(void*);
         at<Original>(0xba9df0)(visibility);

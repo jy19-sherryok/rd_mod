@@ -246,7 +246,8 @@ def build(packed, report, labels, stage):
         cargo = spec['role']=='SUPPLY' and not fob
         if cargo and rotor:
             # Cargo uses transport art only. Retain the supply donor's unarmed role.
-            for k in ('WeaponManager','MissileCarriage','TurretSkeleton'):
+            # HUD prefers fuel over supply. Match the stock supply helicopter.
+            for k in ('WeaponManager','MissileCarriage','TurretSkeleton','Fuel'):
                 m.pop(k,None)
             assert 'WeaponManager' not in m and not spec['slots'] and fields['supply_capacity']>0
             m['Supply'] = module(m['Supply']['ref'],'supply',SupplyCapacity=float(fields['supply_capacity']))
@@ -532,15 +533,42 @@ def arm_cards(packed, report, cards, labels):
         turrets = d.read(mid)['TurretDescriptorList'].copy()
         key = 'chi2030/'+card['id']+'/private/'
         card['equipment'] = []
+        indirect = spec['role'] in ('SPG','MORTAR')
+        if indirect:
+            card['stocks'] = [-1]*len(card['stocks'])
         for ti, tr in enumerate(turrets):
             old = d.read(tr['ref'])['MountedWeaponDescriptorList']
             mounts = list(old)
             for mi, m in enumerate(old):
                 mount = d.read(m['ref'])
                 idx = mount.get('SalvoStockIndex',0)
+                aid = mount['Ammunition']['ref']
+                mount_changes = {}
+                if indirect:
+                    # Stock SPGs normally share salvos between HE and smoke.
+                    # Keep the UI group, isolate the command reserve and omit
+                    # the donor's optional direct-fire mount.
+                    if 'SmokeDescriptor' in d.read(aid):
+                        if 'ILLUM' in spec['tags']:
+                            reserve = idx+1
+                            command = 133437
+                            qty, extra = divmod(spec['slots'][1]['stock'],d.read(command)['AffichageMunitionParSalve'])
+                            assert qty and not extra
+                            card['stocks'][reserve] = qty
+                            mounts[mi] = e.ref(e.patch(e.clone(m['ref'],key+'illum'),Ammunition=e.ref(command),
+                                                      SalvoStockIndex=reserve))
+                            continue
+                        if 'SMK' not in spec['tags']:
+                            mounts[mi] = None
+                            continue
+                        assert idx==0
+                        idx = 1
+                        mount_changes['SalvoStockIndex'] = idx
+                    elif spec['role']=='SPG' and idx==1:
+                        mounts[mi] = None
+                        continue
                 if idx not in mapping:
                     continue
-                aid = mount['Ammunition']['ref']
                 slot = spec['slots'][1 if tank and idx==0 and d.read(aid)['Arme']==3 else mapping[idx]]
                 if air:
                     aid = slot['source']
@@ -595,10 +623,12 @@ def arm_cards(packed, report, cards, labels):
                         report[table].append(dict(rows[aid],ammo=private))
                 if vehicle:
                     report['china']['link_guns'].append(private)
-                mounts[mi] = e.ref(e.patch(e.clone(m['ref'],path+'mount'),Ammunition=e.ref(private)))
+                mounts[mi] = e.ref(e.patch(e.clone(m['ref'],path+'mount'),Ammunition=e.ref(private),**mount_changes))
                 card['equipment'].append(dict(ammo=private,source=aid,slot=idx,stock=slot['stock'],
                                               label=slot.get('label')))
             if mounts!=old:
+                mounts = [m for m in mounts if m]
+                assert mounts
                 turrets[ti] = e.ref(e.patch(e.clone(tr['ref'],key+str(ti)),MountedWeaponDescriptorList=mounts))
         e.patch(mid,TurretDescriptorList=turrets,Salves=card['stocks'])
     return e.finish()
@@ -646,6 +676,7 @@ def registry(d, report, guid):
     lines = []
     for name, test in [('c625',lambda c:c['donor']==134901),
                        ('chi_land',lambda c:c['smoke']==8),
+                       ('chi_illum',lambda c:c['role']=='MORTAR' and 'ILLUM' in c['tags']),
                        ('chi_engineer',lambda c:c['donor']==133474)]:
         ids = [c['unit'] for c in report['china']['cards'] if test(c)]
         if name=='c625':
@@ -832,7 +863,7 @@ def verify(d, report, stage, packed):
                 assert not any(d.read(p['ref']).get(k,'').lower().startswith('pilot')
                                for p in art.get('SubDepictions',[]) for k in ('Anchor','IdName'))
                 if c['donor']==20478:
-                    assert not mounted and 'WeaponManager' not in mods
+                    assert not mounted and 'WeaponManager' not in mods and 'Fuel' not in mods
                     assert d.read(body(d,mods['Supply']))['SupplyCapacity']==spec['fields']['supply_capacity']>0
                 if spec['frame']==20515:
                     rack=d.read(body(d,mods['MissileCarriage']))['Connoisseur']['ref']
@@ -853,8 +884,17 @@ def verify(d, report, stage, packed):
                 assert d.read(body(d,company['Label']))['NATOTextureName']==expected
                 assert unit['IconeType']==3 and unit['Category']==5
         if 'layout' in spec:
-            assert mounted=={a['ammo'] for a in c['equipment']}
-            assert {a['label'] for a in c['equipment']}==set(spec['layout'])
+            commands = {133437} if c['role']=='MORTAR' else set()
+            assert mounted=={a['ammo'] for a in c['equipment']}|commands
+            assert {a['label'] for a in c['equipment']}|({'ILLUM'} if commands else set())==set(spec['layout'])
+            if c['role'] in ('SPG','MORTAR'):
+                actual = {d.read(x['ref'])['Ammunition']['ref']:d.read(x['ref']).get('SalvoStockIndex',0)
+                          for t in manager['TurretDescriptorList'] for x in d.read(t['ref'])['MountedWeaponDescriptorList']}
+                assert len(set(actual.values()))==len(spec['slots'])==len(actual)
+                assert all(actual[a['ammo']]==a['slot'] for a in c['equipment'])
+                reserve = [a for a in mounted if 'SmokeDescriptor' in d.read(a)]
+                assert len(reserve)==int(bool({'ILLUM','SMK'}.intersection(c['tags'])))
+                assert all(c['stocks'][actual[a]]*d.read(a)['AffichageMunitionParSalve']==12 for a in reserve)
             assert bool(mounted.intersection(p['ammo'] for p in db['link_air']))==('LINK' in c['tags'])
         for item in c.get('equipment',[]):
             assert item['ammo'] in mounted and item['source'] not in mounted
