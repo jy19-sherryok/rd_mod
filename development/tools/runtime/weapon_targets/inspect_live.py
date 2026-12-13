@@ -92,7 +92,8 @@ def main():
                                     if not ammo or u(ammo)!=0x19b00ac:continue
                                     aid=read(ammo+0xc,16).hex();ao,an=names.get(aid,(None,None))
                                     item['weapons'].append(dict(turret=ti,mount=wi,ammo_object=ao,ammo_guid=aid,
-                                        cursor=hex(cursor),raw=read(cursor,0x70).hex(),turret_raw=read(tr,0x100).hex()))
+                                        owner=hex(u(tr+0xb8)),target=hex(u(tr+0x120)),state=u(tr+0x84),
+                                        cursor=hex(cursor),raw=read(cursor,0x70).hex(),turret_raw=read(tr,0x128).hex()))
                     row['entities'].append(item)
             result['samples'].append(row)
             if sample%10==0 or sample+1==o.samples:
@@ -104,7 +105,7 @@ def main():
     print(json.dumps(dict(pid=result['pid'],samples=len(result['samples']),tick=row['tick'],
         units=[dict(uid=e['uid'],name=e['name'],hp=e.get('hp'),
                     rounds=[s['rounds'] for s in e.get('stocks',[])[:4]])
-               for e in row['entities'] if e.get('object')==126813],
+               for e in row['entities'] if e.get('object')==126813 or e.get('name')=='Unit_RD_C625E_CHI'],
         out=str(o.out))))
 
 

@@ -4,6 +4,31 @@
 using namespace rd::weapon_targets;
 int main() {
     constexpr unsigned aa=(1u<<4)|(1u<<11)|(1u<<12);
+    constexpr unsigned land=(1u<<4)|(1u<<11)|(1u<<3);
+    for(unsigned i=1;i<=14;++i)for(bool threat:{false,true}) {
+        const auto k=static_cast<Kind>(i);
+        const bool allow=k==Kind::SEAD || k==Kind::RadarAAM || (threat && k==Kind::ATGM);
+        assert(decide(false,Kind::RadarAA,k,land,true,threat)==(allow?Decision::NativePair:Decision::Deny));
+        assert(decide(false,Kind::RadarAA,k,~0u,true,threat)==(allow?Decision::NativePair:Decision::Deny));
+        assert(decide(false,Kind::RadarAA,k,0,true,threat)==Decision::Deny);
+        assert(extended(k,false)==(i==5||i==6||i==7));
+        assert(extended(k,true)==(i==6||i==7));
+    }
+    assert(decide(false,Kind::RadarAA,Kind::Other,land,true)==Decision::Legacy);
+    assert(covers(0,~0u,0,~0u) && covers(1,0,2,0) && covers(1,3,3,~0u));
+    assert(!covers(1,~0u,2,~0u) && !covers(1,2,~0u,2) && !covers(1,2,3,4));
+    assert(in_range(3,4,0,5) && !in_range(3,4,0,4.99) && !in_range(3,4,6,8));
+    const Claim first{1,0},second{1,1},third{2,0};
+    assert(!first.yields_to(first,false,false));
+    assert(second.yields_to(first,false,true) && !second.yields_to(first,true,true));
+    assert(first.yields_to(second,true,true) && third.yields_to(second,true,true));
+    assert(third.yields_to(first,true,true) && !first.yields_to(third,true,true));
+    assert(preemptible(false,2,true) && !preemptible(false,3,true));
+    assert(!preemptible(true,1,true) && !preemptible(false,0,false));
+    assert(preemptible(false,0,false,true));
+    assert(!preemptible(true,0,false,true) && !preemptible(false,1,false,true));
+    assert(!preemptible(false,3,true,true));
+    assert(first.yields_to(third,true,false));
     constexpr unsigned gun=(1u<<13)|(1u<<4)|(1u<<6)|(1u<<7)|(1u<<3)|(1u<<10);
     for(unsigned i=0;i<=14;++i){
         const Kind source=static_cast<Kind>(i);
@@ -41,5 +66,5 @@ int main() {
     assert(middle.x==50&&middle.y==25&&middle.z==300);
     const auto rpg=ballistic_position(a,b,10,5,0);
     assert(rpg.z==50); // Direct-shot RPG proxies must not use artillery gravity.
-    std::cout<<"PASS: FPV radar gate, lifecycle cancellation, ballistic endpoints\n";
+    std::cout<<"PASS: land matrix, company coverage, range, LINK ties, FPV, proxies\n";
 }

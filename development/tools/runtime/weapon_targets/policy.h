@@ -12,9 +12,38 @@ inline bool permits_aps(Kind kind,bool target_fpv) {
 }
 struct Point {double x=0,y=0,z=0;};
 enum class Decision { Deny, NativePair, Legacy };
-inline Decision decide(bool aps,Kind source,Kind target,unsigned mask) {
+inline bool covers(unsigned self,unsigned company,unsigned victim,unsigned victim_company) {
+    return self!=~0u && victim!=~0u && (self==victim ||
+        (company!=~0u && (victim==company || company==victim_company)));
+}
+inline bool extended(Kind k,bool direct) {
+    return k==Kind::Bomb || k==Kind::GuidedBomb || (k==Kind::Indirect && !direct);
+}
+inline bool in_range(double dx,double dy,double minimum,double maximum) {
+    const double d2=dx*dx+dy*dy;
+    return d2>=minimum*minimum && d2<=maximum*maximum;
+}
+inline bool preemptible(bool manual,unsigned state,bool active,bool released=false) {
+    return !manual && ((active && state<3) || (released && state==0));
+}
+struct Claim {
+    unsigned owner,slot;
+    bool same(Claim other) const {return owner==other.owner && slot==other.slot;}
+    bool yields_to(Claim other,bool committed,bool other_link) const {
+        if(same(other))return false;
+        // If two LINK mounts are already committed, keep one on the original.
+        // Preserve the more restricted missile when the gun can move to a shell.
+        return !committed || !other_link || slot<other.slot || (slot==other.slot && owner>other.owner);
+    }
+};
+inline Decision decide(bool aps,Kind source,Kind target,unsigned mask,bool land=false,bool threatened=false) {
     if(target==Kind::ProtectedAPS)return Decision::Deny;
     if(aps)return permits_aps(target,target==Kind::FPV)?Decision::Legacy:Decision::Deny;
+    if(land && target!=Kind::Other) {
+        if(target!=Kind::SEAD && target!=Kind::RadarAAM && !(target==Kind::ATGM && threatened))
+            return Decision::Deny;
+        return (mask&(1u<<static_cast<unsigned>(target)))?Decision::NativePair:Decision::Deny;
+    }
     if(target==Kind::FPV&&!permits_fpv(source))return Decision::Deny;
     if(mask&(1u<<static_cast<unsigned>(target)))return Decision::NativePair;
     return Decision::Legacy;

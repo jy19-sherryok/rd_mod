@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from weapon_targets.classification import Kind
-from weapon_targets.interception import projectile_range,group,SHIP_AA
+from weapon_targets.interception import projectile_range,group,SHIP_AA,envelope
 
 
 class Ranges(unittest.TestCase):
@@ -17,6 +17,13 @@ class Ranges(unittest.TestCase):
         self.assertEqual(group(gun,Kind.OTHER),'RADAR_GUN')
         for change in (dict(Arme=7),dict(Guidance=0),dict(PorteeMaximaleHA=0)):
             self.assertIsNone(group(dict(gun,**change),Kind.OTHER))
+
+    def test_expanded_candidate_radius(self):
+        gun = dict(Arme=3,Guidance=1,PorteeMaximaleHA=200,PorteeMaximaleProjectile=100)
+        self.assertEqual(envelope(gun,Kind.OTHER,1.5),(100,150,'native-DEF'))
+        self.assertEqual(envelope(dict(gun,Guidance=0),Kind.OTHER,1.5),(100,100,'native-DEF'))
+        for k in (Kind.RADAR_AA,Kind.RADAR_AAM,Kind.IR_AA):
+            self.assertEqual(envelope(dict(gun,ProjectileType=5),k,1.5),(100,100,'native-DEF'))
 
     def test_native_def_preserved(self):
         self.assertEqual(projectile_range(dict(PorteeMaximaleProjectile=42,PorteeMaximaleHA=100),Kind.RADAR_AA),(42,'native-DEF'))

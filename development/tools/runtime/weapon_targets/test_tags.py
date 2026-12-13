@@ -48,7 +48,7 @@ class TagTests(unittest.TestCase):
         spec=dict(schema=1,groups={'damage':{'HE':1}},
                   bindings=[dict(guid='a'*32,tags=['HE'],name='missing')])
         graph=dict(ammo=1,top_ammo=2)
-        report=dict(ammunition=[],aps=dict(ammo=3),fixed_wing=[],missile=dict(graph,hj8=graph))
+        report=dict(ammunition=[],aps=dict(ammo=3),c625=dict(gun=4,aa=5),fixed_wing=[],missile=dict(graph,hj8=graph))
         with self.assertRaisesRegex(ValueError,'Unresolved'):
             catalog(Empty(),report,spec)
 

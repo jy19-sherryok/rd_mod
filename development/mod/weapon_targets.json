@@ -1,12 +1,13 @@
 {
   "schema": 1,
-  "version": "0.25.0-c625e-dev",
+  "version": "0.26.0-c625e-link-dev",
   "c625": {
     "name": "625E", "price": 150, "year": 2025, "availability": [0, 0, 3, 2, 0],
     "rotation_deg_per_second": 1440, "pitch_min_deg": -10, "pitch_max_deg": 85,
     "gun_aim_seconds": 0.1, "aa_aim_seconds": 0.5, "aa_fire_and_forget": true,
     "aa_interval_seconds": 0.5, "aa_reload_seconds": 10.0,
     "smoke": 4, "aps": 4, "ecm": 40, "gun_salvos": 2, "aa_salvos": 2, "aa_per_salvo": 4,
+    "accuracy": 0.85, "moving_accuracy": 0.85, "prefer_unassigned": true,
     "gun": 86483, "aa": 81370
   },
   "ammo_tags": {
@@ -40,16 +41,18 @@
   "non_radar_aa_name": "IR",
   "block_radar_aa_missiles_against_fpv": true,
   "new_projectile_health": 1,
-  "interceptor_permissions": "explicit-native-pairs-with-0.22.3-fallback",
+  "interceptor_permissions": "land-radar-allowlist-with-native-fallback-for-other-groups",
   "interception": {
     "fallback": "native-0.22.3",
     "protected": ["APS_PROJECTILE"],
+    "land_radar": ["RADAR_AA", "C625_AA"],
+    "radar_gun_bomb_shell_mlrs_multiplier": 1.5,
     "native_pairs": {
       "SHIP_AA": ["SEAD", "FIXED_WING_AAM"],
-      "RADAR_AA": ["SEAD", "FIXED_WING_AAM"],
+      "RADAR_AA": ["SEAD", "RADAR_AAM", "ATGM"],
       "RADAR_AAM": ["SEAD", "FIXED_WING_AAM"],
       "RADAR_GUN": ["FPV", "SEAD", "BOMB", "GUIDED_BOMB", "ATGM", "LOITERING"],
-      "C625_AA": ["SEAD", "FIXED_WING_AAM", "RADAR_AA", "IR_AA"],
+      "C625_AA": ["SEAD", "RADAR_AAM", "ATGM"],
       "C625_GUN": ["FPV", "SEAD", "BOMB", "GUIDED_BOMB", "ATGM", "LOITERING", "FIXED_WING_AAM", "RADAR_AA", "IR_AA", "ANTISHIP", "RPG", "INDIRECT"]
     }
   },

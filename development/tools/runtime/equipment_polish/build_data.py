@@ -13,6 +13,12 @@ CONFIG=ROOT/'development/mod/equipment_polish.json'
 ART=r'pc\texture\pack\commoninterface.ppk'
 ART_REL='116084/130278/ZZ_4.dat'
 
+def draw_badge(picture,badge):
+    color={'EW':(128,60,170),'FIRE':(190,65,35),'LINK':(30,130,150),'AEW':(35,110,165),'ILLUM':(165,45,45)}.get(badge,(90,100,110))
+    draw=ImageDraw.Draw(picture);font=ImageFont.truetype('C:/Windows/Fonts/arialbd.ttf',10)
+    box=draw.textbbox((0,0),badge,font=font);w=box[2]+8
+    draw.rectangle((0,70,w,83),fill=color);draw.text((4,70),badge,font=font,fill='white')
+
 def texture_entry(path):
     return path.replace('GameData:/','pc/texture/').replace('/','\\').lower().removesuffix('.png')+'.tgv'
 
@@ -178,10 +184,7 @@ def main():
             if name in c['photos']:picture=picture.crop(c['photos'][name]['crop'])
         picture=ImageOps.fit(picture,(164,84),method=Image.Resampling.LANCZOS)
         if spec.get('badge'):
-            color={'EW':(128,60,170),'FIRE':(190,65,35),'LINK':(30,130,150),'AEW':(35,110,165),'ILLUM':(165,45,45)}.get(spec['badge'],(90,100,110))
-            draw=ImageDraw.Draw(picture);font=ImageFont.truetype('C:/Windows/Fonts/arialbd.ttf',10)
-            box=draw.textbbox((0,0),spec['badge'],font=font);w=box[2]+8
-            draw.rectangle((0,70,w,83),fill=color);draw.text((4,70),spec['badge'],font=font,fill='white')
+            draw_badge(picture,spec['badge'])
         path=STAGE/f'{uid}-art.png';picture.save(path)
         # New indexed resources, including for existing photographic cards:
         # never overwrite the donor's shared card (notably the M8/Type 15).

@@ -81,7 +81,7 @@ def recipe(packed, r, c, labels):
             changes.update(NbTirParSalves=c['aa_per_salvo'], AffichageMunitionParSalve=c['aa_per_salvo'],
                            IsFireAndForget=c['aa_fire_and_forget'], TempsEntreDeuxTirs=c['aa_interval_seconds'],
                            TempsEntreDeuxFx=c['aa_interval_seconds'], TempsEntreDeuxSalves=c['aa_reload_seconds'])
-        aid = clone(src,key,Name=label('625E '+key.upper()),**changes)
+        aid = clone(src,key,Name=label('625E '+key.upper()+' [LINK]'),**changes)
         private[key] = aid
         r['interceptors'].append(dict(row,ammo=aid,group=group,changed=False))
         if key=='aa':
@@ -154,6 +154,12 @@ def recipe(packed, r, c, labels):
         MaxPacks=1,MaxDeployableAmount=c['availability'],IsPrototype=True,HitRollECMModifier=-c['ecm']/100,
         IconeType=pgz['IconeType'],Category=pgz['Category'],AcknowUnitType=pgz['AcknowUnitType'],
         UnitTypeTokens=pgz['UnitTypeTokens'],TextureForInterface=ref(icon),VitesseCombat=5200.)
+    # Preserve the existing 0.25 object numbers for saved decks.
+    assert uid==134901, 'Check 625E skirmish compatibility before moving the unit'
+    for key in ('gun','aa'):
+        rule = clone(d.read(c[key])['HitRollRule']['ref'],key+'/accuracy',
+                     HitProbability=c['accuracy'],HitProbabilityWhileMoving=c['moving_accuracy'])
+        e.patch(private[key],HitRollRule=ref(rule))
     serial = next(i for i in range(len(d.o)) if d.cls(i)=='TShowRoomDeckSerializer')
     catalog = next(i for i in range(len(d.o)) if d.cls(i)=='TAllUnits')
     ids = d.read(serial)['PactUnitIds']
@@ -168,7 +174,8 @@ def recipe(packed, r, c, labels):
     r['c625'] = dict(unit=uid,company=company,serializer=serial,catalog=catalog,serializer_id=sid,
                      livery=art_spec,atlas_sha256=digest(atlas),
                      template=tid,missile_mesh=missile_mesh['ref'],stock=stock[:4],smoke=c['smoke'],
-                     ecm=c['ecm'],name_token=name,**private)
+                     ecm=c['ecm'],name_token=name,prefer_unassigned=c['prefer_unassigned'],
+                     accuracy=c['accuracy'],moving_accuracy=c['moving_accuracy'],**private)
     return e.finish()
 
 
@@ -276,7 +283,14 @@ def resources(stage, d):
     def entry(name):
         return 'pc\\texture\\'+name.removeprefix('GameData:/').lower().replace('/','\\').removesuffix('.png')+'.tgv'
 
-    card = portrait(inner.get(entry(d.read(23749)['FileName'])),CARD,root/'card.png')
+    from equipment_polish.build_data import draw_badge, decode
+    from PIL import Image, ImageOps
+    art = ImageOps.fit(Image.open(CARD).convert('RGB'), (164,84),
+                       method=Image.Resampling.LANCZOS, centering=(0.5,0.56))
+    draw_badge(art,'LINK')
+    art.save(root/'link.png')
+    card = portrait(inner.get(entry(d.read(23749)['FileName'])),root/'link.png',root/'card.png')
+    assert decode(card).getpixel((1,72))[2]>100
     dest = entry(ICON)
     template = max(k for k in inner.entries if k.rpartition('\\')[0]==dest.rpartition('\\')[0])
     inner.add_sibling(path,template,dest,card)
@@ -325,6 +339,13 @@ def verify(old,d,r,c,stage):
     ops = {op['OperatorId']:op for link in template['Operators']
            if 'OperatorId' in (op := d.read(link['ref']))}
     for n,key in enumerate(('gun','aa'),1):
+        ammo = d.read(rec[key])
+        assert ammo['Name']==token('c625e/625E '+key.upper()+' [LINK]').hex()
+        base = d.read(c[key])['HitRollRule']['ref']
+        private = ammo['HitRollRule']['ref']
+        assert private!=base and d.read(base)==old.read(base)
+        for prop,setting in [('HitProbability','accuracy'),('HitProbabilityWhileMoving','moving_accuracy')]:
+            assert math.isclose(d.read(private)[prop],c[setting],abs_tol=1e-6)
         t = turrets[n-1]
         assert len(t['MountedWeaponDescriptorList'])==1
         assert t['TargetPositionPhysicalPropertyName']==f'TargetPositionTurret{n}'

@@ -87,13 +87,19 @@ def projectile_range(a, kind):
     return maximum*(1. if full else .5),'full-AA' if full else 'half-AA'
 
 
-def recipe(e):
+def envelope(a, kind, multiplier):
+    base, rule = projectile_range(a, kind)
+    maximum = base * multiplier if group(a, kind) == 'RADAR_GUN' else base
+    return base, maximum, rule
+
+
+def recipe(e, multiplier):
     d=e.db;rows=[]
     for i in range(len(d.o)):
         if d.cls(i)!='TAmmunition': continue
         a=d.read(i);kind=classify_in_db(d,a)
-        maximum,rule=projectile_range(a,kind)
+        base,maximum,rule=envelope(a,kind,multiplier)
         previous=a.get('PorteeMaximaleProjectile',0.)
         if maximum!=previous:e.patch(i,PorteeMaximaleProjectile=maximum)
-        if maximum>0:rows.append(dict(ammo=i,rule=rule,range=maximum,changed=maximum!=previous,group=group(a,kind)))
+        if maximum>0:rows.append(dict(ammo=i,rule=rule,base_range=base,range=maximum,changed=maximum!=previous,group=group(a,kind)))
     return rows

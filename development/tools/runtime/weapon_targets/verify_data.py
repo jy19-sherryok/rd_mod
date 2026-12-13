@@ -42,12 +42,23 @@ def verify():
     interceptor_index={a['ammo']:a for a in r['interceptors']}
     expected=set(config['fpv_units'])|{config['ztz99a_aps']['unit'],loit['entity']}
     assert r['interception']==config['interception']
+    assert r['interception']['land_radar']==['RADAR_AA','C625_AA']
+    assert r['interception']['radar_gun_bomb_shell_mlrs_multiplier']==1.5
     assert r['interception']['native_pairs']==dict(SHIP_AA=['SEAD','FIXED_WING_AAM'],RADAR_AAM=['SEAD','FIXED_WING_AAM'],
-        RADAR_AA=['SEAD','FIXED_WING_AAM'],RADAR_GUN=['FPV','SEAD','BOMB','GUIDED_BOMB','ATGM','LOITERING'],
-        C625_AA=['SEAD','FIXED_WING_AAM','RADAR_AA','IR_AA'],
+        RADAR_AA=['SEAD','RADAR_AAM','ATGM'],RADAR_GUN=['FPV','SEAD','BOMB','GUIDED_BOMB','ATGM','LOITERING'],
+        C625_AA=['SEAD','RADAR_AAM','ATGM'],
         C625_GUN=['FPV','SEAD','BOMB','GUIDED_BOMB','ATGM','LOITERING','FIXED_WING_AAM','RADAR_AA','IR_AA','ANTISHIP','RPG','INDIRECT'])
     from weapon_targets.c625 import verify
     verify(old,d,r,config['c625'],STAGE)
+    from fpv.build_data import unpack_ndf
+    from reader import names
+    raw,sections=unpack_ndf(candidate.get(MEMBER))
+    section=lambda key:bytes(raw[sections[key][0]:sum(sections[key])])
+    tokens=names(section('TRAN'))
+    tree=section('EXPR')
+    for kind in ('Unit','Company'):
+        token=tokens.index(f'Descriptor_{kind}_RD_SPECIAL_C625E_CHI')
+        assert tree.count(struct.pack('<III',token,r['c625'][kind.lower()],0))==1
     expected.update((r['c625']['serializer'],r['c625']['catalog']))
     for split in r['platform_splits']:
         a=d.read(split['source']);copy=d.read(split['ammo'])
@@ -74,8 +85,11 @@ def verify():
         if old.cls(i)!='TAmmunition':continue
         a=old.read(i);kind=Kind.LOITERING if i in config['loitering_ammunition'] else classify_in_db(old,a)
         maximum,rule=projectile_range(a,classify_in_db(old,a))
+        if group(a,kind)=='RADAR_GUN':
+            assert interceptor_index[i]['base_range']==maximum
+            maximum*=1.5
         after=d.read(i)
-        assert after.get('PorteeMaximaleProjectile',0.)==maximum
+        assert after.get('PorteeMaximaleProjectile',0.)==struct.unpack('<f',struct.pack('<f',maximum))[0], (i,after.get('PorteeMaximaleProjectile'),maximum)
         if maximum>0:assert interceptor_index[i]['range']==maximum and interceptor_index[i]['rule']==rule
         if group(a,kind):
             assert maximum>0 and interceptor_index[i]['group']==group(a,kind)
@@ -132,6 +146,11 @@ def verify():
             expected_bytes=b'\xe8'+struct.pack('<i',target-site-5)
             assert im[site-base:site-base+5]==expected_bytes,hex(site)
             checks.append({'site':hex(site),'target':hex(target),'bytes':expected_bytes.hex()})
+    # Game turret order wrapper takes a unit and a manual-order flag. It
+    # resolves the prior target and delegates to the native change routine.
+    for addr,code in [(0xd8f970,'8a442408'),(0xd8f986,'8d8e20010000'),
+                      (0xd8f99e,'e8bde6ffff'),(0xd8f9a4,'c20800')]:
+        assert im[addr-base:addr-base+len(bytes.fromhex(code))]==bytes.fromhex(code),hex(addr)
     assert im[0xcf81e4-base:0xcf81e7-base]==bytes.fromhex('c22c00')
     assert im[0xcf83dd-base:0xcf83e0-base]==bytes.fromhex('c23000')
     result=dict(status='passed',ndf_sha256=r['ndf_sha256'],loc_sha256=r['loc_sha256'],
@@ -163,6 +182,13 @@ def verify_tags(d,r,spec):
         assert a['entity']==row['missile'] and a['kind']==t['kind']==Kind(row['kind']).name
         for item in a,t:
             assert ('TARGETABLE' in item['tags'])==(row['ammo']!=r['aps']['ammo'])
+    for key in ('gun','aa'):
+        assert 'DATALINK' in ammo[r['c625'][key]]['tags']
+    direct=r['proxies']['direct_rocket']
+    assert {'DIRECT','ROCKET'}<=set(targets[direct]['tags'])
+    assert 'DIRECT' not in targets[r['proxies']['5']]['tags']
+    assert all((a['entity']==direct)==({'DIRECT','ROCKET'}<=set(a['tags']))
+               for a in ammo.values() if a['kind']=='INDIRECT')
     special={a['name']:set(a['tags']) for a in ammo.values() if 'name' in a}
     assert {'DATALINK','OWN_VISION','HE','BOMB'}<=special['LINK']
     assert {'SMOKE','FIREFIGHTING'}<=special['FIRE']

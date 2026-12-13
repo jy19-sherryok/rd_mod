@@ -12,13 +12,30 @@ from airborne_ew.build_data import AircraftEditor, digest, token
 from fpv.build_data import ROOT, Edat, MEMBER, extend_dictionary
 from fpv.deploy import ACTIVE
 from awacs.build_data import body
-from weapon_targets.classification import Kind, ROLE_FPV, ROLE_BASE, LABELS, classify_in_db
+from weapon_targets.classification import Kind, ROLE_FPV, ROLE_BASE, LABELS, classify_in_db, ROCKET_POD
 from weapon_targets.aps import APSEditor, recipe as aps_recipe
 from weapon_targets.interception import recipe as interception_recipe, separate_air_targets, projectile_range
 
 STAGE = ROOT/'development/build/weapon-targets'
 LOWER = STAGE.parent/'fpv-variants'
 CONFIG = ROOT/'development/mod/weapon_targets.json'
+
+
+def split_rockets(packed,result):
+    # Append after the playable units to preserve the 0.25 object numbering.
+    e=APSEditor(packed)
+    common=result['proxies'][str(int(Kind.INDIRECT))]
+    direct=e.clone(common,'weapon-targets/v1/proxy/DIRECT_ROCKET')
+    e.patch(direct,ClassNameForDebug='Projectile_RD_WT_DIRECT_ROCKET',
+            _ShortDatabaseName='Descriptor_Projectile_RD_WT_DIRECT_ROCKET')
+    assert direct in e.topo
+    result['proxies']['direct_rocket']=direct
+    for row in result['ammunition']:
+        if row['missile']!=common:continue
+        a=e.db.read(row['ammo'])
+        if a.get('TypeArme')==ROCKET_POD and not a.get('ProjectileType',0):
+            row['missile']=direct
+    return e.finish()
 
 
 def recipe(e, config):
@@ -98,17 +115,18 @@ def recipe(e, config):
             # Keep retail shells/bombs/RPGs and their cosmetic trajectory unchanged.
             # An invisible world entity supplies their targeting/damage surface;
             # native shot sequence binds its death to impact cancellation.
-            if kind not in proxies:
-                proxy = e.clone(100026, prefix+'proxy/'+kind.name)
+            key,suffix = str(int(kind)),kind.name
+            if key not in proxies:
+                proxy = e.clone(100026, prefix+'proxy/'+suffix)
                 mods = dict(d.read(100026)['Modules'])
                 mods = {k: v for k, v in mods.items() if k in ('Position','Flags','LinkTeam','Experience')}
                 mods.update(TypeUnit=e.ref(roles[kind]), Damage=e.ref(damage))
                 e.patch(proxy, Modules=list(mods.items()), WorldIndex=0,
-                        ClassNameForDebug='Projectile_RD_WT_'+kind.name,
-                        _ShortDatabaseName='Descriptor_Projectile_RD_WT_'+kind.name)
+                        ClassNameForDebug='Projectile_RD_WT_'+suffix,
+                        _ShortDatabaseName='Descriptor_Projectile_RD_WT_'+suffix)
                 if proxy not in e.topo: e.topo.append(proxy)
-                proxies[kind] = proxy
-            mid = proxies[kind]
+                proxies[key] = proxy
+            mid = proxies[key]
         records.append(dict(ammo=aid, kind=int(kind), missile=mid, native_missile=old,
                             representation='managed-loitering' if aid in config.get('managed_loitering',{})
                             else 'missile' if old is not None else 'native-shot-proxy'))
@@ -122,7 +140,7 @@ def recipe(e, config):
         mods=dict(d.read(i)['Modules']);mods['TypeUnit']=e.ref(roles[Kind.LOITERING]);e.patch(i,Modules=list(mods.items()))
     fixed,splits=separate_air_targets(e,records,copies)
     counts=Counter(Kind(r['kind']).name for r in records)
-    interceptors=interception_recipe(e)
+    interceptors=interception_recipe(e,config['interception']['radar_gun_bomb_shell_mlrs_multiplier'])
     for s in splits:
         maximum,rule=projectile_range(d.read(s['source']),Kind.IR_AA)
         interceptors.append(dict(ammo=s['ammo'],rule=rule,range=maximum,changed=False,group=None))
@@ -130,7 +148,7 @@ def recipe(e, config):
                 interceptors=interceptors,interception=config['interception'],fixed_wing=fixed,
                 platform_splits=splits,interceptor_permissions=config['interceptor_permissions'],
                 loitering_units=config['loitering_units'],
-                proxies={str(int(k)):v for k,v in proxies.items()},
+                proxies=proxies,
                 categories={k.name:counts[k.name] for k in Kind if k!=Kind.OTHER})
 
 
@@ -174,7 +192,12 @@ def main():
     labels[bytes.fromhex(result['aps']['name_token'])] = 'ZTZ-99A APS'.encode('utf-16le')
     labels.update(loitering_labels)
     from weapon_targets import c625
-    packed, after = c625.recipe(packed,result,config['c625'],labels)
+    packed, _ = c625.recipe(packed,result,config['c625'],labels)
+    packed, after = split_rockets(packed,result)
+    # Saved skirmish decks resolve the EXPR path independently of PactUnitIds.
+    from special_category.build import export_units
+    packed=export_units(packed,[dict(result['c625'],source='C625E_CHI')])
+    assert APSEditor(packed).db.o==after.o
     archive.write(STAGE/'NDF_Win.dat', {MEMBER:packed})
     result['c625']['resources'] = c625.resources(STAGE,after)
     loc = Edat(ACTIVE/'130278/131544/ZZ_Win.dat')
@@ -196,7 +219,7 @@ def main():
     rows=[r for r in result['interceptors'] if r['group']]
     rows.sort(key=lambda r:after.read(r['ammo'])['DescriptorId'])
     assert len({after.read(r['ammo'])['DescriptorId'] for r in rows})==len(rows)
-    lines += ['struct Permission {Guid guid;unsigned mask;const char* group;};',
+    lines += ['struct Permission {Guid guid;unsigned mask;const char* group;bool land,gun,link;float base,maximum,minimum;};',
               f'inline const std::array<Permission,{len(rows)}> permissions{{{{']
     bits={k.name:1<<int(k) for k in Kind if k!=Kind.OTHER}
     bits.update(FIXED_WING_AAM=bits['RADAR_AAM']|(1<<12),FPV=1<<13)
@@ -205,7 +228,13 @@ def main():
         mask=0
         for k in policy['native_pairs'][group]:
             mask |= bits[k]
-        lines.append(f'Permission{{{guid(r["ammo"])},{mask},"{group}"}},')
+        land=group in policy['land_radar']
+        gun=group in ('C625_GUN','RADAR_GUN')
+        link=group.startswith('C625_') and config['c625']['prefer_unassigned']
+        minimum=after.read(r['ammo']).get('PorteeMinimaleProjectile',0.)
+        flags=','.join(str(x).lower() for x in (land,gun,link))
+        ranges=','.join(repr(float(x))+'f' for x in (r['base_range'],r['range'],minimum))
+        lines.append(f'Permission{{{guid(r["ammo"])},{mask},"{group}",{flags},{ranges}}},')
     lines += ['}};',f'inline constexpr char version[]="{config["version"]}";','}']
     (STAGE/'weapon_targets_data.h').write_text('\n'.join(lines)+'\n')
     for header in LOWER.glob('*.h'): shutil.copy2(header, STAGE/header.name)

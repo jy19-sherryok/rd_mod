@@ -45,7 +45,207 @@ inline const data::Permission* permission(void* ammo) {
     data::Guid guid{};std::memcpy(guid.data(),static_cast<const unsigned char*>(ammo)+0xc,16);
     return tags::find(data::permissions,guid);
 }
+inline bool live(void* unit) {
+    return unit && field<unsigned>(unit)==0x199440c && field<unsigned char>(unit,0x40);
+}
+inline unsigned company(void* unit) {
+    void* m=rd::awacs::native::module(unit,0x19b2350);
+    return m?field<unsigned>(m,0x10):~0u;
+}
+inline unsigned destination(void* unit) {
+    void* m=rd::awacs::native::module(unit,0x19b9e40);
+    return m?field<unsigned>(m,0x1c):~0u;
+}
+inline bool threatened_by(void* source,void* projectile) {
+    if(!live(source)||!live(projectile))return false;
+    const unsigned self=field<unsigned>(source,0x20),victim=destination(projectile);
+    if(victim==self)return self!=~0u;
+    const unsigned group=company(source);
+    if(group==~0u || !resolve(group))return false;
+    void* unit=resolve(victim);
+    return victim==group || (live(unit) && covers(self,group,victim,company(unit)));
+}
+inline Decision policy(void* ammo,void* source,void* target,Kind k,const data::Permission* p) {
+    const auto* a=k==Kind::FPV?ammunition(ammo):nullptr;
+    const bool land=p && p->land;
+    return decide(aps_ammunition(ammo),a?static_cast<Kind>(a->kind):Kind::Other,k,p?p->mask:0,
+                  land,land && k==Kind::ATGM && threatened_by(source,target));
+}
+inline bool inside(void* source,void* target,const Float3* origin,const data::Target& t,
+                   const data::Permission& p) {
+    if(!live(target))return false;
+    void* location=rd::awacs::native::module(target,0x19a1184);
+    if(!location)return false;
+    Float3 fallback{};
+    if(!origin && live(source)) {
+        void* position=rd::awacs::native::module(source,0x19a1184);
+        if(position){fallback=field<Float3>(position,0x30);origin=&fallback;}
+    }
+    if(!origin)return false;
+    const auto xy=field<Float3>(location,0x30);
+    const bool bonus=p.gun && extended(tags::target_kind(&t),tags::has(t.tags,data::Tag::T_DIRECT));
+    return in_range(xy.x-origin->x,xy.y-origin->y,p.minimum,bonus?p.maximum:p.base);
+}
+
+// Only cache identities, never a target decision. Read current orders every
+// time so another mount in the same simulation tick sees the latest claim.
+class Assignments {
+    struct Handle {
+        unsigned id;
+        void* identity;
+        void* get() const {
+            void* u=resolve(id);
+            return u==identity && live(u)?u:nullptr;
+        }
+    };
+    unsigned sampled_=~0u;
+    std::vector<Handle> incoming_,owners_;
+    void collect(unsigned tick) {
+        if(sampled_==tick)return;
+        sampled_=tick;
+        incoming_.clear();owners_.clear();
+        for(unsigned w=0;w<32;++w) {
+            auto* table=reinterpret_cast<void*>(0x2037d34u+w*0x50u);
+            auto** entries=field<void**>(table);
+            const unsigned count=field<unsigned>(table,4);
+            if(!entries || count>65536)continue;
+            for(unsigned i=0;i<count;++i) {
+                void* u=entries[i];
+                const unsigned id=(w<<16)|i;
+                if(!live(u)||field<unsigned>(u,0x20)!=id)continue;
+                const auto k=tags::target_kind(target_profile(u));
+                if(k!=Kind::Other && k!=Kind::ProtectedAPS)incoming_.push_back({id,u});
+                if(rd::awacs::native::module(u,0x19bf3a8)||rd::awacs::native::module(u,0x19b9e40))
+                    owners_.push_back({id,u});
+            }
+        }
+    }
+    struct Order {unsigned target;Claim mount;bool link;};
+    std::vector<Order> orders_;
+    void observe(const void* viewer) {
+        orders_.clear();
+        for(const auto& h:owners_) {
+            void* u=h.get();
+            if(!u || !rd::awacs::native::allied(viewer,rd::awacs::native::team(u)))continue;
+            const unsigned to=destination(u);
+            if(to!=~0u)orders_.push_back({to,{h.id,~0u},false});
+            void* wm=rd::awacs::native::module(u,0x19bf3a8);
+            if(!wm)continue;
+            void** mounts=field<void**>(wm,0x20);
+            const unsigned n=field<unsigned>(wm,0x24);
+            if(!mounts || n>64)continue;
+            auto* d=field<const unsigned char*>(u,0x28);
+            const bool link=d && !std::memcmp(d+0xc,data::c625_unit.data(),16);
+            for(unsigned j=0;j<n;++j) {
+                void* turret=mounts[j];
+                if(!turret || field<void*>(turret,0xb8)!=u)continue;
+                // The turret owns a native target snapshot at +C0, ID at +60.
+                const unsigned id=field<unsigned>(turret,0x120);
+                if(id!=~0u)orders_.push_back({id,{h.id,j},link && j<2});
+            }
+        }
+    }
+public:
+    void clear(){sampled_=~0u;incoming_.clear();owners_.clear();orders_.clear();}
+    template<class Eligible>
+    unsigned alternative(unsigned tick,void* ammo,void* source,void* current,const Float3* origin,
+                         const data::Permission& p,Eligible original) {
+        if(!live(source)||!live(current))return ~0u;
+        collect(tick);
+        if(incoming_.empty())return ~0u;
+        const void* viewer=rd::awacs::native::team(source);
+        if(!viewer)return ~0u;
+        observe(viewer);
+        const Claim me{field<unsigned>(source,0x20),p.gun?0u:1u};
+        const unsigned id=field<unsigned>(current,0x20);
+        const bool committed=std::any_of(orders_.begin(),orders_.end(),[&](const Order& o){
+            return o.target==id && me.same(o.mount);
+        });
+        if(std::none_of(orders_.begin(),orders_.end(),[&](const Order& o){
+            return o.target==id && me.yields_to(o.mount,committed,o.link);
+        }))return ~0u;
+        for(const auto& h:incoming_) {
+            if(h.id==id || std::any_of(orders_.begin(),orders_.end(),[&](const Order& o){
+                return o.target==h.id && !me.same(o.mount);
+            }))continue;
+            void* u=h.get();if(!u)continue;
+            const void* team=rd::awacs::native::team(u);
+            using Enemy=bool (__thiscall*)(const void*,const void*);
+            using Visible=bool (__thiscall*)(void*,const void*);
+            if(!team || !at<Enemy>(0xb7abf0)(team,viewer) || !at<Visible>(0xa737f0)(u,viewer))continue;
+            const auto* t=target_profile(u);
+            const Kind k=tags::target_kind(t);
+            if(!t || k==Kind::FPV || policy(ammo,source,u,k,&p)==Decision::Deny ||
+               !inside(source,u,origin,*t,p))continue;
+            // Run the same EW/native gate as the original candidate. No orders,
+            // targeting side effects or ammunition consumption during probing.
+            alignas(16) std::array<std::uint8_t,0x100> snapshot{};
+            using Init=void* (__thiscall*)(void*,const unsigned*);
+            using Destroy=void (__thiscall*)(void*);
+            at<Init>(0xb4cfe0)(snapshot.data(),&h.id);
+            const bool allowed=original(u,snapshot.data());
+            at<Destroy>(0xb4d700)(snapshot.data());
+            if(allowed)return h.id;
+        }
+        return ~0u;
+    }
+};
 class Manager {
+    Assignments assignments_;
+    struct Watch {
+        void* source;
+        unsigned slot,channel,seen;
+        void* yielded=nullptr;
+        unsigned when=0;
+    };
+    std::map<std::pair<unsigned,unsigned>,Watch> watched_;
+    template<class Check> void recheck(Check check) {
+        // Only revisit mounts seen in a recent automatic eligibility pass.
+        // This runs on the simulation callback, never inside a target search.
+        for(auto it=watched_.begin();it!=watched_.end();) {
+            const auto w=it->second;
+            void* source=resolve(it->first.first);
+            if(tick_-w.seen>8 || source!=w.source || !live(source)) {
+                it=watched_.erase(it);continue;
+            }
+            ++it;
+            void* wm=rd::awacs::native::module(source,0x19bf3a8);
+            void* pos=rd::awacs::native::module(source,0x19a1184);
+            if(!wm || !pos || field<unsigned>(wm,0x24)!=3)continue;
+            auto** list=field<void**>(wm,0x20);
+            void* turret=list?list[w.slot]:nullptr;
+            if(!turret || field<unsigned>(turret)!=0x19bef94 || field<void*>(turret,0xb8)!=source)continue;
+            const unsigned id=field<unsigned>(turret,0x120);
+            void* current=resolve(id);
+            if(!live(current) || !target_profile(current))continue;
+            // A company order can leave the duplicate target on the idle
+            // follower after it yielded. Only recover that exact auto order.
+            void* active=field<void*>(turret,0x80);
+            void* cursor=field<void*>(turret,0x20);
+            if(!cursor || field<unsigned>(turret,0x24)!=1)continue;
+            const bool released=!active && current==w.yielded && tick_-w.when<=2;
+            if(!preemptible(field<unsigned char>(turret,0xb4)!=0,field<unsigned>(turret,0x84),
+                            active==cursor,released))continue;
+            void* mount=field<void*>(cursor,0x14);
+            void* ammo=mount?field<void*>(mount,0xc):nullptr;
+            const auto* p=permission(ammo);
+            if(!p || !p->link || p->gun!=(w.slot==0))continue;
+            const auto origin=field<Float3>(pos,0x30);
+            const auto original=[&](void* unit,void* info){
+                return check(ammo,source,unit,&origin,info,w.channel);
+            };
+            const auto other=assignments_.alternative(tick_,ammo,source,current,&origin,*p,original);
+            if(other==~0u)continue;
+            void* next=resolve(other);
+            if(!live(next) || field<unsigned>(turret,0x120)!=id)continue;
+            // Set the native order on this turret alone. Do not write cursor
+            // timers, reload progress, stock buckets or projectile targets.
+            using Order=void (__thiscall*)(void*,void*,bool);
+            at<Order>(0xd8f970)(turret,next,false);
+            if(log)log("weapon-targets: LINK preempt group=%s tick=%u unit=%08x from=%08x to=%08x actual=%08x idle=%u",
+                p->group,tick_,field<unsigned>(source,0x20),id,other,field<unsigned>(turret,0x120),unsigned(released));
+        }
+    }
     struct Record {void* ammo=nullptr;unsigned sequence=0,entity=~0u;void* identity=nullptr;
         Point start{},end{};unsigned born=0,due=0;double duration=0;bool intercepted=false,straight=false;};
     std::map<std::pair<void*,unsigned>,Record> shots_;
@@ -65,17 +265,34 @@ class Manager {
     }
 public:
     using Log=void (__cdecl*)(const char*,...);Log log=nullptr;
-    void reset(){shots_.clear();observed_.clear();world_=nullptr;tick_=0;pumped_=~0u;}
-    template<class Eligible> bool eligible(void* ammo,void* target,Eligible original) {
+    void reset(){watched_.clear();assignments_.clear();shots_.clear();observed_.clear();world_=nullptr;tick_=0;pumped_=~0u;}
+    template<class Eligible> bool eligible(void* ammo,void* source,void* target,const Float3* origin,
+                                           void* snapshot,bool forced,unsigned channel,Eligible original) {
         const bool aps=aps_ammunition(ammo);
-        const Kind kind=tags::target_kind(target_profile(target));
-        if(kind==Kind::Other&&!aps)return original();
+        const auto* profile=target_profile(target);
+        const Kind kind=tags::target_kind(profile);
+        if(kind==Kind::Other&&!aps)return original(target,snapshot);
         const auto* p=permission(ammo);
-        const auto* a=kind==Kind::FPV?ammunition(ammo):nullptr;
-        const auto choice=decide(aps,a?static_cast<Kind>(a->kind):Kind::Other,kind,p?p->mask:0);
-        // Explicit pairs and legacy pairs both require the original game's
-        // eligibility result. Log each class outcome once, never force a hit.
-        const bool result=choice!=Decision::Deny&&original();
+        auto choice=policy(ammo,source,target,kind,p);
+        // The database sets the search radius. Enforce the individual cap
+        // here for every projectile, including DEF and legacy pairs.
+        if(p && p->gun && profile && kind!=Kind::FPV && !inside(source,target,origin,*profile,*p))
+            choice=Decision::Deny;
+        const bool result=choice!=Decision::Deny&&original(target,snapshot);
+        if(result && p && p->link && !forced && live(source) && clock()) {
+            const unsigned slot=p->gun?0u:1u;
+            auto& watch=watched_[{field<unsigned>(source,0x20),slot}];
+            if(watch.source!=source || watch.channel!=channel)watch={source,slot,channel,tick_};
+            watch.seen=tick_;
+            const auto other=assignments_.alternative(tick_,ammo,source,target,origin,*p,original);
+            if(other!=~0u) {
+                watch.yielded=target;watch.when=tick_;
+                if(log && observed_.insert({ammo,100u+unsigned(kind)}).second)
+                    log("weapon-targets: LINK yield group=%s tick=%u unit=%08x duplicate=%08x available=%08x",
+                        p->group,tick_,field<unsigned>(source,0x20),field<unsigned>(target,0x20),other);
+                return false;
+            }
+        }
         const unsigned k=static_cast<unsigned>(kind);
         if(log&&choice!=Decision::Legacy&&observed_.insert({ammo,k*2u+unsigned(result)}).second)
             log("weapon-targets: %s group=%s target_class=%u eligible=%u",
@@ -107,7 +324,7 @@ public:
         shots_.emplace(key,r);
         if(log)log("weapon-targets: proxy kind=%u shot=%u entity=%08x flight=%.3f born=%u due=%u",a->kind,key.second,r.entity,duration,tick_,r.due);
     }
-    void pump(unsigned tick) {
+    template<class Check> void pump(unsigned tick,Check check) {
         if(!clock())return;
         (void)tick;
         if(pumped_==tick_)return;pumped_=tick_;
@@ -135,6 +352,7 @@ public:
             if(tick_>r.born+static_cast<unsigned>(std::ceil(r.duration*5))+100) {expire(r);it=shots_.erase(it);}
             else ++it;
         }
+        recheck(check);
     }
     bool impact(void* shot) {
         if(!shot||!clock())return true;

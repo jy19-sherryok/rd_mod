@@ -143,11 +143,13 @@ float __cdecl ew_detection(const unsigned* target,unsigned kind,unsigned special
 }
 bool __cdecl ew_eligible(void* ammo,void* source,void* target,const Float3* origin,void* snapshot,bool forced,unsigned channel) {
     std::lock_guard<std::recursive_mutex> guard(state_lock);
-    const auto original=[&](){return electronic_warfare.eligible(ammo,source,target,origin,snapshot,forced,channel);};
+    const auto original=[&](void* unit,void* info){
+        return electronic_warfare.eligible(ammo,source,unit,origin,info,forced,channel);
+    };
 #ifdef RD_WEAPON_TARGETS
-    return weapon_targets.eligible(ammo,target,original);
+    return weapon_targets.eligible(ammo,source,target,origin,snapshot,forced,channel,original);
 #else
-    return original();
+    return original(target,snapshot);
 #endif
 }
 #endif
@@ -518,7 +520,9 @@ bool clock(std::uint64_t& ms) {
     }
     last_tick = tick;
 #ifdef RD_WEAPON_TARGETS
-    weapon_targets.pump(tick);
+    weapon_targets.pump(tick,[](void* ammo,void* source,void* unit,const Float3* origin,void* info,unsigned channel){
+        return electronic_warfare.eligible(ammo,source,unit,origin,info,false,channel);
+    });
 #endif
 #ifdef RD_LOITERING
     loitering.pump(tick);
