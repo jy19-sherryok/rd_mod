@@ -26,8 +26,19 @@ def names(raw,properties=False):
  assert p==len(raw);return result
 class DB:
  def __init__(self,sec):
-  self.c=names(sec['CLAS']);self.s=names(sec['STRG']);self.p=names(sec['PROP'],True);self.o=sec['OBJE'].split(b'\xab'*4);assert self.o.pop()==b''
-  assert len(self.o)==struct.unpack_from('<I',sec['CHNK'],4)[0]
+  self.c=names(sec['CLAS']);self.s=names(sec['STRG']);self.p=names(sec['PROP'],True)
+  count=struct.unpack_from('<I',sec['CHNK'],4)[0]
+  raw=sec['OBJE']
+  self.o=raw.split(b'\xab'*4)
+  last=self.o.pop()
+  # Keep the fast path for stock archives. A GUID may end in AB immediately
+  # before the terminator, shifting the following class ID by one byte.
+  if last or len(self.o)!=count or b'\xab'*5 in raw:
+   controller=str(Path(__file__).resolve().parents[1]/'controller')
+   if controller not in sys.path:sys.path.insert(0,controller)
+   from ndf_objects import scan_objects, ambiguous_split
+   if last or len(self.o)!=count or ambiguous_split(self.o,len(self.c),len(self.p)):
+    self.o,_=scan_objects(raw,count,len(self.c),len(self.p))
  def cls(self,i):return self.c[struct.unpack_from('<I',self.o[i])[0]]
  @lru_cache(None)
  def read(self,i):

@@ -27,7 +27,9 @@ TRUCKS = ('EQ2102','MSLOG','MV3','SX2190','SX2300')
 CARRIERS = ('Z89LOG','ZSD89','ZBD04A','ZBD86A','ZBL09','Z09REC','Z09CMD',
             'ZSL10','Z10CMD','ZSL92','ZSL92B','MSREC','MSAPC','MSCMD',
             'Z100','Z96','Z96A','Z96B','Z99','Z99B','ZTL11','ZTD05','ZBD04','ZBD05',
-            'ZBD03','Z92FS','Z100FS','VN20','ZBD05A','PLZ05','PLZ05B','PLL09','PLZ89','PLZ07')
+            'ZBD03','Z92FS','Z100FS','VN20','ZBD05A','PLZ05','PLZ05B','PLL09','PLZ89','PLZ07',
+            'AFT10','AFT09','AFT8','MSAT','HQ17A','PGZ09','HQ11','PLL05','PCL181','PCL161',
+            'PCL171','PPZ10','PCP001','PHL16','PHL03','PHL11','PHZ89','CJ100','CLAW','CH901')
 
 
 def sources():
@@ -36,7 +38,7 @@ def sources():
     files.extend([ROOT/'development/tools/model_probe/prepare_chi_jets.py',WORK/'imports/shared/CHI/coastal.png'])
     files.append(ROOT/'development/tools/model_probe/prepare_cargo.py')
     files.extend(ROOT/'development/tools/model_probe'/name
-                 for name in ('prepare_carriers.py','prepare_armor.py','vehicle_art.py'))
+                 for name in ('prepare_carriers.py','prepare_armor.py','prepare_support.py','vehicle_art.py'))
     for key in (*TRUCKS,*CARRIERS):
         files.extend([WORK/'imports/chi-ground'/key/'cargo.fbx',
                       DIST.parent/f'assets/meshes/xju9_{key.lower()}_chi.fbx',

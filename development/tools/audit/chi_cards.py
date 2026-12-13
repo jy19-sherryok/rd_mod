@@ -195,6 +195,25 @@ def independent_models(cards):
     return groups
 
 
+def current_model_checks(root, report):
+    """Apply only completed representative checks for this exact archive."""
+    seen = {}
+    for batch in root.glob('chi-vehicle-evidence*'):
+        if not (batch/'verification.txt').is_file():
+            continue
+        archived = json.loads((batch/'report.json').read_bytes())
+        if archived['ndf_sha256'] != report['ndf_sha256']:
+            continue
+        if archived['china']['cards'] != report['china']['cards']:
+            raise ValueError('Inconsistent card registration for '+batch.name)
+        checks = model_evidence(batch)
+        selected = {n for _,_,n,_,_ in checks}
+        rows = [c for c in report['china']['cards'] if c['serializer_id'] in selected]
+        for card,(src,tick,hp) in index_checks(rows, checks).items():
+            seen[card] = (batch.name+'/'+src,tick,hp)
+    return seen
+
+
 def progress(stage, output):
     report = json.loads((stage/'report.json').read_bytes())
     raw = (stage/'chi-plan.json').read_bytes()
@@ -220,6 +239,9 @@ def progress(stage, output):
             if any(c[k]!=current[k] for k in ('unit','company','serializer_id','source')):
                 raise ValueError('Registration changed for '+c['id'])
             verified[c['id']] = old['ndf_sha256']
+    for card, capture in current_model_checks(BUILD, report).items():
+        captures[card] = capture
+        verified[card] = report['ndf_sha256']
     with output.open('w',encoding='utf-8-sig',newline='') as f:
         writer = csv.writer(f)
         writer.writerow(['旧兵牌批次','序号','状态','平台','挂载','兵牌','分类','角色','标签','价格','卡组编号',

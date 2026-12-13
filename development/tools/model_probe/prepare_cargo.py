@@ -9,22 +9,30 @@ from vehicle_art import (key, livery, pivot, plate, disk, marking, bind, sidewal
 
 # All coordinates are model-space art units. +X is the front, +Y is left.
 # bumper, tailgate, half-width, wheel radius, axle centres, cab back, roof, cargo
-front, tail, w, R, wheels, rear, roof, cargo = {
+fleet = {
     'MSLOG': (7.2,-7.5,2.65,1.18,(4.82,-2.54,-5.40),-.98,5.67,'rails'),
     'EQ2102': (9.4,-9.4,2.94,1.31,(6.76,-3.10,-6.44),2.69,7.03,'slats'),
     'MV3': (10.48,-10.62,3.07,1.46,(7.62,-3.57,-7.19),3.68,7.36,'covered'),
     'SX2190': (9.93,-10.05,3.06,1.48,(6.24,-3.48,-7.04),4.37,7.83,'canvas'),
     'SX2300': (12.52,-12.46,3.16,1.51,(9.16,5.52,-5.66,-9.52),6.85,8.04,'tanker')
-}[key]
-light = key=='MSLOG'
-shaanxi = key.startswith('SX')
-base = pivot('Chassis',(0,0,0))
-bed = 2*R+.51
-nose = front-(3.91 if light else 2.91 if key=='MV3' else .52)
-floor = 2*R+.32
-sill = roof-(1.32 if light else 1.97)
-slope = .59 if light else .37 if shaanxi else .22
-wc = w-.17
+}
+
+
+def configure(variant, profile):
+    global key, front, tail, w, R, wheels, rear, roof, cargo, light, shaanxi
+    global base, bed, nose, floor, sill, slope, wc
+    key = variant
+    front, tail, w, R, wheels, rear, roof, cargo = profile
+    light = key=='MSLOG'
+    shaanxi = key.startswith('SX')
+    base = pivot('Chassis',(0,0,0))
+    bed = 2*R+.51
+    nose = front-(3.91 if light else 2.91 if key=='MV3' else .52)
+    floor = 2*R+.32
+    sill = roof-(1.32 if light else 1.97)
+    slope = .59 if light else .37 if shaanxi else .22
+    wc = w-.17
+    return base
 
 
 def chassis():
@@ -42,8 +50,9 @@ def chassis():
             for j in range(4):
                 disk(x-R-.35,s*(w-.99+.27*j),2.24,.055,.045,0,6,8)
         # side tanks, straps and storage bins
-        x=(wheels[-3]+wheels[-2])/2
-        l=wheels[-3]-wheels[-2]-2*R-1.1
+        a,b=wheels[-3:-1] if len(wheels)==3 else max(zip(wheels,wheels[1:]),key=lambda pair:pair[0]-pair[1])
+        x=(a+b)/2
+        l=a-b-2*R-1.1
         if s==-1:
             plate(x,s*(w-.87),1.91,l*.78,1.32,1.36,5,.24)
             for a in (-.28,.28):
@@ -314,21 +323,27 @@ def tank(end):
     tire(end+.62,0,bed+1.61,1,1.37)
 
 
-chassis()
-cab()
-fascia()
-if cargo=='tanker':tank(rear-1.43)
-else:flatbed(rear-.32)
-for name,pos in {'FX_Stress_01':(nose-.4,0,sill),'Fx_Stress_02':(rear,0,roof),
-                 'FX_Fumee_Roue_G1':(wheels[-1],w-.58,.12),'FX_Fumee_Roue_D1':(wheels[-1],.58-w,.12),
-                 'Fx_Incendie':(rear,0,bed),'Fx_Moteur':(nose,0,floor)}.items():
-    pivot(name,pos,base)
-bind(base)
-for letter,sign in [('G',1),('D',-1)]:
-    for j,x in enumerate(wheels,1):
-        center=x,sign*(w-R*.428),R
-        mount=pivot('Roue_Elev_'+letter+str(j),center,base)
-        wheel=pivot('Roue_'+letter+str(j),center,mount)
-        tire(*center,sign,R)
-        bind(wheel)
-export(front,roof)
+def finish_chassis():
+    for name,pos in {'FX_Stress_01':(nose-.4,0,sill),'Fx_Stress_02':(rear,0,roof),
+                     'FX_Fumee_Roue_G1':(wheels[-1],w-.58,.12),'FX_Fumee_Roue_D1':(wheels[-1],.58-w,.12),
+                     'Fx_Incendie':(rear,0,bed),'Fx_Moteur':(nose,0,floor)}.items():
+        pivot(name,pos,base)
+    bind(base)
+    for letter,sign in [('G',1),('D',-1)]:
+        for j,x in enumerate(wheels,1):
+            center=x,sign*(w-R*.428),R
+            mount=pivot('Roue_Elev_'+letter+str(j),center,base)
+            wheel=pivot('Roue_'+letter+str(j),center,mount)
+            tire(*center,sign,R)
+            bind(wheel)
+
+
+if __name__ == '__main__':
+    configure(key, fleet[key])
+    chassis()
+    cab()
+    fascia()
+    if cargo=='tanker':tank(rear-1.43)
+    else:flatbed(rear-.32)
+    finish_chassis()
+    export(front,roof)

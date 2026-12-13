@@ -1,14 +1,35 @@
 import json
+import struct
+import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
-from chi_cards import check, evidence, independent_models, index_checks, model_evidence, slot_summary
+from chi_cards import (check, current_model_checks, evidence, independent_models,
+                       index_checks, model_evidence, slot_summary)
 
 
 class SpawnCheck(unittest.TestCase):
+    def test_model_guid_next_to_object_separator(self):
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'controller'))
+        try:
+            from ndf_objects import scan_objects, ambiguous_split
+        finally:
+            sys.path.pop(0)
+        # Include class 171 because a shifted class-zero header also reads as 171.
+        def u(n):
+            return struct.pack('<I',n)
+        for suffix,second in [(1,171),(1,0),(4,0),(0,171)]:
+            guid = bytes(16-suffix)+b'\xab'*suffix
+            objects = [u(0)+u(0)+u(26)+guid, u(second)]
+            data = b''.join(record+b'\xab'*4 for record in objects)
+            parts = data.split(b'\xab'*4)[:-1]
+            self.assertEqual(len(parts)!=2 or ambiguous_split(parts,172,1),suffix>0)
+            self.assertEqual(scan_objects(data,2,172,1),(objects,[0,32]))
+
     def test_model_batch_is_by_body(self):
         with TemporaryDirectory() as tmp:
-            folder = Path(tmp)
+            folder = Path(tmp)/'chi-vehicle-evidence3'
+            folder.mkdir()
             cards = [dict(id=str(i),unit=i,source='u'+str(i),name='n'+str(i),
                           vehicle='v'+str(i),serializer_id=300+i) for i in range(20)]
             report=dict(ndf_sha256='a',china=dict(cards=cards))
@@ -17,6 +38,15 @@ class SpawnCheck(unittest.TestCase):
             (folder/'chi-live-a.json').write_text(json.dumps(dict(ndf_sha256='a',samples=[sample])))
             (folder/'report.json').write_text(json.dumps(report))
             self.assertEqual(len(model_evidence(folder)),20)
+            self.assertFalse(current_model_checks(Path(tmp),report))
+            (folder/'verification.txt').touch()
+            cards.append(dict(cards[0],id='extra',serializer_id=320,unit=20))
+            (folder/'report.json').write_text(json.dumps(report))
+            confirmed = current_model_checks(Path(tmp),report)
+            self.assertEqual(len(confirmed),20)
+            self.assertNotIn('extra',confirmed)
+            self.assertFalse(current_model_checks(Path(tmp),dict(report,ndf_sha256='old')))
+            cards.pop()
             cards[-1]['vehicle']=cards[0]['vehicle']
             (folder/'report.json').write_text(json.dumps(report))
             with self.assertRaisesRegex(ValueError,'20 distinct'):

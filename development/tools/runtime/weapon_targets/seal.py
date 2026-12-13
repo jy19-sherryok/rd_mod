@@ -18,6 +18,7 @@ def sources():
     art=json.loads((ROOT/'development/mod/shared_liveries.json').read_text())['units']['C625E']
     files.append(CARD.parents[1]/'shared'/art['country']/(art['scheme']+'.png'))
     files += [ROOT/'development/mod/weapon_targets.json',ROOT/'development/mod/loitering.json',ROOT/'development/tools/controller/Controller.cs']
+    files += [ROOT/'development/tools/audit/reader.py', ROOT/'development/tools/controller/ndf_objects.py']
     files += china_sources()
     return {p.relative_to(ROOT).as_posix():digest(p) for p in sorted(files)}
 
