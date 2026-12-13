@@ -1056,6 +1056,351 @@
         "combat_speed": 1000
       },
       "mesh": "J35"
+    },
+    {
+      "id": "L_5d6fee4524bf",
+      "platform": "CHI_6c6f4ad1cc",
+      "name": "J-10C CAP",
+      "donor": 128060,
+      "price": 155,
+      "photo": "193_3",
+      "mesh": "J10",
+      "air": "FLANKER",
+      "tuning": {
+        "ecm": 40,
+        "year": 2017,
+        "speed": 1000
+      }
+    },
+    {
+      "id": "L_0e6626317c66",
+      "platform": "CHI_6c6f4ad1cc",
+      "name": "J-10C AT",
+      "donor": 128060,
+      "price": 145,
+      "photo": "193_3",
+      "mesh": "J10",
+      "air": "FLANKER",
+      "tuning": {
+        "ecm": 40,
+        "year": 2017,
+        "speed": 1000
+      }
+    },
+    {
+      "id": "L_0ec612fe5425",
+      "platform": "CHI_6c6f4ad1cc",
+      "name": "J-10C LGB",
+      "donor": 128060,
+      "price": 150,
+      "photo": "193_3",
+      "mesh": "J10",
+      "air": "FLANKER",
+      "tuning": {
+        "ecm": 40,
+        "year": 2017,
+        "speed": 1000
+      }
+    },
+    {
+      "id": "L_0e6626317c66_link",
+      "platform": "CHI_6c6f4ad1cc",
+      "name": "J-10C AT LINK",
+      "donor": 128060,
+      "price": 160,
+      "photo": "193_3",
+      "mesh": "J10",
+      "air": "FLANKER",
+      "tuning": {
+        "ecm": 40,
+        "year": 2017,
+        "speed": 1000
+      }
+    },
+    {
+      "id": "L_0ec612fe5425_link",
+      "platform": "CHI_6c6f4ad1cc",
+      "name": "J-10C LGB LINK",
+      "donor": 128060,
+      "price": 165,
+      "photo": "193_3",
+      "mesh": "J10",
+      "air": "FLANKER",
+      "tuning": {
+        "ecm": 40,
+        "year": 2017,
+        "speed": 1000
+      }
+    },
+    {
+      "id": "L_0ec612fe5425_cluster",
+      "platform": "CHI_6c6f4ad1cc",
+      "name": "J-10C CLU",
+      "donor": 128060,
+      "price": 130,
+      "photo": "193_3",
+      "mesh": "J10",
+      "air": "FLANKER",
+      "tuning": {
+        "ecm": 40,
+        "year": 2017,
+        "speed": 1000
+      }
+    },
+    {
+      "id": "L_0ec612fe5425_cluster_link",
+      "platform": "CHI_6c6f4ad1cc",
+      "name": "J-10C CLU LINK",
+      "donor": 128060,
+      "price": 150,
+      "photo": "193_3",
+      "mesh": "J10",
+      "air": "FLANKER",
+      "tuning": {
+        "ecm": 40,
+        "year": 2017,
+        "speed": 1000
+      }
+    },
+    {
+      "id": "L_90dae5ced87a_cluster",
+      "platform": "CHI_98e081f3fc",
+      "name": "J-16 CLU",
+      "donor": 128060,
+      "price": 155,
+      "photo": "171_4",
+      "air": "FLANKER",
+      "tuning": {
+        "ecm": 45,
+        "year": 2017,
+        "speed": 1000
+      }
+    },
+    {
+      "id": "L_90dae5ced87a_cluster_link",
+      "platform": "CHI_98e081f3fc",
+      "name": "J-16 CLU LINK",
+      "donor": 128060,
+      "price": 175,
+      "photo": "171_4",
+      "air": "FLANKER",
+      "tuning": {
+        "ecm": 45,
+        "year": 2017,
+        "speed": 1000
+      }
+    },
+    {
+      "id": "L_5afbe9bc5bf2",
+      "platform": "CHI_3154df706c",
+      "name": "ZTZ-96",
+      "donor": 20067,
+      "price": 95,
+      "photo": "204_1",
+      "gun": "125mm ZTZ-96",
+      "aps": 0,
+      "tuning": {
+        "year": 1997,
+        "armor_front": 15,
+        "armor_sides": 7,
+        "armor_top": 3,
+        "speed": 55,
+        "combat_speed": 55,
+        "road_speed": 80,
+        "available_trained": 3
+      }
+    },
+    {
+      "id": "L_53c189667de1",
+      "platform": "CHI_36ef17873f",
+      "name": "ZTZ-96A",
+      "donor": 20067,
+      "price": 115,
+      "photo": "200_3",
+      "gun": "125mm ZTZ-96A",
+      "aps": 0,
+      "tuning": {
+        "year": 2006,
+        "armor_front": 17,
+        "armor_sides": 7,
+        "armor_top": 3,
+        "speed": 55,
+        "combat_speed": 55,
+        "road_speed": 80,
+        "available_trained": 3
+      }
+    },
+    {
+      "id": "L_0669f21f2ae1",
+      "platform": "CHI_c56861388d",
+      "name": "ZTZ-96B",
+      "donor": 20067,
+      "price": 130,
+      "photo": "198_2",
+      "gun": "125mm ZTZ-96B",
+      "aps": 0,
+      "tuning": {
+        "year": 2016,
+        "armor_front": 18,
+        "armor_sides": 7,
+        "armor_top": 3,
+        "speed": 65,
+        "combat_speed": 65,
+        "road_speed": 80,
+        "available_trained": 3
+      }
+    },
+    {
+      "id": "L_c2f3915a45d8",
+      "platform": "CHI_0acf333893",
+      "name": "ZTZ-99",
+      "donor": 126813,
+      "price": 150,
+      "photo": "194_0",
+      "gun": "125mm ZTZ-99",
+      "aps": 0,
+      "tuning": {
+        "year": 2001,
+        "armor_front": 20,
+        "armor_sides": 10,
+        "armor_top": 4,
+        "speed": 65,
+        "combat_speed": 65,
+        "road_speed": 80,
+        "available_trained": 2
+      }
+    },
+    {
+      "id": "L_286b156030f9",
+      "platform": "CHI_0c17e3aaa7",
+      "name": "ZTZ-99B",
+      "donor": 126813,
+      "price": 195,
+      "photo": "207_4",
+      "gun": "125mm ZTZ-99B",
+      "aps": 1,
+      "tuning": {
+        "year": 2025,
+        "armor_front": 24,
+        "armor_sides": 10,
+        "armor_top": 4,
+        "speed": 70,
+        "combat_speed": 70,
+        "road_speed": 80,
+        "available_trained": 2
+      }
+    },
+    {
+      "id": "L_742bd81b8f91",
+      "platform": "CHI_49ae387270",
+      "name": "MENGSHI LOG",
+      "donor": 19832,
+      "price": 15,
+      "photo": "209_0",
+      "chassis": 20137,
+      "tuning": {
+        "year": 2008,
+        "supply_capacity": 600,
+        "hp": 5,
+        "speed": 85,
+        "road_speed": 150,
+        "combat_speed": 85,
+        "available_trained": 8
+      }
+    },
+    {
+      "id": "L_fb6181029f1c",
+      "platform": "CHI_786c6055c0",
+      "name": "EQ2102",
+      "donor": 19832,
+      "price": 25,
+      "photo": "214_1",
+      "chassis": 19193,
+      "tuning": {
+        "year": 1998,
+        "supply_capacity": 1200,
+        "hp": 5,
+        "speed": 70,
+        "road_speed": 135,
+        "combat_speed": 70,
+        "available_trained": 6
+      }
+    },
+    {
+      "id": "L_c31a18376910",
+      "platform": "CHI_ac2479a0cd",
+      "name": "MV3",
+      "donor": 19832,
+      "price": 30,
+      "photo": "215_3",
+      "chassis": 19488,
+      "tuning": {
+        "year": 2011,
+        "supply_capacity": 1500,
+        "hp": 10,
+        "speed": 70,
+        "road_speed": 145,
+        "combat_speed": 70,
+        "available_trained": 5
+      }
+    },
+    {
+      "id": "L_90b50bbac9d8",
+      "platform": "CHI_f7eacd852d",
+      "name": "SX2190",
+      "donor": 19832,
+      "price": 35,
+      "photo": "218_1",
+      "chassis": 19832,
+      "tuning": {
+        "year": 1995,
+        "supply_capacity": 1800,
+        "hp": 10,
+        "speed": 65,
+        "road_speed": 130,
+        "combat_speed": 65,
+        "available_trained": 4
+      }
+    },
+    {
+      "id": "L_7ede0ce510ce",
+      "platform": "CHI_f4f1243370",
+      "name": "SX2300",
+      "donor": 19832,
+      "price": 45,
+      "photo": "221_2",
+      "chassis": 19980,
+      "tuning": {
+        "year": 2005,
+        "supply_capacity": 2400,
+        "hp": 10,
+        "speed": 60,
+        "road_speed": 120,
+        "combat_speed": 60,
+        "available_trained": 3
+      }
+    },
+    {
+      "id": "L_28bcefe1cb30",
+      "platform": "CHI_c1511c8534",
+      "name": "ZSD-89 LOG",
+      "donor": 19832,
+      "price": 30,
+      "photo": "226_4",
+      "chassis": 19506,
+      "tuning": {
+        "year": 1990,
+        "supply_capacity": 1200,
+        "hp": 10,
+        "speed": 60,
+        "road_speed": 100,
+        "combat_speed": 60,
+        "available_trained": 5,
+        "armor_front": 1,
+        "armor_sides": 1,
+        "armor_rear": 1,
+        "armor_top": 1
+      }
     }
   ],
   "photos": {
@@ -1280,6 +1625,78 @@
       "title": "中国海军三型舰载机在福建舰成功完成起降训练|舰载机_新浪财经_新浪网",
       "src": "https://n.sinaimg.cn/spider20250923/439/w768h471/20250923/1189-19910f3200a84458084e39ff869b4041.jpg",
       "sha256": "97ef2e50550854d8d419d40a2dde158d7371499b34042e8df4752ab4de056c44"
+    },
+    "193_3": {
+      "page": "https://k.sina.com.cn/article_6448751756_18060248c00100rvbo.html",
+      "title": "歼10C战机起飞, 挂载一神秘导弹, 200公里外的目标死期到了|导弹|空地导弹|防区|制导型|战斗机_新浪新闻",
+      "src": "https://k.sinaimg.cn/n/sinacn21/100/w1500h1000/20180916/5bd4-hkahyhx8683041.jpg/w700d1q75cms.jpg?by=cms_fixed_width",
+      "sha256": "ee485d0e7986f55f79422ce9031822a3d3c9e8f19ce8f414522cd4dd03e20bfa"
+    },
+    "204_1": {
+      "page": "https://mil.news.sina.com.cn/p/2008-09-02/1011519380.html",
+      "title": "我装甲部队自查230余条96坦克常见故障(组图)_新浪军事_新浪网",
+      "src": "https://i0.sinaimg.cn/jc/p/2008-09-02/U1335P27T1D519380F26DT20080902101348.jpg",
+      "sha256": "a6d123405c44bd82991a90908dbc76e2553b6679e99797b1dafeb2e835725e6b"
+    },
+    "200_3": {
+      "page": "https://cj.sina.com.cn/articles/view/7301049552/1b32d2cd0020019plw",
+      "title": "96A改坦克来了，加装主动防御，实际战备需要，有多强悍？_新浪财经",
+      "src": "https://k.sinaimg.cn/n/sinakd20260304s/200/w640h360/20260304/6f67-b5bf22fbf770d2604fc71da8ee55a5e6.png/w700d1q75cms.jpg",
+      "sha256": "7e40a21580822a604757687c64cb1b687cf7fee95bd2d3c0454ca49496788b8f"
+    },
+    "198_2": {
+      "page": "https://mil.news.sina.com.cn/jssd/2019-08-09/doc-ihytcitm8046525.shtml",
+      "title": "伊朗参加坦克大赛坦言俄T72不如中国96B 或有意采购|伊朗|中国|俄罗斯_新浪军事_新浪网",
+      "src": "https://n.sinaimg.cn/mil/crawl/106/w550h356/20190809/03a2-iaxiufp4020715.jpg",
+      "sha256": "5f08dc100e2795e0665d00677cf5fc4f03e6d9aae5f853c041f6d32deb2b833e"
+    },
+    "194_0": {
+      "page": "https://mil.news.sina.com.cn/2010-01-07/0728579802.html",
+      "title": "北京军区研制成功坦克夜间射击简易热成像靶_新浪军事_新浪网",
+      "src": "https://i1.sinaimg.cn/jc/2010-01-07/U2142P27T1D579802F3DT20100107074939.jpg",
+      "sha256": "b54bb56bffd2aeb47963529a6135cc9cc3c28229430da4ea837e71d706b3ec0e"
+    },
+    "207_4": {
+      "page": "https://finance.sina.com.cn/jjxw/2025-09-08/doc-infptqvu6471493.shtml",
+      "title": "“大国重器”集中亮相阅兵场，解密尖端武器装备|战车_新浪财经_新浪网",
+      "src": "https://n.sinaimg.cn/spider20250908/372/w750h422/20250908/4b0e-44618c11e66015e759afbeb6b34102fa.jpg",
+      "sha256": "0d0085a858d8ab571949793f2c72df47604f75c6551a8181cfd4b4afbdd78e7b"
+    },
+    "209_0": {
+      "page": "https://mil.news.sina.com.cn/jssd/2017-12-12/doc-ifyppemf6472669.shtml",
+      "title": "我军或组建超轻型机械化部队 西藏军区已换装新军车|西藏|解放军|美军_新浪军事_新浪网",
+      "src": "https://n.sinaimg.cn/mil/crawl/w550h309/20171212/a4z0-fypnsip9445175.jpg",
+      "sha256": "7aa58a82dd4d557b343f0e8223ebf9fc6d33e0307beb684451e95edaee2da6c4"
+    },
+    "214_1": {
+      "page": "https://news.sina.com.cn/o/2015-09-06/doc-ifxhqhuf8126247.shtml",
+      "title": "118台东风军车参加纪念抗战胜利70周年阅兵式(高清组图)|东风|军车|阅兵式_新浪新闻",
+      "src": "https://n.sinaimg.cn/translate/20150906/H20S-fxhqhvn9643614.jpg",
+      "sha256": "a34299726b4408d56f075ae480d64a97e9665995a3b55a2468812deac9c0ad63"
+    },
+    "215_3": {
+      "page": "https://k.sina.com.cn/article_1403502910_53a7c13e02701h03s.html?from=auto&subch=oauto",
+      "title": "93阅兵！一汽MV3战术平台技术优势-新浪汽车",
+      "src": "https://n.sinaimg.cn/sinakd20110/345/w1267h678/20260315/1850-58523e100064945bf8d16c2c89469815.jpg",
+      "sha256": "f0b0d60db3944b5706f0e2af3be0f4a6aa8fa77729c6214d4c89f878ecfe62b7"
+    },
+    "218_1": {
+      "page": "https://auto.sina.com.cn/news/2009-01-04/1456446270.shtml",
+      "title": "经典卡车之陕汽SX2190重型越野车_新浪汽车_新浪网",
+      "src": "https://i2.sinaimg.cn/qc/cr/2009/0104/2507883851.jpg",
+      "sha256": "f2e7c723511ee7e69e67f307862b7882d0e1ed202376cc3fc81ccba22fa6328e"
+    },
+    "221_2": {
+      "page": "https://cj.sina.com.cn/articles/view/2091458914/7ca9216200101aexu",
+      "title": "双钱轮胎：与胜利同行，共享荣耀_新浪财经",
+      "src": "https://k.sinaimg.cn/n/sinakd20117/228/w664h364/20250906/d654-03d85d928b433e951cb15bfe4673c763.jpg/w700d1q75cms.jpg",
+      "sha256": "71d65f56c5b7aaedaf12bd820317cc939f74cc045d2d1837a62bf3f39031b8eb"
+    },
+    "226_4": {
+      "page": "https://k.sina.com.cn/article_6634347305_18b701b2900100fu8a.html",
+      "title": "ZSD89式装甲输送车是我军90年代开始装备|63式_新浪新闻",
+      "src": "https://k.sinaimg.cn/n/sinacn20190705s/793/w479h314/20190705/0931-hzmafvm4990035.jpg/w700d1q75cms.jpg?by=cms_fixed_width",
+      "sha256": "366ba8bf608d361a2aba2bd3d522829fe4129042ed3690f9f2525996ff931785"
     }
   }
 }

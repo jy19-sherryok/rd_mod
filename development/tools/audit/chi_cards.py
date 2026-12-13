@@ -69,12 +69,29 @@ def evidence(directory, batch):
     return r, rows, check(rows, samples())
 
 
+def appearance_status(spec):
+    if 'donor' not in spec:
+        return ''
+    if spec.get('mesh'):
+        return '外部机体 '+spec['mesh']+'（同族共用）'
+    if 'chassis' in spec:
+        return '游戏底盘代用 '+str(spec['chassis'])
+    if spec['role'].startswith('INF') or spec['donor']==18883:
+        return '沿用游戏步兵'
+    if spec['donor'] in (126387,126643,126813,134901):
+        return '沿用项目模型 '+str(spec['donor'])
+    if spec['donor']==20837:
+        return '沿用游戏建筑'
+    return '沿用供体外观 '+str(spec['donor'])
+
+
 def progress(stage, output):
     report = json.loads((stage/'report.json').read_bytes())
     raw = (stage/'chi-plan.json').read_bytes()
     if hashlib.sha256(raw).hexdigest()!=report['china']['plan']:
         raise ValueError('Mismatched plan and report')
     specs = json.loads(raw)
+    photos = json.loads((ROOT/'development/mod/china_cards.json').read_bytes())['photos']
     cards = {c['id']:(i,c) for i,c in enumerate(report['china']['cards'],1)}
     verified = {}
     for batch in range(1,len(cards)//20+1):
@@ -92,7 +109,7 @@ def progress(stage, output):
     with output.open('w',encoding='utf-8-sig',newline='') as f:
         writer = csv.writer(f)
         writer.writerow(['批次','序号','状态','平台','挂载','兵牌','分类','角色','标签','价格','卡组编号',
-                         '供体编号','照片','挂载ID','生成实测版本 SHA-256'])
+                         '供体编号','照片','挂载ID','生成实测版本 SHA-256','当前外观来源','照片来源页'])
         for k,s in sorted(specs.items(),key=lambda item:cards.get(item[0],(9999,))[0]):
             index, c = cards.get(k,('',{}))
             status = '已构建' if c else '待制作'
@@ -100,7 +117,8 @@ def progress(stage, output):
                 status = '当版生成通过' if verified[k]==report['ndf_sha256'] else '旧版生成通过'
             writer.writerow([(index+19)//20 if index else '',index,status,s['title'],s['variant'],c.get('name'),
                              s['branch'],s['role'],' '.join(s['tags']),c.get('price'),c.get('serializer_id'),
-                             c.get('donor'),c.get('photo'),k,verified.get(k)])
+                             c.get('donor'),c.get('photo'),k,verified.get(k),appearance_status(s),
+                             photos[c['photo']]['page'] if c else ''])
     print('Planned',len(specs),'built',len(cards),'spawned across versions',len(verified))
 
 

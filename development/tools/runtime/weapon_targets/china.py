@@ -70,6 +70,11 @@ def plan():
                 slots.append(dict(weapon=weapon['id'], name=weapon['name'], group=s['magazine'],
                                   link=bool(f.get('datalink_enabled')),
                                   stock=load['magazines'][s['magazine']], anchor=weapon['retail_ammo_id']))
+            if u['branch']=='AIR' and k.endswith(('_cluster','_cluster_link')):
+                # The ground rocket placeholder's attack profile isn't an aircraft ability.
+                assert slots[1]['anchor']==84610 and slots[1]['stock']==4
+                tags.discard('TOP')
+                slots[1].update(anchor=93496,name='CLU')
             fields = dict(u['fields'])
             if fields['optics']>=170:
                 tags.add('REC')
@@ -96,6 +101,7 @@ def plan():
             short.update(source=127437,label='PL-10')
             link = 'LINK' in card['tags']
             src, label = {91728:(127438,'PL-15'),89986:(89986,'CM-502KG'),
+                          93496:(133466 if link else 93496,'CLU'),
                           91867:(133466 if link else 91867,'LGB'),
                           91700:(91700,'YJ-91'),89612:(89612,'YJ-83K')}[main['anchor']]
             assert not link or src in (89986,133466)
@@ -119,7 +125,7 @@ def plan():
             hmg['label'] = 'QJC-89'
             for slot in coax:
                 slot['label'] = 'GPMG'
-            if entry['donor']==126813:
+            if entry['donor']==126813 and entry.get('aps',True):
                 card['tags'] = sorted(set(card['tags'])|{'APS'})
         if entry['donor']==20837:
             card['smoke'] = 0
@@ -191,7 +197,20 @@ def build(packed, report, labels, stage):
         m['CompanyUnit'] = module(m['CompanyUnit']['ref'],'company-link',CompanyDescriptor=ref(company))
         is625 = spec['platform']==C625
         changes = {}
-        if fob:
+        cargo = spec['role']=='SUPPLY' and not fob
+        if cargo:
+            assert donor==19832 and 'WeaponManager' not in m and not spec['slots']
+            other = d.read(spec['chassis'])
+            src = dict(other['Modules'])
+            m['ApparenceModel'] = src['ApparenceModel']
+            m['Supply'] = module(m['Supply']['ref'],'supply',SupplyCapacity=float(fields['supply_capacity']))
+            m['Damage'] = module(src['Damage']['ref'],'health',MaxDamages=float(fields['hp']),MaxHPForHUD=fields['hp'])
+            m['MouvementHandler'] = module(src['MouvementHandler']['ref'],'drive',Maxspeed=fields['speed']*52.,
+                                            SpeedBonusOnRoad=fields['road_speed']/fields['speed']-1.)
+            changes.update(AliasName=spec['name'],ProductionYear=fields['year'],UnitMovingType=other['UnitMovingType'],
+                           VitesseCombat=fields['combat_speed']*52.)
+            stocks = []
+        elif fob:
             assert 'Building' in m and 'WeaponManager' not in m and not spec['slots']
             m['Supply'] = module(m['Supply']['ref'],'supply',SupplyCapacity=float(fields['supply_capacity']))
             stocks = []
@@ -238,12 +257,16 @@ def build(packed, report, labels, stage):
             infos = d.read(cid_air)['WeaponInfos']
             assert [d.read(i['ref'])['WeaponIndex'] for i in infos]==[2,3]
             pairs = [ref(clone(i['ref'],'store/'+str(n),Count=slot['stock'],
-                               MissileType=2 if slot['source'] in (91867,133466) else 1))
+                               MissileType=2 if slot['source'] in (91867,133466,93496) else 1))
                      for n,(i,slot) in enumerate(zip(infos,(short,main)))]
             carriage = clone(cid_air,'pylons',WeaponInfos=pairs)
             m['MissileCarriage'] = module(m['MissileCarriage']['ref'],'carriage',Connoisseur=ref(carriage))
         elif 'gun' in spec:
             assert spec['role'] in ('MBT','LT')
+            if donor==126813 and 'APS' not in spec['tags']:
+                assert len(turrets)==3 and stocks[3]==4
+                turrets=turrets[:2]
+                stocks[3]=-1
             speed = fields['speed']
             changes.update(VitesseCombat=fields['combat_speed']*52.,HitRollECMModifier=-fields['ecm']/100.)
             m['MouvementHandler'] = module(m['MouvementHandler']['ref'],'drive',Maxspeed=speed*52.,
@@ -259,7 +282,7 @@ def build(packed, report, labels, stage):
                      for k in ('Front','Sides','Rear','Top')}
             private = clone(common,'health',BlindageProperties=ref(clone(armor,'armor',**sides)))
             m['Damage'] = module(m['Damage']['ref'],'damage',CommonDamageDescriptor=ref(private))
-        elif not fob:
+        elif not fob and not cargo:
             assert spec['role'].startswith('INF') or donor==18883
             speed = fields['speed']*52.
             changes['VitesseCombat'] = speed
@@ -293,7 +316,7 @@ def build(packed, report, labels, stage):
                 if donor==127509:
                     mounts.append(d.read(tr)['MountedWeaponDescriptorList'][1])
                 turrets[1] = ref(clone(tr,'inf/turret',MountedWeaponDescriptorList=mounts))
-        if not fob:
+        if not fob and not cargo:
             m['WeaponManager'] = module(m['WeaponManager']['ref'],'weapons',TurretDescriptorList=turrets,Salves=stocks)
         icon = ICON.replace('C625E',tag)
         texture = clone(u['TextureForInterface']['ref'],'portrait',FileName=icon)
@@ -304,7 +327,7 @@ def build(packed, report, labels, stage):
                     ClassNameForDebug='Unit_RD_'+tag,_ShortDatabaseName='Descriptor_Unit_RD_SPECIAL_'+tag,
                     TextureForInterface=ref(texture),MaxPacks=fields['packs'],
                     MaxDeployableAmount=avail,ProductionPrice=([spec['price']]*len(u['ProductionPrice'])
-                        if spec.get('air') else [spec['price']]+u['ProductionPrice'][1:]),**changes)
+                        if spec.get('air') or cargo or 'gun' in spec else [spec['price']]+u['ProductionPrice'][1:]),**changes)
         ids.append([sid,ref(uid)])
         playable.append(ref(uid))
         result['cards'].append(dict(id=spec['id'],unit=uid,company=company,source=tag,serializer_id=sid,
@@ -381,7 +404,7 @@ def arm_cards(packed, report, cards, labels):
         vehicle = spec['platform']==C625
         if vehicle and 'AB' in spec['tags']:
             continue
-        if card['donor'] in (20837,133474):
+        if card['donor'] in (19832,20837,133474):
             continue
         # The engine orders squad slots as rifle / AT / MG. Scout FPV
         # operators use the third slot for the existing controller payload.
@@ -414,9 +437,11 @@ def arm_cards(packed, report, cards, labels):
                 slot = spec['slots'][1 if tank and idx==0 and d.read(aid)['Arme']==3 else mapping[idx]]
                 if air:
                     aid = slot['source']
-                    if aid in (127437,127438):
+                    if aid in (127437,127438,93496):
                         # These two IDs are used by the existing AWACS and EW tables.
-                        card['stocks'][idx] = slot['stock']
+                        size = d.read(aid)['AffichageMunitionParSalve']
+                        assert slot['stock']%size==0
+                        card['stocks'][idx] = slot['stock']//size
                         if mount['Ammunition']['ref']!=aid:
                             mounts[mi] = e.ref(e.patch(e.clone(m['ref'],key+f'air/{ti}/{mi}'),Ammunition=e.ref(aid)))
                         continue
@@ -431,6 +456,11 @@ def arm_cards(packed, report, cards, labels):
                 size = 600 if vehicle else gcd(slot['stock'],src['AffichageMunitionParSalve'])
                 if air and aid==133466:
                     changes['NbTirParSalves'] = size = 2
+                    if slot['anchor']==93496:
+                        payload=d.read(93496)
+                        for field in ('Arme','IsSubAmmunition','PhysicalDamages','SuppressDamages',
+                                      'RadiusSplashPhysicalDamages','RadiusSplashSuppressDamages','InterfaceWeaponTexture'):
+                            changes[field]=payload[field]
                 if tank and idx==0:
                     size = slot['stock']
                     changes['NbTirParSalves'] = size
@@ -608,6 +638,12 @@ def verify(d, report, stage, packed):
         if 'ENG' in c['tags']:
             assert mounted=={133484} and c['stocks'][0]==5000
         spec = specs[c['id']]
+        if c['donor']==19832:
+            assert not mounted and 'WeaponManager' not in mods and unit['Factory']==3
+            assert d.read(body(d,mods['Supply']))['SupplyCapacity']==spec['fields']['supply_capacity']
+            assert d.read(body(d,mods['Damage']))['MaxDamages']==spec['fields']['hp']
+            assert mods['ApparenceModel']==dict(d.read(spec['chassis'])['Modules'])['ApparenceModel']
+            assert d.read(body(d,mods['MouvementHandler']))['UnitMovingType']==unit['UnitMovingType']
         if spec.get('air'):
             assert 'AttacheAeroport' in mods and 'FlareModule' in mods
             assert unit['Factory']==AIR_FACTORY[spec['branch']]
@@ -634,6 +670,14 @@ def verify(d, report, stage, packed):
             assert [v['Count'] for v in stores]==[s['stock'] for s in spec['slots'][-2:][::-1]]
             expected = {a['source']:a['ammo'] for a in c['equipment']}
             assert mounted=={expected.get(s['source'],s['source']) for s in spec['slots']}
+            if 'CLU' in c['tags']:
+                linked='LINK' in c['tags']
+                aid=expected[133466] if linked else 93496
+                row,=[a for a in report['ammunition'] if a['ammo']==aid]
+                assert d.read(aid)['IsSubAmmunition'] and row['kind']==(7 if linked else 6)
+                assert d.read(aid)['AffichageMunitionParSalve']*c['stocks'][3]==4
+                if not linked:
+                    assert row['missile']==report['bomb_fx']['groups']['BL755_Cluster']['proxy']
             assert bool(mounted.intersection(p['ammo'] for p in db['link_air']))==('LINK' in c['tags'])
             assert ('Aircraft{'+guid(c['unit'])+',' in ew)==('EW' in c['tags'])
         if 'FPV' in c['tags']:
@@ -644,6 +688,8 @@ def verify(d, report, stage, packed):
             assert c['stocks'][0]==1 and sum(d.read(a['ammo'])['Arme']==3 for a in guns)==1
             if 'APS' in c['tags']:
                 assert report['aps']['ammo'] in mounted and c['stocks'][3]==4
+            else:
+                assert report['aps']['ammo'] not in mounted
             assert mods['ApparenceModel']==dict(d.read(c['donor'])['Modules'])['ApparenceModel']
         for item in c.get('equipment',[]):
             assert item['ammo'] in mounted and item['source'] not in mounted

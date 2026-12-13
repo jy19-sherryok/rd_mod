@@ -22,6 +22,8 @@ int main(){
             if(p && p->link)assert(!has(row.tags,Tag::T_OWN_VISION));
             else if(row.kind==unsigned(Kind::ATGM))
                 assert(matches(row.tags,bit(Tag::T_OWN_VISION)|bit(Tag::T_MISSILE)|bit(Tag::T_HEAT)));
+            else if(has(row.tags,Tag::T_CLUSTER))
+                assert(matches(row.tags,bit(Tag::T_OWN_VISION)|bit(Tag::T_BOMB)|bit(Tag::T_HEAT),bit(Tag::T_HE)));
             else assert(matches(row.tags,bit(Tag::T_OWN_VISION)|bit(Tag::T_BOMB)|bit(Tag::T_HE)));
         }
         if(row.kind==0)continue;
