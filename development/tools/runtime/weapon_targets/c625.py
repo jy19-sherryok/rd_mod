@@ -271,7 +271,7 @@ def resources(stage, d, cards):
             from hashlib import sha256
             layers = lambda pack: Counter(sha256(pack.get(k)).digest() for k in pack.entries if airplane in k)
             prior, current = layers(old),layers(new)
-            assert not prior-current and list((current-prior).values())==[12]
+            assert not prior-current and list((current-prior).values())==[21]
         for k in changes:
             if airplane in k:
                 assert k.endswith(('.tgv','texobject_.ndfbin'))
@@ -288,6 +288,7 @@ def resources(stage, d, cards):
                 pack = new.get(k).lower()
                 assert all(name in pack for name in (b'c625e',b'xju9_j10',b'xju9_j15',b'xju9_j35',b'xju9_su35'))
                 assert all(('xju9_'+key.lower()+'_chi').encode() in pack for key in trucks)
+                assert all(x in pack for x in (b'xju9_j20r_chi', b'xju9_gear10_chi', b'xju9_gear20_chi'))
                 del pack
         del old
         out = root/rel
@@ -301,7 +302,7 @@ def resources(stage, d, cards):
             if compact:
                 all_lods = [check.entries[k][1] for k in changes if k not in preserve and airplane not in k]
                 assert len(all_lods)==3*(1+len(trucks)) and len(set(all_lods))==1
-                assert sorted(Counter(check.entries[k][1] for k in check.entries if airplane in k).values())==[3,3,12]
+                assert sorted(Counter(check.entries[k][1] for k in check.entries if airplane in k).values())==[3,3,21]
                 saved = sum((size+check.align-1)//check.align*check.align
                             for _,_,size in check.entries.values())+check.start-out.stat().st_size
                 print(f'PASS: {len(check.entries)} TGV paths, {saved} bytes saved, 625E and {len(trucks)} trucks share one atlas')

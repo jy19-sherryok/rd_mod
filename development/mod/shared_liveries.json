@@ -21,6 +21,7 @@
     "SX2190": {"country":"CHI", "scheme":"woodland", "insignia":"star", "number":"861"},
     "SX2300": {"country":"CHI", "scheme":"woodland", "insignia":"star", "number":"131"},
     "C625E": {"country":"CHI", "scheme":"woodland", "insignia":"star", "number":"625"},
+    "J20R": {"country":"CHI", "scheme":"coastal", "insignia":"star", "number":"2031"},
     "J35": {"country":"CHI", "scheme":"coastal", "insignia":"star", "number":"35"},
     "SU35": {"country":"CHI", "scheme":"coastal", "insignia":"star", "number":"42"},
     "J15": {"country":"CHI", "scheme":"coastal", "insignia":"star", "number":"15"},

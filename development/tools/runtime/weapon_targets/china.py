@@ -20,7 +20,8 @@ SPECIAL = {'预警':'AEW','电子战':'EW','打击FPV':'FPV','FPV':'FPV','灭火
 C625 = 'CHI_533584e55c'
 DECK_TYPES = {'motorized':'5e767965e3000000','airborne':'0bb7685ed9380000'}
 AIR_FACTORY = {'AIR':7, 'NAV':12, 'SPECIAL':14}
-JET_MESHES = ('J10','J15','SU35','J35')
+JET_MESHES = ('J10','J15','SU35','J35','J20R')
+SHOWROOM_GEAR = {'J10':'GEAR10','J20R':'GEAR20'}
 FPV_OPERATORS = frozenset(('WU ZHEN', 'TE ZHAN', 'FPV ZU'))
 TRUCKS = ('EQ2102','MSLOG','MV3','SX2190','SX2300')
 
@@ -34,7 +35,10 @@ def sources():
         files.extend([WORK/'imports/chi-ground'/key/'cargo.fbx',
                       DIST.parent/f'assets/meshes/xju9_{key.lower()}_chi.fbx',
                       DIST.parent/f'source/units/XJU9_{key}_CHI.unit.wsd'])
-    for key in JET_MESHES:
+    files.append(ROOT/'development/tools/model_probe/prepare_showroom.py')
+    for key in ('J20R',*SHOWROOM_GEAR.values()):
+        files.append(WORK/'imports/chi-jets'/(key+'.fbx'))
+    for key in (*JET_MESHES,*SHOWROOM_GEAR.values()):
         files.append(DIST.parent/f'assets/meshes/xju9_{key.lower()}_chi.fbx')
         files.append(DIST.parent/f'source/units/XJU9_{key}_CHI.unit.wsd')
     return files
@@ -603,7 +607,24 @@ def jet_models(packed, result, cards):
                 meshes[path] = clone(a['MeshDescriptor']['ref'],path,FileName=path)
             views.append(clone(orig['ref'],a['SelectorId'],MeshDescriptor=meshes[path]))
         assert len(meshes)==3
-        template = clone(tid,'template',DepictionAlternatives=views)
+        extra = {}
+        if key in SHOWROOM_GEAR:
+            gear_name = 'XJU9_'+SHOWROOM_GEAR[key]+'_CHI'
+            carrier_unit = compiled.read(units['Unit_'+gear_name])
+            carrier_art = compiled.read(appearance(compiled,dict(carrier_unit['Modules'])['ApparenceModel']))
+            gear_path = compiled.read(mesh(compiled,carrier_art)['ref'])['FileName']
+            assert gear_name in gear_path
+            part, = d.read(tid)['SubDepictions']
+            part = part['ref']
+            assert d.read(part)['IdName']=='Landing Gear'
+            gear = d.read(part)['Depiction']['ref']
+            show, hide = d.read(gear)['DepictionAlternatives']
+            assert d.read(hide['ref'])=={'SelectorId':'none'}
+            gear_mesh = clone(d.read(show['ref'])['MeshDescriptor']['ref'],'gear-mesh',FileName=gear_path)
+            visible = clone(show['ref'],'show',MeshDescriptor=gear_mesh)
+            choices = clone(gear,'gear',DepictionAlternatives=[visible,hide])
+            extra['SubDepictions'] = [clone(part,'gear-slot',Depiction=choices)]
+        template = clone(tid,'template',DepictionAlternatives=views,**extra)
         carrier = clone(dep,'depiction',DepictionTemplate=template)
         models[key] = (clone(body(d,app),'app',Depiction=carrier),next(iter(meshes.values())))
     for c in result['cards']:
@@ -616,6 +637,11 @@ def jet_models(packed, result, cards):
         mods['ApparenceModel'], high = models[key]
         con = d.read(body(d,mods['MissileCarriage']))['Connoisseur']['ref']
         e.patch(con,MeshDescriptor=high)
+        if key=='J20R':
+            # Cosmetic replacement only. Keep the existing flight and damage descriptors.
+            assert c['donor']==126387
+            e.patch(c['unit'],Modules=list(mods.items()))
+            continue
         for module, fields in [('Damage',dict(MaxDamages=float(spec['fields']['hp']),MaxHPForHUD=spec['fields']['hp'])),
                                ('MouvementHandler',dict(Maxspeed=spec['fields']['speed']*52.))]:
             src = mods[module]['ref']
@@ -1009,6 +1035,12 @@ def verify(d, report, stage, packed):
             assert not any(p.get(k,'').lower().startswith('pilot') for k in ('Anchor','IdName') for p in parts)
             gear, = [d.read(p['Depiction']['ref']) for p in parts if p.get('IdName')=='Landing Gear']
             assert d.read(gear['Selector']['ref'])['PhysicalProperty']=='InShowRoom'
+            if spec.get('mesh') in SHOWROOM_GEAR:
+                show, hide = [d.read(v['ref']) for v in gear['DepictionAlternatives']]
+                assert show['SelectorId']=='high' and hide=={'SelectorId':'none'}
+                expected_gear = 'XJU9_'+SHOWROOM_GEAR[spec['mesh']]+'_CHI'
+                assert expected_gear in d.read(show['MeshDescriptor']['ref'])['FileName']
+                assert len(parts)==1
             assert d.read(body(d,mods['MouvementHandler']))['LandingGearOutPhysicalPropertyName']=='InShowRoom'
             mission = spec['air']=='MISSION'
             if mission:
@@ -1026,8 +1058,12 @@ def verify(d, report, stage, packed):
                 assert info['MeshDescriptor']==mesh(d,tpl)
                 assert all('XJU9_'+spec['mesh']+'_CHI' in d.read(d.read(t['ref'])['MeshDescriptor']['ref'])['FileName']
                            for t in tpl['DepictionAlternatives'])
-                assert d.read(body(d,mods['Damage']))['MaxDamages']==spec['fields']['hp']
-                assert d.read(body(d,mods['MouvementHandler']))['Maxspeed']==spec['fields']['speed']*52.
+                if spec['mesh']=='J20R':
+                    base = dict(d.read(126387)['Modules'])
+                    assert all(mods[k]==base[k] for k in ('Damage','MouvementHandler'))
+                else:
+                    assert d.read(body(d,mods['Damage']))['MaxDamages']==spec['fields']['hp']
+                    assert d.read(body(d,mods['MouvementHandler']))['Maxspeed']==spec['fields']['speed']*52.
             expected = {a['source']:a['ammo'] for a in c['equipment']}
             command = 128069 if spec['role']=='EW_AIR' else 127793
             assert mounted==({expected.get(s['source'],s['source']) for s in spec['slots']} or {command})

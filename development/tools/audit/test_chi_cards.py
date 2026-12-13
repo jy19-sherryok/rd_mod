@@ -2,10 +2,16 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
-from chi_cards import check, evidence, index_checks, slot_summary
+from chi_cards import check, evidence, independent_models, index_checks, slot_summary
 
 
 class SpawnCheck(unittest.TestCase):
+    def test_model_count_ignores_variants_and_showroom_parts(self):
+        cards = [dict(name='J-20',mesh='J20R'),dict(name='J-20A',mesh='J20R'),
+                 dict(name='J-10',mesh='J10',gear='GEAR10'),dict(name='Truck',truck='MV3'),
+                 dict(name='FPV',armory_only=True,mesh='Display'),dict(name='Infantry')]
+        self.assertEqual(independent_models(cards),{'J20R':['J-20','J-20A'],'MV3':['Truck']})
+
     card = dict(id='L_a', unit=123, source='CHI_L_A', serializer_id=101, name='A')
     unit = dict(object=123, name='Unit_RD_CHI_L_A', position=[1.,2.,3.], hp=5.)
 

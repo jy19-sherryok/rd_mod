@@ -310,6 +310,7 @@
       "price": 195,
       "photo": "140_0",
       "air": "J20",
+        "mesh": "J20R",
       "tuning": {
         "year": 2017,
         "ecm": 50,
@@ -325,6 +326,7 @@
       "price": 185,
       "photo": "140_0",
       "air": "J20",
+        "mesh": "J20R",
       "tuning": {
         "year": 2017,
         "ecm": 50,
@@ -340,6 +342,7 @@
       "price": 180,
       "photo": "140_0",
       "air": "J20",
+        "mesh": "J20R",
       "tuning": {
         "year": 2017,
         "ecm": 50,
@@ -355,6 +358,7 @@
       "price": 200,
       "photo": "140_0",
       "air": "J20",
+        "mesh": "J20R",
       "tuning": {
         "year": 2017,
         "ecm": 50,
@@ -370,6 +374,7 @@
       "price": 195,
       "photo": "140_0",
       "air": "J20",
+        "mesh": "J20R",
       "tuning": {
         "year": 2017,
         "ecm": 50,
@@ -385,6 +390,7 @@
       "price": 210,
       "photo": "142_2",
       "air": "J20",
+        "mesh": "J20R",
       "tuning": {
         "year": 2025
       }
@@ -397,6 +403,7 @@
       "price": 200,
       "photo": "142_2",
       "air": "J20",
+        "mesh": "J20R",
       "tuning": {
         "year": 2025
       }
@@ -409,6 +416,7 @@
       "price": 195,
       "photo": "142_2",
       "air": "J20",
+        "mesh": "J20R",
       "tuning": {
         "year": 2025
       }
@@ -421,6 +429,7 @@
       "price": 215,
       "photo": "142_2",
       "air": "J20",
+        "mesh": "J20R",
       "tuning": {
         "year": 2025
       }
@@ -433,6 +442,7 @@
       "price": 210,
       "photo": "142_2",
       "air": "J20",
+        "mesh": "J20R",
       "tuning": {
         "year": 2025
       }

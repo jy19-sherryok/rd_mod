@@ -75,6 +75,10 @@ def appearance_status(spec):
         return ''
     if spec.get('truck'):
         return '自建车辆 '+spec['truck']
+    if spec.get('mesh')=='J20R':
+        return '自建机体 J20R 与独立 GEAR20'
+    if spec.get('mesh')=='J10':
+        return '外部机体 J10 与自建 GEAR10'
     if 'visual' in spec:
         return '游戏机体代用 '+str(spec['visual'])
     if spec['name'].startswith(('J-36 ','J-XDS ')):
@@ -163,6 +167,18 @@ def draft_rows(draft):
     return rows
 
 
+def independent_models(cards):
+    """Group new body meshes since 0.28.14. Old bodies with new accessories do not count."""
+    prior = {'J10','J15','J35','SU35'}
+    groups = {}
+    for card in cards:
+        key = card.get('truck') or card.get('mesh')
+        if not key or key in prior or card.get('armory_only'):
+            continue
+        groups.setdefault(key, []).append(card['name'])
+    return groups
+
+
 def progress(stage, output):
     report = json.loads((stage/'report.json').read_bytes())
     raw = (stage/'chi-plan.json').read_bytes()
@@ -190,7 +206,7 @@ def progress(stage, output):
             verified[c['id']] = old['ndf_sha256']
     with output.open('w',encoding='utf-8-sig',newline='') as f:
         writer = csv.writer(f)
-        writer.writerow(['批次','序号','状态','平台','挂载','兵牌','分类','角色','标签','价格','卡组编号',
+        writer.writerow(['旧兵牌批次','序号','状态','平台','挂载','兵牌','分类','角色','标签','价格','卡组编号',
                          '供体编号','照片','挂载ID','生成实测版本 SHA-256','当前外观来源','照片来源页',
                          '单位编号','编队编号','实机快照','采样 tick','采样时生命值','计划槽位（非实测）',
                          '当前归档槽位与显示库存（离线）','当前归档隐藏槽位（离线）',
@@ -210,6 +226,14 @@ def progress(stage, output):
                              *original.get((s['platform'],k), ('未找到','','')),
                              ('仅展示，组卡编号停用' if c.get('armory_only') else '正常登记') if c else ''])
     print('Planned',len(specs),'built',len(cards),'spawned across versions',len(verified))
+    models = independent_models(report['china']['cards'])
+    with output.with_name(output.stem+'-models.csv').open('w',encoding='utf-8-sig',newline='') as f:
+        writer = csv.writer(f)
+        writer.writerow(['独立模型','使用兵牌数','共用此模型的兵牌','当前版本归档 SHA-256'])
+        for key, names in sorted(models.items()):
+            writer.writerow([key,len(names),' / '.join(names),report['ndf_sha256']])
+    print('Independent bodies since 0.28.14:',len(models),'milestones reached:',len(models)//20,
+          'until next milestone:',20-len(models)%20)
 
 
 def main():
