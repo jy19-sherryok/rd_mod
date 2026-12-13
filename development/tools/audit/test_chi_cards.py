@@ -4,11 +4,63 @@ import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
-from chi_cards import (check, current_model_checks, evidence, independent_models,
+from chi_cards import (appearance_status, check, current_model_checks, evidence, independent_models,
                        index_checks, model_evidence, slot_summary)
 
 
 class SpawnCheck(unittest.TestCase):
+    def test_closed_inventory_and_external_mounts(self):
+        path = sys.path[:]
+        try:
+            sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'runtime'))
+            from weapon_targets.china import check_carriage
+        finally:
+            sys.path[:] = path
+
+        def ref(n):
+            return {'ref':n}
+
+        class MockDB:
+            def cls(self, i):
+                return 'TModuleSelector'
+
+            def read(self, i):
+                return rows[i]
+
+        rows = {1:dict(Default=ref(2)),2:dict(Connoisseur=ref(3)),
+                3:dict(MeshDescriptor=ref(20),WeaponInfos=[ref(4)]),
+                4:dict(WeaponIndex=1,Count=2),5:dict(Default=ref(6)),
+                6:dict(Connoisseur=ref(7)),7:dict(MeshDescriptor=ref(20),WeaponInfos=[ref(4)]),
+                8:dict(MeshDescriptor=ref(21)),
+                9:dict(MissileCarriageConnoisseur=ref(3),Missiles=[ref(10),ref(11)]),
+                10:dict(WeaponIndex=1,MissileIndex=1),11:dict(WeaponIndex=1,MissileIndex=2)}
+        db = MockDB()
+        mods = dict(MissileCarriage=ref(1))
+        art = dict(DepictionAlternatives=[ref(8)])
+        check_carriage(db,mods,art,b'',original=ref(5))
+        rows[3]['MeshDescriptor'] = ref(21)
+        with self.assertRaises(AssertionError):
+            check_carriage(db,mods,art,b'',original=ref(5))
+        art['SubDepictionGenerators'] = [ref(9)]
+        check_carriage(db,mods,art,b'AA_1_1 AA_1_2')
+        for invalid in (b'AA_1_1',b'AA_1_1_geometry AA_1_2'):
+            with self.assertRaises(AssertionError):
+                check_carriage(db,mods,art,invalid)
+        rows[11]['MissileIndex'] = 1
+        with self.assertRaises(AssertionError):
+            check_carriage(db,mods,art,b'AA_1_1 AA_1_2')
+
+    def test_mixed_batch_display_and_count(self):
+        specs = json.loads((Path(__file__).resolve().parents[2]/'mod/china_cards.json').read_bytes())['cards']
+        ids = [1118,1119,1120,1121,1122,1135,1136,1137,1138,1140,1143,1160,1192,1193,1198]
+        ground = [specs[i-1004] for i in ids]
+        wings = [specs[i-1004] for i in (*range(1204,1218),1222,1223)]
+        self.assertEqual(len(independent_models(ground+wings)),20)
+        self.assertEqual(len({s['vehicle'] for s in ground}),15)
+        for spec in wings:
+            self.assertEqual(appearance_status(spec),f"自建机体 {spec['mesh']} 与独立 LG{spec['mesh']}")
+        self.assertEqual({c['mesh'] for c in wings},{'J36','JXDS','GJ11','WZ8','WZ7'})
+
     def test_model_guid_next_to_object_separator(self):
         sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'controller'))
         try:

@@ -272,7 +272,7 @@ def jet():
 
 
 
-def export(key):
+def export(key, builder=None, aircraft=None, axle=None):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene=bpy.context.scene
     scene.unit_settings.system='METRIC'
@@ -284,28 +284,32 @@ def export(key):
         obj.location=pos
         return obj
     base=anchor('Chassis')
-    is_body=key=='J20R'
+    is_body=key=='J20R' or aircraft is not None
     if is_body:
-        jet()
+        (builder or jet)()
+        tail,offset,tip,half=aircraft or (-16.42,1.26,-9.7,10.57)
         # Reuse only the names expected by the existing game effects.
         mount=anchor('Canon_01',anchor('Axe_Canon_01',anchor('Tourelle_01',base)))
         anchor('Fx_Tourelle1_Tir_01',mount,(5.5,0,1))
         anchor('Fx_Tourelle2_Tir_01',base)
         anchor('Cockpit',base,(9.5,0,2.7))
-        anchor('Fx_Reacteur',base,(-16.42,-1.26,.61))
-        anchor('Fx_Reacteur_02',base,(-16.42,1.26,.61))
+        anchor('Fx_Reacteur',base,(tail,-offset,.61))
+        anchor('Fx_Reacteur_02',base,(tail,offset,.61))
         anchor('Fx_Leurre',base,(-11,0,.5))
         for s,side in ((1,'G'),(-1,'D')):
-            anchor('Fx_Vortex_'+side,base,(-9.7,s*10.57,.6))
+            anchor('Fx_Vortex_'+side,base,(tip,s*half,.6))
             anchor('Fx_Stress_0'+str(1 if s==1 else 2),base,(0,s*2.4,1.8))
-        for n,count in ((1,2),(2,4)):
+        for n,count in (() if key in ('WZ7','WZ8','GJ11') else ((1,2),(2,6 if aircraft else 4))):
             for i in range(count):
                 anchor(f'AA_{n}_{i+1}',base,(3-3*n,(-1)**i*(2+1.6*(i//2)),0))
     else:
-        gear(key=='GEAR10')
+        if builder:
+            builder()
+        else:
+            gear(key=='GEAR10')
         # The importer needs two weighted nodes to emit a rigid skeleton.
         # Keep a separate front axle, rigid relative to the rest of the gear.
-        mount=anchor('FrontAxle',base,(5.37,0,floor+.517) if key=='GEAR10' else (8.17,0,floor+.466))
+        mount=anchor('FrontAxle',base,axle or ((5.37,0,floor+.517) if key=='GEAR10' else (8.17,0,floor+.466)))
     mesh=bpy.data.meshes.new('Chassis_geometry')
     mesh.from_pydata(v,[],faces)
     mesh.update()
@@ -380,7 +384,7 @@ def depth(obj):
     return 0 if obj.parent is None else 1+depth(obj.parent)
 
 
-def preview(key,leg):
+def preview(key,leg,scale=.405):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene=bpy.context.scene
     for name in (key,leg):
@@ -390,7 +394,7 @@ def preview(key,leg):
     scene.collection.objects.link(obj)
     scene.camera=obj
     cam.type='ORTHO'
-    cam.ortho_scale=.405
+    cam.ortho_scale=scale
     scene.render.engine='BLENDER_WORKBENCH'
     scene.display.shading.color_type='TEXTURE'
     scene.display.shading.studio_light='paint.sl'
@@ -406,7 +410,8 @@ def preview(key,leg):
         bpy.ops.render.render(write_still=True)
 
 
-for model in ('GEAR10','GEAR20','J20R'):
-    export(model)
-preview('J20R','GEAR20')
-preview('J10','GEAR10')
+if __name__ == '__main__':
+    for model in ('GEAR10','GEAR20','J20R'):
+        export(model)
+    preview('J20R','GEAR20')
+    preview('J10','GEAR10')

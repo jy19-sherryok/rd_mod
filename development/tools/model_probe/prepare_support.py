@@ -78,7 +78,7 @@ def armor():
         buggy()
         return
     low=2.46 if body.tracked else R*2+.32
-    nose=L-({'HQ17A':1.37,'PLL05':2.24,'AFT09':2.17,'CLAW':.45}.get(key,3.26))
+    nose=L-({'HQ17A':1.37,'HQ7B':1.66,'PLL05':2.24,'AFT09':2.17,'CLAW':.45}.get(key,3.26))
     rear=-L+.39
     # Sloped front and stepped side facets. Preserve daylight over the wheels.
     sidewall(0,W*1.29,[(rear+.56,1.33),(rear,low+.16),(L,low+.16),(L-1.33,1.33)],1)
@@ -134,7 +134,7 @@ def armor():
                 plate(x,s*(W-.51),low-.04,2*R+.56,1.16,.16,0,.068)
         rail([(rear+.38,y,H+.074),(rear+.38,y,H+.278),(rear+1.44,y,H+.278),
               (rear+1.44,y,H+.074)],.049)
-    if key in ('HQ17A','AFT09','PLL05'):
+    if key in ('HQ17A','HQ7B','AFT09','PLL05'):
         for s in sides:
             x=nose-.31
             plate(x,s*1.32,H-.416,1.633,2.52,1.17,0,.151,.218)
@@ -315,7 +315,6 @@ def turret(x,z):
         hatch(x-.6,.84,t,.652)
         whip(x-b+.783,-.972,t,2.88)
         if key=='PGZ09':
-            tower(x-2.27,0,t,.87,3.72,1.384)
             optic(x+1.112,0,t,.453)
             rings=[]
             for j in range(13):
@@ -526,6 +525,10 @@ def animate(x,z):
         if key=='MSAT':
             optic(x,0,h-.042,.412)
     bind(turn)
+    if key=='PGZ09':
+        radar=pivot('radar',(x-2.27,0,t),turn)
+        tower(x-2.27,0,t,.87,3.72,1.384)
+        bind(radar)
     tilt=pivot('Axe_Canon_01',(x,0,h),turn)
     geo=pivot('Canon_01',(x,0,h),tilt)
     if key.startswith(('PCL','PCP')) or key in ('PGZ09','PLL05','PPZ10','CLAW'):
@@ -540,15 +543,21 @@ def animate(x,z):
     return max(L+.71,end*.91),max(H+2.27,h+1.88)
 
 
-if key in trucks:
-    family,L,W,H,R,axles,rear,tx=trucks[key]
-    base=truck.configure(family,(L,-L,W,R,axles,rear,H,None))
-    deck=transport()
-    truck.finish_chassis()
-else:
-    L,W,H,R,axles,tx=fleet[key]
-    base=body.configure((*fleet[key],'support'))
+def lower(profile):
+    global L,W,H,R,axles,tx,base
+    L,W,H,R,axles,tx=profile
+    base=body.configure((*profile,'support'))
     armor()
-    deck=H+.152
     body.finish_chassis()
-export(*animate(tx,deck))
+    return base,H+.152
+
+
+if __name__ == '__main__':
+    if key in trucks:
+        family,L,W,H,R,axles,rear,tx=trucks[key]
+        base=truck.configure(family,(L,-L,W,R,axles,rear,H,None))
+        deck=transport()
+        truck.finish_chassis()
+    else:
+        base,deck=lower(fleet[key])
+    export(*animate(tx,deck))

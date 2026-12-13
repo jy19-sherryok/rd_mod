@@ -93,6 +93,8 @@ def appearance_status(spec):
         return '自建车辆 '+spec['truck']
     if spec.get('mesh')=='J20R':
         return '自建机体 J20R 与独立 GEAR20'
+    if spec.get('mesh') in ('J36','JXDS','GJ11','WZ8','WZ7'):
+        return '自建机体 '+spec['mesh']+' 与独立 LG'+spec['mesh']
     if spec.get('mesh')=='J10':
         return '外部机体 J10 与自建 GEAR10'
     if 'visual' in spec:

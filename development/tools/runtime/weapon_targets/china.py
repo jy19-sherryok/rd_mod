@@ -20,8 +20,15 @@ SPECIAL = {'预警':'AEW','电子战':'EW','打击FPV':'FPV','FPV':'FPV','灭火
 C625 = 'CHI_533584e55c'
 DECK_TYPES = {'motorized':'5e767965e3000000','airborne':'0bb7685ed9380000'}
 AIR_FACTORY = {'AIR':7, 'NAV':12, 'SPECIAL':14}
-JET_MESHES = ('J10','J15','SU35','J35','J20R')
-SHOWROOM_GEAR = {'J10':'GEAR10','J20R':'GEAR20'}
+DRONES = ('GJ11','WZ8','WZ7')
+WINGS = ('J36','JXDS',*DRONES)
+JET_MESHES = ('J10','J15','SU35','J35','J20R',*WINGS)
+SHOWROOM_GEAR = {'J10':'GEAR10','J20R':'GEAR20',**{k:'LG'+k for k in WINGS}}
+WHEEL_ART = ('HQ16B','HQ16A','HQ16FE','HQ12')
+OPEN_RACKS = {'HQ6A':2,'HQ12':4}
+ENCLOSED = ('HQ16A','HQ16B','HQ16FE','HQ17','PGZ04')
+FLEET = ('HQ9B','HQ9','HQ16B','HQ16A','HQ17','S400C','S300C','HQ16FE','HQ6A',
+         'HQ7B','PGZ04','HQ12','DF17','CJ1K','EWV')
 FPV_OPERATORS = frozenset(('WU ZHEN', 'TE ZHAN', 'FPV ZU'))
 TRUCKS = ('EQ2102','MSLOG','MV3','SX2190','SX2300')
 CARRIERS = ('Z89LOG','ZSD89','ZBD04A','ZBD86A','ZBL09','Z09REC','Z09CMD',
@@ -29,7 +36,7 @@ CARRIERS = ('Z89LOG','ZSD89','ZBD04A','ZBD86A','ZBL09','Z09REC','Z09CMD',
             'Z100','Z96','Z96A','Z96B','Z99','Z99B','ZTL11','ZTD05','ZBD04','ZBD05',
             'ZBD03','Z92FS','Z100FS','VN20','ZBD05A','PLZ05','PLZ05B','PLL09','PLZ89','PLZ07',
             'AFT10','AFT09','AFT8','MSAT','HQ17A','PGZ09','HQ11','PLL05','PCL181','PCL161',
-            'PCL171','PPZ10','PCP001','PHL16','PHL03','PHL11','PHZ89','CJ100','CLAW','CH901')
+            'PCL171','PPZ10','PCP001','PHL16','PHL03','PHL11','PHZ89','CJ100','CLAW','CH901',*FLEET)
 
 
 def sources():
@@ -38,13 +45,14 @@ def sources():
     files.extend([ROOT/'development/tools/model_probe/prepare_chi_jets.py',WORK/'imports/shared/CHI/coastal.png'])
     files.append(ROOT/'development/tools/model_probe/prepare_cargo.py')
     files.extend(ROOT/'development/tools/model_probe'/name
-                 for name in ('prepare_carriers.py','prepare_armor.py','prepare_support.py','vehicle_art.py'))
+                 for name in ('prepare_carriers.py','prepare_armor.py','prepare_support.py','vehicle_art.py',
+                              'prepare_fleet.py','prepare_wings.py'))
     for key in (*TRUCKS,*CARRIERS):
         files.extend([WORK/'imports/chi-ground'/key/'cargo.fbx',
                       DIST.parent/f'assets/meshes/xju9_{key.lower()}_chi.fbx',
                       DIST.parent/f'source/units/XJU9_{key}_CHI.unit.wsd'])
     files.append(ROOT/'development/tools/model_probe/prepare_showroom.py')
-    for key in ('J20R',*SHOWROOM_GEAR.values()):
+    for key in ('J20R',*WINGS,*SHOWROOM_GEAR.values()):
         files.append(WORK/'imports/chi-jets'/(key+'.fbx'))
     for key in (*JET_MESHES,*SHOWROOM_GEAR.values()):
         files.append(DIST.parent/f'assets/meshes/xju9_{key.lower()}_chi.fbx')
@@ -540,6 +548,43 @@ def build(packed, report, labels, stage):
     return export_units(packed,result['cards']), after
 
 
+def rolling_art(d, key, template):
+    ops = template['Operators']
+    if key not in WHEEL_ART:
+        return ops
+    truck = d.read(appearance(d,dict(d.read(19664)['Modules'])['ApparenceModel']))
+    def name(o):
+        return d.read(o['ref']).get('OperatorId')
+    wheels, = [o for o in truck['Operators'] if name(o)=='Wheels']
+    assert sum(name(o)=='Tracks' for o in ops)==1
+    return [wheels if name(o)=='Tracks' else o for o in ops]
+
+
+def check_carriage(d, mods, art, data, *, original=None):
+    con = d.read(body(d,mods['MissileCarriage']))['Connoisseur']
+    info = d.read(con['ref'])
+    if original is not None:
+        # A covered vehicle has no external AA sockets. Its inventory lookup
+        # must still resolve every station against the native descriptor.
+        prior = d.read(body(d,original))['Connoisseur']
+        assert info==d.read(prior['ref'])
+        assert not art.get('SubDepictionGenerators')
+        return
+    assert info['MeshDescriptor']==mesh(d,art)
+    generator, = art['SubDepictionGenerators']
+    generator = d.read(generator['ref'])
+    assert generator['MissileCarriageConnoisseur']==con
+    expected = []
+    for group,entry in enumerate(info['WeaponInfos'],1):
+        row = d.read(entry['ref'])
+        for n in range(1,row['Count']+1):
+            anchor = f'AA_{group}_{n}'.encode()
+            assert anchor in data and anchor+b'_geometry' not in data
+            expected.append((row['WeaponIndex'],n))
+    actual = [d.read(item['ref']) for item in generator['Missiles']]
+    assert [(item['WeaponIndex'],item['MissileIndex']) for item in actual]==expected
+
+
 def vehicle_models(packed, result, cards):
     """Retain each unit's movement and cosmetic graph, changing all six views together."""
     from fpv.build_data import MEMBER
@@ -569,7 +614,8 @@ def vehicle_models(packed, result, cards):
         dep = d.read(body(d, app))['Depiction']['ref']
         template = appearance(d, app)
         original = d.read(template)
-        assert not original.get('SubDepictionGenerators')
+        generators = original.get('SubDepictionGenerators',[])
+        assert len(generators)==int(key in OPEN_RACKS or key in ENCLOSED), key
         assert all(d.read(p['ref']).get('Anchor')=='Driver' for p in original.get('SubDepictions',[]))
         originals = original['DepictionAlternatives']
         name = 'XJU9_'+key+'_CHI'
@@ -587,7 +633,27 @@ def vehicle_models(packed, result, cards):
                 meshes[path] = clone(a['MeshDescriptor']['ref'],path,FileName=path)
             views.append(clone(before['ref'],a['SelectorId'],MeshDescriptor=meshes[path]))
         assert len(meshes)==3 and len(views)==6
-        clean = clone(template,'template',DepictionAlternatives=views,SubDepictions=[])
+        high = next(iter(meshes.values()))
+        extra = {}
+        if key in FLEET:
+            extra['Operators'] = rolling_art(d,key,original)
+            if 'TurretSkeleton' in mods:
+                mods['TurretSkeleton'] = clone(mods['TurretSkeleton']['ref'],'skeleton',MeshDescriptor=high)
+            if 'MissileCarriage' in mods:
+                slot = mods['MissileCarriage']
+                old = d.read(body(d,slot))['Connoisseur']
+                # The engine resolves even unused carriage meshes on startup.
+                # Only point it to a replacement with real external sockets.
+                lookup = high if key in OPEN_RACKS else d.read(old['ref'])['MeshDescriptor']
+                con = clone(old['ref'],'con',MeshDescriptor=lookup)
+                mods['MissileCarriage'] = ref(e.selector(slot['ref'],'chi2030/ground/'+key+'/carriage',
+                                                         Connoisseur=con)[0])
+                if generators:
+                    gen = generators[0]['ref']
+                    assert d.read(gen)['MissileCarriageConnoisseur']==old
+                    extra['SubDepictionGenerators'] = [] if key in ENCLOSED else [
+                        clone(gen,'external',MissileCarriageConnoisseur=con)]
+        clean = clone(template,'template',DepictionAlternatives=views,SubDepictions=[],**extra)
         carrier = clone(dep,'depiction',DepictionTemplate=clean)
         mods['ApparenceModel'] = clone(body(d,app),'app',Depiction=carrier)
         installed[key] = (spec['platform'],app,mods['ApparenceModel'])
@@ -606,11 +672,13 @@ def jet_models(packed, result, cards):
     e = APSEditor(packed)
     d, ref = e.db, e.ref
     bind_transports(e,result,cards)
-    app = dict(d.read(126387)['Modules'])['ApparenceModel']
-    dep = d.read(body(d,app))['Depiction']['ref']
-    tid = appearance(d,app)
     models = {}
     for key in JET_MESHES:
+        # Preserve the mission-specific action filter and internal stores.
+        source = next(c['unit'] for c in result['cards'] if cards[c['id']].get('mesh')==key) if key in DRONES else 126387
+        app = dict(d.read(source)['Modules'])['ApparenceModel']
+        dep = d.read(body(d,app))['Depiction']['ref']
+        tid = appearance(d,app)
         name = 'XJU9_'+key+'_CHI'
         src = compiled.read(units['Unit_'+name])
         art = compiled.read(appearance(compiled,dict(src['Modules'])['ApparenceModel']))
@@ -629,6 +697,8 @@ def jet_models(packed, result, cards):
             views.append(clone(orig['ref'],a['SelectorId'],MeshDescriptor=meshes[path]))
         assert len(meshes)==3
         extra = {}
+        if key in DRONES and d.read(tid).get('SubDepictionGenerators'):
+            extra['SubDepictionGenerators'] = []
         if key in SHOWROOM_GEAR:
             gear_name = 'XJU9_'+SHOWROOM_GEAR[key]+'_CHI'
             carrier_unit = compiled.read(units['Unit_'+gear_name])
@@ -647,7 +717,7 @@ def jet_models(packed, result, cards):
             extra['SubDepictions'] = [clone(part,'gear-slot',Depiction=choices)]
         template = clone(tid,'template',DepictionAlternatives=views,**extra)
         carrier = clone(dep,'depiction',DepictionTemplate=template)
-        models[key] = (clone(body(d,app),'app',Depiction=carrier),next(iter(meshes.values())))
+        models[key] = (clone(body(d,app),'app',Depiction=carrier),next(iter(meshes.values())),tid,dep,body(d,app),views,extra)
     for c in result['cards']:
         spec = cards[c['id']]
         key = spec.get('mesh')
@@ -655,10 +725,33 @@ def jet_models(packed, result, cards):
             continue
         c['mesh'] = key
         mods = dict(d.read(c['unit'])['Modules'])
-        mods['ApparenceModel'], high = models[key]
+        mods['ApparenceModel'], high, tid, dep, root, views, extra = models[key]
+        if key in DRONES:
+            assert 'MissileCarriage' not in mods
+            e.patch(c['unit'],Modules=list(mods.items()))
+            continue
         con = d.read(body(d,mods['MissileCarriage']))['Connoisseur']['ref']
         e.patch(con,MeshDescriptor=high)
-        if key=='J20R':
+        if key in ('J36','JXDS'):
+            # Each loadout already has private inventory. Give its appearance
+            # the matching generator, including stations 5 and 6 on CAP.
+            def own(i,part,**changes):
+                return ref(e.patch(e.clone(i,'chi2030/wings/'+c['id']+'/'+part),**changes))
+            gen, = d.read(tid)['SubDepictionGenerators']
+            gen = gen['ref']
+            rounds = []
+            for item in d.read(con)['WeaponInfos']:
+                info = d.read(item['ref'])
+                idx = info['WeaponIndex']
+                group = [v for v in d.read(gen)['Missiles'] if d.read(v['ref'])['WeaponIndex']==idx]
+                assert group and info['Count']<=6
+                for n in range(1,info['Count']+1):
+                    rounds.append(own(group[(n-1)%len(group)]['ref'],f'store/{idx}/{n}',MissileIndex=n))
+            mounted = own(gen,'pylons',Missiles=rounds,MissileCarriageConnoisseur=ref(con))
+            custom = own(tid,'template',DepictionAlternatives=views,SubDepictionGenerators=[mounted],**extra)
+            carrier = own(dep,'body',DepictionTemplate=custom)
+            mods['ApparenceModel'] = own(root,'art',Depiction=carrier)
+        if key in ('J20R','J36'):
             # Cosmetic replacement only. Keep the existing flight and damage descriptors.
             assert c['donor']==126387
             e.patch(c['unit'],Modules=list(mods.items()))
@@ -1030,21 +1123,31 @@ def verify(d, report, stage, packed):
         if spec.get('vehicle'):
             key=spec['vehicle']
             art=d.read(appearance(d,mods['ApparenceModel']))
-            assert not art.get('SubDepictions') and not art.get('SubDepictionGenerators')
+            assert not art.get('SubDepictions')
+            assert len(art.get('SubDepictionGenerators',[]))==int(key in OPEN_RACKS)
             parent=spec.get('frame',spec.get('chassis',c['donor']))
             base=d.read(appearance(d,dict(d.read(parent)['Modules'])['ApparenceModel']))
-            assert art['Operators']==base['Operators']
+            assert art['Operators']==rolling_art(d,key,base)
             views=[d.read(x['ref']) for x in art['DepictionAlternatives']]
             meshes=[d.read(v['MeshDescriptor']['ref'])['FileName'] for v in views]
             assert len(set(meshes))==3 and meshes[:3]==meshes[3:] and len(meshes)==6
             assert all('XJU9_'+key+'_CHI' in path for path in meshes)
             data=(DIST.parent/f'assets/meshes/xju9_{key.lower()}_chi.fbx').read_bytes()
             assert b'Deformer' in data and b'Roue_Elev_' in data
+            if key in FLEET:
+                if 'TurretSkeleton' in mods:
+                    assert d.read(mods['TurretSkeleton']['ref'])['MeshDescriptor']==mesh(d,art)
+                if 'MissileCarriage' in mods:
+                    original = None if key in OPEN_RACKS else dict(d.read(parent)['Modules'])['MissileCarriage']
+                    check_carriage(d,mods,art,data,original=original)
+                if key in OPEN_RACKS:
+                    gen, = art['SubDepictionGenerators']
+                    assert len(d.read(gen['ref'])['Missiles'])==OPEN_RACKS[key]
             for link in art['Operators']:
                 op=d.read(link['ref'])
                 if op.get('OperatorId')=='Tracks':
                     assert all(name in data for name in (b'chenille_d',b'chenille_g'))
-                for axis in ('ZAxisNode','YAxisNode'):
+                for axis in ('ZAxisNode','YAxisNode','OperatedBone'):
                     if axis in op:
                         assert op[axis].encode() in data
         if c['donor']==19832:
@@ -1096,10 +1199,16 @@ def verify(d, report, stage, packed):
                 stores = [d.read(v['ref']) for v in info['WeaponInfos']]
                 assert [v['Count'] for v in stores]==[s['stock'] for s in spec['slots'][-2:][::-1]]
             if spec.get('mesh'):
-                assert info['MeshDescriptor']==mesh(d,tpl)
+                if not mission:
+                    assert info['MeshDescriptor']==mesh(d,tpl)
+                if spec['mesh'] in DRONES:
+                    assert mission and not tpl.get('SubDepictionGenerators')
+                elif spec['mesh'] in ('J36','JXDS'):
+                    data=(DIST.parent/f"assets/meshes/xju9_{spec['mesh'].lower()}_chi.fbx").read_bytes()
+                    check_carriage(d,mods,tpl,data)
                 assert all('XJU9_'+spec['mesh']+'_CHI' in d.read(d.read(t['ref'])['MeshDescriptor']['ref'])['FileName']
                            for t in tpl['DepictionAlternatives'])
-                if spec['mesh']=='J20R':
+                if spec['mesh'] in ('J20R','J36'):
                     base = dict(d.read(126387)['Modules'])
                     assert all(mods[k]==base[k] for k in ('Damage','MouvementHandler'))
                 else:
@@ -1180,7 +1289,10 @@ def verify(d, report, stage, packed):
                     assert [i['WeaponIndex'] for i in infos]==list(range(2,len(spec['slots'])+1))
                     assert infos[-1]['Count']==spec['slots'][0]['stock']
             elif spec.get('vehicle'):
-                assert not any(k in mods for k in ('TurretSkeleton','MissileCarriage'))
+                for k in ('TurretSkeleton','MissileCarriage'):
+                    assert (k in mods)==(k in src)
+                    if k in mods:
+                        assert spec['vehicle'] in FLEET and mods[k]!=src[k]
             else:
                 assert all(src.get(k)==mods.get(k) for k in ('ApparenceModel','TurretSkeleton','MissileCarriage'))
             assert unit['UnitMovingType']==d.read(body(d,mods['MouvementHandler']))['UnitMovingType']

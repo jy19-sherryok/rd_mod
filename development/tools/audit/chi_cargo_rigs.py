@@ -15,9 +15,11 @@ CARRIERS = dict(ZSL92B=3,ZSL92=3,Z89LOG=5,ZSD89=5,ZBD04A=6,ZBD86A=6,
                 PLL09=4,PLZ89=6,PLZ07=6,
                 AFT10=6,AFT09=2,AFT8=5,MSAT=2,HQ17A=3,PGZ09=6,HQ11=4,PLL05=3,
                 PCL181=3,PCL161=2,PCL171=3,PPZ10=6,PCP001=2,PHL16=4,PHL03=4,
-                PHL11=3,PHZ89=6,CJ100=5,CLAW=5,CH901=6)
+                PHL11=3,PHZ89=6,CJ100=5,CLAW=5,CH901=6,
+                HQ9B=4,HQ9=4,HQ16A=3,HQ16B=3,HQ16FE=3,S300C=4,S400C=4,HQ17=6,
+                HQ6A=3,HQ7B=3,PGZ04=6,HQ12=4,DF17=5,CJ1K=5,EWV=3)
 DUAL = {'ZBL09','Z09REC','Z96','Z96A','Z96B','Z99','Z99B','Z100','Z100FS',
-        'ZTL11','ZTD05','Z92FS','PLZ05','PLZ05B','PLL09','PLL05','PPZ10','CH901'}
+        'ZTL11','ZTD05','Z92FS','PLZ05','PLZ05B','PLL09','PLL05','PPZ10','CH901','PGZ04'}
 
 
 def check_normals(key, obj):
@@ -73,13 +75,20 @@ def check(key, axles, atlas, source_only=False):
     bones = rig.data.bones
     wheels = {f'{side}{i}' for side in 'DG' for i in range(1, axles+1)}
     expected = {'Chassis'}
-    if key in CARRIERS and key!='Z89LOG':
+    if key in CARRIERS and key not in ('Z89LOG','EWV'):
         for n in range(1,3 if key in DUAL else 2):
             rot, tilt, body = (f'{part}_0{n}' for part in ('Tourelle','Axe_Canon','Canon'))
             assert bones[rot].parent.name==('Chassis' if n==1 else 'Tourelle_01')
             assert bones[tilt].parent.name==rot and bones[body].parent.name==tilt
             expected.update([rot+'_geometry',body+'_geometry'])
-    if axles>4 and key!='CJ100':
+    if key in ('HQ17','PGZ04','PGZ09'):
+        assert bones['radar'].parent.name=='Tourelle_01'
+        expected.add('radar_geometry')
+    if key in ('HQ6A','HQ12'):
+        slots=[b for b in bones if b.name.startswith('AA_')]
+        assert len(slots)==(2 if key=='HQ6A' else 4)
+        assert all(b.parent.name=='Canon_01' for b in slots)
+    if axles>4 and key not in ('CJ100','DF17','CJ1K'):
         expected.update(['chenille_g','chenille_d'])
     for suffix in wheels:
         parent = 'Roue_Elev_' + suffix
