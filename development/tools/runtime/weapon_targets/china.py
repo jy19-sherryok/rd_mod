@@ -227,6 +227,7 @@ def build(packed, report, labels, stage):
         if symbol:
             changes.update({k:style[k] for k in ('IconeType','Category','AcknowUnitType')})
         frame = spec.get('frame')
+        rotor = spec['role'].startswith('HEL_') or donor==20478
         if frame:
             if 'deck_types' in spec:
                 changes['UnitTypeTokens'] = [DECK_TYPES[v] for v in spec['deck_types']]
@@ -235,14 +236,23 @@ def build(packed, report, labels, stage):
             donor_unit = d.read(frame)
             src = dict(donor_unit['Modules'])
             for k in ('WeaponManager','MouvementHandler','ApparenceModel','Damage',
-                      'MissileCarriage','TurretSkeleton','Fuel','Position','CriticModule'):
+                      'MissileCarriage','TurretSkeleton','Fuel','Position','CriticModule',
+                      *(('HeliApparence','Cadavre') if rotor else ())):
                 if k in src:
                     m[k]=src[k]
                 else:
                     m.pop(k,None)
             changes.update(UnitMovingType=donor_unit['UnitMovingType'],IsPrototype=bool(fields['prototype']))
         cargo = spec['role']=='SUPPLY' and not fob
-        if cargo:
+        if cargo and rotor:
+            # Cargo uses transport art only. Retain the supply donor's unarmed role.
+            for k in ('WeaponManager','MissileCarriage','TurretSkeleton'):
+                m.pop(k,None)
+            assert 'WeaponManager' not in m and not spec['slots'] and fields['supply_capacity']>0
+            m['Supply'] = module(m['Supply']['ref'],'supply',SupplyCapacity=float(fields['supply_capacity']))
+            changes.update(AliasName=spec['name'],ProductionYear=fields['year'])
+            stocks = []
+        elif cargo:
             assert donor==19832 and 'WeaponManager' not in m and not spec['slots']
             other = d.read(spec['chassis'])
             src = dict(other['Modules'])
@@ -305,6 +315,34 @@ def build(packed, report, labels, stage):
                      for n,(i,slot) in enumerate(zip(infos,(short,main)))]
             carriage = clone(cid_air,'pylons',WeaponInfos=pairs)
             m['MissileCarriage'] = module(m['MissileCarriage']['ref'],'carriage',Connoisseur=ref(carriage))
+        elif rotor:
+            assert frame and 'HeliApparence' in m and donor_unit['UnitMovingType']==6
+            changes.update(VitesseCombat=fields['speed']*52.,HitRollECMModifier=-fields['ecm']/100.)
+            m['MouvementHandler']=module(m['MouvementHandler']['ref'],'drive',Maxspeed=fields['speed']*52.)
+            m['Damage']=module(m['Damage']['ref'],'health',MaxDamages=float(fields['hp']),MaxHPForHUD=fields['hp'])
+            m['ScannerConfiguration']=module(m['ScannerConfiguration']['ref'],'scanner',
+                    OpticalStrength=float(fields['optics']),OpticalStrengthAltitude=float(fields['air_optics']))
+            dep=d.read(body(d,m['ApparenceModel']))['Depiction']['ref']
+            tid=appearance(d,m['ApparenceModel'])
+            parts=d.read(tid).get('SubDepictions',[])
+            kept=[p for p in parts if not any(d.read(p['ref']).get(k,'').lower().startswith('pilot')
+                                              for k in ('Anchor','IdName'))]
+            if len(kept)!=len(parts):
+                clean=clone(tid,'no-pilot',SubDepictions=kept)
+                carrier=clone(dep,'depiction',DepictionTemplate=ref(clean))
+                m['ApparenceModel']=module(m['ApparenceModel']['ref'],'appearance',Depiction=ref(carrier))
+            if frame==20515:
+                assert len(turrets)==3
+                mixed=len(spec['slots'])==3
+                if not mixed:
+                    del turrets[1]
+                    stocks[2]=-1
+                cid_air=d.read(body(d,m['MissileCarriage']))['Connoisseur']['ref']
+                rocket, missile=d.read(cid_air)['WeaponInfos']
+                assert d.read(missile['ref'])['WeaponIndex']==3
+                rack=clone(missile['ref'],'rack',WeaponIndex=3 if mixed else 2,Count=spec['slots'][0]['stock'])
+                carriage=clone(cid_air,'pylons',WeaponInfos=[rocket,ref(rack)] if mixed else [ref(rack)])
+                m['MissileCarriage']=module(m['MissileCarriage']['ref'],'carriage',Connoisseur=ref(carriage))
         elif 'gun' in spec or frame:
             if spec['name'].startswith('ZTZ-96'):
                 changes['IsPrototype']=False
@@ -471,7 +509,7 @@ def arm_cards(packed, report, cards, labels):
         vehicle = spec['platform']==C625
         if vehicle and 'AB' in spec['tags']:
             continue
-        if card['donor'] in (19832,20837,133474):
+        if card['donor'] in (19832,20837,133474,20478):
             continue
         # The engine orders squad slots as rifle / AT / MG. Scout FPV
         # operators use the third slot for the existing controller payload.
@@ -786,10 +824,26 @@ def verify(d, report, stage, packed):
                 assert d.read(a['ammo'])['Caliber']==d.read(calib)['Caliber']
         if spec.get('frame'):
             src=dict(d.read(spec['frame'])['Modules'])
-            assert all(src.get(k)==mods.get(k) for k in ('ApparenceModel','TurretSkeleton','MissileCarriage'))
+            if 'HeliApparence' in mods:
+                art=d.read(appearance(d,mods['ApparenceModel']))
+                base=d.read(appearance(d,src['ApparenceModel']))
+                assert art['DepictionAlternatives']==base['DepictionAlternatives']
+                assert mods['HeliApparence']==src['HeliApparence']
+                assert not any(d.read(p['ref']).get(k,'').lower().startswith('pilot')
+                               for p in art.get('SubDepictions',[]) for k in ('Anchor','IdName'))
+                if c['donor']==20478:
+                    assert not mounted and 'WeaponManager' not in mods
+                    assert d.read(body(d,mods['Supply']))['SupplyCapacity']==spec['fields']['supply_capacity']>0
+                if spec['frame']==20515:
+                    rack=d.read(body(d,mods['MissileCarriage']))['Connoisseur']['ref']
+                    infos=[d.read(i['ref']) for i in d.read(rack)['WeaponInfos']]
+                    assert [i['WeaponIndex'] for i in infos]==list(range(2,len(spec['slots'])+1))
+                    assert infos[-1]['Count']==spec['slots'][0]['stock']
+            else:
+                assert all(src.get(k)==mods.get(k) for k in ('ApparenceModel','TurretSkeleton','MissileCarriage'))
             assert unit['UnitMovingType']==d.read(body(d,mods['MouvementHandler']))['UnitMovingType']
             assert ('CommandManager' in mods)==(spec['role']=='COMMAND')
-            assert unit['Factory']=={'REC':10,'AA':13,'SUP':13,'LOG':3,'VHC':8,'TNK':9}[spec['branch']]
+            assert unit['Factory']=={'REC':10,'AA':13,'SUP':13,'LOG':3,'VHC':8,'TNK':9,'HEL':11,'NAV':12}[spec['branch']]
             if 'R' in c['tags']:
                 flak = spec['role']=='SPAAG'
                 group = 'RADAR_GUN' if flak else 'RADAR_AA'

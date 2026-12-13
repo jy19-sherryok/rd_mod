@@ -48,6 +48,7 @@
       "price": 20,
       "photo": "72_2",
       "rides": [
+        "VN20",
         "ZBD-04A",
         "ZBD-04"
       ]
@@ -134,7 +135,10 @@
       "name": "TUJI DUI",
       "donor": 18882,
       "price": 30,
-      "photo": "54_2"
+      "photo": "54_2",
+      "rides": [
+        "Z-20"
+      ]
     },
     {
       "id": "L_217555272f2b",
@@ -150,7 +154,10 @@
       "name": "TE ZHAN",
       "donor": 127509,
       "price": 35,
-      "photo": "89_0"
+      "photo": "89_0",
+      "rides": [
+        "Z-8L"
+      ]
     },
     {
       "id": "L_1dcdc9406330",
@@ -185,7 +192,10 @@
       "name": "FANG KONG",
       "donor": 18888,
       "price": 20,
-      "photo": "84_3"
+      "photo": "84_3",
+      "rides": [
+        "Z-8G"
+      ]
     },
     {
       "id": "L_747daf4223c6",
@@ -204,7 +214,10 @@
       "name": "LIUDAN ZU",
       "donor": 18894,
       "price": 20,
-      "photo": "63_0"
+      "photo": "63_0",
+      "rides": [
+        "Mi-171"
+      ]
     },
     {
       "id": "L_95523eb92d8e",
@@ -2333,6 +2346,507 @@
         "year": 2004,
         "road_speed": 85
       }
+    },
+    {
+      "id": "L_ebd1c105e1c1",
+      "platform": "CHI_69407e8226",
+      "name": "Z-10",
+      "donor": 20544,
+      "price": 95,
+      "photo": "338_4",
+      "frame": 20515,
+      "select": [
+        2,
+        0,
+        3
+      ],
+      "layout": [
+        "HJ",
+        "Cannon",
+        "Rockets"
+      ],
+      "stock": {
+        "0": 4,
+        "1": 450,
+        "2": 24
+      },
+      "tuning": {
+        "year": 2012,
+        "hp": 8,
+        "ecm": 10,
+        "speed": 280,
+        "optics": 140
+      }
+    },
+    {
+      "id": "L_c0a99ed2bc79",
+      "platform": "CHI_69407e8226",
+      "name": "Z-10 AT",
+      "donor": 20544,
+      "price": 105,
+      "photo": "338_4",
+      "frame": 20515,
+      "select": [
+        0,
+        1
+      ],
+      "layout": [
+        "HJ",
+        "Cannon"
+      ],
+      "stock": {
+        "0": 8,
+        "1": 450
+      },
+      "tuning": {
+        "year": 2012,
+        "hp": 8,
+        "ecm": 10,
+        "speed": 280,
+        "optics": 140
+      }
+    },
+    {
+      "id": "L_84282c9a199d",
+      "platform": "CHI_c04f552fa0",
+      "name": "Z-19",
+      "donor": 20544,
+      "price": 80,
+      "photo": "340_3",
+      "frame": 20515,
+      "select": [
+        2,
+        0,
+        3
+      ],
+      "layout": [
+        "HJ",
+        "Cannon",
+        "Rockets"
+      ],
+      "stock": {
+        "0": 4,
+        "1": 450,
+        "2": 24
+      },
+      "tuning": {
+        "year": 2013,
+        "hp": 6,
+        "ecm": 5,
+        "speed": 300,
+        "optics": 180
+      },
+      "badges": [
+        "REC"
+      ]
+    },
+    {
+      "id": "L_9b75e7403819",
+      "platform": "CHI_c04f552fa0",
+      "name": "Z-19 AT",
+      "donor": 20544,
+      "price": 90,
+      "photo": "340_3",
+      "frame": 20515,
+      "select": [
+        0,
+        1
+      ],
+      "layout": [
+        "HJ",
+        "Cannon"
+      ],
+      "stock": {
+        "0": 8,
+        "1": 450
+      },
+      "tuning": {
+        "year": 2013,
+        "hp": 6,
+        "ecm": 5,
+        "speed": 300,
+        "optics": 180
+      },
+      "badges": [
+        "REC"
+      ]
+    },
+    {
+      "id": "L_5a6fbb8ac303",
+      "platform": "CHI_7b596f7d52",
+      "name": "Z-10A",
+      "donor": 20544,
+      "price": 115,
+      "photo": "343_4",
+      "frame": 20515,
+      "select": [
+        2,
+        0,
+        3
+      ],
+      "layout": [
+        "HJ",
+        "Cannon",
+        "Rockets"
+      ],
+      "stock": {
+        "0": 4,
+        "1": 450,
+        "2": 24
+      },
+      "tuning": {
+        "year": 2022,
+        "hp": 9,
+        "ecm": 20,
+        "speed": 285,
+        "optics": 140
+      }
+    },
+    {
+      "id": "L_e94e7a442bc1",
+      "platform": "CHI_7b596f7d52",
+      "name": "Z-10A AT",
+      "donor": 20544,
+      "price": 125,
+      "photo": "343_4",
+      "frame": 20515,
+      "select": [
+        0,
+        1
+      ],
+      "layout": [
+        "HJ",
+        "Cannon"
+      ],
+      "stock": {
+        "0": 8,
+        "1": 450
+      },
+      "tuning": {
+        "year": 2022,
+        "hp": 9,
+        "ecm": 20,
+        "speed": 285,
+        "optics": 140
+      }
+    },
+    {
+      "id": "L_770f25088943",
+      "platform": "CHI_ffbdbca66f",
+      "name": "Z-21",
+      "donor": 20544,
+      "price": 135,
+      "photo": "345_3",
+      "frame": 20515,
+      "select": [
+        2,
+        0,
+        3
+      ],
+      "layout": [
+        "HJ",
+        "Cannon",
+        "Rockets"
+      ],
+      "stock": {
+        "0": 4,
+        "1": 450,
+        "2": 24
+      },
+      "tuning": {
+        "year": 2028,
+        "hp": 10,
+        "ecm": 25,
+        "speed": 295,
+        "optics": 140
+      }
+    },
+    {
+      "id": "L_b32b62604303",
+      "platform": "CHI_ffbdbca66f",
+      "name": "Z-21 AT",
+      "donor": 20544,
+      "price": 145,
+      "photo": "345_3",
+      "frame": 20515,
+      "select": [
+        0,
+        1
+      ],
+      "layout": [
+        "HJ",
+        "Cannon"
+      ],
+      "stock": {
+        "0": 8,
+        "1": 450
+      },
+      "tuning": {
+        "year": 2028,
+        "hp": 10,
+        "ecm": 25,
+        "speed": 295,
+        "optics": 140
+      }
+    },
+    {
+      "id": "L_dd539c88ae02",
+      "platform": "CHI_5dbba701d8",
+      "name": "Z-20",
+      "donor": 20549,
+      "price": 25,
+      "photo": "351_3",
+      "frame": 20540,
+      "layout": [
+        "GPMG"
+      ],
+      "tuning": {
+        "year": 2019,
+        "speed": 300
+      }
+    },
+    {
+      "id": "L_49982635e522",
+      "platform": "CHI_228d24f20b",
+      "name": "Z-8G",
+      "donor": 20549,
+      "price": 25,
+      "photo": "359_1",
+      "frame": 20512,
+      "layout": [
+        "HMG"
+      ],
+      "tuning": {
+        "year": 2014,
+        "hp": 10,
+        "speed": 260
+      }
+    },
+    {
+      "id": "L_11f0b2fba2fa",
+      "platform": "CHI_eeb912dcf4",
+      "name": "Z-8L",
+      "donor": 20549,
+      "price": 30,
+      "photo": "356_3",
+      "frame": 20512,
+      "layout": [
+        "HMG"
+      ],
+      "tuning": {
+        "year": 2021,
+        "hp": 10
+      }
+    },
+    {
+      "id": "L_2a7df4920c84",
+      "platform": "CHI_01729691ac",
+      "name": "Mi-171",
+      "donor": 20549,
+      "price": 20,
+      "photo": "352_0",
+      "frame": 20460,
+      "layout": [
+        "HMG"
+      ],
+      "tuning": {
+        "year": 2000,
+        "hp": 9,
+        "speed": 250
+      }
+    },
+    {
+      "id": "L_4600598251c8",
+      "platform": "CHI_0a13b29da7",
+      "name": "Z-20 LOG",
+      "donor": 20478,
+      "price": 35,
+      "photo": "351_0",
+      "frame": 20540,
+      "tuning": {
+        "supply_capacity": 1500,
+        "year": 2019,
+        "speed": 300,
+        "transport_capacity": 0
+      }
+    },
+    {
+      "id": "L_17e28b24828e",
+      "platform": "CHI_1e4f27db6d",
+      "name": "Z-8L LOG",
+      "donor": 20478,
+      "price": 65,
+      "photo": "356_0",
+      "frame": 20512,
+      "tuning": {
+        "supply_capacity": 3200,
+        "year": 2021,
+        "hp": 10,
+        "transport_capacity": 0
+      }
+    },
+    {
+      "id": "L_067841aa1af6",
+      "platform": "CHI_17ea5d9a13",
+      "name": "Z-20F",
+      "donor": 20550,
+      "price": 70,
+      "photo": "349_3",
+      "frame": 20509,
+      "select": [
+        1
+      ],
+      "layout": [
+        "YJ-7"
+      ],
+      "sources": {
+        "0": 91271
+      },
+      "tuning": {
+        "year": 2024,
+        "speed": 300
+      }
+    },
+    {
+      "id": "L_9e34565ed999",
+      "platform": "CHI_279bbe9153",
+      "name": "Z-18F",
+      "donor": 20513,
+      "price": 75,
+      "photo": "311_3",
+      "frame": 20513,
+      "select": [
+        1
+      ],
+      "layout": [
+        "YJ-7"
+      ],
+      "sources": {
+        "0": 91271
+      },
+      "tuning": {
+        "year": 2015,
+        "hp": 10
+      }
+    },
+    {
+      "id": "L_d1960db04020",
+      "platform": "CHI_ffd4234223",
+      "name": "HQ-12",
+      "donor": 19078,
+      "price": 100,
+      "photo": "396_0",
+      "frame": 18658,
+      "layout": [
+        "HQ-12"
+      ],
+      "badges": [
+        "R"
+      ],
+      "tuning": {
+        "year": 2007,
+        "road_speed": 85
+      }
+    },
+    {
+      "id": "L_3754dfe65dbc",
+      "platform": "CHI_b2acd90d82",
+      "name": "HQ-11",
+      "donor": 19078,
+      "price": 95,
+      "photo": "401_4",
+      "frame": 18655,
+      "layout": [
+        "HQ-11"
+      ],
+      "badges": [
+        "R"
+      ],
+      "sources": {
+        "0": 88403
+      },
+      "tuning": {
+        "year": 2022,
+        "road_speed": 105
+      }
+    },
+    {
+      "id": "L_e4df34769673",
+      "platform": "CHI_4663457c10",
+      "name": "ZTZ-100 FSV",
+      "donor": 20159,
+      "price": 105,
+      "photo": "388_0",
+      "frame": 18767,
+      "layout": [
+        "Autocannon",
+        "AGL",
+        "100mm HE"
+      ],
+      "mapping": {
+        "0": 2,
+        "1": 1,
+        "2": 0
+      },
+      "supplement": [
+        {
+          "name": "100mm HE",
+          "stock": 22,
+          "anchor": 82054,
+          "group": "he"
+        }
+      ],
+      "tuning": {
+        "year": 2025,
+        "road_speed": 80,
+        "armor_front": 13,
+        "armor_sides": 6,
+        "armor_rear": 3,
+        "armor_top": 2,
+        "ecm": 30,
+        "optics": 180,
+        "packs": 1,
+        "available_trained": 4,
+        "available_hardened": 3
+      },
+      "badges": [
+        "REC"
+      ]
+    },
+    {
+      "id": "L_470db2d884ea",
+      "platform": "CHI_c6e2dfe5cd",
+      "name": "VN20",
+      "donor": 20195,
+      "price": 60,
+      "photo": "394_3",
+      "frame": 18761,
+      "select": [
+        2,
+        0,
+        1
+      ],
+      "mapping": {
+        "0": 0,
+        "1": 1
+      },
+      "layout": [
+        "HJ",
+        "Autocannon",
+        "Autocannon"
+      ],
+      "stock": {
+        "1": 510,
+        "2": 510
+      },
+      "tuning": {
+        "year": 2025,
+        "road_speed": 80,
+        "armor_front": 11,
+        "armor_sides": 5,
+        "armor_rear": 3,
+        "armor_top": 2
+      }
     }
   ],
   "photos": {
@@ -2845,6 +3359,102 @@
       "title": "PGZ-04A履带式自行高炮方队通过天安门_新浪图集_新浪网",
       "src": "https://www.sinaimg.cn/dy/slidenews/1_img/2009_40/493_547_107350.jpg",
       "sha256": "304c7bf34263ceb88e792939671b282593f18ffabb0b399455ab39c331272cbf"
+    },
+    "338_4": {
+      "page": "https://k.sina.com.cn/article_1403915120_53ae0b7002001ap6u.html",
+      "title": "“旗舰版”直-10亮相，顶级配置堪称豪华，性能已达中型武直巅峰|直-10|直升机|武装直升机_新浪新闻",
+      "src": "https://k.sinaimg.cn/n/sinakd20241115s/203/w640h363/20241115/a46b-d6bb570b4220141f92ecf9b245fade61.jpg/w700d1q75cms.jpg?by=cms_fixed_width",
+      "sha256": "6f11d83d59bd075ec7dbef2ad55455388da6ecd0377e014ccea7f12afb5d1f3d"
+    },
+    "340_3": {
+      "page": "https://k.sina.com.cn/article_5940474579_1621472d3001001he3.html",
+      "title": "直-19头顶一神秘装备亮相 中国坦克杀手战力凶悍|武装直升机|雷达|毫米波|风雷_新浪新闻",
+      "src": "https://k.sinaimg.cn/n/sinacn/20170915/e4dc-fykywuc3725836.jpg/w700d1q75cms.jpg?by=cms_fixed_width",
+      "sha256": "02b2ab413bd2a31608d929068359e9a4c9cf12396f9ca10b2b9ae45d84e016e7"
+    },
+    "343_4": {
+      "page": "https://news.sina.com.cn/c/2026-12-09/doc-inkcpaup2784883.shtml",
+      "title": "中国航展直升机大片来了 高清震撼图一次看过瘾_新浪新闻",
+      "src": "https://k.sinaimg.cn/n/default/crawl/117/w550h367/20261209/bd60-63dc8e2ad58988b58bf101bcd05b1967.jpg/w700d1q75cms.jpg?by=cms_fixed_width",
+      "sha256": "c62ff3539bbbccf0b789ffb09be34f59c3d5ddc6bac8f90b2b6e121464fb18ff"
+    },
+    "345_3": {
+      "page": "https://k.sina.com.cn/article_7295511708_1b2d8ac9c020017114.html",
+      "title": "中国直21重型攻击直升机亮相，直接对标美国阿帕奇|美国阿帕奇|中国_新浪新闻",
+      "src": "https://k.sinaimg.cn/n/sinakd20251203s/700/w960h540/20251203/0eff-e3d0c6586cadf4aeb4c4df80910151d4.png/w700d1q75cms.jpg?by=cms_fixed_width",
+      "sha256": "858b8c768d44c7402a07077f77092b0842ed75dfa81494f53e869bacbdef4c53"
+    },
+    "351_3": {
+      "page": "https://news.sina.com.cn/o/2018-05-09/doc-ihaichqy5850529.shtml",
+      "title": "近距离拍摄！记者探秘74集团军陆航旅|陆航|董磊|集团军_新浪新闻",
+      "src": "https://n.sinaimg.cn/translate/346/w536h610/20180509/ShFS-haichqy5850425.jpg",
+      "sha256": "a1afa46c622081c92b9fb57fd99d8f0a103f2d755ca62f5b24730d24adb186db"
+    },
+    "359_1": {
+      "page": "https://mil.news.sina.com.cn/china/2021-09-13/doc-iktzqtyt5720307.shtml",
+      "title": "我军加强版直-8G曝光：加装附加装甲和导弹告警系统|装甲|直8G|直升机_新浪军事_新浪网",
+      "src": "https://n.sinaimg.cn/mil/crawl/121/w550h371/20210913/1010-c01cbfcf27b21296f53688c40df90c11.jpg",
+      "sha256": "d418659b86445f8061c0287e1681ea437fb988e096468568d23635d3cbaa676d"
+    },
+    "356_3": {
+      "page": "https://mil.news.sina.com.cn/china/2021-09-03/doc-iktzqtyt3869052.shtml",
+      "title": "解放军直-8L再次公开亮相 现身南部战区陆军航空兵|直8L|直升机_新浪军事_新浪网",
+      "src": "https://n.sinaimg.cn/weibo_pub/crawl/60/w550h310/20210903/c4ed-b8af645d5cde20e49090119beb10df63.jpg",
+      "sha256": "7b66acd4dc66f561db546a41f399214886878ca603781c84afb184a0060fd324"
+    },
+    "352_0": {
+      "page": "https://mil.news.sina.com.cn/p/2008-08-21/0810517525.html",
+      "title": "图文：陆航部队米-171多用途直升机_新浪军事_新浪网",
+      "src": "https://i3.sinaimg.cn/jc/p/2008-08-21/U1335P27T1D517525F3DT20080821081018.jpg",
+      "sha256": "daa9973bd0fd4477c3a2e19af0b8e3717b303963eeed4316b077b9b5dca4dce1"
+    },
+    "351_0": {
+      "page": "https://news.sina.com.cn/o/2018-05-09/doc-ihaichqy5850529.shtml",
+      "title": "近距离拍摄！记者探秘74集团军陆航旅|陆航|董磊|集团军_新浪新闻",
+      "src": "https://n.sinaimg.cn/translate/668/w858h610/20180509/3UYs-haichqy5850269.jpg",
+      "sha256": "beef65077c83980e252a45ad1a952a108a601eb6f68a6fc2585b1c46d505f6f8"
+    },
+    "356_0": {
+      "page": "https://mil.news.sina.com.cn/china/2021-09-03/doc-iktzqtyt3869052.shtml",
+      "title": "解放军直-8L再次公开亮相 现身南部战区陆军航空兵|直8L|直升机_新浪军事_新浪网",
+      "src": "https://n.sinaimg.cn/weibo_pub/crawl/15/w550h265/20210903/beb0-9b1d0c67be2738173fe34d40fc0d554f.jpg",
+      "sha256": "661a322f8c3157407056fb6bec71201be0a508a830fedfae886b510e3fd3adbc"
+    },
+    "349_3": {
+      "page": "https://finance.sina.com.cn/jjxw/2026-12-03/doc-inkavunh9081354.shtml",
+      "title": "海军直-20J、直-8C、机降陆战分队进行航展适应性训练_新浪财经_新浪网",
+      "src": "https://n.sinaimg.cn/sinakd20261203s/268/w640h428/20261203/f458-658d8efd890b4b613deabbecfb0c591c.jpg",
+      "sha256": "f8ba001b335302c620f015c7ae3a93460ebc8fb0cc21ff9927a1452da97dc349"
+    },
+    "311_3": {
+      "page": "https://mil.news.sina.com.cn/zhengming/2020-09-12/doc-iivhuipp3975917.shtml",
+      "title": "比起苏35 也许它才是我军更急需引进的引俄制装备|中国_新浪军事_新浪网",
+      "src": "https://n.sinaimg.cn/test/crawl/116/w550h366/20200912/5f74-iyywcsz9017231.jpg",
+      "sha256": "15bc8ffab9bf5fec579e6f7a97514ba0bd4e2158961a3dad20ad0b1a1be9bcbb"
+    },
+    "396_0": {
+      "page": "https://mil.news.sina.com.cn/2015-09-15/1100839176.html",
+      "title": "我军受阅少将曾击落越南战机 今率导弹守卫京畿|阅兵|中国|解放军_新浪军事",
+      "src": "https://i0.sinaimg.cn/jc/2015-09-15/U9298P27T1D839176F3DT20150915120202.jpg",
+      "sha256": "2e2a405a201f2575fb45e372bc6940abc4226ec10d2337c813b344e57ac883fc"
+    },
+    "401_4": {
+      "page": "https://k.sina.com.cn/article_1403915120_53ae0b7002001e6gg.html",
+      "title": "万发炮与导弹携手作战，红旗-11登上更大舞台，远中近程全覆盖|导弹_新浪新闻",
+      "src": "https://k.sinaimg.cn/n/sinakd20250831s/240/w640h400/20250831/0b1b-5cbbdbba3103aefda180d8a3ecad1949.jpg/w700d1q75cms.jpg?by=cms_fixed_width",
+      "sha256": "93f6d4e61e438d0c7879cf5665e0a71cef89ba4cad50039dfcf1df49ec2e6889"
+    },
+    "388_0": {
+      "page": "https://finance.sina.com.cn/roll/2025-09-06/doc-infppxve1337441.shtml",
+      "title": "九三阅兵都亮相了哪些新型装备？别错过这些大国重器|无人机_新浪财经_新浪网",
+      "src": "https://n.sinaimg.cn/sinakd20250906s/369/w1260h709/20250906/9ed2-b207e539ff47469212bb03d644529d3e.jpg",
+      "sha256": "3cb804c1becdd860721662ee7a0f0bd4b10715dd778e7bb8d459dbfee00893cf"
+    },
+    "394_3": {
+      "page": "https://cj.sina.com.cn/articles/view/1499104401/p595a8491027014jas",
+      "title": "珠海航展2022现场：VN20重型步战_新浪财经",
+      "src": "https://k.sinaimg.cn/n/sinakd20118/120/w1440h1080/20221105/c741-84c1b0b617534f1c294c1643761f058a.jpg/w700d1q75cms.jpg",
+      "sha256": "79b5c431fe1637f89db781b41d7abb38b90e8b968ed73e8c9581b30c4f35510b"
     }
   }
 }
