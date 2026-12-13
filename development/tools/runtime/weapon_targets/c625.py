@@ -246,6 +246,7 @@ def resources(stage, d, cards):
     root.mkdir(parents=True,exist_ok=True)
     live = json.loads((ACTIVE/'mod.json').read_text())['packs']
     assets = {}
+    trucks = {c['truck'] for c in cards if 'truck' in c}
 
     def register(rel, out):
         assert rel in live and not rel.startswith('/') and '..' not in rel and ':' not in rel
@@ -276,7 +277,8 @@ def resources(stage, d, cards):
                 assert k.endswith(('.tgv','texobject_.ndfbin'))
                 continue
             if k not in old.entries:
-                assert '\\units\\cz\\000000' in k, k
+                assert '\\units\\cz\\000000' in k or ('\\units\\chi\\000000' in k and
+                        k.endswith(('.tgv','texobject_.ndfbin'))), k
             elif k.endswith('mesh_all.ppk'):
                 preserve[k] = retain_proxies(old.get(k),new.get(k))
             elif k not in allowed:
@@ -285,6 +287,7 @@ def resources(stage, d, cards):
             elif k.endswith('.spk'):
                 pack = new.get(k).lower()
                 assert all(name in pack for name in (b'c625e',b'xju9_j10',b'xju9_j15',b'xju9_j35',b'xju9_su35'))
+                assert all(('xju9_'+key.lower()+'_chi').encode() in pack for key in trucks)
                 del pack
         del old
         out = root/rel
@@ -297,11 +300,11 @@ def resources(stage, d, cards):
             assert all(check.get(k)==(preserve[k] if k in preserve else new.get(k)) for k in new.entries)
             if compact:
                 all_lods = [check.entries[k][1] for k in changes if k not in preserve and airplane not in k]
-                assert len(all_lods)==3 and len(set(all_lods))==1
+                assert len(all_lods)==3*(1+len(trucks)) and len(set(all_lods))==1
                 assert sorted(Counter(check.entries[k][1] for k in check.entries if airplane in k).values())==[3,3,12]
                 saved = sum((size+check.align-1)//check.align*check.align
                             for _,_,size in check.entries.values())+check.start-out.stat().st_size
-                print(f'PASS: {len(check.entries)} TGV paths, {saved} bytes saved, 625E uses one atlas')
+                print(f'PASS: {len(check.entries)} TGV paths, {saved} bytes saved, 625E and {len(trucks)} trucks share one atlas')
             del check
         else:
             shutil.copyfile(DIST/rel,out)
@@ -357,7 +360,7 @@ def verify(old,d,r,c,stage):
     for oid,key,item in [(rec['serializer'],'PactUnitIds',[rec['serializer_id'],{'ref':uid}]),
                          (rec['catalog'],'PlayableUnits',{'ref':uid})]:
         extra = [[a['serializer_id'],{'ref':a['unit']}] if key=='PactUnitIds' else {'ref':a['unit']}
-                 for a in r['china']['cards']]
+                 for a in r['china']['cards'] if key!='PactUnitIds' or not a['armory_only']]
         assert d.read(oid)==dict(old.read(oid),**{key:old.read(oid)[key]+[item]+extra})
     m = dict(u['Modules'])
     assert d.read(body(d,m['CompanyUnit']))['CompanyDescriptor']['ref']==rec['company']

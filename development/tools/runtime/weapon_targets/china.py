@@ -21,12 +21,19 @@ C625 = 'CHI_533584e55c'
 DECK_TYPES = {'motorized':'5e767965e3000000','airborne':'0bb7685ed9380000'}
 AIR_FACTORY = {'AIR':7, 'NAV':12, 'SPECIAL':14}
 JET_MESHES = ('J10','J15','SU35','J35')
+FPV_OPERATORS = frozenset(('WU ZHEN', 'TE ZHAN', 'FPV ZU'))
+TRUCKS = ('EQ2102','MSLOG','MV3','SX2190','SX2300')
 
 
 def sources():
     spec = json.loads(MOD.read_bytes())
     files = [MOD, DRAFT, AUDIT] + [PHOTOS/(name+'.jpg') for name in spec['photos']]
     files.extend([ROOT/'development/tools/model_probe/prepare_chi_jets.py',WORK/'imports/shared/CHI/coastal.png'])
+    files.append(ROOT/'development/tools/model_probe/prepare_cargo.py')
+    for key in TRUCKS:
+        files.extend([WORK/'imports/chi-ground'/key/'cargo.fbx',
+                      DIST.parent/f'assets/meshes/xju9_{key.lower()}_chi.fbx',
+                      DIST.parent/f'source/units/XJU9_{key}_CHI.unit.wsd'])
     for key in JET_MESHES:
         files.append(DIST.parent/f'assets/meshes/xju9_{key.lower()}_chi.fbx')
         files.append(DIST.parent/f'source/units/XJU9_{key}_CHI.unit.wsd')
@@ -491,27 +498,78 @@ def build(packed, report, labels, stage):
         icon = ICON.replace('C625E',tag)
         texture = clone(u['TextureForInterface']['ref'],'portrait',FileName=icon)
         avail = [fields['available_'+level] for level in ('rookie','trained','hardened','veteran','elite')]
-        if 'FPV' in spec['tags']:
+        preview = spec['role']=='FPV'
+        if preview:
+            avail = [0]*5
+        elif 'FPV' in spec['tags']:
+            assert spec['name'] in FPV_OPERATORS and spec['role'].startswith('INF')
             avail = [0,0,6,4,0]
         uid = clone(donor,'unit',Modules=list(m.items()),NameInMenuToken=name,
                     ClassNameForDebug='Unit_RD_'+tag,_ShortDatabaseName='Descriptor_Unit_RD_SPECIAL_'+tag,
-                    TextureForInterface=ref(texture),MaxPacks=fields['packs'],
+                    TextureForInterface=ref(texture),MaxPacks=0 if preview else fields['packs'],
                     MaxDeployableAmount=avail,ProductionPrice=([spec['price']]*len(u['ProductionPrice'])
                         if spec.get('air') or cargo or 'gun' in spec or frame or 'ship' in spec else [spec['price']]+u['ProductionPrice'][1:]),**changes)
-        ids.append([sid,ref(uid)])
+        # Consume the old deck number without exporting it. Never shift later cards.
+        if not preview:
+            ids.append([sid,ref(uid)])
         playable.append(ref(uid))
         if spec['role']=='FPV':
             report['fpv_units'].append(uid)
         result['cards'].append(dict(id=spec['id'],unit=uid,company=company,source=tag,serializer_id=sid,
                                     name=spec['name'],name_token=name,icon=icon,photo=spec['photo'],
                                     donor=donor,role=spec['role'],tags=spec['tags'],price=spec['price'],stocks=stocks,
-                                    smoke=spec['smoke']))
+                                    armory_only=preview,smoke=spec['smoke']))
     e.patch(serial,PactUnitIds=ids)
     e.patch(catalog,PlayableUnits=playable)
     packed, after = e.finish()
     packed, after = arm_cards(packed, report, cards, labels)
     packed, after = jet_models(packed, result, cards)
+    packed, after = truck_models(packed, result, cards)
     return export_units(packed,result['cards']), after
+
+
+def truck_models(packed, result, cards):
+    """Use the supply truck animation graph, replacing all six views together."""
+    from fpv.build_data import MEMBER
+    compiled = APSEditor(Edat(DIST/'131544/NDF_Win.dat').get(MEMBER)).db
+    units = {compiled.read(i).get('ClassNameForDebug'):i for i in range(len(compiled.o))
+             if compiled.cls(i)=='TUniteAuSolDescriptor'}
+    e = APSEditor(packed)
+    d, ref = e.db, e.ref
+    app = dict(d.read(19832)['Modules'])['ApparenceModel']
+    dep = d.read(body(d, app))['Depiction']['ref']
+    template = appearance(d, app)
+    originals = d.read(template)['DepictionAlternatives']
+    installed = set()
+    for c in result['cards']:
+        key = cards[c['id']].get('truck')
+        if not key:
+            continue
+        assert key in TRUCKS and c['donor']==19832 and key not in installed
+        installed.add(key)
+        name = 'XJU9_'+key+'_CHI'
+        source = compiled.read(units['Unit_'+name])
+        art = compiled.read(appearance(compiled,dict(source['Modules'])['ApparenceModel']))
+        assert not art.get('SubDepictions') and not art.get('SubDepictionGenerators')
+        def clone(i,part,**fields):
+            return ref(e.patch(e.clone(i,'chi2030/ground/'+key+'/'+part),**fields))
+        meshes, views = {}, []
+        for before, after in zip(originals, art['DepictionAlternatives'], strict=True):
+            a, b = d.read(before['ref']), compiled.read(after['ref'])
+            path = compiled.read(b['MeshDescriptor']['ref'])['FileName']
+            assert name in path and a['SelectorId']==b['SelectorId'], (name,path)
+            if path not in meshes:
+                meshes[path] = clone(a['MeshDescriptor']['ref'],path,FileName=path)
+            views.append(clone(before['ref'],a['SelectorId'],MeshDescriptor=meshes[path]))
+        assert len(meshes)==3 and len(views)==6
+        clean = clone(template,'template',DepictionAlternatives=views,SubDepictions=[])
+        carrier = clone(dep,'depiction',DepictionTemplate=clean)
+        mods = dict(d.read(c['unit'])['Modules'])
+        mods['ApparenceModel'] = clone(body(d,app),'app',Depiction=carrier)
+        e.patch(c['unit'],Modules=list(mods.items()))
+        c['truck'] = key
+    assert installed==set(TRUCKS)
+    return e.finish()
 
 
 def jet_models(packed, result, cards):
@@ -805,6 +863,7 @@ def operators(stage, d, report, guid):
     for card in report['china']['cards']:
         if 'FPV' not in card['tags'] or card['role']=='FPV':
             continue
+        assert card['name'] in FPV_OPERATORS and card['role'].startswith('INF')
         old = guid(card['donor'])[1:-1]
         row, = [s for s in rows if s.startswith('Operator{'+old+',')]
         additions.append(row.replace(old,guid(card['unit'])[1:-1],1))
@@ -887,6 +946,11 @@ def verify(d, report, stage, packed):
     fire = (stage/'firefighter_data.h').read_text()
     for p in db['link_air']:
         assert 'Profile{'+guid(p['ammo'])+',' in profiles
+    eligible = {c['name'] for c in cards if 'FPV' in c['tags'] and c['role']!='FPV'}
+    assert eligible == FPV_OPERATORS
+    operator_table = (stage/'fpv_variants_data.h').read_text()
+    serial = dict(d.read(report['c625']['serializer'])['PactUnitIds'])
+    showroom = d.read(report['c625']['catalog'])['PlayableUnits']
     for lang in languages:
         for t in [*db['tests'].values(), report['c625']['name_token']]:
             assert 'TEST' in lang[bytes.fromhex(t)].decode('utf-16le').upper()
@@ -920,7 +984,16 @@ def verify(d, report, stage, packed):
             assert not mounted and 'WeaponManager' not in mods and unit['Factory']==3
             assert d.read(body(d,mods['Supply']))['SupplyCapacity']==spec['fields']['supply_capacity']
             assert d.read(body(d,mods['Damage']))['MaxDamages']==spec['fields']['hp']
-            assert mods['ApparenceModel']==dict(d.read(spec['chassis'])['Modules'])['ApparenceModel']
+            if spec.get('truck'):
+                art = d.read(appearance(d, mods['ApparenceModel']))
+                assert not art.get('SubDepictions') and not art.get('SubDepictionGenerators')
+                assert any(d.cls(x['ref'])=='TCosmeticWheelsOperatorDesc' for x in art['Operators'])
+                views = [d.read(v['ref']) for v in art['DepictionAlternatives']]
+                meshes = [d.read(v['MeshDescriptor']['ref'])['FileName'] for v in views]
+                assert len(set(meshes))==3 and meshes[:3]==meshes[3:] and len(meshes)==6
+                assert all('XJU9_'+spec['truck']+'_CHI' in path for path in meshes)
+            else:
+                assert mods['ApparenceModel']==dict(d.read(spec['chassis'])['Modules'])['ApparenceModel']
             assert d.read(body(d,mods['MouvementHandler']))['UnitMovingType']==unit['UnitMovingType']
         if spec.get('air'):
             assert 'AttacheAeroport' in mods and 'FlareModule' in mods
@@ -984,9 +1057,14 @@ def verify(d, report, stage, packed):
             if c['donor']==20289:
                 assert any(a['ammo']==actual[2] and a['group']=='SHIP_AA' for a in report['interceptors'])
         if c['role']=='FPV':
+            assert 'Operator{'+guid(c['unit'])[1:-1]+',' not in operator_table
+            assert c['armory_only'] and not unit['MaxPacks'] and not any(unit['MaxDeployableAmount'])
+            assert c['serializer_id'] not in serial and {'ref':c['unit']} not in serial.values()
+            assert {'ref':c['unit']} in showroom and all(unit['ShowInMenu'])
             assert mounted=={127468 if 'TOP' in c['tags'] else 127470}
             assert c['unit'] in report['fpv_units'] and d.read(body(d,mods['TypeUnit']))['TypeUnitValue']==38
         elif 'FPV' in c['tags']:
+            assert 'Operator{'+guid(c['unit'])[1:-1]+',' in operator_table
             assert 127476 in mounted and c['stocks'][2]>0
         if c['role']=='LOITERING':
             assert mounted=={81287,report['loitering']['ammo']} and c['stocks'][1]==1

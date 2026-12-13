@@ -1356,7 +1356,8 @@
         "road_speed": 150,
         "combat_speed": 85,
         "available_trained": 8
-      }
+      },
+      "truck": "MSLOG"
     },
     {
       "id": "L_fb6181029f1c",
@@ -1364,7 +1365,7 @@
       "name": "EQ2102",
       "donor": 19832,
       "price": 25,
-      "photo": "214_1",
+      "photo": "eq2102_new",
       "chassis": 19193,
       "tuning": {
         "year": 1998,
@@ -1374,7 +1375,8 @@
         "road_speed": 135,
         "combat_speed": 70,
         "available_trained": 6
-      }
+      },
+      "truck": "EQ2102"
     },
     {
       "id": "L_c31a18376910",
@@ -1392,7 +1394,8 @@
         "road_speed": 145,
         "combat_speed": 70,
         "available_trained": 5
-      }
+      },
+      "truck": "MV3"
     },
     {
       "id": "L_90b50bbac9d8",
@@ -1410,7 +1413,8 @@
         "road_speed": 130,
         "combat_speed": 65,
         "available_trained": 4
-      }
+      },
+      "truck": "SX2190"
     },
     {
       "id": "L_7ede0ce510ce",
@@ -1428,7 +1432,8 @@
         "road_speed": 120,
         "combat_speed": 60,
         "available_trained": 3
-      }
+      },
+      "truck": "SX2300"
     },
     {
       "id": "L_28bcefe1cb30",
@@ -4774,11 +4779,11 @@
       "src": "https://n.sinaimg.cn/mil/crawl/w550h309/20171212/a4z0-fypnsip9445175.jpg",
       "sha256": "7aa58a82dd4d557b343f0e8223ebf9fc6d33e0307beb684451e95edaee2da6c4"
     },
-    "214_1": {
-      "page": "https://news.sina.com.cn/o/2015-09-06/doc-ifxhqhuf8126247.shtml",
-      "title": "118台东风军车参加纪念抗战胜利70周年阅兵式(高清组图)|东风|军车|阅兵式_新浪新闻",
-      "src": "https://n.sinaimg.cn/translate/20150906/H20S-fxhqhvn9643614.jpg",
-      "sha256": "a34299726b4408d56f075ae480d64a97e9665995a3b55a2468812deac9c0ad63"
+    "eq2102_new": {
+      "page": "https://www.360che.com/tech/200407/145402.html",
+      "title": "EQ2102",
+      "src": "https://img9.kcimg.cn/imga/0/794/794245.jpg!602",
+      "sha256": "b811398b5179975a55425c9fe215b721b589cb936c506e92770e5e88034e5971"
     },
     "215_3": {
       "page": "https://k.sina.com.cn/article_1403502910_53a7c13e02701h03s.html?from=auto&subch=oauto",

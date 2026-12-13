@@ -73,6 +73,8 @@ def evidence(directory, batch):
 def appearance_status(spec):
     if 'donor' not in spec:
         return ''
+    if spec.get('truck'):
+        return '自建车辆 '+spec['truck']
     if 'visual' in spec:
         return '游戏机体代用 '+str(spec['visual'])
     if spec['name'].startswith(('J-36 ','J-XDS ')):
@@ -192,7 +194,7 @@ def progress(stage, output):
                          '供体编号','照片','挂载ID','生成实测版本 SHA-256','当前外观来源','照片来源页',
                          '单位编号','编队编号','实机快照','采样 tick','采样时生命值','计划槽位（非实测）',
                          '当前归档槽位与显示库存（离线）','当前归档隐藏槽位（离线）',
-                         '当前草案分类','当前草案角色','当前草案槽位'])
+                         '当前草案分类','当前草案角色','当前草案槽位','当前编组权限'])
         for k,s in sorted(specs.items(),key=lambda item:cards.get(item[0],(9999,))[0]):
             index, c = cards.get(k,('',{}))
             status = '已构建' if c else '待制作'
@@ -205,7 +207,8 @@ def progress(stage, output):
                              *captures.get(k,('','','')),
                              ' / '.join(f"{v.get('label') or v['name']} ×{v['stock']}" for v in s['slots']),
                              *current_slots.get(k, ('','')),
-                             *original.get((s['platform'],k), ('未找到','',''))])
+                             *original.get((s['platform'],k), ('未找到','','')),
+                             ('仅展示，组卡编号停用' if c.get('armory_only') else '正常登记') if c else ''])
     print('Planned',len(specs),'built',len(cards),'spawned across versions',len(verified))
 
 

@@ -15,6 +15,11 @@
     }
   },
   "units": {
+    "MSLOG": {"country":"CHI", "scheme":"woodland", "insignia":"star", "number":"H17"},
+    "EQ2102": {"country":"CHI", "scheme":"woodland", "insignia":"star", "number":"302"},
+    "MV3": {"country":"CHI", "scheme":"woodland", "insignia":"star", "number":"217"},
+    "SX2190": {"country":"CHI", "scheme":"woodland", "insignia":"star", "number":"861"},
+    "SX2300": {"country":"CHI", "scheme":"woodland", "insignia":"star", "number":"131"},
     "C625E": {"country":"CHI", "scheme":"woodland", "insignia":"star", "number":"625"},
     "J35": {"country":"CHI", "scheme":"coastal", "insignia":"star", "number":"35"},
     "SU35": {"country":"CHI", "scheme":"coastal", "insignia":"star", "number":"42"},

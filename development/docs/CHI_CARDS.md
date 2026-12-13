@@ -2,11 +2,30 @@
 
 ## 当前配方
 
-0.28.14-chi-dev 按 152 个平台拆成 244 张正式卡，卡组编号 1004–1247。11 个分类分别有 AIR 66、NAV 33、SUP 32、VHC 22、AA 18、INF 18、HEL 16、SPECIAL 14、LOG 13、TNK 10、REC 2。分类按游戏的卡组和增援规则分配，跨军种的飞机与直升机可能在 NAV 或 SPECIAL。
+0.29.0-chi-ground-dev 按 152 个平台拆成 244 张正式卡，保留编号 1004–1247。240 张登记组卡序号，4 张 FPV 仅作军械库展示。11 个分类分别有 AIR 66、NAV 33、SUP 32、VHC 22、AA 18、INF 18、HEL 16、SPECIAL 14、LOG 13、TNK 10、REC 2。分类按游戏的卡组和增援规则分配，跨军种的飞机与直升机可能在 NAV 或 SPECIAL。
 
 本机执行 `python -B development/tools/audit/chi_cards.py --progress development/build/weapon-targets/chi-progress.csv` 生成逐卡清单。每批保存当时的报告与快照，按卡组编号关联到采样 tick 和生命值。旧版生成通过仅代表实体曾出现在对应版本且注册信息仍一致。后续调整的外观、库存和玩法不会自动获得实测结论。
 
-清单中的标签与计划槽位来自派生配方。供体模型、共用模型、替代外观和外部模型分列来源。部分型号仍需独立建模、修正标识及核对挂载。照片仅作本机测试，原图与游戏文件不入库。以下为各版按时间顺序的记录。
+清单中的标签与计划槽位来自派生配方。供体模型、共用模型、替代外观和外部模型分列来源。部分型号仍需独立建模、修正标识及核对挂载。照片仅作本机测试，原图与游戏文件不入库。
+
+## 0.29.0-chi-ground-dev
+
+### FPV 与组卡
+
+1200–1203 保留 EXPR、PlayableUnits 和 ShowInMenu，移除 PactUnitIds 映射，MaxPacks 和五档 MaxDeployableAmount 清零。编号留空，后续卡不前移。四个展示条目不提供独立购买或放飞入口。中国新卡只有 WU ZHEN、TE ZHAN 和 FPV ZU 进入操作员表。原有猎人、测试猎人、海豹和朝鲜侦察班保持原来的放飞模板与库存机制。展示条目尚未作为四种可选放飞载荷。核验位置见 china.py 的 verify 和生成的 fpv_variants_data.h。
+
+### 地面外观第 1 批
+
+1098–1102 的 MENGSHI LOG、EQ2102、MV3、SX2190 和 SX2300 使用独立自建网格。照片索引见 china_cards.json，EQ2102 换用[卡车之家](https://www.360che.com/tech/200407/145402.html)的货车照片。车形另参考[东风商用车目录](https://tara-dongfeng.co.uk/wp-content/uploads/2021/02/New-Catalogue-Dongfeng-Commercial-Vehicles-2.pdf#page=27)。车厢、设备与涂装按游戏美术设计。没有打包第三方网格。
+
+1. 用 Blender 4.5 在后台执行 `-P development/tools/model_probe/prepare_cargo.py -- <key> --bridge`。依次使用 MSLOG、EQ2102、MV3、SX2190、SX2300。保存外链源文件和两张预览，只有 bridge 目录供导入。
+2. 在 Toolkit 的 ztz99a_chi 中以 SX250_cargo 建立 XJU9_<key>_CHI，使用 refine_import.py 整体导入。对每个 unit.wsd 运行 strip_pilots.py，再独立检查并移除 Driver 子外观。核对原有效果挂点，清理未使用的克隆效果条目，重新加载 Mod 后 Repack。
+3. 用 Blender 运行 `-b --factory-startup --python-exit-code 1 -P development/tools/audit/chi_cargo_rigs.py`。逐个比对源文件与 Toolkit 回读三角面、共享纹理、轮轴层级及顶点权重。五个模型依次为 30908、30204、33162、32654、40172 三角面，依次有 6、6、6、6、8 个独立轮组。
+4. 只用总控制器部署合并包。运行时保留补给车的动作图，替换全部三档距离和三个残骸选择器的网格。离线核验 244 张卡的注册标识与上版一致。地面换模累计 5/20，尚未进行本批军械库、购买生成及行驶观察。旧版实测不能证明此次外观或 FPV 菜单行为。
+
+### 待单独处理
+
+J-10 的机体替换仍继承 126387 的子外观，和 J-20 共用起落架。两者需按各自机体制作独立部件并保留 InShowRoom，J-20 机体需更换或重做。旧版生成记录不代表外观合格。
 
 ## 0.28.0-chi-dev
 
