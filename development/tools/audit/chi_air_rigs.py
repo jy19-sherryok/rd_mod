@@ -1,4 +1,4 @@
-"""Blender 4.5 offline audit of the five CHI airframes and separate landing gear."""
+"""Blender 4.5 offline audit of CHI airframes, propeller axes and separate landing gear."""
 from pathlib import Path
 import bpy
 import sys
@@ -6,7 +6,9 @@ import sys
 WORK = Path(__file__).resolve().parents[2]/'build/modeling/toolkit-workspace'
 ART = WORK/'imports/chi-jets'
 ATLAS = WORK/'imports/shared/CHI/coastal.png'
-MODELS = ('J36','JXDS','GJ11','WZ8','WZ7')
+FIGHTERS = ('J36','JXDS','J11B','J16','J16D','J15D','J15T','J35A')
+PROPS = dict(KJ500=4,KJ600=2,KQ200=4,Y9EW=4,Y9EL=4,AG600=4,GJ2=1,BZK5=1,CH802=1,VTU=5)
+MODELS = (*FIGHTERS,'GJ11','WZ8','WZ7','KJ2R','KJ3K','H6K','H6J',*PROPS)
 
 
 def faces():
@@ -15,7 +17,7 @@ def faces():
 
 
 def inspect(key, atlas, source_only):
-    gear = key.startswith('LG')
+    gear = key.startswith(('LG','GEAR'))
     master = (ART/(key+'.fbx')).read_bytes()
     assert b'coastal.png' in master and b'\x89PNG' not in master
     assert atlas in (ART/'bridge'/(key+'.fbx')).read_bytes()
@@ -24,8 +26,18 @@ def inspect(key, atlas, source_only):
     assert not image.packed_file and Path(bpy.path.abspath(image.filepath)).samefile(ATLAS)
     geom = bpy.data.objects['Chassis_geometry']
     points = [geom.matrix_world @ v.co for v in geom.data.vertices]
-    assert min(p.z for p in points)>-2 if not gear else min(p.z for p in points)<-3
+    assert min(p.z for p in points)>-3 if not gear else min(p.z for p in points)<-3
+    shafts = {'Prop'+str(n) for n in range(1,PROPS.get(key,0)+1)}
+    assert {obj.name for obj in bpy.data.objects if obj.name.startswith('Prop') and obj.type=='EMPTY'}==shafts
+    for name in shafts:
+        pivot = bpy.data.objects[name]
+        assert pivot.parent.name=='Shaft'+name[4:] and pivot.parent.parent.name=='Chassis'
+        blade, = pivot.children
+        assert blade.type=='MESH' and min((blade.matrix_world@v.co).z for v in blade.data.vertices)>-3
     if gear:
+        for name,sign in [('Train_Avant',1),('Train_Arriere',-1)]:
+            contact=bpy.data.objects[name].location
+            assert contact.x*sign>0 and abs(contact.z+3.15514)<.002
         # The three groups of wheels must touch the same showroom floor.
         ground = [p for p in points if abs(p.z+3.15514)<.002]
         assert all(any(test(p) for p in ground) for test in (
@@ -42,8 +54,19 @@ def inspect(key, atlas, source_only):
         names = set(rig.data.bones.keys())
         assert not any('pilot' in name.lower() for name in names)
         expected = {'Chassis','FrontAxle' if gear else 'Canon_01_geometry'}
+        if gear:
+            for name,sign in [('Train_Avant',1),('Train_Arriere',-1)]:
+                contact=rig.data.bones[name].head_local
+                assert contact.x*sign>0 and abs(contact.y+3.15514)<.002
+        expected.update(shafts)
+        for name in shafts:
+            bone = rig.data.bones[name]
+            assert bone.parent.name=='Shaft'+name[4:] and bone.parent.parent.name=='Chassis'
+            assert (bone.head_local-bone.parent.head_local).length<.001
+            vertical = key=='VTU' and name!='Prop5'
+            assert abs((bone.tail_local-bone.head_local).normalized()[1 if vertical else 0])>.999
         mounts = {f'AA_{g}_{i+1}' for g,n in ((1,2),(2,6)) for i in range(n)}
-        assert {b for b in names if b.startswith('AA_')}==(mounts if key in MODELS[:2] else set())
+        assert {b for b in names if b.startswith('AA_')}==(mounts if key in FIGHTERS else set())
         for obj in bpy.data.objects:
             if obj.type!='MESH':
                 continue
@@ -60,3 +83,5 @@ if __name__=='__main__':
     for aircraft in MODELS:
         for key in (aircraft,'LG'+aircraft):
             inspect(key,atlas,'--source-only' in sys.argv)
+    for key in ('GEAR10','GEAR20'):
+        inspect(key,atlas,'--source-only' in sys.argv)

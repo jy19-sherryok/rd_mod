@@ -272,7 +272,7 @@ def jet():
 
 
 
-def export(key, builder=None, aircraft=None, axle=None):
+def export(key, builder=None, aircraft=None, axle=None, *, props=(), stations=None):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene=bpy.context.scene
     scene.unit_settings.system='METRIC'
@@ -299,7 +299,9 @@ def export(key, builder=None, aircraft=None, axle=None):
         for s,side in ((1,'G'),(-1,'D')):
             anchor('Fx_Vortex_'+side,base,(tip,s*half,.6))
             anchor('Fx_Stress_0'+str(1 if s==1 else 2),base,(0,s*2.4,1.8))
-        for n,count in (() if key in ('WZ7','WZ8','GJ11') else ((1,2),(2,6 if aircraft else 4))):
+        if stations is None:
+            stations=() if key in ('WZ7','WZ8','GJ11') else ((1,2),(2,6 if aircraft else 4))
+        for n,count in stations:
             for i in range(count):
                 anchor(f'AA_{n}_{i+1}',base,(3-3*n,(-1)**i*(2+1.6*(i//2)),0))
     else:
@@ -310,7 +312,60 @@ def export(key, builder=None, aircraft=None, axle=None):
         # The importer needs two weighted nodes to emit a rigid skeleton.
         # Keep a separate front axle, rigid relative to the rest of the gear.
         mount=anchor('FrontAxle',base,axle or ((5.37,0,floor+.517) if key=='GEAR10' else (8.17,0,floor+.466)))
-    mesh=bpy.data.meshes.new('Chassis_geometry')
+    obj,mat,image = painted_mesh(base,atlas)
+    mesh=obj.data
+    if is_body:
+        bpy.ops.mesh.primitive_cube_add(size=.01)
+    else:
+        bpy.ops.mesh.primitive_cylinder_add(vertices=24,radius=.084,depth=.50,rotation=(pi/2,0,0))
+        bpy.ops.object.transform_apply(location=False,rotation=True,scale=False)
+    part=bpy.context.object
+    part.name=mount.name+'_geometry'
+    part.parent=mount
+    part.data.materials.append(mat)
+    # Orient a local vertical axis along the prop shaft. Only blades rotate.
+    for i,(pos,radius,count,direction) in enumerate(props,1):
+        hub=anchor(f'Shaft{i}',base,pos)
+        hub.rotation_euler[1]=direction*pi/2
+        pivot=anchor(f'Prop{i}',hub)
+        v.clear()
+        faces.clear()
+        inks.clear()
+        for j in range(count):
+            a=j*2*pi/count
+            for root,end,col in [(.115,.92,4),(.92,.968,9),(.968,1,11)]:
+                rings=[]
+                for u in (root,(root+end)*.5,end):
+                    cx=u*radius
+                    cy=radius*(.09*u*u-.022)
+                    w=radius*(.046+.042*sin(pi*u)-.017*u)
+                    rings.append([((cx*cos(a)-(cy+v0*w)*sin(a)),cx*sin(a)+(cy+v0*w)*cos(a),
+                                   (v0*(.68-.59*u)+t)*w)
+                                  for v0,t in [(-1,0),(-.6,.17),(.16,.16),(1,.025),(.76,-.078),(-.72,-.081)]])
+                shell(rings,col)
+        blade=bpy.data.meshes.new(pivot.name+'_geometry')
+        blade.from_pydata(v,[],faces)
+        blade.update()
+        layer=blade.uv_layers.new()
+        for f,c in zip(blade.polygons,inks,strict=True):
+            for idx in f.loop_indices:
+                layer.data[idx].uv=((c%4+.5)/4,.5-(c//4+.5)*192/2048)
+        bm=bmesh.new()
+        bm.from_mesh(blade)
+        bmesh.ops.recalc_face_normals(bm,faces=list(bm.faces))
+        bmesh.ops.triangulate(bm,faces=list(bm.faces))
+        bm.to_mesh(blade)
+        bm.free()
+        blade.materials.append(mat)
+        spinner=bpy.data.objects.new(blade.name,blade)
+        scene.collection.objects.link(spinner)
+        spinner.parent=pivot
+    publish(key,mesh,obj,image,atlas)
+
+
+def painted_mesh(base,atlas):
+    scene=bpy.context.scene
+    mesh=bpy.data.meshes.new(base.name+'_geometry')
     mesh.from_pydata(v,[],faces)
     mesh.update()
     uv=mesh.uv_layers.new()
@@ -349,15 +404,27 @@ def export(key, builder=None, aircraft=None, axle=None):
     obj=bpy.data.objects.new(mesh.name,mesh)
     scene.collection.objects.link(obj)
     obj.parent=base
-    if is_body:
-        bpy.ops.mesh.primitive_cube_add(size=.01)
-    else:
-        bpy.ops.mesh.primitive_cylinder_add(vertices=24,radius=.084,depth=.50,rotation=(pi/2,0,0))
-        bpy.ops.object.transform_apply(location=False,rotation=True,scale=False)
-    part=bpy.context.object
-    part.name=mount.name+'_geometry'
-    part.parent=mount
-    part.data.materials.append(mat)
+    return obj,mat,image
+
+
+def gear_contacts(mesh):
+    """The airplane movement module queries these two ground contacts in the gear mesh."""
+    ground = [v.co for v in mesh.vertices if abs(v.co.z-floor)<.002]
+    for name,sign in [('Train_Avant',1),('Train_Arriere',-1)]:
+        points = [p.x for p in ground if sign*p.x>0]
+        assert points
+        if name in bpy.data.objects:
+            mark=bpy.data.objects[name]
+        else:
+            mark=bpy.data.objects.new(name,None)
+            bpy.context.scene.collection.objects.link(mark)
+        mark.parent=bpy.data.objects['Chassis']
+        mark.location=((min(points)+max(points))*.5,0,floor)
+
+
+def publish(key,mesh,obj,image,atlas):
+    if key.startswith(('LG','GEAR')):
+        gear_contacts(mesh)
     bpy.context.view_layer.update()
     print('OUTPUT',key,len(mesh.polygons),obj.dimensions[:],flush=True)
     bpy.ops.wm.save_as_mainfile(filepath=str(OUT/(key+'.blend')))
@@ -387,7 +454,7 @@ def depth(obj):
 def preview(key,leg,scale=.405):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene=bpy.context.scene
-    for name in (key,leg):
+    for name in ((key,leg) if leg else (key,)):
         bpy.ops.import_scene.fbx(filepath=str(OUT/(name+'.fbx')))
     cam=bpy.data.cameras.new('Preview')
     obj=bpy.data.objects.new('Preview',cam)
@@ -410,7 +477,16 @@ def preview(key,leg,scale=.405):
         bpy.ops.render.render(write_still=True)
 
 
-if __name__ == '__main__':
+if __name__ == '__main__' and '--contacts' in sys.argv:
+    for path in sorted(OUT.glob('*.blend')):
+        if not path.stem.startswith(('LG','GEAR')):
+            continue
+        bpy.ops.wm.open_mainfile(filepath=str(path),load_ui=False)
+        obj=bpy.data.objects['Chassis_geometry']
+        image, = [img for img in bpy.data.images if img.source=='FILE']
+        assert Path(bpy.path.abspath(image.filepath)).samefile(atlas)
+        publish(path.stem,obj.data,obj,image,atlas)
+elif __name__ == '__main__':
     for model in ('GEAR10','GEAR20','J20R'):
         export(model)
     preview('J20R','GEAR20')

@@ -189,10 +189,11 @@ def legs():
 
 
 sides=(-1,1)
-for key in sys.argv[sys.argv.index('--')+1:] or wings:
-    row_art,_=library(key)
-    _,lead,back,_,_=wings[key][-1]
-    scene.export(key,model,(*tails[key],(lead+back)/2,wings[key][-1][0]))
-    nose,_,_,r,_=gearsets[key]
-    scene.export('LG'+key,legs,axle=(nose,0,floor+r))
-    scene.preview(key,'LG'+key,cam[key])
+if __name__ == '__main__':
+    for key in sys.argv[sys.argv.index('--')+1:] or wings:
+        row_art,_=library(key)
+        _,lead,back,_,_=wings[key][-1]
+        scene.export(key,model,(*tails[key],(lead+back)/2,wings[key][-1][0]))
+        nose,_,_,r,_=gearsets[key]
+        scene.export('LG'+key,legs,axle=(nose,0,floor+r))
+        scene.preview(key,'LG'+key,cam[key])

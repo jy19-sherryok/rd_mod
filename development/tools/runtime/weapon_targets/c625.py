@@ -247,8 +247,8 @@ def resources(stage, d, cards):
     live = json.loads((ACTIVE/'mod.json').read_text())['packs']
     assets = {}
     trucks = {c[k] for c in cards for k in ('truck','vehicle') if k in c}
-    from weapon_targets.china import JET_MESHES, SHOWROOM_GEAR
-    aircraft = (*JET_MESHES,*SHOWROOM_GEAR.values())
+    from weapon_targets.china import JET_MESHES, SHOWROOM_GEAR, ROTOR_BLADES
+    aircraft = (*JET_MESHES,*ROTOR_BLADES,*SHOWROOM_GEAR.values())
     shared_air = 3*len(aircraft)
 
     def register(rel, out):

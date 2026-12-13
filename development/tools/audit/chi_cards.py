@@ -87,13 +87,15 @@ def model_evidence(directory):
 def appearance_status(spec):
     if 'donor' not in spec:
         return ''
+    if spec.get('rotary'):
+        return '自建直升机 '+spec['rotary']
     if spec.get('vehicle'):
         return '自建车辆 '+spec['vehicle']
     if spec.get('truck'):
         return '自建车辆 '+spec['truck']
     if spec.get('mesh')=='J20R':
         return '自建机体 J20R 与独立 GEAR20'
-    if spec.get('mesh') in ('J36','JXDS','GJ11','WZ8','WZ7'):
+    if spec.get('mesh') and spec['mesh'] not in ('J10','J15','SU35','J35'):
         return '自建机体 '+spec['mesh']+' 与独立 LG'+spec['mesh']
     if spec.get('mesh')=='J10':
         return '外部机体 J10 与自建 GEAR10'
@@ -190,30 +192,40 @@ def independent_models(cards):
     prior = {'J10','J15','J35','SU35'}
     groups = {}
     for card in cards:
-        key = card.get('vehicle') or card.get('truck') or card.get('mesh')
+        key = card.get('vehicle') or card.get('truck') or card.get('mesh') or card.get('rotary')
         if not key or key in prior or card.get('armory_only'):
             continue
         groups.setdefault(key, []).append(card['name'])
     return groups
 
 
-def current_model_checks(root, report):
-    """Apply only completed representative checks for this exact archive."""
+def model_history(root, report):
+    """Retain the actual hash for prior purchases with unchanged registration."""
     seen = {}
-    for batch in root.glob('chi-vehicle-evidence*'):
+    current = {c['id']:c for c in report['china']['cards']}
+    for batch in sorted(root.glob('chi-vehicle-evidence*'), key=lambda p:p.stat().st_mtime):
         if not (batch/'verification.txt').is_file():
             continue
         archived = json.loads((batch/'report.json').read_bytes())
-        if archived['ndf_sha256'] != report['ndf_sha256']:
-            continue
-        if archived['china']['cards'] != report['china']['cards']:
+        sha = archived['ndf_sha256']
+        if sha == report['ndf_sha256'] and archived['china']['cards'] != report['china']['cards']:
             raise ValueError('Inconsistent card registration for '+batch.name)
         checks = model_evidence(batch)
         selected = {n for _,_,n,_,_ in checks}
-        rows = [c for c in report['china']['cards'] if c['serializer_id'] in selected]
+        rows = [c for c in archived['china']['cards'] if c['serializer_id'] in selected]
+        prior = {c['id']:c for c in rows}
         for card,(src,tick,hp) in index_checks(rows, checks).items():
-            seen[card] = (batch.name+'/'+src,tick,hp)
+            if card not in current or any(current[card].get(k)!=prior[card].get(k)
+                    for k in ('unit','company','serializer_id','source','vehicle','truck','mesh','rotary')):
+                continue
+            if card not in seen or seen[card][0]!=report['ndf_sha256']:
+                seen[card] = (sha,(batch.name+'/'+src,tick,hp))
     return seen
+
+
+def current_model_checks(root, report):
+    return {card:sample for card,(sha,sample) in model_history(root,report).items()
+            if sha==report['ndf_sha256']}
 
 
 def progress(stage, output):
@@ -233,7 +245,7 @@ def progress(stage, output):
         if not folder.is_dir():
             continue
         old, rows, checks = evidence(folder,batch)
-        if len(checks)!=min(20,len(specs)-(batch-1)*20):
+        if len(checks)!=min(20,len(old['china']['cards'])-(batch-1)*20):
             raise ValueError('Incomplete batch '+str(batch))
         captures.update(index_checks(rows, checks))
         for c in rows:
@@ -241,9 +253,11 @@ def progress(stage, output):
             if any(c[k]!=current[k] for k in ('unit','company','serializer_id','source')):
                 raise ValueError('Registration changed for '+c['id'])
             verified[c['id']] = old['ndf_sha256']
-    for card, capture in current_model_checks(BUILD, report).items():
+    for card, (sha, capture) in model_history(BUILD, report).items():
+        if verified.get(card)==report['ndf_sha256'] and sha!=report['ndf_sha256']:
+            continue
         captures[card] = capture
-        verified[card] = report['ndf_sha256']
+        verified[card] = sha
     with output.open('w',encoding='utf-8-sig',newline='') as f:
         writer = csv.writer(f)
         writer.writerow(['旧兵牌批次','序号','状态','平台','挂载','兵牌','分类','角色','标签','价格','卡组编号',

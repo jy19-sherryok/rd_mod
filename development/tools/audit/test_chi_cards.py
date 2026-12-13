@@ -5,10 +5,65 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 from chi_cards import (appearance_status, check, current_model_checks, evidence, independent_models,
-                       index_checks, model_evidence, slot_summary)
+                       index_checks, model_evidence, model_history, slot_summary)
 
 
 class SpawnCheck(unittest.TestCase):
+    def test_rotary_body_count(self):
+        data = json.loads((Path(__file__).resolve().parents[2]/'mod/china_cards.json').read_bytes())
+        cards = [c for c in data['cards'] if c.get('rotary')]
+        self.assertEqual(len(cards),16)
+        self.assertEqual(len(independent_models(cards)),10)
+        self.assertTrue(all(appearance_status(s).startswith('自建直升机') for s in cards))
+        # Transport and supply entries share bodies but use different tabs.
+        self.assertEqual(len({c['platform'] for c in cards}),12)
+        for key in ('Z8L','Z20H'):
+            self.assertEqual(sum(c['rotary']==key for c in cards),2)
+
+    def test_aircraft_rows_keep_loadout_ids(self):
+        sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'runtime'))
+        try:
+            from weapon_targets.china import loadout_rows, FIGHTERS, SUPPORT_AIR
+        finally:
+            sys.path.pop(0)
+        data = json.loads((Path(__file__).resolve().parents[2]/'mod/china_cards.json').read_bytes())['cards']
+        planes = [dict(s,domain='air',role='AIR',branch='AIR') for s in data if s.get('air')]
+        batch = [s for s in planes if s.get('mesh') in (*FIGHTERS,*SUPPORT_AIR)]
+        self.assertEqual(len(independent_models(batch)),20)
+        self.assertTrue(all(appearance_status(s).startswith('自建机体') for s in batch))
+        j16 = [s['id'] for s in planes if s.get('mesh')=='J16']
+        self.assertEqual(len(j16),7)
+        self.assertIn(j16,loadout_rows(planes))
+        examples = [dict(id=str(i),domain='heli',branch='HEL',role='HEL',platform='Z') for i in range(6)]
+        examples[1].update(branch='NAV')
+        examples[2].update(platform='ZA')
+        examples[3].update(domain='ground')
+        examples[4].update(role='FPV')
+        self.assertEqual(loadout_rows(examples),[['0','5']])
+
+    def test_extra_station_gets_own_visibility_flag(self):
+        sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'runtime'))
+        try:
+            from weapon_targets.china import store_visual
+        finally:
+            sys.path.pop(0)
+        db = {1:dict(WeaponIndex=3,MissileIndex=1,Depiction={'ref':2}),
+              2:dict(Selector={'ref':3}),3:dict(PhysicalProperty='tourelle3_missile_1')}
+
+        class Mock:
+            read = staticmethod(db.__getitem__)
+
+        def own(i,part,**changes):
+            db[part] = dict(db[i],**changes)
+            return {'ref':part}
+
+        for group,n in ((3,1),(3,5),(2,1)):
+            ref = store_visual(Mock,own,1,group,n)
+            entry = db[ref['ref']]
+            selector = db[entry['Depiction']['ref']]['Selector']
+            self.assertEqual(db[selector['ref']]['PhysicalProperty'],f'tourelle{group}_missile_{n}')
+        self.assertEqual(db[3]['PhysicalProperty'],'tourelle3_missile_1')
+
     def test_closed_inventory_and_external_mounts(self):
         path = sys.path[:]
         try:
@@ -98,6 +153,11 @@ class SpawnCheck(unittest.TestCase):
             self.assertEqual(len(confirmed),20)
             self.assertNotIn('extra',confirmed)
             self.assertFalse(current_model_checks(Path(tmp),dict(report,ndf_sha256='old')))
+            revised = dict(report,ndf_sha256='new')
+            self.assertEqual(model_history(Path(tmp),revised)['0'][0],'a')
+            cards[0]['unit'] += 100
+            self.assertNotIn('0',model_history(Path(tmp),revised))
+            cards[0]['unit'] -= 100
             cards.pop()
             cards[-1]['vehicle']=cards[0]['vehicle']
             (folder/'report.json').write_text(json.dumps(report))

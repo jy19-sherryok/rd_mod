@@ -460,7 +460,7 @@
         "year": 2024,
         "speed": 900
       },
-      "mesh": "J15"
+      "mesh": "J15D"
     },
     {
       "id": "L_5923ce5269c0",
@@ -474,7 +474,7 @@
         "year": 2024,
         "speed": 900
       },
-      "mesh": "J15"
+      "mesh": "J15D"
     },
     {
       "id": "L_5736d91f1d2d",
@@ -488,7 +488,7 @@
         "year": 2024,
         "speed": 900
       },
-      "mesh": "J15"
+      "mesh": "J15D"
     },
     {
       "id": "L_e433eec5c9a6",
@@ -503,7 +503,8 @@
         "ecm": 50,
         "speed": 1000,
         "combat_speed": 1000
-      }
+      },
+      "mesh": "J16D"
     },
     {
       "id": "L_53e9d87f2bd0",
@@ -518,7 +519,8 @@
         "ecm": 50,
         "speed": 1000,
         "combat_speed": 1000
-      }
+      },
+      "mesh": "J16D"
     },
     {
       "id": "L_5e306b134136",
@@ -533,7 +535,8 @@
         "ecm": 30,
         "speed": 900,
         "combat_speed": 900
-      }
+      },
+      "mesh": "J11B"
     },
     {
       "id": "L_8232d2155824",
@@ -548,7 +551,8 @@
         "ecm": 30,
         "speed": 900,
         "combat_speed": 900
-      }
+      },
+      "mesh": "J11B"
     },
     {
       "id": "L_887e7e74df67",
@@ -563,7 +567,8 @@
         "ecm": 30,
         "speed": 900,
         "combat_speed": 900
-      }
+      },
+      "mesh": "J11B"
     },
     {
       "id": "L_8232d2155824_link",
@@ -578,7 +583,8 @@
         "ecm": 30,
         "speed": 900,
         "combat_speed": 900
-      }
+      },
+      "mesh": "J11B"
     },
     {
       "id": "L_887e7e74df67_link",
@@ -593,7 +599,8 @@
         "ecm": 30,
         "speed": 900,
         "combat_speed": 900
-      }
+      },
+      "mesh": "J11B"
     },
     {
       "id": "L_e71920953ef2",
@@ -705,7 +712,7 @@
         "speed": 900,
         "combat_speed": 900
       },
-      "mesh": "J15"
+      "mesh": "J15T"
     },
     {
       "id": "L_ae22e6d59ad5",
@@ -721,7 +728,7 @@
         "speed": 900,
         "combat_speed": 900
       },
-      "mesh": "J15"
+      "mesh": "J15T"
     },
     {
       "id": "L_f2fd61e6a91f",
@@ -737,7 +744,7 @@
         "speed": 900,
         "combat_speed": 900
       },
-      "mesh": "J15"
+      "mesh": "J15T"
     },
     {
       "id": "L_4552e1b8aa7a",
@@ -753,7 +760,7 @@
         "speed": 900,
         "combat_speed": 900
       },
-      "mesh": "J15"
+      "mesh": "J15T"
     },
     {
       "id": "L_ae22e6d59ad5_link",
@@ -769,7 +776,7 @@
         "speed": 900,
         "combat_speed": 900
       },
-      "mesh": "J15"
+      "mesh": "J15T"
     },
     {
       "id": "L_f2fd61e6a91f_link",
@@ -785,7 +792,7 @@
         "speed": 900,
         "combat_speed": 900
       },
-      "mesh": "J15"
+      "mesh": "J15T"
     },
     {
       "id": "L_2717ede4b669",
@@ -800,7 +807,8 @@
         "ecm": 45,
         "speed": 1000,
         "combat_speed": 1000
-      }
+      },
+      "mesh": "J16"
     },
     {
       "id": "L_88f6925f45a9",
@@ -815,7 +823,8 @@
         "ecm": 45,
         "speed": 1000,
         "combat_speed": 1000
-      }
+      },
+      "mesh": "J16"
     },
     {
       "id": "L_90dae5ced87a",
@@ -830,7 +839,8 @@
         "ecm": 45,
         "speed": 1000,
         "combat_speed": 1000
-      }
+      },
+      "mesh": "J16"
     },
     {
       "id": "L_88f6925f45a9_link",
@@ -845,7 +855,8 @@
         "ecm": 45,
         "speed": 1000,
         "combat_speed": 1000
-      }
+      },
+      "mesh": "J16"
     },
     {
       "id": "L_90dae5ced87a_link",
@@ -860,7 +871,8 @@
         "ecm": 45,
         "speed": 1000,
         "combat_speed": 1000
-      }
+      },
+      "mesh": "J16"
     },
     {
       "id": "L_2934e7b5817a",
@@ -956,7 +968,7 @@
         "speed": 1000,
         "combat_speed": 1000
       },
-      "mesh": "J35"
+      "mesh": "J35A"
     },
     {
       "id": "L_e09c6335fdbd",
@@ -972,7 +984,7 @@
         "speed": 1000,
         "combat_speed": 1000
       },
-      "mesh": "J35"
+      "mesh": "J35A"
     },
     {
       "id": "L_14f7760fff50",
@@ -988,7 +1000,7 @@
         "speed": 1000,
         "combat_speed": 1000
       },
-      "mesh": "J35"
+      "mesh": "J35A"
     },
     {
       "id": "L_e09c6335fdbd_link",
@@ -1004,7 +1016,7 @@
         "speed": 1000,
         "combat_speed": 1000
       },
-      "mesh": "J35"
+      "mesh": "J35A"
     },
     {
       "id": "L_14f7760fff50_link",
@@ -1020,7 +1032,7 @@
         "speed": 1000,
         "combat_speed": 1000
       },
-      "mesh": "J35"
+      "mesh": "J35A"
     },
     {
       "id": "L_847df4a230fe",
@@ -1235,7 +1247,8 @@
         "ecm": 45,
         "year": 2017,
         "speed": 1000
-      }
+      },
+      "mesh": "J16"
     },
     {
       "id": "L_90dae5ced87a_cluster_link",
@@ -1249,7 +1262,8 @@
         "ecm": 45,
         "year": 2017,
         "speed": 1000
-      }
+      },
+      "mesh": "J16"
     },
     {
       "id": "L_5afbe9bc5bf2",
@@ -2415,6 +2429,7 @@
       "donor": 20544,
       "price": 95,
       "photo": "338_4",
+      "rotary": "Z10H",
       "frame": 20515,
       "select": [
         2,
@@ -2446,6 +2461,7 @@
       "donor": 20544,
       "price": 105,
       "photo": "338_4",
+      "rotary": "Z10H",
       "frame": 20515,
       "select": [
         0,
@@ -2474,6 +2490,7 @@
       "donor": 20544,
       "price": 80,
       "photo": "340_3",
+      "rotary": "Z19H",
       "frame": 20515,
       "select": [
         2,
@@ -2508,6 +2525,7 @@
       "donor": 20544,
       "price": 90,
       "photo": "340_3",
+      "rotary": "Z19H",
       "frame": 20515,
       "select": [
         0,
@@ -2539,6 +2557,7 @@
       "donor": 20544,
       "price": 115,
       "photo": "343_4",
+      "rotary": "Z10AH",
       "frame": 20515,
       "select": [
         2,
@@ -2570,6 +2589,7 @@
       "donor": 20544,
       "price": 125,
       "photo": "343_4",
+      "rotary": "Z10AH",
       "frame": 20515,
       "select": [
         0,
@@ -2598,6 +2618,7 @@
       "donor": 20544,
       "price": 135,
       "photo": "345_3",
+      "rotary": "Z21H",
       "frame": 20515,
       "select": [
         2,
@@ -2629,6 +2650,7 @@
       "donor": 20544,
       "price": 145,
       "photo": "345_3",
+      "rotary": "Z21H",
       "frame": 20515,
       "select": [
         0,
@@ -2657,6 +2679,7 @@
       "donor": 20549,
       "price": 25,
       "photo": "351_3",
+      "rotary": "Z20H",
       "frame": 20540,
       "layout": [
         "GPMG"
@@ -2673,6 +2696,7 @@
       "donor": 20549,
       "price": 25,
       "photo": "359_1",
+      "rotary": "Z8G",
       "frame": 20504,
       "layout": [
         "GPMG"
@@ -2690,6 +2714,7 @@
       "donor": 20549,
       "price": 30,
       "photo": "356_3",
+      "rotary": "Z8L",
       "frame": 20504,
       "layout": [
         "GPMG"
@@ -2706,6 +2731,7 @@
       "donor": 20549,
       "price": 20,
       "photo": "352_0",
+      "rotary": "MI171",
       "frame": 20460,
       "layout": [
         "HMG"
@@ -2723,6 +2749,7 @@
       "donor": 20478,
       "price": 35,
       "photo": "351_0",
+      "rotary": "Z20H",
       "frame": 20540,
       "tuning": {
         "supply_capacity": 1500,
@@ -2738,6 +2765,7 @@
       "donor": 20478,
       "price": 65,
       "photo": "356_0",
+      "rotary": "Z8L",
       "frame": 20504,
       "tuning": {
         "supply_capacity": 3200,
@@ -2753,6 +2781,7 @@
       "donor": 20550,
       "price": 70,
       "photo": "349_3",
+      "rotary": "Z20F",
       "frame": 20509,
       "select": [
         1
@@ -2775,6 +2804,7 @@
       "donor": 20513,
       "price": 75,
       "photo": "311_3",
+      "rotary": "Z18F",
       "frame": 20513,
       "select": [
         1
@@ -4212,7 +4242,8 @@
         "ecm": 10,
         "speed": 450,
         "available_elite": 0
-      }
+      },
+      "mesh": "GJ2"
     },
     {
       "id": "L_7d70128a727c",
@@ -4227,7 +4258,8 @@
         "ecm": 10,
         "speed": 450,
         "available_elite": 0
-      }
+      },
+      "mesh": "GJ2"
     },
     {
       "id": "L_893ce253fa15_link",
@@ -4242,7 +4274,8 @@
         "ecm": 10,
         "speed": 450,
         "available_elite": 0
-      }
+      },
+      "mesh": "GJ2"
     },
     {
       "id": "L_7d70128a727c_link",
@@ -4257,7 +4290,8 @@
         "ecm": 10,
         "speed": 450,
         "available_elite": 0
-      }
+      },
+      "mesh": "GJ2"
     },
     {
       "id": "L_8e01945abff5",
@@ -4302,7 +4336,8 @@
       "tuning": {
         "year": 2013,
         "ecm": 25
-      }
+      },
+      "mesh": "H6K"
     },
     {
       "id": "L_dfa407cf74e7",
@@ -4316,7 +4351,8 @@
       "tuning": {
         "year": 2013,
         "ecm": 25
-      }
+      },
+      "mesh": "H6K"
     },
     {
       "id": "L_dfa407cf74e7_link",
@@ -4330,7 +4366,8 @@
       "tuning": {
         "year": 2013,
         "ecm": 25
-      }
+      },
+      "mesh": "H6K"
     },
     {
       "id": "L_a7a232ed82c3",
@@ -4345,7 +4382,8 @@
       "tuning": {
         "year": 2019,
         "ecm": 25
-      }
+      },
+      "mesh": "H6J"
     },
     {
       "id": "L_56d37269ec71",
@@ -4359,7 +4397,8 @@
       "tuning": {
         "year": 2019,
         "ecm": 25
-      }
+      },
+      "mesh": "H6J"
     },
     {
       "id": "L_56d37269ec71_link",
@@ -4373,7 +4412,8 @@
       "tuning": {
         "year": 2019,
         "ecm": 25
-      }
+      },
+      "mesh": "H6J"
     },
     {
       "id": "L_93c329208525",
@@ -4386,7 +4426,8 @@
       "tuning": {
         "speed": 650,
         "year": 2015
-      }
+      },
+      "mesh": "KJ500"
     },
     {
       "id": "L_34b3244363e2",
@@ -4398,7 +4439,8 @@
       "air": "MISSION",
       "tuning": {
         "ecm": 25
-      }
+      },
+      "mesh": "KJ3K"
     },
     {
       "id": "L_8c5f19686d7a",
@@ -4411,7 +4453,8 @@
       "tuning": {
         "speed": 600,
         "year": 2026
-      }
+      },
+      "mesh": "KJ600"
     },
     {
       "id": "L_712697319ce4",
@@ -4423,7 +4466,8 @@
       "air": "MISSION",
       "tuning": {
         "speed": 650
-      }
+      },
+      "mesh": "Y9EW"
     },
     {
       "id": "L_a460a8be6db6",
@@ -4437,7 +4481,8 @@
         "optics": 220,
         "speed": 650,
         "ecm": 25
-      }
+      },
+      "mesh": "Y9EL"
     },
     {
       "id": "L_3678f961ec67",
@@ -4451,7 +4496,8 @@
         "speed": 650,
         "ecm": 25,
         "optics": 220
-      }
+      },
+      "mesh": "KQ200"
     },
     {
       "id": "L_aaf490d7f95f",
@@ -4577,7 +4623,8 @@
       "tuning": {
         "speed": 450,
         "ecm": 10
-      }
+      },
+      "mesh": "BZK5"
     },
     {
       "id": "L_db2de5d2dc29",
@@ -4590,7 +4637,8 @@
       "visual": 20708,
       "tuning": {
         "available_hardened": 4
-      }
+      },
+      "mesh": "CH802"
     },
     {
       "id": "L_c7ef15944d00",
@@ -4603,7 +4651,8 @@
       "visual": 20708,
       "tuning": {
         "available_hardened": 4
-      }
+      },
+      "mesh": "VTU"
     },
     {
       "id": "L_aadb9eb83d4d",
@@ -4617,10 +4666,40 @@
       "store": 133427,
       "tuning": {
         "year": 2025
+      },
+      "mesh": "AG600"
+    },
+    {
+      "id": "L_e20000000abc",
+      "platform": "CHI_KJ2000",
+      "name": "KJ-2000",
+      "donor": 127538,
+      "price": 250,
+      "photo": "kj2000rd",
+      "air": "MISSION",
+      "mesh": "KJ2R",
+      "tuning": {
+        "year": 2007,
+        "hp": 10,
+        "speed": 750,
+        "ecm": 0,
+        "optics": 220,
+        "air_optics": 300,
+        "stealth": 1,
+        "packs": 2,
+        "available_trained": 2,
+        "available_hardened": 0,
+        "available_veteran": 1
       }
     }
   ],
   "photos": {
+    "kj2000rd": {
+      "page": "https://k.sina.com.cn/article_2492287940_948d4bc402000ow89.html",
+      "title": "KJ-2000",
+      "src": "https://n.sinaimg.cn/sinacn20200112s/400/w1280h720/20200112/cfea-imztzhm8787841.jpg",
+      "sha256": "f5ad8610d8ec4f7dfa50836cacc7e5620c0982effdf5cc70787bc127c87a1acf"
+    },
     "0_1": {
       "page": "https://cj.sina.com.cn/articles/view/2331382571/8af6132b0200199az",
       "title": "625",
