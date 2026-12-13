@@ -1,4 +1,4 @@
-"""Blender background check of the five supply trucks before packaging."""
+"""Blender background check of the new CHI ground fleet before packaging."""
 from pathlib import Path
 
 import bpy
@@ -6,6 +6,8 @@ import bpy
 WORK = Path(__file__).resolve().parents[2] / 'build/modeling/toolkit-workspace'
 ATLAS = WORK / 'imports/shared/CHI/woodland.png'
 MODELS = dict(MSLOG=3, EQ2102=3, MV3=3, SX2190=3, SX2300=4)
+CARRIERS = dict(ZSL92B=3,ZSL92=3,Z89LOG=5,ZSD89=5,ZBD04A=6,ZBD86A=6,
+                Z09CMD=4,Z09REC=4,Z10CMD=4,ZBL09=4,ZSL10=4,MSAPC=2,MSCMD=2,MSREC=2)
 
 
 def check(key, axles, atlas):
@@ -25,6 +27,14 @@ def check(key, axles, atlas):
     bones = rig.data.bones
     wheels = {f'{side}{i}' for side in 'DG' for i in range(1, axles+1)}
     expected = {'Chassis'}
+    if key in CARRIERS and key!='Z89LOG':
+        for n in range(1,3 if key in ('ZBL09','Z09REC') else 2):
+            rot, tilt, body = (f'{part}_0{n}' for part in ('Tourelle','Axe_Canon','Canon'))
+            assert bones[rot].parent.name==('Chassis' if n==1 else 'Tourelle_01')
+            assert bones[tilt].parent.name==rot and bones[body].parent.name==tilt
+            expected.update([rot+'_geometry',body+'_geometry'])
+    if axles>4:
+        expected.update(['chenille_g','chenille_d'])
     for suffix in wheels:
         parent = 'Roue_Elev_' + suffix
         pivot = 'Roue_' + suffix
@@ -50,5 +60,5 @@ def check(key, axles, atlas):
 
 if __name__ == '__main__':
     atlas = ATLAS.read_bytes()
-    for key, axles in MODELS.items():
+    for key, axles in (MODELS|CARRIERS).items():
         check(key, axles, atlas)

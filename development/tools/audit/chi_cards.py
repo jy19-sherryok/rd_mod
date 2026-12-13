@@ -57,22 +57,38 @@ def check(cards, samples):
     return list(found.values())
 
 
+def samples(directory, report):
+    for path in sorted(directory.glob('chi-live-*.json')):
+        recording = json.loads(path.read_bytes())
+        if recording.get('ndf_sha256')!=report['ndf_sha256']:
+            raise ValueError('Wrong NDF for '+path.name)
+        for s in recording['samples']:
+            yield path.name,s
+
+
 def evidence(directory, batch):
     r = json.loads((directory/'report.json').read_bytes())
     rows = r['china']['cards'][(batch-1)*20:batch*20]
-    def samples():
-        for path in sorted(directory.glob('chi-live-*.json')):
-            recording = json.loads(path.read_bytes())
-            if recording.get('ndf_sha256')!=r['ndf_sha256']:
-                raise ValueError('Wrong NDF for '+path.name)
-            for s in recording['samples']:
-                yield path.name,s
-    return r, rows, check(rows, samples())
+    return r, rows, check(rows, samples(directory, r))
+
+
+def model_evidence(directory):
+    """Test one purchased representative per distinct model, never all its variants implicitly."""
+    report = json.loads((directory/'report.json').read_bytes())
+    by_number = {c['serializer_id']:c for c in report['china']['cards']}
+    numbers = json.loads((directory/'representatives.json').read_bytes())
+    rows = [by_number[n] for n in numbers]
+    models = independent_models(rows)
+    if len(models)!=20 or len(rows)!=20:
+        raise ValueError('Expected exactly 20 distinct model representatives')
+    return check(rows, samples(directory,report))
 
 
 def appearance_status(spec):
     if 'donor' not in spec:
         return ''
+    if spec.get('vehicle'):
+        return '自建车辆 '+spec['vehicle']
     if spec.get('truck'):
         return '自建车辆 '+spec['truck']
     if spec.get('mesh')=='J20R':
@@ -172,7 +188,7 @@ def independent_models(cards):
     prior = {'J10','J15','J35','SU35'}
     groups = {}
     for card in cards:
-        key = card.get('truck') or card.get('mesh')
+        key = card.get('vehicle') or card.get('truck') or card.get('mesh')
         if not key or key in prior or card.get('armory_only'):
             continue
         groups.setdefault(key, []).append(card['name'])
@@ -240,6 +256,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--fetch',action='store_true',help='Retrieve missing registered photos only')
     p.add_argument('--evidence',type=Path,help='Archived report.json and chi-live-*.json directory')
+    p.add_argument('--model-evidence',type=Path,help='Model batch with representatives.json and snapshots')
     p.add_argument('--batch',type=int,default=1)
     p.add_argument('--progress',type=Path,help='Export card status including the tested NDF per loadout')
     args = p.parse_args()
@@ -248,6 +265,9 @@ def main():
     photos(args.fetch)
     if args.progress:
         progress(BUILD/'weapon-targets',args.progress)
+    if args.model_evidence:
+        for row in model_evidence(args.model_evidence):
+            print(*row)
     if args.evidence:
         r, _, results = evidence(args.evidence,args.batch)
         for row in results:

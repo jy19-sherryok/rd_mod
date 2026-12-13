@@ -246,7 +246,7 @@ def resources(stage, d, cards):
     root.mkdir(parents=True,exist_ok=True)
     live = json.loads((ACTIVE/'mod.json').read_text())['packs']
     assets = {}
-    trucks = {c['truck'] for c in cards if 'truck' in c}
+    trucks = {c[k] for c in cards for k in ('truck','vehicle') if k in c}
 
     def register(rel, out):
         assert rel in live and not rel.startswith('/') and '..' not in rel and ':' not in rel
@@ -305,7 +305,7 @@ def resources(stage, d, cards):
                 assert sorted(Counter(check.entries[k][1] for k in check.entries if airplane in k).values())==[3,3,21]
                 saved = sum((size+check.align-1)//check.align*check.align
                             for _,_,size in check.entries.values())+check.start-out.stat().st_size
-                print(f'PASS: {len(check.entries)} TGV paths, {saved} bytes saved, 625E and {len(trucks)} trucks share one atlas')
+                print(f'PASS: {len(check.entries)} TGV paths, {saved} bytes saved, 625E and {len(trucks)} vehicles share one atlas')
             del check
         else:
             shutil.copyfile(DIST/rel,out)

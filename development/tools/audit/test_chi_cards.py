@@ -2,10 +2,26 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
-from chi_cards import check, evidence, independent_models, index_checks, slot_summary
+from chi_cards import check, evidence, independent_models, index_checks, model_evidence, slot_summary
 
 
 class SpawnCheck(unittest.TestCase):
+    def test_model_batch_is_by_body(self):
+        with TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            cards = [dict(id=str(i),unit=i,source='u'+str(i),name='n'+str(i),
+                          vehicle='v'+str(i),serializer_id=300+i) for i in range(20)]
+            report=dict(ndf_sha256='a',china=dict(cards=cards))
+            (folder/'representatives.json').write_text(json.dumps(list(range(300,320))))
+            sample = dict(tick=1,entities=[dict(self.unit,object=i,name='Unit_RD_u'+str(i)) for i in range(20)])
+            (folder/'chi-live-a.json').write_text(json.dumps(dict(ndf_sha256='a',samples=[sample])))
+            (folder/'report.json').write_text(json.dumps(report))
+            self.assertEqual(len(model_evidence(folder)),20)
+            cards[-1]['vehicle']=cards[0]['vehicle']
+            (folder/'report.json').write_text(json.dumps(report))
+            with self.assertRaisesRegex(ValueError,'20 distinct'):
+                model_evidence(folder)
+
     def test_model_count_ignores_variants_and_showroom_parts(self):
         cards = [dict(name='J-20',mesh='J20R'),dict(name='J-20A',mesh='J20R'),
                  dict(name='J-10',mesh='J10',gear='GEAR10'),dict(name='Truck',truck='MV3'),
