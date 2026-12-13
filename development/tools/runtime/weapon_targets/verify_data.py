@@ -53,6 +53,8 @@ def verify():
         C625_GUN=['FPV','SEAD','BOMB','GUIDED_BOMB','ATGM','LOITERING','FIXED_WING_AAM','RADAR_AA','IR_AA','ANTISHIP','RPG','INDIRECT'])
     from weapon_targets.c625 import verify
     verify(old,d,r,config['c625'],STAGE)
+    from weapon_targets import china
+    china.verify(d,r,STAGE,candidate.get(MEMBER))
     from fpv.build_data import unpack_ndf
     from reader import names
     raw,sections=unpack_ndf(candidate.get(MEMBER))

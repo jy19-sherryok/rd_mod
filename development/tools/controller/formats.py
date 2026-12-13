@@ -37,6 +37,12 @@ class Edat:
 
     def add_sibling(self, path, template, name, content):
         """Add a file beside a known indexed leaf, keeping existing data offsets."""
+        self.add_siblings(path, template, {name: content})
+
+    def add_siblings(self, path, template, entries):
+        """Append sorted leaves in a single pass, retaining a single directory terminator."""
+        if not entries:
+            raise ValueError('Expected at least one new EDAT leaf')
         entry, _, _ = self.entries[template]
 
         def parents(pos, end, prefix=''):
@@ -53,21 +59,27 @@ class Edat:
             raise ValueError(f'Index entry not found for {template}')
 
         prefix, directories = parents(self.index, self.index + self.index_size)
-        suffix = name.removeprefix(prefix)
-        if (name in self.entries or name == suffix or '\\' in suffix or not suffix
-                or any(ord(char) < 32 for char in suffix)):
-            raise ValueError(f'Expected a new sibling file in {prefix}')
         if not self.align or self.index + self.index_size > self.start:
             raise ValueError('Unsupported EDAT alignment')
 
         relative = len(self.data) - self.start
-        padding = -relative % self.align
-        filename = suffix.encode('latin1') + b'\0'
-        filename += bytes(-len(filename) % 2)
-        leaf_size = 40 + len(filename)
+        records, tail = bytearray(), bytearray(-relative % self.align)
+        last = max(entries)
+        for name, content in sorted(entries.items()):
+            suffix = name.removeprefix(prefix)
+            if (name in self.entries or name == suffix or '\\' in suffix or not suffix
+                    or any(ord(char) < 32 for char in suffix)):
+                raise ValueError(f'Expected a new sibling file in {prefix}')
+            filename = suffix.encode('latin1') + b'\0'
+            filename += bytes(-len(filename) % 2)
+            span = 0 if name == last else 40 + len(filename)
+            records.extend(struct.pack('<IIQQ16s', 0, span, relative + len(tail), len(content),
+                                       hashlib.md5(content).digest()) + filename)
+            tail.extend(content)
+            tail.extend(bytes(-(relative + len(tail)) % self.align))
         # A zero span ends a directory. Extend the checked final leaf and put
         # the directory terminator on the appended sibling.
-        if name <= template or u32(self.data, entry + 4) != 0:
+        if min(entries) <= template or u32(self.data, entry + 4) != 0:
             raise ValueError('New EDAT leaf must sort after the final template leaf')
         index_end = next((pos + span for pos, span in reversed(directories) if span),
                          self.index + self.index_size)
@@ -78,17 +90,14 @@ class Edat:
         index = bytearray(self.data[self.index:self.index + self.index_size])
         for pos, extent in directories:
             if extent:
-                struct.pack_into('<I', index, pos - self.index + 4, extent + leaf_size)
+                struct.pack_into('<I', index, pos - self.index + 4, extent + len(records))
         struct.pack_into('<I', index, entry - self.index + 4, old_leaf_span)
-        record = struct.pack('<IIQQ16s', 0, 0, relative + padding, len(content), hashlib.md5(content).digest())
         insert = index_end - self.index
-        index[insert:insert] = record + filename
+        index[insert:insert] = records
 
         header = bytearray(self.data[:self.index])
         new_start = self.index + len(index)
         new_start += -new_start % self.align
-        tail = bytes(padding) + content
-        tail += bytes(-(relative + len(tail)) % self.align)
         struct.pack_into('<III', header, 29, len(index), new_start, relative + len(tail))
         header[49:65] = hashlib.md5(index).digest()
         with path.open('wb') as out:

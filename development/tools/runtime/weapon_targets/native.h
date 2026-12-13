@@ -80,12 +80,16 @@ inline const data::Permission* permission(void* ammo) {
 inline bool live(void* unit) {
     return unit && field<unsigned>(unit)==0x199440c && field<unsigned char>(unit,0x40);
 }
+inline bool is_c625(const unsigned char* desc) {
+    if(desc)for(const auto& guid:data::c625_units)if(data::matches(desc+0xc,guid))return true;
+    return false;
+}
 inline bool shared_yaw(void* turret,float dt,float goal,float hull) {
     using Turn=bool (__thiscall*)(void*,float,float,float);
     auto rotate=at<Turn>(0xdab9c0);
     void* u=field<void*>(turret,0xb8);
     auto* desc=live(u)?field<const unsigned char*>(u,0x28):nullptr;
-    if(!desc || std::memcmp(desc+0xc,data::c625_unit.data(),16))return rotate(turret,dt,goal,hull);
+    if(!is_c625(desc))return rotate(turret,dt,goal,hull);
     void* wm=rd::awacs::native::module(u,0x19bf3a8);
     auto** t=wm && field<unsigned>(wm,0x24)==3?field<void**>(wm,0x20):nullptr;
     if(!t || (turret!=t[0] && turret!=t[1]))return rotate(turret,dt,goal,hull);
@@ -196,7 +200,7 @@ class Assignments {
             const unsigned n=field<unsigned>(wm,0x24);
             if(!mounts || n>64)continue;
             auto* d=field<const unsigned char*>(u,0x28);
-            const bool link=d && !std::memcmp(d+0xc,data::c625_unit.data(),16);
+            const bool link=is_c625(d);
             for(unsigned j=0;j<n;++j) {
                 void* turret=mounts[j];
                 if(!turret || field<void*>(turret,0xb8)!=u)continue;

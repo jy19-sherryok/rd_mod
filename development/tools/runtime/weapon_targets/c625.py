@@ -233,7 +233,7 @@ def retain_proxies(original, compiled):
     return result
 
 
-def resources(stage, d):
+def resources(stage, d, cards):
     """Keep Toolkit texture proxies paired with their TGVS and preserve unrelated packs."""
     from scenario import portrait
     root = stage/'c625'
@@ -303,7 +303,9 @@ def resources(stage, d):
 
     from equipment_polish.build_data import draw_badge, decode
     from PIL import Image, ImageOps
-    art = ImageOps.fit(Image.open(CARD).convert('RGB'), (164,84),
+    from weapon_targets.china import PHOTOS, portraits
+    photo = next(card['photo'] for card in cards if card['donor']==134901)
+    art = ImageOps.fit(Image.open(PHOTOS/(photo+'.jpg')).convert('RGB'), (164,84),
                        method=Image.Resampling.LANCZOS, centering=(0.5,0.56))
     draw_badge(art,'LINK')
     art.save(root/'link.png')
@@ -311,7 +313,9 @@ def resources(stage, d):
     assert decode(card).getpixel((1,72))[2]>100
     dest = entry(ICON)
     template = max(k for k in inner.entries if k.rpartition('\\')[0]==dest.rpartition('\\')[0])
-    inner.add_sibling(path,template,dest,card)
+    images = portraits(root,inner.get(entry(d.read(23749)['FileName'])),cards)
+    images[dest] = card
+    inner.add_siblings(path,template,images)
     check = Edat(path)
     assert check.get(dest)==card and all(check.get(k)==inner.get(k) for k in inner.entries)
     out = root/rel
@@ -333,7 +337,9 @@ def verify(old,d,r,c,stage):
     assert d.read(u['TextureForInterface']['ref'])['FileName']==ICON
     for oid,key,item in [(rec['serializer'],'PactUnitIds',[rec['serializer_id'],{'ref':uid}]),
                          (rec['catalog'],'PlayableUnits',{'ref':uid})]:
-        assert d.read(oid)==dict(old.read(oid),**{key:old.read(oid)[key]+[item]})
+        extra = [[a['serializer_id'],{'ref':a['unit']}] if key=='PactUnitIds' else {'ref':a['unit']}
+                 for a in r['china']['cards']]
+        assert d.read(oid)==dict(old.read(oid),**{key:old.read(oid)[key]+[item]+extra})
     m = dict(u['Modules'])
     assert d.read(body(d,m['CompanyUnit']))['CompanyDescriptor']['ref']==rec['company']
     label = d.read(body(d,dict(d.read(rec['company'])['Modules'])['Label']))

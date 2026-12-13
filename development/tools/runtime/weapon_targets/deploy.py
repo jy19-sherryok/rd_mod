@@ -43,6 +43,7 @@ def deploy(action):
                   components=report.get('components',[]),top_attack=report.get('missile'),
                   loitering=report.get('loitering'),c625=report.get('c625'),
                   artillery_fx=report['artillery_fx'],bomb_fx=report['bomb_fx'],
+                  china=report.get('china'),
                   interception_policy=report.get('interceptor_permissions'),
                   interception=report.get('interception'),fixed_wing=report.get('fixed_wing'),
                   platform_splits=report.get('platform_splits'),

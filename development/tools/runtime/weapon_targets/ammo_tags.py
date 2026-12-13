@@ -84,6 +84,8 @@ def catalog(db, report, spec):
         additions[mechanism['top_ammo']].add('TOP_VARIANT')
     for key in ('gun','aa'):
         additions[report['c625'][key]].add('DATALINK')
+    for aid in report.get('china',{}).get('link_guns',[]):
+        additions[aid].add('DATALINK')
     aps = report['aps']['ammo']
     additions[aps].update(('APS','PROTECTED'))
     fixed = set(report['fixed_wing'])

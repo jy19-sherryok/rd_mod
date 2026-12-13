@@ -202,10 +202,13 @@ def main():
     from special_category.build import export_units
     packed=export_units(packed,[dict(result['c625'],source='C625E_CHI')])
     assert APSEditor(packed).db.o==after.o
+    from weapon_targets import china
+    packed, after = china.build(packed,result,labels,STAGE)
+    print('Chinese cards:',len(result['china']['cards']),flush=True)
     archive.write(STAGE/'NDF_Win.dat', {MEMBER:packed,FX_MEMBER:effects})
-    result['c625']['resources'] = c625.resources(STAGE,after)
+    result['c625']['resources'] = c625.resources(STAGE,after,result['china']['cards'])
     loc = Edat(ACTIVE/'130278/131544/ZZ_Win.dat')
-    loc.write(STAGE/'ZZ_Win.dat', {n:extend_dictionary(loc.get(n), labels, {}) for n in loc.entries
+    loc.write(STAGE/'ZZ_Win.dat', {n:china.localize(loc.get(n), labels, result['china']) for n in loc.entries
                                   if n.endswith(r'\localisation\unites.dic')})
     guid = lambda i: '{{'+','.join(str(x) for x in bytes.fromhex(after.read(i)['DescriptorId']))+'}}'
     from weapon_targets.ammo_tags import catalog, header
@@ -215,6 +218,7 @@ def main():
     lines = ['#pragma once','#include <array>','#include <cstdint>',
              'namespace rd::weapon_targets::data {','using Guid=std::array<std::uint8_t,16>;']
     lines += header(tags)
+    lines += china.registry(after,result,guid)
     lines += [f'inline const Guid aps_ammo{guid(result["aps"]["ammo"])};']
     lines += [f'inline const Guid artillery_proxy{guid(result["proxies"]["artillery"])};']
     lines += [f'inline const Guid bare_bomb_proxy{guid(result["proxies"]["6"])};']
@@ -244,6 +248,7 @@ def main():
     lines += ['}};',f'inline constexpr char version[]="{config["version"]}";','}']
     (STAGE/'weapon_targets_data.h').write_text('\n'.join(lines)+'\n')
     for header in LOWER.glob('*.h'): shutil.copy2(header, STAGE/header.name)
+    china.operators(STAGE,after,result,guid)
     shutil.copy2(missile_stage/'missile_data.h',STAGE/'missile_data.h')
     shutil.copy2(loitering_stage/'loitering_data.h',STAGE/'loitering_data.h')
     result.update(version=config['version'],source_sha256=digest(source),ndf_sha256=digest(STAGE/'NDF_Win.dat'),
@@ -255,6 +260,7 @@ def main():
                               'illumination','datalink-revision','engineer','fpv-variants',
                               'hj9-hj8-top-attack-retarget','weapon-targets','ztz99a-aps','vasilek-loitering','ammo-tags','c625e','artillery-fx','bomb-fx'],
                   status='offline-candidate',combat_tested=False)
+    result['components'].append('china-cards')
     (STAGE/'report.json').write_text(json.dumps(result,indent=2))
     print(json.dumps({k:result[k] for k in ('version','categories','original_objects','fpv_units')}))
 

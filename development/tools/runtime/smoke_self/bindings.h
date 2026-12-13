@@ -89,7 +89,10 @@ inline const Binding* binding_for(const void* descriptor) {
     if (!descriptor) return nullptr;
     const auto* guid = static_cast<const std::uint8_t*>(descriptor) + 0xc;
 #ifdef RD_WEAPON_TARGETS
-    if (!std::memcmp(guid,kC625Binding.unit_guid.data(),16)) return &kC625Binding;
+    for(const auto& unit:rd::weapon_targets::data::c625_units)
+        if(rd::weapon_targets::data::matches(guid,unit))return &kC625Binding;
+    for(const auto& unit:rd::weapon_targets::data::chi_land_units)
+        if(rd::weapon_targets::data::matches(guid,unit))return &kLandBinding;
 #endif
 #ifdef RD_EW
     if(!std::memcmp(guid,rd::ew::data::jammer_guid.data(),16))return &kLandBinding;

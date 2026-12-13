@@ -1,0 +1,292 @@
+{
+  "schema": 1,
+  "infantry_labels": {
+    "81782": "QBZ-191",
+    "81730": "GPMG",
+    "84477": "Light AT",
+    "89986": "HJ-9",
+    "86718": "HN-6",
+    "89965": "AGL",
+    "81464": "QJC-89"
+  },
+  "cards": [
+    {
+      "id": "L_1ead45e622c3",
+      "platform": "CHI_533584e55c",
+      "name": "625E",
+      "donor": 134901,
+      "price": 150,
+      "photo": "0_1"
+    },
+    {
+      "id": "L_1ead45e622c3_airburst",
+      "platform": "CHI_533584e55c",
+      "name": "625E AB",
+      "donor": 134901,
+      "price": 155,
+      "photo": "0_1"
+    },
+    {
+      "id": "L_09951d29a665",
+      "platform": "CHI_41215edce1",
+      "name": "JIXIEHUA",
+      "donor": 18880,
+      "price": 15,
+      "photo": "72_1"
+    },
+    {
+      "id": "L_d19f5c284455",
+      "platform": "CHI_a49504d6e3",
+      "name": "ZHONG ZHUANG",
+      "donor": 18880,
+      "price": 20,
+      "photo": "72_2"
+    },
+    {
+      "id": "L_36d22de3b651",
+      "platform": "CHI_82e79bba01",
+      "name": "ZHONG XING",
+      "donor": 18880,
+      "price": 15,
+      "photo": "70_3"
+    },
+    {
+      "id": "L_83e5dd1304c4",
+      "platform": "CHI_2760d4ea44",
+      "name": "QING XING",
+      "donor": 18880,
+      "price": 15,
+      "photo": "72_3"
+    },
+    {
+      "id": "L_ec26742a922f",
+      "platform": "CHI_59d09b8014",
+      "name": "MOTUOHUA",
+      "donor": 18880,
+      "price": 10,
+      "photo": "51_0"
+    },
+    {
+      "id": "L_6a2f3ddd55c3",
+      "platform": "CHI_96666180fd",
+      "name": "SHANDI",
+      "deck_types": ["motorized", "airborne"],
+      "donor": 18881,
+      "price": 20,
+      "photo": "88_0"
+    },
+    {
+      "id": "L_c20baf48c002",
+      "platform": "CHI_4f0bbbfd9a",
+      "name": "LU ZHANDUI",
+      "donor": 18881,
+      "price": 25,
+      "photo": "78_0"
+    },
+    {
+      "id": "L_dc971b51fa76",
+      "platform": "CHI_f1eba530db",
+      "name": "KONG JIANG",
+      "deck_types": ["airborne"],
+      "donor": 18881,
+      "price": 25,
+      "photo": "57_0"
+    },
+    {
+      "id": "L_97b1293cfc6d",
+      "platform": "CHI_bc97400909",
+      "name": "TUJI DUI",
+      "donor": 18882,
+      "price": 30,
+      "photo": "54_2"
+    },
+    {
+      "id": "L_217555272f2b",
+      "platform": "CHI_820f78522f",
+      "name": "WU ZHEN",
+      "donor": 127509,
+      "price": 30,
+      "photo": "82_2"
+    },
+    {
+      "id": "L_d23043ab8773",
+      "platform": "CHI_e34879ac5f",
+      "name": "TE ZHAN",
+      "donor": 127509,
+      "price": 35,
+      "photo": "89_0"
+    },
+    {
+      "id": "L_1dcdc9406330",
+      "platform": "CHI_5829dd99a4",
+      "name": "YUBEIYI",
+      "donor": 18890,
+      "price": 5,
+      "photo": "55_2"
+    },
+    {
+      "id": "L_4dfa279cc9ae",
+      "platform": "CHI_26728f7051",
+      "name": "QING FAN TAN",
+      "donor": 18894,
+      "price": 15,
+      "photo": "73_2"
+    },
+    {
+      "id": "L_e1a22fd78334",
+      "platform": "CHI_b169e5945e",
+      "name": "ZHONG FAN TAN",
+      "donor": 18888,
+      "price": 25,
+      "photo": "72_0"
+    },
+    {
+      "id": "L_253c688338ba",
+      "platform": "CHI_c3f7119a45",
+      "name": "FANG KONG",
+      "donor": 18888,
+      "price": 20,
+      "photo": "84_3"
+    },
+    {
+      "id": "L_747daf4223c6",
+      "platform": "CHI_e4f0308df5",
+      "name": "HUOLI ZU",
+      "donor": 18894,
+      "price": 15,
+      "photo": "82_1"
+    },
+    {
+      "id": "L_f8c24ee70fdc",
+      "platform": "CHI_7f2977ad23",
+      "name": "LIUDAN ZU",
+      "donor": 18894,
+      "price": 20,
+      "photo": "63_0"
+    },
+    {
+      "id": "L_95523eb92d8e",
+      "platform": "CHI_bc7af5796f",
+      "name": "ZHONG JIQIANG",
+      "donor": 18894,
+      "price": 15,
+      "photo": "51_3"
+    }
+  ],
+  "photos": {
+    "0_1": {
+      "page": "https://cj.sina.com.cn/articles/view/2331382571/8af6132b0200199az",
+      "title": "625",
+      "src": "https://k.sinaimg.cn/n/sinakd20221210s/178/w640h338/20221210/98c5-fcee93cd15b6e5d48485ad69d6fcb248.jpg/w700d1q75cms.jpg",
+      "sha256": "7fcdec7711ba122ff7654c60d519b50748c856e010ab3fc357d2e41a51898a96"
+    },
+    "72_1": {
+      "page": "https://mil.news.sina.com.cn/china/2020-10-03/doc-iivhuipp7650717.shtml",
+      "title": "北部战区某合成旅身着新单兵作战系统 节日不忘战备|单兵作战系统|北部战区_新浪军事_新浪网",
+      "src": "https://n.sinaimg.cn/sinakd2020102s/111/w1024h687/20201002/3880-izwfpyt5019383.jpg",
+      "sha256": "5c31905def9f9a0c2ae229f7ca578b183db9b710cbc3bb57687764dd0daf570f"
+    },
+    "72_2": {
+      "page": "https://mil.news.sina.com.cn/china/2020-10-03/doc-iivhuipp7650717.shtml",
+      "title": "北部战区某合成旅身着新单兵作战系统 节日不忘战备|单兵作战系统|北部战区_新浪军事_新浪网",
+      "src": "https://n.sinaimg.cn/sinakd2020102s/72/w1024h648/20201002/c58f-izwfpyt5019433.jpg",
+      "sha256": "d485b95ac39509aab0933cadcede4e9f7f6377b9595f342c238d1fc53ae3ba2f"
+    },
+    "70_3": {
+      "page": "https://mil.news.sina.com.cn/p/2008-09-12/1315521107.html",
+      "title": "组图：砺兵-2008红军出动多型装备实施突击_新浪军事_新浪网",
+      "src": "https://i0.sinaimg.cn/jc/p/2008-09-12/U2142P27T1D521107F319DT20080912131518.jpg",
+      "sha256": "b2dbc0e9a18f0f5aa5656a7a01f8f7ebfc33034c986fedf6bd1aa64d5d4048dd"
+    },
+    "72_3": {
+      "page": "https://mil.news.sina.com.cn/china/2020-10-03/doc-iivhuipp7650717.shtml",
+      "title": "北部战区某合成旅身着新单兵作战系统 节日不忘战备|单兵作战系统|北部战区_新浪军事_新浪网",
+      "src": "https://n.sinaimg.cn/sinakd2020102s/386/w1024h962/20201002/b284-izwfpyt5019438.jpg",
+      "sha256": "1c08540eb4e1137ed5cc6a5cefa9c724599f4f6b1517d7c594605d3b6bf761a0"
+    },
+    "51_0": {
+      "page": "https://www.news.cn/mil/2022-01/18/c_1211533802.htm",
+      "title": "闻令而动！西藏山南军分区开展山地战斗演练-新华网",
+      "src": "https://www.news.cn/mil/2022-01/18/1211533802_16424908078851n.jpg",
+      "sha256": "d373b8b158feead84f2ab6382cb2af8839f62fee612173ee3ca8149051bec917"
+    },
+    "88_0": {
+      "page": "https://mil.news.sina.com.cn/2020-08-01/doc-iivhuipn6248321.shtml",
+      "title": "西藏军区某特战旅海拔5000米开展雪山重装行军训练庆八一|西藏军区_新浪军事_新浪网",
+      "src": "https://n.sinaimg.cn/sinakd202081s/365/w700h465/20200801/0113-ixeeirz1311730.jpg",
+      "sha256": "81ad1a7463c26066b0d99b64ff97ef666d6c73a7bf0bae12a9d6ce18dd49e603"
+    },
+    "78_0": {
+      "page": "https://mil.news.sina.com.cn/p/2009-02-19/0842542724.html",
+      "title": "图文：中国海军陆战队蛙人锤炼两栖作战能力_新浪军事_新浪网",
+      "src": "https://i0.sinaimg.cn/jc/p/2009-02-19/U2142P27T1D542724F3DT20090219084236.jpg",
+      "sha256": "a566e878c4bd272eb780b92e34f037293d273ef053b0115b879ed154d46ea4f8"
+    },
+    "57_0": {
+      "page": "https://www.news.cn/2023-07/27/c_1129771608.htm",
+      "title": "忠诚，镌刻在英雄旗帜上——走进空降兵某旅“黄继光英雄连”-新华网",
+      "src": "https://www.news.cn/2023-07/27/1129771608_16904601830361n.JPG",
+      "sha256": "802205732e6cf33799b07a66ea7815907d6dc5c35074ec959202062883d654b5"
+    },
+    "54_2": {
+      "page": "https://www.news.cn/mil/2023-11/17/c_1212303001.htm",
+      "title": "砺兵山野，机动攻防：陆军某合成旅实兵实弹对抗演练-新华网",
+      "src": "https://www.news.cn/mil/2023-11/17/1212303001_17001809598081n.jpg",
+      "sha256": "b97cee6cf474ca949e199abe66977f739bcafa9b31de2b4e8e729ad23eee4256"
+    },
+    "82_2": {
+      "page": "https://finance.sina.com.cn/jjxw/2026-08-02/doc-inikvxrv3470215.shtml",
+      "title": "陆军第76集团军某旅组织侦察分队开展多课目连贯训练_新浪财经_新浪网",
+      "src": "https://n.sinaimg.cn/spider20260802/414/w1600h1214/20260802/4b71-14bba807295b8a384c4b9de7515b17a6.jpg",
+      "sha256": "0d4e5af6624259abb8baa905634937848cf2b948631ff7b3f88a742866e95ff6"
+    },
+    "89_0": {
+      "page": "https://mil.news.sina.com.cn/zonghe/2026-01-10/doc-inhfuvqu9688620.shtml",
+      "title": "雪域砺剑练体魄——西藏军区部队紧贴实战需求开展军事体育训练纪实_新浪军事_新浪新闻",
+      "src": "https://k.sinaimg.cn/n/spider20260110/66/w1000h666/20260110/a4de-2f8d1606942f86a434da3ad9ce2c81ec.jpg/w700d1q75cms.jpg?by=cms_fixed_width",
+      "sha256": "112b148394178a8791a7370cf79c478e479cd568a0c96fa332d2614728e4ce43"
+    },
+    "55_2": {
+      "page": "https://fms.news.cn/swf/2021_qmtt/1_6_2021_qm/index.html",
+      "title": "练兵备战再出发——2021年全军部队新年开训大扫描",
+      "src": "https://www.xinhuanet.com/politics/2021-01/06/1126953301_16099362560391n.jpg",
+      "sha256": "4c6cc2f5b11e3562ad3a64ab10f03933ef4fd44b16eb14098f9df47f23281477"
+    },
+    "73_2": {
+      "page": "https://cj.sina.com.cn/articles/view/1726918143/66eeadff020019lhd",
+      "title": "走进第76集团军某旅“红一连”__财经头条__新浪财经",
+      "src": "https://k.sinaimg.cn/n/sinakd20211022s/666/w400h266/20211022/6764-6646e677baf776142fcdf27a1c5b7165.jpg/w700d1q75cms.jpg",
+      "sha256": "afb37b9e32731c9499fca146dbe3586adcaf5f7c2f86de13d58230502241070b"
+    },
+    "72_0": {
+      "page": "https://mil.news.sina.com.cn/china/2020-10-03/doc-iivhuipp7650717.shtml",
+      "title": "北部战区某合成旅身着新单兵作战系统 节日不忘战备|单兵作战系统|北部战区_新浪军事_新浪网",
+      "src": "https://n.sinaimg.cn/sinakd2020102s/89/w1024h665/20201002/44ed-izwfpyt5019381.jpg",
+      "sha256": "6466b1674c872cd02b4c392140ae43e35604f8a65f0a85c4a77e601dd35b52ba"
+    },
+    "84_3": {
+      "page": "https://mil.news.sina.com.cn/zonghe/2026-06-13/doc-inicfvnr2877403.shtml",
+      "title": "鏖战山野，淬炼侦察尖兵_新浪军事_新浪新闻",
+      "src": "https://k.sinaimg.cn/n/spider20260613/200/w1080h720/20260613/bbd0-181e995a80fd931ff1908e0ab99b425b.jpg/w700d1q75cms.jpg?by=cms_fixed_width",
+      "sha256": "463bac7840c31ddd31172fe0fa8a2222f2d908fbfa221715605c9775afae2f42"
+    },
+    "82_1": {
+      "page": "https://finance.sina.com.cn/jjxw/2026-08-02/doc-inikvxrv3470215.shtml",
+      "title": "陆军第76集团军某旅组织侦察分队开展多课目连贯训练_新浪财经_新浪网",
+      "src": "https://n.sinaimg.cn/spider20260802/265/w1599h1066/20260802/cb1e-6b02269e8e221df77b0c345fbb1ec2df.jpg",
+      "sha256": "b21c0af6823585ff43bbadccebe05a82a0a366a58e1ebf93e01450bbedafb45a"
+    },
+    "63_0": {
+      "page": "https://www.news.cn/mil/2022-05/14/c_1211647046.htm",
+      "title": "利刃出鞘！直击特战队员单兵综合演练现场-新华网",
+      "src": "https://www.news.cn/mil/2022-05/14/1211647046_16525108181141n.jpg",
+      "sha256": "8d04442a7b56b3f1f662023e185b0858168b59b8711579dfb09e76b683558066"
+    },
+    "51_3": {
+      "page": "https://www.news.cn/mil/2022-01/18/c_1211533802.htm",
+      "title": "闻令而动！西藏山南军分区开展山地战斗演练-新华网",
+      "src": "https://www.news.cn/mil/2022-01/18/1211533802_16424908982071n.jpg",
+      "sha256": "b0154139bbe3081946af6c0933db6e8b57aed248a2d165677321e46471b16198"
+    }
+  }
+}
