@@ -72,6 +72,10 @@ def evidence(directory, batch):
 def appearance_status(spec):
     if 'donor' not in spec:
         return ''
+    if 'visual' in spec:
+        return '游戏机体代用 '+str(spec['visual'])
+    if spec['role'] in ('FIGHTER','STRIKE') and spec['name'].startswith(('J-36 ','J-XDS ')):
+        return '概念机代用 '+str(spec.get('mesh','J20'))
     if spec.get('mesh'):
         return '外部机体 '+spec['mesh']+'（同族共用）'
     if spec.get('frame'):

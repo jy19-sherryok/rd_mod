@@ -103,7 +103,17 @@ def plan():
             card['branch']='HEL'
         if card['role']=='MLRS':
             card['tags']=[t for t in card['tags'] if t!='TOP']
-        if entry.get('air'):
+        if entry.get('air')=='MISSION':
+            assert len(card['slots'])<=1 and entry['donor']==127538
+            if card['slots']:
+                main, = card['slots']
+                link = 'LINK' in card['tags']
+                src, label = {89986:(89986,'CM-502KG'),
+                              91867:(133466 if link else 91867,'LGB')}[main['anchor']]
+                main.update(source=src,label=label+(' [LINK]' if link else ''))
+            else:
+                assert 'LINK' not in card['tags']
+        elif entry.get('air'):
             main, short = card['slots'][-2:]
             assert short['anchor']==89905 and short['stock']==2
             short.update(source=127437,label='PL-10')
@@ -296,30 +306,50 @@ def build(packed, report, labels, stage):
             changes['Factory'] = AIR_FACTORY[spec['branch']]
             if spec['branch']=='NAV':
                 changes['UnitTypeTokens'] = d.read(20694)['UnitTypeTokens']
-            if donor==20807:
+            mission = spec['air']=='MISSION'
+            if mission and 'visual' in spec:
+                art = dict(d.read(spec['visual'])['Modules'])
+                for k in ('ApparenceModel','Cadavre'):
+                    m[k] = art[k]
+            if donor==20807 or (mission and 'visual' in spec):
                 app = d.read(body(d,m['ApparenceModel']))
                 dep = app['Depiction']['ref']
                 template = d.read(dep)['DepictionTemplate']['ref']
                 parts = d.read(template)['SubDepictions']
                 kept = [p for p in parts if not any(d.read(p['ref']).get(k,'').lower().startswith('pilot')
                                                      for k in ('Anchor','IdName'))]
-                assert len(kept)<len(parts)
-                clean = clone(template,'no-pilot',SubDepictions=kept)
+                visual_changes = dict(SubDepictions=kept)
+                if mission and spec['slots']:
+                    # Internal stores own their depiction. Suppress only the
+                    # borrowed airframe's extra cosmetic bomb on release.
+                    visual_changes['Actions'] = [[event,action] for event,action in d.read(template)['Actions']
+                                                 if event[:2]!=['weapon_effet_tag3','tir']]
+                clean = clone(template,'no-pilot',**visual_changes)
                 carrier = clone(dep,'depiction',DepictionTemplate=ref(clean))
                 m['ApparenceModel'] = module(m['ApparenceModel']['ref'],'appearance',Depiction=ref(carrier))
             changes.update(HitRollECMModifier=-fields['ecm']/100.)
             m['Visibility'] = module(m['Visibility']['ref'],'visibility',UnitStealthBonus=float(fields['stealth']))
-            m['ScannerConfiguration'] = module(m['ScannerConfiguration']['ref'],'scanner',
-                                               OpticalStrengthAltitude=float(fields['air_optics']))
-            main, short = spec['slots'][-2:]
-            cid_air = d.read(body(d,m['MissileCarriage']))['Connoisseur']['ref']
-            infos = d.read(cid_air)['WeaponInfos']
-            assert [d.read(i['ref'])['WeaponIndex'] for i in infos]==[2,3]
-            pairs = [ref(clone(i['ref'],'store/'+str(n),Count=slot['stock'],
-                               MissileType=2 if slot['source'] in (91867,133466,93496) else 1))
-                     for n,(i,slot) in enumerate(zip(infos,(short,main)))]
-            carriage = clone(cid_air,'pylons',WeaponInfos=pairs)
-            m['MissileCarriage'] = module(m['MissileCarriage']['ref'],'carriage',Connoisseur=ref(carriage))
+            optics = dict(OpticalStrengthAltitude=float(fields['air_optics']))
+            if mission:
+                optics['SpecializedOpticalStrengths'] = [[6,float(fields['optics'])]]
+                m['Damage'] = module(m['Damage']['ref'],'health',MaxDamages=float(fields['hp']),MaxHPForHUD=fields['hp'])
+                m['MouvementHandler'] = module(m['MouvementHandler']['ref'],'flight',Maxspeed=fields['speed']*52.)
+                if spec['slots']:
+                    # A single internal store. No fighter pylons or radar switch.
+                    m['WeaponManager'] = dict(d.read(20613)['Modules'])['WeaponManager']
+                    wm = d.read(body(d,m['WeaponManager']))
+                    turrets, stocks = list(wm['TurretDescriptorList']), list(wm['Salves'])
+            else:
+                main, short = spec['slots'][-2:]
+                cid_air = d.read(body(d,m['MissileCarriage']))['Connoisseur']['ref']
+                infos = d.read(cid_air)['WeaponInfos']
+                assert [d.read(i['ref'])['WeaponIndex'] for i in infos]==[2,3]
+                pairs = [ref(clone(i['ref'],'store/'+str(n),Count=slot['stock'],
+                                   MissileType=2 if slot['source'] in (91867,133466,93496) else 1))
+                         for n,(i,slot) in enumerate(zip(infos,(short,main)))]
+                carriage = clone(cid_air,'pylons',WeaponInfos=pairs)
+                m['MissileCarriage'] = module(m['MissileCarriage']['ref'],'carriage',Connoisseur=ref(carriage))
+            m['ScannerConfiguration'] = module(m['ScannerConfiguration']['ref'],'scanner',**optics)
         elif rotor:
             assert frame and 'HeliApparence' in m and donor_unit['UnitMovingType']==6
             if spec['role']=='FPV':
@@ -531,6 +561,9 @@ def arm_cards(packed, report, cards, labels):
         mapping = {0:1} if vehicle else {0:0,1:1}
         air = spec.get('air')
         if air:
+            if air=='MISSION' and not spec['slots']:
+                card['equipment'] = []
+                continue
             mapping = {2:-1,3:-2}
             if len(spec['slots'])==3:
                 mapping[0]=0
@@ -643,7 +676,7 @@ def arm_cards(packed, report, cards, labels):
                 if spec['role'] in ('MLRS','HEAVY_MISSILE_TEL') and 'LINK' in spec['tags']:
                     # Indirect fire has a shot proxy, no native seeker.
                     report['china'].setdefault('link_indirect',[]).append(private)
-                if (air and idx==3 and 'LINK' in spec['tags']) or idx==spec.get('link_slot'):
+                if (air and idx==(2 if air=='MISSION' else 3) and 'LINK' in spec['tags']) or idx==spec.get('link_slot'):
                     report['china']['link_air'].append(dict(ammo=private,bomb=aid==133466))
                 for table,rows in tables.items():
                     if aid in rows:
@@ -836,7 +869,7 @@ def verify(d, report, stage, packed):
             if spec['branch']=='NAV':
                 assert unit['UnitTypeTokens']==d.read(20694)['UnitTypeTokens']
                 assert dict(d.read(body(d,mods['TypeUnit']))['Filters'])[3]==unit['UnitTypeTokens']
-            changed = c['donor']==20807 or bool(spec.get('mesh'))
+            changed = c['donor']==20807 or bool(spec.get('mesh') or spec.get('visual'))
             assert (mods['ApparenceModel']!=dict(d.read(c['donor'])['Modules'])['ApparenceModel'])==changed
             app = d.read(body(d,mods['ApparenceModel']))
             tpl = d.read(d.read(app['Depiction']['ref'])['DepictionTemplate']['ref'])
@@ -845,17 +878,26 @@ def verify(d, report, stage, packed):
             gear, = [d.read(p['Depiction']['ref']) for p in parts if p.get('IdName')=='Landing Gear']
             assert d.read(gear['Selector']['ref'])['PhysicalProperty']=='InShowRoom'
             assert d.read(body(d,mods['MouvementHandler']))['LandingGearOutPhysicalPropertyName']=='InShowRoom'
-            info = d.read(d.read(body(d,mods['MissileCarriage']))['Connoisseur']['ref'])
+            mission = spec['air']=='MISSION'
+            if mission:
+                assert 'MissileCarriage' not in mods
+                if spec['slots'] and spec.get('visual'):
+                    assert all(k[:2]!=['weapon_effet_tag3','tir'] for k,_ in tpl.get('Actions',[]))
+                assert d.read(body(d,mods['ScannerConfiguration']))['SpecializedOpticalStrengths']==[[6,spec['fields']['optics']]]
+                assert d.read(body(d,mods['Damage']))['MaxDamages']==spec['fields']['hp']
+                assert d.read(body(d,mods['MouvementHandler']))['Maxspeed']==spec['fields']['speed']*52.
+            else:
+                info = d.read(d.read(body(d,mods['MissileCarriage']))['Connoisseur']['ref'])
+                stores = [d.read(v['ref']) for v in info['WeaponInfos']]
+                assert [v['Count'] for v in stores]==[s['stock'] for s in spec['slots'][-2:][::-1]]
             if spec.get('mesh'):
                 assert info['MeshDescriptor']==mesh(d,tpl)
                 assert all('XJU9_'+spec['mesh']+'_CHI' in d.read(d.read(t['ref'])['MeshDescriptor']['ref'])['FileName']
                            for t in tpl['DepictionAlternatives'])
                 assert d.read(body(d,mods['Damage']))['MaxDamages']==spec['fields']['hp']
                 assert d.read(body(d,mods['MouvementHandler']))['Maxspeed']==spec['fields']['speed']*52.
-            stores = [d.read(v['ref']) for v in info['WeaponInfos']]
-            assert [v['Count'] for v in stores]==[s['stock'] for s in spec['slots'][-2:][::-1]]
             expected = {a['source']:a['ammo'] for a in c['equipment']}
-            assert mounted=={expected.get(s['source'],s['source']) for s in spec['slots']}
+            assert mounted==({expected.get(s['source'],s['source']) for s in spec['slots']} or {127793})
             if 'CLU' in c['tags']:
                 linked='LINK' in c['tags']
                 aid=expected[133466] if linked else 93496

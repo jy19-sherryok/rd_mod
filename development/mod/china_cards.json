@@ -3854,6 +3854,329 @@
         "speed": 175,
         "combat_speed": 175
       }
+    },
+    {
+      "id": "L_c2a78ca0fa89",
+      "platform": "CHI_a73074a3d1",
+      "name": "J-36 CAP",
+      "donor": 126387,
+      "price": 260,
+      "photo": "512_0",
+      "air": "FLANKER",
+      "tuning": {
+        "year": 2030,
+        "ecm": 55,
+        "speed": 1000,
+        "available_veteran": 0,
+        "available_elite": 0,
+        "available_hardened": 1
+      }
+    },
+    {
+      "id": "L_c956ea558aaa",
+      "platform": "CHI_a73074a3d1",
+      "name": "J-36 AT",
+      "donor": 126387,
+      "price": 235,
+      "photo": "512_0",
+      "air": "FLANKER",
+      "tuning": {
+        "year": 2030,
+        "ecm": 55,
+        "speed": 1000,
+        "available_veteran": 0,
+        "available_elite": 0,
+        "available_hardened": 1
+      }
+    },
+    {
+      "id": "L_b4b9e0d982ef",
+      "platform": "CHI_a73074a3d1",
+      "name": "J-36 LGB",
+      "donor": 126387,
+      "price": 230,
+      "photo": "512_0",
+      "air": "FLANKER",
+      "tuning": {
+        "year": 2030,
+        "ecm": 55,
+        "speed": 1000,
+        "available_veteran": 0,
+        "available_elite": 0,
+        "available_hardened": 1
+      }
+    },
+    {
+      "id": "L_c956ea558aaa_link",
+      "platform": "CHI_a73074a3d1",
+      "name": "J-36 AT LINK",
+      "donor": 126387,
+      "price": 255,
+      "photo": "512_0",
+      "air": "FLANKER",
+      "tuning": {
+        "year": 2030,
+        "ecm": 55,
+        "speed": 1000,
+        "available_veteran": 0,
+        "available_elite": 0,
+        "available_hardened": 1
+      }
+    },
+    {
+      "id": "L_b4b9e0d982ef_link",
+      "platform": "CHI_a73074a3d1",
+      "name": "J-36 LGB LINK",
+      "donor": 126387,
+      "price": 250,
+      "photo": "512_0",
+      "air": "FLANKER",
+      "tuning": {
+        "year": 2030,
+        "ecm": 55,
+        "speed": 1000,
+        "available_veteran": 0,
+        "available_elite": 0,
+        "available_hardened": 1
+      }
+    },
+    {
+      "id": "L_0fd976ae43d7",
+      "platform": "CHI_667a149b3a",
+      "name": "J-XDS CAP",
+      "donor": 126387,
+      "price": 260,
+      "photo": "517_1",
+      "mesh": "J35",
+      "air": "FLANKER",
+      "tuning": {
+        "year": 2030,
+        "ecm": 55,
+        "speed": 1000,
+        "available_veteran": 0,
+        "available_elite": 0,
+        "available_hardened": 1
+      }
+    },
+    {
+      "id": "L_84e0aaa5701d",
+      "platform": "CHI_667a149b3a",
+      "name": "J-XDS AT",
+      "donor": 126387,
+      "price": 235,
+      "photo": "517_1",
+      "mesh": "J35",
+      "air": "FLANKER",
+      "tuning": {
+        "year": 2030,
+        "ecm": 55,
+        "speed": 1000,
+        "available_veteran": 0,
+        "available_elite": 0,
+        "available_hardened": 1
+      }
+    },
+    {
+      "id": "L_bc1f6112d5b6",
+      "platform": "CHI_667a149b3a",
+      "name": "J-XDS LGB",
+      "donor": 126387,
+      "price": 230,
+      "photo": "517_1",
+      "mesh": "J35",
+      "air": "FLANKER",
+      "tuning": {
+        "year": 2030,
+        "ecm": 55,
+        "speed": 1000,
+        "available_veteran": 0,
+        "available_elite": 0,
+        "available_hardened": 1
+      }
+    },
+    {
+      "id": "L_84e0aaa5701d_link",
+      "platform": "CHI_667a149b3a",
+      "name": "J-XDS AT LINK",
+      "donor": 126387,
+      "price": 255,
+      "photo": "517_1",
+      "mesh": "J35",
+      "air": "FLANKER",
+      "tuning": {
+        "year": 2030,
+        "ecm": 55,
+        "speed": 1000,
+        "available_veteran": 0,
+        "available_elite": 0,
+        "available_hardened": 1
+      }
+    },
+    {
+      "id": "L_bc1f6112d5b6_link",
+      "platform": "CHI_667a149b3a",
+      "name": "J-XDS LGB LINK",
+      "donor": 126387,
+      "price": 250,
+      "photo": "517_1",
+      "mesh": "J35",
+      "air": "FLANKER",
+      "tuning": {
+        "year": 2030,
+        "ecm": 55,
+        "speed": 1000,
+        "available_veteran": 0,
+        "available_elite": 0,
+        "available_hardened": 1
+      }
+    },
+    {
+      "id": "L_7b80bca692e4",
+      "platform": "CHI_036285714f",
+      "name": "GJ-11 AT",
+      "donor": 127538,
+      "price": 120,
+      "photo": "495_2",
+      "air": "MISSION",
+      "visual": 20613,
+      "tuning": {
+        "ecm": 35,
+        "speed": 750,
+        "available_elite": 0
+      }
+    },
+    {
+      "id": "L_89a1146dba32",
+      "platform": "CHI_036285714f",
+      "name": "GJ-11 LGB",
+      "donor": 127538,
+      "price": 115,
+      "photo": "495_2",
+      "air": "MISSION",
+      "visual": 20613,
+      "tuning": {
+        "ecm": 35,
+        "speed": 750,
+        "available_elite": 0
+      }
+    },
+    {
+      "id": "L_7b80bca692e4_link",
+      "platform": "CHI_036285714f",
+      "name": "GJ-11 AT LINK",
+      "donor": 127538,
+      "price": 135,
+      "photo": "495_2",
+      "air": "MISSION",
+      "visual": 20613,
+      "tuning": {
+        "ecm": 35,
+        "speed": 750,
+        "available_elite": 0
+      }
+    },
+    {
+      "id": "L_89a1146dba32_link",
+      "platform": "CHI_036285714f",
+      "name": "GJ-11 LGB LINK",
+      "donor": 127538,
+      "price": 130,
+      "photo": "495_2",
+      "air": "MISSION",
+      "visual": 20613,
+      "tuning": {
+        "ecm": 35,
+        "speed": 750,
+        "available_elite": 0
+      }
+    },
+    {
+      "id": "L_893ce253fa15",
+      "platform": "CHI_65c73af138",
+      "name": "GJ-2 AT",
+      "donor": 127538,
+      "price": 75,
+      "photo": "502_4",
+      "air": "MISSION",
+      "visual": 20708,
+      "tuning": {
+        "ecm": 10,
+        "speed": 450,
+        "available_elite": 0
+      }
+    },
+    {
+      "id": "L_7d70128a727c",
+      "platform": "CHI_65c73af138",
+      "name": "GJ-2 LGB",
+      "donor": 127538,
+      "price": 70,
+      "photo": "502_4",
+      "air": "MISSION",
+      "visual": 20708,
+      "tuning": {
+        "ecm": 10,
+        "speed": 450,
+        "available_elite": 0
+      }
+    },
+    {
+      "id": "L_893ce253fa15_link",
+      "platform": "CHI_65c73af138",
+      "name": "GJ-2 AT LINK",
+      "donor": 127538,
+      "price": 90,
+      "photo": "502_4",
+      "air": "MISSION",
+      "visual": 20708,
+      "tuning": {
+        "ecm": 10,
+        "speed": 450,
+        "available_elite": 0
+      }
+    },
+    {
+      "id": "L_7d70128a727c_link",
+      "platform": "CHI_65c73af138",
+      "name": "GJ-2 LGB LINK",
+      "donor": 127538,
+      "price": 85,
+      "photo": "502_4",
+      "air": "MISSION",
+      "visual": 20708,
+      "tuning": {
+        "ecm": 10,
+        "speed": 450,
+        "available_elite": 0
+      }
+    },
+    {
+      "id": "L_8e01945abff5",
+      "platform": "CHI_a9f3e16306",
+      "name": "WZ-8",
+      "donor": 127538,
+      "price": 100,
+      "photo": "503_3",
+      "air": "MISSION",
+      "visual": 20613,
+      "tuning": {
+        "ecm": 30,
+        "speed": 1000
+      }
+    },
+    {
+      "id": "L_82b3cec598b8",
+      "platform": "CHI_270ede36bb",
+      "name": "WZ-7",
+      "donor": 127538,
+      "price": 85,
+      "photo": "505_4",
+      "air": "MISSION",
+      "visual": 20708,
+      "tuning": {
+        "ecm": 20,
+        "speed": 750
+      }
     }
   ],
   "photos": {
@@ -4606,6 +4929,42 @@
       "title": "解放军光纤无人机曝光，借鉴俄军实战经验，实现超远距离致命一击|光纤|无人机|制导|导线|俄军_新浪新闻",
       "src": "https://k.sinaimg.cn/n/sinakd20250416s/236/w640h396/20250416/b03d-523ef540b85b8bda39d5dcab3b15d96b.jpg/w700d1q75cms.jpg?by=cms_fixed_width",
       "sha256": "add8d2cb3b5b34512f4b56193156d1b2ef90a11345e9adc38fce8484e44d8d87"
+    },
+    "512_0": {
+      "page": "https://finance.sina.com.cn/roll/2025-01-06/doc-inecznxv3039799.shtml",
+      "title": "欧美军事专家热议中国新一代战机，认为可能将在未来空战中被委以重任_新浪财经_新浪网",
+      "src": "https://n.sinaimg.cn/sinakd20250106s/181/w640h341/20250106/79b6-9bdf3f2764c7f1a8f2659e564c445b12.jpg",
+      "sha256": "043fa4a561162a8d902dfd84d5f175f2d78186b519aeed17610fb53444c9a4c0"
+    },
+    "517_1": {
+      "page": "https://cj.sina.com.cn/articles/view/7295511718/1b2d8aca602001cn7y",
+      "title": "沈飞的第六代战机，是一款舰载战斗机？国外军网称其为“歼-50”__财经头条__新浪财经",
+      "src": "https://k.sinaimg.cn/n/sinakd20241231s/385/w720h465/20241231/3111-b97f8c5ed372d3c1153a1e578083c4b6.jpg/w700d1q75cms.jpg",
+      "sha256": "618ebcf8efd408c00cb52f8ac7da73df7360dec502da1e924ae49d36df113e62"
+    },
+    "495_2": {
+      "page": "https://finance.sina.com.cn/tech/2021-09-27/doc-iktzscyx6660625.shtml",
+      "title": "可对敌纵深目标实施精确打击，攻击-11无人机首次亮相珠海航展|无人机|珠海航展_新浪科技_新浪网",
+      "src": "https://n.sinaimg.cn/spider20210927/266/w640h426/20210927/1bbd-c209e696d854db7ca09bb4d9e1d4b739.jpg",
+      "sha256": "71b2de0a9af96d16a30cf622f72aa1b9b424dd7446afbe79f019f7e38e6b2acd"
+    },
+    "502_4": {
+      "page": "https://mil.news.sina.com.cn/jssd/2018-10-27/doc-ifxeuwws8670753.shtml",
+      "title": "我空军或已装备攻击2察打一体无人机 战力进一步提高|无人机|翼龙|中国空军_新浪军事_新浪网",
+      "src": "https://n.sinaimg.cn/mil/crawl/114/w550h364/20181027/ak5e-hnaivxp3560124.jpg",
+      "sha256": "98917bc03d3b74ec69507582f810fa7d6a4256b57210f597350d31483e7e83b6"
+    },
+    "503_3": {
+      "page": "https://news.sina.com.cn/zx/2026-12-06/doc-inkcerym7592870.shtml",
+      "title": "第十六届中国航展明日开幕 多款国产先进无人机集中亮相_新浪新闻",
+      "src": "https://k.sinaimg.cn/n/news/crawl/14/w550h264/20261206/8fd9-000ecb363cd2ed20f8fd786ec2a1c7a9.png/w700d1q75cms.jpg?by=cms_fixed_width",
+      "sha256": "5996db76314a4194eae5b1e7501ad20933a3b3d3d993769f367129355f6074f8"
+    },
+    "505_4": {
+      "page": "https://mil.news.sina.com.cn/zonghe/2026-12-09/doc-inkcnwnw2426343.shtml",
+      "title": "无人机和反无人机装备亮相中国航展_新浪军事_新浪新闻",
+      "src": "https://k.sinaimg.cn/n/spider20261209/67/w1000h667/20261209/6c1a-f106ddca52c5ea9f5612a5a492d25b0e.png/w700d1q75cms.jpg?by=cms_fixed_width",
+      "sha256": "4b49feaf67f7e527cd0890853be93c262c101a302c3033548b44a02cc277e2f2"
     }
   }
 }
