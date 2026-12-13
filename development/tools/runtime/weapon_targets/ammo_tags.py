@@ -86,6 +86,8 @@ def catalog(db, report, spec):
         additions[report['c625'][key]].add('DATALINK')
     for aid in report.get('china',{}).get('link_guns',[]):
         additions[aid].add('DATALINK')
+    for profile in report.get('china',{}).get('link_air',[]):
+        additions[profile['ammo']].update(('DATALINK','OWN_VISION','AUTO_ACQUIRE'))
     aps = report['aps']['ammo']
     additions[aps].update(('APS','PROTECTED'))
     fixed = set(report['fixed_wing'])

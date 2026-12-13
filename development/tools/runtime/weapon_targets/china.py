@@ -73,6 +73,21 @@ def plan():
         assert entry['photo'] in spec['photos']
         card.update(entry)
         card['fields'].update(entry.get('tuning',{}))
+        if entry.get('air'):
+            main, short = card['slots'][-2:]
+            assert short['anchor']==89905 and short['stock']==2
+            short.update(source=127437,label='PL-10')
+            link = 'LINK' in card['tags']
+            src, label = {91728:(127438,'PL-15'),89986:(89986,'CM-502KG'),
+                          91867:(133466 if link else 91867,'LGB'),
+                          91700:(91700,'YJ-91'),89612:(89612,'YJ-83K')}[main['anchor']]
+            assert not link or src in (89986,133466)
+            main.update(source=src,label=label+(' [LINK]' if link else ''))
+            if entry['air']=='EW':
+                assert 'EW' in card['tags'] and len(card['slots'])==3
+                card['slots'][0].update(source=92828,label='CANNON',stock=150)
+            elif src!=127438:
+                card['role']='STRIKE'
         if 'gun' in entry:
             ap, he, hmg, *coax = card['slots']
             assert ap['group']==he['group']=='gun' and ap['stock']==he['stock']
@@ -107,7 +122,7 @@ def build(packed, report, labels, stage):
     ids = list(d.read(serial)['PactUnitIds'])
     playable = list(d.read(catalog)['PlayableUnits'])
     free = iter(i for i in range(1,2048) if i not in dict(ids))
-    result = dict(cards=[], tests={}, link_guns=[], plan=digest(stage/'chi-plan.json'))
+    result = dict(cards=[], tests={}, link_guns=[], link_air=[], plan=digest(stage/'chi-plan.json'))
     report['china'] = result
     labels[bytes.fromhex(base['name_token'])] = '625E TEST'.encode('utf-16le')
     for uid in TEST:
@@ -171,6 +186,21 @@ def build(packed, report, labels, stage):
                 mount, = d.read(tr)['MountedWeaponDescriptorList']
                 mounted = clone(mount['ref'],'ab/mount',Ammunition=ref(aid))
                 turrets[0] = ref(clone(tr,'ab/turret',MountedWeaponDescriptorList=[ref(mounted)]))
+        elif spec.get('air'):
+            assert 'AttacheAeroport' in m and not spec['smoke']
+            changes.update(HitRollECMModifier=-fields['ecm']/100.)
+            m['Visibility'] = module(m['Visibility']['ref'],'visibility',UnitStealthBonus=float(fields['stealth']))
+            m['ScannerConfiguration'] = module(m['ScannerConfiguration']['ref'],'scanner',
+                                               OpticalStrengthAltitude=float(fields['air_optics']))
+            main, short = spec['slots'][-2:]
+            cid_air = d.read(body(d,m['MissileCarriage']))['Connoisseur']['ref']
+            infos = d.read(cid_air)['WeaponInfos']
+            assert [d.read(i['ref'])['WeaponIndex'] for i in infos]==[2,3]
+            pairs = [ref(clone(i['ref'],'store/'+str(n),Count=slot['stock'],
+                               MissileType=2 if slot['source'] in (91867,133466) else 1))
+                     for n,(i,slot) in enumerate(zip(infos,(short,main)))]
+            carriage = clone(cid_air,'pylons',WeaponInfos=pairs)
+            m['MissileCarriage'] = module(m['MissileCarriage']['ref'],'carriage',Connoisseur=ref(carriage))
         elif 'gun' in spec:
             assert spec['role'] in ('MBT','LT')
             speed = fields['speed']
@@ -232,7 +262,8 @@ def build(packed, report, labels, stage):
         uid = clone(donor,'unit',Modules=list(m.items()),NameInMenuToken=name,
                     ClassNameForDebug='Unit_RD_'+tag,_ShortDatabaseName='Descriptor_Unit_RD_SPECIAL_'+tag,
                     TextureForInterface=ref(texture),MaxPacks=fields['packs'],
-                    MaxDeployableAmount=avail,ProductionPrice=[spec['price']]+u['ProductionPrice'][1:],**changes)
+                    MaxDeployableAmount=avail,ProductionPrice=([spec['price']]*len(u['ProductionPrice'])
+                        if spec.get('air') else [spec['price']]+u['ProductionPrice'][1:]),**changes)
         ids.append([sid,ref(uid)])
         playable.append(ref(uid))
         result['cards'].append(dict(id=spec['id'],unit=uid,company=company,source=tag,serializer_id=sid,
@@ -262,6 +293,11 @@ def arm_cards(packed, report, cards, labels):
         # The engine orders squad slots as rifle / AT / MG. Scout FPV
         # operators use the third slot for the existing controller payload.
         mapping = {0:1} if vehicle else {0:0,1:1}
+        air = spec.get('air')
+        if air:
+            mapping = {2:-1,3:-2}
+            if air=='EW':
+                mapping[0]=0
         tank = 'gun' in spec
         if tank:
             mapping = {0:0,1:2,2:3}
@@ -283,6 +319,14 @@ def arm_cards(packed, report, cards, labels):
                     continue
                 aid = mount['Ammunition']['ref']
                 slot = spec['slots'][1 if tank and idx==0 and d.read(aid)['Arme']==3 else mapping[idx]]
+                if air:
+                    aid = slot['source']
+                    if aid in (127437,127438):
+                        # These two IDs are used by the existing AWACS and EW tables.
+                        card['stocks'][idx] = slot['stock']
+                        if mount['Ammunition']['ref']!=aid:
+                            mounts[mi] = e.ref(e.patch(e.clone(m['ref'],key+f'air/{ti}/{mi}'),Ammunition=e.ref(aid)))
+                        continue
                 if card['donor']==18882 and idx==1:
                     aid = 82693
                 src = d.read(aid)
@@ -292,6 +336,8 @@ def arm_cards(packed, report, cards, labels):
                     labels[name] = slot['label'].encode('utf-16le')
                     changes['Name'] = name.hex()
                 size = 600 if vehicle else gcd(slot['stock'],src['AffichageMunitionParSalve'])
+                if air and aid==133466:
+                    changes['NbTirParSalves'] = size = 2
                 if tank and idx==0:
                     size = slot['stock']
                     changes['NbTirParSalves'] = size
@@ -299,6 +345,8 @@ def arm_cards(packed, report, cards, labels):
                 card['stocks'][idx] = slot['stock']//size
                 path = key+f'{ti}/{mi}/'
                 private = e.patch(e.clone(aid,path+'ammo'),**changes)
+                if air and idx==3 and 'LINK' in spec['tags']:
+                    report['china']['link_air'].append(dict(ammo=private,bomb=aid==133466))
                 for table,rows in tables.items():
                     if aid in rows:
                         report[table].append(dict(rows[aid],ammo=private))
@@ -369,6 +417,7 @@ def registry(d, report, guid):
 
 
 def operators(stage, d, report, guid):
+    aircraft_profiles(stage,d,report,guid)
     path = stage/'fpv_variants_data.h'
     lines = path.read_text().splitlines()
     rows = [s for s in lines if s.startswith('Operator{')]
@@ -385,6 +434,45 @@ def operators(stage, d, report, guid):
                                                    f'array<Operator,{len(rows)+len(additions)}>'))
 
 
+def aircraft_profiles(stage,d,report,guid):
+    from datalink.build_data import target_kind
+    path = stage/'air_ew_data.h'
+    lines = path.read_text().splitlines()
+    original = [s for s in lines if s.startswith('Aircraft{')]
+    extra = []
+    for c in report['china']['cards']:
+        if c['role']=='EW_AIR':
+            old = guid(c['donor'])
+            row, = [s for s in original if s.startswith('Aircraft{'+old+',')]
+            extra.append(row.replace(old,guid(c['unit']),1))
+    end = lines.index('}};')
+    lines[end:end] = extra
+    path.write_text(('\n'.join(lines)+'\n').replace(f'array<Aircraft,{len(original)}>',
+                                                   f'array<Aircraft,{len(original)+len(extra)}>'))
+    path = stage/'datalink_data.h'
+    lines = path.read_text().splitlines()
+    index, = [i for i,s in enumerate(lines) if ' profiles{{' in s]
+    original = lines[index].split(' profiles{{')[1][:-3]
+    profiles = [original]
+    for row in report['china']['link_air']:
+        p = original.replace('ammunition',guid(row['ammo']))
+        if not row['bomb']:
+            p = p.replace('true','false')
+        profiles.append(p)
+    lines[index] = f'inline const std::array<Profile,{len(profiles)}> profiles'+'{{'+','.join(profiles)+'}};'
+    first, = [i for i,s in enumerate(lines) if ' classes{{' in s]
+    last = lines.index('}};',first)
+    classes = {}
+    for i in range(len(d.o)):
+        if d.cls(i)=='TUniteAuSolDescriptor':
+            kind = target_kind(d,d.read(i))
+            if kind is not None:
+                classes[d.read(i)['DescriptorId']] = 'TargetClass{'+guid(i)+','+str(kind)+'},'
+    lines[first:last] = [f'inline const std::array<TargetClass,{len(classes)}> classes{{{{']+[
+        classes[k] for k in sorted(classes)]
+    path.write_text('\n'.join(lines)+'\n')
+
+
 def verify(d, report, stage, packed):
     from weapon_targets.shot_fx import paths
     from equipment_polish.build_data import texture_entry
@@ -398,6 +486,12 @@ def verify(d, report, stage, packed):
     loc = Edat(stage/'ZZ_Win.dat')
     languages = [dictionary(loc.get(n)) for n in loc.entries if n.endswith(r'\localisation\unites.dic')]
     assert languages
+    specs = {s['id']:s for s in plan()[1]}
+    guid = lambda i: '{{'+','.join(str(x) for x in bytes.fromhex(d.read(i)['DescriptorId']))+'}}'
+    profiles = (stage/'datalink_data.h').read_text()
+    ew = (stage/'air_ew_data.h').read_text()
+    for p in db['link_air']:
+        assert 'Profile{'+guid(p['ammo'])+',' in profiles
     for lang in languages:
         for t in [*db['tests'].values(), report['c625']['name_token']]:
             assert 'TEST' in lang[bytes.fromhex(t)].decode('utf-16le').upper()
@@ -420,6 +514,24 @@ def verify(d, report, stage, packed):
                    for m in d.read(t['ref'])['MountedWeaponDescriptorList']} if manager else set()
         if 'ENG' in c['tags']:
             assert mounted=={133484} and c['stocks'][0]==5000
+        spec = specs[c['id']]
+        if spec.get('air'):
+            assert 'AttacheAeroport' in mods and 'FlareModule' in mods
+            assert mods['ApparenceModel']==dict(d.read(c['donor'])['Modules'])['ApparenceModel']
+            app = d.read(body(d,mods['ApparenceModel']))
+            tpl = d.read(d.read(app['Depiction']['ref'])['DepictionTemplate']['ref'])
+            parts = [d.read(s['ref']) for s in tpl['SubDepictions']]
+            assert not any(p.get(k,'').lower().startswith('pilot') for k in ('Anchor','IdName') for p in parts)
+            gear, = [d.read(p['Depiction']['ref']) for p in parts if p.get('IdName')=='Landing Gear']
+            assert d.read(gear['Selector']['ref'])['PhysicalProperty']=='InShowRoom'
+            assert d.read(body(d,mods['MouvementHandler']))['LandingGearOutPhysicalPropertyName']=='InShowRoom'
+            info = d.read(d.read(body(d,mods['MissileCarriage']))['Connoisseur']['ref'])
+            stores = [d.read(v['ref']) for v in info['WeaponInfos']]
+            assert [v['Count'] for v in stores]==[s['stock'] for s in spec['slots'][-2:][::-1]]
+            expected = {a['source']:a['ammo'] for a in c['equipment']}
+            assert mounted=={expected.get(s['source'],s['source']) for s in spec['slots']}
+            assert bool(mounted.intersection(p['ammo'] for p in db['link_air']))==('LINK' in c['tags'])
+            assert ('Aircraft{'+guid(c['unit'])+',' in ew)==('EW' in c['tags'])
         if 'FPV' in c['tags']:
             assert 127476 in mounted and c['stocks'][2]>0
         if c['role'] in ('MBT','LT'):

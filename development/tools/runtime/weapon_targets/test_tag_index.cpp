@@ -19,6 +19,8 @@ int main(){
             ++links;
             const auto* p=find(data::permissions,row.guid);
             if(p && p->link)assert(!has(row.tags,Tag::T_OWN_VISION));
+            else if(row.kind==unsigned(Kind::ATGM))
+                assert(matches(row.tags,bit(Tag::T_OWN_VISION)|bit(Tag::T_MISSILE)|bit(Tag::T_HEAT)));
             else assert(matches(row.tags,bit(Tag::T_OWN_VISION)|bit(Tag::T_BOMB)|bit(Tag::T_HE)));
         }
         if(row.kind==0)continue;
@@ -38,7 +40,7 @@ int main(){
         }
         if(k==Kind::FixedWingIR)assert(t.kind==static_cast<unsigned>(Kind::InfraredAA));
     }
-    assert(aps==1&&protected_count==1&&fpv==2&&links==5&&mixed>=1);
+    assert(aps==1&&protected_count==1&&fpv==2&&links==9&&mixed>=1);
     assert(target_kind(nullptr)==Kind::Other);
     unsigned checked=0,land=0,radar=0,ship=0,air=0,direct=0,curved=0;
     for(const auto& t:data::targets)if(target_kind(&t)==Kind::Indirect) {

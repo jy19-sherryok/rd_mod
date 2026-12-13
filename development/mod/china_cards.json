@@ -251,6 +251,180 @@
         "combat_speed": 60,
         "road_speed": 70
       }
+    },
+    {
+      "id": "L_7a8472771900",
+      "platform": "CHI_4a8623655b",
+      "name": "J-20 CAP",
+      "donor": 126387,
+      "price": 195,
+      "photo": "140_0",
+      "air": "J20",
+      "tuning": {
+        "year": 2017,
+        "ecm": 50,
+        "stealth": 2,
+        "air_optics": 300
+      }
+    },
+    {
+      "id": "L_6f87e7dbaf0c",
+      "platform": "CHI_4a8623655b",
+      "name": "J-20 AT",
+      "donor": 126387,
+      "price": 185,
+      "photo": "140_0",
+      "air": "J20",
+      "tuning": {
+        "year": 2017,
+        "ecm": 50,
+        "stealth": 2,
+        "air_optics": 300
+      }
+    },
+    {
+      "id": "L_a19e3ed05d20",
+      "platform": "CHI_4a8623655b",
+      "name": "J-20 LGB",
+      "donor": 126387,
+      "price": 180,
+      "photo": "140_0",
+      "air": "J20",
+      "tuning": {
+        "year": 2017,
+        "ecm": 50,
+        "stealth": 2,
+        "air_optics": 300
+      }
+    },
+    {
+      "id": "L_6f87e7dbaf0c_link",
+      "platform": "CHI_4a8623655b",
+      "name": "J-20 AT LINK",
+      "donor": 126387,
+      "price": 200,
+      "photo": "140_0",
+      "air": "J20",
+      "tuning": {
+        "year": 2017,
+        "ecm": 50,
+        "stealth": 2,
+        "air_optics": 300
+      }
+    },
+    {
+      "id": "L_a19e3ed05d20_link",
+      "platform": "CHI_4a8623655b",
+      "name": "J-20 LGB LINK",
+      "donor": 126387,
+      "price": 195,
+      "photo": "140_0",
+      "air": "J20",
+      "tuning": {
+        "year": 2017,
+        "ecm": 50,
+        "stealth": 2,
+        "air_optics": 300
+      }
+    },
+    {
+      "id": "L_2cbef34eef44",
+      "platform": "CHI_822c856251",
+      "name": "J-20A CAP",
+      "donor": 126387,
+      "price": 210,
+      "photo": "142_2",
+      "air": "J20",
+      "tuning": {
+        "year": 2025
+      }
+    },
+    {
+      "id": "L_27b9b71569b7",
+      "platform": "CHI_822c856251",
+      "name": "J-20A AT",
+      "donor": 126387,
+      "price": 200,
+      "photo": "142_2",
+      "air": "J20",
+      "tuning": {
+        "year": 2025
+      }
+    },
+    {
+      "id": "L_fb32e1259e27",
+      "platform": "CHI_822c856251",
+      "name": "J-20A LGB",
+      "donor": 126387,
+      "price": 195,
+      "photo": "142_2",
+      "air": "J20",
+      "tuning": {
+        "year": 2025
+      }
+    },
+    {
+      "id": "L_27b9b71569b7_link",
+      "platform": "CHI_822c856251",
+      "name": "J-20A AT LINK",
+      "donor": 126387,
+      "price": 215,
+      "photo": "142_2",
+      "air": "J20",
+      "tuning": {
+        "year": 2025
+      }
+    },
+    {
+      "id": "L_fb32e1259e27_link",
+      "platform": "CHI_822c856251",
+      "name": "J-20A LGB LINK",
+      "donor": 126387,
+      "price": 210,
+      "photo": "142_2",
+      "air": "J20",
+      "tuning": {
+        "year": 2025
+      }
+    },
+    {
+      "id": "L_567f31d79292",
+      "platform": "CHI_db0becbbf4",
+      "name": "J-15D CAP",
+      "donor": 128077,
+      "price": 210,
+      "photo": "145_2",
+      "air": "EW",
+      "tuning": {
+        "year": 2024,
+        "speed": 900
+      }
+    },
+    {
+      "id": "L_5923ce5269c0",
+      "platform": "CHI_db0becbbf4",
+      "name": "J-15D SEAD",
+      "donor": 128077,
+      "price": 200,
+      "photo": "145_2",
+      "air": "EW",
+      "tuning": {
+        "year": 2024,
+        "speed": 900
+      }
+    },
+    {
+      "id": "L_5736d91f1d2d",
+      "platform": "CHI_db0becbbf4",
+      "name": "J-15D ASHM",
+      "donor": 128077,
+      "price": 195,
+      "photo": "145_2",
+      "air": "EW",
+      "tuning": {
+        "year": 2024,
+        "speed": 900
+      }
     }
   ],
   "photos": {
@@ -409,6 +583,24 @@
       "title": "我军15坦克高原演练展示新型穿甲弹 可击穿印度T90|高原|印度_新浪军事_新浪网",
       "src": "https://n.sinaimg.cn/mil/crawl/781/w500h281/20200617/1b22-iuzasxt1471866.jpg",
       "sha256": "1718d9e75ef33bc365b7d23cfbf1e3f507148d622ebf2416f69717333fd52b4e"
+    },
+    "140_0": {
+      "page": "https://www.news.cn/mil/2022-12/31/c_1211713734.htm",
+      "title": "铁翼护航新时代：中国空军歼-20战斗机影像志-新华网",
+      "src": "https://www.news.cn/mil/2022-12/31/1211713734_16724013541201n.jpg",
+      "sha256": "e0524a270046ab80f3b9013ac7b6541c80208b21f954192729932d0032c626af"
+    },
+    "142_2": {
+      "page": "https://finance.sina.com.cn/wm/2026-12-11/doc-inkctzrp4939303.shtml",
+      "title": "想象力还是保守了！珠海航展这波“硬核上新”，刷新了多少人的认知？_新浪财经_新浪网",
+      "src": "https://n.sinaimg.cn/sinakd20261211s/200/w1080h720/20261211/4415-a53e795b604f7119e6a216ea44286405.jpg",
+      "sha256": "c39c1ffe86d4ecd39a05a5ef6b82dfe56f38aa017789a202d6eb83f1d4354787"
+    },
+    "145_2": {
+      "page": "https://news.sina.com.cn/o/2024-11-09/doc-incvnafn2831811.shtml",
+      "title": "中国航展 | 歼-15D首次公开亮相 与歼-15T并肩通场|歼-15|中国航展_新浪新闻",
+      "src": "https://k.sinaimg.cn/n/sinakd20241109s/463/w750h513/20241109/9f54-4fa9f2970584b9380c96f9509c9a9c96.jpg/w700d1q75cms.jpg?by=cms_fixed_width",
+      "sha256": "71ba15cfd6c79cfb9c61cb3473641c51d8bf4a4ffa2aa3aa790d21e01b212e65"
     }
   }
 }
