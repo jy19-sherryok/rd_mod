@@ -40,7 +40,7 @@ int main(){
         }
         if(k==Kind::FixedWingIR)assert(t.kind==static_cast<unsigned>(Kind::InfraredAA));
     }
-    assert(aps==1&&protected_count==1&&fpv==2&&links==9&&mixed>=1);
+    assert(aps==1&&protected_count==1&&fpv==2&&links==15&&mixed>=1);
     assert(target_kind(nullptr)==Kind::Other);
     unsigned checked=0,land=0,radar=0,ship=0,air=0,direct=0,curved=0;
     for(const auto& t:data::targets)if(target_kind(&t)==Kind::Indirect) {

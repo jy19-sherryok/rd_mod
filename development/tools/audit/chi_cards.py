@@ -1,5 +1,6 @@
 """Check local portrait inputs or aggregate actual post-deployment snapshots."""
 import argparse
+import csv
 import hashlib
 import json
 import math
@@ -55,20 +56,63 @@ def check(cards, samples):
     return list(found.values())
 
 
+def evidence(directory, batch):
+    r = json.loads((directory/'report.json').read_bytes())
+    rows = r['china']['cards'][(batch-1)*20:batch*20]
+    samples = ((f.name,s) for f in sorted(directory.glob('chi-live-*.json'))
+               for s in json.loads(f.read_bytes())['samples'])
+    return r, rows, check(rows, samples)
+
+
+def progress(stage, output):
+    report = json.loads((stage/'report.json').read_bytes())
+    raw = (stage/'chi-plan.json').read_bytes()
+    if hashlib.sha256(raw).hexdigest()!=report['china']['plan']:
+        raise ValueError('Mismatched plan and report')
+    specs = json.loads(raw)
+    cards = {c['id']:(i,c) for i,c in enumerate(report['china']['cards'],1)}
+    verified = {}
+    for batch in range(1,len(cards)//20+1):
+        folder = BUILD/('chi-evidence'+(str(batch) if batch>1 else ''))
+        if not folder.is_dir():
+            continue
+        old, rows, checks = evidence(folder,batch)
+        if len(checks)!=20:
+            raise ValueError('Incomplete batch '+str(batch))
+        for c in rows:
+            _,current = cards[c['id']]
+            if any(c[k]!=current[k] for k in ('unit','company','serializer_id','source')):
+                raise ValueError('Registration changed for '+c['id'])
+            verified[c['id']] = old['ndf_sha256']
+    with output.open('w',encoding='utf-8-sig',newline='') as f:
+        writer = csv.writer(f)
+        writer.writerow(['批次','序号','状态','平台','挂载','兵牌','分类','角色','标签','价格','卡组编号',
+                         '供体编号','照片','挂载ID','生成实测版本 SHA-256'])
+        for k,s in sorted(specs.items(),key=lambda item:cards.get(item[0],(9999,))[0]):
+            index, c = cards.get(k,('',{}))
+            status = '已构建' if c else '待制作'
+            if k in verified:
+                status = '当版生成通过' if verified[k]==report['ndf_sha256'] else '旧版生成通过'
+            writer.writerow([(index+19)//20 if index else '',index,status,s['title'],s['variant'],c.get('name'),
+                             s['branch'],s['role'],' '.join(s['tags']),c.get('price'),c.get('serializer_id'),
+                             c.get('donor'),c.get('photo'),k,verified.get(k)])
+    print('Planned',len(specs),'built',len(cards),'spawned across versions',len(verified))
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--fetch',action='store_true',help='Retrieve missing registered photos only')
     p.add_argument('--evidence',type=Path,help='Archived report.json and chi-live-*.json directory')
     p.add_argument('--batch',type=int,default=1)
+    p.add_argument('--progress',type=Path,help='Export card status including the tested NDF per loadout')
     args = p.parse_args()
     if args.batch<1:
         p.error('Batch starts at one')
     photos(args.fetch)
+    if args.progress:
+        progress(BUILD/'weapon-targets',args.progress)
     if args.evidence:
-        r = json.loads((args.evidence/'report.json').read_bytes())
-        rows = r['china']['cards'][(args.batch-1)*20:args.batch*20]
-        results = check(rows, ((f.name,s) for f in sorted(args.evidence.glob('chi-live-*.json'))
-                               for s in json.loads(f.read_bytes())['samples']))
+        r, _, results = evidence(args.evidence,args.batch)
         for row in results:
             print(*row)
         print('Live entities:',len(results),'NDF',r['ndf_sha256'])

@@ -425,6 +425,291 @@
         "year": 2024,
         "speed": 900
       }
+    },
+    {
+      "id": "L_e433eec5c9a6",
+      "platform": "CHI_ed6413c6df",
+      "name": "J-16D CAP",
+      "donor": 128060,
+      "price": 220,
+      "photo": "164_4",
+      "air": "EW",
+      "tuning": {
+        "year": 2021,
+        "ecm": 50,
+        "speed": 1000,
+        "combat_speed": 1000
+      }
+    },
+    {
+      "id": "L_53e9d87f2bd0",
+      "platform": "CHI_ed6413c6df",
+      "name": "J-16D SEAD",
+      "donor": 128060,
+      "price": 230,
+      "photo": "164_4",
+      "air": "EW",
+      "tuning": {
+        "year": 2021,
+        "ecm": 50,
+        "speed": 1000,
+        "combat_speed": 1000
+      }
+    },
+    {
+      "id": "L_5e306b134136",
+      "platform": "CHI_2a12df7b7b",
+      "name": "J-11B CAP",
+      "donor": 20807,
+      "price": 155,
+      "photo": "154_0",
+      "air": "FLANKER",
+      "tuning": {
+        "year": 2008,
+        "ecm": 30,
+        "speed": 900,
+        "combat_speed": 900
+      }
+    },
+    {
+      "id": "L_8232d2155824",
+      "platform": "CHI_2a12df7b7b",
+      "name": "J-11B AT",
+      "donor": 20807,
+      "price": 145,
+      "photo": "154_0",
+      "air": "FLANKER",
+      "tuning": {
+        "year": 2008,
+        "ecm": 30,
+        "speed": 900,
+        "combat_speed": 900
+      }
+    },
+    {
+      "id": "L_887e7e74df67",
+      "platform": "CHI_2a12df7b7b",
+      "name": "J-11B LGB",
+      "donor": 20807,
+      "price": 140,
+      "photo": "154_0",
+      "air": "FLANKER",
+      "tuning": {
+        "year": 2008,
+        "ecm": 30,
+        "speed": 900,
+        "combat_speed": 900
+      }
+    },
+    {
+      "id": "L_8232d2155824_link",
+      "platform": "CHI_2a12df7b7b",
+      "name": "J-11B AT LINK",
+      "donor": 20807,
+      "price": 160,
+      "photo": "154_0",
+      "air": "FLANKER",
+      "tuning": {
+        "year": 2008,
+        "ecm": 30,
+        "speed": 900,
+        "combat_speed": 900
+      }
+    },
+    {
+      "id": "L_887e7e74df67_link",
+      "platform": "CHI_2a12df7b7b",
+      "name": "J-11B LGB LINK",
+      "donor": 20807,
+      "price": 155,
+      "photo": "154_0",
+      "air": "FLANKER",
+      "tuning": {
+        "year": 2008,
+        "ecm": 30,
+        "speed": 900,
+        "combat_speed": 900
+      }
+    },
+    {
+      "id": "L_e71920953ef2",
+      "platform": "CHI_277f7943db",
+      "name": "J-15 CAP",
+      "donor": 128077,
+      "price": 165,
+      "photo": "169_4",
+      "air": "FLANKER",
+      "tuning": {
+        "year": 2013,
+        "ecm": 35,
+        "speed": 900,
+        "combat_speed": 900
+      }
+    },
+    {
+      "id": "L_44524510a97f",
+      "platform": "CHI_277f7943db",
+      "name": "J-15 AT",
+      "donor": 128077,
+      "price": 155,
+      "photo": "169_4",
+      "air": "FLANKER",
+      "tuning": {
+        "year": 2013,
+        "ecm": 35,
+        "speed": 900,
+        "combat_speed": 900
+      }
+    },
+    {
+      "id": "L_2630e21d1a76",
+      "platform": "CHI_277f7943db",
+      "name": "J-15 LGB",
+      "donor": 128077,
+      "price": 150,
+      "photo": "169_4",
+      "air": "FLANKER",
+      "tuning": {
+        "year": 2013,
+        "ecm": 35,
+        "speed": 900,
+        "combat_speed": 900
+      }
+    },
+    {
+      "id": "L_53cd56142fe3",
+      "platform": "CHI_277f7943db",
+      "name": "J-15 ASHM",
+      "donor": 128077,
+      "price": 160,
+      "photo": "169_4",
+      "air": "FLANKER",
+      "tuning": {
+        "year": 2013,
+        "ecm": 35,
+        "speed": 900,
+        "combat_speed": 900
+      }
+    },
+    {
+      "id": "L_44524510a97f_link",
+      "platform": "CHI_277f7943db",
+      "name": "J-15 AT LINK",
+      "donor": 128077,
+      "price": 170,
+      "photo": "169_4",
+      "air": "FLANKER",
+      "tuning": {
+        "year": 2013,
+        "ecm": 35,
+        "speed": 900,
+        "combat_speed": 900
+      }
+    },
+    {
+      "id": "L_2630e21d1a76_link",
+      "platform": "CHI_277f7943db",
+      "name": "J-15 LGB LINK",
+      "donor": 128077,
+      "price": 165,
+      "photo": "169_4",
+      "air": "FLANKER",
+      "tuning": {
+        "year": 2013,
+        "ecm": 35,
+        "speed": 900,
+        "combat_speed": 900
+      }
+    },
+    {
+      "id": "L_ecff20e01174",
+      "platform": "CHI_ecf696cec5",
+      "name": "J-15T CAP",
+      "donor": 128077,
+      "price": 185,
+      "photo": "157_3",
+      "air": "FLANKER",
+      "tuning": {
+        "year": 2025,
+        "ecm": 45,
+        "speed": 900,
+        "combat_speed": 900
+      }
+    },
+    {
+      "id": "L_ae22e6d59ad5",
+      "platform": "CHI_ecf696cec5",
+      "name": "J-15T AT",
+      "donor": 128077,
+      "price": 175,
+      "photo": "157_3",
+      "air": "FLANKER",
+      "tuning": {
+        "year": 2025,
+        "ecm": 45,
+        "speed": 900,
+        "combat_speed": 900
+      }
+    },
+    {
+      "id": "L_f2fd61e6a91f",
+      "platform": "CHI_ecf696cec5",
+      "name": "J-15T LGB",
+      "donor": 128077,
+      "price": 170,
+      "photo": "157_3",
+      "air": "FLANKER",
+      "tuning": {
+        "year": 2025,
+        "ecm": 45,
+        "speed": 900,
+        "combat_speed": 900
+      }
+    },
+    {
+      "id": "L_4552e1b8aa7a",
+      "platform": "CHI_ecf696cec5",
+      "name": "J-15T ASHM",
+      "donor": 128077,
+      "price": 180,
+      "photo": "157_3",
+      "air": "FLANKER",
+      "tuning": {
+        "year": 2025,
+        "ecm": 45,
+        "speed": 900,
+        "combat_speed": 900
+      }
+    },
+    {
+      "id": "L_ae22e6d59ad5_link",
+      "platform": "CHI_ecf696cec5",
+      "name": "J-15T AT LINK",
+      "donor": 128077,
+      "price": 190,
+      "photo": "157_3",
+      "air": "FLANKER",
+      "tuning": {
+        "year": 2025,
+        "ecm": 45,
+        "speed": 900,
+        "combat_speed": 900
+      }
+    },
+    {
+      "id": "L_f2fd61e6a91f_link",
+      "platform": "CHI_ecf696cec5",
+      "name": "J-15T LGB LINK",
+      "donor": 128077,
+      "price": 185,
+      "photo": "157_3",
+      "air": "FLANKER",
+      "tuning": {
+        "year": 2025,
+        "ecm": 45,
+        "speed": 900,
+        "combat_speed": 900
+      }
     }
   ],
   "photos": {
@@ -601,6 +886,30 @@
       "title": "中国航展 | 歼-15D首次公开亮相 与歼-15T并肩通场|歼-15|中国航展_新浪新闻",
       "src": "https://k.sinaimg.cn/n/sinakd20241109s/463/w750h513/20241109/9f54-4fa9f2970584b9380c96f9509c9a9c96.jpg/w700d1q75cms.jpg?by=cms_fixed_width",
       "sha256": "71ba15cfd6c79cfb9c61cb3473641c51d8bf4a4ffa2aa3aa790d21e01b212e65"
+    },
+    "164_4": {
+      "page": "https://finance.sina.com.cn/tech/2021-09-28/doc-iktzscyx6816125.shtml",
+      "title": "珠海航展上首次公开亮相，歼-16D电子战机细节图来了！|歼-16D|珠海航展|电子战_新浪科技_新浪网",
+      "src": "https://n.sinaimg.cn/spider20210928/293/w640h453/20210928/ac4b-a8da239c3cabcf2f54915c24d3c42ea0.jpg",
+      "sha256": "5138599789ad30c980c6cc00906dcd1cbfd92036ec01aa4e857c4f5e3a67b91f"
+    },
+    "154_0": {
+      "page": "https://www.news.cn/politics/2023-03/24/c_1129460758.htm",
+      "title": "我军首批歼-11B女飞行学员首次单飞-新华网",
+      "src": "https://www.news.cn/politics/2023-03/24/1129460758_16796350953031n.jpg",
+      "sha256": "e725b567aefe618e90d760539a6951bb015919bfb2c94c30d9f6abc0febe8234"
+    },
+    "169_4": {
+      "page": "https://finance.sina.com.cn/roll/2026-10-26/doc-iniwnzec5747078.shtml",
+      "title": "高清大图！歼-15红蓝对抗训练最新画面_新浪财经_新浪网",
+      "src": "https://n.sinaimg.cn/sinakd20261026s/500/w1260h840/20261026/f1af-ce2b359eba5e171e7b6ca13b561f9daf.jpg",
+      "sha256": "83d3af4d8464487798ff35a4186507cbf6005745e8c5fe3f30185dfaab2dee91"
+    },
+    "157_3": {
+      "page": "https://news.sina.com.cn/c/2026-12-09/doc-inkcnwnu5685120.shtml",
+      "title": "歼-15T舰载机飞行员谈精准降落：时速几百千米克服分毫误差_新浪新闻",
+      "src": "https://k.sinaimg.cn/n/sinakd20261209s/200/w600h400/20261209/319c-ee2ad601fe3fcbe85feac4959c13c52e.jpg/w700d1q75cms.jpg?by=cms_fixed_width",
+      "sha256": "a2d6aecbc34b2612ee41c8856076585fd3259404aaf75ac94a2746295e0cfb81"
     }
   }
 }

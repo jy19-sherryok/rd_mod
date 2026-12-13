@@ -42,7 +42,16 @@ def plan():
             assert k not in cards and u['loadouts']
             tags = {SPECIAL[t] for t in u['tags'] if t in SPECIAL}
             slots = []
-            for s in load['slots']:
+            mounts = load['slots']
+            if k.endswith('_cluster_link'):
+                # Two draft variations accidentally replace the cannon with
+                # 564 bombs. Keep the sibling's stores and vary only its link.
+                sibling, = [v for v in u['loadouts'] if v['id']==k.removesuffix('_link')]
+                assert [weapons[s['weapon_id']]['retail_ammo_id'] for s in sibling['slots']]==[91538,84610,89905]
+                assert sibling['magazines']==load['magazines']
+                mounts = [dict(s, overrides={**s['overrides'],'datalink_enabled':n==1})
+                          for n,s in enumerate(sibling['slots'])]
+            for s in mounts:
                 weapon = weapons[s['weapon_id']]
                 f = {**weapon['fields'], **s['overrides']}
                 if f.get('datalink_enabled'):
@@ -52,6 +61,7 @@ def plan():
                 if f.get('effect_kind') in EFFECTS:
                     tags.add(EFFECTS[f['effect_kind']])
                 slots.append(dict(weapon=weapon['id'], name=weapon['name'], group=s['magazine'],
+                                  link=bool(f.get('datalink_enabled')),
                                   stock=load['magazines'][s['magazine']], anchor=weapon['retail_ammo_id']))
             fields = dict(u['fields'])
             if fields['optics']>=170:
@@ -83,9 +93,11 @@ def plan():
                           91700:(91700,'YJ-91'),89612:(89612,'YJ-83K')}[main['anchor']]
             assert not link or src in (89986,133466)
             main.update(source=src,label=label+(' [LINK]' if link else ''))
+            if len(card['slots'])==3:
+                assert card['slots'][0]['anchor']==91538
+                card['slots'][0].update(source=92828,label='CANNON',stock=150)
             if entry['air']=='EW':
                 assert 'EW' in card['tags'] and len(card['slots'])==3
-                card['slots'][0].update(source=92828,label='CANNON',stock=150)
             elif src!=127438:
                 card['role']='STRIKE'
         if 'gun' in entry:
@@ -188,6 +200,18 @@ def build(packed, report, labels, stage):
                 turrets[0] = ref(clone(tr,'ab/turret',MountedWeaponDescriptorList=[ref(mounted)]))
         elif spec.get('air'):
             assert 'AttacheAeroport' in m and not spec['smoke']
+            changes['Factory'] = 14 if spec['air']=='EW' else 7
+            if donor==20807:
+                app = d.read(body(d,m['ApparenceModel']))
+                dep = app['Depiction']['ref']
+                template = d.read(dep)['DepictionTemplate']['ref']
+                parts = d.read(template)['SubDepictions']
+                kept = [p for p in parts if not any(d.read(p['ref']).get(k,'').lower().startswith('pilot')
+                                                     for k in ('Anchor','IdName'))]
+                assert len(kept)<len(parts)
+                clean = clone(template,'no-pilot',SubDepictions=kept)
+                carrier = clone(dep,'depiction',DepictionTemplate=ref(clean))
+                m['ApparenceModel'] = module(m['ApparenceModel']['ref'],'appearance',Depiction=ref(carrier))
             changes.update(HitRollECMModifier=-fields['ecm']/100.)
             m['Visibility'] = module(m['Visibility']['ref'],'visibility',UnitStealthBonus=float(fields['stealth']))
             m['ScannerConfiguration'] = module(m['ScannerConfiguration']['ref'],'scanner',
@@ -296,7 +320,7 @@ def arm_cards(packed, report, cards, labels):
         air = spec.get('air')
         if air:
             mapping = {2:-1,3:-2}
-            if air=='EW':
+            if len(spec['slots'])==3:
                 mapping[0]=0
         tank = 'gun' in spec
         if tank:
@@ -517,7 +541,8 @@ def verify(d, report, stage, packed):
         spec = specs[c['id']]
         if spec.get('air'):
             assert 'AttacheAeroport' in mods and 'FlareModule' in mods
-            assert mods['ApparenceModel']==dict(d.read(c['donor'])['Modules'])['ApparenceModel']
+            assert unit['Factory']==(14 if 'EW' in c['tags'] else 7)
+            assert (mods['ApparenceModel']!=dict(d.read(c['donor'])['Modules'])['ApparenceModel'])==(c['donor']==20807)
             app = d.read(body(d,mods['ApparenceModel']))
             tpl = d.read(d.read(app['Depiction']['ref'])['DepictionTemplate']['ref'])
             parts = [d.read(s['ref']) for s in tpl['SubDepictions']]

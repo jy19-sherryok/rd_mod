@@ -44,3 +44,11 @@
 | 5New deck | 1036–1040 | 5 架在飞 | 753 |
 
 实机 NDF 指纹为 `a80d20f195503e1ae77ad92d0bb3b38e5af9bb977412dda312e3e59cdabd71d6`。本机执行 `python -B development/tools/audit/chi_cards.py --evidence development/build/chi-evidence2 --batch 2` 复核。
+
+## 0.28.3-chi-dev
+
+累计 59 卡、33 张照片。1044–1045 为 J-16D 的两张 Special 卡。1046–1050 为 J-11B，1051–1056 为 J-15，1057–1062 为 J-15T。后两组在草案编为 NAV，当前构建暂放 AIR。J-11B 使用原版 Su-27SK 独立外观副本，移除 Pilot。其余复用本项目供体外观，J-15 系列共享临时模型，仍需精修并区分型号。均检查起落架和飞行员。新卡各挂载沿用游戏设计，未验证实机性能。
+
+离线检查通过 5034 个弹药对象、390 个目标配置、15 个数据链标签及 12 个部署文件指纹。前 40 张卡的单位、编队和卡组编号稳定。第三批尚未进游戏。派生计划修正 J-10C 和 J-16 集束数据链挂载错位，仅给四枚航弹加 LINK，仍待制作这两个机型。
+
+运行 `python -B development/tools/audit/chi_cards.py --progress development/build/weapon-targets/chi-progress.csv` 汇总计划、构建登记、历史生成记录。历史记录要求配方、单位、编队、导出名和卡组编号匹配。标注 NDF 指纹以区分本版和旧版验证。
