@@ -41,7 +41,7 @@ def deploy(action):
     metadata=dict(schema=1,feature='weapon-targets',version=report['version'],record='missile.md',
                   categories=report['categories'],fpv_role=38,combat_tested=False,ammo_tags=report['ammo_tags'],
                   components=report.get('components',[]),top_attack=report.get('missile'),
-                  loitering=report.get('loitering'),
+                  loitering=report.get('loitering'),c625=report.get('c625'),
                   interception_policy=report.get('interceptor_permissions'),
                   interception=report.get('interception'),fixed_wing=report.get('fixed_wing'),
                   platform_splits=report.get('platform_splits'),
@@ -52,6 +52,11 @@ def deploy(action):
     files={'131544/NDF_Win.dat':STAGE/'NDF_Win.dat','130278/131544/ZZ_Win.dat':STAGE/'ZZ_Win.dat',
            'smoke_capture.wrgp.dll':STAGE/'runtime/smoke_capture.wrgp.dll','air_command.wrgp.dll':air/'air_command.wrgp.dll',
            'weapon_targets.json':STAGE/'feature.json'}
+    for rel,row in report.get('c625',{}).get('resources',{}).items():
+        assert rel not in files and rel in json.loads((fpv.ACTIVE/'mod.json').read_text())['packs']
+        assert deck.digest(fpv.ACTIVE/rel)==row['source']
+        files[rel]=STAGE/'c625'/rel
+        assert deck.digest(files[rel])==row['sha256']
     for rel,source in files.items():
         target=fpv.ACTIVE/rel;node=tree.getroot().find(f"check[@path='{target.relative_to(fpv.GAME).as_posix()}']")
         if node is None:

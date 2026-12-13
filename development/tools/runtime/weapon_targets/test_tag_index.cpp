@@ -1,5 +1,6 @@
 #include "tag_index.h"
 #include <cassert>
+#include <cstring>
 #include <iostream>
 using namespace rd::weapon_targets;
 using data::Tag;
@@ -37,5 +38,22 @@ int main(){
     }
     assert(aps==1&&protected_count==1&&fpv==2&&links>=1&&mixed>=1);
     assert(target_kind(nullptr)==Kind::Other);
+    unsigned checked=0;
+    for(const auto& p:data::permissions){
+        const bool gun=std::strcmp(p.group,"C625_GUN")==0;
+        if(!gun && std::strcmp(p.group,"C625_AA")!=0)continue;
+        ++checked;
+        const auto* a=find(data::ammo,p.guid);
+        assert(a && (gun || a->kind==unsigned(Kind::RadarAA)));
+        for(const auto& t:data::targets){
+            const auto k=target_kind(&t);
+            const auto choice=decide(false,static_cast<Kind>(a->kind),k,p.mask);
+            if(k==Kind::ProtectedAPS || (!gun && k==Kind::FPV))assert(choice==Decision::Deny);
+            else if(gun || k==Kind::RadarAA || k==Kind::InfraredAA || k==Kind::RadarAAM ||
+                    k==Kind::FixedWingIR || k==Kind::SEAD)assert(choice==Decision::NativePair);
+            else assert(choice==Decision::Legacy);
+        }
+    }
+    assert(checked==2 && data::c625_smoke==4);
     std::cout<<"PASS: compiled tag index "<<data::ammo.size()<<" ammo / "<<data::targets.size()<<" targets\n";
 }

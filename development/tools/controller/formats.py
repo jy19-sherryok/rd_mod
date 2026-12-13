@@ -98,16 +98,25 @@ class Edat:
             out.write(memoryview(self.data)[self.start:])
             out.write(tail)
 
-    def write(self, path, changes):
+    def write(self, path, changes, *, share_textures=False):
         if changes.keys() - self.entries.keys():
             raise KeyError("EDAT member missing")
         out = bytearray(self.data[:self.start])
+        textures = {}
         for name, (entry, original, size) in sorted(self.entries.items(), key=lambda item: item[1][1]):
             content = changes.get(name)
             if content is None:
                 content = self.data[original:original + size]
-            struct.pack_into("<QQ", out, entry + 8, len(out) - self.start, len(content))
-            out[entry + 24:entry + 40] = hashlib.md5(content).digest()
+            checksum = hashlib.md5(content).digest()
+            offset = len(out)
+            if share_textures and name.endswith('.tgv') and content:
+                prior = textures.setdefault((checksum,len(content)), offset)
+                if prior!=offset and out[prior:prior+len(content)]==content:
+                    offset = prior
+            struct.pack_into("<QQ", out, entry + 8, offset - self.start, len(content))
+            out[entry + 24:entry + 40] = checksum
+            if offset != len(out):
+                continue
             out.extend(content)
             out.extend(bytes(-len(out) % self.align))
         struct.pack_into("<I", out, 37, len(out) - self.start)

@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "alphabet": "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ-",
+  "countries": {
+    "CHI": {
+      "seed": 625,
+      "schemes": {
+        "woodland": ["576c49", "738957", "939f74", "33463f", "b6b184"],
+        "sand": ["a38960", "b6a677", "ccc89c", "71664e", "d6cba4"],
+        "winter": ["82918c", "bac3c1", "d9dfd5", "455352", "eaeee6"],
+        "coastal": ["446572", "607e87", "8ea6a7", "35474e", "acbdb9"]
+      },
+      "insignia": ["star", "bar", "roundel"],
+      "colors": ["bd3027", "ffc343"]
+    }
+  },
+  "units": {
+    "C625E": {"country":"CHI", "scheme":"woodland", "insignia":"star", "number":"625"}
+  }
+}

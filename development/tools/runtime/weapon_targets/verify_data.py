@@ -43,7 +43,12 @@ def verify():
     expected=set(config['fpv_units'])|{config['ztz99a_aps']['unit'],loit['entity']}
     assert r['interception']==config['interception']
     assert r['interception']['native_pairs']==dict(SHIP_AA=['SEAD','FIXED_WING_AAM'],RADAR_AAM=['SEAD','FIXED_WING_AAM'],
-        RADAR_AA=['SEAD','FIXED_WING_AAM'],RADAR_GUN=['FPV','SEAD','BOMB','GUIDED_BOMB','ATGM','LOITERING'])
+        RADAR_AA=['SEAD','FIXED_WING_AAM'],RADAR_GUN=['FPV','SEAD','BOMB','GUIDED_BOMB','ATGM','LOITERING'],
+        C625_AA=['SEAD','FIXED_WING_AAM','RADAR_AA','IR_AA'],
+        C625_GUN=['FPV','SEAD','BOMB','GUIDED_BOMB','ATGM','LOITERING','FIXED_WING_AAM','RADAR_AA','IR_AA','ANTISHIP','RPG','INDIRECT'])
+    from weapon_targets.c625 import verify
+    verify(old,d,r,config['c625'],STAGE)
+    expected.update((r['c625']['serializer'],r['c625']['catalog']))
     for split in r['platform_splits']:
         a=d.read(split['source']);copy=d.read(split['ammo'])
         assert copy==dict(a,DescriptorId=copy['DescriptorId'],MissileDescriptor={'ref':split['missile']})

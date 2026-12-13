@@ -6,6 +6,16 @@ from weapon_targets.classification import classify, Kind, GUIDED_BOMB_TOKEN, RPG
 
 
 class Categories(unittest.TestCase):
+    def test_pods_and_mlrs_have_distinct_paths(self):
+        from weapon_targets.ammo_tags import describe
+        for projectile,token in ((0,'295d975ec5010000'),(1,'e8ac9b56c95d0000')):
+            row=dict(TypeArme=token,ProjectileType=projectile)
+            kind=classify(row)
+            self.assertEqual(kind,Kind.INDIRECT)
+            tags=describe(row,kind,[])
+            self.assertIn('ROCKET',tags)
+            self.assertEqual('DIRECT' in tags,projectile==0)
+
     def test_classified_input_is_rejected_before_rebuilding(self):
         from types import SimpleNamespace
         from weapon_targets.build_data import recipe

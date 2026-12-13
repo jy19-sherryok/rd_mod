@@ -38,6 +38,8 @@ def describe(a, kind, extras):
         if kind == Kind.GUIDED_BOMB:
             form = 'BOMB'
         if a.get('TypeArme') in ('e8ac9b56c95d0000', '295d975ec5010000'):
+            if form == 'DIRECT':
+                tags.add('DIRECT')
             form = 'ROCKET'
         if form:
             tags.add(form)

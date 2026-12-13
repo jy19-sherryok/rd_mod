@@ -29,6 +29,7 @@ LABELS = {
     Kind.RPG: 'ROCKET LAUNCHER PROJECTILE', Kind.LOITERING: 'LOITERING MUNITION',
 }
 RPG_TOKEN = 'e162010000000000'
+ROCKET_POD = '295d975ec5010000'
 GUIDED_BOMB_TOKEN = '32e3ea116e5a0000'
 AAM_TOKEN = 'd7b2000000000000'
 AA_TOKENS = {'d7d2010000000000', 'd7d295bb89010000', AAM_TOKEN, 'd7d245de02000000'}
@@ -40,7 +41,7 @@ def classify(a, native_antiship=False):
     projectile = a.get('ProjectileType', 0)
     if a.get('TypeArme') == RPG_TOKEN and projectile == 0:
         return Kind.RPG
-    if projectile == 1:
+    if projectile == 1 or (projectile == 0 and a.get('TypeArme') == ROCKET_POD):
         return Kind.INDIRECT
     if projectile == 4:
         return Kind.BOMB

@@ -4,6 +4,9 @@
 #include "ability.h"
 #include "native_layout.h"
 #include "unit_registry.h"
+#ifdef RD_WEAPON_TARGETS
+#include "weapon_targets_data.h"
+#endif
 #ifdef RD_EW
 #include "ew_data.h"
 #endif
@@ -68,11 +71,26 @@ struct Binding {
 inline const Binding kLandBinding{{}, native::kSmokeGuid, make_land_config()};
 inline const Binding kHeliBinding{{}, native::kSmokeGuid, make_heli_config()};
 inline const Binding kNavalBinding{{}, native::kNavalSmokeGuid, make_naval_config()};
-inline const Binding* const kBindings[]{&kLandBinding, &kHeliBinding, &kNavalBinding};
+#ifdef RD_WEAPON_TARGETS
+inline const Binding kC625Binding{rd::weapon_targets::data::c625_unit, native::kSmokeGuid, [] {
+    Config c=make_land_config();
+    c.descriptor="c625e";
+    c.capacity=rd::weapon_targets::data::c625_smoke;
+    return c;
+}()};
+#endif
+inline const Binding* const kBindings[]{&kLandBinding, &kHeliBinding, &kNavalBinding,
+#ifdef RD_WEAPON_TARGETS
+    &kC625Binding,
+#endif
+};
 
 inline const Binding* binding_for(const void* descriptor) {
     if (!descriptor) return nullptr;
     const auto* guid = static_cast<const std::uint8_t*>(descriptor) + 0xc;
+#ifdef RD_WEAPON_TARGETS
+    if (!std::memcmp(guid,kC625Binding.unit_guid.data(),16)) return &kC625Binding;
+#endif
 #ifdef RD_EW
     if(!std::memcmp(guid,rd::ew::data::jammer_guid.data(),16))return &kLandBinding;
 #endif

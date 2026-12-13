@@ -101,7 +101,8 @@ public:
         }
         Record r;r.ammo=ammo;r.sequence=key.second;r.entity=field<unsigned>(unit,0x20);r.identity=unit;
         r.start={start.x,start.y,start.z};r.end={end.x,end.y,end.z};r.duration=duration;
-        r.straight=static_cast<Kind>(a->kind)==Kind::RPG;
+        r.straight=static_cast<Kind>(a->kind)==Kind::RPG ||
+            (tags::has(a->tags,data::Tag::T_ROCKET)&&tags::has(a->tags,data::Tag::T_DIRECT));
         r.born=tick_;r.due=due;
         shots_.emplace(key,r);
         if(log)log("weapon-targets: proxy kind=%u shot=%u entity=%08x flight=%.3f born=%u due=%u",a->kind,key.second,r.entity,duration,tick_,r.due);

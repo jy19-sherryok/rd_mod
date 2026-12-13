@@ -9,7 +9,13 @@ from weapon_targets.build_data import ROOT,STAGE,digest
 
 
 def sources():
+    from weapon_targets.c625 import CARD, FBX, DIST
     files=[p for p in (ROOT/'development/tools/runtime').rglob('*') if p.suffix in ('.py','.h','.cpp','.cmd')]
+    files += [ROOT/'development/tools/model_probe/prepare_c625.py',CARD,FBX,DIST/'131544/NDF_Win.dat',
+              ROOT/'development/tools/controller/formats.py',ROOT/'development/tools/model_probe/shared_liveries.py',
+              ROOT/'development/mod/shared_liveries.json',CARD.parent/'c625.fbx']
+    art=json.loads((ROOT/'development/mod/shared_liveries.json').read_text())['units']['C625E']
+    files.append(CARD.parents[1]/'shared'/art['country']/(art['scheme']+'.png'))
     files += [ROOT/'development/mod/weapon_targets.json',ROOT/'development/mod/loitering.json',ROOT/'development/tools/controller/Controller.cs']
     return {p.relative_to(ROOT).as_posix():digest(p) for p in sorted(files)}
 
@@ -21,6 +27,7 @@ def payloads(stage):
     paths += [stage/'missile_data.h',stage/'missile/report.json',stage/'missile/NDF_Win.dat']
     paths += [stage/'loitering_data.h',stage/'loitering/report.json',stage/'loitering/NDF_Win.dat']
     paths += [stage/'report.json']+list(stage.glob('*.h'))
+    paths += [stage/'c625'/rel for rel in json.loads((stage/'report.json').read_text()).get('c625',{}).get('resources',{})]
     return {str(p.relative_to(ROOT)):digest(p) for p in paths}
 
 

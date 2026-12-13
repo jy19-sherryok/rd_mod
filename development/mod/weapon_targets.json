@@ -1,6 +1,14 @@
 {
   "schema": 1,
-  "version": "0.24.0-ammo-tags-dev",
+  "version": "0.25.0-c625e-dev",
+  "c625": {
+    "name": "625E", "price": 150, "year": 2025, "availability": [0, 0, 3, 2, 0],
+    "rotation_deg_per_second": 1440, "pitch_min_deg": -10, "pitch_max_deg": 85,
+    "gun_aim_seconds": 0.1, "aa_aim_seconds": 0.5, "aa_fire_and_forget": true,
+    "aa_interval_seconds": 0.5, "aa_reload_seconds": 10.0,
+    "smoke": 4, "aps": 4, "ecm": 40, "gun_salvos": 2, "aa_salvos": 2, "aa_per_salvo": 4,
+    "gun": 86483, "aa": 81370
+  },
   "ammo_tags": {
     "schema": 1,
     "groups": {
@@ -40,7 +48,9 @@
       "SHIP_AA": ["SEAD", "FIXED_WING_AAM"],
       "RADAR_AA": ["SEAD", "FIXED_WING_AAM"],
       "RADAR_AAM": ["SEAD", "FIXED_WING_AAM"],
-      "RADAR_GUN": ["FPV", "SEAD", "BOMB", "GUIDED_BOMB", "ATGM", "LOITERING"]
+      "RADAR_GUN": ["FPV", "SEAD", "BOMB", "GUIDED_BOMB", "ATGM", "LOITERING"],
+      "C625_AA": ["SEAD", "FIXED_WING_AAM", "RADAR_AA", "IR_AA"],
+      "C625_GUN": ["FPV", "SEAD", "BOMB", "GUIDED_BOMB", "ATGM", "LOITERING", "FIXED_WING_AAM", "RADAR_AA", "IR_AA", "ANTISHIP", "RPG", "INDIRECT"]
     }
   },
   "loitering_units": [],
