@@ -43,7 +43,14 @@ public:
                 const void* descriptor=field<void*>(unit,0x28);
                 if(rd::fpv::native::is_drone_descriptor(descriptor))
                     drones.push_back(id);
-                if(!descriptor || std::memcmp(static_cast<const unsigned char*>(descriptor)+0xc,data::jammer_guid.data(),16))continue;
+                if(!descriptor)continue;
+                const auto* key=static_cast<const unsigned char*>(descriptor)+0xc;
+                bool jammer=!std::memcmp(key,data::jammer_guid.data(),16);
+#ifdef RD_WEAPON_TARGETS
+                for(const auto& source:rd::weapon_targets::data::chi_ew_units)
+                    if(rd::weapon_targets::data::matches(key,source))jammer=true;
+#endif
+                if(!jammer)continue;
                 UnitPose pose;
                 if(resolve_entity(id,pose,false))sources_.push_back({id,unit,pose.team,pose.position});
             }

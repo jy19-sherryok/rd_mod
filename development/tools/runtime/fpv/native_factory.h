@@ -8,6 +8,9 @@
 #endif
 #include <windows.h>
 #include "../smoke_self/native_unit.h"
+#ifdef RD_WEAPON_TARGETS
+#include "weapon_targets_data.h"
+#endif
 #include "fpv_data.h" // Generated in development/build/fpv/data by build_data.py.
 #ifdef RD_FPV_VARIANTS
 #include "fpv_variants_data.h"
@@ -88,6 +91,10 @@ inline void* find_descriptor(const std::array<std::uint8_t,16>& guid,std::uintpt
 inline bool is_drone_descriptor(const void* descriptor) {
     if(!descriptor)return false;
     const auto* guid=static_cast<const std::uint8_t*>(descriptor)+0xc;
+#ifdef RD_WEAPON_TARGETS
+    for(const auto& unit:rd::weapon_targets::data::chi_fpv_units)
+        if(rd::weapon_targets::data::matches(guid,unit))return true;
+#endif
 #ifdef RD_FPV_VARIANTS
     for(const auto& op:variants::operators)if(!std::memcmp(guid,op.unit.data(),16))return true;
 #endif

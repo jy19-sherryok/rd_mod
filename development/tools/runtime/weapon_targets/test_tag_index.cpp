@@ -7,7 +7,7 @@ using namespace rd::weapon_targets;
 using data::Tag;
 int main(){
     using namespace tags;
-    unsigned aps=0,fpv=0,links=0,mixed=0,protected_count=0;
+    unsigned aps=0,fpv=0,links=0,mixed=0,protected_count=0,indirect=0;
     for(const auto& row:data::ammo){
         assert(find(data::ammo,row.guid)==&row);
         assert(row.tags!=0);
@@ -20,6 +20,10 @@ int main(){
             ++links;
             const auto* p=find(data::permissions,row.guid);
             if(p && p->link)assert(!has(row.tags,Tag::T_OWN_VISION));
+            else if(has(row.tags,Tag::T_PROXY)){
+                ++indirect;
+                assert(!has(row.tags,Tag::T_OWN_VISION));
+            }
             else if(row.kind==unsigned(Kind::ATGM))
                 assert(matches(row.tags,bit(Tag::T_OWN_VISION)|bit(Tag::T_MISSILE)|bit(Tag::T_HEAT)));
             else if(has(row.tags,Tag::T_CLUSTER))
@@ -43,7 +47,7 @@ int main(){
         }
         if(k==Kind::FixedWingIR)assert(t.kind==static_cast<unsigned>(Kind::InfraredAA));
     }
-    assert(aps==1&&protected_count==1&&fpv==2&&mixed>=1);
+    assert(aps==1&&protected_count==1&&fpv==2+data::chi_fpv_units.size()&&mixed>=1);
     for(const auto& profile:rd::datalink::data::profiles){
         const auto* row=find(data::ammo,profile.ammunition);
         assert(row && has(row->tags,Tag::T_DATALINK));
@@ -81,7 +85,7 @@ int main(){
     assert(land && radar && ship && air);
     std::cout<<"land "<<land<<" radar guns "<<radar<<" ship "<<ship<<" fixed "<<air<<"\n";
     assert(checked==4 && data::c625_smoke==4);
-    assert(links==checked+rd::datalink::data::profiles.size());
+    assert(indirect==2 && links==checked+indirect+rd::datalink::data::profiles.size());
     assert(data::c625_units.size()==3 && data::chi_land_units.size()>=18);
     std::cout<<"PASS: compiled tag index "<<data::ammo.size()<<" ammo / "<<data::targets.size()<<" targets\n";
 }

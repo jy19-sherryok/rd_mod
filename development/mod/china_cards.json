@@ -112,7 +112,8 @@
       "price": 25,
       "photo": "78_0",
       "rides": [
-        "ZBD-05"
+        "ZBD-05",
+        "ZBD-05A"
       ]
     },
     {
@@ -3416,6 +3417,443 @@
         "speed": 75,
         "road_speed": 120
       }
+    },
+    {
+      "id": "L_383df5bb4bc6",
+      "platform": "CHI_f7a9a05719",
+      "name": "PHL-16",
+      "donor": 18771,
+      "price": 135,
+      "photo": "407_1",
+      "frame": 18743,
+      "layout": [
+        "PHL-16"
+      ],
+      "stock": {
+        "0": 6
+      },
+      "sources": {
+        "0": 85339
+      },
+      "tuning": {
+        "year": 2020,
+        "road_speed": 105,
+        "available_trained": 2
+      }
+    },
+    {
+      "id": "L_9ac3e3ab03f0",
+      "platform": "CHI_f7a9a05719",
+      "name": "PHL-16 P",
+      "donor": 18771,
+      "price": 180,
+      "photo": "407_1",
+      "frame": 18743,
+      "layout": [
+        "PHL-16 P"
+      ],
+      "stock": {
+        "0": 2
+      },
+      "sources": {
+        "0": 126019
+      },
+      "tuning": {
+        "year": 2020,
+        "road_speed": 105,
+        "available_trained": 1
+      }
+    },
+    {
+      "id": "L_9ac3e3ab03f0_link",
+      "platform": "CHI_f7a9a05719",
+      "name": "PHL-16 LINK",
+      "donor": 18771,
+      "price": 195,
+      "photo": "407_1",
+      "frame": 18743,
+      "layout": [
+        "PHL-16 LINK"
+      ],
+      "stock": {
+        "0": 2
+      },
+      "sources": {
+        "0": 126019
+      },
+      "tuning": {
+        "year": 2020,
+        "road_speed": 105,
+        "available_trained": 1
+      }
+    },
+    {
+      "id": "L_383df5bb4bc6_cluster",
+      "platform": "CHI_f7a9a05719",
+      "name": "PHL-16 CLU",
+      "donor": 18771,
+      "price": 150,
+      "photo": "407_1",
+      "frame": 18743,
+      "layout": [
+        "PHL-16 CLU"
+      ],
+      "stock": {
+        "0": 6
+      },
+      "sources": {
+        "0": 81934
+      },
+      "tuning": {
+        "year": 2020,
+        "road_speed": 105,
+        "available_trained": 1
+      }
+    },
+    {
+      "id": "L_5ef4ba567552",
+      "platform": "CHI_5e003f570c",
+      "name": "PHL-03",
+      "donor": 18771,
+      "price": 120,
+      "photo": "406_0",
+      "frame": 18743,
+      "layout": [
+        "PHL-03"
+      ],
+      "stock": {
+        "0": 12
+      },
+      "sources": {
+        "0": 85339
+      },
+      "tuning": {
+        "year": 2005,
+        "road_speed": 105,
+        "available_trained": 2
+      }
+    },
+    {
+      "id": "L_5ef4ba567552_cluster",
+      "platform": "CHI_5e003f570c",
+      "name": "PHL-03 CLU",
+      "donor": 18771,
+      "price": 140,
+      "photo": "406_0",
+      "frame": 18743,
+      "layout": [
+        "PHL-03 CLU"
+      ],
+      "stock": {
+        "0": 12
+      },
+      "sources": {
+        "0": 81934
+      },
+      "tuning": {
+        "year": 2005,
+        "road_speed": 105,
+        "available_trained": 2
+      }
+    },
+    {
+      "id": "L_ca4a0071ddc8",
+      "platform": "CHI_83e0edb1ef",
+      "name": "PHL-11",
+      "donor": 18771,
+      "price": 85,
+      "photo": "412_0",
+      "frame": 18769,
+      "layout": [
+        "PHL-11"
+      ],
+      "stock": {
+        "0": 40
+      },
+      "sources": {
+        "0": 81917
+      },
+      "tuning": {
+        "year": 2013,
+        "road_speed": 105,
+        "available_trained": 3
+      }
+    },
+    {
+      "id": "L_8923a7639435",
+      "platform": "CHI_21c1fb361d",
+      "name": "PHZ-89",
+      "donor": 18771,
+      "price": 75,
+      "photo": "416_0",
+      "frame": 20069,
+      "layout": [
+        "PHZ-89"
+      ],
+      "stock": {
+        "0": 40
+      },
+      "sources": {
+        "0": 81917
+      },
+      "tuning": {
+        "year": 1990,
+        "road_speed": 80,
+        "available_trained": 3
+      }
+    },
+    {
+      "id": "L_08d8c580445e",
+      "platform": "CHI_b041c6a9cf",
+      "name": "DF-17",
+      "donor": 18771,
+      "price": 300,
+      "photo": "439_4",
+      "frame": 20061,
+      "layout": [
+        "DF-17"
+      ],
+      "stock": {
+        "0": 1
+      },
+      "sources": {
+        "0": 126019
+      },
+      "tuning": {
+        "year": 2019,
+        "road_speed": 105,
+        "available_trained": 1
+      }
+    },
+    {
+      "id": "L_e4d38ce6b839",
+      "platform": "CHI_93951100d5",
+      "name": "CJ-1000",
+      "donor": 18771,
+      "price": 250,
+      "photo": "448_2",
+      "frame": 20061,
+      "layout": [
+        "CJ-1000"
+      ],
+      "stock": {
+        "0": 2
+      },
+      "sources": {
+        "0": 126019
+      },
+      "tuning": {
+        "year": 2025,
+        "road_speed": 105,
+        "available_trained": 1
+      }
+    },
+    {
+      "id": "L_b3b644b8b6f2",
+      "platform": "CHI_64c5091d94",
+      "name": "CJ-100",
+      "donor": 18771,
+      "price": 210,
+      "photo": "450_4",
+      "frame": 20061,
+      "layout": [
+        "CJ-100"
+      ],
+      "stock": {
+        "0": 2
+      },
+      "sources": {
+        "0": 126019
+      },
+      "tuning": {
+        "year": 2019,
+        "road_speed": 105,
+        "available_trained": 1
+      }
+    },
+    {
+      "id": "L_b3b644b8b6f2_link",
+      "platform": "CHI_64c5091d94",
+      "name": "CJ-100 LINK",
+      "donor": 18771,
+      "price": 225,
+      "photo": "450_4",
+      "frame": 20061,
+      "layout": [
+        "CJ-100 LINK"
+      ],
+      "stock": {
+        "0": 2
+      },
+      "sources": {
+        "0": 126019
+      },
+      "tuning": {
+        "year": 2019,
+        "road_speed": 105,
+        "available_trained": 1
+      }
+    },
+    {
+      "id": "L_94167a58b63b",
+      "platform": "CHI_baa67fd600",
+      "name": "SHARP CLAW",
+      "donor": 20159,
+      "price": 15,
+      "photo": "455_4",
+      "frame": 20037,
+      "layout": [
+        "QJC-89"
+      ],
+      "select": [
+        0
+      ],
+      "sources": {
+        "0": 81464
+      },
+      "tuning": {
+        "hp": 3,
+        "speed": 45,
+        "combat_speed": 45,
+        "road_speed": 65,
+        "stealth": 2
+      }
+    },
+    {
+      "id": "L_4cfd1f9461fd",
+      "platform": "CHI_bd15888088",
+      "name": "ZBD-05A",
+      "donor": 20195,
+      "price": 40,
+      "photo": "462_4",
+      "frame": 18761,
+      "select": [
+        2,
+        0,
+        1
+      ],
+      "layout": [
+        "HJ",
+        "Autocannon",
+        "Autocannon"
+      ],
+      "mapping": {
+        "0": 0,
+        "1": 1
+      },
+      "stock": {
+        "1": 495,
+        "2": 495
+      },
+      "tuning": {
+        "year": 2024,
+        "road_speed": 95
+      }
+    },
+    {
+      "id": "L_699be21a6531",
+      "platform": "CHI_e6d51f5dc6",
+      "name": "DUIKANG",
+      "donor": 128043,
+      "price": 100,
+      "photo": "463_2",
+      "frame": 128043,
+      "select": [],
+      "layout": [
+        "EW"
+      ],
+      "supplement": [
+        {
+          "name": "EW",
+          "stock": 1,
+          "anchor": 127793
+        }
+      ],
+      "tuning": {
+        "road_speed": 110,
+        "available_rookie": 0,
+        "available_trained": 3,
+        "available_hardened": 2,
+        "available_veteran": 0,
+        "available_elite": 0
+      }
+    },
+    {
+      "id": "L_a428048d578c",
+      "platform": "CHI_895a6fd70f",
+      "name": "CH-901",
+      "donor": 20159,
+      "price": 65,
+      "photo": "479_3",
+      "frame": 19513,
+      "tuning": {
+        "hp": 10,
+        "speed": 55,
+        "combat_speed": 55,
+        "road_speed": 85,
+        "stealth": 1,
+        "armor_front": 2,
+        "armor_sides": 1,
+        "armor_rear": 1,
+        "armor_top": 1,
+        "available_trained": 2
+      }
+    },
+    {
+      "id": "L_25f602d0ca58",
+      "platform": "CHI_d140f06214",
+      "name": "FPV RF HE",
+      "donor": 20507,
+      "price": 15,
+      "photo": "476_1",
+      "frame": 127439,
+      "tuning": {
+        "year": 2025,
+        "speed": 200,
+        "combat_speed": 200
+      }
+    },
+    {
+      "id": "L_8626e7042eeb",
+      "platform": "CHI_d140f06214",
+      "name": "FPV RF AT",
+      "donor": 20507,
+      "price": 15,
+      "photo": "476_1",
+      "frame": 127439,
+      "tuning": {
+        "year": 2025,
+        "speed": 200,
+        "combat_speed": 200
+      }
+    },
+    {
+      "id": "L_8349cea2208d",
+      "platform": "CHI_c34c5a8851",
+      "name": "FPV FO HE",
+      "donor": 20507,
+      "price": 20,
+      "photo": "475_4",
+      "frame": 127439,
+      "tuning": {
+        "year": 2025,
+        "speed": 175,
+        "combat_speed": 175
+      }
+    },
+    {
+      "id": "L_5c5ff4783bcb",
+      "platform": "CHI_c34c5a8851",
+      "name": "FPV FO AT",
+      "donor": 20507,
+      "price": 20,
+      "photo": "475_4",
+      "frame": 127439,
+      "tuning": {
+        "year": 2025,
+        "speed": 175,
+        "combat_speed": 175
+      }
     }
   ],
   "photos": {
@@ -4090,6 +4528,84 @@
       "title": "我军车载迫击炮最近频繁亮相 射程4km打完就跑真刺激|迫击炮|车载|速射_新浪军事_新浪网",
       "src": "https://n.sinaimg.cn/mil/crawl/116/w550h366/20180713/enMJ-hfhfwmu7916335.jpg",
       "sha256": "af1293a4b77bf4b44e6997208bc06e969fe36a2e050c0f137174aa6627fead1b"
+    },
+    "407_1": {
+      "page": "https://mil.news.sina.com.cn/zhengming/2021-01-03/doc-iiznezxt0379032.shtml",
+      "title": "国产远火成功命中海上目标 能改写对海战争模式吗|火箭炮|移动目标_新浪军事_新浪网",
+      "src": "https://n.sinaimg.cn/mil/crawl/227/w1080h747/20210103/c37c-kherpxx3345686.jpg",
+      "sha256": "25de9c8e8f0348dfbd111425e4c1075092a3660690989a8a3ef11f1e22af4790"
+    },
+    "406_0": {
+      "page": "https://slide.news.sina.com.cn/image_1_493_508.html",
+      "title": "远程火箭炮方队通过天安门广场_新浪图集_新浪网",
+      "src": "https://www.sinaimg.cn/dy/slidenews/1_img/2009_40/493_508_790097.jpg",
+      "sha256": "7486671816cc886c577864913ffc3a1bfb69ac0b710b5359d78013e437e0fbd2"
+    },
+    "412_0": {
+      "page": "https://mil.news.sina.com.cn/jssd/2018-08-23/doc-ihicsiav6685586.shtml",
+      "title": "官媒曝光我军新型火箭炮：配制导火箭弹30秒打40发|自行火箭炮|火箭弹|中国陆军_新浪军事_新浪网",
+      "src": "https://n.sinaimg.cn/mil/crawl/108/w550h358/20180823/WpOD-hicsiav6666370.jpg",
+      "sha256": "1513160ce276770880e98c2d92824a26197a393cd0e30017c35c2e66e95e7d86"
+    },
+    "416_0": {
+      "page": "https://mil.news.sina.com.cn/2005-02-26/1107268948.html",
+      "title": "图文：中国陆军89式履带122毫米40管自行火箭炮_新浪军事_新浪网",
+      "src": "https://image2.sina.com.cn/jc/2005-02-26/U36P27T1D268948F3DT20050226110748.jpg",
+      "sha256": "1d5717708a705028708caff22f77ccaca00083a8f9dffd960425224c7e44aed7"
+    },
+    "439_4": {
+      "page": "https://news.sina.com.cn/c/2019-10-01/doc-iicezueu9521730.shtml",
+      "title": "国庆阅兵：这些图终于可以发了(组图)|弹道导弹_新浪新闻",
+      "src": "https://n.sinaimg.cn/news/crawl/116/w550h366/20191001/4858-ifmectk1856447.jpg",
+      "sha256": "999280ed2d0d97787f4d7b8fac403f2893b5ba292db14e41eb702c047f40901d"
+    },
+    "448_2": {
+      "page": "https://news.sina.com.cn/c/2019-10-02/doc-iicezzrq9673694.shtml",
+      "title": "使命必达 东风-41惊艳亮相国庆阅兵|东风-41|导弹_新浪新闻",
+      "src": "https://n.sinaimg.cn/translate/666/w400h266/20191002/84ae-ifmectk3880839.jpg",
+      "sha256": "61a4edf89253eb76f7ddfad0ee68eb9483d8b337a341d226224f2d156ba39cf6"
+    },
+    "450_4": {
+      "page": "https://mil.news.sina.com.cn/2019-10-01/doc-iicezueu9521492.shtml",
+      "title": "国庆阅兵这些新装备首次亮相(图)|中国|弹道导弹_新浪军事_新浪网",
+      "src": "https://n.sinaimg.cn/mil/crawl/22/w550h272/20191001/3726-ifmectk1844136.jpg",
+      "sha256": "57797ae442a170718ff03a272297ad8048ec6076ce8b5025af57ad8b012eab16"
+    },
+    "455_4": {
+      "page": "https://k.sina.com.cn/article_7517400647_1c0126e4705901h7dn.html",
+      "title": "长得像车的“单兵”！多款小型无人战车亮相珠海航展，枪械火箭筒一应俱全|外观|武德|锐爪|无人车|机器人_新浪新闻",
+      "src": "https://k.sinaimg.cn/n/sinakd20110/130/w557h373/20210928/01bb-fa85d51d1be3093fbb4748b6ce0a8a03.jpg/w700d1q75cms.jpg?by=cms_fixed_width",
+      "sha256": "38024e265204eb4571a65a70a326e5e247f5d5b677c4439c881ff7d9301f251a"
+    },
+    "462_4": {
+      "page": "https://mil.news.sina.com.cn/jssd/2018-03-13/doc-ifyscsmu9307315.shtml",
+      "title": "中国05式两栖战车族很出名 可这仨车型你却未必见过|突击车|步兵战车|两栖战车_新浪军事_新浪网",
+      "src": "https://n.sinaimg.cn/mil/crawl/w550h335/20180313/JO6D-fysfhxf3824316.jpg",
+      "sha256": "239c633abc661850e1f0e93c73afbe384f1fe201de87a1622ca62ea4d98ed53f"
+    },
+    "463_2": {
+      "page": "https://finance.sina.com.cn/jjxw/2025-09-03/doc-infpfakh7861841.shtml",
+      "title": "第1现场·九三阅兵⑪｜装备方队之信息作战群，网络尖兵_新浪财经_新浪网",
+      "src": "https://n.sinaimg.cn/sinakd20250903s/464/w800h464/20250903/7d6c-4ab7876df78008cafb87a76eed8c8094.jpg",
+      "sha256": "e742e58d0c676a8787297e0bcc83ca28e45948bcff7c945d90bbc6aa8d403b37"
+    },
+    "479_3": {
+      "page": "https://mil.news.sina.com.cn/china/2016-04-20/doc-ifxriqqx3096740.shtml",
+      "title": "中国公布CH901巡飞弹细节 留空2小时误差小于5米(图)|中国|无人机|巡航导弹_新浪军事_新浪网",
+      "src": "https://n.sinaimg.cn/mil/crawl/20160420/62TM-fxriqqv6367313.jpg",
+      "sha256": "2f765e7c8b0c7dd50a7dad095c755b13c665203a87ddc32074f7610d831967d9"
+    },
+    "476_1": {
+      "page": "https://finance.sina.com.cn/jjxw/2026-03-03/doc-inhpspmu4721798.shtml",
+      "title": "俄乌冲突中光纤遥控无人机的大规模运用使俄2025年光纤采购量暴增|无人机_新浪财经_新浪网",
+      "src": "https://n.sinaimg.cn/spider20260303/273/w681h392/20260303/a2aa-0633747a190adac2aae8cdb7baec6982.jpg",
+      "sha256": "1ca9878e75a5d79eed9c333f207d1e2c2b94d2e88567fa11a184af1327240c0a"
+    },
+    "475_4": {
+      "page": "https://k.sina.com.cn/article_1403915120_53ae0b7002001cvqq.html",
+      "title": "解放军光纤无人机曝光，借鉴俄军实战经验，实现超远距离致命一击|光纤|无人机|制导|导线|俄军_新浪新闻",
+      "src": "https://k.sinaimg.cn/n/sinakd20250416s/236/w640h396/20250416/b03d-523ef540b85b8bda39d5dcab3b15d96b.jpg/w700d1q75cms.jpg?by=cms_fixed_width",
+      "sha256": "add8d2cb3b5b34512f4b56193156d1b2ef90a11345e9adc38fce8484e44d8d87"
     }
   }
 }

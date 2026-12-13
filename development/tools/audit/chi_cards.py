@@ -96,12 +96,12 @@ def progress(stage, output):
     photos = json.loads((ROOT/'development/mod/china_cards.json').read_bytes())['photos']
     cards = {c['id']:(i,c) for i,c in enumerate(report['china']['cards'],1)}
     verified = {}
-    for batch in range(1,len(cards)//20+1):
+    for batch in range(1,(len(cards)+19)//20+1):
         folder = BUILD/('chi-evidence'+(str(batch) if batch>1 else ''))
         if not folder.is_dir():
             continue
         old, rows, checks = evidence(folder,batch)
-        if len(checks)!=20:
+        if len(checks)!=min(20,len(specs)-(batch-1)*20):
             raise ValueError('Incomplete batch '+str(batch))
         for c in rows:
             _,current = cards[c['id']]
