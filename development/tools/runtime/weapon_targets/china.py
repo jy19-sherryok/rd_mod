@@ -19,6 +19,7 @@ EFFECTS = {'cluster':'CLU', 'airburst':'AB', 'smoke':'SMK', 'illumination':'ILLU
 SPECIAL = {'预警':'AEW','电子战':'EW','打击FPV':'FPV','FPV':'FPV','灭火':'FIRE','工兵':'ENG'}
 C625 = 'CHI_533584e55c'
 DECK_TYPES = {'motorized':'5e767965e3000000','airborne':'0bb7685ed9380000'}
+AIR_FACTORY = {'AIR':7, 'NAV':12, 'SPECIAL':14}
 
 
 def sources():
@@ -165,6 +166,10 @@ def build(packed, report, labels, stage):
         tag = 'CHI_'+spec['id'].upper()
         fob = donor==20837
         type_fields = {} if fob else dict(GenerateName=False)
+        if spec.get('air') and spec['branch']=='NAV':
+            filters = dict(d.read(body(d,m['TypeUnit']))['Filters'])
+            filters[3] = d.read(20694)['UnitTypeTokens']
+            type_fields['Filters'] = list(filters.items())
         m['TypeUnit'] = module(m['TypeUnit']['ref'],'type',NameInMenuToken=name,**type_fields)
         cid = d.read(body(d,m['CompanyUnit']))['CompanyDescriptor']['ref']
         cm = dict(d.read(cid)['Modules'])
@@ -200,7 +205,9 @@ def build(packed, report, labels, stage):
                 turrets[0] = ref(clone(tr,'ab/turret',MountedWeaponDescriptorList=[ref(mounted)]))
         elif spec.get('air'):
             assert 'AttacheAeroport' in m and not spec['smoke']
-            changes['Factory'] = 14 if spec['air']=='EW' else 7
+            changes['Factory'] = AIR_FACTORY[spec['branch']]
+            if spec['branch']=='NAV':
+                changes['UnitTypeTokens'] = d.read(20694)['UnitTypeTokens']
             if donor==20807:
                 app = d.read(body(d,m['ApparenceModel']))
                 dep = app['Depiction']['ref']
@@ -541,7 +548,10 @@ def verify(d, report, stage, packed):
         spec = specs[c['id']]
         if spec.get('air'):
             assert 'AttacheAeroport' in mods and 'FlareModule' in mods
-            assert unit['Factory']==(14 if 'EW' in c['tags'] else 7)
+            assert unit['Factory']==AIR_FACTORY[spec['branch']]
+            if spec['branch']=='NAV':
+                assert unit['UnitTypeTokens']==d.read(20694)['UnitTypeTokens']
+                assert dict(d.read(body(d,mods['TypeUnit']))['Filters'])[3]==unit['UnitTypeTokens']
             assert (mods['ApparenceModel']!=dict(d.read(c['donor'])['Modules'])['ApparenceModel'])==(c['donor']==20807)
             app = d.read(body(d,mods['ApparenceModel']))
             tpl = d.read(d.read(app['Depiction']['ref'])['DepictionTemplate']['ref'])

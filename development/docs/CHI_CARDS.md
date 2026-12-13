@@ -52,3 +52,20 @@
 离线检查通过 5034 个弹药对象、390 个目标配置、15 个数据链标签及 12 个部署文件指纹。前 40 张卡的单位、编队和卡组编号稳定。第三批尚未进游戏。派生计划修正 J-10C 和 J-16 集束数据链挂载错位，仅给四枚航弹加 LINK，仍待制作这两个机型。
 
 运行 `python -B development/tools/audit/chi_cards.py --progress development/build/weapon-targets/chi-progress.csv` 汇总计划、构建登记、历史生成记录。历史记录要求配方、单位、编队、导出名和卡组编号匹配。标注 NDF 指纹以区分本版和旧版验证。
+
+## 0.28.4-chi-dev
+
+累计 60 张独立兵牌、34 张照片。1051–1062 改回 NAV，1063 为 AIR 的 J-16 CAP。J-16 系列沿用项目供体外观。封装、12 个安装文件指纹、31 项运行时和 5 项审计测试通过，RDController 回读版本一致。
+
+第三批在同一次启动的四局单机遭遇战里逐一购买并派出，按场上编号、内部名、坐标和正生命值核对。J-15 与 J-15T 的 AT LINK、LGB LINK 在海军页有蓝色角标。未作专项战斗测试。
+
+| 卡组 | 地图 | 实体 | tick |
+| --- | --- | --- | --- |
+| 6New deck | Strait to the point | J-16D 两架、J-11B 五架 | 742 |
+| 6New deck | Wonsan harbor | J-15 五架，CAP 采样时剩 1 HP | 1008 |
+| 6New deck | Wonsan harbor | J-15 ASHM 首次出场后被击落，另局补采 | 827 |
+| 7New deck | Wonsan harbor | J-15T 六架、J-16 CAP 一架 | 614 |
+
+红方在两栖版 Wonsan harbor 保留初始指挥车，另派一辆占领有虚线箭头的 FEDOR 或 ANNA。提示 Naval Corridor secured 后从 NAV 购买，再从机场 naval 页派出。测试后恢复 Mud Fight 和原显示设置。
+
+本机执行 `python -B development/tools/audit/chi_cards.py --evidence development/build/chi-evidence3 --batch 3 --progress development/build/weapon-targets/chi-progress.csv` 复核。实机 NDF 为 `25833f61a633172dc2457d30141684375a9f537a4aba79212edafcb6f4bffdc7`。前 40 张沿用各自版本的实测记录。

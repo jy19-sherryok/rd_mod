@@ -59,9 +59,14 @@ def check(cards, samples):
 def evidence(directory, batch):
     r = json.loads((directory/'report.json').read_bytes())
     rows = r['china']['cards'][(batch-1)*20:batch*20]
-    samples = ((f.name,s) for f in sorted(directory.glob('chi-live-*.json'))
-               for s in json.loads(f.read_bytes())['samples'])
-    return r, rows, check(rows, samples)
+    def samples():
+        for path in sorted(directory.glob('chi-live-*.json')):
+            recording = json.loads(path.read_bytes())
+            if recording.get('ndf_sha256')!=r['ndf_sha256']:
+                raise ValueError('Wrong NDF for '+path.name)
+            for s in recording['samples']:
+                yield path.name,s
+    return r, rows, check(rows, samples())
 
 
 def progress(stage, output):

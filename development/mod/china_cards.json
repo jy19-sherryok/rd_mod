@@ -710,6 +710,21 @@
         "speed": 900,
         "combat_speed": 900
       }
+    },
+    {
+      "id": "L_2717ede4b669",
+      "platform": "CHI_98e081f3fc",
+      "name": "J-16 CAP",
+      "donor": 128060,
+      "price": 180,
+      "photo": "171_4",
+      "air": "FLANKER",
+      "tuning": {
+        "year": 2017,
+        "ecm": 45,
+        "speed": 1000,
+        "combat_speed": 1000
+      }
     }
   ],
   "photos": {
@@ -910,6 +925,12 @@
       "title": "歼-15T舰载机飞行员谈精准降落：时速几百千米克服分毫误差_新浪新闻",
       "src": "https://k.sinaimg.cn/n/sinakd20261209s/200/w600h400/20261209/319c-ee2ad601fe3fcbe85feac4959c13c52e.jpg/w700d1q75cms.jpg?by=cms_fixed_width",
       "sha256": "a2d6aecbc34b2612ee41c8856076585fd3259404aaf75ac94a2746295e0cfb81"
+    },
+    "171_4": {
+      "page": "https://news.sina.com.cn/c/2026-05-19/doc-inhyksxv7566376.shtml",
+      "title": "硬核上新！歼-16战机最新训练大图来了|歼-16_新浪新闻",
+      "src": "https://k.sinaimg.cn/n/spider20260519/492/w1280h812/20260519/f952-2aeaf198187645e6f2b91150f981edf8.jpg/w700d1q75cms.jpg?by=cms_fixed_width",
+      "sha256": "734a93714202c5141c064daee26682631b77438e65d6e86b90270629e95cece2"
     }
   }
 }

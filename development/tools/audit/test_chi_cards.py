@@ -1,5 +1,8 @@
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
-from chi_cards import check
+from chi_cards import check, evidence
 
 
 class SpawnCheck(unittest.TestCase):
@@ -24,6 +27,18 @@ class SpawnCheck(unittest.TestCase):
         other = dict(self.card,unit=12,id='L_b')
         with self.assertRaisesRegex(ValueError,'L_b'):
             check([self.card,other],[('a',dict(tick=1,entities=[self.unit]))])
+
+    def test_archive_fingerprint(self):
+        with TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            (folder/'report.json').write_text(json.dumps(dict(ndf_sha256='a',china=dict(cards=[self.card]))))
+            sample = dict(tick=1,entities=[self.unit])
+            record = folder/'chi-live-example.json'
+            record.write_text(json.dumps(dict(ndf_sha256='b',samples=[sample])))
+            with self.assertRaisesRegex(ValueError,'Wrong NDF'):
+                evidence(folder,1)
+            record.write_text(json.dumps(dict(ndf_sha256='a',samples=[sample])))
+            self.assertEqual(len(evidence(folder,1)[2]),1)
 
 
 if __name__=='__main__':
