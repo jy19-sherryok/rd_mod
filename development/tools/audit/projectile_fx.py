@@ -6,8 +6,11 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'runtime'))
 from weapon_targets.build_data import ACTIVE, STAGE, APSEditor, Edat, MEMBER, digest
-from weapon_targets.shot_fx import mounts, paths
+from weapon_targets.shot_fx import mounts, paths, effect_calls
+from weapon_targets.c625 import appearance
 from weapon_targets.artillery_fx import TRACER, verify
+from weapon_targets.bomb_fx import TRAIL, LINK
+from weapon_targets.classification import Kind
 from loitering.build_data import FX_MEMBER
 from reader import source
 
@@ -43,6 +46,28 @@ def main():
     db, fx = APSEditor(data).db, APSEditor(effects).db
     imports = {i: path for path, i in paths(data, 'IMPR').items()}
     exports = paths(effects, 'EXPR')
+    if 'bomb_fx' in report:
+        groups = report['bomb_fx']['groups']
+        assert all(not fx.read(group['root'])['Actions'] for group in groups.values())
+        attached = {chain[-1] for chain in branches(fx, exports[TRAIL])}
+        assert 1784 in attached and 1785 not in attached
+        assert not {'TActionDescriptorFireAndForget', 'TProjectileInterpolatorActionDescriptor'} & {
+            fx.cls(i) for i in attached}
+        print('PASS: owned bomb depictions', len(groups), 'mounted ammo',
+              sum(len(group['ammunition']) for group in groups.values()))
+        guided = [row for row in report['ammunition'] if row['kind'] == Kind.GUIDED_BOMB]
+        assert len(guided) == 9 and any(row['ammo'] == LINK for row in guided)
+        for row in guided:
+            modules = dict(db.read(row['missile'])['Modules'])
+            assert db.read(modules['Damage']['ref'])['MaxDamages'] == 1
+            art = db.read(appearance(db, modules['ApparenceModel']))
+            calls = {key[0]: [imports[i][-1] for i in effect_calls(db, action['ref'])]
+                     for key, action in art['Actions']}
+            assert calls == ({} if row['ammo'] == LINK else {
+                'fx_propulsion_on': ['PropulsionOn_Missile_Selector'],
+                'fx_propulsion_off': ['PropulsionOff_Missile_Selector'],
+                'fx_fire': ['TIR_Missile']})
+        print('PASS: native guided bomb depictions including LINK', len(guided))
     proxies = {row['ammo']: row['missile'] for row in report['ammunition']
                if row['representation'] == 'native-shot-proxy'}
     matches = defaultdict(set)

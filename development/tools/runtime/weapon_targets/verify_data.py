@@ -39,6 +39,8 @@ def verify():
     assert all(candidate.get(n)==original.get(n) for n in original.entries if n not in (MEMBER,FX_MEMBER))
     from weapon_targets import artillery_fx
     artillery_fx.verify(candidate.get(MEMBER),original.get(FX_MEMBER),candidate.get(FX_MEMBER),r)
+    attached={r['proxies']['artillery']} | {g['proxy'] for g in r['bomb_fx']['groups'].values()}
+    assert len(attached)==18 and 'bomb-fx' in r['components']
     index={a['ammo']:a for a in r['ammunition']}
     interceptor_index={a['ammo']:a for a in r['interceptors']}
     expected=set(config['fpv_units'])|{config['ztz99a_aps']['unit'],loit['entity']}
@@ -123,7 +125,7 @@ def verify():
         else:
             assert {k:v for k,v in after.items() if k!='PorteeMaximaleProjectile'}=={k:v for k,v in a.items() if k!='PorteeMaximaleProjectile'},i
             assert not any(k in mods for k in ('GuidedMissile','MouvementHandler'))
-            assert ('ApparenceModel' in mods)==(missile==r['proxies']['artillery'])
+            assert ('ApparenceModel' in mods)==(missile in attached)
     for uid in config['fpv_units']:
         u=d.read(uid);ou=old.read(uid);mods=dict(u['Modules']);om=dict(ou['Modules'])
         assert {k:v for k,v in u.items() if k!='Modules'}=={k:v for k,v in ou.items() if k!='Modules'}

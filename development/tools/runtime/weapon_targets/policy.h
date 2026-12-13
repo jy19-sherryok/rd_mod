@@ -65,6 +65,18 @@ inline bool proxy_damage(bool hostile,unsigned victim,unsigned aimed,unsigned ty
     return hostile && victim!=~0u && (victim==aimed || flak) && type==2;
 }
 inline bool cancelled(bool damaged,bool same_identity,bool alive){return damaged&&(!same_identity||!alive);}
+// A dispenser has an opening event and an impact. Once opened, it can
+// no longer be intercepted. Both callbacks must use the same decision.
+struct ClusterPair {
+    bool linked=false,stopped=false;
+    unsigned seen=0;
+    bool decide(bool extra,bool computed) {
+        if(!seen)stopped=computed;
+        seen|=extra?2u:1u;
+        return stopped;
+    }
+    bool done()const{return !linked||seen==3;}
+};
 struct Selection {
     unsigned id=~0u;
     const void* identity=nullptr;

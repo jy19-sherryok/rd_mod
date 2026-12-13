@@ -13,10 +13,10 @@ TRACER = BASE + ('RD_ArtilleryTracer',)
 KEY = 'weapon-targets/owned-artillery/'
 
 
-def expose(packed, section, oid):
+def expose(packed, section, oid, path=TRACER):
     """Add one named import/export while retaining all existing path and object IDs."""
     original = paths(packed, section)
-    assert TRACER not in original
+    assert path[:-1] == BASE and path not in original
     raw, sections = unpack_ndf(packed)
     def part(name):
         start, size = sections[name]
@@ -38,10 +38,10 @@ def expose(packed, section, oid):
     for name in BASE[1:]:
         parent = next(x for x in parent[2] if tokens[x[0]] == name)
     parent[2].append((len(tokens), oid, []))
-    name = TRACER[-1].encode('ascii')
+    name = path[-1].encode('ascii')
     updated = pack_ndf(replace_sections(raw, sections, {
         section: encode(root), 'TRAN': part('TRAN') + struct.pack('<I', len(name)) + name}))
-    assert paths(updated, section) == {**original, TRACER: oid}
+    assert paths(updated, section) == {**original, path: oid}
     return updated
 
 
@@ -116,7 +116,11 @@ def verify(packed, original, gamefx, report):
     selected = bindings(db, packed)
     assert sorted(selected) == report['artillery_fx']['ammunition']
     assert selected == {r['ammo'] for r in report['ammunition'] if r['missile'] == proxy}
-    assert {i for i in range(len(old.o)) if old.o[i] != fx.o[i]} == {7136}
+    changes = {7136}
+    if 'bomb_fx' in report:
+        from weapon_targets import bomb_fx
+        changes.update(bomb_fx.verify(packed, db, gamefx, old, fx, report))
+    assert {i for i in range(len(old.o)) if old.o[i] != fx.o[i]} == changes
     assert fx.read(7136) == dict(old.read(7136), Actions=[{'ref': 7079}])
     mods = dict(db.read(proxy)['Modules'])
     app = db.read(mods.pop('ApparenceModel')['ref'])

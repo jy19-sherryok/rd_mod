@@ -320,8 +320,9 @@ class Manager {
     }
     struct Record {void* ammo=nullptr;unsigned sequence=0,entity=~0u;void* identity=nullptr;
         Point start{},end{};unsigned born=0,due=0;double duration=0;bool damaged=false,lost=false,straight=false;
-        bool artillery=false,playing=false;};
+        bool artillery=false,bomb=false,playing=false;unsigned source=~0u;ClusterPair pair{};};
     std::map<std::pair<void*,unsigned>,Record> shots_;
+    std::map<void*,unsigned> guided_bombs_;
     unsigned sequence(void* unit) const {
         for(const auto& row:shots_)if(row.second.identity==unit && !row.second.lost)return row.second.sequence;
         return 0;
@@ -374,9 +375,24 @@ public:
                 tick_,uid,field<unsigned>(proposed,0x20),other,unsigned(kept));
         return next;
     }
+    void guided_event(void* guided,const char* event) {
+        if(!log || !guided)return;
+        if(!std::strcmp(event,"launch")) {
+            if(!clock() || field<unsigned>(guided)!=0x19b9e40)return;
+            const auto* a=ammunition(field<void*>(guided,0x14));
+            if(!a || static_cast<Kind>(a->kind)!=Kind::GuidedBomb)return;
+            guided_bombs_[guided]=field<unsigned>(guided,8);
+        }
+        auto it=guided_bombs_.find(guided);
+        if(it==guided_bombs_.end())return;
+        log("weapon-targets: guided bomb %s entity=%08x tick=%u",event,it->second,tick_);
+        if(!std::strcmp(event,"destroy"))guided_bombs_.erase(it);
+    }
     void damage(void* result,void* victim,const void* shot,unsigned type) {
-        if(!result || !shot || shots_.empty() || !live(victim) || !(field<float>(result,0xc)>0))return;
+        if(!result || !shot || (shots_.empty() && guided_bombs_.empty()) || !live(victim) || !(field<float>(result,0xc)>0))return;
         const auto* t=target_profile(victim);
+        if(log && type==2 && tags::target_kind(t)==Kind::GuidedBomb && field<unsigned>(shot,4)==field<unsigned>(victim,0x20))
+            log("weapon-targets: guided bomb damage entity=%08x tick=%u",field<unsigned>(victim,0x20),tick_);
         if(!t || !tags::has(t->tags,data::Tag::T_PROXY))return;
         const unsigned id=field<unsigned>(victim,0x20),aim=field<unsigned>(shot,4);
         const void* owner=field<const void*>(shot,0xc);
@@ -401,7 +417,7 @@ public:
             return;
         }
     }
-    void reset(){watched_.clear();assignments_.clear();shots_.clear();observed_.clear();world_=nullptr;tick_=0;pumped_=~0u;}
+    void reset(){watched_.clear();assignments_.clear();shots_.clear();guided_bombs_.clear();observed_.clear();world_=nullptr;tick_=0;pumped_=~0u;}
     template<class Eligible> bool eligible(void* ammo,void* source,void* target,const Float3* origin,
                                            void* snapshot,bool forced,unsigned channel,Eligible original) {
         const bool aps=aps_ammunition(ammo);
@@ -435,12 +451,24 @@ public:
                 choice==Decision::Deny?"denied":"native-pair",aps?"APS":p?p->group:"legacy",k,unsigned(result));
         return result;
     }
-    void remember(void* shot) {
+    void remember(void* shot,bool extra=false) {
         if(!clock()||!shot)return;
         void* ammo=field<void*>(shot);const auto* a=ammunition(ammo);
         if(!a||!tags::has(a->tags,data::Tag::T_PROXY))return;
         const auto key=std::make_pair(ammo,field<unsigned>(shot,0x5c));
         if(shots_.count(key))return;
+        const unsigned source=field<unsigned>(shot,8);
+        const bool bomb=static_cast<Kind>(a->kind)==Kind::Bomb;
+        if(extra && bomb && tags::has(a->tags,data::Tag::T_CLUSTER)) {
+            // Retail emits the opening record immediately after the primary.
+            // Queue storage moves, so retain only the serial and source.
+            auto it=shots_.find({ammo,key.second-1u});
+            if(it!=shots_.end() && it->second.source==source && it->second.born==tick_ && !it->second.pair.linked) {
+                it->second.pair.linked=true;
+                if(log)log("weapon-targets: cluster primary=%u extra=%u source=%08x",it->second.sequence,key.second,source);
+            } else if(log)log("weapon-targets: cluster unpaired extra=%u source=%08x",key.second,source);
+            return;
+        }
         const Float3 start=field<Float3>(shot,0x14),end=field<Float3>(shot,0x20);
         const double duration=field<float>(shot,0x60);
         const unsigned due=field<unsigned>(shot,0x4c);
@@ -458,6 +486,8 @@ public:
             (tags::has(a->tags,data::Tag::T_ROCKET)&&tags::has(a->tags,data::Tag::T_DIRECT));
         r.born=tick_;r.due=due;
         r.artillery=a->projectile==data::artillery_proxy;
+        r.bomb=bomb && a->projectile!=data::bare_bomb_proxy;
+        r.source=source;
         shots_.emplace(key,r);
         if(log)log("weapon-targets: proxy kind=%u shot=%u entity=%08x flight=%.3f born=%u due=%u",a->kind,key.second,r.entity,duration,tick_,r.due);
     }
@@ -481,7 +511,7 @@ public:
                     using Set=void (__thiscall*)(void*,const Float3*,const void*);
                     auto rotation=field<std::array<float,4>>(position,0x60);
                     Float3 velocity{};
-                    if(r.artillery) {
+                    if(r.artillery || r.bomb) {
                         const auto v=tracer_velocity(r.start,r.end,r.duration,(tick_-r.born)*.2,gravity);
                         velocity={static_cast<float>(v.x),static_cast<float>(v.y),static_cast<float>(v.z)};
                         const Float3 angles{static_cast<float>(std::atan2(v.y,v.x)),
@@ -490,11 +520,11 @@ public:
                         at<Rotation>(0x540620)(rotation.data(),&angles);
                     }
                     at<Set>(0xb53e90)(position,&value,rotation.data());
-                    if(r.artillery) {
+                    if(r.artillery || r.bomb) {
                         publish_motion(position,value,rotation,velocity);
                         if(!r.playing && play_attached_fx(unit)) {
                             r.playing=true;
-                            if(log)log("weapon-targets: attached HE shot=%u entity=%08x tick=%u",r.sequence,r.entity,tick_);
+                            if(log)log("weapon-targets: attached %s shot=%u entity=%08x tick=%u",r.bomb?"bomb":"HE",r.sequence,r.entity,tick_);
                         }
                     }
                 }
@@ -509,12 +539,19 @@ public:
     bool impact(void* shot) {
         if(!shot||!clock())return true;
         const auto key=std::make_pair(field<void*>(shot),field<unsigned>(shot,0x5c));
-        const auto it=shots_.find(key);if(it==shots_.end())return true;
-        auto& r=it->second;void* unit=resolve(r.entity);
-        const bool stopped=cancelled(r.damaged,!r.lost && unit==r.identity,live(unit));
-        if(log)log("weapon-targets: impact shot=%u proxy=%08x cancelled=%u",r.sequence,r.entity,stopped?1u:0u);
-        if(!r.lost)expire(r);
-        shots_.erase(it);return !stopped;
+        auto it=shots_.find(key);
+        const bool extra=it==shots_.end();
+        if(extra) {
+            it=shots_.find({key.first,key.second-1u});
+            if(it==shots_.end() || !it->second.pair.linked)return true;
+        }
+        auto& r=it->second;
+        void* unit=r.lost?nullptr:resolve(r.entity);
+        const bool stopped=r.pair.decide(extra,cancelled(r.damaged,!r.lost && unit==r.identity,live(unit)));
+        if(log)log("weapon-targets: impact shot=%u proxy=%08x cancelled=%u primary=%u",key.second,r.entity,stopped?1u:0u,r.sequence);
+        if(!r.lost){expire(r);r.lost=true;}
+        if(r.pair.done())shots_.erase(it);
+        return !stopped;
     }
 };
 }

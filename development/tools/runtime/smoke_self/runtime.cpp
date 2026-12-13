@@ -71,7 +71,7 @@ rd::weapon_targets::native::Manager weapon_targets;
 bool __fastcall c625_turn(void* turret,void*,float dt,float goal,float hull) {
     return rd::weapon_targets::native::shared_yaw(turret,dt,goal,hull);
 }
-void* __fastcall ordnance_emit_a(void* manager,void*,void* ammo,const unsigned* source,const unsigned* target,
+template<bool Extra> void* __fastcall ordnance_emit_a(void* manager,void*,void* ammo,const unsigned* source,const unsigned* target,
     float duration,bool next,const Float3* start,const Float3* end,float angle,unsigned flags,float extra,bool enabled) {
     using Original=void* (__thiscall*)(void*,void*,const unsigned*,const unsigned*,float,bool,const Float3*,const Float3*,float,unsigned,float,bool);
     std::lock_guard<std::recursive_mutex> guard(state_lock);
@@ -79,7 +79,7 @@ void* __fastcall ordnance_emit_a(void* manager,void*,void* ammo,const unsigned* 
 #ifdef RD_LOITERING
     if(loitering.remember(manager,result))return result;
 #endif
-    weapon_targets.remember(result);return result;
+    weapon_targets.remember(result,Extra);return result;
 }
 void* __fastcall ordnance_emit_b(void* manager,void*,void* ammo,const void* team,unsigned target_kind,const unsigned* source,
     float duration,bool next,const Float3* start,const Float3* end,float angle,unsigned flags,float extra,bool enabled) {
@@ -200,6 +200,9 @@ void __fastcall hj9_shot(void* guided,void*,const void* rule) {
     std::lock_guard<std::recursive_mutex> guard(state_lock);
     using Original=void (__thiscall*)(void*,const void*);
     at<Original>(0xCEDD10)(guided,rule);
+#ifdef RD_WEAPON_TARGETS
+    weapon_targets.guided_event(guided,"launch");
+#endif
 #ifdef RD_MISSILES
     hj9.remember(guided);
 #endif
@@ -209,6 +212,9 @@ void __fastcall hj9_shot(void* guided,void*,const void* rule) {
 }
 void* __fastcall hj9_destroy(void* guided,void*,unsigned flags) {
     std::lock_guard<std::recursive_mutex> guard(state_lock);
+#ifdef RD_WEAPON_TARGETS
+    weapon_targets.guided_event(guided,"destroy");
+#endif
 #ifdef RD_MISSILES
     hj9.forget(guided);
 #endif
@@ -244,6 +250,9 @@ void __fastcall hj9_motion(void* movement,void*) {
 void __fastcall hj9_contact(void* guided,void*,const Float3* from,const Float3* impact,float fraction,
                             const unsigned* target,float radius,unsigned hit,unsigned flags) {
     std::lock_guard<std::recursive_mutex> guard(state_lock);
+#ifdef RD_WEAPON_TARGETS
+    weapon_targets.guided_event(guided,"contact");
+#endif
     hj9.contact(guided,from,impact,fraction,target,radius,hit,flags);
 }
 #endif
@@ -543,6 +552,9 @@ bool clock(std::uint64_t& ms) {
         reset(); battle_world = world; ability.begin_battle(++battle);
     }
     last_tick = tick;
+#ifdef RD_DATALINK
+    datalink.prune();
+#endif
 #ifdef RD_WEAPON_TARGETS
     weapon_targets.pump(tick,[](void* ammo,void* source,void* unit,const Float3* origin,void* info,unsigned channel){
         return electronic_warfare.eligible(ammo,source,unit,origin,info,false,channel);
@@ -1180,7 +1192,8 @@ int install() {
 #ifdef RD_WEAPON_TARGETS
     // CDE829/CDE8B4 are guided-contact calls owned by the signed extension.
     // Ballistic proxies only need the independent shell/bomb emission paths.
-    for(unsigned site:{0xcdf2e3u,0xce1b50u})call(site,0xcf7fe0,&ordnance_emit_a);
+    call(0xcdf2e3,0xcf7fe0,&ordnance_emit_a<true>);
+    call(0xce1b50,0xcf7fe0,&ordnance_emit_a<false>);
     for(unsigned site:{0xc71ad5u,0xc821d8u})call(site,0xcf81f0,&ordnance_emit_b);
     // Tracking, return-to-rest and the two native idle sweep paths.
     for(unsigned site:{0xdab81du,0xdb2f6au,0xdb3038u,0xdb3198u})call(site,0xdab9c0,&c625_turn);

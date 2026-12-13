@@ -194,9 +194,10 @@ def main():
     from weapon_targets import c625
     packed, _ = c625.recipe(packed,result,config['c625'],labels)
     packed, after = split_rockets(packed,result)
-    from weapon_targets import artillery_fx
+    from weapon_targets import artillery_fx, bomb_fx
     from loitering.build_data import FX_MEMBER
     packed, after, effects = artillery_fx.build(packed,archive.get(FX_MEMBER),result)
+    packed, after, effects = bomb_fx.build(packed,effects,result)
     # Saved skirmish decks resolve the EXPR path independently of PactUnitIds.
     from special_category.build import export_units
     packed=export_units(packed,[dict(result['c625'],source='C625E_CHI')])
@@ -216,6 +217,7 @@ def main():
     lines += header(tags)
     lines += [f'inline const Guid aps_ammo{guid(result["aps"]["ammo"])};']
     lines += [f'inline const Guid artillery_proxy{guid(result["proxies"]["artillery"])};']
+    lines += [f'inline const Guid bare_bomb_proxy{guid(result["proxies"]["6"])};']
     lines += [f'inline const Guid c625_unit{guid(result["c625"]["unit"])};',
               f'inline constexpr unsigned c625_smoke={result["c625"]["smoke"]};']
     policy=result['interception']
@@ -251,7 +253,7 @@ def main():
                   components=['models-and-equipment','deck-layout','sahol','special-category','air-command',
                               'smoke-self','fpv','awacs','electronic-warfare','airborne-ew','firefighter',
                               'illumination','datalink-revision','engineer','fpv-variants',
-                              'hj9-hj8-top-attack-retarget','weapon-targets','ztz99a-aps','vasilek-loitering','ammo-tags','c625e','artillery-fx'],
+                              'hj9-hj8-top-attack-retarget','weapon-targets','ztz99a-aps','vasilek-loitering','ammo-tags','c625e','artillery-fx','bomb-fx'],
                   status='offline-candidate',combat_tested=False)
     (STAGE/'report.json').write_text(json.dumps(result,indent=2))
     print(json.dumps({k:result[k] for k in ('version','categories','original_objects','fpv_units')}))

@@ -25,7 +25,7 @@ inline unsigned category(void* u){
     return found!=data::classes.end()&&found->guid==guid?found->kind:3;
 }
 struct Record {
-    void* guided=nullptr;unsigned entity=none,source=none,target=none;std::uintptr_t target_identity=0;
+    void* guided=nullptr;void* identity=nullptr;unsigned entity=none,source=none,target=none;std::uintptr_t target_identity=0;
     const void* team=nullptr;Vec origin{},last{},velocity{},forward{1,0,0};unsigned born=0,planned=none;
     const data::Profile* config=nullptr;
     bool reserved=false,sensor_logged=false,registered=false;Segment segment{};Vec start{};Acquisition acquisition;
@@ -164,11 +164,26 @@ public:
             const float launch_speed=static_cast<float>(std::hypot(r.velocity.x,r.velocity.y));
             put(movement,0x1d8,launch_speed);put(movement,0x17c,floats(r.velocity));put(position,0x3c,floats(r.velocity));
         }
-        records_[movement]=r;
         void* entity=resolve(r.entity);
+        r.identity=entity;
+        records_[movement]=r;
         if(log)log("datalink: launch munition=%08x tick=%u source=%08x target=%08x speed=%.1f scanner=%p origin=%.1f,%.1f,%.1f aim=%.1f,%.1f,%.1f carrier_v=%.1f,%.1f forward=%.4f,%.4f",r.entity,tick_,r.source,r.target,std::hypot(r.velocity.x,r.velocity.y),entity?module(entity,0x19a1bb8):nullptr,r.origin.x,r.origin.y,r.origin.z,r.last.x,r.last.y,r.last.z,carrier_velocity.x,carrier_velocity.y,r.forward.x,r.forward.y);
     }
     void forget(void* guided){for(auto it=records_.begin();it!=records_.end();)if(it->second.guided==guided){if(log)log("datalink: removed munition=%08x",it->second.entity);it=records_.erase(it);}else ++it;}
+    // Retire the blue path and observer together even if native destruction
+    // is deferred. Never resolve simulation IDs on the drawing thread.
+    void prune(){
+        if(records_.empty()||!clock())return;
+        for(auto it=records_.begin();it!=records_.end();){
+            auto& r=it->second;
+            void* u=resolve(r.entity);
+            if(!r.identity && u)r.identity=u;
+            if((u && u==r.identity && field<unsigned>(u)==0x199440c && field<unsigned char>(u,0x40))
+               || tick_==r.born){++it;continue;}
+            if(log)log("datalink: retired munition=%08x tick=%u",r.entity,tick_);
+            it=records_.erase(it);
+        }
+    }
     Record* find(void* guided){if(!clock()||!guided)return nullptr;const auto it=records_.find(field<void*>(guided,0xa8));return it!=records_.end()&&it->second.guided==guided&&it->second.entity==field<unsigned>(guided,8)?&it->second:nullptr;}
     bool refresh(void* guided){auto* r=find(guided);if(!r)return false;target(*r);put(field<void*>(guided,0xa8),0x160,1u);return true;}
     bool maintain(void* guided){auto* r=find(guided);if(!r)return false;

@@ -63,6 +63,14 @@ int main() {
     assert(!cancelled(true,true,true));
     assert(cancelled(true,false,true));
     assert(cancelled(true,true,false));
+    for(bool extraFirst:{true,false})for(bool intercepted:{true,false}) {
+        ClusterPair pair;
+        pair.linked=true;
+        assert(pair.decide(extraFirst,intercepted)==intercepted && !pair.done());
+        assert(pair.decide(!extraFirst,!intercepted)==intercepted && pair.done());
+        ClusterPair single;
+        assert(single.decide(false,intercepted)==intercepted && single.done());
+    }
     const Selection saved{42,&first,73};
     assert(saved.matches(42,&first,73) && !saved.matches(42,&first,74));
     assert(!saved.matches(42,&third,73) && !saved.matches(41,&first,73));

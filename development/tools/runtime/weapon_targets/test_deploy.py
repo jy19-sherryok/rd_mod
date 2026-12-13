@@ -24,6 +24,8 @@ class Deployment(Base):
         r=json.loads((self.stage/'report.json').read_text())
         r.update(version='test',categories={},aps={'unit':126813,'rounds':4},ndf_sha256=layer.deck.digest(self.stage/'NDF_Win.dat'),loc_sha256=layer.deck.digest(self.stage/'ZZ_Win.dat'))
         r['ammo_tags']={'schema':1,'ammo':[],'targets':[]}
+        r['artillery_fx']={'effect':1}
+        r['bomb_fx']={'trail':2,'groups':{}}
         (self.stage/'report.json').write_text(json.dumps(r))
         (self.stage/'verification.json').write_text(json.dumps({'status':'passed','ndf_sha256':r['ndf_sha256'],'loc_sha256':r['loc_sha256']}))
         controller=self.root/'release/RDController.exe';controller.parent.mkdir();controller.write_bytes(b'old controller')
@@ -33,7 +35,9 @@ class Deployment(Base):
     def test_registered_catalog_roundtrip(self):
         layer.deploy('install')
         data=json.loads((self.active/'weapon_targets.json').read_text())
-        self.assertEqual(data['ammo_tags'],json.loads((self.stage/'report.json').read_text())['ammo_tags'])
+        report=json.loads((self.stage/'report.json').read_text())
+        for key in ('ammo_tags','artillery_fx','bomb_fx'):
+            self.assertEqual(data[key],report[key])
         layer.deploy('restore')
         self.assertFalse((self.active/'weapon_targets.json').exists())
     def test_stale_lower_layer_blocks_all_writes(self):
