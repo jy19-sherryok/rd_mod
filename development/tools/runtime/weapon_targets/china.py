@@ -126,7 +126,7 @@ def plan():
             assert ap['group']==he['group']=='gun' and ap['stock']==he['stock']
             ap.update(name=entry['gun']+' AP',label=entry['gun'])
             he.update(name=entry['gun']+' HE',label=entry['gun'])
-            hmg['label'] = 'QJC-89'
+            hmg['label'] = entry.get('secondary','QJC-89')
             for slot in coax:
                 slot['label'] = 'GPMG'
             if entry['donor']==126813 and entry.get('aps',True):
@@ -138,6 +138,14 @@ def plan():
             for slot in card['slots']:
                 slot['label'] = spec['infantry_labels'][str(slot['anchor'])]
         if 'layout' in entry:
+            if 'select' in entry:
+                slots = card['slots']
+                card['slots'] = [slots[i] for i in entry['select']]
+                card['omitted_slots'] = [s for i,s in enumerate(slots) if i not in entry['select']]
+            for slot in entry.get('supplement',[]):
+                card['slots'].append(dict(slot,link=False,weapon=None))
+            for i,n in entry.get('stock',{}).items():
+                card['slots'][int(i)]['stock']=n
             for idx, label in enumerate(entry['layout']):
                 card['slots'][idx]['label'] = label
             if len(entry['layout'])<len(card['slots']):
@@ -188,6 +196,12 @@ def build(packed, report, labels, stage):
             labels[t] = value.encode('utf-16le')
             return t.hex()
         name = label('name',spec['name'])
+        radar = spec['branch']=='AA' and 'R' in spec['tags']
+        symbol = spec.get('symbol',19618 if spec['role']=='SPAAG' else 19077) if radar else spec.get('symbol')
+        if symbol:
+            style = d.read(symbol)
+            sm = dict(style['Modules'])
+            m['TypeUnit'] = sm['TypeUnit']
         sid = next(free)
         tag = 'CHI_'+spec['id'].upper()
         fob = donor==20837
@@ -199,6 +213,9 @@ def build(packed, report, labels, stage):
         m['TypeUnit'] = module(m['TypeUnit']['ref'],'type',NameInMenuToken=name,**type_fields)
         cid = d.read(body(d,m['CompanyUnit']))['CompanyDescriptor']['ref']
         cm = dict(d.read(cid)['Modules'])
+        if symbol:
+            sc = d.read(body(d,sm['CompanyUnit']))['CompanyDescriptor']['ref']
+            cm['Label'] = dict(d.read(sc)['Modules'])['Label']
         for k, link in cm.items():
             if 'CompanyName' in d.read(body(d,link)):
                 cm[k] = module(link['ref'],'company/'+k,CompanyName=name)
@@ -207,6 +224,8 @@ def build(packed, report, labels, stage):
         m['CompanyUnit'] = module(m['CompanyUnit']['ref'],'company-link',CompanyDescriptor=ref(company))
         is625 = spec['platform']==C625
         changes = {}
+        if symbol:
+            changes.update({k:style[k] for k in ('IconeType','Category','AcknowUnitType')})
         frame = spec.get('frame')
         if frame:
             if 'deck_types' in spec:
@@ -525,6 +544,8 @@ def arm_cards(packed, report, cards, labels):
                         changes['Caliber']=d.read(133549)['Caliber']
                     elif spec['gun'].startswith('105mm'):
                         changes['Caliber']=d.read(88654)['Caliber']
+                if spec['role']=='SPAAG' and 'AB' in spec['tags'] and idx==0:
+                    changes['RadiusSplashSuppressDamages'] = src['RadiusSplashSuppressDamages']*1.25
                 changes['AffichageMunitionParSalve'] = size
                 card['stocks'][idx] = slot['stock']//size
                 path = key+f'{ti}/{mi}/'
@@ -770,7 +791,13 @@ def verify(d, report, stage, packed):
             assert ('CommandManager' in mods)==(spec['role']=='COMMAND')
             assert unit['Factory']=={'REC':10,'AA':13,'SUP':13,'LOG':3,'VHC':8,'TNK':9}[spec['branch']]
             if 'R' in c['tags']:
-                assert any(a['ammo'] in mounted and a['group']=='RADAR_AA' for a in report['interceptors'])
+                flak = spec['role']=='SPAAG'
+                group = 'RADAR_GUN' if flak else 'RADAR_AA'
+                assert any(a['ammo'] in mounted and a['group']==group for a in report['interceptors'])
+                company = dict(d.read(c['company'])['Modules'])
+                expected = 'NATO_AA_Flak_Vehicle_RAD' if flak else 'NATO_AA_SAM_Vehicle_RAD'
+                assert d.read(body(d,company['Label']))['NATOTextureName']==expected
+                assert unit['IconeType']==3 and unit['Category']==5
         if 'layout' in spec:
             assert mounted=={a['ammo'] for a in c['equipment']}
             assert {a['label'] for a in c['equipment']}==set(spec['layout'])
