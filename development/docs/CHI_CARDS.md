@@ -69,3 +69,24 @@
 红方在两栖版 Wonsan harbor 保留初始指挥车，另派一辆占领有虚线箭头的 FEDOR 或 ANNA。提示 Naval Corridor secured 后从 NAV 购买，再从机场 naval 页派出。测试后恢复 Mud Fight 和原显示设置。
 
 本机执行 `python -B development/tools/audit/chi_cards.py --evidence development/build/chi-evidence3 --batch 3 --progress development/build/weapon-targets/chi-progress.csv` 复核。实机 NDF 为 `25833f61a633172dc2457d30141684375a9f537a4aba79212edafcb6f4bffdc7`。前 40 张沿用各自版本的实测记录。
+
+## 0.28.5-chi-dev
+
+第四组 1064–1083 共 20 张。AIR 新增 J-16 四张、Su-35 五张、J-35A 五张，NAV 新增 J-35 六张。保留独立挂载和 LINK。Su-35 沿用游戏 Su-27SK 的两种空战弹药数据，其他挂载按草案作为玩法变体。J-35 两型共用一套外观，J-15、J-15T、J-15D 共用一套。J-16 仍沿用临时供体。J-10 模型先备入资源包，兵牌待后续批次。J-16 的两个集束挂载也待后续批次。
+
+### 模型来源与工程步骤
+
+以下文件由 [Motion Mistry](https://motionmistry.pk/3d-models/) 提供下载，随包授权为 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。本项目对网格进行了清理、静态合并、重设 UV、比例和骨架调整，较大网格作了简化。源模型、贴图和打包文件均不进 Git。
+
+* hrd4588 的 [Shenyang J-35](https://sketchfab.com/3d-models/37085f458d7943cd8314372af76e0f67)
+* 42manako 的 [PLA Navy Shenyang J-15](https://sketchfab.com/3d-models/f2bf5c1e2e654ee6819b696b6095a552)
+* andertan 的 [Su-35 Flanker-E](https://sketchfab.com/3d-models/c98cf9b3b3e04017a04732798a31888a) 和 [J-10](https://sketchfab.com/3d-models/3a1a1863e9ba44e88d35da0d5f23caeb)
+
+1. 解压 GLB 到 development/build/chi-models 下各自的模型 ID 目录。运行 shared_liveries.py 后用 Blender 4.5 后台执行 prepare_chi_jets.py，校验每个 GLB 的 SHA-256。四种飞机共用 coastal 图集。Blend 外链，桥接 FBX 嵌入。
+2. 在 Toolkit 的 ztz99a_chi 里复制 J-20 的 WSD 为 XJU9_J35_CHI、XJU9_SU35_CHI、XJU9_J15_CHI、XJU9_J10_CHI。更新大小写名称和名称令牌，移除新文件中的 @mesh 行。不要预先将 FBX 放入 assets/meshes，否则 Toolkit 跳过刚性骨架转换，Repack 出现 file/mesh identity 错误。
+3. 对每份新定义运行 strip_pilots.py，切换 Mod 重载。用 refine_import.py 逐个 whole_unit 导入 imports/chi-jets 下的 FBX。必须检查原生弹窗，导入脚本可能在面朝向提示未关闭时返回。苏-35、歼-15、歼-10 有局部向内面的提示，本次保留原始朝向。导入后复查缓存含 Deformer 并再次运行 strip_pilots.py。去掉这四个外观自动生成的独立 effect binding 项，保留原有条目。运行时只取三种 LOD 的网格路径和对应残骸，沿用项目 J-20 的外观事件与独立起落架。再切换 Mod 重载，Repack 后核对并恢复 load_order.txt。
+4. Toolkit 将机体按名称排序，原 J-20、空警贴图换了编号。保留新索引和新代理，按摘要核对原图集仍在。12 个新贴图路径写入同一份纹理数据。FPV 仍保护原代理。总控制器对配方、源 FBX、WSD、图集和打包资产做指纹检查。
+
+离线检查通过 80 张兵牌、37 张照片、5078 个弹药对象、390 个目标、23 个 LINK 标签。C++ 检查改为逐个核验编译出的数据链配置，加上 625E 的四条权限，避免每批手改标签总数。
+
+实机一次启动两局。Mud Fight! 的 J 快照在 tick 117 记录四架 J-16 和五架 Su-35。元山港 K 快照在 tick 576 记录五架 J-35A，取得 Fedor 舰载增援走廊后，L 快照在 tick 795 同时记录上述五架和六架 J-35。核对身份、位置与生命值，20 张均通过购买及生成检查。记录和部署报告在 development/build/chi-evidence4。本批未作详细作战测试。军械库远观 Su-35 前起落架略显分离，保留为外观复核项。

@@ -225,11 +225,17 @@ def retain_proxies(original, compiled):
     for key,(_,payload) in before.items():
         pos,current = after[key]
         if current!=payload:
+            # Toolkit allocates CHI airplane texture indices in alphabetical order.
+            # Keep the new references and require the prior palettes to survive.
+            if b'/units/chi/avions/000000' in key:
+                assert any(b'/units/chi/avions/000000' in k and v==payload for k,(_,v) in after.items())
+                continue
             assert b'/units/us/helicos/0000000000000000000' in key and payload in offsets
             result[pos+8:pos+16] = offsets[payload]
     result = bytes(result)
     check = proxy_records(result)
-    assert all(check[k][1]==before.get(k,after[k])[1] for k in after)
+    assert all(check[k][1]==(after[k] if b'/units/chi/avions/000000' in k else before.get(k,after[k]))[1]
+               for k in after)
     return result
 
 
@@ -258,7 +264,17 @@ def resources(stage, d, cards):
         if not changes:
             continue
         preserve = {}
+        airplane = r'\units\chi\avions\000000'
+        if rel.endswith('ZZ_3b.dat'):
+            from collections import Counter
+            from hashlib import sha256
+            layers = lambda pack: Counter(sha256(pack.get(k)).digest() for k in pack.entries if airplane in k)
+            prior, current = layers(old),layers(new)
+            assert not prior-current and list((current-prior).values())==[12]
         for k in changes:
+            if airplane in k:
+                assert k.endswith(('.tgv','texobject_.ndfbin'))
+                continue
             if k not in old.entries:
                 assert '\\units\\cz\\000000' in k, k
             elif k.endswith('mesh_all.ppk'):
@@ -267,7 +283,9 @@ def resources(stage, d, cards):
                 assert '\\units\\us\\helicos\\0000000000000000000' in k and k.endswith('.tgv'), k
                 preserve[k] = old.get(k)
             elif k.endswith('.spk'):
-                assert b'c625e' in new.get(k).lower()
+                pack = new.get(k).lower()
+                assert all(name in pack for name in (b'c625e',b'xju9_j10',b'xju9_j15',b'xju9_j35',b'xju9_su35'))
+                del pack
         del old
         out = root/rel
         out.parent.mkdir(exist_ok=True,parents=True)
@@ -278,8 +296,9 @@ def resources(stage, d, cards):
             assert check.entries.keys()==new.entries.keys()
             assert all(check.get(k)==(preserve[k] if k in preserve else new.get(k)) for k in new.entries)
             if compact:
-                all_lods = [check.entries[k][1] for k in changes if k not in preserve]
+                all_lods = [check.entries[k][1] for k in changes if k not in preserve and airplane not in k]
                 assert len(all_lods)==3 and len(set(all_lods))==1
+                assert sorted(Counter(check.entries[k][1] for k in check.entries if airplane in k).values())==[3,3,12]
                 saved = sum((size+check.align-1)//check.align*check.align
                             for _,_,size in check.entries.values())+check.start-out.stat().st_size
                 print(f'PASS: {len(check.entries)} TGV paths, {saved} bytes saved, 625E uses one atlas')

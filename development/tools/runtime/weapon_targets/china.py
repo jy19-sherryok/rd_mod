@@ -8,7 +8,7 @@ from fpv.build_data import ROOT, Edat
 from formats import dictionary
 from special_category.build import export_units
 from weapon_targets.aps import APSEditor
-from weapon_targets.c625 import ICON
+from weapon_targets.c625 import ICON, WORK, DIST, appearance, mesh
 
 MOD = ROOT/'development/mod/china_cards.json'
 DRAFT = ROOT/'modern data/data/brainstorm.json'
@@ -20,11 +20,17 @@ SPECIAL = {'预警':'AEW','电子战':'EW','打击FPV':'FPV','FPV':'FPV','灭火
 C625 = 'CHI_533584e55c'
 DECK_TYPES = {'motorized':'5e767965e3000000','airborne':'0bb7685ed9380000'}
 AIR_FACTORY = {'AIR':7, 'NAV':12, 'SPECIAL':14}
+JET_MESHES = ('J10','J15','SU35','J35')
 
 
 def sources():
     spec = json.loads(MOD.read_bytes())
-    return [MOD, DRAFT, AUDIT] + [PHOTOS/(name+'.jpg') for name in spec['photos']]
+    files = [MOD, DRAFT, AUDIT] + [PHOTOS/(name+'.jpg') for name in spec['photos']]
+    files.extend([ROOT/'development/tools/model_probe/prepare_chi_jets.py',WORK/'imports/shared/CHI/coastal.png'])
+    for key in JET_MESHES:
+        files.append(DIST.parent/f'assets/meshes/xju9_{key.lower()}_chi.fbx')
+        files.append(DIST.parent/f'source/units/XJU9_{key}_CHI.unit.wsd')
+    return files
 
 
 def plan():
@@ -94,6 +100,10 @@ def plan():
                           91700:(91700,'YJ-91'),89612:(89612,'YJ-83K')}[main['anchor']]
             assert not link or src in (89986,133466)
             main.update(source=src,label=label+(' [LINK]' if link else ''))
+            if entry.get('mesh')=='SU35':
+                short.update(source=93809,label='R-73M1')
+                if src==127438:
+                    main.update(source=93810,label='R-27R1')
             if len(card['slots'])==3:
                 assert card['slots'][0]['anchor']==91538
                 card['slots'][0].update(source=92828,label='CANNON',stock=150)
@@ -305,7 +315,59 @@ def build(packed, report, labels, stage):
     e.patch(catalog,PlayableUnits=playable)
     packed, after = e.finish()
     packed, after = arm_cards(packed, report, cards, labels)
+    packed, after = jet_models(packed, result, cards)
     return export_units(packed,result['cards']), after
+
+
+def jet_models(packed, result, cards):
+    """Append shared appearances after registration so earlier skirmish decks keep their IDs."""
+    from fpv.build_data import MEMBER
+    compiled = APSEditor(Edat(DIST/'131544/NDF_Win.dat').get(MEMBER)).db
+    units = {compiled.read(i).get('ClassNameForDebug'):i for i in range(len(compiled.o))
+             if compiled.cls(i)=='TUniteAuSolDescriptor'}
+    e = APSEditor(packed)
+    d, ref = e.db, e.ref
+    app = dict(d.read(126387)['Modules'])['ApparenceModel']
+    dep = d.read(body(d,app))['Depiction']['ref']
+    tid = appearance(d,app)
+    models = {}
+    for key in JET_MESHES:
+        name = 'XJU9_'+key+'_CHI'
+        src = compiled.read(units['Unit_'+name])
+        art = compiled.read(appearance(compiled,dict(src['Modules'])['ApparenceModel']))
+        parts = [compiled.read(v['ref']) for v in art.get('SubDepictions',[])]
+        assert any(p.get('IdName')=='Landing Gear' for p in parts)
+        assert not any(p.get(k,'').lower().startswith('pilot') for k in ('Anchor','IdName') for p in parts)
+        def clone(i,s,**changes):
+            return ref(e.patch(e.clone(i,'chi2030/visual/'+name+'/'+s),**changes))
+        meshes, views = {}, []
+        for orig, new in zip(d.read(tid)['DepictionAlternatives'],art['DepictionAlternatives'],strict=True):
+            a, b = d.read(orig['ref']), compiled.read(new['ref'])
+            path = compiled.read(b['MeshDescriptor']['ref'])['FileName']
+            assert name in path and a['SelectorId']==b['SelectorId']
+            if path not in meshes:
+                meshes[path] = clone(a['MeshDescriptor']['ref'],path,FileName=path)
+            views.append(clone(orig['ref'],a['SelectorId'],MeshDescriptor=meshes[path]))
+        assert len(meshes)==3
+        template = clone(tid,'template',DepictionAlternatives=views)
+        carrier = clone(dep,'depiction',DepictionTemplate=template)
+        models[key] = (clone(body(d,app),'app',Depiction=carrier),next(iter(meshes.values())))
+    for c in result['cards']:
+        spec = cards[c['id']]
+        key = spec.get('mesh')
+        if not key:
+            continue
+        c['mesh'] = key
+        mods = dict(d.read(c['unit'])['Modules'])
+        mods['ApparenceModel'], high = models[key]
+        con = d.read(body(d,mods['MissileCarriage']))['Connoisseur']['ref']
+        e.patch(con,MeshDescriptor=high)
+        for module, fields in [('Damage',dict(MaxDamages=float(spec['fields']['hp']),MaxHPForHUD=spec['fields']['hp'])),
+                               ('MouvementHandler',dict(Maxspeed=spec['fields']['speed']*52.))]:
+            src = mods[module]['ref']
+            mods[module] = ref(e.selector(src,'chi2030/'+c['id']+'/jet/'+module,**fields)[0])
+        e.patch(c['unit'],Modules=list(mods.items()))
+    return e.finish()
 
 
 def arm_cards(packed, report, cards, labels):
@@ -552,7 +614,8 @@ def verify(d, report, stage, packed):
             if spec['branch']=='NAV':
                 assert unit['UnitTypeTokens']==d.read(20694)['UnitTypeTokens']
                 assert dict(d.read(body(d,mods['TypeUnit']))['Filters'])[3]==unit['UnitTypeTokens']
-            assert (mods['ApparenceModel']!=dict(d.read(c['donor'])['Modules'])['ApparenceModel'])==(c['donor']==20807)
+            changed = c['donor']==20807 or bool(spec.get('mesh'))
+            assert (mods['ApparenceModel']!=dict(d.read(c['donor'])['Modules'])['ApparenceModel'])==changed
             app = d.read(body(d,mods['ApparenceModel']))
             tpl = d.read(d.read(app['Depiction']['ref'])['DepictionTemplate']['ref'])
             parts = [d.read(s['ref']) for s in tpl['SubDepictions']]
@@ -561,6 +624,12 @@ def verify(d, report, stage, packed):
             assert d.read(gear['Selector']['ref'])['PhysicalProperty']=='InShowRoom'
             assert d.read(body(d,mods['MouvementHandler']))['LandingGearOutPhysicalPropertyName']=='InShowRoom'
             info = d.read(d.read(body(d,mods['MissileCarriage']))['Connoisseur']['ref'])
+            if spec.get('mesh'):
+                assert info['MeshDescriptor']==mesh(d,tpl)
+                assert all('XJU9_'+spec['mesh']+'_CHI' in d.read(d.read(t['ref'])['MeshDescriptor']['ref'])['FileName']
+                           for t in tpl['DepictionAlternatives'])
+                assert d.read(body(d,mods['Damage']))['MaxDamages']==spec['fields']['hp']
+                assert d.read(body(d,mods['MouvementHandler']))['Maxspeed']==spec['fields']['speed']*52.
             stores = [d.read(v['ref']) for v in info['WeaponInfos']]
             assert [v['Count'] for v in stores]==[s['stock'] for s in spec['slots'][-2:][::-1]]
             expected = {a['source']:a['ammo'] for a in c['equipment']}

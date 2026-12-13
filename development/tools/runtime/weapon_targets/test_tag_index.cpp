@@ -1,4 +1,5 @@
 #include "tag_index.h"
+#include "datalink_data.h"
 #include <cassert>
 #include <cstring>
 #include <iostream>
@@ -40,7 +41,11 @@ int main(){
         }
         if(k==Kind::FixedWingIR)assert(t.kind==static_cast<unsigned>(Kind::InfraredAA));
     }
-    assert(aps==1&&protected_count==1&&fpv==2&&links==15&&mixed>=1);
+    assert(aps==1&&protected_count==1&&fpv==2&&mixed>=1);
+    for(const auto& profile:rd::datalink::data::profiles){
+        const auto* row=find(data::ammo,profile.ammunition);
+        assert(row && has(row->tags,Tag::T_DATALINK));
+    }
     assert(target_kind(nullptr)==Kind::Other);
     unsigned checked=0,land=0,radar=0,ship=0,air=0,direct=0,curved=0;
     for(const auto& t:data::targets)if(target_kind(&t)==Kind::Indirect) {
@@ -74,6 +79,7 @@ int main(){
     assert(land && radar && ship && air);
     std::cout<<"land "<<land<<" radar guns "<<radar<<" ship "<<ship<<" fixed "<<air<<"\n";
     assert(checked==4 && data::c625_smoke==4);
+    assert(links==checked+rd::datalink::data::profiles.size());
     assert(data::c625_units.size()==3 && data::chi_land_units.size()>=18);
     std::cout<<"PASS: compiled tag index "<<data::ammo.size()<<" ammo / "<<data::targets.size()<<" targets\n";
 }

@@ -398,7 +398,8 @@
       "tuning": {
         "year": 2024,
         "speed": 900
-      }
+      },
+      "mesh": "J15"
     },
     {
       "id": "L_5923ce5269c0",
@@ -411,7 +412,8 @@
       "tuning": {
         "year": 2024,
         "speed": 900
-      }
+      },
+      "mesh": "J15"
     },
     {
       "id": "L_5736d91f1d2d",
@@ -424,7 +426,8 @@
       "tuning": {
         "year": 2024,
         "speed": 900
-      }
+      },
+      "mesh": "J15"
     },
     {
       "id": "L_e433eec5c9a6",
@@ -544,7 +547,8 @@
         "ecm": 35,
         "speed": 900,
         "combat_speed": 900
-      }
+      },
+      "mesh": "J15"
     },
     {
       "id": "L_44524510a97f",
@@ -559,7 +563,8 @@
         "ecm": 35,
         "speed": 900,
         "combat_speed": 900
-      }
+      },
+      "mesh": "J15"
     },
     {
       "id": "L_2630e21d1a76",
@@ -574,7 +579,8 @@
         "ecm": 35,
         "speed": 900,
         "combat_speed": 900
-      }
+      },
+      "mesh": "J15"
     },
     {
       "id": "L_53cd56142fe3",
@@ -589,7 +595,8 @@
         "ecm": 35,
         "speed": 900,
         "combat_speed": 900
-      }
+      },
+      "mesh": "J15"
     },
     {
       "id": "L_44524510a97f_link",
@@ -604,7 +611,8 @@
         "ecm": 35,
         "speed": 900,
         "combat_speed": 900
-      }
+      },
+      "mesh": "J15"
     },
     {
       "id": "L_2630e21d1a76_link",
@@ -619,7 +627,8 @@
         "ecm": 35,
         "speed": 900,
         "combat_speed": 900
-      }
+      },
+      "mesh": "J15"
     },
     {
       "id": "L_ecff20e01174",
@@ -634,7 +643,8 @@
         "ecm": 45,
         "speed": 900,
         "combat_speed": 900
-      }
+      },
+      "mesh": "J15"
     },
     {
       "id": "L_ae22e6d59ad5",
@@ -649,7 +659,8 @@
         "ecm": 45,
         "speed": 900,
         "combat_speed": 900
-      }
+      },
+      "mesh": "J15"
     },
     {
       "id": "L_f2fd61e6a91f",
@@ -664,7 +675,8 @@
         "ecm": 45,
         "speed": 900,
         "combat_speed": 900
-      }
+      },
+      "mesh": "J15"
     },
     {
       "id": "L_4552e1b8aa7a",
@@ -679,7 +691,8 @@
         "ecm": 45,
         "speed": 900,
         "combat_speed": 900
-      }
+      },
+      "mesh": "J15"
     },
     {
       "id": "L_ae22e6d59ad5_link",
@@ -694,7 +707,8 @@
         "ecm": 45,
         "speed": 900,
         "combat_speed": 900
-      }
+      },
+      "mesh": "J15"
     },
     {
       "id": "L_f2fd61e6a91f_link",
@@ -709,7 +723,8 @@
         "ecm": 45,
         "speed": 900,
         "combat_speed": 900
-      }
+      },
+      "mesh": "J15"
     },
     {
       "id": "L_2717ede4b669",
@@ -725,6 +740,322 @@
         "speed": 1000,
         "combat_speed": 1000
       }
+    },
+    {
+      "id": "L_88f6925f45a9",
+      "platform": "CHI_98e081f3fc",
+      "name": "J-16 AT",
+      "donor": 128060,
+      "price": 170,
+      "photo": "171_4",
+      "air": "FLANKER",
+      "tuning": {
+        "year": 2017,
+        "ecm": 45,
+        "speed": 1000,
+        "combat_speed": 1000
+      }
+    },
+    {
+      "id": "L_90dae5ced87a",
+      "platform": "CHI_98e081f3fc",
+      "name": "J-16 LGB",
+      "donor": 128060,
+      "price": 165,
+      "photo": "171_4",
+      "air": "FLANKER",
+      "tuning": {
+        "year": 2017,
+        "ecm": 45,
+        "speed": 1000,
+        "combat_speed": 1000
+      }
+    },
+    {
+      "id": "L_88f6925f45a9_link",
+      "platform": "CHI_98e081f3fc",
+      "name": "J-16 AT LINK",
+      "donor": 128060,
+      "price": 185,
+      "photo": "171_4",
+      "air": "FLANKER",
+      "tuning": {
+        "year": 2017,
+        "ecm": 45,
+        "speed": 1000,
+        "combat_speed": 1000
+      }
+    },
+    {
+      "id": "L_90dae5ced87a_link",
+      "platform": "CHI_98e081f3fc",
+      "name": "J-16 LGB LINK",
+      "donor": 128060,
+      "price": 180,
+      "photo": "171_4",
+      "air": "FLANKER",
+      "tuning": {
+        "year": 2017,
+        "ecm": 45,
+        "speed": 1000,
+        "combat_speed": 1000
+      }
+    },
+    {
+      "id": "L_2934e7b5817a",
+      "platform": "CHI_66f69ef3ac",
+      "name": "Su-35 CAP",
+      "donor": 20807,
+      "price": 175,
+      "photo": "177_0",
+      "air": "FLANKER",
+      "tuning": {
+        "year": 2018,
+        "ecm": 40,
+        "speed": 1000,
+        "combat_speed": 1000
+      },
+      "mesh": "SU35"
+    },
+    {
+      "id": "L_63275aeb2d82",
+      "platform": "CHI_66f69ef3ac",
+      "name": "Su-35 AT",
+      "donor": 20807,
+      "price": 165,
+      "photo": "177_0",
+      "air": "FLANKER",
+      "tuning": {
+        "year": 2018,
+        "ecm": 40,
+        "speed": 1000,
+        "combat_speed": 1000
+      },
+      "mesh": "SU35"
+    },
+    {
+      "id": "L_3d58a2b0be81",
+      "platform": "CHI_66f69ef3ac",
+      "name": "Su-35 LGB",
+      "donor": 20807,
+      "price": 160,
+      "photo": "177_0",
+      "air": "FLANKER",
+      "tuning": {
+        "year": 2018,
+        "ecm": 40,
+        "speed": 1000,
+        "combat_speed": 1000
+      },
+      "mesh": "SU35"
+    },
+    {
+      "id": "L_63275aeb2d82_link",
+      "platform": "CHI_66f69ef3ac",
+      "name": "Su-35 AT LINK",
+      "donor": 20807,
+      "price": 180,
+      "photo": "177_0",
+      "air": "FLANKER",
+      "tuning": {
+        "year": 2018,
+        "ecm": 40,
+        "speed": 1000,
+        "combat_speed": 1000
+      },
+      "mesh": "SU35"
+    },
+    {
+      "id": "L_3d58a2b0be81_link",
+      "platform": "CHI_66f69ef3ac",
+      "name": "Su-35 LGB LINK",
+      "donor": 20807,
+      "price": 175,
+      "photo": "177_0",
+      "air": "FLANKER",
+      "tuning": {
+        "year": 2018,
+        "ecm": 40,
+        "speed": 1000,
+        "combat_speed": 1000
+      },
+      "mesh": "SU35"
+    },
+    {
+      "id": "L_9d6b1b0ebf01",
+      "platform": "CHI_e7abc10008",
+      "name": "J-35A CAP",
+      "donor": 128060,
+      "price": 195,
+      "photo": "180_4",
+      "air": "STEALTH",
+      "tuning": {
+        "year": 2025,
+        "ecm": 50,
+        "speed": 1000,
+        "combat_speed": 1000
+      },
+      "mesh": "J35"
+    },
+    {
+      "id": "L_e09c6335fdbd",
+      "platform": "CHI_e7abc10008",
+      "name": "J-35A AT",
+      "donor": 128060,
+      "price": 185,
+      "photo": "180_4",
+      "air": "STEALTH",
+      "tuning": {
+        "year": 2025,
+        "ecm": 50,
+        "speed": 1000,
+        "combat_speed": 1000
+      },
+      "mesh": "J35"
+    },
+    {
+      "id": "L_14f7760fff50",
+      "platform": "CHI_e7abc10008",
+      "name": "J-35A LGB",
+      "donor": 128060,
+      "price": 180,
+      "photo": "180_4",
+      "air": "STEALTH",
+      "tuning": {
+        "year": 2025,
+        "ecm": 50,
+        "speed": 1000,
+        "combat_speed": 1000
+      },
+      "mesh": "J35"
+    },
+    {
+      "id": "L_e09c6335fdbd_link",
+      "platform": "CHI_e7abc10008",
+      "name": "J-35A AT LINK",
+      "donor": 128060,
+      "price": 200,
+      "photo": "180_4",
+      "air": "STEALTH",
+      "tuning": {
+        "year": 2025,
+        "ecm": 50,
+        "speed": 1000,
+        "combat_speed": 1000
+      },
+      "mesh": "J35"
+    },
+    {
+      "id": "L_14f7760fff50_link",
+      "platform": "CHI_e7abc10008",
+      "name": "J-35A LGB LINK",
+      "donor": 128060,
+      "price": 195,
+      "photo": "180_4",
+      "air": "STEALTH",
+      "tuning": {
+        "year": 2025,
+        "ecm": 50,
+        "speed": 1000,
+        "combat_speed": 1000
+      },
+      "mesh": "J35"
+    },
+    {
+      "id": "L_847df4a230fe",
+      "platform": "CHI_ea9ff75bed",
+      "name": "J-35 CAP",
+      "donor": 128060,
+      "price": 195,
+      "photo": "189_0",
+      "air": "STEALTH",
+      "tuning": {
+        "year": 2025,
+        "ecm": 50,
+        "speed": 1000,
+        "combat_speed": 1000
+      },
+      "mesh": "J35"
+    },
+    {
+      "id": "L_c665c33b5a43",
+      "platform": "CHI_ea9ff75bed",
+      "name": "J-35 AT",
+      "donor": 128060,
+      "price": 185,
+      "photo": "189_0",
+      "air": "STEALTH",
+      "tuning": {
+        "year": 2025,
+        "ecm": 50,
+        "speed": 1000,
+        "combat_speed": 1000
+      },
+      "mesh": "J35"
+    },
+    {
+      "id": "L_dfba57dce183",
+      "platform": "CHI_ea9ff75bed",
+      "name": "J-35 LGB",
+      "donor": 128060,
+      "price": 180,
+      "photo": "189_0",
+      "air": "STEALTH",
+      "tuning": {
+        "year": 2025,
+        "ecm": 50,
+        "speed": 1000,
+        "combat_speed": 1000
+      },
+      "mesh": "J35"
+    },
+    {
+      "id": "L_faedd18114df",
+      "platform": "CHI_ea9ff75bed",
+      "name": "J-35 ASHM",
+      "donor": 128060,
+      "price": 190,
+      "photo": "189_0",
+      "air": "STEALTH",
+      "tuning": {
+        "year": 2025,
+        "ecm": 50,
+        "speed": 1000,
+        "combat_speed": 1000
+      },
+      "mesh": "J35"
+    },
+    {
+      "id": "L_c665c33b5a43_link",
+      "platform": "CHI_ea9ff75bed",
+      "name": "J-35 AT LINK",
+      "donor": 128060,
+      "price": 200,
+      "photo": "189_0",
+      "air": "STEALTH",
+      "tuning": {
+        "year": 2025,
+        "ecm": 50,
+        "speed": 1000,
+        "combat_speed": 1000
+      },
+      "mesh": "J35"
+    },
+    {
+      "id": "L_dfba57dce183_link",
+      "platform": "CHI_ea9ff75bed",
+      "name": "J-35 LGB LINK",
+      "donor": 128060,
+      "price": 195,
+      "photo": "189_0",
+      "air": "STEALTH",
+      "tuning": {
+        "year": 2025,
+        "ecm": 50,
+        "speed": 1000,
+        "combat_speed": 1000
+      },
+      "mesh": "J35"
     }
   ],
   "photos": {
@@ -931,6 +1262,24 @@
       "title": "硬核上新！歼-16战机最新训练大图来了|歼-16_新浪新闻",
       "src": "https://k.sinaimg.cn/n/spider20260519/492/w1280h812/20260519/f952-2aeaf198187645e6f2b91150f981edf8.jpg/w700d1q75cms.jpg?by=cms_fixed_width",
       "sha256": "734a93714202c5141c064daee26682631b77438e65d6e86b90270629e95cece2"
+    },
+    "177_0": {
+      "page": "https://mil.news.sina.com.cn/china/2019-01-18/doc-ihqfskcn8298620.shtml",
+      "title": "中国空军苏35战机赴南海演练 加速提升实战能力|战机|南海|中国空军_新浪军事_新浪网",
+      "src": "https://n.sinaimg.cn/mil/crawl/117/w550h367/20190118/yw3u-hrvcwnk2560427.jpg",
+      "sha256": "b3d5c0224e80ec609ebd12fab0e1ff70d70faa0314627e6c238b28086a0b32ae"
+    },
+    "180_4": {
+      "page": "https://k.sina.com.cn/article_2131593523_v7f0d893302001gs4e.html",
+      "title": "视频丨歼-35A来了！震撼原声、高清大图带你直击现场|吴天_新浪新闻",
+      "src": "https://k.sinaimg.cn/n/sinakd20241109s/532/w1279h853/20241109/e6cc-d9a61eb7236c358ecac477bd74674416.jpg/w700d1q75cms.jpg?by=cms_fixed_width",
+      "sha256": "4b73e6799e05c647901a8758164803e143d5bc283d1788e6a7480cd8c3fe725a"
+    },
+    "189_0": {
+      "page": "https://finance.sina.com.cn/jjxw/2025-09-23/doc-infrmiez3044264.shtml",
+      "title": "中国海军三型舰载机在福建舰成功完成起降训练|舰载机_新浪财经_新浪网",
+      "src": "https://n.sinaimg.cn/spider20250923/439/w768h471/20250923/1189-19910f3200a84458084e39ff869b4041.jpg",
+      "sha256": "97ef2e50550854d8d419d40a2dde158d7371499b34042e8df4752ab4de056c44"
     }
   }
 }
