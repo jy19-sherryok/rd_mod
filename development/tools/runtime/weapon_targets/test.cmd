@@ -8,6 +8,12 @@ pushd "%WT_TEST_BUILD%"
 cl /nologo /W4 /WX /EHsc /std:c++17 /Od /RTC1 "%~dp0test_policy.cpp" /Fe:test_policy.exe
 if errorlevel 1 (popd & exit /b 1)
 test_policy.exe
+if errorlevel 1 (popd & exit /b 1)
+if /i "%~1"=="catalog" (
+    cl /nologo /W4 /WX /EHsc /std:c++17 /Od /RTC1 /I ".." "%~dp0test_tag_index.cpp" /Fe:test_tag_index.exe
+    if errorlevel 1 (popd & exit /b 1)
+    test_tag_index.exe
+)
 set "WT_TEST_EXIT=%ERRORLEVEL%"
 popd
 exit /b %WT_TEST_EXIT%

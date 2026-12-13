@@ -1,8 +1,8 @@
 # 战争游戏：红龙 Mod 控制器
 
-本机开发版为 **0.23.1-interception-dev**，保留19组件。固定翼雷达空空弹独立为角色49，新增明确的拦截组合和 APS 弹体保护，详见[开发记录](missile.md)。本机控制器恢复与重新启用已验证，游戏对局待验收。
+本机开发版为 **0.24.0-ammo-tags-dev**，20 组件。在原 11 类弹药上增加[多标签索引和只读查询](development/docs/AMMO_TAGS.md)，保留 0.23.1 的角色与交战权限。总控制器恢复、启用及文件回读已通过，游戏对局待验收。
 
-已分发的私人测试包仍为 **0.22.3-integrated-test**，本地路径 `dist/RD_Mod_0.22.3_Integrated_Test.zip`。该包不含 0.23.1 的修改。安装步骤与分项验收边界见[分发包说明](development/docs/FRIEND_TEST_PACKAGE.md)。
+已分发的私人测试包仍为 **0.22.3-integrated-test**，本地路径 `dist/RD_Mod_0.22.3_Integrated_Test.zip`。该包不含 0.23 和 0.24 的修改。安装步骤与分项验收边界见[分发包说明](development/docs/FRIEND_TEST_PACKAGE.md)。
 
 整合模型与现代单位、主动烟雾、五架FPV及HUD修复、装甲九槽/SAHOL/SPECIAL、AIR/NAVAL/SPECIAL各九架航空指挥、空警-2000光环、地面及空中电子战、消防机、照明弹、LINK数据链、清障工兵、装备整理、HJ-9/HJ-8攻顶与重选、弹药目标体系、99A APS和VASILEK巡飞弹。Shoreline Lab已撤下；未实装的 modern data 设计草案不属于此包。
 

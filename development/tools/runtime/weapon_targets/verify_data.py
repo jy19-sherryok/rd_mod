@@ -9,6 +9,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from weapon_targets.build_data import STAGE, CONFIG, ROOT
 from weapon_targets.classification import Kind, ROLE_BASE, ROLE_FPV, classify_in_db
 from weapon_targets.interception import projectile_range, aa_mounts, group
+from weapon_targets.ammo_tags import catalog, header
 from airborne_ew.build_data import AircraftEditor, digest
 from fpv.build_data import Edat, MEMBER
 from fpv.deploy import GAME
@@ -116,6 +117,7 @@ def verify():
     verify_integrated_missiles(d,r,index)
     assert set(r['categories'])=={k.name for k in Kind if k!=Kind.OTHER}
     verify_aps(old,d,r['aps'],config['ztz99a_aps'])
+    verify_tags(d,r,config['ammo_tags'])
     exe=GAME/'WarGame3.exe';assert digest(exe)=='5eaa6d6168c9570ff9789bffb3b2cc16fd908be61263b12fcc1e8b2f09efc75d'
     pe=pefile.PE(str(exe));im=pe.get_memory_mapped_image();base=pe.OPTIONAL_HEADER.ImageBase
     checks=[]
@@ -130,9 +132,44 @@ def verify():
     result=dict(status='passed',ndf_sha256=r['ndf_sha256'],loc_sha256=r['loc_sha256'],
                 categories=r['categories'],fpv_role=ROLE_FPV,original_changes=len(root_changed),
                 components=r['components'],top_attack_integrated=True,loitering_integrated=True,
-                native_calls=checks,installed=False,combat_tested=False)
+                tag_counts=r['ammo_tags']['counts'],native_calls=checks,installed=False,combat_tested=False)
     (STAGE/'verification.json').write_text(json.dumps(result,indent=2))
     print(json.dumps(result))
+
+
+def verify_tags(d,r,spec):
+    # Rebuild from the packed archive, not the editor's pending patches.
+    tags=catalog(d,r,spec)
+    assert tags==r['ammo_tags'] and 'ammo-tags' in r['components']
+    compiled=(STAGE/'weapon_targets_data.h').read_text()
+    assert '\n'.join(header(tags)) in compiled
+    ammo={row['id']:row for row in tags['ammo']}
+    targets={row['id']:row for row in tags['targets']}
+    assert set(ammo)=={i for i in range(len(d.o)) if d.cls(i)=='TAmmunition'}
+    assert set(targets)==set(r['fpv_units'])|{a['missile'] for a in r['ammunition']}
+    assert {i for i,a in ammo.items() if 'APS' in a['tags']}=={r['aps']['ammo']}
+    assert {i for i,t in targets.items() if 'PROTECTED' in t['tags']}=={r['aps']['missile']}
+    assert {i for i,t in targets.items() if 'FPV' in t['tags']}==set(r['fpv_units'])
+    assert {i for i,t in targets.items() if 'FIXED_WING_AAM' in t['tags']}==set(r['fixed_wing'])
+    assert {i for i,a in ammo.items() if 'PROXY' in a['tags']}=={
+        row['ammo'] for row in r['ammunition'] if row['representation']=='native-shot-proxy'}
+    for row in r['ammunition']:
+        a=ammo[row['ammo']];t=targets[row['missile']]
+        assert a['entity']==row['missile'] and a['kind']==t['kind']==Kind(row['kind']).name
+        for item in a,t:
+            assert ('TARGETABLE' in item['tags'])==(row['ammo']!=r['aps']['ammo'])
+    special={a['name']:set(a['tags']) for a in ammo.values() if 'name' in a}
+    assert {'DATALINK','OWN_VISION','HE','BOMB'}<=special['LINK']
+    assert {'SMOKE','FIREFIGHTING'}<=special['FIRE']
+    for key in ('ILLUM order','ILLUM effect'):
+        assert 'ILLUMINATION' in special[key] and not special[key]&{'HEAT','CLUSTER','SMOKE'}
+    assert special['FPV stock']=={'NO_DIRECT_DAMAGE','INVENTORY'}
+    assert 'HEAT' in special['FPV HEAT'] and 'HE' in special['FPV HE']
+    loit=r['loitering']
+    assert 'HE' in ammo[loit['ammo']]['tags'] and 'HEAT' in ammo[loit['heat_ammo']]['tags']
+    shared=set(targets[loit['entity']]['tags'])
+    assert 'VARIABLE_PAYLOAD' in shared and not shared&{'HEAT','HE'}
+    print(f'PASS: {len(ammo)} ammunition and {len(targets)} target profiles; legacy roles and proxies preserved')
 
 
 def verify_integrated_missiles(d,r,index):

@@ -1,0 +1,163 @@
+"""Static game metadata. Never infer the outcome of an individual shot."""
+from collections import Counter, defaultdict
+import re
+from weapon_targets.classification import Kind
+
+
+def registry(spec):
+    if spec['schema'] != 1:
+        raise ValueError('Unknown ammunition tag schema')
+    bits = {}
+    for group in spec['groups'].values():
+        for name, bit in group.items():
+            if (not re.fullmatch('[A-Z][A-Z0-9_]*', name) or name in bits or
+                    type(bit) is not int or not 0 <= bit < 64 or bit in bits.values()):
+                raise ValueError(f'Invalid or duplicate tag/bit {name}={bit}')
+            bits[name] = bit
+    return bits
+
+
+def damage(a):
+    # Match editor/arsenal.py. Missing Arme is not evidence of a specific family.
+    code = a.get('Arme')
+    if a.get('PhysicalDamages') == 0:
+        return 'NO_DIRECT_DAMAGE'
+    if code is not None and 5 <= code <= 64:
+        return 'KE' if code <= 34 else 'HEAT'
+    return {0:'SMALL_ARMS', 1:'HMG', 3:'HE'}.get(code, 'UNSPECIFIED')
+
+
+def describe(a, kind, extras):
+    tags = set(extras)
+    if 'INVENTORY' in tags:
+        return tags | {'NO_DIRECT_DAMAGE'}
+    if kind == Kind.LOITERING:
+        return tags | {'LOITERING', 'AUTO_ACQUIRE', 'OWN_VISION', damage(a)}
+    if 'FPV_PAYLOAD' not in tags:
+        form = {0:'DIRECT', 1:'SHELL', 2:'GRENADE', 4:'BOMB', 5:'MISSILE'}.get(a.get('ProjectileType',0))
+        if kind == Kind.GUIDED_BOMB:
+            form = 'BOMB'
+        if a.get('TypeArme') in ('e8ac9b56c95d0000', '295d975ec5010000'):
+            form = 'ROCKET'
+        if form:
+            tags.add(form)
+    if 'EFFECT_ONLY' in tags:
+        return tags | {'NO_DIRECT_DAMAGE'}
+    if a.get('IsSubAmmunition'):
+        tags.add('CLUSTER')
+    if a.get('SmokeDescriptor'):
+        tags.add('SMOKE')
+    if a.get('FireDescriptor') and a.get('FireTriggeringProbability',0) > 0 and 'FIREFIGHTING' not in tags:
+        tags.add('FIRE_EFFECT')
+    if 'PhysicalDamages' not in a and (a.get('SmokeDescriptor') or a.get('FireDescriptor')):
+        tags.update(('EFFECT_ONLY','NO_DIRECT_DAMAGE'))
+    else:
+        tags.add(damage(a))
+    return tags
+
+
+def common_tags(payloads, damage_tags):
+    # A generic shell proxy can represent hundreds of different rounds.
+    # Never promote a single variant's flags to the entire shared entity.
+    shared = set.intersection(*payloads)
+    if len({frozenset(tags & damage_tags) for tags in payloads}) > 1:
+        shared.add('VARIABLE_PAYLOAD')
+    return shared
+
+
+def catalog(db, report, spec):
+    bits = registry(spec)
+    families = set(spec['groups']['damage'])
+    bindings = {}
+    for b in spec['bindings']:
+        guid = b['guid']
+        if guid in bindings or not re.fullmatch('[0-9a-f]{32}', guid) or not set(b['tags']) <= bits.keys():
+            raise ValueError(f'Invalid binding {b}')
+        bindings[guid] = b
+    by_id = {r['ammo']:r for r in report['ammunition']}
+    additions = defaultdict(set)
+    for mechanism in (report['missile'],report['missile']['hj8']):
+        for key in ('ammo','top_ammo'):
+            additions[mechanism[key]].update(('TOP_ATTACK','RETARGET'))
+        additions[mechanism['top_ammo']].add('TOP_VARIANT')
+    aps = report['aps']['ammo']
+    additions[aps].update(('APS','PROTECTED'))
+    fixed = set(report['fixed_wing'])
+    ammo, targets = [], []
+    attached = defaultdict(list)
+    seen = set()
+
+    def entry(i, kind, tags):
+        guid = db.read(i)['DescriptorId']
+        if guid in seen or not re.fullmatch('[0-9a-f]{32}',guid):
+            raise ValueError(f'Bad or duplicate GUID {guid}')
+        seen.add(guid)
+        if not tags <= bits.keys() or {'TARGETABLE','PROTECTED'} <= tags:
+            raise ValueError(f'Invalid tags on {i}: {tags}')
+        return dict(id=i, guid=guid, kind=Kind(kind).name, tags=sorted(tags,key=bits.get))
+
+    for i in range(len(db.o)):
+        if db.cls(i) != 'TAmmunition':
+            continue
+        a = db.read(i)
+        record = by_id.get(i)
+        kind = Kind(record['kind']) if record else Kind.OTHER
+        binding = bindings.pop(a['DescriptorId'],None)
+        extra = additions.pop(i,set())
+        if binding:
+            extra.update(binding['tags'])
+        tags = describe(a,kind,extra)
+        if len(tags & families) != 1:
+            raise ValueError(f'Expected one damage family on {i}')
+        if record:
+            mid = record['missile']
+            if i != aps:
+                tags.add('TARGETABLE')
+            if mid in fixed:
+                tags.add('FIXED_WING_AAM')
+            if record['representation']=='native-shot-proxy':
+                tags.add('PROXY')
+            attached[mid].append((kind,tags))
+        row = entry(i,kind,tags)
+        if record:
+            row['entity'] = mid
+        if binding:
+            row['name'] = binding['name']
+        ammo.append(row)
+    if bindings or additions:
+        raise ValueError(f'Unresolved ammunition tags {list(bindings)} {list(additions)}')
+    for mid, sources in attached.items():
+        kinds = {k for k,_ in sources}
+        if len(kinds) != 1:
+            raise ValueError(f'Conflicting categories on {mid}')
+        tags = common_tags([t for _,t in sources],families)
+        targets.append(entry(mid,kinds.pop(),tags))
+    for uid in report['fpv_units']:
+        targets.append(entry(uid,Kind.OTHER,{'FPV','PLAYER_CONTROL','TARGETABLE','VARIABLE_PAYLOAD'}))
+    return dict(schema=spec['schema'],groups=spec['groups'],
+                counts=dict(Counter(t for row in ammo for t in row['tags'])),
+                ammo=ammo,targets=targets)
+
+
+def header(index):
+    bits = registry(index)
+    lines = ['enum class Tag : std::uint64_t {']
+    lines += [f'T_{key}=1ULL<<{bit},' for key,bit in bits.items()]
+    lines += ['};','struct Target {Guid guid;unsigned kind;std::uint64_t tags;};',
+              'struct Ammo {Guid guid;unsigned kind;std::uint64_t tags;Guid projectile;};']
+    entities = {r['id']:r['guid'] for r in index['targets']}
+
+    def guid(s):
+        return '{{'+','.join(map(str,bytes.fromhex(s)))+'}}'
+
+    for key,typ in [('ammo','Ammo'),('targets','Target')]:
+        rows = sorted(index[key],key=lambda row:row['guid'])
+        lines.append(f'inline constexpr std::array<{typ},{len(rows)}> {key}{{{{')
+        for row in rows:
+            mask = sum(1 << bits[t] for t in row['tags'])
+            tail = ''
+            if key=='ammo':
+                tail = ',' + (guid(entities[row['entity']]) if 'entity' in row else '{}')
+            lines.append(f'{typ}{{{guid(row["guid"])},{Kind[row["kind"]].value},0x{mask:x}ULL{tail}}},')
+        lines.append('}};')
+    return lines

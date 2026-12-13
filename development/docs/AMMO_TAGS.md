@@ -1,0 +1,40 @@
+# 弹药多标签
+
+0.24.0 在原有主分类上增加可组合的静态属性。开发者可以查询游戏数据和扩展配方。玩家兵牌、按钮、伤害和选敌规则保持原样。
+
+## 只读查询
+
+在仓库根目录运行。默认读取最新的本机构建报告。要检查实际部署，可追加 `--file "游戏目录\mods\ztz85iia_model_probe\weapon_targets.json"` 并替换游戏目录。
+
+```powershell
+python development/tools/audit/query_ammo_tags.py --list
+python development/tools/audit/query_ammo_tags.py --all DATALINK HE --exclude INVENTORY
+python development/tools/audit/query_ammo_tags.py --kind GUIDED_BOMB --any OWN_VISION AUTO_ACQUIRE
+python development/tools/audit/query_ammo_tags.py --targets --all FPV PLAYER_CONTROL
+python development/tools/audit/query_ammo_tags.py --id 133437
+```
+
+`--all` 要求全部命中，`--any` 要求至少命中一个，`--exclude` 排除任意命中项。默认显示前 20 条，`--limit 0` 只显示匹配总数。数字 ID 只用于本版回读，跨版本关联使用 GUID。
+
+## 两层数据
+
+- `ammo_tags.ammo` 每个 TAmmunition 一条，包括未划入 11 类的 OTHER、库存、特效和复制变体。每条都有唯一的伤害族标签。未写明 Arme 的记录保留 UNSPECIFIED。0.24.0 中有 459 条，不能据此推定为无伤害。
+- `ammo_tags.targets` 按实体描述符登记，包括两种 FPV。多个弹药共用实体时，只保留共同标签。不同伤害分支以 VARIABLE_PAYLOAD 表示。查询具体载荷应读对应弹药，不能由共享实体反推。
+- TARGETABLE 代表已有可选目标实体。具体组合仍由现有权限和游戏资格判定。PROTECTED 标记专用 APS 弹体，普通供体保持原分类。库存和特效记录与真实游戏载荷分开。
+- 标签描述能力。命中、已拦截、当前使用哪个伤害分支等状态随对局变化，不能写成静态属性。TOP_ATTACK 表示支持该机制，TOP_VARIANT 单独标记专用结算变体。
+
+| 示例 | 标签组合节选 |
+| --- | --- |
+| LINK | HE、BOMB、DATALINK、OWN_VISION、AUTO_ACQUIRE |
+| 照明指令与效果 | ILLUMINATION、EFFECT_ONLY、NO_DIRECT_DAMAGE，排除模板残留的 HEAT 和烟幕 |
+| FPV 库存 | INVENTORY、NO_DIRECT_DAMAGE |
+| 两种可控 FPV | FPV、PLAYER_CONTROL、VARIABLE_PAYLOAD |
+| 巡飞弹 | 实体共用 LOITERING、OWN_VISION 和 VARIABLE_PAYLOAD，两个弹药分支分别为 HE 与 HEAT |
+
+## 添加属性
+
+1. 在[配方](../mod/weapon_targets.json)的 `ammo_tags.groups` 内添加大写名称和未占用的位编号。现有 0 至 36 已用，37 至 63 可用。保留既有编号。超出 64 位需要升级 schema 和读写器。
+2. 仅对特定游戏记录追加属性时，在 `bindings` 中按 DescriptorId 的 32 位小写十六进制 GUID 添加对应名称和标签。已有同 GUID 的绑定直接扩展 tags 数组。复制变体若有独立 GUID，应分别确认是否继承。未知绑定、重复位和重复 GUID 均会中断构建。
+3. 需要从游戏字段自动派生时，在[生成器](../tools/runtime/weapon_targets/ammo_tags.py)添加规则和测试。已有行为标签由[运行时](../tools/runtime/weapon_targets/native.h)消费，新增描述标签本身不会自动改变玩法。
+4. 使用[统一构建](../tools/runtime/weapon_targets/build.cmd)和[部署事务](../tools/runtime/weapon_targets/deploy.py)。构建前按原流程退出游戏并恢复上层。构建会对照打包数据重新生成目录，运行 C++ 查询测试，再编译并封存。不要直接编辑游戏目录的 JSON，运行时查询使用编入 DLL 的同源索引，手改还会破坏控制器校验。
+5. 运行时按 GUID 查找，`tags::has` 检查单个标签，`tags::matches` 组合必需与排除条件。使用[测试](../tools/runtime/weapon_targets/test_tag_index.cpp)核对实际编译表。若只扩展元数据，比较新旧 NDF、字典和原权限表，确认没有玩法漂移。

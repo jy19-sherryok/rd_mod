@@ -177,22 +177,14 @@ def main():
     loc.write(STAGE/'ZZ_Win.dat', {n:extend_dictionary(loc.get(n), labels, {}) for n in loc.entries
                                   if n.endswith(r'\localisation\unites.dic')})
     guid = lambda i: '{{'+','.join(str(x) for x in bytes.fromhex(after.read(i)['DescriptorId']))+'}}'
+    from weapon_targets.ammo_tags import catalog, header
+    result.update(missile=mechanism,loitering=loitering)
+    tags=catalog(after,result,config['ammo_tags'])
+    result['ammo_tags']=tags
     lines = ['#pragma once','#include <array>','#include <cstdint>',
-             'namespace rd::weapon_targets::data {','using Guid=std::array<std::uint8_t,16>;',
-             'struct Ammo {Guid guid;unsigned kind;Guid projectile;bool proxy;};',
-             f'inline const std::array<Ammo,{len(result["ammunition"])}> ammo{{{{']
-    for r in sorted(result['ammunition'], key=lambda r:after.read(r['ammo'])['DescriptorId']):
-        lines.append(f'Ammo{{{guid(r["ammo"])},{r["kind"]},{guid(r["missile"])},{str(r["representation"]=="native-shot-proxy").lower()}}},')
-    lines += ['}};', f'inline const std::array<Guid,{len(result["fpv_units"])}> fpv{{{{']
-    lines += [guid(i)+',' for i in result['fpv_units']]+['}};']
-    targets={r['missile']:r['kind'] for r in result['ammunition']}
-    targets.update({i:int(Kind.LOITERING) for i in result['loitering_units']})
-    lines += ['struct Target {Guid guid;unsigned kind;};',f'inline const std::array<Target,{len(targets)}> targets{{{{']
-    lines += [f'Target{{{guid(i)},{kind}}},' for i,kind in sorted(targets.items(),key=lambda p:after.read(p[0])['DescriptorId'])]+['}};']
-    lines += [f'inline const Guid aps_ammo{guid(result["aps"]["ammo"])};',
-              f'inline const Guid aps_projectile{guid(result["aps"]["missile"])};']
-    fixed=sorted(result['fixed_wing'],key=lambda i:after.read(i)['DescriptorId'])
-    lines += [f'inline const std::array<Guid,{len(fixed)}> fixed_wing{{{{']+[guid(i)+',' for i in fixed]+['}};']
+             'namespace rd::weapon_targets::data {','using Guid=std::array<std::uint8_t,16>;']
+    lines += header(tags)
+    lines += [f'inline const Guid aps_ammo{guid(result["aps"]["ammo"])};']
     policy=result['interception']
     assert policy['fallback']=='native-0.22.3' and policy['protected']==['APS_PROJECTILE']
     rows=[r for r in result['interceptors'] if r['group']]
@@ -216,11 +208,11 @@ def main():
     result.update(version=config['version'],source_sha256=digest(source),ndf_sha256=digest(STAGE/'NDF_Win.dat'),
                   loc_sha256=digest(STAGE/'ZZ_Win.dat'), original_objects=len(original.o),
                   modified_original_objects=[i for i in range(len(original.o)) if original.o[i]!=after.o[i]],
-                  taxonomy_input_sha256=digest(loitering_stage/'NDF_Win.dat'),missile=mechanism,loitering=loitering,
+                  taxonomy_input_sha256=digest(loitering_stage/'NDF_Win.dat'),
                   components=['models-and-equipment','deck-layout','sahol','special-category','air-command',
                               'smoke-self','fpv','awacs','electronic-warfare','airborne-ew','firefighter',
                               'illumination','datalink-revision','engineer','fpv-variants',
-                              'hj9-hj8-top-attack-retarget','weapon-targets','ztz99a-aps','vasilek-loitering'],
+                              'hj9-hj8-top-attack-retarget','weapon-targets','ztz99a-aps','vasilek-loitering','ammo-tags'],
                   status='offline-candidate',combat_tested=False)
     (STAGE/'report.json').write_text(json.dumps(result,indent=2))
     print(json.dumps({k:result[k] for k in ('version','categories','original_objects','fpv_units')}))

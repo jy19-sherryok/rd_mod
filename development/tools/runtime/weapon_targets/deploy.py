@@ -39,7 +39,7 @@ def deploy(action):
     air=STAGE.parent/'air-command/runtime';routing=json.loads((air/'build.json').read_text())
     assert routing['ndf_sha256']==report['ndf_sha256'] and routing['dll_sha256']==deck.digest(air/'air_command.wrgp.dll')
     metadata=dict(schema=1,feature='weapon-targets',version=report['version'],record='missile.md',
-                  categories=report['categories'],fpv_role=38,combat_tested=False,
+                  categories=report['categories'],fpv_role=38,combat_tested=False,ammo_tags=report['ammo_tags'],
                   components=report.get('components',[]),top_attack=report.get('missile'),
                   loitering=report.get('loitering'),
                   interception_policy=report.get('interceptor_permissions'),

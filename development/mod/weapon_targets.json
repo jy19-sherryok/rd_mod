@@ -1,6 +1,30 @@
 {
   "schema": 1,
-  "version": "0.23.1-interception-dev",
+  "version": "0.24.0-ammo-tags-dev",
+  "ammo_tags": {
+    "schema": 1,
+    "groups": {
+      "damage": {"UNSPECIFIED":0, "NO_DIRECT_DAMAGE":1, "KE":2, "HEAT":3, "HE":4, "HMG":5, "SMALL_ARMS":6},
+      "form": {"DIRECT":7, "SHELL":8, "GRENADE":9, "BOMB":10, "MISSILE":11, "ROCKET":12, "FPV":13, "LOITERING":14, "CLUSTER":15},
+      "effects": {"SMOKE":16, "FIRE_EFFECT":17, "FIREFIGHTING":18, "ILLUMINATION":19, "ENGINEER":20},
+      "mechanics": {"DATALINK":21, "OWN_VISION":22, "TOP_ATTACK":23, "TOP_VARIANT":24, "RETARGET":25, "AUTO_ACQUIRE":26, "PLAYER_CONTROL":27, "FIXED_WING_AAM":28},
+      "representation": {"PROXY":29, "TARGETABLE":30, "APS":31, "PROTECTED":32, "INVENTORY":33, "EFFECT_ONLY":34, "VARIABLE_PAYLOAD":35, "FPV_PAYLOAD":36}
+    },
+    "bindings": [
+      {"name":"FPV HEAT","guid":"55362caffac47a406497810c75658b07","tags":["FPV_PAYLOAD","TOP_ATTACK"]},
+      {"name":"FPV HE","guid":"93b5061562b328d413619cf96e08d90f","tags":["FPV_PAYLOAD"]},
+      {"name":"FPV removal","guid":"85982bb72f6e22dfbad81811a1357943","tags":["EFFECT_ONLY"]},
+      {"name":"FPV stock","guid":"b18ae39db56626f74d189ea622c52de3","tags":["INVENTORY"]},
+      {"name":"AWACS/EW stock","guid":"a1ddde01860d4bc60ddadca9ce7bcbe4","tags":["INVENTORY"]},
+      {"name":"EW stock A","guid":"e4a5589c14ceba4cff78f1ad032a2a63","tags":["INVENTORY"]},
+      {"name":"EW stock B","guid":"6a08a2c71c95104ec2957820d864272a","tags":["INVENTORY"]},
+      {"name":"FIRE","guid":"614b54fb63214d67e23924ce3afc909a","tags":["FIREFIGHTING","SMOKE"]},
+      {"name":"ILLUM order","guid":"0002412b19278b51c3f214dbd7c8c237","tags":["ILLUMINATION","EFFECT_ONLY"]},
+      {"name":"ILLUM effect","guid":"c74ebed83057dfc66f99be03d0efaba7","tags":["ILLUMINATION","EFFECT_ONLY"]},
+      {"name":"LINK","guid":"27da45951e9b06fede8889bfddf4bdf7","tags":["DATALINK","OWN_VISION","AUTO_ACQUIRE"]},
+      {"name":"Engineer tools","guid":"657757d7c93f85aababee46173ab2fe5","tags":["ENGINEER","INVENTORY"]}
+    ]
+  },
   "integrate_top_attack": true,
   "integrate_loitering": true,
   "fpv_units": [127439, 133646],

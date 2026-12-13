@@ -5,6 +5,8 @@ python "%~dp0build_data.py"
 if errorlevel 1 exit /b 1
 python "%~dp0verify_data.py"
 if errorlevel 1 exit /b 1
+call "%~dp0test.cmd" catalog
+if errorlevel 1 exit /b 1
 call "%~dp0..\smoke_self\build-capture.cmd" weapon-targets
 if errorlevel 1 exit /b 1
 call "%~dp0..\air_command\build.cmd" "%~dp0..\..\..\build\weapon-targets\NDF_Win.dat"

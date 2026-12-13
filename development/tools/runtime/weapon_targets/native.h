@@ -1,6 +1,5 @@
 #pragma once
-#include "policy.h"
-#include "weapon_targets_data.h"
+#include "tag_index.h"
 #include "../fpv/native_factory.h"
 #include "../awacs/native.h"
 #include <map>
@@ -10,22 +9,13 @@ using namespace rd::smoke::native;
 inline const data::Ammo* ammunition(const void* ammo) {
     if(!ammo||field<unsigned>(ammo)!=0x19b00ac)return nullptr;
     data::Guid guid{};std::memcpy(guid.data(),static_cast<const unsigned char*>(ammo)+0xc,16);
-    const auto it=std::lower_bound(data::ammo.begin(),data::ammo.end(),guid,
-                                  [](const auto& a,const auto& b){return a.guid<b;});
-    return it!=data::ammo.end()&&it->guid==guid?&*it:nullptr;
+    return tags::find(data::ammo,guid);
 }
-inline Kind target_kind(void* unit) {
-    if(!unit||field<unsigned>(unit)!=0x199440c)return Kind::Other;
-    const void* d=field<void*>(unit,0x28);if(!d)return Kind::Other;
+inline const data::Target* target_profile(void* unit) {
+    if(!unit||field<unsigned>(unit)!=0x199440c)return nullptr;
+    const void* d=field<void*>(unit,0x28);if(!d)return nullptr;
     data::Guid guid{};std::memcpy(guid.data(),static_cast<const unsigned char*>(d)+0xc,16);
-    if(guid==data::aps_projectile)return Kind::ProtectedAPS;
-    if(std::find(data::fpv.begin(),data::fpv.end(),guid)!=data::fpv.end())return Kind::FPV;
-    const auto it=std::lower_bound(data::targets.begin(),data::targets.end(),guid,
-                                  [](const auto& a,const auto& b){return a.guid<b;});
-    if(it==data::targets.end()||it->guid!=guid)return Kind::Other;
-    if(it->kind==static_cast<unsigned>(Kind::InfraredAA)&&
-       std::binary_search(data::fixed_wing.begin(),data::fixed_wing.end(),guid))return Kind::FixedWingIR;
-    return static_cast<Kind>(it->kind);
+    return tags::find(data::targets,guid);
 }
 inline bool aps_ammunition(void* ammo) {
     return ammo&&field<unsigned>(ammo)==0x19b00ac&&
@@ -53,9 +43,7 @@ inline void* spawn_owned(const void* team,const data::Guid& guid,const Float3& p
 inline const data::Permission* permission(void* ammo) {
     if(!ammo||field<unsigned>(ammo)!=0x19b00ac)return nullptr;
     data::Guid guid{};std::memcpy(guid.data(),static_cast<const unsigned char*>(ammo)+0xc,16);
-    const auto it=std::lower_bound(data::permissions.begin(),data::permissions.end(),guid,
-                                  [](const auto& a,const auto& b){return a.guid<b;});
-    return it!=data::permissions.end()&&it->guid==guid?&*it:nullptr;
+    return tags::find(data::permissions,guid);
 }
 class Manager {
     struct Record {void* ammo=nullptr;unsigned sequence=0,entity=~0u;void* identity=nullptr;
@@ -80,7 +68,7 @@ public:
     void reset(){shots_.clear();observed_.clear();world_=nullptr;tick_=0;pumped_=~0u;}
     template<class Eligible> bool eligible(void* ammo,void* target,Eligible original) {
         const bool aps=aps_ammunition(ammo);
-        const Kind kind=target_kind(target);
+        const Kind kind=tags::target_kind(target_profile(target));
         if(kind==Kind::Other&&!aps)return original();
         const auto* p=permission(ammo);
         const auto* a=kind==Kind::FPV?ammunition(ammo):nullptr;
@@ -97,7 +85,7 @@ public:
     void remember(void* shot) {
         if(!clock()||!shot)return;
         void* ammo=field<void*>(shot);const auto* a=ammunition(ammo);
-        if(!a||!a->proxy)return;
+        if(!a||!tags::has(a->tags,data::Tag::T_PROXY))return;
         const auto key=std::make_pair(ammo,field<unsigned>(shot,0x5c));
         if(shots_.count(key))return;
         const Float3 start=field<Float3>(shot,0x14),end=field<Float3>(shot,0x20);
