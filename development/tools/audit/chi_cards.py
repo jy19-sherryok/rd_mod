@@ -6,6 +6,7 @@ import json
 import math
 from pathlib import Path
 import re
+import sys
 import urllib.request
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -74,8 +75,10 @@ def appearance_status(spec):
         return ''
     if 'visual' in spec:
         return '游戏机体代用 '+str(spec['visual'])
-    if spec['role'] in ('FIGHTER','STRIKE') and spec['name'].startswith(('J-36 ','J-XDS ')):
+    if spec['name'].startswith(('J-36 ','J-XDS ')):
         return '概念机代用 '+str(spec.get('mesh','J20'))
+    if spec.get('air')=='MISSION' and spec['donor']==127538:
+        return '项目空警-2000 代用'
     if spec.get('mesh'):
         return '外部机体 '+spec['mesh']+'（同族共用）'
     if spec.get('frame'):
@@ -91,6 +94,73 @@ def appearance_status(spec):
     return '沿用供体外观 '+str(spec['donor'])
 
 
+def index_checks(rows, checks):
+    """Capture order can differ from recipe order, especially across decks."""
+    by_number = {n:(file,tick,hp) for file,tick,n,_,hp in checks}
+    if len(by_number)!=len(rows) or set(by_number)!={c['serializer_id'] for c in rows}:
+        raise ValueError('Ambiguous or missing deck number in live evidence')
+    return {c['id']:by_number[c['serializer_id']] for c in rows}
+
+
+def slot_summary(manager, read, lang):
+    """Group by actual stock pool, not by turret or the shared UI index."""
+    visible, hidden = {}, {}
+    for t in manager.get('TurretDescriptorList', []):
+        for m in read(t['ref'])['MountedWeaponDescriptorList']:
+            mount = read(m['ref'])
+            idx = mount.get('SalvoStockIndex', 0)
+            if not 0 <= idx < len(manager['Salves']):
+                raise ValueError('Invalid salvo stock index '+str(idx))
+            ammo = read(mount['Ammunition']['ref'])
+            name = lang[bytes.fromhex(ammo['Name'])].decode('utf-16le')
+            stock = manager['Salves'][idx] * ammo.get('AffichageMunitionParSalve', 1)
+            group = hidden if mount.get('SalvoStockIndex_ForInterface', 0) < 0 else visible
+            group.setdefault(idx, {})[f'{name} ×{stock}'] = None
+    return tuple(' / '.join(f"#{idx} "+' | '.join(group[idx]) for idx in sorted(group))
+                 for group in (visible, hidden))
+
+
+def readback(stage, report):
+    sys.path.insert(0, str(ROOT/'development/tools/runtime'))
+    try:
+        from weapon_targets.build_data import APSEditor, Edat, MEMBER, body, digest
+        from formats import dictionary
+    finally:
+        sys.path.pop(0)
+    ndf, loc = stage/'NDF_Win.dat', stage/'ZZ_Win.dat'
+    if digest(ndf)!=report['ndf_sha256'] or digest(loc)!=report['loc_sha256']:
+        raise ValueError('Mismatched current archives and report')
+    db = APSEditor(Edat(ndf).get(MEMBER)).db
+    lang = dictionary(Edat(loc).get(r'pc\localisation\us\localisation\unites.dic'))
+    result = {}
+    for c in report['china']['cards']:
+        unit = db.read(c['unit'])
+        if unit['ClassNameForDebug']!='Unit_RD_'+c['source']:
+            raise ValueError('Unexpected unit for '+c['name'])
+        mods = dict(unit['Modules'])
+        wm = db.read(body(db, mods['WeaponManager'])) if 'WeaponManager' in mods else {}
+        if wm.get('Salves', [])!=c['stocks']:
+            raise ValueError('Unexpected stock for '+c['name'])
+        result[c['id']] = slot_summary(wm, db.read, lang)
+    return result
+
+
+def draft_rows(draft):
+    names = {w['id']:w['name'] for w in draft['weapons']}
+    rows = {}
+    for unit in draft['units']:
+        if unit['country']!='CHI':
+            continue
+        for load in unit['loadouts']:
+            slots = ' / '.join(f"{names[s['weapon_id']]} ×{load['magazines'][s['magazine']]}"
+                               for s in load['slots'])
+            key = unit['id'], load['id']
+            if key in rows:
+                raise ValueError('Ambiguous draft loadout '+load['id'])
+            rows[key] = unit['branch'], unit['class'], slots
+    return rows
+
+
 def progress(stage, output):
     report = json.loads((stage/'report.json').read_bytes())
     raw = (stage/'chi-plan.json').read_bytes()
@@ -99,7 +169,10 @@ def progress(stage, output):
     specs = json.loads(raw)
     photos = json.loads((ROOT/'development/mod/china_cards.json').read_bytes())['photos']
     cards = {c['id']:(i,c) for i,c in enumerate(report['china']['cards'],1)}
+    current_slots = readback(stage, report)
+    original = draft_rows(json.loads((ROOT/'modern data/data/brainstorm.json').read_bytes()))
     verified = {}
+    captures = {}
     for batch in range(1,(len(cards)+19)//20+1):
         folder = BUILD/('chi-evidence'+(str(batch) if batch>1 else ''))
         if not folder.is_dir():
@@ -107,6 +180,7 @@ def progress(stage, output):
         old, rows, checks = evidence(folder,batch)
         if len(checks)!=min(20,len(specs)-(batch-1)*20):
             raise ValueError('Incomplete batch '+str(batch))
+        captures.update(index_checks(rows, checks))
         for c in rows:
             _,current = cards[c['id']]
             if any(c[k]!=current[k] for k in ('unit','company','serializer_id','source')):
@@ -115,7 +189,10 @@ def progress(stage, output):
     with output.open('w',encoding='utf-8-sig',newline='') as f:
         writer = csv.writer(f)
         writer.writerow(['批次','序号','状态','平台','挂载','兵牌','分类','角色','标签','价格','卡组编号',
-                         '供体编号','照片','挂载ID','生成实测版本 SHA-256','当前外观来源','照片来源页'])
+                         '供体编号','照片','挂载ID','生成实测版本 SHA-256','当前外观来源','照片来源页',
+                         '单位编号','编队编号','实机快照','采样 tick','采样时生命值','计划槽位（非实测）',
+                         '当前归档槽位与显示库存（离线）','当前归档隐藏槽位（离线）',
+                         '当前草案分类','当前草案角色','当前草案槽位'])
         for k,s in sorted(specs.items(),key=lambda item:cards.get(item[0],(9999,))[0]):
             index, c = cards.get(k,('',{}))
             status = '已构建' if c else '待制作'
@@ -124,7 +201,11 @@ def progress(stage, output):
             writer.writerow([(index+19)//20 if index else '',index,status,s['title'],s['variant'],c.get('name'),
                              s['branch'],s['role'],' '.join(s['tags']),c.get('price'),c.get('serializer_id'),
                              c.get('donor'),c.get('photo'),k,verified.get(k),appearance_status(s),
-                             photos[c['photo']]['page'] if c else ''])
+                             photos[c['photo']]['page'] if c else '',c.get('unit'),c.get('company'),
+                             *captures.get(k,('','','')),
+                             ' / '.join(f"{v.get('label') or v['name']} ×{v['stock']}" for v in s['slots']),
+                             *current_slots.get(k, ('','')),
+                             *original.get((s['platform'],k), ('未找到','',''))])
     print('Planned',len(specs),'built',len(cards),'spawned across versions',len(verified))
 
 

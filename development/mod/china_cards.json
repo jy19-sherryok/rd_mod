@@ -4453,6 +4453,60 @@
         "year": 2025,
         "speed": 35
       }
+    },
+    {
+      "id": "L_98f23407b4a6",
+      "platform": "CHI_777d510a40",
+      "name": "BZK-005",
+      "donor": 127538,
+      "price": 65,
+      "photo": "558_3",
+      "air": "MISSION",
+      "visual": 20708,
+      "tuning": {
+        "speed": 450,
+        "ecm": 10
+      }
+    },
+    {
+      "id": "L_db2de5d2dc29",
+      "platform": "CHI_690d34f943",
+      "name": "CH-802",
+      "donor": 127538,
+      "price": 25,
+      "photo": "564_0",
+      "air": "MISSION",
+      "visual": 20708,
+      "tuning": {
+        "available_hardened": 4
+      }
+    },
+    {
+      "id": "L_c7ef15944d00",
+      "platform": "CHI_e7f94782c5",
+      "name": "VTOL ISR",
+      "donor": 127538,
+      "price": 30,
+      "photo": "565_3",
+      "air": "MISSION",
+      "visual": 20708,
+      "tuning": {
+        "available_hardened": 4
+      }
+    },
+    {
+      "id": "L_aadb9eb83d4d",
+      "platform": "CHI_38419ed34c",
+      "name": "AG600 FIRE",
+      "donor": 127538,
+      "price": 80,
+      "photo": "469_0",
+      "air": "MISSION",
+      "visual": 133418,
+      "store": 133427,
+      "tuning": {
+        "year": 2025
+      }
     }
   ],
   "photos": {
@@ -5337,6 +5391,30 @@
       "title": "硬核！大型无人作战艇\"虎鲸\"全球首次公开亮相_新浪新闻",
       "src": "https://k.sinaimg.cn/n/sinakd20241110s/198/w1074h724/20241110/4889-7a2f8ee4f6f83a370244e619cc6882a8.jpg/w700d1q75cms.jpg?by=cms_fixed_width",
       "sha256": "2bc1d3a3ac95ab7b38319afcf14322dfd4ea80cf2b3cc3f5a944574d87815b96"
+    },
+    "558_3": {
+      "page": "https://k.sina.com.cn/article_1499104401_595a8491040016z8i.html",
+      "title": "长春航展现场，贴满任务标记的BZK-005无人机|长春市|无人机_新浪新闻",
+      "src": "https://k.sinaimg.cn/n/sinakd20230725ac/192/w1024h768/20230725/23b4-1c2bc32a5e4128c2178ce963699b893b.jpg/w700d1q75cms.jpg?by=cms_fixed_width",
+      "sha256": "b9d66f2a26b1400e76a02617901bc6034eb1c1010d8f6e064206286d3787d639"
+    },
+    "564_0": {
+      "page": "https://finance.sina.com.cn/jjxw/2023-11-19/doc-imzvcanu3768876.shtml",
+      "title": "国家科技创新成果展 “飞天遁地”秀出科技硬实力|无人机_新浪财经_新浪网",
+      "src": "https://n.sinaimg.cn/spider20231119/488/w767h521/20231119/0e03-830e7b0a68e0afeb3de6abf601ca7e32.jpg",
+      "sha256": "faf78577f8bfedf0457c9d4bac98870a3e6791cd7f550a1699605f454b6ce530"
+    },
+    "565_3": {
+      "page": "https://k.sina.com.cn/article_1499104401_595a849104001j7cu.html",
+      "title": "亮相中国航展! 飞马机器人「新一代中型垂直起降固定翼无人机V1」全球首发！|珠海航展|创新力|一机_新浪新闻",
+      "src": "https://k.sinaimg.cn/n/sinakd20241114ac/350/w690h460/20241114/cbd4-cbad667d8b29b794bc87b9e41e1ed5fc.jpg/w700d1q75cms.jpg?by=cms_fixed_width",
+      "sha256": "265dae3ed146e13cd38fa8fa9cede72fea6de08afd625566eb4f22479ede8204"
+    },
+    "469_0": {
+      "page": "https://finance.sina.com.cn/jjxw/2025-11-03/doc-infwapiz1269210.shtml",
+      "title": "AG600“鲲龙”圆满完成首次野外环境汲水投水演练|AG600_新浪财经_新浪网",
+      "src": "https://n.sinaimg.cn/spider20251103/87/w1080h607/20251103/d58f-b726f1a9fd69f71eebdfe808a645651f.jpg",
+      "sha256": "0d01fe3b8ea15df421cc8f78a42b3f0a3165b44334b6da8b340f0de90f294dbe"
     }
   }
 }

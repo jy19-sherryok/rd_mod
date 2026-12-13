@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
-from chi_cards import check, evidence
+from chi_cards import check, evidence, index_checks, slot_summary
 
 
 class SpawnCheck(unittest.TestCase):
@@ -28,6 +28,13 @@ class SpawnCheck(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'L_b'):
             check([self.card,other],[('a',dict(tick=1,entities=[self.unit]))])
 
+    def test_capture_index(self):
+        rows = [self.card, dict(self.card,id='b',serializer_id=102)]
+        seen = [('z',11,102,'B',3.), ('a',4,101,'A',1.)]
+        self.assertEqual(index_checks(rows,seen), {'L_a':('a',4,1.),'b':('z',11,3.)})
+        with self.assertRaises(ValueError):
+            index_checks(rows,[seen[0],seen[0]])
+
     def test_archive_fingerprint(self):
         with TemporaryDirectory() as tmp:
             folder = Path(tmp)
@@ -39,6 +46,21 @@ class SpawnCheck(unittest.TestCase):
                 evidence(folder,1)
             record.write_text(json.dumps(dict(ndf_sha256='a',samples=[sample])))
             self.assertEqual(len(evidence(folder,1)[2]),1)
+
+    def test_shared_pool_and_hidden_mount(self):
+        lang = {b'A':'Card'.encode('utf-16le')}
+        db = {1:dict(MountedWeaponDescriptorList=[dict(ref=i) for i in [2,2,3,4]]),
+              2:dict(Ammunition=dict(ref=5)),
+              3:dict(Ammunition=dict(ref=5),SalvoStockIndex=1,SalvoStockIndex_ForInterface=0),
+              4:dict(Ammunition=dict(ref=5),SalvoStockIndex=2,SalvoStockIndex_ForInterface=-1),
+              5:dict(Name='41',AffichageMunitionParSalve=4)}
+        manager = dict(TurretDescriptorList=[dict(ref=1)],Salves=[2,1,3])
+        self.assertEqual(slot_summary(manager, db.__getitem__, lang),
+                         ('#0 Card ×8 / #1 Card ×4','#2 Card ×12'))
+        self.assertEqual(slot_summary({}, db.__getitem__, lang), ('',''))
+        db[3]['SalvoStockIndex'] = -1
+        with self.assertRaises(ValueError):
+            slot_summary(manager, db.__getitem__, lang)
 
 
 if __name__=='__main__':
