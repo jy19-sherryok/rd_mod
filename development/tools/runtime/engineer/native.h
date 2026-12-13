@@ -5,7 +5,15 @@
 #include "../awacs/native.h"
 namespace rd::engineer::native {
 using namespace rd::smoke::native;
-inline bool supported(const void* descriptor){return descriptor&&!std::memcmp(static_cast<const unsigned char*>(descriptor)+0xc,data::unit.data(),16);}
+inline bool supported(const void* descriptor){
+    if(!descriptor)return false;
+    const auto* id=static_cast<const unsigned char*>(descriptor)+0xc;
+#ifdef RD_WEAPON_TARGETS
+    for(const auto& unit:rd::weapon_targets::data::chi_engineer_units)
+        if(rd::weapon_targets::data::matches(id,unit))return true;
+#endif
+    return !std::memcmp(id,data::unit.data(),16);
+}
 inline void* entity_object(unsigned id){
     using Resolve=void* (__thiscall*)(const unsigned*);return at<Resolve>(0xb00690)(&id);
 }

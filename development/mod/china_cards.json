@@ -7,7 +7,8 @@
     "89986": "HJ-9",
     "86718": "HN-6",
     "89965": "AGL",
-    "81464": "QJC-89"
+    "81464": "QJC-89",
+    "85293": "Tools"
   },
   "cards": [
     {
@@ -70,7 +71,10 @@
       "id": "L_6a2f3ddd55c3",
       "platform": "CHI_96666180fd",
       "name": "SHANDI",
-      "deck_types": ["motorized", "airborne"],
+      "deck_types": [
+        "motorized",
+        "airborne"
+      ],
       "donor": 18881,
       "price": 20,
       "photo": "88_0"
@@ -87,7 +91,9 @@
       "id": "L_dc971b51fa76",
       "platform": "CHI_f1eba530db",
       "name": "KONG JIANG",
-      "deck_types": ["airborne"],
+      "deck_types": [
+        "airborne"
+      ],
       "donor": 18881,
       "price": 25,
       "photo": "57_0"
@@ -171,6 +177,80 @@
       "donor": 18894,
       "price": 15,
       "photo": "51_3"
+    },
+    {
+      "id": "L_1ce9ea52bfa1",
+      "platform": "CHI_27210a3ba8",
+      "name": "GONG BING",
+      "donor": 133474,
+      "price": 15,
+      "photo": "100_1"
+    },
+    {
+      "id": "L_272b2bc03bf3",
+      "platform": "CHI_174b7fcd84",
+      "name": "LV ZHIHUI",
+      "donor": 18883,
+      "price": 100,
+      "photo": "58_2"
+    },
+    {
+      "id": "L_c48445f04a96",
+      "platform": "CHI_37805c9262",
+      "name": "FPV ZU",
+      "donor": 127509,
+      "price": 25,
+      "photo": "103_0"
+    },
+    {
+      "id": "L_c77a3174a1c6",
+      "platform": "CHI_b23893184c",
+      "name": "QIAN YAN FOB",
+      "donor": 20837,
+      "price": 75,
+      "photo": "105_0"
+    },
+    {
+      "id": "L_98f9df361bec",
+      "platform": "CHI_80482d86e9",
+      "name": "ZTZ-100",
+      "donor": 20067,
+      "price": 220,
+      "photo": "132_1",
+      "gun": "105mm ZTZ-100",
+      "tuning": {
+        "year": 2025,
+        "ecm": 30,
+        "road_speed": 80
+      }
+    },
+    {
+      "id": "L_2c99d4f6a391",
+      "platform": "CHI_d740002efb",
+      "name": "ZTZ-99A",
+      "donor": 126813,
+      "price": 180,
+      "photo": "116_0",
+      "gun": "125mm ZPT-98",
+      "tuning": {
+        "year": 2011,
+        "road_speed": 80
+      }
+    },
+    {
+      "id": "L_1c6ef9acff61",
+      "platform": "CHI_bc1a4bb217",
+      "name": "ZTQ-15",
+      "donor": 126643,
+      "price": 85,
+      "photo": "118_4",
+      "gun": "105mm ZTQ-15",
+      "tuning": {
+        "year": 2018,
+        "speed": 60,
+        "combat_speed": 60,
+        "road_speed": 70
+      }
     }
   ],
   "photos": {
@@ -287,6 +367,48 @@
       "title": "闻令而动！西藏山南军分区开展山地战斗演练-新华网",
       "src": "https://www.news.cn/mil/2022-01/18/1211533802_16424908982071n.jpg",
       "sha256": "b0154139bbe3081946af6c0933db6e8b57aed248a2d165677321e46471b16198"
+    },
+    "100_1": {
+      "page": "https://www.news.cn/mil/2023-09/13/c_1212267454.htm",
+      "title": "草原砺兵！直击第82集团军某旅工兵分队布扫雷实战化演练-新华网",
+      "src": "https://www.news.cn/mil/2023-09/13/1212267454_16945668382551n.jpg",
+      "sha256": "3eb61c0b05a55b4ea0c1a9a78e340cd2bac1e810455e71a2d63a103ac71c948f"
+    },
+    "58_2": {
+      "page": "https://www.news.cn/2022-08/07/c_1128896817.htm",
+      "title": "立身为旗的“党代表”——记空降兵某部政治教导员余海龙-新华网",
+      "src": "https://www.news.cn/2022-08/07/1128896817_16598837853721n.jpg",
+      "sha256": "73e73158f373ce2af99289b4b69c0657f5b5bedd13031df9ccce2d483029903b"
+    },
+    "103_0": {
+      "page": "https://www.news.cn/mil/2024-06/07/c_1212369392.htm",
+      "title": "武警战士穿越机训练大场面：锻造“战场鹰眼” 练就“火眼金睛”-新华网",
+      "src": "https://www.news.cn/mil/2024-06/07/1212369392_17176606099101n.jpg",
+      "sha256": "0b87330973729f4cb83ac9a58858ac2a4f38fcb82a854e6943f6c7d3aaf6f064"
+    },
+    "105_0": {
+      "page": "https://www.news.cn/mil/2023-04/06/c_1211964963.htm",
+      "title": "战车驰骋, 烟尘漫卷：新疆军区某团后装保障演练掠影-新华网",
+      "src": "https://www.news.cn/mil/2023-04/06/1211964963_16807513992671n.jpg",
+      "sha256": "954775eee7974e618330f5152b182ebbc059f71044aeb516d58b9916d9bdb4e3"
+    },
+    "132_1": {
+      "page": "https://finance.sina.com.cn/jjxw/2025-09-03/doc-infpewak7906600.shtml",
+      "title": "100坦克首次亮相，解读来了！|战车_新浪财经_新浪网",
+      "src": "https://n.sinaimg.cn/spider20250903/60/w1080h580/20250903/1888-fe83831b5ffcd4a644809e31e99dda12.jpg",
+      "sha256": "faeda9b0ac9f2bb387af534466f4a56327d7e2acbd07ac19c4cde906aa8a1885"
+    },
+    "116_0": {
+      "page": "https://mil.news.sina.com.cn/china/2021-11-05/doc-iktzqtyu5583129.shtml?tj=cxvertical_pc_pager_spt&tr=174",
+      "title": "西部战区\"土豪旅\"训练视频披露 99A坦克牵引机动|99A|坦克_新浪军事_新浪网",
+      "src": "https://n.sinaimg.cn/mil/crawl/60/w550h310/20211105/a655-a9c2a7a56fa1d0e795567bb7b185aaf1.jpg",
+      "sha256": "e73e67d7f948088de65982a2c8e536f1bf0ab24e222d7f6cdd693af89eb1be25"
+    },
+    "118_4": {
+      "page": "https://mil.news.sina.com.cn/china/2020-06-17/doc-iircuyvi8930081.shtml",
+      "title": "我军15坦克高原演练展示新型穿甲弹 可击穿印度T90|高原|印度_新浪军事_新浪网",
+      "src": "https://n.sinaimg.cn/mil/crawl/781/w500h281/20200617/1b22-iuzasxt1471866.jpg",
+      "sha256": "1718d9e75ef33bc365b7d23cfbf1e3f507148d622ebf2416f69717333fd52b4e"
     }
   }
 }
