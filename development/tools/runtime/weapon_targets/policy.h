@@ -55,5 +55,23 @@ inline Point ballistic_position(Point start,Point end,double duration,double ela
     return {start.x+(end.x-start.x)*f,start.y+(end.y-start.y)*f,
             start.z+(end.z-start.z)*f+.5*gravity*t*(duration-t)};
 }
-inline bool cancelled(bool spawned,bool same_identity,bool alive){return spawned&&(!same_identity||!alive);}
+// Require real hostile damage. Only the designated flak round also
+// accepts native splash events against nearby proxies.
+inline bool proxy_damage(bool hostile,unsigned victim,unsigned aimed,unsigned type,bool flak=false) {
+    return hostile && victim!=~0u && (victim==aimed || flak) && type==2;
+}
+inline bool cancelled(bool damaged,bool same_identity,bool alive){return damaged&&(!same_identity||!alive);}
+struct Selection {
+    unsigned id=~0u;
+    const void* identity=nullptr;
+    unsigned sequence=0;
+    bool matches(unsigned other,const void* ptr,unsigned serial) const {
+        return ptr && identity==ptr && id==other && serial==sequence;
+    }
+};
+// Manual orders take precedence, then a mount in use, then a selected
+// target. On ties, use the main gun. APS is never on this bearing.
+inline unsigned yaw_priority(bool manual,bool active,bool selected) {
+    return manual && selected?3u:active && selected?2u:selected?1u:0u;
+}
 }

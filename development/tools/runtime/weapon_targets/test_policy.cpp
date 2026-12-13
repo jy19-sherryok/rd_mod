@@ -53,11 +53,22 @@ int main() {
     for(auto k:{Kind::Other,Kind::RadarAA,Kind::InfraredAA,Kind::Indirect,Kind::Bomb,Kind::GuidedBomb,Kind::Antiship})
         assert(!permits_aps(k,false));
     assert(permits_aps(Kind::Other,true)); // FPV units retain helicopter movement.
-    // Only a successfully spawned, then destroyed/reused proxy cancels a shot.
+    assert(!proxy_damage(false,10,10,2) && !proxy_damage(true,10,11,2));
+    assert(!proxy_damage(true,10,10,1) && !proxy_damage(true,~0u,~0u,2));
+    assert(proxy_damage(true,10,10,2));
+    assert(proxy_damage(true,10,11,2,true) && !proxy_damage(false,10,11,2,true));
+    assert(!proxy_damage(true,10,11,1,true));
     assert(!cancelled(false,false,false));
+    assert(!cancelled(false,true,false) && !cancelled(false,false,true));
     assert(!cancelled(true,true,true));
     assert(cancelled(true,false,true));
     assert(cancelled(true,true,false));
+    const Selection saved{42,&first,73};
+    assert(saved.matches(42,&first,73) && !saved.matches(42,&first,74));
+    assert(!saved.matches(42,&third,73) && !saved.matches(41,&first,73));
+    assert(yaw_priority(true,false,true)>yaw_priority(false,true,true));
+    assert(yaw_priority(false,true,true)>yaw_priority(false,false,true));
+    assert(yaw_priority(false,false,true)>yaw_priority(false,true,false));
     const Point a{0,0,100},b{100,50,0};
     const auto start=ballistic_position(a,b,10,0,20);
     const auto middle=ballistic_position(a,b,10,5,20);

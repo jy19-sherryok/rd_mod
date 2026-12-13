@@ -7,6 +7,7 @@ import argparse
 import ctypes as ct
 from ctypes import wintypes as wt
 import json
+import math
 import hashlib
 from pathlib import Path
 import re
@@ -94,6 +95,9 @@ def main():
                                     item['weapons'].append(dict(turret=ti,mount=wi,ammo_object=ao,ammo_guid=aid,
                                         owner=hex(u(tr+0xb8)),target=hex(u(tr+0x120)),state=u(tr+0x84),
                                         cursor=hex(cursor),raw=read(cursor,0x70).hex(),turret_raw=read(tr,0x128).hex()))
+                                    if name=='Unit_RD_C625E_CHI' and ti<2 and u(tr)==0x19bef94:
+                                        item['weapons'][-1].update(yaw=f(tr+0x20c),pitch=f(tr+0x204),
+                                            speed_deg=math.degrees(f(u(tr+0x7c)+0x48)))
                     row['entities'].append(item)
             result['samples'].append(row)
             if sample%10==0 or sample+1==o.samples:

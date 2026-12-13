@@ -59,6 +59,11 @@ def recipe(packed, r, c, labels):
     m['TypeUnit'] = selector(pm['TypeUnit']['ref'],'type',NameInMenuToken=name,GenerateName=False)
     cid = d.read(body(d,m['CompanyUnit']))['CompanyDescriptor']['ref']
     cm = dict(d.read(cid)['Modules'])
+    # The wheeled donor uses the plain SAM map symbol. Keep its movement,
+    # but take both identified map textures and hint from the PGZ95.
+    radar_company = d.read(body(d,pm['CompanyUnit']))['CompanyDescriptor']['ref']
+    cm['Label'] = dict(d.read(radar_company)['Modules'])['Label']
+    assert d.read(body(d,cm['Label']))['NATOTextureName']=='NATO_AA_Flak_Vehicle_RAD'
     for k,v in list(cm.items()):
         if 'CompanyName' in d.read(body(d,v)):
             cm[k] = (selector(v['ref'],'company/'+k,CompanyName=name) if d.cls(v['ref'])=='TModuleSelector'
@@ -77,6 +82,13 @@ def recipe(packed, r, c, labels):
         row = next(x for x in r['interceptors'] if x['ammo']==src)
         assert row['group']==('RADAR_GUN' if key=='gun' else 'RADAR_AA')
         changes = dict(TempsDeVisee=c[key+'_aim_seconds'])
+        if key=='gun':
+            # The 625E has one projectile envelope. Do not compound the
+            # global shell/bomb multiplier or change its air/ground ranges.
+            radius = c['gun_projectile_range_m'] * (520. / 7.)
+            changes.update(PorteeMaximaleProjectile=radius,
+                           RadiusSplashPhysicalDamages=c['gun_splash_radius_m']*(520./7.))
+            row = dict(row,base_range=radius,range=radius,rule='625E-uniform')
         if key=='aa':
             changes.update(NbTirParSalves=c['aa_per_salvo'], AffichageMunitionParSalve=c['aa_per_salvo'],
                            IsFireAndForget=c['aa_fire_and_forget'], TempsEntreDeuxTirs=c['aa_interval_seconds'],
@@ -143,7 +155,10 @@ def recipe(packed, r, c, labels):
     gen = clone(68147,'generator',Missiles=rounds,MissileCarriageConnoisseur=ref(con))
     assert not template.get('SubDepictionGenerators')
     event = [d.read(aps['mount'])['EffectTag'],'tir','1']
-    operators = [ref(clone(op['ref'],'operator/'+str(op['ref']),MinYAngle=lo,MaxYAngle=hi))
+    # Two co-located mesh pivots consume ONE common yaw property. Keep
+    # separate elevation properties so the rack pitches independently.
+    operators = [ref(clone(op['ref'],'operator/'+str(op['ref']),MinYAngle=lo,MaxYAngle=hi,
+                           ZAxisPhysicalPropertyName='tourelle1'))
                  if op['ref'] in (59059,60294) else op for op in template['Operators']]
     e.patch(tid,Operators=operators+[ref(59061)],SubDepictionGenerators=[ref(gen)],
             Actions=template['Actions']+[[event,ref(aps['effect'])]])
@@ -175,6 +190,9 @@ def recipe(packed, r, c, labels):
                      livery=art_spec,atlas_sha256=digest(atlas),
                      template=tid,missile_mesh=missile_mesh['ref'],stock=stock[:4],smoke=c['smoke'],
                      ecm=c['ecm'],name_token=name,prefer_unassigned=c['prefer_unassigned'],
+                     gun_projectile_range_m=c['gun_projectile_range_m'],shared_yaw='tourelle1',
+                     gun_splash_radius_m=c['gun_splash_radius_m'],
+                     rotation_deg_per_second=c['rotation_deg_per_second'],
                      accuracy=c['accuracy'],moving_accuracy=c['moving_accuracy'],**private)
     return e.finish()
 
@@ -318,6 +336,10 @@ def verify(old,d,r,c,stage):
         assert d.read(oid)==dict(old.read(oid),**{key:old.read(oid)[key]+[item]})
     m = dict(u['Modules'])
     assert d.read(body(d,m['CompanyUnit']))['CompanyDescriptor']['ref']==rec['company']
+    label = d.read(body(d,dict(d.read(rec['company'])['Modules'])['Label']))
+    assert label==dict(old.read(86467),CompanyName=rec['name_token'])
+    assert label['NATOTextureName']=='NATO_AA_Flak_Vehicle_RAD'
+    assert label['RTSTexture']=={'ref':94169} and label['NATOTexture']=={'ref':94170}
     assert d.read(body(d,m['TypeUnit']))['NameInMenuToken']==rec['name_token']
     manager = d.read(body(d,m['WeaponManager']))
     assert manager['Salves']==[2,2,-1,4]+[-1]*25
@@ -353,6 +375,19 @@ def verify(old,d,r,c,stage):
         assert math.isclose(t['AngleRotationMax'], math.tau, rel_tol=1e-6)
         assert math.isclose(math.degrees(t['VitesseRotation']),c['rotation_deg_per_second'],rel_tol=1e-6)
         op = ops[t['Tag']]
+        assert op['ZAxisPhysicalPropertyName']==rec['shared_yaw']=='tourelle1'
+        assert op['YAxisPhysicalPropertyName']==f'tourelle{n}axe'
+        assert op['ZAxisNode']==f'Tourelle_{n:02}' and op['YAxisNode']==f'Axe_Canon_{n:02}'
+        if key=='gun':
+            row=next(x for x in r['interceptors'] if x['ammo']==rec[key])
+            assert rec['gun_projectile_range_m']==c['gun_projectile_range_m']==4000
+            assert row['base_range']==row['range']==4000*(520./7.)
+            assert math.isclose(ammo['PorteeMaximaleProjectile'],row['range'],rel_tol=1e-7)
+            assert rec['gun_splash_radius_m']==c['gun_splash_radius_m']==25
+            assert math.isclose(ammo['RadiusSplashPhysicalDamages'],25*(520./7.),rel_tol=1e-7)
+            for prop in ('PorteeMaximale','PorteeMaximaleTBA','PorteeMaximaleHA','PorteeMaximaleBateaux',
+                         'PhysicalDamages','SuppressDamages','RadiusSplashSuppressDamages'):
+                assert ammo.get(prop)==old.read(c[key]).get(prop)
         for bound in ('Min','Max'):
             value = t[f'AngleRotation{bound}Pitch']
             assert value==op[bound+'YAngle']

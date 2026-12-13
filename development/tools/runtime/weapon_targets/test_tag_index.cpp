@@ -51,7 +51,8 @@ int main(){
         assert(p.link==(gun || aa));
         assert(p.land==(aa || std::strcmp(p.group,"RADAR_AA")==0));
         assert(p.gun==(gun || std::strcmp(p.group,"RADAR_GUN")==0));
-        assert(p.maximum==(p.gun?1.5f:1.f)*p.base);
+        if(gun)assert(p.maximum==p.base && p.base==4000.f*520.f/7.f);
+        else assert(p.maximum==(p.gun?1.5f:1.f)*p.base);
         if(p.gun)++radar;
         if(p.land){++land;assert(p.mask==2072);}
         if(!std::strcmp(p.group,"SHIP_AA")){++ship;assert(p.mask==6160);}

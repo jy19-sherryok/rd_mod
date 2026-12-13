@@ -48,6 +48,35 @@ inline const data::Permission* permission(void* ammo) {
 inline bool live(void* unit) {
     return unit && field<unsigned>(unit)==0x199440c && field<unsigned char>(unit,0x40);
 }
+inline bool shared_yaw(void* turret,float dt,float goal,float hull) {
+    using Turn=bool (__thiscall*)(void*,float,float,float);
+    auto rotate=at<Turn>(0xdab9c0);
+    void* u=field<void*>(turret,0xb8);
+    auto* desc=live(u)?field<const unsigned char*>(u,0x28):nullptr;
+    if(!desc || std::memcmp(desc+0xc,data::c625_unit.data(),16))return rotate(turret,dt,goal,hull);
+    void* wm=rd::awacs::native::module(u,0x19bf3a8);
+    auto** t=wm && field<unsigned>(wm,0x24)==3?field<void**>(wm,0x20):nullptr;
+    if(!t || (turret!=t[0] && turret!=t[1]))return rotate(turret,dt,goal,hull);
+    for(unsigned i=0;i<2;++i)
+        if(!t[i] || field<unsigned>(t[i])!=0x19bef94 || field<void*>(t[i],0xb8)!=u)
+            return rotate(turret,dt,goal,hull);
+    const auto priority=[](void* m){
+        return yaw_priority(field<unsigned char>(m,0xb4)!=0,field<void*>(m,0x80)!=nullptr,
+                            field<unsigned>(m,0x120)!=~0u);
+    };
+    const unsigned driver=priority(t[1])>priority(t[0])?1u:0u;
+    // The non-driving mount still needs a real alignment test. The native
+    // routine subtracts hull delta from the previous yaw before slewing.
+    // Apply that delta and the turn budget exactly once, on the driver.
+    if(turret!=t[driver])return rotate(turret,0.f,goal,0.f);
+    const bool aligned=rotate(turret,dt,goal,hull);
+    void* follower=t[driver^1u];
+    const float yaw=field<float>(turret,0x20c);
+    std::memcpy(static_cast<unsigned char*>(follower)+0x20c,&yaw,sizeof(yaw));
+    // Also publish tourelle1 when the AA slot is driving and the gun is idle.
+    rotate(follower,0.f,yaw,0.f);
+    return aligned;
+}
 inline unsigned company(void* unit) {
     void* m=rd::awacs::native::module(unit,0x19b2350);
     return m?field<unsigned>(m,0x10):~0u;
@@ -164,7 +193,14 @@ public:
         if(std::none_of(orders_.begin(),orders_.end(),[&](const Order& o){
             return o.target==id && me.yields_to(o.mount,committed,o.link);
         }))return ~0u;
-        for(const auto& h:incoming_) {
+        // Keep the existing choice if it is still legal and unclaimed.
+        // Re-evaluate range, visibility, ownership and the native gate below.
+        const auto held=std::find_if(orders_.begin(),orders_.end(),[&](const Order& o){
+            return me.same(o.mount) && o.target!=id;
+        });
+        const unsigned preferred=held==orders_.end()?~0u:held->target;
+        for(unsigned pass=preferred==~0u?1u:0u;pass<2;++pass)for(const auto& h:incoming_) {
+            if((h.id==preferred)!=(pass==0))continue;
             if(h.id==id || std::any_of(orders_.begin(),orders_.end(),[&](const Order& o){
                 return o.target==h.id && !me.same(o.mount);
             }))continue;
@@ -197,13 +233,14 @@ class Manager {
         unsigned slot,channel,seen;
         void* yielded=nullptr;
         unsigned when=0;
+        Selection last{};
     };
     std::map<std::pair<unsigned,unsigned>,Watch> watched_;
     template<class Check> void recheck(Check check) {
         // Only revisit mounts seen in a recent automatic eligibility pass.
         // This runs on the simulation callback, never inside a target search.
         for(auto it=watched_.begin();it!=watched_.end();) {
-            const auto w=it->second;
+            auto& w=it->second;
             void* source=resolve(it->first.first);
             if(tick_-w.seen>8 || source!=w.source || !live(source)) {
                 it=watched_.erase(it);continue;
@@ -238,17 +275,24 @@ class Manager {
             if(other==~0u)continue;
             void* next=resolve(other);
             if(!live(next) || field<unsigned>(turret,0x120)!=id)continue;
+            const unsigned serial=sequence(next);
+            if(released && w.last.matches(other,next,serial))continue;
             // Set the native order on this turret alone. Do not write cursor
             // timers, reload progress, stock buckets or projectile targets.
             using Order=void (__thiscall*)(void*,void*,bool);
             at<Order>(0xd8f970)(turret,next,false);
+            if(field<unsigned>(turret,0x120)==other)w.last={other,next,serial};
             if(log)log("weapon-targets: LINK preempt group=%s tick=%u unit=%08x from=%08x to=%08x actual=%08x idle=%u",
                 p->group,tick_,field<unsigned>(source,0x20),id,other,field<unsigned>(turret,0x120),unsigned(released));
         }
     }
     struct Record {void* ammo=nullptr;unsigned sequence=0,entity=~0u;void* identity=nullptr;
-        Point start{},end{};unsigned born=0,due=0;double duration=0;bool intercepted=false,straight=false;};
+        Point start{},end{};unsigned born=0,due=0;double duration=0;bool damaged=false,lost=false,straight=false;};
     std::map<std::pair<void*,unsigned>,Record> shots_;
+    unsigned sequence(void* unit) const {
+        for(const auto& row:shots_)if(row.second.identity==unit && !row.second.lost)return row.second.sequence;
+        return 0;
+    }
     std::set<std::pair<const void*,unsigned>> observed_;
     void* world_=nullptr;unsigned tick_=0,pumped_=~0u;
     bool clock() {
@@ -265,6 +309,65 @@ class Manager {
     }
 public:
     using Log=void (__cdecl*)(const char*,...);Log log=nullptr;
+    // Only the native automatic company selection path passes through here.
+    // Returning the held target lets the caller skip the destructive reset.
+    template<class Check> void* company_choice(void* turret,void* proposed,Check check) {
+        if(!live(proposed) || !target_profile(proposed) || !turret ||
+           field<unsigned>(turret)!=0x19bef94 || field<unsigned char>(turret,0xb4) ||
+           field<unsigned>(turret,0x24)!=1)return proposed;
+        void* source=field<void*>(turret,0xb8);
+        void* cursor=field<void*>(turret,0x20);
+        void* mount=cursor?field<void*>(cursor,0x14):nullptr;
+        void* ammo=mount?field<void*>(mount,0xc):nullptr;
+        const auto* p=permission(ammo);
+        if(!p || !p->link || !live(source) || !clock())return proposed;
+        const unsigned uid=field<unsigned>(source,0x20);
+        auto it=watched_.find({uid,p->gun?0u:1u});
+        if(it==watched_.end() || it->second.source!=source || tick_-it->second.seen>8)return proposed;
+        const unsigned channel=it->second.channel;
+        void* pos=rd::awacs::native::module(source,0x19a1184);
+        if(!pos)return proposed;
+        const auto origin=field<Float3>(pos,0x30);
+        const auto original=[&](void* u,void* info){return check(ammo,source,u,&origin,info,channel);};
+        const unsigned other=assignments_.alternative(tick_,ammo,source,proposed,&origin,*p,original);
+        void* next=resolve(other);
+        if(!live(next))return proposed;
+        const bool kept=field<unsigned>(turret,0x120)==other;
+        // A company refresh during a burst may keep its already valid
+        // selection, but must never initiate a LINK retarget mid-burst.
+        if(!kept && field<unsigned>(turret,0x84)>=3)return proposed;
+        if(log && (!kept || observed_.insert({ammo,201u}).second))
+            log("weapon-targets: LINK company tick=%u unit=%08x proposed=%08x chosen=%08x keep=%u",
+                tick_,uid,field<unsigned>(proposed,0x20),other,unsigned(kept));
+        return next;
+    }
+    void damage(void* result,void* victim,const void* shot,unsigned type) {
+        if(!result || !shot || shots_.empty() || !live(victim) || !(field<float>(result,0xc)>0))return;
+        const auto* t=target_profile(victim);
+        if(!t || !tags::has(t->tags,data::Tag::T_PROXY))return;
+        const unsigned id=field<unsigned>(victim,0x20),aim=field<unsigned>(shot,4);
+        const void* owner=field<const void*>(shot,0xc);
+        const void* team=rd::awacs::native::team(victim);
+        using Enemy=bool (__thiscall*)(const void*,const void*);
+        const bool hostile=owner && team && at<Enemy>(0xb7abf0)(owner,team);
+        for(auto& row:shots_) {
+            auto& r=row.second;
+            if(r.identity!=victim || r.entity!=id || r.lost)continue;
+            const auto* p=permission(field<void*>(shot));
+            const bool flak=p && p->gun && !std::strcmp(p->group,"C625_GUN");
+            const bool valid=proxy_damage(hostile,id,aim,type,flak);
+            if(valid)r.damaged=true;
+            else {
+                // Do not let earlier impacts in a salvo kill later proxies.
+                const float zero=0;
+                std::memcpy(static_cast<unsigned char*>(result)+0xc,&zero,sizeof(zero));
+            }
+            if(log && type==2 && (valid || observed_.insert({r.ammo,202u}).second))
+                log("weapon-targets: proxy damage shot=%u victim=%08x aim=%08x hostile=%u direct=%u splash=%u",
+                    r.sequence,id,aim,unsigned(hostile),unsigned(valid && aim==id),unsigned(valid && aim!=id));
+            return;
+        }
+    }
     void reset(){watched_.clear();assignments_.clear();shots_.clear();observed_.clear();world_=nullptr;tick_=0;pumped_=~0u;}
     template<class Eligible> bool eligible(void* ammo,void* source,void* target,const Float3* origin,
                                            void* snapshot,bool forced,unsigned channel,Eligible original) {
@@ -333,11 +436,11 @@ public:
         for(auto it=shots_.begin();it!=shots_.end();) {
             auto& r=it->second;
             void* unit=resolve(r.entity);
-            if(!r.intercepted&&cancelled(true,unit==r.identity,unit&&field<unsigned char>(unit,0x40))) {
-                r.intercepted=true;
-                if(log)log("weapon-targets: intercepted proxy shot=%u entity=%08x; impact suppressed",r.sequence,r.entity);
+            if(!r.lost && (unit!=r.identity || !live(unit))) {
+                r.lost=true;
+                if(log)log("weapon-targets: proxy lost shot=%u entity=%08x damaged=%u tick=%u",r.sequence,r.entity,unsigned(r.damaged),tick_);
             }
-            if(!r.intercepted) {
+            if(!r.lost) {
                 const auto p=ballistic_position(r.start,r.end,r.duration,(tick_-r.born)*.2,r.straight?0.:gravity);
                 if(void* position=rd::fpv::native::module_by_vtable(unit,0x19a1184)) {
                     const Float3 value{static_cast<float>(p.x),static_cast<float>(p.y),static_cast<float>(p.z)};
@@ -349,7 +452,7 @@ public:
             }
             // Normally erased by impact(). Bound the tombstone's lifetime if
             // retail discards a shot without producing an impact callback.
-            if(tick_>r.born+static_cast<unsigned>(std::ceil(r.duration*5))+100) {expire(r);it=shots_.erase(it);}
+            if(tick_>r.born+static_cast<unsigned>(std::ceil(r.duration*5))+100) {if(!r.lost)expire(r);it=shots_.erase(it);}
             else ++it;
         }
         recheck(check);
@@ -359,9 +462,10 @@ public:
         const auto key=std::make_pair(field<void*>(shot),field<unsigned>(shot,0x5c));
         const auto it=shots_.find(key);if(it==shots_.end())return true;
         auto& r=it->second;void* unit=resolve(r.entity);
-        const bool stopped=r.intercepted||cancelled(true,unit==r.identity,unit&&field<unsigned char>(unit,0x40));
+        const bool stopped=cancelled(r.damaged,!r.lost && unit==r.identity,live(unit));
         if(log)log("weapon-targets: impact shot=%u proxy=%08x cancelled=%u",r.sequence,r.entity,stopped?1u:0u);
-        expire(r);shots_.erase(it);return !stopped;
+        if(!r.lost)expire(r);
+        shots_.erase(it);return !stopped;
     }
 };
 }

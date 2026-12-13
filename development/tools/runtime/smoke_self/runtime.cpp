@@ -68,6 +68,9 @@ rd::loitering::native::Manager loitering;
 #endif
 #ifdef RD_WEAPON_TARGETS
 rd::weapon_targets::native::Manager weapon_targets;
+bool __fastcall c625_turn(void* turret,void*,float dt,float goal,float hull) {
+    return rd::weapon_targets::native::shared_yaw(turret,dt,goal,hull);
+}
 void* __fastcall ordnance_emit_a(void* manager,void*,void* ammo,const unsigned* source,const unsigned* target,
     float duration,bool next,const Float3* start,const Float3* end,float angle,unsigned flags,float extra,bool enabled) {
     using Original=void* (__thiscall*)(void*,void*,const unsigned*,const unsigned*,float,bool,const Float3*,const Float3*,float,unsigned,float,bool);
@@ -141,6 +144,21 @@ float __cdecl ew_detection(const unsigned* target,unsigned kind,unsigned special
 #endif
     return result;
 }
+#ifdef RD_WEAPON_TARGETS
+void __fastcall company_target(void* turret,void*,void* proposed,bool flag) {
+    using Original=void (__thiscall*)(void*,void*,bool);
+    if(proposed && !flag) {
+        std::lock_guard<std::recursive_mutex> guard(state_lock);
+        void* chosen=weapon_targets.company_choice(turret,proposed,
+            [](void* ammo,void* source,void* unit,const Float3* origin,void* info,unsigned channel){
+                return electronic_warfare.eligible(ammo,source,unit,origin,info,false,channel);
+            });
+        if(chosen!=proposed && field<unsigned>(turret,0x120)==field<unsigned>(chosen,0x20))return;
+        proposed=chosen;
+    }
+    at<Original>(0xd8e060)(turret,proposed,flag);
+}
+#endif
 bool __cdecl ew_eligible(void* ammo,void* source,void* target,const Float3* origin,void* snapshot,bool forced,unsigned channel) {
     std::lock_guard<std::recursive_mutex> guard(state_lock);
     const auto original=[&](void* unit,void* info){
@@ -445,6 +463,12 @@ void* __cdecl fpv_damage(void* result,const void* ammo,const void* victim,const 
     const unsigned applied=force_top ? 4u : side;
     using Original=void* (__cdecl*)(void*,const void*,const void*,const void*,unsigned,unsigned,float,const void*);
     void* value=at<Original>(0xCFA120)(result,ammo,victim,shot,applied,type,distance,position);
+#ifdef RD_WEAPON_TARGETS
+    {
+        std::lock_guard<std::recursive_mutex> guard(state_lock);
+        weapon_targets.damage(result,const_cast<void*>(victim),shot,type);
+    }
+#endif
 #ifdef RD_ILLUMINATION
     if(rd::illumination::native::impact_ammo(ammo)&&result) {
         const void* owner=shot?field<const void*>(shot,0xc):nullptr;
@@ -1158,6 +1182,9 @@ int install() {
     // Ballistic proxies only need the independent shell/bomb emission paths.
     for(unsigned site:{0xcdf2e3u,0xce1b50u})call(site,0xcf7fe0,&ordnance_emit_a);
     for(unsigned site:{0xc71ad5u,0xc821d8u})call(site,0xcf81f0,&ordnance_emit_b);
+    // Tracking, return-to-rest and the two native idle sweep paths.
+    for(unsigned site:{0xdab81du,0xdb2f6au,0xdb3038u,0xdb3198u})call(site,0xdab9c0,&c625_turn);
+    call(0xd89ccc,0xd8e060,&company_target);
 #endif
     call(0xBB3E56,0xB47330,&fpv_path_frame);
     call(0xB1D205,0x9782E0,&fpv_movement_event);

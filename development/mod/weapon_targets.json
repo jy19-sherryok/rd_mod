@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "0.26.0-c625e-link-dev",
+  "version": "0.27.0-c625e-axis-dev",
   "c625": {
     "name": "625E", "price": 150, "year": 2025, "availability": [0, 0, 3, 2, 0],
     "rotation_deg_per_second": 1440, "pitch_min_deg": -10, "pitch_max_deg": 85,
@@ -8,7 +8,7 @@
     "aa_interval_seconds": 0.5, "aa_reload_seconds": 10.0,
     "smoke": 4, "aps": 4, "ecm": 40, "gun_salvos": 2, "aa_salvos": 2, "aa_per_salvo": 4,
     "accuracy": 0.85, "moving_accuracy": 0.85, "prefer_unassigned": true,
-    "gun": 86483, "aa": 81370
+    "gun": 86483, "aa": 81370, "gun_projectile_range_m": 4000, "gun_splash_radius_m": 25
   },
   "ammo_tags": {
     "schema": 1,
