@@ -143,10 +143,12 @@ float __cdecl ew_detection(const unsigned* target,unsigned kind,unsigned special
 }
 bool __cdecl ew_eligible(void* ammo,void* source,void* target,const Float3* origin,void* snapshot,bool forced,unsigned channel) {
     std::lock_guard<std::recursive_mutex> guard(state_lock);
+    const auto original=[&](){return electronic_warfare.eligible(ammo,source,target,origin,snapshot,forced,channel);};
 #ifdef RD_WEAPON_TARGETS
-    if(weapon_targets.deny(ammo,target))return false;
+    return weapon_targets.eligible(ammo,target,original);
+#else
+    return original();
 #endif
-    return electronic_warfare.eligible(ammo,source,target,origin,snapshot,forced,channel);
 }
 #endif
 #ifdef RD_DATALINK
@@ -1303,7 +1305,7 @@ extern "C" __declspec(dllexport) int WrgPluginInit(const WrgApi* host, WrgPlugin
 #endif
     self->version =
 #ifdef RD_WEAPON_TARGETS
-        "0.22.3-loitering-dev";
+        rd::weapon_targets::data::version;
 #elif defined(RD_FPV_VARIANTS)
         "0.18.0-fpv-variants-dev";
 #elif defined(RD_DATALINK_REVISION)

@@ -14,11 +14,14 @@ class Kind(IntEnum):
     ANTISHIP = 8
     RPG = 9
     LOITERING = 10
+    RADAR_AAM = 11
 
 
 ROLE_FPV = 38
-ROLE_BASE = 38  # ammunition roles are 39..48; 48 is reserved until implemented
+ROLE_BASE = 38  # ammunition roles 39..49; preserve all pre-0.23 identities.
+AA_KINDS = (Kind.RADAR_AA, Kind.IR_AA, Kind.RADAR_AAM)
 LABELS = {
+    Kind.RADAR_AAM: 'RADAR AIR-TO-AIR MISSILE',
     Kind.RADAR_AA: 'RADAR AA MISSILE', Kind.IR_AA: 'IR AA MISSILE',
     Kind.ATGM: 'ATGM', Kind.SEAD: 'SEAD MISSILE',
     Kind.INDIRECT: 'ARTILLERY / ROCKET PROJECTILE', Kind.BOMB: 'BOMB',
@@ -27,7 +30,8 @@ LABELS = {
 }
 RPG_TOKEN = 'e162010000000000'
 GUIDED_BOMB_TOKEN = '32e3ea116e5a0000'
-AA_TOKENS = {'d7d2010000000000', 'd7d295bb89010000', 'd7b2000000000000', 'd7d245de02000000'}
+AAM_TOKEN = 'd7b2000000000000'
+AA_TOKENS = {'d7d2010000000000', 'd7d295bb89010000', AAM_TOKEN, 'd7d245de02000000'}
 ATGM_TOKENS = {'57e42d0000000000', '57b4000000000000'}
 ANTISHIP_TOKEN = '57d7010000000000'
 
@@ -54,6 +58,8 @@ def classify(a, native_antiship=False):
     if weapon in ATGM_TOKENS:
         return Kind.ATGM
     if weapon in AA_TOKENS:
+        if weapon == AAM_TOKEN and a.get('Guidance') == 1:
+            return Kind.RADAR_AAM
         return Kind.RADAR_AA if a.get('Guidance', 0) == 1 else Kind.IR_AA
     if weapon == ANTISHIP_TOKEN:
         return Kind.ANTISHIP

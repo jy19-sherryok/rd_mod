@@ -8,7 +8,7 @@ import subprocess
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from weapon_targets.build_data import STAGE, CONFIG, ROOT
 from weapon_targets.classification import Kind, ROLE_BASE, ROLE_FPV, classify_in_db
-from weapon_targets.interception import projectile_range
+from weapon_targets.interception import projectile_range, aa_mounts, group
 from airborne_ew.build_data import AircraftEditor, digest
 from fpv.build_data import Edat, MEMBER
 from fpv.deploy import GAME
@@ -40,6 +40,30 @@ def verify():
     index={a['ammo']:a for a in r['ammunition']}
     interceptor_index={a['ammo']:a for a in r['interceptors']}
     expected=set(config['fpv_units'])|{config['ztz99a_aps']['unit'],loit['entity']}
+    assert r['interception']==config['interception']
+    assert r['interception']['native_pairs']==dict(SHIP_AA=['SEAD','FIXED_WING_AAM'],RADAR_AAM=['SEAD','FIXED_WING_AAM'],
+        RADAR_AA=['SEAD','FIXED_WING_AAM'],RADAR_GUN=['FPV','SEAD','BOMB','GUIDED_BOMB','ATGM','LOITERING'])
+    for split in r['platform_splits']:
+        a=d.read(split['source']);copy=d.read(split['ammo'])
+        assert copy==dict(a,DescriptorId=copy['DescriptorId'],MissileDescriptor={'ref':split['missile']})
+        assert copy['DescriptorId']!=a['DescriptorId']
+        projectile=d.read(split['missile']);src=d.read(a['MissileDescriptor']['ref'])
+        assert projectile==dict(src,DescriptorId=projectile['DescriptorId'])
+        assert projectile['DescriptorId']!=src['DescriptorId']
+        for m in split['mounts']:
+            assert old.read(m)['Ammunition']['ref']==split['source']
+            assert d.read(m)==dict(old.read(m),Ammunition={'ref':split['ammo']})
+            expected.add(m)
+    fixed=set(r['fixed_wing'])
+    for entry in index.values():
+        if entry['kind'] in (Kind.RADAR_AA,Kind.RADAR_AAM):
+            assert (entry['missile'] in fixed)==(entry['kind']==Kind.RADAR_AAM)
+    for uid, mount, _, plane in aa_mounts(old):
+        aid=d.read(mount)['Ammunition']['ref']
+        assert (d.read(aid)['MissileDescriptor']['ref'] in fixed)==plane,(uid,mount,aid)
+        if old.read(uid).get('UnitMovingType')==9:
+            assert interceptor_index[aid]['group']=='SHIP_AA'
+    assert index[133466]['kind']==int(Kind.GUIDED_BOMB)  # IL-102 LINK
     for i in range(len(old.o)):
         if old.cls(i)!='TAmmunition':continue
         a=old.read(i);kind=Kind.LOITERING if i in config['loitering_ammunition'] else classify_in_db(old,a)
@@ -47,6 +71,9 @@ def verify():
         after=d.read(i)
         assert after.get('PorteeMaximaleProjectile',0.)==maximum
         if maximum>0:assert interceptor_index[i]['range']==maximum and interceptor_index[i]['rule']==rule
+        if group(a,kind):
+            assert maximum>0 and interceptor_index[i]['group']==group(a,kind)
+            assert after.get('TirReflexe') and not after.get('InterdireTirReflexe')
         range_changed=maximum!=a.get('PorteeMaximaleProjectile',0.)
         if range_changed:expected.add(i)
         if kind==Kind.OTHER:
@@ -164,10 +191,10 @@ def verify_aps(old,d,r,c):
     mm=dict(d.read(r['missile'])['Modules']);qm=dict(old.read(q['MissileDescriptor']['ref'])['Modules'])
     assert not any(k in mm for k in ('ApparenceModel','GroupeCombat'))
     assert all(mm[k]==qm[k] for k in ('GuidedMissile','MouvementHandler'))
-    assert d.read(body(d,mm['TypeUnit']))['TypeUnitValue']==ROLE_BASE+int(Kind.IR_AA)
-    assert {10,57,109}.issubset(d.read(body(d,mm['Flags']))['InitialFlagSet'])
-    assert d.read(body(d,mm['Position']))['InGeoDb'] is True
-    assert d.read(body(d,mm['Damage']))['MaxDamages']>0
+    assert mm=={k:v for k,v in qm.items() if k!='ApparenceModel'}
+    assert 'Damage' not in mm and not d.read(body(d,mm['Position'])).get('InGeoDb')
+    assert 57 not in d.read(body(d,mm['Flags']))['InitialFlagSet']
+    assert a['MissileDescriptor']=={'ref':r['missile']} and r['missile']!=q['MissileDescriptor']['ref']
     source_app=old.read(body(old,om['ApparenceModel']));oc=old.read(source_app['Depiction']['ref'])
     old_template=old.read(oc['DepictionTemplate']['ref']);new_template=d.read(r['appearance_template'])
     assert {k:v for k,v in new_template.items() if k!='Actions'}=={k:v for k,v in old_template.items() if k!='Actions'}

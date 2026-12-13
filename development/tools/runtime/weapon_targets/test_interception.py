@@ -3,15 +3,26 @@ import unittest
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from weapon_targets.classification import Kind
-from weapon_targets.interception import projectile_range
+from weapon_targets.interception import projectile_range,group,SHIP_AA
 
 
 class Ranges(unittest.TestCase):
+    def test_game_groups(self):
+        for kind in (Kind.RADAR_AA,Kind.IR_AA):
+            self.assertEqual(group(dict(TypeArme=SHIP_AA),kind),'SHIP_AA')
+        self.assertEqual(group({},Kind.RADAR_AA),'RADAR_AA')
+        self.assertEqual(group({},Kind.RADAR_AAM),'RADAR_AAM')
+        self.assertIsNone(group({},Kind.IR_AA))
+        gun=dict(Arme=3,Guidance=1,PorteeMaximaleHA=1)
+        self.assertEqual(group(gun,Kind.OTHER),'RADAR_GUN')
+        for change in (dict(Arme=7),dict(Guidance=0),dict(PorteeMaximaleHA=0)):
+            self.assertIsNone(group(dict(gun,**change),Kind.OTHER))
+
     def test_native_def_preserved(self):
         self.assertEqual(projectile_range(dict(PorteeMaximaleProjectile=42,PorteeMaximaleHA=100),Kind.RADAR_AA),(42,'native-DEF'))
 
     def test_full_aa_maximum_including_heli_aam(self):
-        for kind in (Kind.RADAR_AA,Kind.IR_AA):
+        for kind in (Kind.RADAR_AA,Kind.IR_AA,Kind.RADAR_AAM):
             self.assertEqual(projectile_range(dict(PorteeMaximaleTBA=120,PorteeMaximaleHA=200),kind),(200,'full-AA'))
 
     def test_cannon_and_rotary_machine_gun_are_distinct(self):

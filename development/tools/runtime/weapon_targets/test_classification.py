@@ -23,7 +23,7 @@ class Categories(unittest.TestCase):
             a=dict(ProjectileType=5,TypeArme=weapon,PorteeMaximaleTBA=100)
             self.assertEqual(classify(a),Kind.IR_AA)
             a['Guidance']=1
-            self.assertEqual(classify(a),Kind.RADAR_AA)
+            self.assertEqual(classify(a),Kind.RADAR_AAM if weapon=='d7b2000000000000' else Kind.RADAR_AA)
     def test_gun_is_not_radar_missile(self):
         self.assertEqual(classify(dict(Guidance=1,PorteeMaximaleTBA=100)),Kind.OTHER)
     def test_pgm_before_existing_interception_surface(self):

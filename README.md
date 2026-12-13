@@ -1,10 +1,12 @@
 # 战争游戏：红龙 Mod 控制器
 
-当前实装为 **0.22.3-loitering-dev**，完整19组件；当前分发包更新为 **0.22.3-integrated-test**，本地路径 `dist/RD_Mod_0.22.3_Integrated_Test.zip`。安装步骤、完整功能和逐项验收边界见 [分发包说明](development/docs/FRIEND_TEST_PACKAGE.md)。
+本机开发版为 **0.23.1-interception-dev**，保留19组件。固定翼雷达空空弹独立为角色49，新增明确的拦截组合和 APS 弹体保护，详见[开发记录](missile.md)。本机控制器恢复与重新启用已验证，游戏对局待验收。
+
+已分发的私人测试包仍为 **0.22.3-integrated-test**，本地路径 `dist/RD_Mod_0.22.3_Integrated_Test.zip`。该包不含 0.23.1 的修改。安装步骤与分项验收边界见[分发包说明](development/docs/FRIEND_TEST_PACKAGE.md)。
 
 整合模型与现代单位、主动烟雾、五架FPV及HUD修复、装甲九槽/SAHOL/SPECIAL、AIR/NAVAL/SPECIAL各九架航空指挥、空警-2000光环、地面及空中电子战、消防机、照明弹、LINK数据链、清障工兵、装备整理、HJ-9/HJ-8攻顶与重选、弹药目标体系、99A APS和VASILEK巡飞弹。Shoreline Lab已撤下；未实装的 modern data 设计草案不属于此包。
 
-新版控制器先恢复已发布旧版的原版数据并清理全部已登记旧资源，再注入新版；旧包/旧备份删除后仍可恢复，未知残留会阻止混装。打包及隔离安装验证不启动或修改当前游戏。巡飞弹最新1秒开眼规则尚待实战；联机和回放未完整验收。详见 [弹药开发记录](missile.md)。
+分发控制器先恢复已发布旧版的原版数据并清理全部已登记旧资源，再注入新版。旧包和旧备份删除后仍可恢复，未知残留会阻止混装。联机和回放未完整验收。详见[弹药开发记录](missile.md)。
 
 ## 历史阶段记录
 

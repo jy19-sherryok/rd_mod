@@ -14,7 +14,7 @@ from fpv.deploy import ACTIVE
 from awacs.build_data import body
 from weapon_targets.classification import Kind, ROLE_FPV, ROLE_BASE, LABELS, classify_in_db
 from weapon_targets.aps import APSEditor, recipe as aps_recipe
-from weapon_targets.interception import recipe as interception_recipe
+from weapon_targets.interception import recipe as interception_recipe, separate_air_targets, projectile_range
 
 STAGE = ROOT/'development/build/weapon-targets'
 LOWER = STAGE.parent/'fpv-variants'
@@ -113,17 +113,22 @@ def recipe(e, config):
                             representation='managed-loitering' if aid in config.get('managed_loitering',{})
                             else 'missile' if old is not None else 'native-shot-proxy'))
     qw=d.read(config['ztz99a_aps']['supply_donor_ammo'])
-    targetable_qw=copies[(qw['MissileDescriptor']['ref'],Kind.IR_AA)]
-    aps=aps_recipe(e,config['ztz99a_aps'],dict(e.changes[targetable_qw]['Modules']))
+    # Use the private, non-targetable retail graph without changing its donor.
+    aps=aps_recipe(e,config['ztz99a_aps'],dict(d.read(qw['MissileDescriptor']['ref'])['Modules']))
     records.append(dict(ammo=aps['ammo'],kind=int(Kind.IR_AA),missile=aps['missile'],
                         native_missile=qw['MissileDescriptor']['ref'],representation='missile'))
     for i in config['loitering_units']:
         assert d.cls(i) in ('TUniteDescriptor','TUniteAuSolDescriptor') and 'DescriptorId' in d.read(i)
         mods=dict(d.read(i)['Modules']);mods['TypeUnit']=e.ref(roles[Kind.LOITERING]);e.patch(i,Modules=list(mods.items()))
+    fixed,splits=separate_air_targets(e,records,copies)
     counts=Counter(Kind(r['kind']).name for r in records)
     interceptors=interception_recipe(e)
+    for s in splits:
+        maximum,rule=projectile_range(d.read(s['source']),Kind.IR_AA)
+        interceptors.append(dict(ammo=s['ammo'],rule=rule,range=maximum,changed=False,group=None))
     return dict(ammunition=records, fpv_units=fpvs, roles={str(int(k)):v for k,v in roles.items()},aps=aps,
-                interceptors=interceptors,
+                interceptors=interceptors,interception=config['interception'],fixed_wing=fixed,
+                platform_splits=splits,interceptor_permissions=config['interceptor_permissions'],
                 loitering_units=config['loitering_units'],
                 proxies={str(int(k)):v for k,v in proxies.items()},
                 categories={k.name:counts[k.name] for k in Kind if k!=Kind.OTHER})
@@ -184,7 +189,26 @@ def main():
     targets.update({i:int(Kind.LOITERING) for i in result['loitering_units']})
     lines += ['struct Target {Guid guid;unsigned kind;};',f'inline const std::array<Target,{len(targets)}> targets{{{{']
     lines += [f'Target{{{guid(i)},{kind}}},' for i,kind in sorted(targets.items(),key=lambda p:after.read(p[0])['DescriptorId'])]+['}};']
-    lines += [f'inline const Guid aps_ammo{guid(result["aps"]["ammo"])};','}']
+    lines += [f'inline const Guid aps_ammo{guid(result["aps"]["ammo"])};',
+              f'inline const Guid aps_projectile{guid(result["aps"]["missile"])};']
+    fixed=sorted(result['fixed_wing'],key=lambda i:after.read(i)['DescriptorId'])
+    lines += [f'inline const std::array<Guid,{len(fixed)}> fixed_wing{{{{']+[guid(i)+',' for i in fixed]+['}};']
+    policy=result['interception']
+    assert policy['fallback']=='native-0.22.3' and policy['protected']==['APS_PROJECTILE']
+    rows=[r for r in result['interceptors'] if r['group']]
+    rows.sort(key=lambda r:after.read(r['ammo'])['DescriptorId'])
+    assert len({after.read(r['ammo'])['DescriptorId'] for r in rows})==len(rows)
+    lines += ['struct Permission {Guid guid;unsigned mask;const char* group;};',
+              f'inline const std::array<Permission,{len(rows)}> permissions{{{{']
+    bits={k.name:1<<int(k) for k in Kind if k!=Kind.OTHER}
+    bits.update(FIXED_WING_AAM=bits['RADAR_AAM']|(1<<12),FPV=1<<13)
+    for r in rows:
+        group=r['group']
+        mask=0
+        for k in policy['native_pairs'][group]:
+            mask |= bits[k]
+        lines.append(f'Permission{{{guid(r["ammo"])},{mask},"{group}"}},')
+    lines += ['}};',f'inline constexpr char version[]="{config["version"]}";','}']
     (STAGE/'weapon_targets_data.h').write_text('\n'.join(lines)+'\n')
     for header in LOWER.glob('*.h'): shutil.copy2(header, STAGE/header.name)
     shutil.copy2(missile_stage/'missile_data.h',STAGE/'missile_data.h')

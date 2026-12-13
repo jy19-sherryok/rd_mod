@@ -14,19 +14,18 @@ inline const data::Ammo* ammunition(const void* ammo) {
                                   [](const auto& a,const auto& b){return a.guid<b;});
     return it!=data::ammo.end()&&it->guid==guid?&*it:nullptr;
 }
-inline bool fpv(void* unit) {
-    if(!unit||field<unsigned>(unit)!=0x199440c)return false;
-    const void* d=field<void*>(unit,0x28);if(!d)return false;
-    for(const auto& g:data::fpv)if(!std::memcmp(static_cast<const unsigned char*>(d)+0xc,g.data(),16))return true;
-    return false;
-}
 inline Kind target_kind(void* unit) {
     if(!unit||field<unsigned>(unit)!=0x199440c)return Kind::Other;
     const void* d=field<void*>(unit,0x28);if(!d)return Kind::Other;
     data::Guid guid{};std::memcpy(guid.data(),static_cast<const unsigned char*>(d)+0xc,16);
+    if(guid==data::aps_projectile)return Kind::ProtectedAPS;
+    if(std::find(data::fpv.begin(),data::fpv.end(),guid)!=data::fpv.end())return Kind::FPV;
     const auto it=std::lower_bound(data::targets.begin(),data::targets.end(),guid,
                                   [](const auto& a,const auto& b){return a.guid<b;});
-    return it!=data::targets.end()&&it->guid==guid?static_cast<Kind>(it->kind):Kind::Other;
+    if(it==data::targets.end()||it->guid!=guid)return Kind::Other;
+    if(it->kind==static_cast<unsigned>(Kind::InfraredAA)&&
+       std::binary_search(data::fixed_wing.begin(),data::fixed_wing.end(),guid))return Kind::FixedWingIR;
+    return static_cast<Kind>(it->kind);
 }
 inline bool aps_ammunition(void* ammo) {
     return ammo&&field<unsigned>(ammo)==0x19b00ac&&
@@ -51,15 +50,18 @@ inline void* spawn_owned(const void* team,const data::Guid& guid,const Float3& p
     rd::fpv::native::fill_params(params,context,position,9);
     return at<Create>(kCreateUnit)(&params.params,&props.list,descriptor,1,0);
 }
-inline bool rejects(void* ammo,void* target) {
-    if(aps_ammunition(ammo))return !permits_aps(target_kind(target),fpv(target));
-    const auto* a=ammunition(ammo);return a&&fpv(target)&&!permits_fpv(static_cast<Kind>(a->kind));
+inline const data::Permission* permission(void* ammo) {
+    if(!ammo||field<unsigned>(ammo)!=0x19b00ac)return nullptr;
+    data::Guid guid{};std::memcpy(guid.data(),static_cast<const unsigned char*>(ammo)+0xc,16);
+    const auto it=std::lower_bound(data::permissions.begin(),data::permissions.end(),guid,
+                                  [](const auto& a,const auto& b){return a.guid<b;});
+    return it!=data::permissions.end()&&it->guid==guid?&*it:nullptr;
 }
 class Manager {
     struct Record {void* ammo=nullptr;unsigned sequence=0,entity=~0u;void* identity=nullptr;
         Point start{},end{};unsigned born=0,due=0;double duration=0;bool intercepted=false,straight=false;};
     std::map<std::pair<void*,unsigned>,Record> shots_;
-    std::set<std::pair<const void*,const void*>> denied_;
+    std::set<std::pair<const void*,unsigned>> observed_;
     void* world_=nullptr;unsigned tick_=0,pumped_=~0u;
     bool clock() {
         void* world=global(0x201d31c);if(!world||!global(0x201d318)){reset();return false;}
@@ -75,14 +77,22 @@ class Manager {
     }
 public:
     using Log=void (__cdecl*)(const char*,...);Log log=nullptr;
-    void reset(){shots_.clear();denied_.clear();world_=nullptr;tick_=0;pumped_=~0u;}
-    bool deny(void* ammo,void* target) {
-        if(!rejects(ammo,target))return false;
-        const bool unit=target&&field<unsigned>(target)==0x199440c;
-        if(log&&denied_.insert({ammo,unit?field<void*>(target,0x28):target}).second)
-            log("weapon-targets: denied %s target=%08x kind=%u",aps_ammunition(ammo)?"ZTZ99A APS whitelist":"RADAR_AA -> FPV",
-                unit?field<unsigned>(target,0x20):0u,static_cast<unsigned>(target_kind(target)));
-        return true;
+    void reset(){shots_.clear();observed_.clear();world_=nullptr;tick_=0;pumped_=~0u;}
+    template<class Eligible> bool eligible(void* ammo,void* target,Eligible original) {
+        const bool aps=aps_ammunition(ammo);
+        const Kind kind=target_kind(target);
+        if(kind==Kind::Other&&!aps)return original();
+        const auto* p=permission(ammo);
+        const auto* a=kind==Kind::FPV?ammunition(ammo):nullptr;
+        const auto choice=decide(aps,a?static_cast<Kind>(a->kind):Kind::Other,kind,p?p->mask:0);
+        // Explicit pairs and legacy pairs both require the original game's
+        // eligibility result. Log each class outcome once, never force a hit.
+        const bool result=choice!=Decision::Deny&&original();
+        const unsigned k=static_cast<unsigned>(kind);
+        if(log&&choice!=Decision::Legacy&&observed_.insert({ammo,k*2u+unsigned(result)}).second)
+            log("weapon-targets: %s group=%s target_class=%u eligible=%u",
+                choice==Decision::Deny?"denied":"native-pair",aps?"APS":p?p->group:"legacy",k,unsigned(result));
+        return result;
     }
     void remember(void* shot) {
         if(!clock()||!shot)return;
