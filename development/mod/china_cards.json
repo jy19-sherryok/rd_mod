@@ -4177,6 +4177,282 @@
         "ecm": 20,
         "speed": 750
       }
+    },
+    {
+      "id": "L_a8643c361877",
+      "platform": "CHI_3aec8a2690",
+      "name": "H-6K HE",
+      "donor": 127538,
+      "price": 145,
+      "photo": "487_4",
+      "air": "MISSION",
+      "visual": 20567,
+      "store": 91432,
+      "tuning": {
+        "year": 2013,
+        "ecm": 25
+      }
+    },
+    {
+      "id": "L_dfa407cf74e7",
+      "platform": "CHI_3aec8a2690",
+      "name": "H-6K LGB",
+      "donor": 127538,
+      "price": 175,
+      "photo": "487_4",
+      "air": "MISSION",
+      "visual": 20567,
+      "tuning": {
+        "year": 2013,
+        "ecm": 25
+      }
+    },
+    {
+      "id": "L_dfa407cf74e7_link",
+      "platform": "CHI_3aec8a2690",
+      "name": "H-6K LGB LINK",
+      "donor": 127538,
+      "price": 190,
+      "photo": "487_4",
+      "air": "MISSION",
+      "visual": 20567,
+      "tuning": {
+        "year": 2013,
+        "ecm": 25
+      }
+    },
+    {
+      "id": "L_a7a232ed82c3",
+      "platform": "CHI_1bebc7481f",
+      "name": "H-6J HE",
+      "donor": 127538,
+      "price": 145,
+      "photo": "493_2",
+      "air": "MISSION",
+      "visual": 20567,
+      "store": 91432,
+      "tuning": {
+        "year": 2019,
+        "ecm": 25
+      }
+    },
+    {
+      "id": "L_56d37269ec71",
+      "platform": "CHI_1bebc7481f",
+      "name": "H-6J LGB",
+      "donor": 127538,
+      "price": 175,
+      "photo": "493_2",
+      "air": "MISSION",
+      "visual": 20567,
+      "tuning": {
+        "year": 2019,
+        "ecm": 25
+      }
+    },
+    {
+      "id": "L_56d37269ec71_link",
+      "platform": "CHI_1bebc7481f",
+      "name": "H-6J LGB LINK",
+      "donor": 127538,
+      "price": 190,
+      "photo": "493_2",
+      "air": "MISSION",
+      "visual": 20567,
+      "tuning": {
+        "year": 2019,
+        "ecm": 25
+      }
+    },
+    {
+      "id": "L_93c329208525",
+      "platform": "CHI_ba048acea0",
+      "name": "KJ-500",
+      "donor": 127538,
+      "price": 215,
+      "photo": "540_3",
+      "air": "MISSION",
+      "tuning": {
+        "speed": 650,
+        "year": 2015
+      }
+    },
+    {
+      "id": "L_34b3244363e2",
+      "platform": "CHI_2c88b62a11",
+      "name": "KJ-3000",
+      "donor": 127538,
+      "price": 280,
+      "photo": "544_4",
+      "air": "MISSION",
+      "tuning": {
+        "ecm": 25
+      }
+    },
+    {
+      "id": "L_8c5f19686d7a",
+      "platform": "CHI_2a7d0f5dd5",
+      "name": "KJ-600",
+      "donor": 127538,
+      "price": 205,
+      "photo": "548_1",
+      "air": "MISSION",
+      "tuning": {
+        "speed": 600,
+        "year": 2026
+      }
+    },
+    {
+      "id": "L_712697319ce4",
+      "platform": "CHI_ecff5c074c",
+      "name": "Y-9 EW",
+      "donor": 127538,
+      "price": 170,
+      "photo": "551_4",
+      "air": "MISSION",
+      "tuning": {
+        "speed": 650
+      }
+    },
+    {
+      "id": "L_a460a8be6db6",
+      "platform": "CHI_bc27d2a04d",
+      "name": "Y-9 REC",
+      "donor": 127538,
+      "price": 125,
+      "photo": "552_3",
+      "air": "MISSION",
+      "tuning": {
+        "optics": 220,
+        "speed": 650,
+        "ecm": 25
+      }
+    },
+    {
+      "id": "L_3678f961ec67",
+      "platform": "CHI_15cc7c2d50",
+      "name": "KQ-200",
+      "donor": 127538,
+      "price": 135,
+      "photo": "556_3",
+      "air": "MISSION",
+      "tuning": {
+        "speed": 650,
+        "ecm": 25,
+        "optics": 220
+      }
+    },
+    {
+      "id": "L_aaf490d7f95f",
+      "platform": "CHI_abeb976f4b",
+      "name": "TYPE 055",
+      "donor": 20289,
+      "price": 300,
+      "photo": "520_0",
+      "tuning": {
+        "hp": 280,
+        "ecm": 45,
+        "year": 2020,
+        "speed": 45
+      }
+    },
+    {
+      "id": "L_7335c9cfa9cb",
+      "platform": "CHI_1126e9974e",
+      "name": "TYPE 052D",
+      "donor": 20289,
+      "price": 260,
+      "photo": "522_4",
+      "tuning": {
+        "hp": 230,
+        "ecm": 40,
+        "year": 2014,
+        "speed": 45
+      }
+    },
+    {
+      "id": "L_2c884b0c1041",
+      "platform": "CHI_e713c29f40",
+      "name": "TYPE 052DL",
+      "donor": 20289,
+      "price": 275,
+      "photo": "525_0",
+      "tuning": {
+        "hp": 240,
+        "ecm": 45,
+        "year": 2020,
+        "speed": 45
+      }
+    },
+    {
+      "id": "L_c527b95757e9",
+      "platform": "CHI_62af4e0635",
+      "name": "TYPE 052C",
+      "donor": 20289,
+      "price": 230,
+      "photo": "529_4",
+      "tuning": {
+        "hp": 210,
+        "ecm": 35,
+        "year": 2005,
+        "speed": 45
+      }
+    },
+    {
+      "id": "L_447236668faa",
+      "platform": "CHI_0390303e0d",
+      "name": "TYPE 054B",
+      "donor": 20289,
+      "price": 210,
+      "photo": "532_1",
+      "tuning": {
+        "hp": 185,
+        "ecm": 40,
+        "year": 2025,
+        "speed": 45
+      }
+    },
+    {
+      "id": "L_4b829b1fc8b6",
+      "platform": "CHI_5ee07136b1",
+      "name": "TYPE 054A",
+      "donor": 20289,
+      "price": 185,
+      "photo": "536_3",
+      "tuning": {
+        "hp": 160,
+        "ecm": 30,
+        "year": 2008,
+        "speed": 45
+      }
+    },
+    {
+      "id": "L_b431eb01361c",
+      "platform": "CHI_daaff648ad",
+      "name": "TYPE 056A",
+      "donor": 20287,
+      "price": 110,
+      "photo": "538_1",
+      "tuning": {
+        "hp": 95,
+        "ecm": 20,
+        "year": 2015,
+        "speed": 50
+      }
+    },
+    {
+      "id": "L_e728ceb161b5",
+      "platform": "CHI_b8ff5ef77f",
+      "name": "JARI-USV",
+      "donor": 20283,
+      "price": 35,
+      "photo": "454_3",
+      "tuning": {
+        "hp": 20,
+        "ecm": 15,
+        "year": 2025,
+        "speed": 35
+      }
     }
   ],
   "photos": {
@@ -4965,6 +5241,102 @@
       "title": "无人机和反无人机装备亮相中国航展_新浪军事_新浪新闻",
       "src": "https://k.sinaimg.cn/n/spider20261209/67/w1000h667/20261209/6c1a-f106ddca52c5ea9f5612a5a492d25b0e.png/w700d1q75cms.jpg?by=cms_fixed_width",
       "sha256": "4b49feaf67f7e527cd0890853be93c262c101a302c3033548b44a02cc277e2f2"
+    },
+    "487_4": {
+      "page": "https://k.sina.com.cn/article_5328858693_v13d9fee4502001ksui.html",
+      "title": "这张轰-6K飞越黄岩岛的“同框照”，拍摄者：空军特级飞行员|黄岩岛|飞行员|刘锐|轰-6K_新浪新闻",
+      "src": "https://k.sinaimg.cn/n/sinakd20221104s/607/w900h507/20221104/270e-6de42b679fa6c5dfc0460744529f750e.jpg/w700d1q75cms.jpg?by=cms_fixed_width",
+      "sha256": "4d3d0d692521878facd65dc755556b0423443e9ad531c373edf3cbe532b46f21"
+    },
+    "493_2": {
+      "page": "https://mil.news.sina.com.cn/2020-11-20/doc-iiznctke2385204.shtml",
+      "title": "海航轰6J训练超低空飞行等科目 模拟对海打击(图)|轰炸机_新浪军事_新浪网",
+      "src": "https://n.sinaimg.cn/spider20201120/266/w1080h786/20201120/b967-kefmpha8940189.jpg",
+      "sha256": "5124f0221b87fa0a715d3be3f619c8b37e84c9c0a07fa0be2f8cd1602ae514a6"
+    },
+    "540_3": {
+      "page": "https://k.sina.com.cn/article_5445360823_p144919cb700101cncg.html",
+      "title": "空警500预警机亮相第55届巴黎航展（中国航空工业集团影像中心）|巴黎航展|预警机|影像|中国航空工业集团|空警_新浪新闻",
+      "src": "https://n.sinaimg.cn/sinakd10108/2/w2048h1154/20250619/e4f6-99f2daf84efc1f4b564198e61dc57426.jpg",
+      "sha256": "b963e1354fdca7721a12e73c953141f73560581ae2a1bfdaef65af063f780d6b"
+    },
+    "544_4": {
+      "page": "https://k.sina.com.cn/article_7295052889_1b2d1ac59020015d28.html",
+      "title": "不只有六代机和四川舰，空警-3000疑似亮相，中国军迷“过年”了|预警机|雷达|解放军|机体|载机_新浪新闻",
+      "src": "https://k.sinaimg.cn/n/sinakd20241227s/466/w1316h750/20241227/4366-86e69b4e404e3f6aa6b5e36b406d2376.jpg/w700d1q75cms.jpg?by=cms_fixed_width",
+      "sha256": "ce4e15c0790044579a800b465633876853b036e68bec0de0c44565986a1a65b6"
+    },
+    "548_1": {
+      "page": "https://cj.sina.com.cn/articles/view/7301049552/1b32d2cd002001akje",
+      "title": "外媒：空警600，登上山东舰航母，不要以讹传讹，绝不可能_新浪财经",
+      "src": "https://k.sinaimg.cn/n/sinakd20260612s/183/w640h343/20260612/2b56-627592162ef685695655bdefff5b52fd.png/w700d1q75cms.jpg",
+      "sha256": "72615bb7c5c592daebd1dc67bc26270769020c04d64b4171689d704d320d65fc"
+    },
+    "551_4": {
+      "page": "https://k.sina.com.cn/article_2331382571_8af6132b02001de26.html",
+      "title": "解放军“狠角色”出国，让友军好好领略了，中国空军压箱底的本事|电子|电子战飞机|通信|天线|中国空军_新浪新闻",
+      "src": "https://k.sinaimg.cn/n/sinakd20240905s/230/w640h390/20240905/2f2e-3f884e02fc1c1ce062def2f9d325adf3.png/w700d1q75cms.jpg?by=cms_fixed_width",
+      "sha256": "85b6623164f104a649e9b4bee4d30648a6cfdf29d6f363f862121d98f8e0aae0"
+    },
+    "552_3": {
+      "page": "https://mil.news.sina.com.cn/jssd/2018-04-09/doc-ifyvtmxe4785420.shtml",
+      "title": "中国空军这款机型让西方刮目相看 运输机秒变侦察机|中国空军|运-9|高新八号_新浪军事_新浪网",
+      "src": "https://n.sinaimg.cn/mil/crawl/81/w550h331/20180409/ydLH-fyvtmxe4769715.jpg",
+      "sha256": "8d4bb4f9c5bab181c8e498177f2f0c69d763786ed0ef366a27d2533d5d9f751b"
+    },
+    "556_3": {
+      "page": "https://k.sina.com.cn/article_1499104401_v595a849101900povp.html",
+      "title": "空潜-200能否扛起我军远洋反潜的重担|反舰导弹|潜艇|反潜巡逻机|反潜机|航母_新浪新闻",
+      "src": "https://k.sinaimg.cn/n/sinakd2020521s/743/w950h593/20200521/29c7-itvqccc4161994.png/w700d1q75cms.jpg?by=cms_fixed_width",
+      "sha256": "04b35cc9799b72f240788d997ff77b9b991162de8c3ee178070fad7f975b45fb"
+    },
+    "520_0": {
+      "page": "https://cj.sina.com.cn/articles/view/1686546714/6486a91a019055pvx",
+      "title": "“神秘万吨大驱”，亮相！_新浪财经",
+      "src": "https://k.sinaimg.cn/n/sinakd20261205s/289/w1080h809/20261205/f85f-883c9a6585fb859352abc1280dcffb72.jpg/w700d1q75cms.jpg",
+      "sha256": "8e7d9ccad31be4d96319cfdbcdce49e8c0e2ab7ca05ca6049bd6d03647dc6bcc"
+    },
+    "522_4": {
+      "page": "https://news.sina.com.cn/zx/gj/2026-07-31/doc-iniksxpc0886397.shtml",
+      "title": "云新闻独家丨首次云端集结！“八一”前夕 中国海军云南“家乡舰”为家乡人民送上祝福！_新浪新闻",
+      "src": "https://k.sinaimg.cn/n/spider20260731/733/w1400h933/20260731/6ff4-8ea656adaf0d6a45cfa81d470dfe8da2.jpg/w700d1q75cms.jpg?by=cms_fixed_width",
+      "sha256": "4650e69f9846c0fe5cb8e1d6e0be9119307bae1f521f223b8dd64d971b0f892b"
+    },
+    "525_0": {
+      "page": "https://mil.news.sina.com.cn/zhengming/2021-03-05/doc-ikftssaq1487550.shtml",
+      "title": "第4艘能载直20的052DL神盾舰服役 特别是针对F22及F35|052D驱逐舰|直-20_新浪军事_新浪网",
+      "src": "https://n.sinaimg.cn/mil/crawl/28/w550h278/20210305/c7a1-kkxpczc6361644.jpg",
+      "sha256": "f7b37aa835069df9fbcc1066d325f2013f0a8c4e49985a50db0f0fe7a78d3811"
+    },
+    "529_4": {
+      "page": "https://mil.news.sina.com.cn/jssd/2018-10-20/doc-ifxeuwws6263276.shtml",
+      "title": "中国战舰型号命名规则和国际惯例不同：只有型没有级|驱逐舰|中国|乌克兰_新浪军事_新浪网",
+      "src": "https://n.sinaimg.cn/mil/crawl/12/w550h262/20181020/wEQM-hmrasqs9110430.jpg",
+      "sha256": "d0418d6abb8b7c7ff71d2907d4734be3c18a3246f90713cfc8eadfdb4e3a2fa2"
+    },
+    "532_1": {
+      "page": "https://finance.sina.com.cn/wm/2026-01-22/doc-inhicsph2946898.shtml",
+      "title": "054B护卫舰首舰漯河舰，入列1周年|漯河市_新浪财经_新浪网",
+      "src": "https://n.sinaimg.cn/spider20260122/88/w1080h608/20260122/2374-6ee7b8c0540c8268f305933a3936c752.jpg",
+      "sha256": "1350aed412016451068a20646cf74d780f19f0b4ddb90bb6ea3f76052e1e1de6"
+    },
+    "536_3": {
+      "page": "https://cj.sina.com.cn/articles/view/2331382571/8af6132b02001fy20?froms=ggmp",
+      "title": "新批次054A护卫舰试航，舰炮换100炮，甲板加长好停直20_新浪财经",
+      "src": "https://k.sinaimg.cn/n/sinakd20250722s/200/w640h360/20250722/28fe-2538182e017de6fbe5f63df9ce406c0c.jpg/w700d1q75cms.jpg",
+      "sha256": "30013f4a99cda30f6fc16e06bb2c5259fdf6b3262e5e86b14c68f7dd650532cc"
+    },
+    "538_1": {
+      "page": "https://news.sina.com.cn/o/2017-11-28/doc-ifypacti8985989.shtml",
+      "title": "入列！056A型护卫舰遂宁舰正式加入人民海军|海军|遂宁|护卫舰_新浪新闻",
+      "src": "https://n.sinaimg.cn/translate/20171128/kmEs-fypatmw6886653.jpg",
+      "sha256": "d784fb0c39148e4144e0e44b0681bffb953899b5dd81aeb69de9fd8bf01f015b"
+    },
+    "454_3": {
+      "page": "https://k.sina.com.cn/article_6145283913_v16e4997490200230zo.html",
+      "title": "硬核！大型无人作战艇\"虎鲸\"全球首次公开亮相_新浪新闻",
+      "src": "https://k.sinaimg.cn/n/sinakd20241110s/198/w1074h724/20241110/4889-7a2f8ee4f6f83a370244e619cc6882a8.jpg/w700d1q75cms.jpg?by=cms_fixed_width",
+      "sha256": "2bc1d3a3ac95ab7b38319afcf14322dfd4ea80cf2b3cc3f5a944574d87815b96"
     }
   }
 }
