@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'runtime'))
-from weapon_targets.build_data import ACTIVE, STAGE, APSEditor, Edat, MEMBER, digest
+from weapon_targets.build_data import ACTIVE, STAGE, APSEditor, Edat, MEMBER, body, digest
 from weapon_targets.shot_fx import mounts, paths, effect_calls
 from weapon_targets.c625 import appearance
 from weapon_targets.artillery_fx import TRACER, verify
@@ -31,6 +31,39 @@ def branches(fx, root, chain=()):
                 yield from branches(fx, link['ref'], chain)
 
 
+def check_family(members, copies, expected):
+    """Keep the reference set fixed and also require every registered derivative."""
+    baseline = members - copies.keys()
+    assert len(baseline) == expected, (len(baseline), expected)
+    derived = {aid for aid, original in copies.items() if original in baseline}
+    assert members == baseline | derived, members ^ (baseline | derived)
+    return baseline
+
+
+def check_card_bombs(db, cards, groups, guided, copies):
+    """Audit mounted records too, even where multiple cards reuse one descriptor."""
+    dropped = {a for group in groups.values() for a in group['ammunition']}
+    counts = defaultdict(int)
+    mounted = set()
+    for c in cards:
+        mods = dict(db.read(c['unit'])['Modules'])
+        if 'WeaponManager' not in mods:
+            continue
+        wm = db.read(body(db, mods['WeaponManager']))
+        ammo = {db.read(m['ref'])['Ammunition']['ref'] for t in wm['TurretDescriptorList']
+                for m in db.read(t['ref'])['MountedWeaponDescriptorList']}
+        mounted.update(ammo)
+        for aid in ammo.intersection(dropped | guided.keys()):
+            if aid in guided:
+                linked = copies.get(aid, aid) == LINK
+                assert linked == ('LINK' in c['tags']), c['name']
+                counts['LINK' if linked else 'guided'] += 1
+            else:
+                counts['FIRE' if 'FIRE' in c['tags'] else 'drop'] += 1
+    assert set(guided).intersection(copies) <= mounted
+    print('PASS: card bomb bindings', dict(counts))
+
+
 def main():
     report = json.loads((STAGE / 'report.json').read_bytes())
     candidate = STAGE / 'NDF_Win.dat'
@@ -46,6 +79,8 @@ def main():
     db, fx = APSEditor(data).db, APSEditor(effects).db
     imports = {i: path for path, i in paths(data, 'IMPR').items()}
     exports = paths(effects, 'EXPR')
+    copies = {item['ammo']:item['source'] for card in report.get('china', {}).get('cards', [])
+              for item in card.get('equipment', [])}
     if 'bomb_fx' in report:
         groups = report['bomb_fx']['groups']
         assert all(not fx.read(group['root'])['Actions'] for group in groups.values())
@@ -55,19 +90,28 @@ def main():
             fx.cls(i) for i in attached}
         print('PASS: owned bomb depictions', len(groups), 'mounted ammo',
               sum(len(group['ammunition']) for group in groups.values()))
-        guided = [row for row in report['ammunition'] if row['kind'] == Kind.GUIDED_BOMB]
-        assert len(guided) == 9 and any(row['ammo'] == LINK for row in guided)
-        for row in guided:
+        rows = [row for row in report['ammunition'] if row['kind'] == Kind.GUIDED_BOMB]
+        guided = {row['ammo']:row for row in rows}
+        assert len(guided) == len(rows)
+        baseline = check_family(set(guided), copies, 9)
+        assert LINK in baseline
+        for aid, row in guided.items():
+            source_id = copies.get(aid, aid)
+            for field in ('missile', 'native_missile', 'representation'):
+                assert row[field] == guided[source_id][field], (aid, source_id, field)
             modules = dict(db.read(row['missile'])['Modules'])
             assert db.read(modules['Damage']['ref'])['MaxDamages'] == 1
             art = db.read(appearance(db, modules['ApparenceModel']))
             calls = {key[0]: [imports[i][-1] for i in effect_calls(db, action['ref'])]
                      for key, action in art['Actions']}
-            assert calls == ({} if row['ammo'] == LINK else {
+            assert calls == ({} if source_id == LINK else {
                 'fx_propulsion_on': ['PropulsionOn_Missile_Selector'],
                 'fx_propulsion_off': ['PropulsionOff_Missile_Selector'],
                 'fx_fire': ['TIR_Missile']})
-        print('PASS: native guided bomb depictions including LINK', len(guided))
+        print('PASS: native guided bomb depictions', len(guided), 'including LINK',
+              sum(copies.get(aid, aid) == LINK for aid in guided))
+        if 'china' in report:
+            check_card_bombs(db, report['china']['cards'], groups, guided, copies)
     proxies = {row['ammo']: row['missile'] for row in report['ammunition']
                if row['representation'] == 'native-shot-proxy'}
     matches = defaultdict(set)
@@ -94,7 +138,7 @@ def main():
                 # already owns a separate visual. Never give it a second trail.
                 assert {84950, 84951, 85889, 85890, 85912} <= mortars
                 assert report['loitering']['ammo'] not in aids
-                assert len(mortars) == 44
+                check_family(mortars, copies, 44)
                 print('PASS: attached tracer', root, 'including mortar ammo', len(mortars))
                 classes = {fx.cls(chain[-1]) for chain in branches(fx, root)}
                 assert 'TParticleEvolver_TrailSpawner' in classes

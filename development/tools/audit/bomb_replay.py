@@ -1,4 +1,4 @@
-"""Audit one completed salvo or replay from the weapon-targets log."""
+"""Audit completed bomb sequences, separating battles in one process log."""
 from collections import defaultdict
 from pathlib import Path
 import re
@@ -35,5 +35,43 @@ def check(log):
           'passed', len(bombs)-blocked, 'callbacks', sum(map(len, events.values())))
 
 
+def guided_events(log):
+    active = {}
+    results = []
+    for event, uid, tick in re.findall(r'weapon-targets: guided bomb (\w+) entity=(\w+) tick=(\d+)', log):
+        tick = int(tick)
+        if event == 'launch':
+            assert uid not in active, ('duplicate launch', uid)
+            active[uid] = [tick, None, False]
+        else:
+            assert uid in active, ('unmatched guided event', uid, event)
+            row = active[uid]
+            assert tick >= row[0]
+            if event == 'damage':
+                row[1] = tick
+            elif event == 'contact':
+                row[2] = True
+            elif event == 'destroy':
+                results.append((uid, *active.pop(uid), tick))
+            else:
+                raise ValueError(event)
+    assert not active, ('unfinished guided sequence', active)
+    return results
+
+
+def audit(log):
+    # Shot numbers and entity IDs are reused after a new world starts.
+    found = False
+    for battle in re.split(r'(?m)^PLUGIN awacs: airborne providers=\d+ tick=0\r?$', log):
+        assert 'cluster unpaired' not in battle and 'proxy spawn FAILED kind=6' not in battle
+        if 'weapon-targets: proxy kind=6 ' in battle or 'weapon-targets: attached bomb ' in battle:
+            check(battle)
+            found = True
+        for uid, start, damage, contact, end in guided_events(battle):
+            print('Guided', uid, 'launch', start, 'damage', damage, 'contact', contact, 'destroy', end)
+            found = True
+    assert found, 'No completed bomb sequences'
+
+
 if __name__ == '__main__':
-    check(Path(sys.argv[1]).read_text(encoding='utf-8', errors='replace'))
+    audit(Path(sys.argv[1]).read_text(encoding='utf-8', errors='replace'))
