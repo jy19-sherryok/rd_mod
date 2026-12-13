@@ -25,7 +25,9 @@ SHOWROOM_GEAR = {'J10':'GEAR10','J20R':'GEAR20'}
 FPV_OPERATORS = frozenset(('WU ZHEN', 'TE ZHAN', 'FPV ZU'))
 TRUCKS = ('EQ2102','MSLOG','MV3','SX2190','SX2300')
 CARRIERS = ('Z89LOG','ZSD89','ZBD04A','ZBD86A','ZBL09','Z09REC','Z09CMD',
-            'ZSL10','Z10CMD','ZSL92','ZSL92B','MSREC','MSAPC','MSCMD')
+            'ZSL10','Z10CMD','ZSL92','ZSL92B','MSREC','MSAPC','MSCMD',
+            'Z100','Z96','Z96A','Z96B','Z99','Z99B','ZTL11','ZTD05','ZBD04','ZBD05',
+            'ZBD03','Z92FS','Z100FS','VN20','ZBD05A','PLZ05','PLZ05B','PLL09','PLZ89','PLZ07')
 
 
 def sources():
@@ -33,7 +35,8 @@ def sources():
     files = [MOD, DRAFT, AUDIT] + [PHOTOS/(name+'.jpg') for name in spec['photos']]
     files.extend([ROOT/'development/tools/model_probe/prepare_chi_jets.py',WORK/'imports/shared/CHI/coastal.png'])
     files.append(ROOT/'development/tools/model_probe/prepare_cargo.py')
-    files.extend(ROOT/'development/tools/model_probe'/name for name in ('prepare_carriers.py','vehicle_art.py'))
+    files.extend(ROOT/'development/tools/model_probe'/name
+                 for name in ('prepare_carriers.py','prepare_armor.py','vehicle_art.py'))
     for key in (*TRUCKS,*CARRIERS):
         files.extend([WORK/'imports/chi-ground'/key/'cargo.fbx',
                       DIST.parent/f'assets/meshes/xju9_{key.lower()}_chi.fbx',
@@ -543,23 +546,30 @@ def vehicle_models(packed, result, cards):
              if compiled.cls(i)=='TUniteAuSolDescriptor'}
     e = APSEditor(packed)
     d, ref = e.db, e.ref
-    installed = set()
+    installed = {}
     for c in result['cards']:
         spec = cards[c['id']]
         kind = 'vehicle' if 'vehicle' in spec else 'truck'
         key = spec.get(kind)
         if not key:
             continue
-        assert key in (CARRIERS if kind=='vehicle' else TRUCKS) and key not in installed
+        assert key in (CARRIERS if kind=='vehicle' else TRUCKS)
         mods = dict(d.read(c['unit'])['Modules'])
         app = (dict(d.read(19832)['Modules']) if kind=='truck' else mods)['ApparenceModel']
+        if key in installed:
+            # Loadout variants share the entire appearance only on an identical base.
+            platform, previous, custom = installed[key]
+            assert platform==spec['platform'] and previous==app, key
+            mods['ApparenceModel'] = custom
+            e.patch(c['unit'],Modules=list(mods.items()))
+            c[kind] = key
+            continue
         dep = d.read(body(d, app))['Depiction']['ref']
         template = appearance(d, app)
         original = d.read(template)
         assert not original.get('SubDepictionGenerators')
         assert all(d.read(p['ref']).get('Anchor')=='Driver' for p in original.get('SubDepictions',[]))
         originals = original['DepictionAlternatives']
-        installed.add(key)
         name = 'XJU9_'+key+'_CHI'
         source = compiled.read(units['Unit_'+name])
         art = compiled.read(appearance(compiled,dict(source['Modules'])['ApparenceModel']))
@@ -578,9 +588,10 @@ def vehicle_models(packed, result, cards):
         clean = clone(template,'template',DepictionAlternatives=views,SubDepictions=[])
         carrier = clone(dep,'depiction',DepictionTemplate=clean)
         mods['ApparenceModel'] = clone(body(d,app),'app',Depiction=carrier)
+        installed[key] = (spec['platform'],app,mods['ApparenceModel'])
         e.patch(c['unit'],Modules=list(mods.items()))
         c[kind] = key
-    assert installed==set(TRUCKS+CARRIERS)
+    assert set(installed)==set(TRUCKS+CARRIERS)
     return e.finish()
 
 
@@ -1018,7 +1029,7 @@ def verify(d, report, stage, packed):
             key=spec['vehicle']
             art=d.read(appearance(d,mods['ApparenceModel']))
             assert not art.get('SubDepictions') and not art.get('SubDepictionGenerators')
-            parent=spec.get('frame',spec.get('chassis'))
+            parent=spec.get('frame',spec.get('chassis',c['donor']))
             base=d.read(appearance(d,dict(d.read(parent)['Modules'])['ApparenceModel']))
             assert art['Operators']==base['Operators']
             views=[d.read(x['ref']) for x in art['DepictionAlternatives']]
@@ -1142,7 +1153,8 @@ def verify(d, report, stage, packed):
                 assert report['aps']['ammo'] in mounted and c['stocks'][3]==4
             else:
                 assert report['aps']['ammo'] not in mounted
-            assert mods['ApparenceModel']==dict(d.read(spec.get('frame',c['donor']))['Modules'])['ApparenceModel']
+            if not spec.get('vehicle'):
+                assert mods['ApparenceModel']==dict(d.read(spec.get('frame',c['donor']))['Modules'])['ApparenceModel']
             if spec['name'].startswith('ZTZ-96'):
                 assert not unit.get('IsPrototype')
             for a in guns:

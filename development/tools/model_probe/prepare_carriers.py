@@ -27,14 +27,19 @@ fleet = {
     'Z10CMD': (9.71, 3.65, 5.88, 1.49, (6.46,2.63,-2.62,-6.37), 1.75, 'light'),
     'ZSL10': (9.49, 3.62, 5.76, 1.47, (6.35,2.54,-2.56,-6.33), .32, 'shield'),
 }
-L,W,H,R,axles,tx,style = fleet[key]
-base = pivot('Chassis',(0,0,0))
-tracked = len(axles)>4
-jeep = len(axles)==2
-six = len(axles)==3
-command = key.endswith('CMD')
-wide = len(axles)==4
-dual = key in ('ZBL09','Z09REC')
+def configure(profile):
+    global L,W,H,R,axles,tx,style,base,tracked,jeep,six,command,wide,dual
+    L,W,H,R,axles,tx,style = profile
+    base = pivot('Chassis',(0,0,0))
+    tracked = len(axles)>4
+    jeep = len(axles)==2
+    six = len(axles)==3
+    command = key.endswith('CMD')
+    wide = len(axles)==4
+    dual = key in ('ZBL09','Z09REC')
+    return base
+
+
 sides = (-1,1)
 
 
@@ -595,19 +600,25 @@ def station():
         bind(bar)
 
 
-chassis()
-if jeep:
-    utility()
-else:
-    hull()
-for name,position in {'Fx_Stress_01':(L-1,0,H),'Fx_Stress_02':(-L+1,0,H),
-                      'Fx_Incendie':(0,0,H),'Fx_Moteur':(L-2,0,H)}.items():
-    pivot(name,position,base)
-for side,s in [('G',1),('D',-1)]:
-    for node in ['Fx_Fumee_Chenille_','FX_Fumee_Roue_']:
-        pivot(node+side+'1',(axles[-1],s*(W-.54),.135),base)
-bind(base)
-running_gear()
-if style!='cargo':
-    station()
-export(L,H+2.121)
+def finish_chassis():
+    for name,position in {'Fx_Stress_01':(L-1,0,H),'Fx_Stress_02':(-L+1,0,H),
+                          'Fx_Incendie':(0,0,H),'Fx_Moteur':(L-2,0,H)}.items():
+        pivot(name,position,base)
+    for side,s in [('G',1),('D',-1)]:
+        for node in ['Fx_Fumee_Chenille_','FX_Fumee_Roue_']:
+            pivot(node+side+'1',(axles[-1],s*(W-.54),.135),base)
+    bind(base)
+    running_gear()
+
+
+if __name__ == '__main__':
+    configure(fleet[key])
+    chassis()
+    if jeep:
+        utility()
+    else:
+        hull()
+    finish_chassis()
+    if style!='cargo':
+        station()
+    export(L,H+2.121)
