@@ -1,0 +1,383 @@
+"""Build a standalone campaign overlay. No installation or game launch on build."""
+
+# ruff: noqa: E402 -- local map modules must precede site packages.
+import argparse
+import hashlib
+import json
+import shutil
+import struct
+import subprocess
+import sys
+import zlib
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "development/tools/maps"))
+from edat_create import create
+from scenario_io import Ndf, Edat
+from formats import pack_ndf, unpack_ndf, dictionary, extend_dictionary, u32
+from ndf_source import Builder
+from opening import opening, localisation, briefing
+
+GAME = Path("D:/SteamLibrary/steamapps/common/Wargame Red Dragon")
+PC = GAME / "Data/WarGame/PC"
+BASE = GAME / "mods/ztz85iia_model_probe"
+WORK = ROOT / "development/build/unfinished-business"
+MOD = "unfinished_business"
+DIST = WORK / MOD
+TIER = "131547"
+TARGET = GAME / "mods" / MOD
+ORDER = GAME / "mods/load_order.txt"
+OLD = "CampDyn_ClimbNarodnaia"
+NEW = "CampDyn_UB"
+TITLE = "unfinished business"
+GUID = bytes.fromhex("f2a15a2cf36346c89910012903544162")
+MAP = Path("Maps/WarGame/PC") / (NEW + "_v11.dat")
+MENU = r"pc\ndf\patchable\misc\globals.ndfbin"
+SOURCES = {
+    BASE / "131544/NDF_Win.dat": "82d5ad4c8ca8a253de2c636b704be4da655cc69e4fdc94801cf313f916d2a66c",
+    PC / "48574/DataMap.dat": "2377b308e221db92d9b15ff55a9783904fbb874bd3fc1fa0de2e8803d61fb975",
+    PC / "49964/58710/ZZ_Win.dat": "093d7f3ab105233559d90147403a8fc227cdee03894561cf927a9eb54e5c7573",
+    BASE
+    / "116084/130278/ZZ_Win.dat": "3efc75212b6b374f5aefd520d4f027dc716182d3b1954247717a9444a75ff2ee",
+    PC / "48574/ZZ_Win.dat": "c35e9d63ae3ff20e0e9ce36d745af5ca69183f713c3200ada7cd109fafe3c268",
+}
+TEXT = {
+    "Name": (TITLE, TITLE),
+    "Description": (
+        "Taiwan Strait | Wenzhou to Batan, Shantou to Iriomote.",
+        "台灣海峽　北至溫州，南至巴丹島，西至汕頭，東至西表島。",
+    ),
+    "Balance": ("REDFOR / Player     BLUFOR / Computer", "紅方／玩家　藍方／電腦"),
+    "Length": ("Explore the strategic map. No turn objectives yet.", "查看戰略地圖。暫無回合目標。"),
+    "Date": ("Preview", "預覽"),
+}
+TOKENS = {k: hashlib.sha256(("unfinished_business/" + k).encode()).digest()[:8] for k in TEXT}
+
+
+def sha(path):
+    with path.open("rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest()
+
+
+def integer(*values):
+    return struct.pack("<" + "I" * len(values), *values)
+
+
+def editor(member):
+    data, _ = unpack_ndf(member)
+    a = Ndf(bytes(data))
+    b = Builder(a)
+    b.objects = list(a.objects)
+    start, length = a.sections["TOPO"]
+    b.topos = [i for (i,) in struct.iter_unpack("<I", data[start : start + length])]
+    return b
+
+
+def emit(b):
+    data = bytearray(b.emit())
+    data[12:16] = b.template.data[12:16]
+    packed = bytes(pack_ndf(data))
+    assert unpack_ndf(packed)[0] == data
+    return packed
+
+
+def edit(b, source, fields):
+    a = b.template
+    values, spans = a.read(source)
+    raw = a.objects[source]
+    offset = a.object_offsets[source]
+    for k in sorted(fields, key=lambda k: spans[k], reverse=True):
+        i, j = spans[k]
+        raw = raw[: i - offset] + fields[k] + raw[j - offset :]
+    return raw
+
+
+def menu(member):
+    b = editor(member)
+    a = b.template
+    assert a.read(323)[0]["NetworkName"] == "Climb Narodnaia"
+    assert a.read(318)[0]["StrategicMapList"] == [{"ref": 323}]
+    fields = {key: integer(29) + TOKENS[key] for key in TEXT}
+    fields.update(
+        TitleToken=fields["Name"],
+        MainTextToken=fields["Description"],
+        ObjectivesToken=fields["Length"],
+        BriefingDate=fields["Date"],
+        GUID=integer(26) + GUID,
+        NetworkName=b.encode(b.string(TITLE)),
+        MainCountryByAllegiance=integer(18, 2, 2, 0, 29)
+        + bytes.fromhex("da42010000000000")
+        + integer(2, 1, 29)
+        + bytes.fromhex("93d4000000000000"),
+    )
+    new_id = len(b.objects)
+    fields["BriefingBackGround"] = b.encode(b.ref(new_id + 1, a.cls(331)))
+    b.objects.append(edit(b, 323, fields))
+    b.objects.append(edit(b, 331, {"Video": b.encode(b.ref(new_id + 2, a.cls(344)))}))
+    path = "GameData:/Assets/Videos/Campagne/ub.wmv"
+    b.objects.append(edit(b, 344, {"VideoFile": b.encode(b.string(path, 28))}))
+    b.topos.extend([new_id, new_id + 2])
+    refs = [b.ref(i, a.cls(323)) for i in [323, new_id]]
+    b.objects[318] = edit(b, 318, {"StrategicMapList": b.encode((17, refs))})
+    packed = emit(b)
+    check = editor(packed).template
+    assert all(check.objects[i] == o for i, o in enumerate(a.objects) if i != 318)
+    packs = check.read(313)[0]["StrategicMapPackList"]
+    items = [
+        check.read(v["ref"])[0]
+        for p in packs
+        for v in check.read(p["ref"])[0].get("StrategicMapList", [])
+    ]
+    assert len(set(item["GUID"] for item in items)) == len(items) == 6
+    assert any(item["GUID"] == GUID.hex() and item.get("Side") == 1 for item in items)
+    return packed
+
+
+def register(member):
+    b = editor(member)
+    a = b.template
+    assert a.read(53)[0]["Path"] == OLD and a.cls(71) == "TMapLoadInfo"
+    start = len(b.objects)
+    # Clone the whole load transaction, including both editor and normal branches.
+    for i in range(53, 71):
+        raw = a.objects[i]
+        for j in range(53, 71):
+            raw = raw.replace(b.encode(b.ref(j, a.cls(j))), b.encode(b.ref(start + j - 53, a.cls(j))))
+        for j, s in enumerate(a.strings):
+            if OLD in s:
+                for kind in [7, 28]:
+                    raw = raw.replace(integer(kind, j), b.encode(b.string(s.replace(OLD, NEW), kind)))
+        if i == 53:
+            raw = raw.replace(bytes.fromhex(a.read(53)[0]["GUID"]), GUID)
+        b.objects.append(raw)
+    b.topos.append(start)
+    packed = emit(b)
+    c = editor(packed).template
+    assert c.objects[:start] == a.objects
+    assert c.read(start)[0]["Path"] == NEW and c.read(start)[0]["GUID"] == GUID.hex()
+    for i in range(start, start + 18):
+        assert OLD not in str(c.read(i)[0])
+    return packed
+
+
+def rename(s):
+    return s.replace(OLD.lower(), NEW.lower()).replace(OLD, NEW)
+
+
+def branch(member):
+    b = editor(member)
+    a = b.template
+    if "TBattleGroupDescriptorManager" in a.classes:
+        empty = integer(18, 2, 2, 0, 17, 0, 2, 1, 17, 0)
+        start = integer(18, 2)
+        for side, group, zone in [(0, 95, "Iyo"), (1, 152, "Osaka")]:
+            params = a.read(group)[0]["InitialisationParameters"]["ref"]
+            assert a.read(params)[0]["DepartureZone"] == zone
+            start += integer(2, side, 17, 1) + b.encode(b.ref(group, a.cls(group)))
+        b.objects[92] = edit(
+            b,
+            92,
+            {"StartingBattleGroupDescriptorList": start, "PurchasableBattleGroupDescriptorList": empty},
+        )
+        b.objects[331] = edit(b, 331, {"PurchaseListWithAllegiance": empty})
+        b.objects[366] = edit(
+            b, 366, {"StrategicActionLaunchDescription": integer(17, 3, 18, 0, 18, 0, 18, 0)}
+        )
+        b.objects[377] = edit(b, 377, {"Value": integer(17, 0)})
+        for i in range(4, 92):
+            if "Zone" not in a.read(i)[0]:
+                continue
+            b.objects[i] = edit(b, i, {"Zone": b.encode(b.string("Nankoku"))})
+    if "TStaticLevelBuildManager" in a.classes:
+        for i in [16, 28, 31, 35]:
+            b.objects[i] = edit(b, i, {"Actif": b.encode((0, False))})
+        b.objects[20] = edit(b, 20, {"Enabled": b.encode((0, False))})
+        b.objects[24] = edit(b, 24, {"Enabled": b.encode((0, False))})
+        b.objects[86] = edit(
+            b,
+            86,
+            {
+                "Terrains": b.encode((17, [b.ref(i, a.cls(i)) for i in (64, 70, 67, 73)])),
+                "TerrainBorders": b.encode((17, [b.ref(82, a.cls(82))])),
+            },
+        )
+    # Keep the existing common sound, sky and scripting texture pack references.
+    b.strings = [s if s.lower().startswith("pack/") else rename(s) for s in b.strings]
+    return emit(b)
+
+
+def launch_script(data):
+    """Recompose a short straight-line module against the local game's symbol tables."""
+    raw = zlib.decompress(data[28:])
+    size = u32(raw, 18)
+    assert size in (36655, 28348) and raw[17:18] == b"s"
+    code = raw[22 : 22 + size]
+    assert code[26289:26292] == struct.pack("<BH", 90, 759)
+    false = code[5823:5826]
+    empty = code[25368:25371]
+    assert false == struct.pack("<BH", 101, 168) and empty == struct.pack("<BH", 103, 0)
+    launch = 34599 if size == 36655 else 26292
+    module = b"".join(
+        [
+            code[:156],  # imports
+            code[5811:5841],
+            false,
+            code[5844:5850],  # four automatic endings off
+            code[12867:13053],  # player Pacte / AI Otan
+            code[9045:9105],  # two wait-for-end-turn actions
+            code[22302:22320],
+            code[22323:22326],
+            code[22329:22332],
+            struct.pack("<BH", 103, 2),
+            code[22344:22350],  # repeat both waits forever
+            code[12819:12834],  # loading done action
+            code[25254:25272],
+            code[25275:25278],
+            code[25218:25221],
+            struct.pack("<BH", 103, 2),
+            code[25284:25290],  # finish loading before waits
+            code[25290:25359],
+            code[25359:25380],
+            struct.pack("<BH", 103, 2),  # post-init camps only
+            code[25839:25842],
+            empty,
+            code[26280:26292],  # no map-specific event tags
+            code[launch : launch + 9],
+            code[-4:],
+        ]
+    )
+    new = raw[:18] + integer(len(module)) + module + raw[22 + size :]
+    return data[:8] + struct.pack(">I", len(new)) + data[12:28] + zlib.compress(new, 9)
+
+
+def build():
+    for path, expected in SOURCES.items():
+        if sha(path) != expected:
+            raise ValueError(f"Unrecognized input: {path}")
+    ndf, data, scripts, loc, stock = [Edat(p) for p in SOURCES]
+    tier = DIST / TIER
+    tier.mkdir(parents=True, exist_ok=True)
+    (DIST / MAP).parent.mkdir(parents=True, exist_ok=True)
+    files = {MENU: menu(ndf.get(MENU))}
+    for key in ndf.entries:
+        if key.endswith("\\mapinfo.ndfbin"):
+            files[key] = register(ndf.get(key))
+        if OLD.lower() in key:
+            files[rename(key)] = branch(ndf.get(key))
+    assert len(files) == 24
+    create(tier / "NDF_Win.dat", files, BASE / "131544/NDF_Win.dat")
+    scenes = {rename(k): data.get(k) for k in data.entries if OLD.lower() in k}
+    scene = next(k for k in scenes if k.endswith("leveldesign.scenario"))
+    dev = next(
+        k
+        for k in stock.entries
+        if OLD.lower() in k and "\\dev\\" in k and k.endswith("leveldesignlocalisation.dic")
+    )
+    scenes[scene], names = opening(scenes[scene], WORK, stock.get(dev))
+    from spatial import spatial_index
+
+    index = next(k for k in scenes if "campagnedynamiquezone" in k)
+    scenes[index] = spatial_index(scenes[index], scenes[scene])
+    assert len(scenes) == 14
+    create(tier / "DataMap.dat", scenes, PC / "48574/DataMap.dat")
+    lang = {rename(k): a.get(k) for a in [stock, scripts] for k in a.entries if OLD.lower() in k}
+    for key in lang:
+        if key.endswith("effetmap.xyz"):
+            lang[key] = launch_script(lang[key])
+        if key.endswith("leveldesignlocalisation.dic") and "deprecated" not in key:
+            lang[key] = localisation(lang[key], names)
+    for key in loc.entries:
+        if not key.endswith(r"localisation\maps.dic"):
+            continue
+        values = {TOKENS[k]: v[int("\\tc\\" in key)].encode("utf-16-le") for k, v in TEXT.items()}
+        lang[key] = extend_dictionary(loc.get(key), values, {})
+        assert dictionary(lang[key]) == {**dictionary(loc.get(key)), **values}
+    assert sum(k.endswith("effetmap.xyz") for k in lang) == 2
+    video = next(k for k in stock.entries if k.endswith("videomappack.dic"))
+    dic = stock.get(video)
+    assert dic[:12] == b"DICV" + integer(1, 5)
+    lang[video] = (
+        dic[:8]
+        + integer(6)
+        + dic[12:]
+        + hashlib.md5(rb"assets\videos\campagne\ub.wmv").digest()
+        + integer(1280, 960, 0)
+    )
+    create(tier / "ZZ_Win.dat", lang, BASE / "116084/130278/ZZ_Win.dat")
+    shutil.copyfile(WORK / MAP.name, DIST / MAP)
+    empty = PC / "130278/131544/Data.dat"
+    assert not Edat(empty).entries
+    create(tier / "Data.dat", briefing(WORK), empty)
+    for name in ["ZZ_1", "ZZ_2", "ZZ_3a", "ZZ_3b", "ZZ_4"]:
+        shutil.copyfile(empty, tier / (name + ".dat"))
+    packs = [MAP.as_posix()] + [
+        TIER + "/" + name + ".dat"
+        for name in ("NDF_Win", "DataMap", "ZZ_Win", "Data", "ZZ_1", "ZZ_2", "ZZ_3a", "ZZ_3b", "ZZ_4")
+    ]
+    assert set(packs) == {p.relative_to(DIST).as_posix() for p in DIST.rglob("*.dat")}
+    (DIST / "mod.json").write_text(
+        json.dumps(
+            dict(name=MOD, version="0.1", delivery="append", built_from_revision="131544", packs=packs),
+            indent=2,
+        )
+    )
+    state = {k: sha(DIST / k) for k in packs + ["mod.json"]}
+    (WORK / "build.json").write_text(json.dumps(state, indent=2))
+    print("Verified menu, load transactions, language and map archives", state)
+
+
+def deploy(restore):
+    if not __debug__:
+        raise RuntimeError("Installation needs Python validation enabled")
+    if "wargame3.exe" in subprocess.check_output(
+        ["tasklist", "/FI", "IMAGENAME eq WarGame3.exe"]
+    ).lower().decode("ascii", "ignore"):
+        raise RuntimeError("Close the game first")
+    before = WORK / "order.original"
+    record = WORK / "installed.json"
+    if not before.exists():
+        assert not TARGET.exists() and not restore
+        assert ORDER.read_text().splitlines() == [BASE.name]
+        before.write_bytes(ORDER.read_bytes())
+    enabled = before.read_bytes().rstrip() + b"\r\n" + MOD.encode() + b"\r\n"
+    if ORDER.read_bytes() not in (enabled, before.read_bytes()):
+        raise ValueError("Load order changed independently")
+    if restore:
+        ORDER.write_bytes(before.read_bytes())
+        assert ORDER.read_bytes() == before.read_bytes()
+        print("Restored previous load order, overlay inactive")
+        return
+    previous = json.loads(record.read_text()) if record.exists() else {}
+    state = json.loads((WORK / "build.json").read_text())
+    for name, h in state.items():
+        dest = TARGET / name
+        if not dest.resolve().is_relative_to(TARGET.resolve()) or dest.resolve() == TARGET.resolve():
+            raise ValueError(f"Unexpected manifest path: {name}")
+        assert sha(DIST / name) == h
+        if dest.exists() and sha(dest) not in [previous.get(name), h]:
+            raise ValueError(f"Unexpected local change: {dest}")
+    for name, h in state.items():
+        dest = TARGET / name
+        dest.parent.mkdir(exist_ok=True, parents=True)
+        shutil.copyfile(DIST / name, dest)
+        assert sha(dest) == h
+    record.write_text(json.dumps(state, indent=2))
+    ORDER.write_bytes(enabled)
+    assert ORDER.read_bytes() == enabled
+    print("Enabled", TARGET)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("action", choices=["terrain", "build", "install", "restore"])
+    action = parser.parse_args().action
+    WORK.mkdir(exist_ok=True, parents=True)
+    if action == "terrain":
+        from terrain import build_map
+
+        build_map(Edat(GAME / MAP.parent / (OLD + "_v11.dat")), WORK / MAP.name, WORK)
+    elif action == "build":
+        build()
+    else:
+        deploy(action == "restore")

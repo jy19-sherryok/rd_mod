@@ -1,0 +1,40 @@
+# unfinished business 战略地图预览
+
+本机游戏的 Solo 列表保留五个原有条目，新条目在 Climb Mount Narodnaya 下方。双击 unfinished business，再点 Launch。第 0 回合可选中棋子查看编制。等待一次或两次 End Turn 恢复行动点后，左键选中棋子，右键点击可达的相邻陆区。
+
+## 复现和回滚
+
+使用项目现有 Windows 环境、Python 3.11、NumPy、Pillow、SciPy、Arial 字体和带 wmv2 与 libvpx 的 FFmpeg。依赖本机的原版数据、追加包加载器和已启用的 ztz85iia_model_probe。路径和输入 SHA-256 见 `development/tools/campaign/business.py` 和 `terrain.py`。如果基线改变，先核对对象标号、字段及脚本版本。
+
+地形使用 Natural Earth 的 [1:10m 陆地](https://www.naturalearthdata.com/downloads/10m-physical-vectors/10m-land/) 和 [1:10m 一级行政区](https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-admin-1-states-provinces/)。本机缓存放在忽略目录中。
+
+```powershell
+$cache = 'development/build/campaign-map-research'
+New-Item -ItemType Directory -Force -Path $cache
+Invoke-WebRequest https://naturalearth.s3.amazonaws.com/10m_physical/ne_10m_land.zip -OutFile "$cache/ne_10m_land.zip"
+Invoke-WebRequest https://naturalearth.s3.amazonaws.com/10m_cultural/ne_10m_admin_1_states_provinces.zip -OutFile "$cache/admin1.zip"
+python -m pip install --target "$cache/deps" --no-deps pyshp==3.1.14 shapely==2.2.0
+python development/tools/campaign/business.py terrain
+python development/tools/campaign/business.py build
+python development/tools/campaign/test_business.py
+```
+
+输出在 `development/build/unfinished-business`。其中 board.png 为规划图，A 表示机场，P 表示港口，短线为通路，layout.json 记录分区和游戏内位置。修改分区后重新 build 即可。修改地形后先执行 terrain。简报 WebM 每次封装的标识可能不同，复核可比较解码帧。
+
+关闭游戏后单独运行 `python development/tools/campaign/business.py install`。它回读部署文件并把 unfinished_business 追加到 mods/load_order.txt。首次启用前的顺序保存在 order.original，需与 installed.json 一起保留。手动启动游戏进行离线测试。关闭游戏后运行 `python development/tools/campaign/business.py restore` 可恢复原加载顺序，测试包保留在 mods 下并停用。加载顺序出现其他改动时脚本拒绝覆盖。不得分发或提交本机生成的游戏资产。
+
+## 结构与限制
+
+- 菜单在 globals.ndfbin 的战略地图包中追加条目。使用独立 GUID、CampDyn_UB 路径、两份 mapinfo 的完整加载记录、语言词典、VideoMapPack 及自制简报。依照 ClimbNarodnaia 的本机数据结构创建独立分支，复用通用材质和游戏编制。
+- 底图在 CampDyn_UB_v11.dat 中，重建两套 TMST 贴图块、缩略图、简化高度场和材质分布。经纬范围为东经 116.05 至 124.35、北纬 19.95 至 28.55，线性映射到正方形棋盘。保留模板地形网格，底图预着色。陆海分区使用两档简化高度，尚未逐顶点贴合地形。斜视时沿海略有错位，北部部分县市标签会相叠。
+- DataMap 的 LevelDesign.scenario 第四组 AREA 供 TAreaManager 分别绘制内部和边界。保留图外的编号 0。内部采用约束三角剖分，独立边带使用 0 和 1 两种顶点权重，宽度参考原版约 2150。分区归属、设施和路径来自场景内的 GameDesignItemList。
+- CampagneDynamiqueZone/LevelDesign.kdt 用于区域查找。沿用旧文件会使新区域漏色或错误归属，清空文件会黑屏。spatial.py 用填充三角形生成单独的拾取网格，以区域编号乘 1000 编码 Z，坐标量化为 15 位。以原始 CNDF 字段布局编写主树、短叶子树、各自的压缩缓冲区和偏移表。此实现只覆盖该战役的平面区域。
+- 大陆四省为玩家红方，其余 23 个陆区和 15 个海区为电脑蓝方。海峡由北至南三排，每排四格，另设北、东、南海区。按数据集的一级行政区裁剪并简化，西表岛归入 Okinawa，巴丹岛归入 Batanes，马祖未单列。未设计海路、海陆转换、专用战术地图或胜负目标。
+- 35 条陆路使用公共边界切线确定方向，检查两端在不同陆区。红蓝分别有一个机场和一个港口。每方使用一个原版占位编制，保留内部键 Osaka 和 Iyo，对应新地图福建和花莲。编制旗帜及名称仍来自原版，未制作定制部队或 AI 行动计划。
+- 两个 EffetMap 分支按本机版本重组，保留手动加载完成设置并显式执行 DescriptorLoadingDone，随后循环两次等待当前阵营结束回合。四个自动结束开关关闭。仅使用自动完成加载的试验曾停在电脑回合。
+
+## 验证记录
+
+离线通过基线检查、12 项编辑器回归与 6 项战役测试。检查范围包括归档哈希、地理采样、双方初始编制、场景几何和归属、空间索引的顶点回读及两份开局脚本。
+
+实机从 Solo 看到六条战役，点击进入第 0 回合，显示 40 点、分区、设施和双方棋子。连续两次 End Turn 都返回玩家，第 2 回合用右键将红方棋子从福建移动到浙江，行动点由三格减为一格。其余路线、设施功能、电脑主动行动、战斗、存读档及长期回合均未逐项验证。

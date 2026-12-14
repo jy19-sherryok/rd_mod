@@ -1,0 +1,220 @@
+"""Offline Taiwan Strait artwork. Natural Earth 1:10m physical land, v5.1.1."""
+
+import hashlib
+import io
+import struct
+import zipfile
+import zlib
+
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
+from scipy import ndimage
+
+BOUNDS = 116.05, 19.95, 124.35, 28.55
+SOURCE_HASH = "e547d749445eaa0964aba76738090ec88f5e63c4585122170f98c67a7ea922dc"
+MAP_HASH = "fd9d993acc0e36b3ae9b4021b338810cc3bf66d4c642ed14cdee5f5104172cd4"
+
+
+def pixel(lon, lat, size):
+    w, s, e, n = BOUNDS
+    return round((lon - w) / (e - w) * size), round((n - lat) / (n - s) * size)
+
+
+def land_mask(path, size):
+    if hashlib.sha256(path.read_bytes()).hexdigest() != SOURCE_HASH:
+        raise ValueError("Expected ne_10m_land.zip v5.1.1")
+    with zipfile.ZipFile(path) as archive:
+        shp = archive.read("ne_10m_land.shp")
+    mask = Image.new("L", (size, size))
+    draw = ImageDraw.Draw(mask)
+    pos = 100
+    while pos < len(shp):
+        length = struct.unpack_from(">I", shp, pos + 4)[0] * 2
+        pos += 8
+        assert struct.unpack_from("<I", shp, pos)[0] == 5
+        count, total = struct.unpack_from("<II", shp, pos + 36)
+        starts = list(struct.unpack_from(f"<{count}I", shp, pos + 44)) + [total]
+        points = np.frombuffer(shp, "<f8", total * 2, pos + 44 + count * 4).reshape(-1, 2)
+        for i, j in zip(starts, starts[1:]):
+            ring = points[i:j]
+            x, y = ring.T
+            w, s, e, n = BOUNDS
+            if x.max() < w or y.max() < s or x.min() > e or y.min() > n:
+                continue
+            draw.polygon([pixel(a, b, size) for a, b in ring], 1)
+        pos += length
+    labels, _ = ndimage.label(np.asarray(mask), np.ones((3, 3)))
+    # Only the contiguous mainland is red. All islands and the sea start blue.
+    mainland = labels[size // 10, size // 10]
+    assert mainland and labels[pixel(121, 24, size)[::-1]] != mainland
+    return np.where(labels == mainland, 2, labels > 0).astype("uint8")
+
+
+def artwork(source, work):
+    size = 3072
+    mask = land_mask(source, size)
+    Image.fromarray(mask).save(work / "regions.png")
+    rng = np.random.default_rng(1978)
+    grain = np.zeros(mask.shape, dtype="f")
+    for width, scale in [(24, 4), (120, 4), (420, 3), (1536, 5), (3072, 3)]:
+        layer = rng.normal(0, scale, (width, width)).astype("f")
+        grain += np.asarray(Image.fromarray(layer).resize(mask.shape, Image.Resampling.BICUBIC))
+    dist = ndimage.distance_transform_edt(mask == 0).astype("f")
+    grain += 19 * np.exp(-dist / 65) * (mask == 0)
+    grain += 13 * ((dist > 0) & (dist < 4))
+    grain += 7 * ((np.indices(mask.shape)[0] % 256 == 0) | (np.arange(size) % 256 == 0))
+    colors = np.array([[44, 77, 99], [63, 127, 156], [155, 75, 63]], "f")
+    img = Image.fromarray(np.clip(colors[mask] + grain[:, :, None], 0, 255).astype("uint8"))
+    draw = ImageDraw.Draw(img)
+    for lon, lat, name in [
+        (120.66, 28.0, "WENZHOU"),
+        (116.68, 23.36, "SHANTOU"),
+        (119.30, 26.08, "FUZHOU"),
+        (118.09, 24.48, "XIAMEN"),
+        (121.56, 25.04, "TAIPEI"),
+        (120.30, 22.63, "KAOHSIUNG"),
+        (123.82, 24.32, "IRIOMOTE"),
+        (121.98, 20.45, "BATAN"),
+    ]:
+        x, y = pixel(lon, lat, size)
+        draw.ellipse((x - 8, y - 8, x + 8, y + 8), fill="#f4efe3", outline="#192931", width=3)
+        left = lon > 123
+        draw.text(
+            (x + (-18 if left else 18), y),
+            name,
+            font=ImageFont.truetype("arialbd.ttf", 32),
+            anchor="rm" if left else "lm",
+            fill="#f6f3e9",
+            stroke_width=3,
+            stroke_fill="#243544",
+        )
+    for lon, lat, name in [
+        (118.15, 26.8, "F U J I A N"),
+        (121.03, 23.75, "T A I W A N"),
+        (122.9, 22.5, "P H I L I P P I N E   S E A"),
+    ]:
+        draw.text(
+            pixel(lon, lat, size),
+            name,
+            font=ImageFont.truetype("arial.ttf", 43),
+            anchor="mm",
+            fill="#ede7d7",
+            stroke_width=2,
+            stroke_fill="#354756",
+        )
+    img.resize((1024, 1024), Image.Resampling.LANCZOS).save(work / "preview.png")
+    return img, mask
+
+
+def bc1(image):
+    """Opaque RGB565 endpoints and nearest interpolated luminance per 4x4 block."""
+    w, h = image.size
+    blocks = (
+        np.asarray(image).reshape(h // 4, 4, w // 4, 4, 3).transpose(0, 2, 1, 3, 4).reshape(-1, 16, 3)
+    )
+    light = blocks.sum(axis=2, dtype=np.int32)
+    ids = np.arange(len(blocks))
+
+    def endpoint(i):
+        r, g, b = blocks[ids, i].astype(np.uint32).T
+        return ((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3)
+
+    top, bottom = light.argmax(1), light.argmin(1)
+    a, b = endpoint(top), endpoint(bottom)
+    low, high = light[ids, bottom, None], light[ids, top, None]
+    codes = ((light - low) * 3 + (high - low) // 2) // np.maximum(1, high - low)
+    palette = np.array([[1, 3, 2, 0], [0, 2, 3, 1]], dtype=np.uint32)
+    indices = palette[(a < b).astype(int)[:, None], codes]
+    indices[a == b] = 0
+    packed = (indices << np.arange(0, 32, 2, dtype=np.uint32)).sum(axis=1, dtype=np.uint32)
+    return np.stack((np.maximum(a, b) | np.minimum(a, b) << 16, packed), axis=1).astype("<u4").tobytes()
+
+
+def tgv(template, raws):
+    count, name_len = struct.unpack_from("<HH", template, 24)
+    assert count == len(raws)
+    table = (28 + name_len + 3) // 4 * 4 + 16
+    result = bytearray(template[:table]) + bytes(8 * count)
+    result[table - 16 : table] = hashlib.md5(raws[-1]).digest()
+    for i, raw in enumerate(raws):
+        block = b"ZIPO" + struct.pack("<I", len(raw)) + zlib.compress(raw, 3)
+        struct.pack_into("<I", result, table + 4 * i, len(result))
+        struct.pack_into("<I", result, table + 4 * (count + i), len(block))
+        result.extend(block)
+        result.extend(bytes(-len(result) % 4))
+        assert zlib.decompress(result[-(len(block) + (-len(block) % 4)) + 8 :]) == raw
+    return bytes(result)
+
+
+def tiles(img, table, chunk, cache):
+    base, _, levels = struct.unpack_from("<III", table, 20)
+    offset, length = struct.unpack_from("<II", table, 36)
+    cells = [(1, 0, 0)]
+    for level in range(levels):
+        scale = 2**level
+        for j in range(base):
+            for i in range(base):
+                cells.extend(
+                    (base * scale, i * scale + x, j * scale + y)
+                    for y in range(scale)
+                    for x in range(scale)
+                )
+    assert length == len(cells) * 8
+    out = bytearray(chunk[:4])
+    index = bytearray(table)
+    for k, cell in enumerate(cells):
+        start, size = struct.unpack_from("<II", table, offset + 8 * k)
+        src = chunk[start : start + size]
+        if k:
+            assert src[:12] == b"FAT0" + struct.pack("<II", 1, 16)
+            src = src[16:]
+        assert src[28:32] == b"DXT1"
+        if cell not in cache:
+            n, x, y = cell
+            s = img.width // n
+            tile = img.crop((x * s, y * s, (x + 1) * s, (y + 1) * s)).resize((512, 512))
+            cache[cell] = tgv(
+                src, [bc1(tile.resize((i, i))) for i in (4, 8, 16, 32, 64, 128, 256, 512)]
+            )
+        encoded = cache[cell]
+        if k:
+            encoded = b"FAT0" + struct.pack("<III", 1, 16, len(encoded)) + encoded
+        struct.pack_into("<II", index, offset + 8 * k, len(out), len(encoded))
+        out.extend(encoded)
+        out.extend(chunk[:4])
+    struct.pack_into("<I", index, 32, len(out))
+    return bytes(index), bytes(out)
+
+
+def build_map(archive, target, work):
+    if hashlib.sha256(archive.data).hexdigest() != MAP_HASH:
+        raise ValueError("Wrong strategic terrain template")
+    img, mask = artwork(work.parent / "campaign-map-research/ne_10m_land.zip", work)
+    changes, cache = {}, {}
+    for level in ["highdef", "lowdef"]:
+        a, b = [f"output\\{level}.tmst{suffix}_pc" for suffix in ("", "_chunk")]
+        changes[a], changes[b] = tiles(img, archive.get(a), archive.get(b), cache)
+    stream = io.BytesIO()
+    img.resize((384, 384)).save(stream, format="PNG")
+    for name in ["terrain", "terrainwithunit"]:
+        changes[f"output\\{name}.png"] = stream.getvalue()
+    land = Image.fromarray(mask).resize((3840, 3840), Image.Resampling.NEAREST)
+    smooth = ndimage.gaussian_filter((np.asarray(land) > 0).astype("f"), 3)
+    height = (600 + smooth * 11500).astype("<u2")
+    key = r"output\heightfieldhighdef.tgv_pc"
+    changes[key] = tgv(archive.get(key), [height.tobytes()])
+    key = r"output\div_map.tgv_pc"
+    # Constant BC3 material weights for sea and land.
+    blocks = np.array(
+        [
+            list(bytes.fromhex(x))
+            for x in ("736c000000000000637c0374aaaaaaaa", "4a20000000000000239c038caaaaaaaa")
+        ],
+        "u1",
+    )
+    changes[key] = tgv(archive.get(key), [blocks[(smooth[::4, ::4] > 0.5).astype(int)].tobytes()])
+    archive.write(target, changes)
+    check = type(archive)(target)
+    for key in archive.entries:
+        assert check.get(key) == changes.get(key, archive.get(key))
+    print("Verified 371 terrain entries", target)
