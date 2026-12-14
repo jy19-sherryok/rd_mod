@@ -16,6 +16,29 @@ from terrain import pixel
 
 
 class CampaignTests(unittest.TestCase):
+    def test_world_extent(self):
+        self.assertEqual(WORLD, 7864320)
+        terrain = ub.Edat(ub.DIST / ub.MAP)
+        arc = ub.Edat(ub.DIST / ub.TIER / "NDF_Win.dat")
+
+        def read(name, oid):
+            key = next(k for k in arc.entries if k.endswith(name + ".ndfbin"))
+            return ub.editor(arc.get(key)).template.read(oid)[0]
+
+        for i, level in enumerate(("highdef", "lowdef")):
+            tms = terrain.get("output\\" + level + ".tms")
+            info = read("mapterrain", 60 + i)
+            self.assertEqual(info["NbCaseX"] * info["CaseSize"], WORLD)
+            self.assertEqual(struct.unpack_from("<2f", tms, 28), (info["CaseSize"],) * 2)
+            self.assertEqual(struct.unpack_from("<2f", tms, 584), (WORLD, WORLD))
+        self.assertEqual(read("mapconstante", 34)["MapSizeX"], WORLD)
+        self.assertEqual(read("mapconstante", 35)["VisibleAreaMax"], [WORLD, WORLD, 0])
+        self.assertEqual(read("hqloader", 14)["Position"], [WORLD / 2, WORLD / 2, 0])
+        self.assertEqual(
+            struct.unpack_from("<2f", terrain.get(r"output\occlusioninfo_terrainonly.kdt"), 84),
+            (WORLD, WORLD),
+        )
+
     def test_build_manifest(self):
         state = json.loads((ub.WORK / "build.json").read_text())
         self.assertEqual(len(state), 11)
@@ -54,9 +77,13 @@ class CampaignTests(unittest.TestCase):
         zones = geography()
         layout = json.loads((ub.WORK / "layout.json").read_text())
         self.assertEqual(list(zones), layout["sectors"])
-        self.assertEqual(list(zones)[27:39], [f"Strait {row}{c}" for row in "ABC" for c in range(1, 5)])
+        self.assertEqual(
+            list(zones)[27:39],
+            [f"Strait {row}{c}" for row in "ABC" for c in range(1, 5)],
+        )
         self.assertLess(
-            sh.box(0, 0, WORLD, WORLD).symmetric_difference(sh.union_all(list(zones.values()))).area, 1
+            sh.box(0, 0, WORLD, WORLD).symmetric_difference(sh.union_all(list(zones.values()))).area,
+            1,
         )
         items = [sc.ndf.read(obj["ref"])[0] for obj in sc.ndf.read(0)[0]["GameDesignItemList"]]
         addons = [sc.ndf.read(obj["AddOn"]["ref"])[0] for obj in items]
@@ -82,7 +109,10 @@ class CampaignTests(unittest.TestCase):
                 self.assertTrue(any(zones[title].contains(sh.Point(xy + s * v)) for s in [-1, 1]))
         for i, (kind, title, xy) in enumerate(layout["sites"], 77):
             self.assertTrue(zones[title].contains(sh.Point(xy)))
-            self.assertIn("PORT" if kind == "Port" else "AERO", addons[i]["Private_UnitDescriptor"])
+            self.assertIn(
+                "PORT" if kind == "Port" else "AERO",
+                addons[i]["Private_UnitDescriptor"],
+            )
             self.assertEqual(addons[i].get("IsPacte", False), title in RED)
 
     def test_picking_mesh(self):
@@ -120,7 +150,10 @@ class CampaignTests(unittest.TestCase):
             self.assertIn(struct.pack("<BH", 105, 416), code)  # DescriptorLoadingDone
             self.assertEqual(code.count(struct.pack("<BH", 105, 278)), 2)
             for arg in range(586, 590):
-                self.assertIn(bytes([100]) + arg.to_bytes(2, "little") + bytes([101, 168, 0]), code)
+                self.assertIn(
+                    bytes([100]) + arg.to_bytes(2, "little") + bytes([101, 168, 0]),
+                    code,
+                )
 
 
 if __name__ == "__main__":

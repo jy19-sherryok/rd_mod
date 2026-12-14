@@ -18,6 +18,7 @@ from scenario_io import Ndf, Edat
 from formats import pack_ndf, unpack_ndf, dictionary, extend_dictionary, u32
 from ndf_source import Builder
 from opening import opening, localisation, briefing
+from terrain import WORLD, SCALE
 
 GAME = Path("D:/SteamLibrary/steamapps/common/Wargame Red Dragon")
 PC = GAME / "Data/WarGame/PC"
@@ -49,7 +50,10 @@ TEXT = {
         "台灣海峽　北至溫州，南至巴丹島，西至汕頭，東至西表島。",
     ),
     "Balance": ("REDFOR / Player     BLUFOR / Computer", "紅方／玩家　藍方／電腦"),
-    "Length": ("Explore the strategic map. No turn objectives yet.", "查看戰略地圖。暫無回合目標。"),
+    "Length": (
+        "Explore the strategic map. No turn objectives yet.",
+        "查看戰略地圖。暫無回合目標。",
+    ),
     "Date": ("Preview", "預覽"),
 }
 TOKENS = {k: hashlib.sha256(("unfinished_business/" + k).encode()).digest()[:8] for k in TEXT}
@@ -168,6 +172,35 @@ def rename(s):
 def branch(member):
     b = editor(member)
     a = b.template
+
+    def set_fields(i, **fields):
+        spans = a.read(i)[1]
+        b.objects[i] = edit(
+            b,
+            i,
+            {key: b.encode((u32(a.data, spans[key][0]), value)) for key, value in fields.items()},
+        )
+
+    if "TMapInfoGeneratorInfo" in a.classes:
+        for i in [14, 15]:
+            set_fields(i, Value=WORLD)
+        set_fields(17, Value=[WORLD, WORLD, 43000])
+        set_fields(19, Dimensions=[WORLD, WORLD, 0])
+        set_fields(25, Min=[-WORLD * 2, -WORLD * 2, 6450], Max=[WORLD * 2, WORLD * 2, 6450])
+        for i in [28, 29, 32]:
+            edge = WORLD + (800000 if i == 29 else 0)
+            set_fields(i, Max=[edge, edge, 6450])
+        set_fields(34, MapSizeX=WORLD, MapSizeY=WORLD)
+        set_fields(
+            35,
+            AreaMax=[WORLD + 34050, WORLD + 34050, 0],
+            VisibleAreaMax=[WORLD, WORLD, 0],
+        )
+        set_fields(36, AreaMaxX=WORLD, AreaMaxY=WORLD, AutoCompressCaseSize=81920 * SCALE)
+        set_fields(59, MapSize=[WORLD, WORLD])
+    if len(a.objects) > 16 and a.cls(14) == a.cls(16) == "TMultiMobileMesh":
+        for i in [14, 16]:
+            set_fields(i, Position=[WORLD / 2, WORLD / 2, 0])
     if "TBattleGroupDescriptorManager" in a.classes:
         empty = integer(18, 2, 2, 0, 17, 0, 2, 1, 17, 0)
         start = integer(18, 2)
@@ -178,11 +211,16 @@ def branch(member):
         b.objects[92] = edit(
             b,
             92,
-            {"StartingBattleGroupDescriptorList": start, "PurchasableBattleGroupDescriptorList": empty},
+            {
+                "StartingBattleGroupDescriptorList": start,
+                "PurchasableBattleGroupDescriptorList": empty,
+            },
         )
         b.objects[331] = edit(b, 331, {"PurchaseListWithAllegiance": empty})
         b.objects[366] = edit(
-            b, 366, {"StrategicActionLaunchDescription": integer(17, 3, 18, 0, 18, 0, 18, 0)}
+            b,
+            366,
+            {"StrategicActionLaunchDescription": integer(17, 3, 18, 0, 18, 0, 18, 0)},
         )
         b.objects[377] = edit(b, 377, {"Value": integer(17, 0)})
         for i in range(4, 92):
@@ -191,7 +229,11 @@ def branch(member):
             b.objects[i] = edit(b, i, {"Zone": b.encode(b.string("Nankoku"))})
     if "TStaticLevelBuildManager" in a.classes:
         for i in [16, 28, 31, 35]:
-            b.objects[i] = edit(b, i, {"Actif": b.encode((0, False))})
+            values = a.read(i)[0]
+            extra = {"CaseSize": values["CaseSize"] * SCALE} if "CaseSize" in values else {}
+            set_fields(i, Actif=False, **extra)
+        for i in [60, 61]:
+            set_fields(i, CaseSize=a.read(i)[0]["CaseSize"] * SCALE)
         b.objects[20] = edit(b, 20, {"Enabled": b.encode((0, False))})
         b.objects[24] = edit(b, 24, {"Enabled": b.encode((0, False))})
         b.objects[86] = edit(
@@ -305,6 +347,12 @@ def build():
         + integer(1280, 960, 0)
     )
     create(tier / "ZZ_Win.dat", lang, BASE / "116084/130278/ZZ_Win.dat")
+    terrain = Edat(WORK / MAP.name)
+    if struct.unpack_from("<2f", terrain.get(r"output\highdef.tms"), 584) != (
+        WORLD,
+        WORLD,
+    ):
+        raise ValueError("Rebuild terrain first")
     shutil.copyfile(WORK / MAP.name, DIST / MAP)
     empty = PC / "130278/131544/Data.dat"
     assert not Edat(empty).entries
@@ -313,12 +361,28 @@ def build():
         shutil.copyfile(empty, tier / (name + ".dat"))
     packs = [MAP.as_posix()] + [
         TIER + "/" + name + ".dat"
-        for name in ("NDF_Win", "DataMap", "ZZ_Win", "Data", "ZZ_1", "ZZ_2", "ZZ_3a", "ZZ_3b", "ZZ_4")
+        for name in (
+            "NDF_Win",
+            "DataMap",
+            "ZZ_Win",
+            "Data",
+            "ZZ_1",
+            "ZZ_2",
+            "ZZ_3a",
+            "ZZ_3b",
+            "ZZ_4",
+        )
     ]
     assert set(packs) == {p.relative_to(DIST).as_posix() for p in DIST.rglob("*.dat")}
     (DIST / "mod.json").write_text(
         json.dumps(
-            dict(name=MOD, version="0.1", delivery="append", built_from_revision="131544", packs=packs),
+            dict(
+                name=MOD,
+                version="0.1",
+                delivery="append",
+                built_from_revision="131544",
+                packs=packs,
+            ),
             indent=2,
         )
     )

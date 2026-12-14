@@ -1,0 +1,192 @@
+"""Offline checks with temporary workspace files, no writes to installed games."""
+
+import copy
+import json
+import tempfile
+import threading
+import unittest
+from pathlib import Path
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
+
+from campaign_editor import encode, save, server
+from project import check, cut, lookup, merge, sh, shape, template, add_link
+
+
+def rule(key):
+    return dict(
+        id=key,
+        name="支线",
+        side="red",
+        zone="z02",
+        turn=3,
+        threshold=0,
+        when="control",
+        requires="",
+        flag="",
+        setFlag="",
+        watch="",
+        notes="",
+    )
+
+
+class ProjectTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.base = json.loads(encode(template()))
+
+    def setUp(self):
+        self.doc = copy.deepcopy(self.base)
+
+    def test_roundtrip(self):
+        d = self.doc
+        d["groups"][0]["units"] = [dict(unit="测试单位", count=2, level=3)]
+        d["shop"] = [
+            dict(
+                id="shop1",
+                name="后续增援",
+                group="g152",
+                price=15,
+                stock=1,
+                category="增援",
+                division="甲",
+                country="",
+                turn=0,
+                slot=1,
+                order=1,
+                zone="z02",
+                state="locked",
+            )
+        ]
+        d["objectives"] = [dict(**rule("mission"), kind="side", result="points", reward=5, parent="")]
+        e = dict(
+            **rule("event"),
+            action="unlock",
+            offer="shop1",
+            order=2,
+            points=0,
+            target="z02",
+            group="",
+        )
+        e.update(when="complete", requires="mission")
+        d["events"].append(e)
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / "plan.json"
+            first = save(p, d, "")
+            self.assertEqual(json.loads(p.read_bytes()), d)
+            d["shop"][0]["price"] = 20
+            save(p, d, first)
+            with self.assertRaises(ValueError):
+                save(p, self.base, first)
+            self.assertEqual(
+                json.loads(p.with_suffix(".bak.json").read_bytes())["shop"][0]["price"],
+                15,
+            )
+            self.assertEqual(json.loads(p.read_bytes()), d)
+        d["shop"].clear()
+        with self.assertRaises(ValueError):
+            check(d)
+
+    def test_cut_merge(self):
+        d = self.doc
+        poly = shape(lookup(d, "zones")["z02"]["geometry"])
+        i = cut(d, "z02", [[1500000, 1250000], [1500000, 1800000]])
+        self.assertEqual(len(check(d)["zones"]), 43)
+        add_link(d, "z02", i, [1500000, 1500000])
+        self.assertEqual(len(check(d)["links"]), 36)
+        lookup(d, "zones")[i]["score"] = 15
+        d["groups"][0]["zone"] = i
+        merge(d, "z02", i)
+        self.assertEqual(len(check(d)["links"]), 35)
+        self.assertEqual(d["groups"][0]["zone"], "z02")
+        z = lookup(d, "zones")["z02"]
+        self.assertEqual(z["score"], 15)
+        self.assertLess(sh.symmetric_difference(poly, shape(z["geometry"])).area, 1)
+
+    def test_sea(self):
+        self.doc["zones"][28]["access"] = "closed"
+        d = self.doc
+        add_link(d, "z29", "z30", [4000000, 3000000])
+        self.assertEqual(check(d)["links"][-1]["kind"], "sea")
+        merge(d, "z29", "z30")
+        self.assertEqual(lookup(d, "zones")["z29"]["access"], "closed")
+        self.assertEqual(len(check(d)["zones"]), 41)
+        with self.assertRaises(ValueError):
+            merge(d, "z29", "z01")
+        with self.assertRaises(ValueError):
+            add_link(d, "z02", "z15", [1, 1])
+
+    def test_access_and_stats(self):
+        d = self.doc
+        z = d["zones"][1]
+        g = d["groups"][0]
+        self.assertEqual((g["morale"], g["maxAP"], g["cohesion"]), (5, 3, None))
+        z["access"] = "blueBlocked"
+        g.update(category="transportPlane", ap=0, cohesion=3)
+        new = cut(d, z["id"], [[1500000, 1250000], [1500000, 1800000]])
+        saved = check(json.loads(encode(d)))
+        self.assertEqual(lookup(saved, "zones")[new]["access"], "blueBlocked")
+        self.assertEqual(saved["groups"][0]["ap"], 0)
+        g["ap"] = 4
+        with self.assertRaisesRegex(ValueError, "行动力"):
+            check(d)
+
+    def test_bad_refs(self):
+        t = self.doc["groups"][0]["transport"]
+        t.update(mode="sea", initial="loaded", loadCost=1, unloadCost=0, loadAP="yes", returnGroup="g95")
+        with self.assertRaisesRegex(ValueError, "同阵营"):
+            check(self.doc)
+        t["returnGroup"] = ""
+        self.assertEqual(check(json.loads(encode(self.doc)))["groups"][0]["transport"], t)
+
+    def test_cycle_and_sites(self):
+        d = self.doc
+        d["objectives"] = [
+            dict(**rule(k), kind="side", parent="", result="none", reward=0) for k in ["m1", "m2"]
+        ]
+        d["objectives"][0]["parent"] = "m2"
+        d["objectives"][1].update(when="complete", requires="m1")
+        with self.assertRaisesRegex(ValueError, "循环"):
+            check(d)
+        d["objectives"].clear()
+        d["sites"][0]["zone"] = "z03"
+        with self.assertRaises(ValueError):
+            check(d)
+
+    def test_http(self):
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            server(path=Path(tmp) / "plan.json") as http,
+        ):
+            t = threading.Thread(target=http.serve_forever, daemon=True)
+            t.start()
+            try:
+                origin = f"http://127.0.0.1:{http.server_port}"
+
+                def send(url, payload, site=origin):
+                    req = Request(
+                        origin + url,
+                        encode(payload),
+                        {"Content-Type": "application/json", "Origin": site},
+                    )
+                    with urlopen(req, timeout=5) as r:
+                        return json.load(r)
+
+                with urlopen(origin + "/open", timeout=5) as r:
+                    data = json.load(r)
+                self.assertEqual(data["project"], self.doc)
+                payload = dict(project=self.doc, revision="")
+                with self.assertRaises(HTTPError) as error:
+                    # Rejected before reading a body. Avoid a reset with data still in flight.
+                    send("/save", {}, "https://example.org")
+                self.assertEqual(error.exception.code, 403)
+                self.assertTrue(send("/save", payload)["revision"])
+                with urlopen(origin + "/open", timeout=5) as r:
+                    self.assertEqual(json.load(r)["project"], self.doc)
+            finally:
+                http.shutdown()
+                t.join()
+
+
+if __name__ == "__main__":
+    unittest.main()

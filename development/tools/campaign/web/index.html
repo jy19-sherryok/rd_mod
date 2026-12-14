@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>战役编辑器 · unfinished business</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <svg width="34" height="34" viewBox="0 0 34 34" fill="none" aria-hidden="true">
+        <path d="M1 9 12 4v22L1 31zM14 4l8 5v22l-8-5zM24 9l9-5v22l-9 5z" fill="#67dac9" />
+        <path d="M4 22 10 14l10 7 9-10" stroke="#112831" stroke-width="2" />
+      </svg>
+      <div class="brand"><strong>战役编辑器</strong><small>CAMPAIGN STUDIO</small></div>
+      <input id="title" aria-label="战役名称" title="点击修改战役名称" />
+      <span id="status">正在读取…</span>
+      <div class="grow"></div>
+      <button data-do="undo" title="撤销 Ctrl+Z">↶</button
+      ><button data-do="redo" title="重做 Ctrl+Y">↷</button> <i></i><button data-do="import">导入</button
+      ><input type="file" hidden id="file" accept=".json" /> <button data-do="export">导出 JSON</button
+      ><button data-do="save" class="primary">保存项目</button>
+    </header>
+    <main>
+      <section id="stage">
+        <div id="tools"></div>
+        <div id="map">
+          <svg id="board" xmlns="http://www.w3.org/2000/svg"></svg>
+          <div class="compass">
+            <small>N</small
+            ><svg width="28" height="34" viewBox="0 0 28 34">
+              <path d="M14 2 3 31l11-6z" fill="#d6efe9" />
+              <path d="M14 2 25 31l-11-6z" fill="#698896" />
+            </svg>
+          </div>
+          <div id="hint"></div>
+          <div id="tip" hidden></div>
+          <div id="zoom">
+            <button data-do="out">−</button><button id="scale" data-do="fit" title="全图复位">100%</button
+            ><button data-do="in">＋</button><button data-do="fit">全图</button>
+          </div>
+          <div id="layers">
+            <button data-do="layers">图层 ▴</button>
+            <div id="options" hidden></div>
+          </div>
+        </div>
+        <footer>
+          <span class="red">●</span> 玩家 <span class="blue">●</span> 电脑 <i></i><span id="stats"></span>
+          <div class="grow"></div>
+          <span id="pos">滚轮缩放　拖动画布</span>
+        </footer>
+      </section>
+      <aside>
+        <nav id="tabs"></nav>
+        <div id="panel"></div>
+      </aside>
+    </main>
+    <div id="toast" hidden></div>
+  </body>
+</html>

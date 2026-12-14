@@ -11,15 +11,7 @@ from PIL import Image, ImageDraw, ImageFont
 from scenario_io import Scenario, read_areas
 from formats import dictionary, extend_dictionary
 from ndf_source import Builder
-from regions import RED, geography, main, center, routes, preview, sh
-
-# Dummy game infrastructure. Offsets are relative to each region's inscribed circle.
-SITES = [
-    (202, "Port", "Fujian"),
-    (163, "Airport", "Guangdong"),
-    (268, "Port", "Kaohsiung City"),
-    (175, "Airport", "Hualien"),
-]
+from regions import RED, geography, main, center, routes, preview, sh, SITES, sites
 
 
 def ints(*v):
@@ -139,23 +131,14 @@ def opening(data, work, dev):
         i = next(link_ids)
         raw = a.objects[i][:52] + a.objects[166][52:]
         records.append((i, raw, [*pos, 9100], rotation))
-    facilities = []
-    for oid, kind, title in SITES:
-        circle = sh.maximum_inscribed_circle(main(zones[title]), tolerance=200)
-        x, y = circle.coords[0]
-        pos = (x + circle.length * 0.6, y + circle.length * 0.38)
-        if kind == "Port":
-            coast = main(zones[title]).boundary.intersection(
-                sh.union_all(list(zones.values())[27:]).boundary
-            )
-            inner = main(zones[title]).buffer(-14500)
-            shore = sh.shortest_line(sh.Point(x, y), coast).coords[-1]
-            pos = sh.shortest_line(sh.Point(shore), inner).coords[-1]
-        assert zones[title].contains(sh.Point(pos))
-        facilities.append((kind, title, pos))
+    facilities = sites(zones)
+    for (oid, _, _), (_, _, pos) in zip(SITES, facilities):
         records.append((oid, a.objects[oid], [*pos, 9100], None))
     size = len(records)
-    b.add(a.cls(0), {"GameDesignItemList": (17, [b.ref(i + 1, a.cls(1)) for i in range(size)])})
+    b.add(
+        a.cls(0),
+        {"GameDesignItemList": (17, [b.ref(i + 1, a.cls(1)) for i in range(size)])},
+    )
     for j, (oid, raw, pos, rotation) in enumerate(records):
         item = {"Position": (11, pos), "AddOn": b.ref(size + j + 1, a.cls(oid))}
         if rotation is not None:

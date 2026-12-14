@@ -1,0 +1,475 @@
+"""Editable campaign plans in game XY coordinates. No game archives or runtime access."""
+
+import math
+import re
+from uuid import uuid4
+
+from regions import RED, WORLD, center, geography, routes, sh, sites
+from terrain import BOUNDS
+from shapely.geometry import mapping, shape
+from shapely.ops import split
+
+VERSION = "rd.campaign/1"
+KINDS = ("zones", "links", "sites", "groups", "objectives", "events", "shop")
+SIDES = ("red", "blue")
+GROUP_TYPES = (
+    "ground",
+    "helicopter",
+    "fleet",
+    "transportPlane",
+    "air",
+    "transportShip",
+    "amphibious",
+    "airborne",
+    "other",
+)
+STATS = (
+    ("morale", "maxMorale", "士气"),
+    ("ap", "maxAP", "行动力"),
+    ("cohesion", "maxCohesion", "凝聚力"),
+    ("health", "maxHealth", "生命值"),
+)
+
+
+def group_defaults(group):
+    # Missing red fields are inherited by the game. Do not convert them to zero.
+    if (group["id"], group.get("template")) in (("g152", "152"), ("g95", "95")):
+        red = group["id"] == "g152"
+        return dict(
+            category="ground",
+            morale=5 if red else 6,
+            maxMorale=8,
+            ap=None if red else 2,
+            maxAP=3,
+            cohesion=None if red else 4,
+            maxCohesion=4,
+            health=3,
+            maxHealth=3,
+            moveCost=2,
+            restCost=2,
+        )
+    return dict(
+        category="ground",
+        morale=None,
+        maxMorale=None,
+        ap=None,
+        maxAP=None,
+        cohesion=None,
+        maxCohesion=None,
+        health=None,
+        maxHealth=None,
+        moveCost=None,
+        restCost=None,
+    )
+
+
+def fill_defaults(doc):
+    for z in doc["zones"]:
+        z.setdefault("access", "open")
+    for g in doc["groups"]:
+        g.setdefault(
+            "transport",
+            dict(
+                mode="none",
+                initial="base",
+                loadCost=None,
+                unloadCost=None,
+                loadAP="default",
+                unloadAP="default",
+                loadAlamo="default",
+                unloadAlamo="default",
+                transportTemplate="",
+                returnGroup="",
+                deck="shared",
+            ),
+        )
+        for k, v in group_defaults(g).items():
+            g.setdefault(k, v)
+    return doc
+
+
+NAMES = "广东 福建 桃园 新竹县 新竹市 苗栗 台中 彰化 云林 嘉义县 台南 高雄 屏东 台东 花莲 宜兰 新北 基隆 浙江 冲绳 金门 巴丹 澎湖 南投 台北 嘉义市 江西".split()
+NAMES += ["海峡 " + r + str(i) for r in "ABC" for i in range(1, 5)] + [
+    "北部海域",
+    "南部海域",
+    "东部海域",
+]
+
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def geometry(poly):
+    if poly.geom_type == "GeometryCollection":
+        poly = sh.union_all([p for p in sh.get_parts(poly) if p.area > 0])
+    return dict(geometry=mapping(poly), center=list(center(poly)))
+
+
+def template():
+    zones = geography()
+    ids = {k: f"z{i:02}" for i, k in enumerate(zones, 1)}
+    doc = dict(
+        format=VERSION,
+        title="unfinished business",
+        world=WORLD,
+        bounds=list(BOUNDS),
+        notes="",
+        objectives=[],
+        events=[],
+        groups=[],
+        shop=[],
+        politicalPoints={"red": 40, "blue": 0},
+    )
+    doc["zones"] = [
+        dict(
+            id=ids[k],
+            name=NAMES[i],
+            source=k,
+            side="red" if k in RED else "blue",
+            terrain="land" if i < 27 else "sea",
+            score=0,
+            **geometry(p),
+        )
+        for i, (k, p) in enumerate(zones.items())
+    ]
+    doc["links"] = [
+        dict(id=f"l{i:02}", a=ids[a], b=ids[b], kind="land", xy=list(pt), angle=angle)
+        for i, (a, b, pt, angle) in enumerate(routes(dict(list(zones.items())[:27])), 1)
+    ]
+    doc["sites"] = [
+        dict(id=f"s{i}", zone=ids[k], kind=kind.lower(), xy=list(pt))
+        for i, (kind, k, pt) in enumerate(sites(zones), 1)
+    ]
+    for side, k, desc in [("red", "Fujian", 152), ("blue", "Hualien", 95)]:
+        doc["groups"].append(
+            dict(
+                id="g" + str(desc),
+                zone=ids[k],
+                side=side,
+                name=("红" if side == "red" else "蓝") + "方测试编制",
+                arrival="start",
+                template=str(desc),
+                units=[],
+                notes="",
+            )
+        )
+    return fill_defaults(doc)
+
+
+def lookup(doc, kind):
+    return {row["id"]: row for row in doc[kind]}
+
+
+def point(xy):
+    require(
+        len(xy) == 2 and all(type(x) in (int, float) and math.isfinite(x) for x in xy),
+        "坐标无效",
+    )
+    return sh.Point(xy)
+
+
+def check(doc):
+    require(
+        doc["format"] == VERSION and doc["world"] == WORLD and doc["bounds"] == list(BOUNDS),
+        "项目版本或地图尺寸不符",
+    )
+    require(isinstance(doc["title"], str) and doc["title"].strip(), "请填写战役名称")
+    fill_defaults(doc)
+    used = set()
+    for kind in KINDS:
+        require(isinstance(doc[kind], list), "项目缺少列表 " + kind)
+        for row in doc[kind]:
+            i = row["id"]
+            require(
+                re.fullmatch(r"[a-zA-Z][a-zA-Z0-9_-]{0,80}", i) and i not in used,
+                "无效或重复的编号 " + i,
+            )
+            used.add(i)
+            if kind not in ("links", "sites"):
+                require(
+                    isinstance(row["name"], str) and row["name"].strip(),
+                    "名称不能为空 " + i,
+                )
+    zones, groups, objectives = [lookup(doc, k) for k in ("zones", "groups", "objectives")]
+    polys = {}
+
+    def integer(value, minimum=0):
+        require(
+            type(value) is int and minimum <= value <= 2147483647,
+            "数值超出范围或不是整数",
+        )
+
+    for i, z in zones.items():
+        p = shape(z["geometry"])
+        require(
+            p.geom_type in ("Polygon", "MultiPolygon")
+            and p.is_valid
+            and p.area > 1
+            and p.contains(point(z["center"])),
+            z["name"] + " 的轮廓或中心无效",
+        )
+        require(z["terrain"] in ("land", "sea") and z["side"] in SIDES, "区块属性无效")
+        integer(z["score"])
+        require(z["access"] in ("open", "redBlocked", "blueBlocked", "closed"), "区块通行限制无效")
+        polys[i] = p
+    total = sh.union_all(list(polys.values()))
+    require(
+        total.symmetric_difference(sh.box(0, 0, WORLD, WORLD)).area < 1
+        and abs(sum(p.area for p in polys.values()) - total.area) < 1,
+        "区块发生重叠或留下空隙",
+    )
+    for s in doc["sites"]:
+        require(
+            s["zone"] in zones
+            and s["kind"] in ("airport", "port")
+            and zones[s["zone"]]["terrain"] == "land"
+            and polys[s["zone"]].contains(point(s["xy"])),
+            "设施须放在所属陆区内",
+        )
+    for r in doc["links"]:
+        a, b = r["a"], r["b"]
+        require(
+            a in zones and b in zones and a != b and math.isfinite(r["angle"]),
+            "通路端点或角度无效",
+        )
+        require(r["kind"] == link_kind(zones[a], zones[b]), "通路类型与地形不符")
+        require(
+            all(polys[k].boundary.distance(point(r["xy"])) < 1 for k in (a, b)),
+            "通路偏离公共边界 " + r["id"],
+        )
+    for g in groups.values():
+        require(
+            g["zone"] in zones and g["side"] in SIDES and g["arrival"] in ("start", "reserve"),
+            "编制所属区域或属性无效",
+        )
+        require(isinstance(g["units"], list), "编制缺少单位列表")
+        require(g["category"] in GROUP_TYPES, "未知编制大类")
+        t = g["transport"]
+        require(t["mode"] in ("none", "sea", "air"), "运输类型无效")
+        require(
+            t["initial"] in ("base", "loaded") and t["deck"] in ("shared", "separate"), "运输形态无效"
+        )
+        for key in ("loadCost", "unloadCost"):
+            if t[key] is not None:
+                integer(t[key])
+        for key in ("loadAP", "unloadAP", "loadAlamo", "unloadAlamo"):
+            require(t[key] in ("default", "yes", "no"), "运输转换选项无效")
+        if t["returnGroup"]:
+            target = groups.get(t["returnGroup"])
+            require(target and target["side"] == g["side"], "卸载结果必须是同阵营编制")
+        for initial, maximum, label in STATS:
+            for key in (initial, maximum):
+                if g[key] is not None:
+                    integer(g[key])
+            if g[initial] is not None and g[maximum] is not None:
+                require(g[initial] <= g[maximum], g["name"] + "的开局" + label + "超过上限")
+        for key in ("moveCost", "restCost"):
+            if g[key] is not None:
+                integer(g[key])
+        for unit in g["units"]:
+            require(
+                isinstance(unit["unit"], str) and unit["unit"].strip(),
+                "单位名或编号不能为空",
+            )
+            integer(unit["count"], 1)
+            integer(unit["level"])
+            require(unit["level"] <= 4, "经验等级须在 0–4 之间")
+    offers = lookup(doc, "shop")
+    for side in SIDES:
+        integer(doc["politicalPoints"][side])
+    for offer in offers.values():
+        require(
+            offer["group"] in groups and offer["zone"] in zones,
+            "购买项引用的编制或区块不存在",
+        )
+        require(offer["state"] in ("open", "locked"), "购买状态无效")
+        for field in ("price", "turn", "order"):
+            integer(offer[field])
+        integer(offer["stock"], 1)
+        integer(offer["slot"], 1)
+        require(offer["slot"] <= 8, "生产槽位须在 1–8 之间")
+        for field in ("category", "division", "country"):
+            require(isinstance(offer[field], str), "购买分类或编组格式错误")
+    done = set()
+
+    def follow(obj, pending):
+        key = obj["id"]
+        if key in done:
+            return
+        require(key not in pending, "目标前置关系出现循环")
+        require(obj["kind"] in ("main", "side"), "目标类型无效")
+        for ref in [obj["parent"], obj["requires"]]:
+            if ref != "":
+                require(ref in objectives, "前置目标不存在")
+                follow(objectives[ref], pending | {key})
+        done.add(key)
+
+    for obj in objectives.values():
+        follow(obj, set())
+    for item in [*objectives.values(), *doc["events"]]:
+        integer(item["turn"])
+        require(item["side"] in SIDES, "条件阵营无效")
+        require(
+            item["when"]
+            in (
+                "turn",
+                "control",
+                "all",
+                "score",
+                "complete",
+                "flag",
+                "onMap",
+                "destroyed",
+                "inZone",
+            ),
+            "条件类型无效",
+        )
+        if item["when"] in ("onMap", "destroyed", "inZone"):
+            require(item["watch"] in groups, "请指定触发条件所需的编制")
+        require(item["zone"] in zones, "条件区块不存在")
+        integer(item["threshold"])
+        ref = item["requires"]
+        require(
+            (ref in objectives and ref != item["id"]) if item["when"] == "complete" else not ref,
+            "请指定另一项目标",
+        )
+        require(item["when"] != "flag" or item["flag"].strip(), "请填写变量名")
+        if item["id"] in objectives:
+            require(
+                item["result"] in ("none", "win", "lose", "points", "flag"),
+                "目标结果无效",
+            )
+            integer(item["reward"])
+            require(
+                item["result"] != "flag" or item["setFlag"].strip(),
+                "请填写要设置的变量",
+            )
+        else:
+            integer(item["order"])
+            require(
+                item["action"]
+                in (
+                    "spawn",
+                    "points",
+                    "flag",
+                    "message",
+                    "win",
+                    "lose",
+                    "unlock",
+                    "lock",
+                ),
+                "事件动作无效",
+            )
+            if item["action"] in ("unlock", "lock"):
+                require(item["offer"] in offers, "请选择购买菜单条目")
+            integer(item["points"])
+            require(item["target"] in zones, "事件目的地无效")
+            require(
+                item["action"] != "flag" or item["setFlag"].strip(),
+                "请填写要设置的变量",
+            )
+            require(item["action"] != "spawn" or item["group"] in groups, "请指定出场编制")
+            require(not item["group"] or item["group"] in groups, "引用了已删除的编制")
+    return doc
+
+
+def link_kind(a, b):
+    return a["terrain"] if a["terrain"] == b["terrain"] else "coast"
+
+
+def border(p, q):
+    return sh.line_merge(sh.intersection(p.boundary, q.boundary, grid_size=0.001))
+
+
+def add_link(doc, a, b, xy):
+    zones = lookup(doc, "zones")
+    require(a != b, "请选择另一区块")
+    left, right = zones[a], zones[b]
+    lines = border(shape(left["geometry"]), shape(right["geometry"]))
+    require(lines.length > 1, "两区没有共同边界")
+    pos = point(xy)
+    line = min(sh.get_parts(lines), key=pos.distance)
+    dist = line.project(pos)
+    margin = min(line.length / 2, 6000)
+    at = max(margin, min(dist, line.length - margin))
+    x, y = line.interpolate(at - margin).coords[0]
+    u, v = line.interpolate(at + margin).coords[0]
+    doc["links"].append(
+        dict(
+            id="l" + uuid4().hex[:10],
+            a=a,
+            b=b,
+            kind=link_kind(left, right),
+            xy=list(line.interpolate(at).coords[0]),
+            angle=math.atan2(v - y, u - x),
+        )
+    )
+
+
+def cut(doc, i, points):
+    z = lookup(doc, "zones")[i]
+    poly = shape(z["geometry"])
+    require(2 <= len(points) <= 500, "至少点击两个切割点")
+    line = sh.LineString([point(p) for p in points])
+    require(line.is_simple and line.length > 1, "切线不能自交或重合")
+    coords = list(line.coords)
+    for a, b in [(0, 1), (-1, -2)]:
+        if poly.covers(sh.Point(coords[a])):
+            x, y = coords[a]
+            dx, dy = x - coords[b][0], y - coords[b][1]
+            length = math.hypot(dx, dy)
+            require(length > 1, "端点重合")
+            coords[a] = (x + dx * WORLD * 2 / length, y + dy * WORLD * 2 / length)
+    line = sh.LineString(coords)
+    require(line.is_simple, "请将切线两端延伸到区块之外")
+    parts = [p for p in split(poly, line).geoms if p.area > 0]
+    require(len(parts) > len(sh.get_parts(poly)), "切线未切开选区，请从边界一侧画到另一侧")
+    # A jagged coastline may create many small fragments. Group by side.
+    sides = [[], []]
+    for p in parts:
+        pt = p.representative_point()
+        t = line.project(pt)
+        x, y = line.interpolate(max(0, t - 1)).coords[0]
+        u, v = line.interpolate(min(line.length, t + 1)).coords[0]
+        sides[int((u - x) * (pt.y - y) > (v - y) * (pt.x - x))].append(p)
+    large, small = sorted(map(sh.union_all, sides), key=lambda p: -p.area)
+    require(small.area > 1, "切割产生空区，请调整折线")
+    new = "z" + uuid4().hex[:10]
+    z.update(geometry(large))
+    doc["zones"].append(
+        {
+            **z,
+            **geometry(small),
+            "id": new,
+            "source": "",
+            "score": 0,
+            "name": z["name"] + " · 分区",
+        }
+    )
+    for row in doc["sites"] + doc["links"]:
+        pt = point(row["xy"])
+        if small.distance(pt) < large.distance(pt):
+            for key in ("zone", "a", "b"):
+                if row.get(key) == i:
+                    row[key] = new
+    return new
+
+
+def merge(doc, i, j):
+    zones = lookup(doc, "zones")
+    a, b = zones[i], zones[j]
+    require(i != j and a["terrain"] == b["terrain"], "请选择地形相同的另一区块")
+    p, q = shape(a["geometry"]), shape(b["geometry"])
+    require(border(p, q).length > 1, "只能合并相邻区块")
+    a.update(geometry(p | q))
+    a["score"] += b["score"]
+    doc["zones"].remove(b)
+    for kind in KINDS[1:]:
+        for row in doc[kind]:
+            for key in ("zone", "target", "a", "b"):
+                if row.get(key) == j:
+                    row[key] = i
+    doc["links"] = [r for r in doc["links"] if r["a"] != r["b"]]
+    return i

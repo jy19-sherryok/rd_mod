@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-from terrain import BOUNDS
+from terrain import BOUNDS, WORLD, SCALE
 
 DATA = Path(__file__).resolve().parents[2] / "build/campaign-map-research"
 sys.path.insert(0, str(DATA / "deps"))
@@ -18,7 +18,6 @@ import shapely as sh
 from shapely.geometry import shape
 from shapely.affinity import affine_transform
 
-WORLD = 1966080
 ADMIN_HASH = "efc59726337323058f9446210adc96673179cd344e053666ee3d28cb58ba2b05"
 RED = {"Fujian", "Zhejiang", "Guangdong", "Jiangxi"}
 
@@ -28,7 +27,7 @@ def main(poly):
 
 
 def center(poly):
-    return sh.maximum_inscribed_circle(main(poly), tolerance=200).coords[0]
+    return sh.maximum_inscribed_circle(main(poly), tolerance=200 * SCALE).coords[0]
 
 
 def geography():
@@ -53,7 +52,7 @@ def geography():
                 geom = main(geom)
             land[label] = world(geom)
     assert len(land) == 27 and RED <= land.keys()
-    polygons = sh.coverage_simplify(list(land.values()), 1700)
+    polygons = sh.coverage_simplify(list(land.values()), 1700 * SCALE)
     land = dict(zip(land, polygons))
     ocean = sh.box(0, 0, WORLD, WORLD) - sh.union_all(polygons)
     sea = {}
@@ -97,14 +96,14 @@ def routes(zones):
             if edges.is_empty:
                 continue
             line = max(sh.get_parts(edges), key=lambda p: p.length)
-            if line.length < 18000:
+            if line.length < 18000 * SCALE:
                 continue
             for t in (0.5, 0.3, 0.7, 0.15, 0.85):
                 pt = line.interpolate(t, normalized=True)
                 x, y = pt.coords[0]
                 diff = np.subtract(
-                    line.interpolate(t * line.length + 4500).coords[0],
-                    line.interpolate(t * line.length - 4500).coords[0],
+                    line.interpolate(t * line.length + 4500 * SCALE).coords[0],
+                    line.interpolate(t * line.length - 4500 * SCALE).coords[0],
                 )
                 angle = math.atan2(diff[1], diff[0])
                 normal = np.array([-math.sin(angle), math.cos(angle)]) * 12000
@@ -129,7 +128,10 @@ def preview(zones, paths, facilities, work):
         for part in sh.get_parts(poly):
             if part.area > 1:
                 draw.polygon(
-                    list(map(point, part.exterior.coords)), fill=color, outline="#9abaca", width=2
+                    list(map(point, part.exterior.coords)),
+                    fill=color,
+                    outline="#9abaca",
+                    width=2,
                 )
                 for ring in part.interiors:
                     draw.line(list(map(point, ring.coords)), fill="#9abaca", width=2)
@@ -143,7 +145,7 @@ def preview(zones, paths, facilities, work):
             label += " Co."
         elif name not in ("Chiayi City", "Hsinchu City"):
             label = label.replace(" City", "")
-        sz = 13 if poly.area < 1.4e10 else 19
+        sz = 13 if poly.area < 1.4e10 * SCALE**2 else 19
         draw.text(
             (x, y),
             label,
@@ -157,6 +159,37 @@ def preview(zones, paths, facilities, work):
         x, y = point(xy)
         draw.rectangle((x - 10, y - 11, x + 10, y + 11), fill="#f9d391")
         draw.text(
-            (x, y), kind[0], font=ImageFont.truetype("arialbd.ttf", 15), anchor="mm", fill="#192c3b"
+            (x, y),
+            kind[0],
+            font=ImageFont.truetype("arialbd.ttf", 15),
+            anchor="mm",
+            fill="#192c3b",
         )
     frame.save(work / "board.png")
+
+
+# Dummy game infrastructure. Offsets are relative to each region's inscribed circle.
+SITES = [
+    (202, "Port", "Fujian"),
+    (163, "Airport", "Guangdong"),
+    (268, "Port", "Kaohsiung City"),
+    (175, "Airport", "Hualien"),
+]
+
+
+def sites(zones):
+    facilities = []
+    for oid, kind, title in SITES:
+        circle = sh.maximum_inscribed_circle(main(zones[title]), tolerance=200)
+        x, y = circle.coords[0]
+        pos = (x + circle.length * 0.6, y + circle.length * 0.38)
+        if kind == "Port":
+            coast = main(zones[title]).boundary.intersection(
+                sh.union_all(list(zones.values())[27:]).boundary
+            )
+            inner = main(zones[title]).buffer(-14500)
+            shore = sh.shortest_line(sh.Point(x, y), coast).coords[-1]
+            pos = sh.shortest_line(sh.Point(shore), inner).coords[-1]
+        assert zones[title].contains(sh.Point(pos))
+        facilities.append((kind, title, pos))
+    return facilities

@@ -11,6 +11,8 @@ from PIL import Image, ImageDraw, ImageFont
 from scipy import ndimage
 
 BOUNDS = 116.05, 19.95, 124.35, 28.55
+SCALE = 4
+WORLD = 1966080 * SCALE
 SOURCE_HASH = "e547d749445eaa0964aba76738090ec88f5e63c4585122170f98c67a7ea922dc"
 MAP_HASH = "fd9d993acc0e36b3ae9b4021b338810cc3bf66d4c642ed14cdee5f5104172cd4"
 
@@ -174,7 +176,8 @@ def tiles(img, table, chunk, cache):
             s = img.width // n
             tile = img.crop((x * s, y * s, (x + 1) * s, (y + 1) * s)).resize((512, 512))
             cache[cell] = tgv(
-                src, [bc1(tile.resize((i, i))) for i in (4, 8, 16, 32, 64, 128, 256, 512)]
+                src,
+                [bc1(tile.resize((i, i))) for i in (4, 8, 16, 32, 64, 128, 256, 512)],
             )
         encoded = cache[cell]
         if k:
@@ -186,11 +189,42 @@ def tiles(img, table, chunk, cache):
     return bytes(index), bytes(out)
 
 
+def scale_geometry(archive):
+    """XY only. Table offsets refer to the hash-locked ClimbNarodnaia v11."""
+    changes = {}
+
+    def resize(name, offsets):
+        key = "output\\" + name
+        data = bytearray(archive.get(key))
+        for i in offsets:
+            x = struct.unpack_from("<f", data, i)[0]
+            struct.pack_into("<f", data, i, x * SCALE)
+        changes[key] = bytes(data)
+
+    # Quantized vertices follow tile size. Each border LOD has four XYZ boxes.
+    xy = [28, 32, 584, 588]
+    borders = [
+        start + 12 * i + axis for start in (3037676, 3053660) for i in range(8) for axis in (0, 4)
+    ]
+    resize("highdef.tms", xy + borders)
+    resize("lowdef.tms", xy)
+    resize(
+        "mapinfo.win",
+        [40, 44, *(116 + 7200 * i for i in range(5)), 29065, 29069, 29145, 29149],
+    )
+    resize("output.sdb", [37, 41, 45])
+    key = "occlusioninfo_terrainonly.kdt"
+    k = archive.get("output\\" + key)
+    start, end = [246 + struct.unpack_from("<I", k, i)[0] for i in (116, 164)]
+    resize(key, [84, 88] + [i + 4 for i in range(start, end, 8) if (k[i] & 3) < 2])
+    return changes
+
+
 def build_map(archive, target, work):
     if hashlib.sha256(archive.data).hexdigest() != MAP_HASH:
         raise ValueError("Wrong strategic terrain template")
     img, mask = artwork(work.parent / "campaign-map-research/ne_10m_land.zip", work)
-    changes, cache = {}, {}
+    changes, cache = scale_geometry(archive), {}
     for level in ["highdef", "lowdef"]:
         a, b = [f"output\\{level}.tmst{suffix}_pc" for suffix in ("", "_chunk")]
         changes[a], changes[b] = tiles(img, archive.get(a), archive.get(b), cache)
@@ -208,7 +242,10 @@ def build_map(archive, target, work):
     blocks = np.array(
         [
             list(bytes.fromhex(x))
-            for x in ("736c000000000000637c0374aaaaaaaa", "4a20000000000000239c038caaaaaaaa")
+            for x in (
+                "736c000000000000637c0374aaaaaaaa",
+                "4a20000000000000239c038caaaaaaaa",
+            )
         ],
         "u1",
     )
