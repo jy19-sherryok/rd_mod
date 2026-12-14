@@ -10,13 +10,18 @@ from weapon_targets.build_data import ROOT,STAGE,digest
 
 def sources():
     from weapon_targets.china import sources as china_sources
-    from weapon_targets.c625 import CARD, FBX, DIST
+    from weapon_targets.c625 import CARD, FBX, MASTER, VISUALS, WORK, TEST_ONLY, BASE, baseline
     files=[p for p in (ROOT/'development/tools/runtime').rglob('*') if p.suffix in ('.py','.h','.cpp','.cmd')]
-    files += [ROOT/'development/tools/model_probe/prepare_c625.py',CARD,FBX,DIST/'131544/NDF_Win.dat',
+    files += [ROOT/'development/tools/model_probe/prepare_c625.py',FBX,VISUALS,
               ROOT/'development/tools/controller/formats.py',ROOT/'development/tools/model_probe/shared_liveries.py',
-              ROOT/'development/mod/shared_liveries.json',CARD.parent/'c625.fbx']
+              ROOT/'development/mod/shared_liveries.json',MASTER]
+    if TEST_ONLY:
+        files.append(BASE/'report.json')
+        files.extend(BASE/'c625'/rel for rel in baseline()['c625']['resources'])
+    else:
+        files.append(CARD)
     art=json.loads((ROOT/'development/mod/shared_liveries.json').read_text())['units']['C625E']
-    files.append(CARD.parents[1]/'shared'/art['country']/(art['scheme']+'.png'))
+    files.append(WORK/'imports/shared'/art['country']/(art['scheme']+'.png'))
     files += [ROOT/'development/mod/weapon_targets.json',ROOT/'development/mod/loitering.json',ROOT/'development/tools/controller/Controller.cs']
     files += [ROOT/'development/tools/audit/reader.py', ROOT/'development/tools/controller/ndf_objects.py']
     files += china_sources()

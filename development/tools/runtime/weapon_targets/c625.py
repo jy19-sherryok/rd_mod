@@ -17,6 +17,22 @@ FBX = WORK/'mods/ztz99a_chi/assets/meshes/xju9_c625e_chi.fbx'
 CARD = WORK/'imports/c625/preview.png'
 ICON = 'GameData:/Assets/2D/Interface/Common/UnitsIcons/PACT/ZZZZZ_RD_C625E.png'
 NAME = 'Unit_XJU9_C625E_CHI'
+ROSTER = json.loads((ROOT/'development/mod/weapon_targets.json').read_bytes())['china_roster']
+if ROSTER not in ('test-only', 'legacy-batch'):
+    raise ValueError('Unknown Chinese roster')
+TEST_ONLY = ROSTER == 'test-only'
+BASE = ROOT/'development/build/pre-chi-0272'
+if TEST_ONLY:
+    FBX = BASE/'c625/xju9_c625e_chi.fbx'
+MASTER = FBX.with_name('c625.fbx') if TEST_ONLY else CARD.parent/'c625.fbx'
+VISUALS = BASE/'NDF_Win.dat' if TEST_ONLY else DIST/'131544/NDF_Win.dat'
+
+
+def baseline():
+    """The last pre-batch resource set, including the original TEST art."""
+    path = BASE/'report.json'
+    assert digest(path)=='4c0b8e3b9a683b86d456bdefa19553a69776f4cf38265255145a5c17aa2f8f89'
+    return json.loads(path.read_bytes())
 
 
 def mesh(d, template):
@@ -28,12 +44,15 @@ def appearance(d, module):
 
 
 def recipe(packed, r, c, labels):
-    source = Edat(DIST/'131544/NDF_Win.dat').get(MEMBER)
+    if TEST_ONLY:
+        assert digest(VISUALS)==baseline()['ndf_sha256']
+    source = Edat(VISUALS).get(MEMBER)
     compiled = APSEditor(source).db
+    unit_name = 'Unit_RD_C625E_CHI' if TEST_ONLY else NAME
     visuals = next(compiled.read(i) for i in range(len(compiled.o)) if compiled.cls(i)=='TUniteAuSolDescriptor'
-                   and compiled.read(i).get('ClassNameForDebug')==NAME)
+                   and compiled.read(i).get('ClassNameForDebug')==unit_name)
     art = compiled.read(appearance(compiled,dict(visuals['Modules'])['ApparenceModel']))
-    assert not art.get('SubDepictions') and not art.get('SubDepictionGenerators')
+    assert not art.get('SubDepictions') and len(art.get('SubDepictionGenerators',[]))==int(TEST_ONLY)
     e = APSEditor(packed)
     d, ref = e.db, e.ref
 
@@ -184,7 +203,7 @@ def recipe(packed, r, c, labels):
     art_spec = json.loads((ROOT/'development/mod/shared_liveries.json').read_text())['units']['C625E']
     atlas = WORK/'imports/shared'/art_spec['country']/(art_spec['scheme']+'.png')
     assert atlas.read_bytes() in FBX.read_bytes(), 'Reimport the active country paint through Toolkit'
-    master = (CARD.parent/'c625.fbx').read_bytes()
+    master = MASTER.read_bytes()
     assert atlas.name.encode() in master and b'\x89PNG' not in master
     r['c625'] = dict(unit=uid,company=company,serializer=serial,catalog=catalog,serializer_id=sid,
                      livery=art_spec,atlas_sha256=digest(atlas),
@@ -245,6 +264,16 @@ def resources(stage, d, cards):
     root = stage/'c625'
     root.mkdir(parents=True,exist_ok=True)
     live = json.loads((ACTIVE/'mod.json').read_text())['packs']
+    if TEST_ONLY:
+        assert not cards
+        resources = baseline()['c625']['resources']
+        for rel,row in resources.items():
+            assert rel in live and digest(ACTIVE/rel)==row['source']
+            src = BASE/'c625'/rel
+            assert digest(src)==row['sha256']
+            (root/rel).parent.mkdir(parents=True,exist_ok=True)
+            shutil.copyfile(src,root/rel)
+        return resources
     assets = {}
     trucks = {c[k] for c in cards for k in ('truck','vehicle') if k in c}
     from weapon_targets.china import JET_MESHES, SHOWROOM_GEAR, ROTOR_BLADES

@@ -1,6 +1,6 @@
 # 战争游戏：红龙 Mod 控制器
 
-本机开发版为 **0.24.0-ammo-tags-dev**，20 组件。在原 11 类弹药上增加[多标签索引和只读查询](development/docs/AMMO_TAGS.md)，保留 0.23.1 的角色与交战权限。总控制器恢复、启用及文件回读已通过，游戏对局待验收。
+当前 master 稳定基线为 **[v1.1.0](development/versioning/v1.1.0/RELEASE.md)**，对应本机运行时 **0.30.0-test-only**。保留原有 TEST 单位和编号，移除后续批量登记的 245 张中国兵牌及其专用资源。后续新增单位逐项实装、逐项验收。
 
 已分发的私人测试包仍为 **0.22.3-integrated-test**，本地路径 `dist/RD_Mod_0.22.3_Integrated_Test.zip`。该包不含 0.23 和 0.24 的修改。安装步骤与分项验收边界见[分发包说明](development/docs/FRIEND_TEST_PACKAGE.md)。
 
@@ -12,7 +12,7 @@
 
 以下分发和安装状态仅代表对应历史时间，以以上当前状态及分发包说明为准。
 
-**当前开发整合检查点：v1.1.0-dev.1（2026-12-09）。** master 新增装甲九槽与 SAHOL 联盟、AIR/NAV 各九架独立分页、SPECIAL 第十类及 Shoreline Lab 地图流程。开发状态、自动检查、未验收项和本机部署差异见 [本轮整合记录](development/versioning/v1.1.0-dev.1/RELEASE.md)。该检查点是开发版本；下方 v1.0.0 稳定归档及其清单保留原样。
+**历史开发整合检查点 v1.1.0-dev.1（2026-12-09）** 新增装甲九槽与 SAHOL 联盟、AIR/NAV 各九架独立分页、SPECIAL 第十类及 Shoreline Lab 地图流程。开发状态、自动检查、未验收项和本机部署差异见 [本轮整合记录](development/versioning/v1.1.0-dev.1/RELEASE.md)。下方 v1.0.0 稳定归档及其清单保留原样。
 
 **重大阶段版本 v1.0.0：统一 master 稳定归档基线（2026-12-09）。** 合并控制器、编辑器、主动烟雾、FPV、模型工具及 HJ-9/HJ-8 候选源码，纳入现代单位数据设计和历史调查。功能验收范围、已知限制、分支关系与本机外部部署见 [阶段版本说明](development/versioning/v1.0.0/RELEASE.md)；文件分类见 [模型工具索引](development/tools/model_probe/README.md) 和 [逐文件清单](development/versioning/v1.0.0/file-catalog.json)。稳定标记用于这一已保存的开发基线，不表示尚待游戏验收的候选机制已经全部通过。
 

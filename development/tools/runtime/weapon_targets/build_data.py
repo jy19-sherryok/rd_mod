@@ -260,7 +260,7 @@ def main():
                               'illumination','datalink-revision','engineer','fpv-variants',
                               'hj9-hj8-top-attack-retarget','weapon-targets','ztz99a-aps','vasilek-loitering','ammo-tags','c625e','artillery-fx','bomb-fx'],
                   status='offline-candidate',combat_tested=False)
-    result['components'].append('china-cards')
+    result['components'].append('china-test-only' if c625.TEST_ONLY else 'china-cards')
     (STAGE/'report.json').write_text(json.dumps(result,indent=2))
     print(json.dumps({k:result[k] for k in ('version','categories','original_objects','fpv_units')}))
 

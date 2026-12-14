@@ -9,7 +9,7 @@ from formats import dictionary
 from special_category.build import export_units
 from weapon_targets.aps import APSEditor
 from weapon_targets import chi_visuals
-from weapon_targets.c625 import ICON, WORK, DIST, appearance, mesh
+from weapon_targets.c625 import ICON, WORK, DIST, TEST_ONLY, baseline, appearance, mesh
 
 MOD = ROOT/'development/mod/china_cards.json'
 DRAFT = ROOT/'modern data/data/brainstorm.json'
@@ -48,6 +48,8 @@ CARRIERS = ('Z89LOG','ZSD89','ZBD04A','ZBD86A','ZBL09','Z09REC','Z09CMD',
 
 
 def sources():
+    if TEST_ONLY:
+        return []
     spec = json.loads(MOD.read_bytes())
     files = [MOD, DRAFT, AUDIT] + [PHOTOS/(name+'.jpg') for name in spec['photos']]
     files.extend([ROOT/'development/tools/model_probe/prepare_chi_jets.py',WORK/'imports/shared/CHI/coastal.png'])
@@ -69,6 +71,8 @@ def sources():
 
 
 def plan():
+    if TEST_ONLY:
+        return {}, []
     draft = json.loads(DRAFT.read_bytes())
     audit = json.loads(AUDIT.read_bytes())
     spec = json.loads(MOD.read_bytes())
@@ -255,6 +259,11 @@ def build(packed, report, labels, stage):
         assert sum(d.cls(i)=='TUniteAuSolDescriptor' and d.read(i).get('NameInMenuToken')==key
                    for i in range(len(d.o)))==1
         result['tests'][str(uid)] = key
+    if TEST_ONLY:
+        # Keep the existing object graph and exports byte-for-byte. Only
+        # localisation gives these original units their TEST suffix.
+        result['loadout_rows'] = []
+        return packed, d
     for spec in selected:
         donor = spec['donor']
         u = d.read(donor)
@@ -1161,6 +1170,8 @@ def registry(d, report, guid):
 
 
 def operators(stage, d, report, guid):
+    if TEST_ONLY:
+        return
     aircraft_profiles(stage,d,report,guid)
     path = stage/'fpv_variants_data.h'
     lines = path.read_text().splitlines()
@@ -1237,6 +1248,19 @@ def verify(d, report, stage, packed):
     db = report['china']
     assert digest(stage/'chi-plan.json')==db['plan']
     cards = db['cards']
+    if TEST_ONLY:
+        original = baseline()
+        assert not cards and not db['loadout_rows'] and not json.loads((stage/'chi-plan.json').read_bytes())
+        assert report['ndf_sha256']==original['ndf_sha256']
+        assert report['c625']['resources']==original['c625']['resources']
+        assert db['tests']=={str(i):d.read(i)['NameInMenuToken'] for i in TEST}
+        tokens = [*db['tests'].values(), report['c625']['name_token']]
+        loc = Edat(stage/'ZZ_Win.dat')
+        languages = [dictionary(loc.get(n)) for n in loc.entries if n.endswith(r'\localisation\unites.dic')]
+        assert languages and all('TEST' in lang[bytes.fromhex(t)].decode('utf-16le').upper()
+                                 for t in tokens for lang in languages)
+        print('PASS: original TEST graph and five resource packs, no batch cards')
+        return
     source = json.loads(MOD.read_bytes())['cards']
     assert [c['id'] for c in cards]==[c['id'] for c in source]
     exports = paths(packed,'EXPR')

@@ -84,8 +84,14 @@ int main(){
     }
     assert(land && radar && ship && air);
     std::cout<<"land "<<land<<" radar guns "<<radar<<" ship "<<ship<<" fixed "<<air<<"\n";
-    assert(checked==4 && data::c625_smoke==4);
-    assert(indirect==2 && links==checked+indirect+rd::datalink::data::profiles.size());
-    assert(data::c625_units.size()==3 && data::chi_land_units.size()>=18);
+    assert(data::c625_smoke==4);
+    assert(links==checked+indirect+rd::datalink::data::profiles.size());
+    if(data::chi_land_units.empty()){
+        assert(checked==2 && indirect==0 && data::c625_units.size()==1);
+        assert(data::chi_naval_units.empty() && data::chi_fpv_units.empty());
+        assert(data::chi_ew_units.empty() && data::chi_illum_units.empty() && data::chi_engineer_units.empty());
+    } else {
+        assert(checked==4 && indirect==2 && data::c625_units.size()==3 && data::chi_land_units.size()>=18);
+    }
     std::cout<<"PASS: compiled tag index "<<data::ammo.size()<<" ammo / "<<data::targets.size()<<" targets\n";
 }
