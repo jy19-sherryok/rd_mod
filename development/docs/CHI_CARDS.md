@@ -2,11 +2,44 @@
 
 ## 当前配方
 
-0.29.8-chi-showroom-dev 保留草案 152 个平台的 244 张正式卡和编号 1004–1247，另登记项目正式版空警-2000 为 1248。共 245 张，241 张登记组卡序号，4 张 FPV 仅作军械库展示。11 个分类分别有 AIR 66、NAV 33、SUP 32、VHC 22、AA 18、INF 18、HEL 16、SPECIAL 15、LOG 13、TNK 10、REC 2。分类按游戏的卡组和增援规则分配，跨军种的飞机与直升机可能在 NAV 或 SPECIAL。
+0.29.9-chi-models-dev 保留草案 152 个平台的 244 张正式卡和编号 1004–1247，另登记项目正式版空警-2000 为 1248。共 245 张，241 张登记组卡序号，4 张 FPV 仅作军械库展示。11 个分类分别有 AIR 66、NAV 33、SUP 32、VHC 22、AA 18、INF 18、HEL 16、SPECIAL 15、LOG 13、TNK 10、REC 2。分类按游戏的卡组和增援规则分配，跨军种的飞机与直升机可能在 NAV 或 SPECIAL。
 
 本机执行 `python -B development/tools/audit/chi_cards.py --progress development/build/weapon-targets/chi-progress.csv` 生成逐卡清单。每批保存当时的报告与快照，按卡组编号关联到采样 tick 和生命值。旧版生成通过仅代表实体曾出现在对应版本且注册信息仍一致。后续调整的外观、库存和玩法不会自动获得实测结论。
 
 清单中的标签与计划槽位来自派生配方。供体模型、共用模型、替代外观和外部模型分列来源。部分型号仍需独立建模、修正标识及核对挂载。照片仅作本机测试，原图与游戏文件不入库。
+
+## 0.29.9-chi-models-dev
+
+本机 `model resources/CHI` 中的 14 份模型覆盖 20 张兵牌，另有一个独立的 DF-17 外观子件。按约定保留 CN006 对应的 MV3、CN037 对应的 PCP-001 和 CN043 对应的 PLL-09 原模型。没有改动同底盘的其他兵牌。
+
+| 来源 | 兵牌编号与名称 | 共享迷彩，按兵牌顺序 |
+| --- | --- | --- |
+| CN001 | 1152 Z-20、1156 Z-20 LOG | 滨海、林地 |
+| CN002 | 1154 Z-8L、1157 Z-8L LOG | 滨海、林地 |
+| CN003 | 1117 ZBL-09 CMD | 林地 |
+| CN007、CN008 | 1099 EQ2102、1098 MENGSHI LOG | 林地 |
+| CN012、CN013 | 1101 SX2190、1102 SX2300 | 林地 |
+| CN031、CN032 | 1193 CJ-1000、1194 CJ-100、1195 CJ-100 LINK | 沙地、林地、滨海 |
+| CN033 | 1192 DF-17 | 林地 |
+| CN034 | 1178 PCL-161、1179 PCL-161 SMK | 林地、冬季 |
+| CN038 | 1188 PHL-03、1189 PHL-03 CLU | 林地、沙地 |
+| CN049 | 1004 625E、1005 625E AB | 林地、沙地 |
+| CN050 | 1161 HQ-11 | 林地 |
+
+### 本机重建
+
+1. 输入为用户提供的 GLB，CN031、CN032 取原 OBJ 并排除 `_view.obj`，CN050 取 glTF 与同名 bin。第三方模型授权未独立核实。原件、加工模型、贴图和游戏归档只留本机。项目共享迷彩、标志、字母和数字库见 [C625E](C625E.md)。
+2. 在仓库根目录使用 Python 3.11、NumPy、SciPy、trimesh 5.2.5、fast-simplification 0.2.0 运行 `python development/tools/model_probe/segment_chi.py`。脚本按 `development/mod/chi_models.json` 校验输入摘要，先分离活动件再降面，输出到 `development/build/modeling/chi-parts`。CN031、CN032 的双箱从 OBJ 展开布局归位。直升机分离主旋翼、尾桨，补给型移除运输型侧挂。
+3. 用 Blender 4.5 的 `-b --factory-startup --python-exit-code 1 -P development/tools/model_probe/prepare_chi_models.py -- --preview` 生成外链源文件和临时嵌图的 `bridge` 副本。批量重建旧模型后应最后运行本批脚本，防止旧脚本覆盖同名模型。
+4. Toolkit 0.13.6 的 `ztz99a_chi` 工作区中，新增地面外观从 PHL03 模板复制，直升机从对应运输型复制。新副本先去掉继承的 `@mesh` 再重载。按资源键向 `XJU9_<键>_CHI` 整体导入对应的桥接 FBX。每次导入后运行 `python development/tools/model_probe/strip_pilots.py <单位.unit.wsd>`。保留导入前的 `_effect_bindings.card.wsd`，重载 Mod 确认无跳过的编辑，再 Repack。保持游戏原加载顺序，避免同时启用中间包。
+5. 用同样的 Blender 后台参数分别执行 `development/tools/audit/chi_model_rigs.py` 和 `development/tools/audit/chi_rotary_rigs.py`。总控制器按既有流程独立构建、校验、部署。运行时按卡选择外观，车辆和直升机的同型挂载不重复计入新底盘数。
+
+### 检查记录
+
+- 离线逐件核对 21 个资源的刚性权重、层级、包围盒、表面积、UV、挂点、无飞行员绑定和导入结果。按每个输入取第一个外观、DF-17 加回独立子件计算，三角面从 1,127,842 降至 315,196。两款 PHL-03 导入时各有一个面收到法线方向提示，保留整体朝向。HQ-11 侧视检查发现两根天线悬空，调整底端后重新导入核对。
+- 整包 506 个 TGV 路径去重节省 118,595,584 字节。回读每张新外观的六个选择项、三档网格路径和共享贴图。DF-17 的一个独立子件含两个刚性网格，共用一个显示槽。两款 625E 各有八个显示槽。逐项检查库存、挂点、显示与隐藏分支，空架网格不含固定弹体。
+- 安装后对照 0.29.8 检查 245 张卡原有登记字段和非外观模块，核对 12 个部署文件摘要与加载顺序。旧版出场快照仍按原版本记录。
+- **实战待观察**。本轮未启动游戏。需在军械库和对局检查三档外观切换、转动、空架、逐枚消失和补给回挂，另复查 PHL-03 局部可见性。
 
 ## 0.29.8-chi-showroom-dev
 

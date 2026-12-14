@@ -249,7 +249,15 @@ def resources(stage, d, cards):
     trucks = {c[k] for c in cards for k in ('truck','vehicle') if k in c}
     from weapon_targets.china import JET_MESHES, SHOWROOM_GEAR, ROTOR_BLADES
     aircraft = (*JET_MESHES,*ROTOR_BLADES,*SHOWROOM_GEAR.values())
-    shared_air = 3*len(aircraft)
+    from weapon_targets.chi_visuals import AIR, MODELS, LIVERIES
+    from collections import Counter
+    aircraft = set(aircraft)|AIR
+    trucks |= set(MODELS)-AIR
+    def counts(keys,default):
+        schemes=Counter(LIVERIES[k]['scheme'] if k in MODELS else default for k in keys)
+        return sorted(3*n for n in schemes.values())
+    shared_air = counts(aircraft,'coastal')
+    shared_land = counts(trucks,'woodland')
 
     def register(rel, out):
         assert rel in live and not rel.startswith('/') and '..' not in rel and ':' not in rel
@@ -270,11 +278,10 @@ def resources(stage, d, cards):
         preserve = {}
         airplane = r'\units\chi\avions\000000'
         if rel.endswith('ZZ_3b.dat'):
-            from collections import Counter
             from hashlib import sha256
             layers = lambda pack: Counter(sha256(pack.get(k)).digest() for k in pack.entries if airplane in k)
             prior, current = layers(old),layers(new)
-            assert not prior-current and list((current-prior).values())==[shared_air]
+            assert not prior-current and sorted((current-prior).values())==shared_air
         for k in changes:
             if airplane in k:
                 assert k.endswith(('.tgv','texobject_.ndfbin'))
@@ -304,11 +311,11 @@ def resources(stage, d, cards):
             assert all(check.get(k)==(preserve[k] if k in preserve else new.get(k)) for k in new.entries)
             if compact:
                 all_lods = [check.entries[k][1] for k in changes if k not in preserve and airplane not in k]
-                assert len(all_lods)==3*(1+len(trucks)) and len(set(all_lods))==1
-                assert sorted(Counter(check.entries[k][1] for k in check.entries if airplane in k).values())==[3,3,shared_air]
+                assert sorted(Counter(all_lods).values())==shared_land
+                assert sorted(Counter(check.entries[k][1] for k in check.entries if airplane in k).values())==sorted([3,3,*shared_air])
                 saved = sum((size+check.align-1)//check.align*check.align
                             for _,_,size in check.entries.values())+check.start-out.stat().st_size
-                print(f'PASS: {len(check.entries)} TGV paths, {saved} bytes saved, 625E and {len(trucks)} vehicles share one atlas')
+                print(f'PASS: {len(check.entries)} TGV paths, {saved} bytes saved, {len(trucks)} ground assets use {len(shared_land)} atlases')
             del check
         else:
             shutil.copyfile(DIST/rel,out)

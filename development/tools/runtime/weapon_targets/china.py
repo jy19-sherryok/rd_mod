@@ -8,6 +8,7 @@ from fpv.build_data import ROOT, Edat
 from formats import dictionary
 from special_category.build import export_units
 from weapon_targets.aps import APSEditor
+from weapon_targets import chi_visuals
 from weapon_targets.c625 import ICON, WORK, DIST, appearance, mesh
 
 MOD = ROOT/'development/mod/china_cards.json'
@@ -64,7 +65,7 @@ def sources():
     for key in (*JET_MESHES,*ROTOR_BLADES,*SHOWROOM_GEAR.values()):
         files.append(DIST.parent/f'assets/meshes/xju9_{key.lower()}_chi.fbx')
         files.append(DIST.parent/f'source/units/XJU9_{key}_CHI.unit.wsd')
-    return files
+    return files+chi_visuals.files()
 
 
 def plan():
@@ -572,6 +573,7 @@ def build(packed, report, labels, stage):
     packed, after = arm_cards(packed, report, cards, labels)
     packed, after = jet_models(packed, result, cards)
     packed, after = vehicle_models(packed, result, cards)
+    packed, after = chi_visuals.apply(packed,result,cards)
     return export_units(packed,result['cards']), after
 
 
@@ -882,11 +884,11 @@ def rotary_models(e,compiled,units,result,cards):
     assert set(assets)==set(ROTOR_BLADES)
 
 
-def check_rotary(d,mods,art,key):
-    data = (DIST.parent/f'assets/meshes/xju9_{key.lower()}_chi.fbx').read_bytes()
+def check_rotary(d,mods,art,key,visual):
+    data = chi_visuals.cache(visual).read_bytes()
     assert not art.get('SubDepictions')
     names = [d.read(d.read(t['ref'])['MeshDescriptor']['ref'])['FileName'] for t in art['DepictionAlternatives']]
-    assert len(names)==6 and len(set(names))==3 and all('XJU9_'+key+'_CHI' in s for s in names)
+    assert len(names)==6 and len(set(names))==3 and all('XJU9_'+visual+'_CHI' in s for s in names)
     ops = art['Operators']
     motion, = [d.read(v['ref']) for v in ops if d.cls(v['ref'])=='TCosmeticRotorPortingDesc']
     blades = [d.read(v['ref']) for v in d.read(motion['RotorPack']['ref'])['ListeRotor']]
@@ -1244,6 +1246,7 @@ def verify(d, report, stage, packed):
     assert languages
     specs = {s['id']:s for s in plan()[1]}
     assert db['loadout_rows']==loadout_rows(specs.values())
+    chi_visuals.verify(d,cards,specs)
     byid = {c['id']:c['unit'] for c in cards}
     parents = {b:byid[a] for row in db['loadout_rows'] for a,b in zip(row,row[1:])}
     guid = lambda i: '{{'+','.join(str(x) for x in bytes.fromhex(d.read(i)['DescriptorId']))+'}}'
@@ -1295,21 +1298,22 @@ def verify(d, report, stage, packed):
             key=spec['vehicle']
             art=d.read(appearance(d,mods['ApparenceModel']))
             assert not art.get('SubDepictions')
-            assert len(art.get('SubDepictionGenerators',[]))==int(key in OPEN_RACKS)
+            assert len(art.get('SubDepictionGenerators',[]))==int(key in OPEN_RACKS or key=='DF17')
             parent=spec.get('frame',spec.get('chassis',c['donor']))
             base=d.read(appearance(d,dict(d.read(parent)['Modules'])['ApparenceModel']))
             assert art['Operators']==rolling_art(d,key,base)
             views=[d.read(x['ref']) for x in art['DepictionAlternatives']]
             meshes=[d.read(v['MeshDescriptor']['ref'])['FileName'] for v in views]
             assert len(set(meshes))==3 and meshes[:3]==meshes[3:] and len(meshes)==6
-            assert all('XJU9_'+key+'_CHI' in path for path in meshes)
-            data=(DIST.parent/f'assets/meshes/xju9_{key.lower()}_chi.fbx').read_bytes()
+            visual=chi_visuals.model(spec)
+            assert all('XJU9_'+visual+'_CHI' in path for path in meshes)
+            data=chi_visuals.cache(visual).read_bytes()
             assert b'Deformer' in data and b'Roue_Elev_' in data
             if key in FLEET:
                 if 'TurretSkeleton' in mods:
                     assert d.read(mods['TurretSkeleton']['ref'])['MeshDescriptor']==mesh(d,art)
                 if 'MissileCarriage' in mods:
-                    original = None if key in OPEN_RACKS else dict(d.read(parent)['Modules'])['MissileCarriage']
+                    original = None if key in OPEN_RACKS or key=='DF17' else dict(d.read(parent)['Modules'])['MissileCarriage']
                     check_carriage(d,mods,art,data,original=original)
                 if key in OPEN_RACKS:
                     gen, = art['SubDepictionGenerators']
@@ -1462,7 +1466,7 @@ def verify(d, report, stage, packed):
                 base=d.read(appearance(d,src['ApparenceModel']))
                 if spec.get('rotary'):
                     assert c['rotary']==spec['rotary']
-                    check_rotary(d,mods,art,c['rotary'])
+                    check_rotary(d,mods,art,c['rotary'],chi_visuals.model(spec))
                 else:
                     assert art['DepictionAlternatives']==base['DepictionAlternatives']
                 assert mods['HeliApparence']==src['HeliApparence']
@@ -1478,6 +1482,9 @@ def verify(d, report, stage, packed):
                     assert infos[-1]['Count']==spec['slots'][0]['stock']
             elif spec.get('vehicle'):
                 for k in ('TurretSkeleton','MissileCarriage'):
+                    if spec['vehicle']=='DF17' and k=='MissileCarriage':
+                        assert k in mods and k not in src
+                        continue
                     assert (k in mods)==(k in src)
                     if k in mods:
                         assert spec['vehicle'] in FLEET and mods[k]!=src[k]

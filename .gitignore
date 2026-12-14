@@ -78,3 +78,6 @@ venv/
 /dist/
 /release/*
 !/release/README.md
+
+# Locally supplied model sources
+/model resources/

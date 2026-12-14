@@ -1,0 +1,132 @@
+{
+  "1": {
+    "models": [
+      "Z20H",
+      "Z20L"
+    ],
+    "length": 24.8,
+    "hash": "05cf8358116eff6f003dcb051048015755edef98b3ea9dc581cbb964bce23a46"
+  },
+  "2": {
+    "models": [
+      "Z8L",
+      "Z8LOG"
+    ],
+    "length": 32,
+    "hash": "e51a9ab201851b5483fe42fb6ec7c9589c606185a8d48d3639f0a85103a5e15d"
+  },
+  "3": {
+    "models": [
+      "Z09CMD"
+    ],
+    "length": 19,
+    "hash": "805f52b01bf08772e686ec9e6ae51ca86d0eb2dbd65c1da8adeceef65c11e719"
+  },
+  "7": {
+    "models": [
+      "EQ2102"
+    ],
+    "length": 18.8,
+    "hash": "4850c40e490f8f96239a55be86f04238bf1a0abda22d3991bb7aaed1261c3e73"
+  },
+  "8": {
+    "models": [
+      "MSLOG"
+    ],
+    "length": 14,
+    "hash": "f9843d93313cb5c4400a89ef526c91860a3e8c6127702cb359596f511a0a34fd"
+  },
+  "12": {
+    "models": [
+      "SX2190"
+    ],
+    "length": 20,
+    "hash": "4e60b9432c70c3d839730b5b1c2dc7f57e6c933e9c7bf4e6a4ce4d5b754e9271"
+  },
+  "13": {
+    "models": [
+      "SX2300"
+    ],
+    "length": 22,
+    "hash": "52209265c5121dfed55adc78f988b8f2471961ce38df08a05156b8bd6f4368da",
+    "center": [
+      0,
+      -0.75,
+      0
+    ]
+  },
+  "31": {
+    "models": [
+      "CJ1K"
+    ],
+    "length": 36,
+    "hash": "0f47dc6dabdf77eac03bd1d47e3d3085c0e3b9c071bd777f302938af3e286548",
+    "center": [
+      -6,
+      4.96,
+      0.3
+    ]
+  },
+  "32": {
+    "models": [
+      "CJ100",
+      "CJ100L"
+    ],
+    "length": 36,
+    "hash": "f3d606368d941c7aa88eb68c2eac22843784587018b0cd52cd757f562e18060b",
+    "center": [
+      -6,
+      4.96,
+      0.3
+    ]
+  },
+  "33": {
+    "models": [
+      "DF17",
+      "DF17LOAD"
+    ],
+    "length": 34,
+    "hash": "898cc4b8b4b2376dd5cc767fac85e144612b3ec4d6198243e12957ebc5e92660"
+  },
+  "34": {
+    "models": [
+      "PCL161",
+      "PCL161S"
+    ],
+    "length": 22,
+    "hash": "e152730f99a75c499dbe7fe5c79904ceecd6e572a791163b8eb9dbbea0d53988",
+    "center": [
+      0,
+      -1.85,
+      0
+    ]
+  },
+  "38": {
+    "models": [
+      "PHL03",
+      "PHL03C"
+    ],
+    "length": 26.44,
+    "hash": "18d0922070d14713029471664c48e0e0fcaa2b2d98fafc08aa8e9d7e3e1d30de"
+  },
+  "49": {
+    "models": [
+      "C625E",
+      "C625AB"
+    ],
+    "length": 20,
+    "hash": "d9211d7d4504fc4751af744aaaf3a6d083047232a3bf5a8e1f55aba49e01da8c",
+    "center": [
+      0,
+      -0.53,
+      0
+    ]
+  },
+  "50": {
+    "models": [
+      "HQ11"
+    ],
+    "length": 27,
+    "hash": "c0892800194d3f9b1e6fc004c9f8bcf353c548cea7abb18ee8b73412dd8d626d"
+  }
+}

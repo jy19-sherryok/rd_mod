@@ -84,7 +84,9 @@ def model_evidence(directory):
     return check(rows, samples(directory,report))
 
 
-def appearance_status(spec):
+def appearance_status(spec, card=None):
+    if card and card.get('appearance'):
+        return f"外部模型 CN{card['model_source']:03d} {card['appearance']} / {card['scheme']}"
     if 'donor' not in spec:
         return ''
     if spec.get('rotary'):
@@ -216,7 +218,8 @@ def model_history(root, report):
         prior = {c['id']:c for c in rows}
         for card,(src,tick,hp) in index_checks(rows, checks).items():
             if card not in current or any(current[card].get(k)!=prior[card].get(k)
-                    for k in ('unit','company','serializer_id','source','vehicle','truck','mesh','rotary')):
+                    for k in ('unit','company','serializer_id','source','vehicle','truck','mesh','rotary',
+                              'appearance','model_source','scheme')):
                 continue
             if card not in seen or seen[card][0]!=report['ndf_sha256']:
                 seen[card] = (sha,(batch.name+'/'+src,tick,hp))
@@ -272,7 +275,7 @@ def progress(stage, output):
                 status = '当版生成通过' if verified[k]==report['ndf_sha256'] else '旧版生成通过'
             writer.writerow([(index+19)//20 if index else '',index,status,s['title'],s['variant'],c.get('name'),
                              s['branch'],s['role'],' '.join(s['tags']),c.get('price'),c.get('serializer_id'),
-                             c.get('donor'),c.get('photo'),k,verified.get(k),appearance_status(s),
+                             c.get('donor'),c.get('photo'),k,verified.get(k),appearance_status(s,c),
                              photos[c['photo']]['page'] if c else '',c.get('unit'),c.get('company'),
                              *captures.get(k,('','','')),
                              ' / '.join(f"{v.get('label') or v['name']} ×{v['stock']}" for v in s['slots']),

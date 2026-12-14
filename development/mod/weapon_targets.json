@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "0.29.8-chi-showroom-dev",
+  "version": "0.29.9-chi-models-dev",
   "c625": {
     "name": "625E", "price": 150, "year": 2025, "availability": [0, 0, 3, 2, 0],
     "rotation_deg_per_second": 1440, "pitch_min_deg": -10, "pitch_max_deg": 85,

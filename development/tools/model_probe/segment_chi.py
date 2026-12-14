@@ -1,0 +1,224 @@
+"""Segment the supplied CHI game art into rigid parts before reduction.
+
+Run with Python 3.11, trimesh 5.2.5, scipy, numpy and fast-simplification.
+Coordinates are in the imported artwork's bounding box (100 units wide).
+"""
+from pathlib import Path
+import hashlib
+import json
+import sys
+
+import numpy as np
+import trimesh
+import fast_simplification
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
+from scipy.spatial import cKDTree
+
+DEV = Path(__file__).resolve().parents[2]
+SRC = DEV.parent/'model resources/CHI'
+OUT = DEV/'build/modeling/chi-parts'
+SPEC = DEV/'mod/chi_models.json'
+CH, YAW, PITCH = 'Chassis','Tourelle_01','Canon_01'
+
+
+def source(i):
+    path, = SRC.glob(f'CN{i:03d}_*')
+    if path.is_file():
+        return path
+    if i==50:
+        return next(path.glob('*.gltf'))
+    p, = [p for p in path.glob('*.obj') if not p.stem.endswith('_view')]
+    return p
+
+
+def read(i,expected):
+    p=source(i)
+    sha=hashlib.sha256(p.read_bytes())
+    if p.suffix=='.gltf':
+        sha.update(p.with_suffix('.bin').read_bytes())
+    if sha.hexdigest()!=expected:
+        raise ValueError(f'{p.name} changed. Review mesh groups before importing.')
+    scene=trimesh.load_scene(p,process=False,skip_materials=True)
+    vs,fs,ids=[],[],[]
+    for node in scene.graph.nodes_geometry:
+        t,key=scene.graph[node]
+        mesh=scene.geometry[key]
+        if not hasattr(mesh,'faces'):
+            continue
+        fs.append(mesh.faces+sum(map(len,vs)))
+        vs.append(trimesh.transform_points(mesh.vertices,t))
+        ids.append(np.full(len(mesh.faces),len(ids)))
+    v,ix=np.unique(np.round(np.concatenate(vs),6),axis=0,return_inverse=True)
+    f=ix[np.concatenate(fs)]
+    a,b,c=f.T
+    edges=coo_matrix((np.ones(f.size),(np.r_[a,b,c],np.r_[b,c,a])),shape=(len(v),len(v)))
+    _,groups=connected_components(edges,directed=False)
+    v=v[:,[0,2,1]]*[1,-1,1] if i in (2,3,38,50) else v[:,[2,0,1]]
+    v-=(v.min(0)+v.max(0))/2
+    v[:,2]-=v[:,2].min()
+    v*=100/np.ptp(v[:,0])
+    return v,f,groups[a],np.concatenate(ids)
+
+
+def segment(i,v,f,g,m):
+    # Group disconnected islands by their bounds, not the triangle centroid.
+    # Wheels, rotor blades and long tubes must remain whole when they rotate.
+    lo=np.full((max(g)+1,3),np.inf)
+    hi=-lo.copy()
+    np.minimum.at(lo,g,v[f].min(1))
+    np.maximum.at(hi,g,v[f].max(1))
+    x,y,z=((hi+lo)/2)[g].T
+    dx,dy,dz=(hi-lo)[g].T
+    part=np.full(len(f),CH,dtype='U24')
+    pivots={}
+    def turret(turn,tilt,end):
+        pivots[YAW]=turn
+        pivots[PITCH]=tilt
+        pivots['Fx_Tourelle1_Tir_01']=end
+    if i in (1,2):
+        if i==1:
+            hub=(9.24,-.22,20.36)
+            tail=(-41.24,-2.72,18.44)
+            part[(lo[g,2]>=19.8)&(x>-35)]='Helice_LS_1'
+            part[np.isin(m,[19,20])]='Helice_LS_2'
+        else:
+            hub=(-12.32,0,22.1)
+            tail=(40.91,-2.74,20.7)
+            part[np.isin(g,[0,14,15,35,45,46,47])]='Helice_LS_1'
+            part[np.isin(g,[65,66,68,69,70,71])]='Helice_LS_2'
+        pivots.update(Helice_LS_1=hub,Helice_LS_2=tail)
+    if i==3:
+        part[m==10]=YAW
+        part[(m==8)|(m==0)]=PITCH
+        turret((-16,0,26),(-5,0,30.7),(20.4,0,30.7))
+    if i==8:
+        part[(abs(x)<15)&(lo[g,2]>35)]=''
+    if i in (31,32):
+        # The two closed cases were laid out beside the cab in the OBJ.
+        cases=np.isin(g,[*range(24),*range(32,40),46,47,49,50,*range(51,58)])
+        part[cases]=PITCH
+        part[g==58]=YAW
+        v[np.unique(f[cases])]+=(-43,10.04,10.1)
+        turret((-31,4.96,10),(-31,4.96,16.2),(6.7,4.96,16.2))
+    if i==33:
+        # A single welded shell. Partition in side view, retaining the cab
+        # and the empty support on the chassis. Export the load separately.
+        a,b,c=v[f].mean(1).T
+        line=np.interp(a,[-50,-44,-14,1,13,23,34,46],[22,14,15.5,16.5,17.75,18.35,18.65,20])
+        take=(c>line)&(abs(b)<5.8)&(a>-44)
+        part[take]='Load'
+        part[(~take)&(c>13.25)&(a<-15)&(abs(b)<5.2)]=YAW
+        turret((-36,0,13),(-36,0,15),(41,0,22))
+        pivots['AA_1_1']=(0,0,20)
+    if i==34:
+        part[(x>10)&(z>16)&(abs(y+1.85)<9)]=YAW
+        part[(m==9)&((z>21)|(g==198))]=PITCH
+        turret((21,-1.85,16),(20,-1.85,23.2),(-50,-1.85,35))
+    if i==38:
+        part[(x<-9)&(z>13)&(abs(y)<11)]=YAW
+        part[(x<-6)&(z>18)&(abs(y)<11)]=PITCH
+        part[g<=60]=PITCH
+        turret((-24,0,13),(-26,0,21),(14,0,21))
+    if i==49:
+        part[m==2]=YAW
+        part[(m==2)&(x>1)&(abs(y+.53)<3.2)&(z>30)&(z<38)]=PITCH
+        part[(m==2)&(x<-18)&(z>44)&(abs(y)<10)]='radar'
+        part[(abs(y+.53)>14)&(z>29)&(z<39)&(x>-22)&(x<16)]='Canon_02'
+        # All eight cylinders, including their inner shells, are replaced
+        # by stock-controlled native subdepictions. Keep only the frame.
+        part[np.isin(g,[127,128,155,156,188,189,194,195,502,503,506,507,532,533,538,539])]=''
+        turret((-6,-.53,27.3),(2,-.53,33.8),(22.7,-.53,33.8))
+        pivots.update(Tourelle_02=pivots[YAW],Canon_02=(-4,-.53,34.1),radar=(-23,-.53,44))
+        for j in range(8):
+            pivots[f'AA_1_{j+1}']=(-2.5,(-1)**j*(18.55 if j%4<2 else 15.8)-.53,36 if j<4 else 32.2)
+        pivots['Fx_Tourelle2_Tir_01']=(15,16,34)
+    if i==50:
+        # The supplied rear pack is posed vertically. Rotate its complete
+        # closed assembly back onto the bed around the same game pivot.
+        part[x<-35]=PITCH
+        part[(x<-29)&(x>=-35)&(z>10)]=YAW
+        ix=np.unique(f[part==PITCH])
+        v[ix,0],v[ix,2]=v[ix,2]-39,16.9-(v[ix,0]+43.5)
+        turret((-37,0,10),(-37,0,16.9),(-9,0,16.9))
+    if i not in (1,2):
+        centers={3:([29.05,11.2,-12.55,-29.95],7.65,17.4),
+          7:([34.45,-15.85,-34.95],8.14,14),8:([36.55,-30.35],9.05,17.4),
+          12:([30.15,-13.8,-32.15],7.65,12),13:([25.7,-15.7,-33.1],7.3,13),
+          31:([19.9,5.75,-19.15,-30.15,-41.15],4.45,7.8),
+          33:([32.1,18.6,-7.5,-21.2,-37.3],3.9,7.65),
+          34:([-29.85,11.5,25.75],5.55,10.75),38:([25.8,9,-18.95,-35.75],5.95,10.1),
+          49:([35.35,15.35,-16.75,-37.05],7.65,18.2),50:([33.65,19.65,-13.45,-23.75],4.45,8.75)}
+        xs,r,w=centers[31 if i==32 else i]
+        mid={13:-.75,31:4.96,32:4.96,34:-1.85,49:-.53}.get(i,0)
+        for j,cx in enumerate(xs,1):
+            for sign,label in ((1,'G'),(-1,'D')):
+                cy=mid+sign*w
+                name='Roue_'+label+str(j)
+                sel=(np.hypot(x-cx,z-r)<r*1.03)&(abs(y-cy)<r*.65)&(dx<2.2*r)&(dz<2.2*r)&(dy<1.45*r)
+                if i==34:
+                    sel&=m==8
+                if i==49:
+                    sel&=m==1
+                assert sel.sum()>60,(i,name,sel.sum())
+                part[sel]=name
+                pivots[name]=(cx,cy,r)
+    return part,pivots
+
+
+def build(i,spec):
+    v,f,g,m=read(i,spec['hash'])
+    parts,pivots=segment(i,v,f,g,m)
+    scale=spec['length']/100
+    offset=np.array(spec.get('center',[0,0,0]),float)
+    if i in (1,2):
+        offset[:2]=pivots['Helice_LS_1'][:2]
+        offset[2]=3.15514/scale
+    def world(p):
+        return (p-offset)*scale*([-1,-1,1] if i in (2,34) else [1,1,1])
+    v=world(v)
+    meta=dict(pivots={k:world(p).tolist() for k,p in pivots.items()},original=len(f),parts={})
+    out={}
+    for name in sorted(set(parts)-{''}):
+        sel=parts==name
+        idx,faces=np.unique(f[sel],return_inverse=True)
+        pts=v[idx]
+        faces=faces.reshape(-1,3)
+        old=pts[faces].mean(1)
+        limit=830 if name.startswith('Roue_') else 13000 if name==CH else 4200
+        if i==2 and name==CH:
+            limit=len(faces)  # preserve the double-sided cabin skin
+        if len(faces)>limit:
+            # Preserve fragile cab panels and closed faces before reducing fine detail.
+            keep=np.zeros(len(faces),bool)
+            if name==CH and i==7:
+                keep=(g[sel]==31)|(m[sel]==11)
+                limit=20500
+            if name==CH and i in (38,50):
+                span=np.ptp(pts[faces],axis=1)
+                keep=(span.max(1)>.68)
+            if name==PITCH and i==50:
+                keep=np.ptp(pts[faces],axis=1).max(1)>.95
+            ix,free=np.unique(faces[~keep],return_inverse=True)
+            reduced,tri=fast_simplification.simplify(pts[ix],free.reshape(-1,3).astype(np.int32),
+                    target_count=max(500,limit-int(keep.sum())),agg=5)
+            fixed,remap=np.unique(faces[keep],return_inverse=True)
+            faces=np.vstack((remap.reshape(-1,3),tri+len(fixed)))
+            pts=np.vstack((pts[fixed],reduced))
+        t=pts[faces]
+        ok=np.linalg.norm(np.cross(t[:,1]-t[:,0],t[:,2]-t[:,0]),axis=1)>1e-7
+        faces=faces[ok]
+        assert len(faces) and np.isfinite(pts).all()
+        out[name+'_v']=pts
+        out[name+'_f']=faces
+        out[name+'_m']=m[sel][cKDTree(old).query(pts[faces].mean(1))[1]]
+        meta['parts'][name]=len(faces)
+    print(i,len(f),'->',sum(meta['parts'].values()),meta['parts'],flush=True)
+    np.savez(OUT/f'{i}.npz',meta=json.dumps(meta),**out)
+
+
+if __name__=='__main__':
+    OUT.mkdir(exist_ok=True,parents=True)
+    for key,spec in json.loads(SPEC.read_bytes()).items():
+        if len(sys.argv)==1 or key in sys.argv[1:]:
+            build(int(key),spec)

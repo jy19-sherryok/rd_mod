@@ -10,6 +10,12 @@ from chi_air_rigs import ART, ATLAS, WORK, faces
 
 
 def check(key,source_only):
+    if key in ('Z20H','Z8L'):
+        from chi_model_rigs import check as external
+        i,log=(1,'Z20L') if key=='Z20H' else (2,'Z8LOG')
+        for variant in (key,log):
+            print('PASS',variant,external(i,variant,source_only))
+        return
     master = (ART/(key+'.fbx')).read_bytes()
     assert b'coastal.png' in master and b'\x89PNG' not in master
     assert ATLAS.read_bytes() in (ART/'bridge'/(key+'.fbx')).read_bytes()
