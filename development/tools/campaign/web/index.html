@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>战役编辑器 · unfinished business</title>
     <link rel="stylesheet" href="/style.css" />
+    <script src="/ai.js" defer></script>
     <script src="/app.js" defer></script>
   </head>
   <body>
@@ -46,7 +47,8 @@
           </div>
         </div>
         <footer>
-          <span class="red">●</span> 玩家 <span class="blue">●</span> 电脑 <i></i><span id="stats"></span>
+          <span class="red">●</span> 玩家 <span class="blue">●</span> 电脑 <span class="neutral">●</span> 中立
+          <i></i><span id="stats"></span>
           <div class="grow"></div>
           <span id="pos">滚轮缩放　拖动画布</span>
         </footer>
@@ -57,5 +59,6 @@
       </aside>
     </main>
     <div id="toast" hidden></div>
+    <dialog id="stack"></dialog>
   </body>
 </html>

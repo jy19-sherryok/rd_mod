@@ -12,6 +12,7 @@ from shapely.ops import split
 VERSION = "rd.campaign/1"
 KINDS = ("zones", "links", "sites", "groups", "objectives", "events", "shop")
 SIDES = ("red", "blue")
+ZONE_SIDES = (*SIDES, "neutral")
 GROUP_TYPES = (
     "ground",
     "helicopter",
@@ -67,6 +68,7 @@ def fill_defaults(doc):
     for z in doc["zones"]:
         z.setdefault("access", "open")
     for g in doc["groups"]:
+        g.setdefault("ai", dict(mode=None, targets=[], purchases=[]))
         g.setdefault(
             "transport",
             dict(
@@ -210,7 +212,7 @@ def check(doc):
             and p.contains(point(z["center"])),
             z["name"] + " 的轮廓或中心无效",
         )
-        require(z["terrain"] in ("land", "sea") and z["side"] in SIDES, "区块属性无效")
+        require(z["terrain"] in ("land", "sea") and z["side"] in ZONE_SIDES, "区块属性无效")
         integer(z["score"])
         require(z["access"] in ("open", "redBlocked", "blueBlocked", "closed"), "区块通行限制无效")
         polys[i] = p
@@ -246,6 +248,29 @@ def check(doc):
         )
         require(isinstance(g["units"], list), "编制缺少单位列表")
         require(g["category"] in GROUP_TYPES, "未知编制大类")
+        ai = g["ai"]
+        require(isinstance(ai, dict), "AI 计划格式无效")
+        if ai["mode"] is not None:
+            integer(ai["mode"])
+        require(isinstance(ai["targets"], list), "AI 目标序列格式无效")
+        for step in ai["targets"]:
+            require(isinstance(step, dict) and step.get("kind") in ("zone", "follow"), "AI 目标类型无效")
+            ref = step.get("ref")
+            if step["kind"] == "zone":
+                require(ref in zones, g["name"] + " 的 AI 目标区块不存在")
+            else:
+                require(ref in groups and ref != g["id"], g["name"] + " 的 AI 跟随对象不存在或为自身")
+        require(isinstance(ai["purchases"], list), "AI 预购表格式无效")
+        for purchase in ai["purchases"]:
+            integer(purchase["turn"])
+            ids = purchase["zones"]
+            require(
+                isinstance(ids, list)
+                and ids
+                and all(i in zones for i in ids)
+                and len(set(ids)) == len(ids),
+                g["name"] + " 的 AI 预购需要有效且不重复的出场区块",
+            )
         t = g["transport"]
         require(t["mode"] in ("none", "sea", "air"), "运输类型无效")
         require(
@@ -466,6 +491,16 @@ def merge(doc, i, j):
     a.update(geometry(p | q))
     a["score"] += b["score"]
     doc["zones"].remove(b)
+    for group in doc["groups"]:
+        ai = group.get("ai")
+        if not ai:
+            continue
+        # Repeated objectives are significant. ZoneList is a set of choices.
+        for step in ai["targets"]:
+            if step["kind"] == "zone" and step["ref"] == j:
+                step["ref"] = i
+        for purchase in ai["purchases"]:
+            purchase["zones"] = list(dict.fromkeys(i if z == j else z for z in purchase["zones"]))
     for kind in KINDS[1:]:
         for row in doc[kind]:
             for key in ("zone", "target", "a", "b"):

@@ -313,6 +313,20 @@ footer {
 .blue {
   color: #6cbaff;
 }
+.neutral {
+  color: #c1c5ca;
+}
+.paint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.paint button {
+  flex: 1;
+  padding: 5px;
+}
 aside {
   display: grid;
   grid-template-rows: 55px minmax(0, 1fr);
@@ -468,4 +482,60 @@ a {
   #tools svg {
     display: none;
   }
+}
+
+#stack {
+  width: 360px;
+  max-height: 75vh;
+  border: 1px solid #456376;
+  border-radius: 12px;
+  background: #14212b;
+  color: var(--text);
+}
+#stack::backdrop {
+  background: #050d16aa;
+}
+.step {
+  display: grid;
+  grid-template-columns: 25px minmax(0, 1fr) repeat(4, 26px);
+  align-items: center;
+  gap: 4px;
+  border-bottom: 1px solid var(--line);
+  padding: 6px 0;
+}
+.step b {
+  text-align: center;
+}
+.step b:not(.gold) {
+  color: var(--accent);
+}
+.step button {
+  padding: 4px 2px;
+}
+.step button.step-name {
+  border: 0;
+  background: transparent;
+  align-items: start;
+  text-align: left;
+  white-space: normal;
+  flex-direction: column;
+  gap: 1px;
+  overflow-wrap: anywhere;
+}
+.purchase.editing {
+  border-color: var(--gold);
+}
+.purchase .row button {
+  flex: 0 0 auto;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 9px;
+}
+.chips button {
+  color: var(--gold);
+  white-space: normal;
+  padding: 4px 8px;
 }

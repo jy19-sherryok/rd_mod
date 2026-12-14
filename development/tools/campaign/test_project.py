@@ -116,6 +116,49 @@ class ProjectTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             add_link(d, "z02", "z15", [1, 1])
 
+    def test_ai_legacy_and_merge(self):
+        d = self.doc
+        for g in d["groups"]:
+            del g["ai"]
+        check(d)
+        red, blue = d["groups"]
+        self.assertEqual(red["ai"], dict(mode=None, targets=[], purchases=[]))
+        blue["ai"].update(
+            mode=1,
+            targets=[
+                dict(kind="zone", ref="z29"),
+                dict(kind="zone", ref="z30"),
+                dict(kind="follow", ref=red["id"]),
+            ],
+            purchases=[dict(turn=0, zones=["z30", "z29", "z31"]), dict(turn=4, zones=["z30"])],
+        )
+        merge(d, "z29", "z30")
+        loaded = check(json.loads(encode(d)))["groups"][1]["ai"]
+        self.assertEqual(loaded["mode"], 1)
+        self.assertEqual([t["ref"] for t in loaded["targets"]], ["z29", "z29", red["id"]])
+        self.assertEqual(
+            loaded["purchases"], [dict(turn=0, zones=["z29", "z31"]), dict(turn=4, zones=["z29"])]
+        )
+        self.assertEqual(red["ai"]["targets"], [])
+
+    def test_ai_invalid(self):
+        g = self.doc["groups"][1]
+        for change in [
+            dict(mode=-1),
+            dict(mode=True),
+            dict(targets=[dict(kind="zone", ref="g95")]),
+            dict(targets=[dict(kind="follow", ref=g["id"])]),
+            dict(targets=[dict(kind="follow", ref="absent")]),
+            dict(targets=[dict(kind="other", ref="z02")]),
+            dict(purchases=[dict(turn=2, zones=[])]),
+            dict(purchases=[dict(turn=2, zones=["z01", "z01"])]),
+            dict(purchases=[dict(turn=2, zones=["missing"])]),
+            dict(purchases=[dict(turn=-1, zones=["z01"])]),
+        ]:
+            g["ai"] = dict(mode=None, targets=[], purchases=[]) | change
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                check(self.doc)
+
     def test_access_and_stats(self):
         d = self.doc
         z = d["zones"][1]
@@ -129,6 +172,21 @@ class ProjectTests(unittest.TestCase):
         self.assertEqual(saved["groups"][0]["ap"], 0)
         g["ap"] = 4
         with self.assertRaisesRegex(ValueError, "行动力"):
+            check(d)
+
+    def test_neutral_ownership(self):
+        d = self.doc
+        zones = lookup(d, "zones")
+        zones["z02"].update(side="neutral", access="blueBlocked")
+        zones["z29"]["side"] = "neutral"
+        new = cut(d, "z02", [[1500000, 1250000], [1500000, 1800000]])
+        merge(d, "z29", "z30")
+        restored = lookup(check(json.loads(encode(d))), "zones")
+        for key in ("z02", "z29", new):
+            self.assertEqual(restored[key]["side"], "neutral")
+        self.assertEqual(restored[new]["access"], "blueBlocked")
+        d["groups"][0]["side"] = "neutral"
+        with self.assertRaisesRegex(ValueError, "编制"):
             check(d)
 
     def test_bad_refs(self):
@@ -175,6 +233,11 @@ class ProjectTests(unittest.TestCase):
                 with urlopen(origin + "/open", timeout=5) as r:
                     data = json.load(r)
                 self.assertEqual(data["project"], self.doc)
+                self.doc["groups"][1]["ai"].update(
+                    mode=0,
+                    targets=[dict(kind="zone", ref="z02")],
+                    purchases=[dict(turn=1, zones=["z02"])],
+                )
                 payload = dict(project=self.doc, revision="")
                 with self.assertRaises(HTTPError) as error:
                     # Rejected before reading a body. Avoid a reset with data still in flight.

@@ -126,6 +126,7 @@ class Handler(BaseHTTPRequestHandler):
             files = {
                 "/": ("index.html", "text/html"),
                 "/app.js": ("app.js", "text/javascript"),
+                "/ai.js": ("ai.js", "text/javascript"),
                 "/style.css": ("style.css", "text/css"),
             }
             if self.path in files:

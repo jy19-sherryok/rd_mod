@@ -29,13 +29,16 @@ const icons = {
 const tabs = {
   zones: "区块",
   groups: "编制",
+  ai: "AI",
   shop: "购买",
   objectives: "目标",
   events: "事件",
   project: "项目",
 };
 const sides = { red: "红方 · 玩家", blue: "蓝方 · 电脑" },
+  owners = { ...sides, neutral: "灰色 · 中立" },
   types = { land: "陆路", sea: "海路", coast: "海陆通路" };
+let paintSide = "neutral";
 const layers = {
   labels: "区名",
   links: "通路",
@@ -112,6 +115,13 @@ function restore(from, to) {
   if (!from.length) return;
   to.push(snapshot());
   doc = JSON.parse(from.pop());
+  if (tab === "ai" && (!item || find("groups", item))) {
+    if (item) zone = current().zone;
+    else if (!selected()) zone = doc.zones[0].id;
+    if (mode === "aiZones") mode = "pick";
+    render(true);
+    return;
+  }
   reset();
 }
 function reset() {
@@ -205,14 +215,18 @@ function draw() {
   let out = `<defs><pattern id="graticule" width="${size / 10}" height="${size / 10}" x="${x}" y="${y}" patternUnits="userSpaceOnUse"><path d="M0 ${size / 10}V0H${size / 10}" fill="none" stroke="#b5d3da" opacity=".17"/></pattern></defs>
  <rect x="${x}" y="${y}" width="${size}" height="${size}" fill="#123448" stroke="#7595a6"/>
  <g transform="translate(${x} ${y}) scale(${k})">`;
-  const colors = { red: ["#984d4c", "#904949", "#894548"], blue: ["#346d94", "#38749f", "#31658b"] };
+  const landColors = {
+    red: ["#984d4c", "#904949", "#894548"],
+    blue: ["#346d94", "#38749f", "#31658b"],
+    neutral: ["#686c71", "#73777a", "#64676c"],
+  };
+  const seaColors = {
+    red: ["#552f38", "#59333c", "#522c35"],
+    blue: ["#173c51", "#16364b", "#193f54"],
+    neutral: ["#3e434a", "#393f45", "#43484e"],
+  };
   doc.zones.forEach((r, i) => {
-    const fill =
-      r.terrain === "sea"
-        ? r.side === "red"
-          ? "#552f38"
-          : ["#173c51", "#16364b", "#193f54"][i % 3]
-        : colors[r.side][i % 3];
+    const fill = (r.terrain === "sea" ? seaColors : landColors)[r.side][i % 3];
     out += `<path class="zone" fill-rule="evenodd" fill="${fill}" d="${outline(r.geometry)}" data-zone="${r.id}"/>`;
     if (r.access !== "open") {
       const step = 14 / k,
@@ -238,7 +252,7 @@ function draw() {
     const radius = r.a ? Math.min(10, 5 * zoom) : 11;
     reserve(u, v, radius, radius);
     symbols.push(
-      `<g transform="${move(xy)}" class="mark" data-marker="${r.id}" pointer-events="${mode === "pick" ? "all" : "none"}">${body}</g>`,
+      `<g transform="${move(xy)}" class="mark" data-marker="${r.id}" pointer-events="${mode === "pick" || (mode === "aiTargets" && r.arrival) ? "all" : "none"}">${body}</g>`,
     );
   }
   if (visible.has("links"))
@@ -257,15 +271,16 @@ function draw() {
         `<circle r="12" fill="#142330" stroke="${item === s.id ? "white" : "#efc280"}" stroke-width="1.7"/><g color="#ffda94" transform="translate(-9 -9) scale(.75)">${path(icons[s.kind])}</g>`,
       );
     }
-  if (visible.has("groups"))
+  if (tab === "ai" && item) out += aiOverlay(pos, reserve);
+  if (visible.has("groups") || tab === "ai")
     for (const r of doc.zones) {
-      const gs = doc.groups.filter((g) => g.zone === r.id && g.arrival === "start");
+      const gs = doc.groups.filter((g) => g.zone === r.id && (g.arrival === "start" || tab === "ai"));
       if (gs.length) {
         const g = gs.find((a) => a.id === item) || gs[0];
         marker(
           g,
           r.center,
-          `<rect x="-13" y="-9" width="26" height="18" rx="2" fill="${g.side === "red" ? "#cd4e49" : "#2883c4"}" stroke="${item === g.id ? "#ffce73" : "#fff"}" stroke-width="2"/><path d="M-12 -8 12 8M-12 8 12 -8" stroke="white"/>${gs.length > 1 ? '<text x="15" fill="white">' + gs.length + "</text>" : ""}`,
+          `<rect x="-13" y="-9" width="26" height="18" rx="2" fill="${g.side === "red" ? "#cd4e49" : "#2883c4"}" stroke="${item === g.id ? "#ffce73" : "#fff"}" stroke-width="2" ${g.arrival === "reserve" ? 'stroke-dasharray="4 2"' : ""}/><path d="M-12 -8 12 8M-12 8 12 -8" stroke="white"/>${gs.length > 1 ? '<text x="15" fill="white">' + gs.length + "</text>" : ""}`,
         );
       }
     }
@@ -316,8 +331,13 @@ function tools() {
     airport: "点击陆区放置机场",
     port: "点击陆区放置港口，建议选在海岸附近",
     group: "点击区块新建编制",
+    aiTargets: "点区块添加地点，点棋子添加跟随 · 可重复",
+    aiZones: "点区块添加或移除预购出场区 · 至少保留一个",
+    paint: "连续点选区块设为" + owners[paintSide] + " · Esc 结束",
   };
-  $("hint").innerHTML = hints[mode] + (mode !== "pick" ? "　" + button("cancel", "取消") : "");
+  $("hint").innerHTML =
+    hints[mode] +
+    (mode !== "pick" ? "　" + button("cancel", tab === "ai" || mode === "paint" ? "完成" : "取消") : "");
 }
 const row = (...content) => '<div class="row">' + content.join("") + "</div>";
 const note = (t) => '<p class="meta">' + t + "</p>";
@@ -331,9 +351,7 @@ function field(obj, key, label, choices = null, prefix = "") {
   if (choices === "text") html = `<textarea ${attr}>${esc(val)}</textarea>`;
   else if (choices)
     html = `<select ${attr}>${Object.entries(choices)
-      .map(
-        ([k, v]) => `<option value="${esc(k)}" ${k === String(val) ? "selected" : ""}>${esc(v)}</option>`,
-      )
+      .map(([k, v]) => `<option value="${esc(k)}" ${k === String(val) ? "selected" : ""}>${esc(v)}</option>`)
       .join("")}</select>`;
   else
     html = `<input ${attr} ${key === "unit" ? 'list="catalog" placeholder="搜索或填自定义名称"' : ""} type="${typeof val === "number" ? "number" : "text"}" value="${esc(val)}" min="${key === "count" ? 1 : 0}">`;
@@ -349,7 +367,19 @@ function zoneView() {
     field({ zone }, "zone", "跳转区块", dict("zones")) +
     `<div class="kicker">${z.terrain === "sea" ? "SEA / 海域" : "LAND / 陆地"}　${z.id}　${esc(z.source)}</div>` +
     field(z, "name", "显示名称") +
-    row(field(z, "side", "控制方", sides), field(z, "score", "区块分数")) +
+    row(field(z, "side", "开局控制方", owners), field(z, "score", "区块分数")) +
+    '<div class="paint">连续点选' +
+    Object.entries({ red: "红", blue: "蓝", neutral: "灰" })
+      .map(([key, name]) =>
+        button(
+          "paint",
+          `<span class="${key}">●</span>${name}`,
+          key,
+          mode === "paint" && paintSide === key ? "active" : "",
+        ),
+      )
+      .join("") +
+    "</div>" +
     field(z, "access", "通行限制", access) +
     (z.access !== "open" ? note("斜纹颜色代表禁入方，灰色代表双方禁入。归属变化不解除限制。") : "") +
     "<hr>" +
@@ -414,6 +444,7 @@ function groupView(g) {
     ) +
     row(field(g, "zone", "所属区块", dict("zones")), field(g, "category", "编制大类", categories)) +
     field(g, "template", "原版编制 ID（可留空）") +
+    button("ai", `AI 行为 · ${g.ai.targets.length} 个目标 / ${g.ai.purchases.length} 条预购`, g.id, "full") +
     "<h3>开局状态</h3>" +
     stats.map(([base, max, label]) => row(stat(base, "开局" + label), stat(max, label + "上限"))).join("") +
     row(stat("moveCost", "移动消耗 · 行动力"), stat("restCost", "休整消耗 · 行动力")) +
@@ -485,17 +516,14 @@ function ruleView(r) {
         ...Object.fromEntries(
           doc.groups.map((g) => [
             g.id,
-            (g.side === "red" ? "红 · " : "蓝 · ") +
-              g.name +
-              (g.arrival === "start" ? "（开局已在场）" : ""),
+            (g.side === "red" ? "红 · " : "蓝 · ") + g.name + (g.arrival === "start" ? "（开局已在场）" : ""),
           ]),
         ),
       }) +
       f("target", "出场区块", dict("zones")) +
       note("可在编制页将出场编制设为预备，避免开局重复。");
   if (action === "points") html += f(event ? "points" : "reward", "关联方增加分数");
-  if (["unlock", "lock"].includes(action))
-    html += f("offer", "购买条目", { "": "请选择", ...dict("shop") });
+  if (["unlock", "lock"].includes(action)) html += f("offer", "购买条目", { "": "请选择", ...dict("shop") });
   if (action === "flag") html += f("setFlag", "设置变量名");
   return html + f("notes", action === "message" ? "消息正文" : "说明 / 补充逻辑", "text");
 }
@@ -515,6 +543,8 @@ function shopView() {
       row(f("turn", "最早回合"), f("slot", "生产槽位 1–8")) +
       f("zone", "到达区块", dict("zones")) +
       f("state", "初始状态", { open: "到期开放", locked: "等待事件解锁" }) +
+      button("ai", "查看 AI 计划与预购", g.id, "full") +
+      button("aiOffer", "按此回合与到达区添加预购", offer.id, "full") +
       note("在事件页选择开放购买或关闭购买，可创建临时购买窗口。") +
       row(button("offerEvent", "＋ 开放事件", "unlock"), button("offerEvent", "＋ 关闭事件", "lock")) +
       "<hr>" +
@@ -552,6 +582,7 @@ function shopView() {
   return html;
 }
 function inspector() {
+  if (tab === "ai") return aiView();
   if (tab === "shop") return shopView();
   if (tab === "zones") return zoneView();
   if (tab === "project")
@@ -613,6 +644,7 @@ function render(keep = false) {
   status();
 }
 function current() {
+  if (tab === "ai") return find("groups", item);
   return tab === "zones"
     ? selected()
     : tab === "project" || (tab === "shop" && !item)
@@ -620,7 +652,13 @@ function current() {
       : find(tab, item);
 }
 function create(kind) {
-  const common = { id: uid(kind[0]), name: "新" + tabs[kind], side: selected().side, zone, notes: "" };
+  const common = {
+    id: uid(kind[0]),
+    name: "新" + tabs[kind],
+    side: selected().side === "neutral" ? "red" : selected().side,
+    zone,
+    notes: "",
+  };
   if (kind === "shop") {
     const g =
       doc.groups.find((g) => g.arrival === "reserve" && !doc.shop.some((o) => o.group === g.id)) ||
@@ -664,6 +702,7 @@ function create(kind) {
           arrival: "start",
           template: "",
           units: [],
+          ai: { mode: null, targets: [], purchases: [] },
           category: "ground",
           ...Object.fromEntries(statKeys.map((k) => [k, null])),
           transport: {
@@ -719,7 +758,8 @@ function updateField(input) {
     last = keys.pop();
   for (const k of keys) obj = obj[k];
   let val = input.value;
-  const numeric = tab === "groups" && [...statKeys, "loadCost", "unloadCost"].includes(last);
+  const numeric =
+    key === "ai/mode" || (tab === "groups" && [...statKeys, "loadCost", "unloadCost"].includes(last));
   if (numeric && val === "") val = null;
   else if (typeof obj[last] === "number" || numeric) {
     val = Number(val);
@@ -732,6 +772,7 @@ function updateField(input) {
   if (obj[last] === val) return;
   remember();
   obj[last] = val;
+  if (mode === "paint" && key === "side") paintSide = val;
   if (
     tab === "groups" &&
     last === "category" &&
@@ -761,7 +802,7 @@ function updateField(input) {
     }
   }
 }
-panel.onchange = (e) => updateField(e.target);
+panel.onchange = (e) => (e.target.dataset.ai ? run(() => aiChange(e.target)) : updateField(e.target));
 $("title").onchange = (e) => {
   if (!doc || busy || doc.title === e.target.value) return;
   remember();
@@ -800,6 +841,10 @@ function remove(arg) {
   if (arg.startsWith("groups/") && doc.groups.some((g) => g.transport.returnGroup === arg.split("/")[1]))
     throw Error("此编制仍是其他编制的卸载结果");
   const [kind, id] = arg.split("/");
+  if (kind === "groups") {
+    const owner = doc.groups.find((g) => g.ai.targets.some((s) => s.kind === "follow" && s.ref === id));
+    if (owner) throw Error("此编制仍被「" + owner.name + "」的 AI 目标引用");
+  }
   if (
     kind === "groups" &&
     [...doc.events, ...doc.objectives, ...doc.shop].some((e) => e.group === id || e.watch === id)
@@ -825,6 +870,7 @@ function load(project) {
   toast("已载入画布，保存后才更新磁盘项目");
 }
 async function act(action, arg) {
+  if (action.startsWith("ai")) return aiAction(action, arg);
   switch (action) {
     case "save": {
       const data = await request("save", { project: doc, revision });
@@ -878,7 +924,19 @@ async function act(action, arg) {
       item = "";
       render();
       break;
+    case "paint":
+      paintSide = arg;
+      mode = "paint";
+      item = moving = "";
+      points = [];
+      render(true);
+      break;
     case "cancel":
+      if (tab === "ai" && mode !== "pick") {
+        mode = "pick";
+        render(true);
+        break;
+      }
       reset();
       break;
     case "pop":
@@ -914,6 +972,7 @@ async function act(action, arg) {
       render();
       break;
     case "shop":
+      mode = "pick";
       tab = "shop";
       item = arg;
       render();
@@ -994,6 +1053,7 @@ $("file").onchange = (e) =>
     load(data.project);
   });
 window.addEventListener("keydown", (e) => {
+  if ($("stack").open) return;
   let action;
   const editing = e.target.matches("input,textarea,select");
   if (e.ctrlKey || e.metaKey) {
@@ -1011,9 +1071,9 @@ window.addEventListener("keydown", (e) => {
   }
 });
 async function place(id, marker, xy) {
+  if (tab === "ai") return aiPlace(id, marker);
   if (mode === "cut") {
-    if (!points.length || Math.hypot(points.at(-1)[0] - xy[0], points.at(-1)[1] - xy[1]) > 1)
-      points.push(xy);
+    if (!points.length || Math.hypot(points.at(-1)[0] - xy[0], points.at(-1)[1] - xy[1]) > 1) points.push(xy);
     tools();
     draw();
     return;
@@ -1031,6 +1091,15 @@ async function place(id, marker, xy) {
     return;
   }
   if (!id) return;
+  if (mode === "paint") {
+    zone = id;
+    if (selected().side !== paintSide) {
+      remember();
+      selected().side = paintSide;
+    }
+    render(true);
+    return;
+  }
   if (mode === "merge" || mode === "link") return spatial(mode, { other: id, xy });
   if (mode === "group") {
     zone = id;
@@ -1103,7 +1172,13 @@ board.onpointermove = (e) => {
       : a
         ? find("zones", a.a).name + " ↔ " + find("zones", a.b).name
         : z
-          ? z.name + " · " + z.score + " 分" + (z.access === "open" ? "" : " · " + access[z.access])
+          ? z.name +
+            " · " +
+            owners[z.side] +
+            " · " +
+            z.score +
+            " 分" +
+            (z.access === "open" ? "" : " · " + access[z.access])
           : "");
   $("tip").hidden = !msg;
   $("tip").textContent = msg;
@@ -1138,8 +1213,7 @@ board.addEventListener(
 );
 $("options").innerHTML = Object.entries(layers)
   .map(
-    ([k, v]) =>
-      `<label><input type="checkbox" value="${k}" ${visible.has(k) ? "checked" : ""}> ${v}</label>`,
+    ([k, v]) => `<label><input type="checkbox" value="${k}" ${visible.has(k) ? "checked" : ""}> ${v}</label>`,
   )
   .join("");
 $("options").onchange = (e) => {
