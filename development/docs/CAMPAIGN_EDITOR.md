@@ -2,7 +2,7 @@
 
 在仓库根目录双击 [RDCampaignEditor.cmd](../../RDCampaignEditor.cmd)。浏览器会打开本机编辑器，使用时保留控制台窗口。关闭前先保存，然后在控制台按 Ctrl+C。它只监听 127.0.0.1。依赖和地图数据见[战役构建说明](UNFINISHED_BUSINESS.md)。单位目录只读本地 131544 基线数据库，缺失时可手填。
 
-首次进入会载入 unfinished business 的四倍地图。再次启动会优先打开保存在 `development/build/campaign-editor/unfinished-business.json` 的项目。保留上一版 `unfinished-business.bak.json`。此目录不进 Git，清理 build 前请用「导出 JSON」另存到持久位置。导入会替换当前画布，按保存才覆盖本地项目。多窗口保存遇到磁盘版本变化时，请先导出副本。
+首次进入会载入 unfinished business 的原尺寸地图。再次启动会优先打开保存在 `development/build/campaign-editor/unfinished-business.json` 的项目。保留上一版 `unfinished-business.bak.json`。此目录不进 Git，清理 build 前请用「导出 JSON」另存到持久位置。导入会替换当前画布，按保存才覆盖本地项目。多窗口保存遇到磁盘版本变化时，请先导出副本。
 
 ## 编辑地图
 
@@ -39,7 +39,7 @@
 
 ## 数据约定
 
-`rd.campaign/1` 为 UTF-8 JSON。world 为 7864320，bounds 顺序为西、南、东、北。左上为原点，X 向右、Y 向下，几何沿用 GeoJSON Polygon 或 MultiPolygon 的结构，坐标为游戏世界单位。对象间用 id 引用，重命名显示文字不改变关联。
+`rd.campaign/1` 为 UTF-8 JSON。world 为 1966080。旧版 7864320 项目在打开或导入时将区块轮廓、中心、通路和设施坐标等比缩至 1/4，保存后写入原尺寸。bounds 顺序为西、南、东、北。左上为原点，X 向右、Y 向下，几何沿用 GeoJSON Polygon 或 MultiPolygon 的结构，坐标为游戏世界单位。对象间用 id 引用，重命名显示文字不改变关联。
 
 | 数组 | 主要字段 |
 |---|---|

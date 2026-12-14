@@ -6,6 +6,7 @@ from uuid import uuid4
 
 from regions import RED, WORLD, center, geography, routes, sh, sites
 from terrain import BOUNDS
+from shapely.affinity import scale
 from shapely.geometry import mapping, shape
 from shapely.ops import split
 
@@ -172,11 +173,25 @@ def point(xy):
     return sh.Point(xy)
 
 
+def resize_legacy_project(doc):
+    """Convert the 4x editor's world coordinates, leaving IDs and non-spatial data alone."""
+    factor = WORLD / doc["world"]
+    for z in doc["zones"]:
+        poly = scale(shape(z["geometry"]), factor, factor, origin=(0, 0))
+        z["geometry"] = mapping(poly)
+        z["center"] = [v * factor for v in z["center"]]
+    for obj in doc["links"] + doc["sites"]:
+        obj["xy"] = [v * factor for v in obj["xy"]]
+    doc["world"] = WORLD
+
+
 def check(doc):
     require(
-        doc["format"] == VERSION and doc["world"] == WORLD and doc["bounds"] == list(BOUNDS),
+        doc["format"] == VERSION and doc["world"] in (WORLD, 7864320) and doc["bounds"] == list(BOUNDS),
         "项目版本或地图尺寸不符",
     )
+    if doc["world"] != WORLD:
+        resize_legacy_project(doc)
     require(isinstance(doc["title"], str) and doc["title"].strip(), "请填写战役名称")
     fill_defaults(doc)
     used = set()

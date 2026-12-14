@@ -17,7 +17,7 @@ from terrain import pixel
 
 class CampaignTests(unittest.TestCase):
     def test_world_extent(self):
-        self.assertEqual(WORLD, 7864320)
+        self.assertEqual(WORLD, 1966080)
         terrain = ub.Edat(ub.DIST / ub.MAP)
         arc = ub.Edat(ub.DIST / ub.TIER / "NDF_Win.dat")
 

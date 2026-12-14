@@ -11,7 +11,7 @@ from PIL import Image, ImageDraw, ImageFont
 from scipy import ndimage
 
 BOUNDS = 116.05, 19.95, 124.35, 28.55
-SCALE = 4
+SCALE = 1
 WORLD = 1966080 * SCALE
 SOURCE_HASH = "e547d749445eaa0964aba76738090ec88f5e63c4585122170f98c67a7ea922dc"
 MAP_HASH = "fd9d993acc0e36b3ae9b4021b338810cc3bf66d4c642ed14cdee5f5104172cd4"
