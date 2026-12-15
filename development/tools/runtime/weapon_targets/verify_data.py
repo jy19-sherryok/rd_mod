@@ -36,12 +36,15 @@ def verify():
     from loitering.build_data import FX_MEMBER
     verify_loitering(mechanics/'NDF_Win.dat',STAGE/'loitering/NDF_Win.dat',loit)
     old=AircraftEditor(Edat(STAGE/'loitering/NDF_Win.dat').get(MEMBER)).db
-    assert all(candidate.get(n)==original.get(n) for n in original.entries if n not in (MEMBER,FX_MEMBER))
+    from weapon_targets import link_fx
+    assert all(candidate.get(n)==original.get(n) for n in original.entries if n not in (MEMBER,FX_MEMBER,link_fx.BANK))
+    link_fx.verify(candidate.get(MEMBER),candidate.get(FX_MEMBER),original.get(link_fx.BANK),candidate.get(link_fx.BANK),r)
     from weapon_targets import artillery_fx
     artillery_fx.verify(candidate.get(MEMBER),original.get(FX_MEMBER),candidate.get(FX_MEMBER),r)
     attached={r['proxies']['artillery']} | {g['proxy'] for g in r['bomb_fx']['groups'].values()}
     assert len(attached)==18 and 'bomb-fx' in r['components']
     index={a['ammo']:a for a in r['ammunition']}
+    attached.update(index[int(a)]['missile'] for a,src in r['link_fx']['splits'].items() if src in attached)
     interceptor_index={a['ammo']:a for a in r['interceptors']}
     expected=set(config['fpv_units'])|{config['ztz99a_aps']['unit'],loit['entity']}
     assert r['interception']==config['interception']

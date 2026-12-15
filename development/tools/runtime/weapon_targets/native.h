@@ -505,7 +505,7 @@ public:
         r.straight=static_cast<Kind>(a->kind)==Kind::RPG ||
             (tags::has(a->tags,data::Tag::T_ROCKET)&&tags::has(a->tags,data::Tag::T_DIRECT));
         r.born=tick_;r.due=due;
-        r.artillery=a->projectile==data::artillery_proxy;
+        r.artillery=data::artillery_proxy(a->projectile);
         r.bomb=bomb && a->projectile!=data::bare_bomb_proxy;
         r.source=source;
         shots_.emplace(key,r);

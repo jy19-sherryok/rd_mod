@@ -111,7 +111,10 @@ def verify(db,packed,fx,effects,report):
         return db.read(appearance(db,dict(db.read(mid)['Modules'])['ApparenceModel']))
     own,donor=art(data['ammo']),art(89986)
     assert data['rgb']==RGB and data['anchor']==ANCHOR
-    assert own['Actions'][2:]==donor['Actions'][2:]
+    mid=db.read(data['ammo'])['MissileDescriptor']['ref']
+    record,=[x for x in report['link_fx']['events'] if x['owner']==mid]
+    assert db.read(record['template'])['Actions'][2:]==donor['Actions'][2:]
+    assert record['changes']==[[['fx_fire'],donor['Actions'][2][1]['ref'],own['Actions'][2][1]['ref']]]
     # Parallel walk checks that only the colour inputs changed.
     def compare(old,new):
         if old==new:

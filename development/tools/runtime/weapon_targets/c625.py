@@ -492,7 +492,9 @@ def verify(old,d,r,c,stage):
     for key in ('aa','gun'):
         row = next(a for a in r['interceptors'] if a['ammo']==rec[key])
         assert row['group']=='C625_'+key.upper() and row['range']>0 and d.read(rec[key])['Guidance']==1
-    assert d.read(rec['aa'])['MissileDescriptor']==d.read(c['aa'])['MissileDescriptor']
+    shared=d.read(c['aa'])['MissileDescriptor']['ref']
+    assert r['link_fx']['splits'][str(rec['aa'])]==shared
+    assert aa['MissileDescriptor']['ref']!=shared
     assert 'c625_smoke=4;' in (stage/'weapon_targets_data.h').read_text()
     assert len(rec['resources'])==5
     for rel,item in rec['resources'].items():

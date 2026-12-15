@@ -208,14 +208,18 @@ def main():
     packed, after = apply(packed,after,result['china']['cards'])
     from weapon_targets import unarmed_air
     packed, after = unarmed_air.apply(packed,after,result)
+    from weapon_targets.ammo_tags import catalog, header
+    from weapon_targets import link_fx
+    result.update(missile=mechanism,loitering=loitering)
+    tags=catalog(after,result,config['ammo_tags'])
     if c625.ROSTER=='wz8':
         from weapon_targets import link_atgm_fx, wz8
-        packed, after, effects = bomb_fx.link_trail(packed,effects,result)
+        packed, after, effects = bomb_fx.link_trail(packed,effects,result,tags)
         packed, after, effects = link_atgm_fx.build(packed,effects,result)
         # The stock names are also used by unmodified cards. Give only the
         # existing one-shot variants private localisation keys.
         e=APSEditor(packed)
-        wz8.sync_position_altitude(e,result['china']['cards'])
+        wz8.sync_position_altitude(e,result['china']['cards'],json.loads((STAGE/'chi-plan.json').read_bytes()))
         for pair,name in [(mechanism,'HJ-9'),(mechanism['hj8'],'HJ-8B')]:
             t=token('weapon-targets/tgs/'+name)
             labels[t]=(name+' [TGS]').encode('utf-16le')
@@ -223,14 +227,13 @@ def main():
                 e.patch(pair[field],Name=t.hex())
         packed,after=e.finish()
     print('Chinese cards:',len(result['china']['cards']),flush=True)
-    archive.write(STAGE/'NDF_Win.dat', {MEMBER:packed,FX_MEMBER:effects})
+    packed,after,effects,bank=link_fx.build(packed,effects,archive.get(link_fx.BANK),result,tags)
+    archive.write(STAGE/'NDF_Win.dat', {MEMBER:packed,FX_MEMBER:effects,link_fx.BANK:bank})
     result['c625']['resources'] = c625.resources(STAGE,after,result['china']['cards'])
     loc = Edat(ACTIVE/'130278/131544/ZZ_Win.dat')
     loc.write(STAGE/'ZZ_Win.dat', {n:china.localize(loc.get(n), labels, result['china']) for n in loc.entries
                                   if n.endswith(r'\localisation\unites.dic')})
     guid = lambda i: '{{'+','.join(str(x) for x in bytes.fromhex(after.read(i)['DescriptorId']))+'}}'
-    from weapon_targets.ammo_tags import catalog, header
-    result.update(missile=mechanism,loitering=loitering)
     tags=catalog(after,result,config['ammo_tags'])
     result['ammo_tags']=tags
     lines = ['#pragma once','#include <array>','#include <cstdint>',
@@ -238,7 +241,11 @@ def main():
     lines += header(tags)
     lines += china.registry(after,result,guid)
     lines += [f'inline const Guid aps_ammo{guid(result["aps"]["ammo"])};']
-    lines += [f'inline const Guid artillery_proxy{guid(result["proxies"]["artillery"])};']
+    artillery=result['proxies']['artillery']
+    splits=result['link_fx']['splits']
+    tracers=[artillery]+[a['missile'] for a in result['ammunition'] if splits.get(str(a['ammo']))==artillery]
+    lines.append('inline bool artillery_proxy(const Guid& id){return '+
+                 '||'.join('id==Guid'+guid(i) for i in tracers)+';}')
     lines += [f'inline const Guid bare_bomb_proxy{guid(result["proxies"]["6"])};']
     lines += [f'inline const Guid c625_unit{guid(result["c625"]["unit"])};',
               f'inline constexpr unsigned c625_smoke={result["c625"]["smoke"]};']
@@ -276,7 +283,7 @@ def main():
                   components=['models-and-equipment','deck-layout','sahol','special-category','air-command',
                               'smoke-self','fpv','awacs','electronic-warfare','airborne-ew','firefighter',
                               'illumination','datalink-revision','engineer','fpv-variants',
-                              'hj9-hj8-top-attack-retarget','weapon-targets','ztz99a-aps','vasilek-loitering','ammo-tags','c625e','artillery-fx','bomb-fx'],
+                              'hj9-hj8-top-attack-retarget','weapon-targets','ztz99a-aps','vasilek-loitering','ammo-tags','c625e','artillery-fx','bomb-fx','link-fx'],
                   status='offline-candidate',combat_tested=False)
     result['components'].append('china-test-only' if c625.TEST_ONLY else 'china-cards')
     if c625.ROSTER=='wz8':

@@ -95,7 +95,7 @@ def build(packed, gamefx, result):
     return expose(packed,'IMPR',imp,TRAIL), after, expose(f.finish()[0],'EXPR',trail,TRAIL)
 
 
-def link_trail(packed, effects, report):
+def link_trail(packed, effects, report, tags):
     """Private blue variant of the retail bomb particle, attached to the live entity."""
     e, f = APSEditor(packed), APSEditor(effects)
     db, ref = e.db, e.ref
@@ -126,8 +126,10 @@ def link_trail(packed, effects, report):
     caller = db.read(event['ref'])['ActionDescriptor']['ref']
     call = e.patch(e.clone(caller,key+'call'),Action={'import':imp})
     on = e.patch(e.clone(event['ref'],key+'on'),ActionDescriptor=ref(call))
-    ids = [LINK]+[x['ammo'] for x in report['china']['link_air'] if x['bomb']]
+    ids = [a['id'] for a in tags['ammo'] if a['kind']=='GUIDED_BOMB' and 'DATALINK' in a['tags']]
     owners = {}
+    rows = {a['ammo']:a for a in report['ammunition']}
+    ordinary = {a['missile'] for aid,a in rows.items() if aid not in ids}
     for aid in ids:
         mid = db.read(aid)['MissileDescriptor']['ref']
         if str(mid) in owners:
@@ -138,11 +140,16 @@ def link_trail(packed, effects, report):
         visual = db.read(db.read(carrier)['DepictionTemplate']['ref'])
         # IL-102 has an empty Actions list. Use a populated action map as
         # encoding template and retain the owner's selector, operators and mesh.
-        prefix = key+str(mid)+'/'
+        prefix = key+str(mid)+'/'+str(aid)+'/'
         fields = dict(visual,Actions=[[['fx_propulsion_on'],ref(on)]])
         tp = e.patch(e.clone(111808,prefix+'template'),**fields)
         dep = e.patch(e.clone(carrier,prefix+'carrier'),DepictionTemplate=ref(tp))
         modules['ApparenceModel'] = ref(e.patch(e.clone(app,prefix+'app'),Depiction=ref(dep)))
+        if mid in ordinary:
+            # The same retail projectile can be mounted with and without LINK.
+            mid=e.clone(mid,prefix+'linked/'+str(aid))
+            e.patch(aid,MissileDescriptor=ref(mid))
+            rows[aid]['missile']=mid
         e.patch(mid,Modules=list(modules.items()))
         owners[str(mid)] = app
     report['bomb_fx']['blue'] = dict(effect=root,ammo=ids,owners=owners,rgb=RGB)
@@ -186,7 +193,7 @@ def verify(packed, db, effects, old, fx, report):
     data = report['bomb_fx']
     if 'blue' in data:
         verify_blue(db,packed,fx,effects,data['blue'])
-        assert data['blue']['ammo']==[LINK]+[x['ammo'] for x in report['china']['link_air'] if x['bomb']]
+        assert data['blue']['ammo']==[a['id'] for a in report['ammo_tags']['ammo'] if a['kind']=='GUIDED_BOMB' and 'DATALINK' in a['tags']]
     trail = paths(effects,'EXPR')[TRAIL]
     assert trail==data['trail'] and trail in APSEditor(effects).topo
     assert fx.read(trail)==dict(old.read(1774), _ShortDatabaseName=TRAIL[-1],
@@ -200,7 +207,8 @@ def verify(packed, db, effects, old, fx, report):
         changed.add(root)
         group = data['groups'][name]
         assert group['ammunition']==aids and group['root']==root
-        assert {i for i,r in index.items() if r['missile']==group['proxy']}==set(aids)
+        splits=report.get('link_fx',{}).get('splits',{})
+        assert {i for i,r in index.items() if splits.get(str(i),r['missile'])==group['proxy']}==set(aids)
         modules = dict(db.read(group['proxy'])['Modules'])
         app = modules.pop('ApparenceModel')
         assert modules==common and not db.read(app['ref'])['PickableObject']

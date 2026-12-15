@@ -16,7 +16,7 @@ KEY = 'weapon-targets/owned-artillery/'
 def expose(packed, section, oid, path=TRACER):
     """Add one named import/export while retaining all existing path and object IDs."""
     original = paths(packed, section)
-    assert path[:-1] == BASE and path not in original
+    assert path[:-1] in (BASE,("$","VFX_Bank")) and path not in original
     raw, sections = unpack_ndf(packed)
     def part(name):
         start, size = sections[name]
@@ -35,7 +35,7 @@ def expose(packed, section, oid, path=TRACER):
         return struct.pack(f'<III{len(children)}I', token, value, len(children), *offsets) + data
     root = parent = read(0)
     assert tokens[root[0]] == BASE[0]
-    for name in BASE[1:]:
+    for name in path[1:-1]:
         parent = next(x for x in parent[2] if tokens[x[0]] == name)
     parent[2].append((len(tokens), oid, []))
     name = path[-1].encode('ascii')
@@ -51,11 +51,15 @@ def bindings(db, packed):
     ammo = {i for i in range(len(db.o)) if db.cls(i) == 'TAmmunition'}
     for uid, aid, imp in mounts(db, ammo):
         calls[aid].add(imp)
-    artillery = {aid for aid, ids in calls.items() if imports[LAUNCH] in ids}
+    launches={imports[LAUNCH]}
+    blue=BASE+('RD_Link_'+LAUNCH[-1],)
+    if blue in imports:
+        launches.add(imports[blue])
+    artillery = {aid for aid, ids in calls.items() if ids & launches}
     # A shared ammunition descriptor cannot select two different proxy visuals.
     assert 85029 in artillery
     for aid in artillery:
-        assert calls[aid] == {imports[LAUNCH]} and db.read(aid)['TirIndirect']
+        assert len(calls[aid])==1 and db.read(aid)['TirIndirect']
     return artillery
 
 
@@ -120,7 +124,9 @@ def verify(packed, original, gamefx, report):
     copies = {item['ammo'] for card in report.get('china', {}).get('cards', [])
               for item in card.get('equipment', []) if item['source'] in baseline}
     assert selected == baseline | copies
-    assert selected == {r['ammo'] for r in report['ammunition'] if r['missile'] == proxy}
+    splits=report.get('link_fx',{}).get('splits',{})
+    assert selected == {r['ammo'] for r in report['ammunition']
+                        if splits.get(str(r['ammo']),r['missile']) == proxy}
     changes = {7136}
     if 'bomb_fx' in report:
         from weapon_targets import bomb_fx

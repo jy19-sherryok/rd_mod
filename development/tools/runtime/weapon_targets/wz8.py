@@ -202,17 +202,29 @@ def resources(root,d,cards):
     return resources
 
 
-def sync_position_altitude(editor, cards):
-    """Match the WZ-8 simulation position to its configured flight altitude."""
-    # Append after the loadouts so existing card and projectile IDs stay stable.
-    unit, = [c['unit'] for c in cards if c['mesh']=='WZ8']
-    d = editor.db
-    modules = dict(d.read(unit)['Modules'])
-    flight = d.read(body(d,modules['MouvementHandler']))
-    pos,_ = editor.selector(modules['Position']['ref'],'wz8/position',
-                            LowAltitudeFlyingAltitude=flight['FlyingAltitude'])
-    modules['Position'] = editor.ref(pos)
-    editor.patch(unit,Modules=list(modules.items()))
+def spawn_height(fields,flight):
+    altitude=fields.get('spawn_altitude_m')
+    if altitude is None:
+        return flight['FlyingAltitude']
+    if type(altitude) not in (float,int) or not 0 <= altitude <= 1_000_000:
+        raise ValueError('Invalid spawn_altitude_m')
+    return altitude*520./7.
+
+
+def sync_position_altitude(editor,cards,specs):
+    # Allocate after all loadouts. Never change a donor or a sibling card.
+    d=editor.db
+    for card in cards:
+        modules=dict(d.read(card['unit'])['Modules'])
+        flight=d.read(body(d,modules['MouvementHandler']))
+        height=spawn_height(specs[card['id']]['fields'],flight)
+        position=d.read(body(d,modules['Position']))
+        if math.isclose(position.get('LowAltitudeFlyingAltitude',0.),height,rel_tol=1e-7):
+            continue
+        pos,_=editor.selector(modules['Position']['ref'],card['mesh'].lower()+'/position',
+                              LowAltitudeFlyingAltitude=height)
+        modules['Position']=editor.ref(pos)
+        editor.patch(card['unit'],Modules=list(modules.items()))
 
 
 def check_airframe_buffer(spk, key):
@@ -263,7 +275,12 @@ def verify(d,report,stage,packed):
     assert modules['ApparenceModel']=={'ref':report['bomb_fx']['blue']['owners'][str(link)]}
     modules['ApparenceModel']=dict(d.read(link)['Modules'])['ApparenceModel']
     assert d.read(link)==dict(base.read(link),Modules=[list(pair) for pair in modules.items()])
-    changed=[serial,catalog,link]
+    uid,aid=(report['c625'][key] for key in ('unit','aa'))
+    original=dict(base.read(uid)['Modules'])
+    original['ApparenceModel']=dict(d.read(uid)['Modules'])['ApparenceModel']
+    assert d.read(uid)==dict(base.read(uid),Modules=[list(pair) for pair in original.items()])
+    assert d.read(aid)==dict(base.read(aid),MissileDescriptor=d.read(aid)['MissileDescriptor'])
+    changed=[serial,catalog,link,uid,aid]
     tgs_names={}
     for pair,name in [(report['missile'],'HJ-9'),(report['missile']['hj8'],'HJ-8B')]:
         t=token('weapon-targets/tgs/'+name)
@@ -333,6 +350,9 @@ def verify(d,report,stage,packed):
             assert equipped['Ammunition']=={'ref':mount['ammo']} and equipped['SalvoStockIndex']==2
             ammo=d.read(mount['ammo'])
             draft=slot['draft_fields']
+            for prop,key in [('TempsDeVisee','aim_s'),('TempsEntreDeuxTirs','shot_interval_s'),
+                             ('TempsEntreDeuxSalves','salvo_interval_s')]:
+                assert math.isclose(ammo.get(prop,0.),draft[key],abs_tol=1e-6)
             assert manager['Salves'][2]*ammo['AffichageMunitionParSalve']==slot['stock']
             assert ammo['PhysicalDamages']==draft['physical'] and ammo['Arme']==draft['arme_code']
             assert math.isclose(ammo['PorteeMaximale']*7/520,draft['ground_max_m'],rel_tol=1e-6)
@@ -353,7 +373,7 @@ def verify(d,report,stage,packed):
                 donor=d.read(appearance(d,base_modules['ApparenceModel']))
                 assert d.read(mesh(d,donor)['ref'])['FileName'].endswith('/Hellfire.Ase2NdfBin')
                 assert mount['ammo']==report['atgm_fx']['ammo']
-                assert art['Actions'][2:]==donor['Actions'][2:]
+                assert art['Actions'][2][0]==donor['Actions'][2][0]==['fx_fire']
         else:
             assert not card['equipment'] and db['evac_reserve']['units']==[uid]
         assert u['NameInMenuToken']==mod('TypeUnit')['NameInMenuToken']==card['name_token']
@@ -366,16 +386,16 @@ def verify(d,report,stage,packed):
         assert math.isclose(flight['FlyingAltitude']*7/520,f['altitude_m'],rel_tol=1e-6)
         donor = dict(d.read(card['donor'])['Modules'])
         position = donor['Position']
-        if card['mesh']=='WZ8':
+        height=spawn_height(f,flight)
+        assert math.isclose(mod('Position').get('LowAltitudeFlyingAltitude',0.),height,rel_tol=1e-7)
+        assert flight['MinimalAltitude']==d.read(body(d,donor['MouvementHandler']))['MinimalAltitude']
+        if m['Position']!=position:
             selector=d.read(m['Position']['ref'])
             original=d.read(position['ref'])
             assert m['Position']!=position and selector['Default']!=original['Default']
             assert selector==dict(original,Default=selector['Default'])
             assert mod('Position')==dict(d.read(original['Default']['ref']),
-                                         LowAltitudeFlyingAltitude=flight['FlyingAltitude'])
-            assert flight['MinimalAltitude']==d.read(body(d,donor['MouvementHandler']))['MinimalAltitude']
-        else:
-            assert m['Position']==position
+                                         LowAltitudeFlyingAltitude=mod('Position')['LowAltitudeFlyingAltitude'])
         assert d.read(flight['PhysicsConfiguration']['ref'])['AgilityRadiusInMeter']==f['turn_radius_m']
         scan = mod('ScannerConfiguration')
         assert math.isclose(scan['PorteeVision']*7/520,f['ground_vision_m'],rel_tol=1e-6)
