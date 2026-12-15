@@ -193,8 +193,10 @@ def export_game():
         # The importer drops custom empty names, but retains native AA anchors.
         # Neither card owns a MissileCarriage controller.
         displays=[('AA_1_1',(3.8,7.4,z)),('AA_1_2',(3.8,-7.4,z))]
-        scene.export(key,lambda:None,(-8.1,0,-7.6,11.9),stations=(),texture=texture,displays=displays)
-        scene.export('LG'+key,gear,axle=(5.68,0,scene.floor+.313))
+        scene.export(key,lambda:None,(-8.1,0,-7.6,11.9),stations=(),texture=texture,
+                     displays=displays,smooth_angle=.55)
+        if '--body-only' not in sys.argv:
+            scene.export('LG'+key,gear,axle=(5.68,0,scene.floor+.313))
 
 
 if __name__=='__main__' and '--export' in sys.argv:

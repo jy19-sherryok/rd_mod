@@ -13,6 +13,7 @@ struct Acquisition {
     unsigned last_tick=none;bool locked=false;
     bool due(bool registered,unsigned tick) const {return registered&&!locked&&last_tick!=tick;}
     void sampled(unsigned tick,bool acquired){last_tick=tick;locked=acquired;}
+    bool can_reselect(bool enabled,bool spent) const {return locked && enabled && !spent;}
 };
 inline bool in_sector(Vec origin,Vec forward,Vec position,double radius,double cosine=-1){
     if(!finite(origin)||!finite(forward)||!finite(position)||!std::isfinite(radius)||radius<0||!std::isfinite(cosine)||cosine < -1||cosine>1)return false;

@@ -88,6 +88,8 @@ def verify():
         if old.read(uid).get('UnitMovingType')==9:
             assert interceptor_index[aid]['group']=='SHIP_AA'
     assert index[133466]['kind']==int(Kind.GUIDED_BOMB)  # IL-102 LINK
+    renamed={pair[key] for pair in (r['missile'],r['missile']['hj8'])
+             for key in ('ammo','top_ammo')} if 'tgs' in r['components'] else set()
     for i in range(len(old.o)):
         if old.cls(i)!='TAmmunition':continue
         a=old.read(i);kind=Kind.LOITERING if i in config['loitering_ammunition'] else classify_in_db(old,a)
@@ -108,6 +110,9 @@ def verify():
             continue
         entry=index[i];assert entry['kind']==int(kind)
         ignore={'MissileDescriptor','PorteeMaximaleProjectile'}
+        if i in renamed:
+            assert after['Name']!=a['Name']
+            ignore.add('Name')
         assert {k:v for k,v in after.items() if k not in ignore}=={k:v for k,v in a.items() if k not in ignore},i
         missile=entry['missile'];m=d.read(missile);mods=dict(m['Modules'])
         assert d.cls(missile)=='TUniteDescriptor'
@@ -177,6 +182,13 @@ def verify_tags(d,r,spec):
     assert '\n'.join(header(tags)) in compiled
     ammo={row['id']:row for row in tags['ammo']}
     targets={row['id']:row for row in tags['targets']}
+    tgs={pair[key] for pair in (r['missile'],r['missile']['hj8']) for key in ('ammo','top_ammo')}
+    if 'tgs' in r['components']:
+        gj={c['equipment'][0]['ammo'] for c in r['china']['cards'] if c['name'] in ('GJ-11 ATGM','GJ-11 LGB')}
+        assert len(gj)==2 and all('DATALINK' in ammo[i]['tags'] and 'TOP_ATTACK' not in ammo[i]['tags'] for i in gj)
+        tgs.update(gj)
+    assert {i for i,a in ammo.items() if 'TGS' in a['tags']}==tgs
+    assert {i for i,t in targets.items() if 'TGS' in t['tags']}=={ammo[i]['entity'] for i in tgs}
     assert set(ammo)=={i for i in range(len(d.o)) if d.cls(i)=='TAmmunition'}
     assert set(targets)==set(r['fpv_units'])|{a['missile'] for a in r['ammunition']}
     assert {i for i,a in ammo.items() if 'APS' in a['tags']}=={r['aps']['ammo']}

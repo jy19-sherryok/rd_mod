@@ -208,6 +208,17 @@ def main():
     packed, after = apply(packed,after,result['china']['cards'])
     from weapon_targets import unarmed_air
     packed, after = unarmed_air.apply(packed,after,result)
+    if c625.ROSTER=='wz8':
+        packed, after, effects = bomb_fx.link_trail(packed,effects,result)
+        # The stock names are also used by unmodified cards. Give only the
+        # existing one-shot variants private localisation keys.
+        e=APSEditor(packed)
+        for pair,name in [(mechanism,'HJ-9'),(mechanism['hj8'],'HJ-8B')]:
+            t=token('weapon-targets/tgs/'+name)
+            labels[t]=(name+' [TGS]').encode('utf-16le')
+            for field in ('ammo','top_ammo'):
+                e.patch(pair[field],Name=t.hex())
+        packed,after=e.finish()
     print('Chinese cards:',len(result['china']['cards']),flush=True)
     archive.write(STAGE/'NDF_Win.dat', {MEMBER:packed,FX_MEMBER:effects})
     result['c625']['resources'] = c625.resources(STAGE,after,result['china']['cards'])
@@ -266,7 +277,7 @@ def main():
                   status='offline-candidate',combat_tested=False)
     result['components'].append('china-test-only' if c625.TEST_ONLY else 'china-cards')
     if c625.ROSTER=='wz8':
-        result['components'].extend(['wz8','unman'])
+        result['components'].extend(['wz8','unman','tgs','native-blue-link-trail'])
     (STAGE/'report.json').write_text(json.dumps(result,indent=2))
     print(json.dumps({k:result[k] for k in ('version','categories','original_objects','fpv_units')}))
 

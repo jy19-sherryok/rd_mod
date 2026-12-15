@@ -74,6 +74,10 @@ int main(){
     for(const auto& profile:rd::datalink::data::profiles){
         const auto* row=find(data::ammo,profile.ammunition);
         assert(row && has(row->tags,Tag::T_DATALINK));
+        if(profile.ammunition==rd::datalink::data::ammunition)
+            assert(!has(row->tags,Tag::T_TGS));
+        if(has(row->tags,Tag::T_TGS))
+            assert(matches(row->tags,bit(Tag::T_AUTO_ACQUIRE),bit(Tag::T_TOP_ATTACK)));
     }
     assert(target_kind(nullptr)==Kind::Other);
     unsigned checked=0,land=0,radar=0,ship=0,air=0,direct=0,curved=0;

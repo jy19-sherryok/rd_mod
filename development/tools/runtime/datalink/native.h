@@ -4,6 +4,10 @@
 #include "../fpv/native_factory.h"
 #include "../awacs/native.h"
 #include "../fpv/native_link.h"
+#ifdef RD_WEAPON_TARGETS
+#include "../missile/native.h"
+#include "../weapon_targets/tag_index.h"
+#endif
 #include <map>
 namespace rd::datalink::native {
 using namespace rd::smoke::native;
@@ -29,7 +33,12 @@ struct Record {
     const void* team=nullptr;Vec origin{},last{},velocity{},forward{1,0,0};unsigned born=0,planned=none;
     const data::Profile* config=nullptr;
     bool reserved=false,sensor_logged=false,registered=false;Segment segment{};Vec start{};Acquisition acquisition;
+#ifdef RD_WEAPON_TARGETS
+    rd::missile::RetargetState seeker{};
+#endif
+#ifndef RD_NATIVE_LINK_TRAIL
     std::vector<Vec> trail;unsigned trail_tick=none;
+#endif
 };
 class Manager {
     std::map<void*,Record> records_;
@@ -66,17 +75,57 @@ class Manager {
             else r.target=none;
         }
         // A ground-point fallback is provisional. Retry once each simulation
-        // tick until the first real target is reserved, then never retarget.
+        // tick until the first reservation. TGS never reopens this search.
         r.acquisition.sampled(tick_,r.reserved);
         const auto selected=std::find_if(options.begin(),options.end(),[&](const auto& t){return t.id==id;});
         if(log)log("datalink: assign munition=%08x tick=%u target=%08x reserved=%u fallback=%u candidates=%u prior=%u kind=%u",r.entity,tick_,r.target,r.reserved?1u:0u,id==none?1u:0u,static_cast<unsigned>(options.size()),selected!=options.end()?selected->reserved:0,selected!=options.end()?selected->kind:3);
     }
+#ifdef RD_WEAPON_TARGETS
+    void try_tgs(Record& r){
+        auto& state=r.seeker;
+        if(!r.acquisition.can_reselect(state.enabled,state.spent) || state.target==none)return;
+        const auto origin=field<Float3>(field<void*>(r.guided,0xb0),0x30);
+        const auto forward=field<Float3>(field<void*>(r.guided,0xa8),0x1a0);
+        const rd::missile::SearchWindow window{rd::missile::native::metres(origin),{forward.x,forward.y,forward.z}};
+        std::vector<rd::missile::TargetCandidate> options;
+        rd::missile::targeting::candidates(r.entity,r.team,field<void*>(r.guided,0x14),origin,state.last_seen,window,options);
+        // Keep LINK's class and allied reservation rules on top of the
+        // existing TGS eligibility check. A failed choice also spends TGS.
+        auto available=[&](const auto& c,Target& t){
+            return observe(c.id,r.team,t) && t.identity==c.identity && reservations(t,r)<r.config->limits[t.kind];
+        };
+        for(auto& c:options){Target t;c.legal=c.legal && available(c,t);}
+        const auto choice=rd::missile::choose_replacement(state,options,window);
+        const auto found=std::find_if(options.begin(),options.end(),[&](const auto& c){return c.id==choice.id;});
+        Target t;
+        if(found!=options.end() && available(*found,t)){
+            r.target=t.id;r.target_identity=t.identity;r.last=t.position;r.reserved=true;
+        }
+        if(log)log("datalink: TGS munition=%08x old=%08x new=%08x reserved=%u",r.entity,state.target,r.target,r.reserved?1u:0u);
+    }
+#endif
     void target(Record& r){
         // Wait for the first native reverse scan, including the very first
         // bomb of a pass. Otherwise it can never use its own newly born eye.
         if(r.acquisition.due(r.registered,tick_))search(r);
-        Target t;if(r.target!=none&&observe(r.target,r.team,t)&&t.identity==r.target_identity)r.last=t.position;
-        else if(r.target!=none){if(log)log("datalink: target lost munition=%08x target=%08x last=%.1f,%.1f,%.1f",r.entity,r.target,r.last.x,r.last.y,r.last.z);r.target=none;r.reserved=false;}
+        Target t;
+        if(r.target!=none&&observe(r.target,r.team,t)&&t.identity==r.target_identity){
+            r.last=t.position;
+#ifdef RD_WEAPON_TARGETS
+            if(r.reserved && r.seeker.enabled && !r.seeker.spent){
+                r.seeker.target=t.id;r.seeker.identity=t.identity;
+                r.seeker.last_seen=rd::missile::native::metres(floats(t.position));
+                rd::missile::TargetCandidate current;
+                if(rd::missile::targeting::observe(t.id,r.team,current))rd::missile::track_visible(r.seeker,current);
+            }
+#endif
+        }else if(r.target!=none){
+            if(log)log("datalink: target lost munition=%08x target=%08x last=%.1f,%.1f,%.1f",r.entity,r.target,r.last.x,r.last.y,r.last.z);
+            r.target=none;r.reserved=false;
+#ifdef RD_WEAPON_TARGETS
+            try_tgs(r);
+#endif
+        }
         // Supply only the position last obtained through team visibility. This
         // also prevents CEF6B0 from dereferencing a destroyed target's cache.
         put(r.guided,0x1c,none);put(r.guided,0x24,none);put(r.guided,0x28,floats(r.last));put(r.guided,0x34,Float3{});
@@ -96,6 +145,7 @@ class Manager {
     }
 public:
     using Log=void (__cdecl*)(const char*,...);Log log=nullptr;
+#ifndef RD_NATIVE_LINK_TRAIL
     std::vector<rd::fpv::live::LinkView> trails() const {
         std::vector<rd::fpv::live::LinkView> out;
         for(const auto& pair:records_){const auto& r=pair.second;
@@ -106,6 +156,7 @@ public:
         }
         return out;
     }
+#endif
     void observers(void* lists){
         if(!clock()||!lists)return;
         // Retail D9F230 gathers only the team's gameplay-unit tree. Native
@@ -142,6 +193,10 @@ public:
         void* movement=field<void*>(guided,0xa8);void* position=field<void*>(guided,0xb0);
         if(!movement||!position||field<unsigned>(movement)!=0x19b9da4||field<unsigned>(position)!=0x19a1184)return;
         Record r;r.guided=guided;r.entity=field<unsigned>(guided,8);r.source=field<unsigned>(guided,0x18);r.born=tick_;r.config=profile(field<void*>(guided,0x14));
+#ifdef RD_WEAPON_TARGETS
+        const auto* item=rd::weapon_targets::tags::find(rd::weapon_targets::data::ammo,r.config->ammunition);
+        r.seeker.enabled=item && rd::weapon_targets::tags::has(item->tags,rd::weapon_targets::data::Tag::T_TGS);
+#endif
         void* source=resolve(r.source);r.team=source?rd::awacs::native::team(source):nullptr;if(!r.team)return;
         r.origin=vector(field<Float3>(position,0x30));r.last=vector(field<Float3>(guided,0x28));
         r.target=field<unsigned>(guided,0x1c);Target original;
@@ -170,8 +225,7 @@ public:
         if(log)log("datalink: launch munition=%08x tick=%u source=%08x target=%08x speed=%.1f scanner=%p origin=%.1f,%.1f,%.1f aim=%.1f,%.1f,%.1f carrier_v=%.1f,%.1f forward=%.4f,%.4f",r.entity,tick_,r.source,r.target,std::hypot(r.velocity.x,r.velocity.y),entity?module(entity,0x19a1bb8):nullptr,r.origin.x,r.origin.y,r.origin.z,r.last.x,r.last.y,r.last.z,carrier_velocity.x,carrier_velocity.y,r.forward.x,r.forward.y);
     }
     void forget(void* guided){for(auto it=records_.begin();it!=records_.end();)if(it->second.guided==guided){if(log)log("datalink: removed munition=%08x",it->second.entity);it=records_.erase(it);}else ++it;}
-    // Retire the blue path and observer together even if native destruction
-    // is deferred. Never resolve simulation IDs on the drawing thread.
+    // Retire reservations and observers even if destruction is deferred.
     void prune(){
         if(records_.empty()||!clock())return;
         for(auto it=records_.begin();it!=records_.end();){
@@ -203,10 +257,12 @@ public:
         const double speed=std::sqrt(v.x*v.x+v.y*v.y+v.z*v.z);if(speed<=0)return false;
         put(movement,0x164,floats(p));put(movement,0x170,floats({p.x-s.x,p.y-s.y,p.z-s.z}));put(movement,0x17c,floats(v));put(movement,0x1e8,floats(p));
         put(movement,0x1a0,floats({v.x/speed,v.y/speed,v.z/speed}));put(movement,0x1d8,static_cast<float>(speed));put(movement,0x1dc,0.0f);r.velocity=v;
+#ifndef RD_NATIVE_LINK_TRAIL
         if(r.trail_tick!=tick_){
             if(r.trail.empty())r.trail.push_back(s);
             r.trail.push_back(p);if(r.trail.size()>10)r.trail.erase(r.trail.begin());r.trail_tick=tick_;
         }
+#endif
 #ifdef RD_DATALINK_TRACE
         if(log)log("datalink: step munition=%08x tick=%u target=%08x p=%.1f,%.1f,%.1f v=%.1f,%.1f,%.1f",r.entity,tick_,r.target,p.x,p.y,p.z,v.x,v.y,v.z);
 #endif

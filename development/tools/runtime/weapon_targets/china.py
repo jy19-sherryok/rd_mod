@@ -774,7 +774,8 @@ def jet_models(packed, result, cards):
         extra = {}
         if stable:
             extra['Actions'] = [[event,action] for event,action in d.read(tid)['Actions']
-                                if not event[0].startswith('weapon_effet_')]
+                                if not event[0].startswith('weapon_effet_')
+                                and not (key in ('GJ11AT','GJ11LB') and event==['reactor'])]
         if key in SUPPORT_AIR or key in FIGHTERS or key in ('GJ11AT','GJ11LB'):
             operators = [v for v in d.read(tid)['Operators'] if d.cls(v['ref']) in
                          ('TCosmeticSetToPoseOperatorDesc','TCosmeticMovementSoundOperatorDesc')]
@@ -1269,6 +1270,8 @@ def aircraft_profiles(stage,d,report,guid):
     path.write_text('\n'.join(lines)+'\n')
     path = stage/'datalink_data.h'
     lines = path.read_text().splitlines()
+    if 'blue' in report['bomb_fx']:
+        lines.append('#define RD_NATIVE_LINK_TRAIL 1')
     index, = [i for i,s in enumerate(lines) if ' profiles{{' in s]
     original = lines[index].split(' profiles{{')[1][:-3]
     profiles = [original]
@@ -1297,6 +1300,8 @@ def verify(d, report, stage, packed):
     db = report['china']
     assert digest(stage/'chi-plan.json')==db['plan']
     cards = db['cards']
+    profiles = (stage/'datalink_data.h').read_text()
+    assert ('#define RD_NATIVE_LINK_TRAIL 1' in profiles)==('blue' in report['bomb_fx'])
     if ROSTER=='wz8':
         from weapon_targets.wz8 import verify as check
         check(d,report,stage,packed)
@@ -1327,7 +1332,6 @@ def verify(d, report, stage, packed):
     byid = {c['id']:c['unit'] for c in cards}
     parents = {b:byid[a] for row in db['loadout_rows'] for a,b in zip(row,row[1:])}
     guid = lambda i: '{{'+','.join(str(x) for x in bytes.fromhex(d.read(i)['DescriptorId']))+'}}'
-    profiles = (stage/'datalink_data.h').read_text()
     ew = (stage/'air_ew_data.h').read_text()
     awacs = (stage/'awacs_data.h').read_text()
     fire = (stage/'firefighter_data.h').read_text()

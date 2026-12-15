@@ -9,7 +9,7 @@ from weapon_targets.build_data import ACTIVE, STAGE, APSEditor, Edat, MEMBER, bo
 from weapon_targets.shot_fx import mounts, paths, effect_calls
 from weapon_targets.c625 import appearance
 from weapon_targets.artillery_fx import TRACER, verify
-from weapon_targets.bomb_fx import TRAIL, LINK
+from weapon_targets.bomb_fx import TRAIL, LINK, BLUE
 from weapon_targets.classification import Kind
 from loitering.build_data import FX_MEMBER
 from reader import source
@@ -98,13 +98,17 @@ def main():
         for aid, row in guided.items():
             source_id = copies.get(aid, aid)
             for field in ('missile', 'native_missile', 'representation'):
+                if field=='missile' and aid!=LINK and aid in report['bomb_fx'].get('blue',{}).get('ammo',[]):
+                    assert source_id==LINK and str(row[field]) in report['bomb_fx']['blue']['owners']
+                    continue
                 assert row[field] == guided[source_id][field], (aid, source_id, field)
             modules = dict(db.read(row['missile'])['Modules'])
             assert db.read(modules['Damage']['ref'])['MaxDamages'] == 1
             art = db.read(appearance(db, modules['ApparenceModel']))
             calls = {key[0]: [imports[i][-1] for i in effect_calls(db, action['ref'])]
                      for key, action in art['Actions']}
-            assert calls == ({} if source_id == LINK else {
+            linked={'fx_propulsion_on':[BLUE[-1]]} if 'blue' in report['bomb_fx'] else {}
+            assert calls == (linked if source_id == LINK else {
                 'fx_propulsion_on': ['PropulsionOn_Missile_Selector'],
                 'fx_propulsion_off': ['PropulsionOff_Missile_Selector'],
                 'fx_fire': ['TIR_Missile']})

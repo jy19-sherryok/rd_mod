@@ -55,7 +55,7 @@ def plan():
                                'guided_bomb':(91867,133466,'LGB')}[card['mode']]
         assert weapon['retail_ammo_id']==anchor and mount['fire_on_move']
         slot = dict(weapon=weapon['id'],group=mount['magazine'],anchor=anchor,source=source,
-                    label=label+' [LINK]',stock=load['magazines'][mount['magazine']],
+                    label=label+' [LINK] [TGS]',stock=load['magazines'][mount['magazine']],
                     link=True,draft_fields=fields)
         selected.append(dict(card,platform=gj['id'],fields=gj['fields'],domain=gj['domain'],
                              branch=gj['branch'],role=gj['class'],donor=127538,air='MISSION',
@@ -195,6 +195,30 @@ def resources(root,d,cards):
     return resources
 
 
+def check_airframe_buffer(spk, key):
+    """Check the actual packed shell. FBX triangles alone miss split normals."""
+    assert spk[:8]==b'MESHPCPC' and struct.unpack_from('<I',spk,8)==(7,)
+    def row(table,index,fmt):
+        start,size,count=struct.unpack_from('<III',spk,table)
+        stride=struct.calcsize(fmt)
+        assert index<count and size==count*stride
+        return struct.unpack_from(fmt,spk,start+index*stride)
+    name=b'zz_xju9_'+key+b'_chi.ase2ndfbin'
+    entry=spk.index(name)
+    model,=struct.unpack_from('<H',spk,entry-5)
+    first,count=row(112,model,'<HH')
+    assert count
+    for part in range(first,first+count):
+        owner,_,_,vertex,_,_=row(124,part,'<6H')
+        assert owner==model
+        offset,size,vertices,_=row(156,vertex,'<4I')
+        base,length=struct.unpack_from('<II',spk,168)
+        assert offset+size<=length and spk[base+offset:base+offset+4]==b'VBUF'
+        # Local regression budget for this model, not a general engine limit.
+        if not (0<vertices<=24000 and 0<size<=262144):
+            raise ValueError(f'{key!r} invalid packed body: {vertices} vertices, {size} bytes')
+
+
 def verify(d,report,stage,packed):
     from formats import dictionary
     from equipment_polish.build_data import texture_entry
@@ -212,7 +236,23 @@ def verify(d,report,stage,packed):
     assert 'std::array<Guid,3> unman_units{{\n'+guids+'\n}};' in (stage/'weapon_targets_data.h').read_text()
     base = APSEditor(Edat(BASE/'NDF_Win.dat').get(MEMBER)).db
     serial,catalog = (report['c625'][k] for k in ('serializer','catalog'))
-    assert [i for i,x in enumerate(base.o) if d.o[i]!=x]==sorted([serial,catalog])
+    from weapon_targets.bomb_fx import LINK
+    from airborne_ew.build_data import token
+    link=d.read(LINK)['MissileDescriptor']['ref']
+    modules=dict(base.read(link)['Modules'])
+    assert modules['ApparenceModel']=={'ref':report['bomb_fx']['blue']['owners'][str(link)]}
+    modules['ApparenceModel']=dict(d.read(link)['Modules'])['ApparenceModel']
+    assert d.read(link)==dict(base.read(link),Modules=[list(pair) for pair in modules.items()])
+    changed=[serial,catalog,link]
+    tgs_names={}
+    for pair,name in [(report['missile'],'HJ-9'),(report['missile']['hj8'],'HJ-8B')]:
+        t=token('weapon-targets/tgs/'+name)
+        tgs_names[t]=name+' [TGS]'
+        for key in ('ammo','top_ammo'):
+            aid=pair[key]
+            assert d.read(aid)==dict(base.read(aid),Name=t.hex())
+            changed.append(aid)
+    assert [i for i,x in enumerate(base.o) if d.o[i]!=x]==sorted(changed)
     assert d.read(serial)['PactUnitIds']==base.read(serial)['PactUnitIds']+[
         [c['serializer_id'],{'ref':c['unit']}] for c in cards]
     assert d.read(catalog)['PlayableUnits']==base.read(catalog)['PlayableUnits']+[{'ref':c['unit']} for c in cards]
@@ -224,6 +264,7 @@ def verify(d,report,stage,packed):
         return struct.unpack_from('<6f',spk,spk.index(name)-33)[2]
     assert math.isclose(bottom(b'zz_xju9_zcm502_chi.ase2ndfbin'),-35.921,abs_tol=.01)
     for key in (b'gj11at',b'gj11lb'):
+        check_airframe_buffer(spk,key)
         assert math.isclose(bottom(b'zz_xju9_lg'+key+b'_chi.ase2ndfbin'),-238.,abs_tol=.01)
     # Retail SPK stores the common "gbu" / "1" prefixes once.
     gbu=spk.index(b'0.ase2ndfbin',spk.index(b'gbu\x00',spk.index(b'bombes\\')))
@@ -231,6 +272,7 @@ def verify(d,report,stage,packed):
     del spk
     loc = Edat(stage/'ZZ_Win.dat')
     languages = [dictionary(loc.get(n)) for n in loc.entries if n.endswith(r'\localisation\unites.dic')]
+    assert all(lang[t].decode('utf-16le')==name for lang in languages for t,name in tgs_names.items())
     assert languages and db['tests']=={str(i):d.read(i)['NameInMenuToken'] for i in TEST}
     icons = stage/'c625/cards.ppk'
     assert Edat(stage/'c625'/INTERFACE).get(ICONS)==icons.read_bytes()
@@ -316,6 +358,11 @@ def verify(d,report,stage,packed):
         assert len(art['DepictionAlternatives'])==6 and len(meshes)==1
         assert meshes.pop().endswith('/ZZ_XJU9_'+spec['mesh']+'_CHI.Ase2NdfBin')
         assert not any(event[0].startswith('weapon_effet_') for event,_ in art['Actions'])
+        donor_app=dict(d.read(card['donor'])['Modules'])['ApparenceModel']
+        donor_actions=d.read(appearance(d,donor_app))['Actions']
+        assert art['Actions']==[[event,action] for event,action in donor_actions
+                                if not event[0].startswith('weapon_effet_')
+                                and not (spec['slots'] and event==['reactor'])]
         part,*displays = [d.read(p['ref']) for p in art['SubDepictions']]
         assert part['IdName']=='Landing Gear'
         gear = d.read(part['Depiction']['ref'])
@@ -332,6 +379,8 @@ def verify(d,report,stage,packed):
             assert present['SelectorId']=='high' and absent=={'SelectorId':'none'}
             assert d.read(present['MeshDescriptor']['ref'])['FileName']==expected
         for lang in languages:
+            if spec['slots']:
+                assert lang[bytes.fromhex(ammo['Name'])].decode('utf-16le')==slot['label']
             assert lang[bytes.fromhex(card['name_token'])].decode('utf-16le')==card['name']
             assert all('TEST' in lang[bytes.fromhex(t)].decode('utf-16le').upper()
                        for t in [*db['tests'].values(),report['c625']['name_token']])

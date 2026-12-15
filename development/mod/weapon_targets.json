@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "0.31.0-gj11",
+  "version": "0.31.2-gj11",
   "china_roster": "wz8",
   "wz8": {
     "id": "L_8e01945abff5", "platform": "CHI_a9f3e16306",
@@ -26,7 +26,7 @@
       "damage": {"UNSPECIFIED":0, "NO_DIRECT_DAMAGE":1, "KE":2, "HEAT":3, "HE":4, "HMG":5, "SMALL_ARMS":6},
       "form": {"DIRECT":7, "SHELL":8, "GRENADE":9, "BOMB":10, "MISSILE":11, "ROCKET":12, "FPV":13, "LOITERING":14, "CLUSTER":15},
       "effects": {"SMOKE":16, "FIRE_EFFECT":17, "FIREFIGHTING":18, "ILLUMINATION":19, "ENGINEER":20},
-      "mechanics": {"DATALINK":21, "OWN_VISION":22, "TOP_ATTACK":23, "TOP_VARIANT":24, "RETARGET":25, "AUTO_ACQUIRE":26, "PLAYER_CONTROL":27, "FIXED_WING_AAM":28},
+      "mechanics": {"DATALINK":21, "OWN_VISION":22, "TOP_ATTACK":23, "TOP_VARIANT":24, "TGS":25, "AUTO_ACQUIRE":26, "PLAYER_CONTROL":27, "FIXED_WING_AAM":28},
       "representation": {"PROXY":29, "TARGETABLE":30, "APS":31, "PROTECTED":32, "INVENTORY":33, "EFFECT_ONLY":34, "VARIABLE_PAYLOAD":35, "FPV_PAYLOAD":36}
     },
     "bindings": [

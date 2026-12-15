@@ -261,7 +261,7 @@ void __fastcall hj9_contact(void* guided,void*,const Float3* from,const Float3* 
 constexpr unsigned kDrone = kAction + 2;
 rd::fpv::live::Manager drones;
 rd::fpv::drawing::Links drone_links;
-#ifdef RD_DATALINK
+#if defined(RD_DATALINK) && !defined(RD_NATIVE_LINK_TRAIL)
 rd::fpv::drawing::Links datalink_trails{"rd_datalink_drop",0xff359effu,.65f};
 #endif
 void __fastcall fpv_path_frame(void* manager,void*,float elapsed) {
@@ -269,7 +269,7 @@ void __fastcall fpv_path_frame(void* manager,void*,float elapsed) {
     // Run visual construction on the native drawing-manager callback, using
     // immutable endpoint snapshots published by the simulation task.
     drone_links.update(manager,drones.links(),api->log);
-#ifdef RD_DATALINK
+#if defined(RD_DATALINK) && !defined(RD_NATIVE_LINK_TRAIL)
     datalink_trails.update(manager,datalink.trails(),nullptr);
 #endif
     using Original=void (__thiscall*)(void*,float);

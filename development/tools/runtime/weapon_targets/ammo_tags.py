@@ -80,7 +80,7 @@ def catalog(db, report, spec):
     additions = defaultdict(set)
     for mechanism in (report['missile'],report['missile']['hj8']):
         for key in ('ammo','top_ammo'):
-            additions[mechanism[key]].update(('TOP_ATTACK','RETARGET'))
+            additions[mechanism[key]].update(('TOP_ATTACK','TGS'))
         additions[mechanism['top_ammo']].add('TOP_VARIANT')
     for key in ('gun','aa'):
         additions[report['c625'][key]].add('DATALINK')
@@ -90,6 +90,10 @@ def catalog(db, report, spec):
         additions[aid].add('DATALINK')
     for profile in report.get('china',{}).get('link_air',[]):
         additions[profile['ammo']].update(('DATALINK','OWN_VISION','AUTO_ACQUIRE'))
+    for card in report.get('china',{}).get('cards',[]):
+        if card.get('mesh') in ('GJ11AT','GJ11LB'):
+            mount, = card['equipment']
+            additions[mount['ammo']].add('TGS')
     aps = report['aps']['ammo']
     additions[aps].update(('APS','PROTECTED'))
     reserve = report.get('china',{}).get('evac_reserve')

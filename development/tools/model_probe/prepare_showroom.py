@@ -272,7 +272,8 @@ def jet():
 
 
 
-def export(key, builder=None, aircraft=None, axle=None, *, props=(), stations=None, texture=None, displays=()):
+def export(key, builder=None, aircraft=None, axle=None, *, props=(), stations=None, texture=None, displays=(),
+           smooth_angle=None):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene=bpy.context.scene
     scene.unit_settings.system='METRIC'
@@ -315,7 +316,7 @@ def export(key, builder=None, aircraft=None, axle=None, *, props=(), stations=No
         # Keep a separate front axle, rigid relative to the rest of the gear.
         mount=anchor('FrontAxle',base,axle or ((5.37,0,floor+.517) if key=='GEAR10' else (8.17,0,floor+.466)))
     atlas=texture or aircraft_texture(OUT,key)
-    obj,mat,image = painted_mesh(base,atlas)
+    obj,mat,image = painted_mesh(base,atlas,smooth_angle)
     mesh=obj.data
     if is_body:
         bpy.ops.mesh.primitive_cube_add(size=.01)
@@ -406,7 +407,7 @@ def aircraft_texture(out,key):
     return path
 
 
-def painted_mesh(base,atlas):
+def painted_mesh(base,atlas,smooth_angle=None):
     scene=bpy.context.scene
     mesh=bpy.data.meshes.new(base.name+'_geometry')
     mesh.from_pydata(v,[],faces)
@@ -441,6 +442,14 @@ def painted_mesh(base,atlas):
     bm.from_mesh(mesh)
     bmesh.ops.recalc_face_normals(bm,faces=[f for f in bm.faces if any(len(e.link_faces)>1 for e in f.edges)])
     bmesh.ops.triangulate(bm,faces=list(bm.faces))
+    if smooth_angle is not None:
+        # from_pydata defaults to flat faces, splitting every corner in the
+        # packed vertex stream. Keep the source shell's sharp creases only.
+        for face in bm.faces:
+            face.smooth=True
+        bm.normal_update()
+        for edge in bm.edges:
+            edge.smooth=edge.is_manifold and edge.calc_face_angle()<smooth_angle
     bm.to_mesh(mesh)
     bm.free()
     mat=bpy.data.materials.new('CHI_'+atlas.stem)

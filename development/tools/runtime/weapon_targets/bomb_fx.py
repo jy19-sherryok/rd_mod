@@ -7,6 +7,8 @@ from weapon_targets.classification import Kind
 from weapon_targets.c625 import appearance
 
 TRAIL = BASE + ('RD_OwnedBombTrail',)
+BLUE = BASE + ('RD_LinkBombBlue',)
+RGB = [0.125, 0.5, 1.0]
 KEY = 'weapon-targets/owned-bomb/'
 LINK = 133466
 # Use the actual retail bomb resources. The legacy dynamic mesh table has
@@ -93,8 +95,98 @@ def build(packed, gamefx, result):
     return expose(packed,'IMPR',imp,TRAIL), after, expose(f.finish()[0],'EXPR',trail,TRAIL)
 
 
+def link_trail(packed, effects, report):
+    """Private blue variant of the retail bomb particle, attached to the live entity."""
+    e, f = APSEditor(packed), APSEditor(effects)
+    db, ref = e.db, e.ref
+    key = KEY+'link/'
+    def fxcopy(i, **changes):
+        return ref(f.patch(f.clone(i,key+str(i)),**changes))
+    # Retail interpolates the spawned colour back to white. Tint both ends.
+    blue = fxcopy(1043,Value=RGB)
+    local = fxcopy(1783,InitialValue=blue)
+    initial = fxcopy(1794,InitFunction=local)
+    colour = fxcopy(1888,EvolveFunction=fxcopy(1892,Param2=blue))
+    fade = fxcopy(1883,Evolvers=[ref(1387),ref(1887),colour,ref(1889)])
+    tail = fxcopy(1832,ParticleDescriptor=fxcopy(1857,Evolver=fade))
+    trail = fxcopy(1806,Spawner=tail)
+    motion = fxcopy(1802,Evolvers=[ref(96),trail,ref(1807),ref(1808)])
+    head = fxcopy(1787,ParticleDescriptor=fxcopy(1792,Evolver=motion),
+                  Initialisers=[ref(1371),ref(67),ref(1793),initial,ref(1795),ref(1373)])
+    particle = fxcopy(1784,Spawner=head)
+    root = fxcopy(1774,_ShortDatabaseName=BLUE[-1],LocalVariables=[ref(1782),local],
+                  Actions=[particle,ref(177)])['ref']
+    if root not in f.topo:
+        f.topo.append(root)
+    imp = len(paths(packed,'IMPR'))
+    # Reuse the verified call parameters, without a duplicate mesh or sound.
+    proxy = next(iter(report['bomb_fx']['groups'].values()))['proxy']
+    template = appearance(db,dict(db.read(proxy)['Modules'])['ApparenceModel'])
+    (_,event), = db.read(template)['Actions']
+    caller = db.read(event['ref'])['ActionDescriptor']['ref']
+    call = e.patch(e.clone(caller,key+'call'),Action={'import':imp})
+    on = e.patch(e.clone(event['ref'],key+'on'),ActionDescriptor=ref(call))
+    ids = [LINK]+[x['ammo'] for x in report['china']['link_air'] if x['bomb']]
+    owners = {}
+    for aid in ids:
+        mid = db.read(aid)['MissileDescriptor']['ref']
+        if str(mid) in owners:
+            continue
+        modules = dict(db.read(mid)['Modules'])
+        app = modules['ApparenceModel']['ref']
+        carrier = db.read(app)['Depiction']['ref']
+        visual = db.read(db.read(carrier)['DepictionTemplate']['ref'])
+        # IL-102 has an empty Actions list. Use a populated action map as
+        # encoding template and retain the owner's selector, operators and mesh.
+        prefix = key+str(mid)+'/'
+        fields = dict(visual,Actions=[[['fx_propulsion_on'],ref(on)]])
+        tp = e.patch(e.clone(111808,prefix+'template'),**fields)
+        dep = e.patch(e.clone(carrier,prefix+'carrier'),DepictionTemplate=ref(tp))
+        modules['ApparenceModel'] = ref(e.patch(e.clone(app,prefix+'app'),Depiction=ref(dep)))
+        e.patch(mid,Modules=list(modules.items()))
+        owners[str(mid)] = app
+    report['bomb_fx']['blue'] = dict(effect=root,ammo=ids,owners=owners,rgb=RGB)
+    packed, after = e.finish()
+    return expose(packed,'IMPR',imp,BLUE), after, expose(f.finish()[0],'EXPR',root,BLUE)
+
+
+def verify_blue(db, packed, fx, effects, data):
+    root=paths(effects,'EXPR')[BLUE]
+    assert root==data['effect'] and root in APSEditor(effects).topo
+    imp=paths(packed,'IMPR')[BLUE]
+    def get(i,key,n=None):
+        v=fx.read(i)[key]
+        return (v if n is None else v[n])['ref']
+    spawn,wait=fx.read(root)['Actions']
+    assert wait=={'ref':177} and fx.cls(spawn['ref'])=='TParticleSpawnerActionBomb'
+    head=get(spawn['ref'],'Spawner')
+    local=get(get(head,'Initialisers',3),'InitFunction')
+    assert local==get(root,'LocalVariables',1)
+    colour=get(local,'InitialValue')
+    assert fx.read(colour)['Value']==data['rgb']==RGB
+    tail=get(get(get(get(head,'ParticleDescriptor'),'Evolver'),'Evolvers',1),'Spawner')
+    child=get(tail,'ParticleDescriptor')
+    assert get(child,'ParticleRenderer')==1884 and get(child,'RenderInfo')==1384
+    fade=get(get(get(child,'Evolver'),'Evolvers',2),'EvolveFunction')
+    assert fx.read(fade)==dict(fx.read(1892),Param2={'ref':colour})
+    assert {str(db.read(a)['MissileDescriptor']['ref']) for a in data['ammo']}==set(data['owners'])
+    for mid,original in data['owners'].items():
+        app=dict(db.read(int(mid))['Modules'])['ApparenceModel']
+        art=db.read(appearance(db,app))
+        (key,event),=art['Actions']
+        assert key==['fx_propulsion_on']
+        assert art==dict(db.read(appearance(db,{'ref':original})),Actions=art['Actions'])
+        call=db.read(db.read(event['ref'])['ActionDescriptor']['ref'])
+        assert call['Action']=={'import':imp}
+        assert [k for k,_ in call['NamedParams']]==[
+            fx.read(x['ref'])['_ShortDatabaseName'] for x in fx.read(root)['InputParameters']]
+
+
 def verify(packed, db, effects, old, fx, report):
     data = report['bomb_fx']
+    if 'blue' in data:
+        verify_blue(db,packed,fx,effects,data['blue'])
+        assert data['blue']['ammo']==[LINK]+[x['ammo'] for x in report['china']['link_air'] if x['bomb']]
     trail = paths(effects,'EXPR')[TRAIL]
     assert trail==data['trail'] and trail in APSEditor(effects).topo
     assert fx.read(trail)==dict(old.read(1774), _ShortDatabaseName=TRAIL[-1],
@@ -131,7 +223,11 @@ def verify(packed, db, effects, old, fx, report):
             assert {'ammo':aid,'bomb':True} in report['china']['link_air']
             expected = dict(db.read(index[91867]['missile'])['Modules'])['ApparenceModel']
             source = dict(db.read(index[LINK]['missile'])['Modules'])
-            assert modules==dict(source,ApparenceModel=expected)
-        assert row['representation']=='missile' and modules['ApparenceModel']==expected
+            assert modules==dict(source,ApparenceModel=modules['ApparenceModel'])
+        if aid in data.get('blue',{}).get('ammo',[]):
+            assert data['blue']['owners'][str(row['missile'])]==expected['ref']
+        else:
+            assert modules['ApparenceModel']==expected
+        assert row['representation']=='missile'
         assert 'GuidedMissile' in modules and 'Damage' in modules
     return changed

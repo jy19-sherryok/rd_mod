@@ -1,4 +1,5 @@
 #include "policy.h"
+#include "../missile/retarget.h"
 #include <cassert>
 #include <limits>
 using namespace rd::datalink;
@@ -35,6 +36,7 @@ int main(){
     assert(choose({},r,limits,cone,{1,0,0},.5)==2);
     Acquisition waiting;assert(!waiting.due(false,1)&&waiting.due(true,1));
     waiting.sampled(1,false);assert(!waiting.due(true,1)&&waiting.due(true,2));
+    assert(!waiting.can_reselect(true,false));
     std::vector<Target> late;
     assert(choose({},r,limits,late,{1,0,0},.5)==none);
     late.push_back({50,1,50,{5000,0,1000},0}); // helicopter appears during fall
@@ -42,6 +44,19 @@ int main(){
     waiting.sampled(2,true);assert(!waiting.due(true,2)&&!waiting.due(true,200));
     // Losing the first acquired target releases capacity, not the search lock.
     late.clear();assert(!waiting.due(true,201));
+    assert(!waiting.can_reselect(false,false));
+    for(bool eligible:{false,true}){
+        rd::missile::RetargetState state;
+        state.enabled=true;state.target=50;state.last_seen={500,0,0};
+        assert(waiting.can_reselect(state.enabled,state.spent));
+        rd::missile::TargetCandidate candidate;
+        candidate.id=52;candidate.identity=52;candidate.position=state.last_seen;
+        candidate.alive=candidate.visible=candidate.enemy=true;candidate.legal=eligible;
+        const rd::missile::SearchWindow window{{},{1,0,0}};
+        auto choice=rd::missile::choose_replacement(state,{candidate},window);
+        assert(choice.id==(eligible?52u:none));
+        assert(!waiting.can_reselect(state.enabled,state.spent) && !waiting.due(true,202));
+    }
     const auto s=advance({0,0,10000},{39000,0,0},{10000,0,0},0,117000,156000,.785398,421.83005);
     assert(std::abs(s.velocity.z+421.83005)<1e-6);assert(s.position.z<10000);assert(s.velocity.x<39000);
     const auto t=advance({0,0,10000},{39000,0,0},{0,10000,0},0,117000,156000,.785398,421.83005);
