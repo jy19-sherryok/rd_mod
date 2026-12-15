@@ -92,6 +92,9 @@ def catalog(db, report, spec):
         additions[profile['ammo']].update(('DATALINK','OWN_VISION','AUTO_ACQUIRE'))
     aps = report['aps']['ammo']
     additions[aps].update(('APS','PROTECTED'))
+    reserve = report.get('china',{}).get('evac_reserve')
+    if reserve:
+        additions[reserve['ammo']].add('INVENTORY')
     fixed = set(report['fixed_wing'])
     ammo, targets = [], []
     attached = defaultdict(list)

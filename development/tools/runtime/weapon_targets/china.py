@@ -759,15 +759,22 @@ def jet_models(packed, result, cards):
         def clone(i,s,**changes):
             return ref(e.patch(e.clone(i,'chi2030/visual/'+name+'/'+s),**changes))
         meshes, views = {}, []
+        # CN135's three compiled LODs have the same geometry. Keep one rigid
+        # resource resident across distance and wreck selector transitions.
+        stable = ROSTER=='wz8' and key=='WZ8'
+        high = compiled.read(mesh(compiled,art)['ref'])['FileName'] if stable else None
         for orig, new in zip(d.read(tid)['DepictionAlternatives'],art['DepictionAlternatives'],strict=True):
             a, b = d.read(orig['ref']), compiled.read(new['ref'])
-            path = compiled.read(b['MeshDescriptor']['ref'])['FileName']
+            path = high or compiled.read(b['MeshDescriptor']['ref'])['FileName']
             assert name in path and a['SelectorId']==b['SelectorId']
             if path not in meshes:
                 meshes[path] = clone(a['MeshDescriptor']['ref'],path,FileName=path)
             views.append(clone(orig['ref'],a['SelectorId'],MeshDescriptor=meshes[path]))
-        assert len(meshes)==3
+        assert len(meshes)==(1 if stable else 3)
         extra = {}
+        if stable:
+            extra['Actions'] = [[event,action] for event,action in d.read(tid)['Actions']
+                                if not event[0].startswith('weapon_effet_')]
         if key in SUPPORT_AIR or key in FIGHTERS:
             operators = [v for v in d.read(tid)['Operators'] if d.cls(v['ref']) in
                          ('TCosmeticSetToPoseOperatorDesc','TCosmeticMovementSoundOperatorDesc')]
@@ -1166,6 +1173,10 @@ def portraits(root, original, cards):
 
 def registry(d, report, guid):
     lines = []
+    reserve = report['china'].get('evac_reserve')
+    ids = [reserve['ammo']] if reserve else []
+    lines += [f'inline const std::array<Guid,{len(ids)}> evac_reserves{{{{',
+              ','.join('Guid'+guid(i) for i in ids),'}};']
     for name, test in [('c625',lambda c:c['donor']==134901),
                        ('unman',lambda c:'UNMAN' in c['tags']),
                        ('chi_land',lambda c:c['smoke']==8),

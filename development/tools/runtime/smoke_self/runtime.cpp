@@ -379,6 +379,10 @@ bool __fastcall fpv_weapon_blocked(void* weapon,void*) {
     const void* ammo=mount ? field<void*>(mount,0xc) : nullptr;
     if(ammo && !std::memcmp(static_cast<const std::uint8_t*>(ammo)+0xc,
                             rd::awacs::data::radar_guid.data(),16))return true;
+#ifdef RD_WEAPON_TARGETS
+    if(ammo)for(const auto& reserve:rd::weapon_targets::data::evac_reserves)
+        if(rd::weapon_targets::data::matches(static_cast<const unsigned char*>(ammo)+0xc,reserve))return true;
+#endif
 #endif
 #ifdef RD_AIR_EW
     if(rd::air_ew::native::radar(ammo))return true;

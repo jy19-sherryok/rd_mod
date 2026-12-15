@@ -206,6 +206,8 @@ def main():
     packed, after = china.build(packed,result,labels,STAGE)
     from weapon_targets.unman import apply
     packed, after = apply(packed,after,result['china']['cards'])
+    from weapon_targets import unarmed_air
+    packed, after = unarmed_air.apply(packed,after,result)
     print('Chinese cards:',len(result['china']['cards']),flush=True)
     archive.write(STAGE/'NDF_Win.dat', {MEMBER:packed,FX_MEMBER:effects})
     result['c625']['resources'] = c625.resources(STAGE,after,result['china']['cards'])

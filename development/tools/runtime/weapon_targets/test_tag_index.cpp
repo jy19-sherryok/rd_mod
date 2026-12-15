@@ -8,6 +8,12 @@ using namespace rd::weapon_targets;
 using data::Tag;
 int main(){
     using namespace tags;
+    for(const auto& guid:data::evac_reserves){
+        const auto* ammo=find(data::ammo,guid);
+        assert(ammo && has(ammo->tags,Tag::T_INVENTORY));
+        assert(has(ammo->tags,Tag::T_NO_DIRECT_DAMAGE) && ammo->kind==0);
+        assert(!find(data::permissions,guid));
+    }
     for(const auto& guid:data::unman_units){
         std::array<unsigned char,28> descriptor{};
         std::memcpy(descriptor.data()+12,guid.data(),16);

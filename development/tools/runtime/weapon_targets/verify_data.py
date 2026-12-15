@@ -55,6 +55,8 @@ def verify():
     verify(old,d,r,config['c625'],STAGE)
     from weapon_targets import china
     china.verify(d,r,STAGE,candidate.get(MEMBER))
+    from weapon_targets import unarmed_air
+    unarmed_air.verify(d,r)
     from fpv.build_data import unpack_ndf
     from reader import names
     raw,sections=unpack_ndf(candidate.get(MEMBER))

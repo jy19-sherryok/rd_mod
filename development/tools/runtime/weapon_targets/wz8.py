@@ -4,6 +4,7 @@ import hashlib
 import json
 import math
 import shutil
+import struct
 
 from airborne_ew.build_data import digest
 from awacs.build_data import body
@@ -139,8 +140,8 @@ def verify(d,report,stage,packed):
     m = dict(u['Modules'])
     def mod(k):
         return d.read(body(d,m[k]))
-    assert 'MissileCarriage' not in m and not mod('WeaponManager')['TurretDescriptorList']
-    assert not mod('WeaponManager')['HasMainSalvo'] and max(mod('WeaponManager')['Salves'])<0
+    assert 'MissileCarriage' not in m and not card['equipment'] and not spec['slots']
+    assert db['evac_reserve']['units']==[uid]
     assert u['NameInMenuToken']==mod('TypeUnit')['NameInMenuToken']==card['name_token']
     assert mod('CompanyUnit')['CompanyDescriptor']=={'ref':card['company']}
     assert math.isclose(u['HitRollECMModifier'],-f['ecm']/100,rel_tol=1e-6)
@@ -165,7 +166,9 @@ def verify(d,report,stage,packed):
     assert all(d.cls(op['ref']) in ('TCosmeticSetToPoseOperatorDesc','TCosmeticMovementSoundOperatorDesc')
                for op in art['Operators'])
     meshes = {d.read(d.read(a['ref'])['MeshDescriptor']['ref'])['FileName'] for a in art['DepictionAlternatives']}
-    assert len(meshes)==3 and all('XJU9_WZ8_CHI' in path for path in meshes)
+    assert len(art['DepictionAlternatives'])==6 and len(meshes)==1
+    assert meshes.pop().endswith('/ZZ_XJU9_WZ8_CHI.Ase2NdfBin')
+    assert not any(event[0].startswith('weapon_effet_') for event,_ in art['Actions'])
     part, = [d.read(p['ref']) for p in art['SubDepictions']]
     assert part['IdName']=='Landing Gear'
     gear = d.read(part['Depiction']['ref'])
@@ -173,6 +176,11 @@ def verify(d,report,stage,packed):
     show,hide = [d.read(v['ref']) for v in gear['DepictionAlternatives']]
     assert show['SelectorId']=='high' and hide=={'SelectorId':'none'}
     assert 'XJU9_LGWZ8_CHI' in d.read(mesh(d,gear)['ref'])['FileName']
+    spk = Edat(stage/'c625/130278/131544/ZZ_1.dat').get(r'pc\mesh\pack\gfxdescriptor\mesh_all.spk')
+    bounds = struct.unpack_from('<6f',spk,spk.index(b'zz_xju9_lgwz8_chi.ase2ndfbin')-33)
+    assert math.isclose(bounds[5]-bounds[2],350.8432/3,abs_tol=.01)
+    assert math.isclose(bounds[2],-88.4477,abs_tol=.01)
+    del spk
     loc = Edat(stage/'ZZ_Win.dat')
     languages = [dictionary(loc.get(n)) for n in loc.entries if n.endswith(r'\localisation\unites.dic')]
     assert languages and db['tests']=={str(i):d.read(i)['NameInMenuToken'] for i in TEST}

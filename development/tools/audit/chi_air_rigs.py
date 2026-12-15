@@ -1,6 +1,7 @@
 """Blender 4.5 offline audit of CHI airframes, propeller axes and separate landing gear."""
 from pathlib import Path
 import bpy
+import bmesh
 import sys
 
 WORK = Path(__file__).resolve().parents[2]/'build/modeling/toolkit-workspace'
@@ -13,6 +14,30 @@ MODELS = (*FIGHTERS,'GJ11','WZ8','WZ7','KJ2R','KJ3K','H6K','H6J',*PROPS)
 def faces():
     return sum(len(f.vertices)-2 for obj in bpy.data.objects if obj.type=='MESH'
                for f in obj.data.polygons)
+
+
+def check_uv(mesh):
+    import numpy as np
+    raw=np.array([tuple(v.uv) for v in mesh.uv_layers.active.data]).reshape(-1,3,2)
+    assert raw.min()>=0 and raw.max()<=1
+    flipped=raw.copy()
+    flipped[:,:,1]=1-raw[:,:,1]
+    for coords in (raw,flipped):
+        rounded=coords.astype(np.float16).astype(np.float64)
+        assert np.all(np.abs(np.linalg.det(rounded[:,1:]-rounded[:,:1]))>1e-9)
+
+
+def check_skin(mesh):
+    check_uv(mesh)
+    bm=bmesh.new()
+    bm.from_mesh(mesh)
+    assert all(e.is_manifold and e.is_contiguous for e in bm.edges)
+    assert bm.calc_volume(signed=True)>0
+    bm.free()
+    uv=mesh.uv_layers.active.data
+    for f in mesh.polygons:
+        a,b,c=[uv[i].uv for i in f.loop_indices]
+        assert f.area>1e-6 and abs((b-a).cross(c-a))>1e-9
 
 
 def inspect(key, source_only, cn135=False):
@@ -28,7 +53,16 @@ def inspect(key, source_only, cn135=False):
     assert not image.packed_file and Path(bpy.path.abspath(image.filepath)).samefile(atlas)
     geom = bpy.data.objects['Chassis_geometry']
     points = [geom.matrix_world @ v.co for v in geom.data.vertices]
-    assert min(p.z for p in points)>-3 if not gear else min(p.z for p in points)<-3
+    floor = .285-3.508432/3 if cn135 else -3.15514
+    if gear:
+        assert abs(min(p.z for p in points)-floor)<.002
+        if cn135:
+            assert abs(max(p.z for p in points)-floor-3.508432/3)<.002
+    elif cn135:
+        check_skin(geom.data)
+        assert min(p.z for p in points)>floor
+    else:
+        assert min(p.z for p in points)>-3
     shafts = {'Prop'+str(n) for n in range(1,PROPS.get(key,0)+1)}
     assert {obj.name for obj in bpy.data.objects if obj.name.startswith('Prop') and obj.type=='EMPTY'}==shafts
     for name in shafts:
@@ -39,9 +73,9 @@ def inspect(key, source_only, cn135=False):
     if gear:
         for name,sign in [('Train_Avant',1),('Train_Arriere',-1)]:
             contact=bpy.data.objects[name].location
-            assert contact.x*sign>0 and abs(contact.z+3.15514)<.002
+            assert contact.x*sign>0 and abs(contact.z-floor)<.002
         # The three groups of wheels must touch the same showroom floor.
-        ground = [p for p in points if abs(p.z+3.15514)<.002]
+        ground = [p for p in points if abs(p.z-floor)<.002]
         assert all(any(test(p) for p in ground) for test in (
             lambda p:p.x>0 and abs(p.y)<.5,
             lambda p:p.x<0 and p.y>1,
@@ -61,7 +95,7 @@ def inspect(key, source_only, cn135=False):
         if gear:
             for name,sign in [('Train_Avant',1),('Train_Arriere',-1)]:
                 contact=rig.data.bones[name].head_local
-                assert contact.x*sign>0 and abs(contact.y+3.15514)<.002
+                assert contact.x*sign>0 and abs(contact.y-floor)<.002
         expected.update(shafts)
         for name in shafts:
             bone = rig.data.bones[name]
@@ -76,6 +110,8 @@ def inspect(key, source_only, cn135=False):
                 continue
             assert obj.find_armature()==rig and obj.data.uv_layers.active
             group, = obj.vertex_groups
+            if cn135 and not gear and group.name=='Chassis':
+                check_uv(obj.data)
             expected.remove(group.name)
             assert all(len(v.groups)==1 and v.groups[0].weight>.999 for v in obj.data.vertices)
         assert not expected
