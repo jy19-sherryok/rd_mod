@@ -209,12 +209,13 @@ def main():
     from weapon_targets import unarmed_air
     packed, after = unarmed_air.apply(packed,after,result)
     if c625.ROSTER=='wz8':
-        from weapon_targets import link_atgm_fx
+        from weapon_targets import link_atgm_fx, wz8
         packed, after, effects = bomb_fx.link_trail(packed,effects,result)
         packed, after, effects = link_atgm_fx.build(packed,effects,result)
         # The stock names are also used by unmodified cards. Give only the
         # existing one-shot variants private localisation keys.
         e=APSEditor(packed)
+        wz8.sync_position_altitude(e,result['china']['cards'])
         for pair,name in [(mechanism,'HJ-9'),(mechanism['hj8'],'HJ-8B')]:
             t=token('weapon-targets/tgs/'+name)
             labels[t]=(name+' [TGS]').encode('utf-16le')

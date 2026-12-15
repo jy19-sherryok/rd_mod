@@ -202,6 +202,19 @@ def resources(root,d,cards):
     return resources
 
 
+def sync_position_altitude(editor, cards):
+    """Match the WZ-8 simulation position to its configured flight altitude."""
+    # Append after the loadouts so existing card and projectile IDs stay stable.
+    unit, = [c['unit'] for c in cards if c['mesh']=='WZ8']
+    d = editor.db
+    modules = dict(d.read(unit)['Modules'])
+    flight = d.read(body(d,modules['MouvementHandler']))
+    pos,_ = editor.selector(modules['Position']['ref'],'wz8/position',
+                            LowAltitudeFlyingAltitude=flight['FlyingAltitude'])
+    modules['Position'] = editor.ref(pos)
+    editor.patch(unit,Modules=list(modules.items()))
+
+
 def check_airframe_buffer(spk, key):
     """Check the actual packed shell. FBX triangles alone miss split normals."""
     assert spk[:8]==b'MESHPCPC' and struct.unpack_from('<I',spk,8)==(7,)
@@ -351,6 +364,18 @@ def verify(d,report,stage,packed):
         flight = mod('MouvementHandler')
         assert flight['Maxspeed']==52*f['speed'] and u['VitesseCombat']==52*f['combat_speed']
         assert math.isclose(flight['FlyingAltitude']*7/520,f['altitude_m'],rel_tol=1e-6)
+        donor = dict(d.read(card['donor'])['Modules'])
+        position = donor['Position']
+        if card['mesh']=='WZ8':
+            selector=d.read(m['Position']['ref'])
+            original=d.read(position['ref'])
+            assert m['Position']!=position and selector['Default']!=original['Default']
+            assert selector==dict(original,Default=selector['Default'])
+            assert mod('Position')==dict(d.read(original['Default']['ref']),
+                                         LowAltitudeFlyingAltitude=flight['FlyingAltitude'])
+            assert flight['MinimalAltitude']==d.read(body(d,donor['MouvementHandler']))['MinimalAltitude']
+        else:
+            assert m['Position']==position
         assert d.read(flight['PhysicsConfiguration']['ref'])['AgilityRadiusInMeter']==f['turn_radius_m']
         scan = mod('ScannerConfiguration')
         assert math.isclose(scan['PorteeVision']*7/520,f['ground_vision_m'],rel_tol=1e-6)
