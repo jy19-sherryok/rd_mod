@@ -1,4 +1,5 @@
 #include "tag_index.h"
+#include "naval_policy.h"
 #include "unman.h"
 #include "datalink_data.h"
 #include "fpv_variants_data.h"
@@ -54,6 +55,22 @@ static void test_squad_and_aura(){
     std::cout<<"PASS: four squad FPV circles, boundary stop, moving centre and scaled SX250 ECM\n";
 }
 int main(){
+    using rd::smoke::native::Float3;
+    const float right[]={0,1,0,0,-1,0,0,0,0,0,1,0};
+    const auto stern=rd::naval::deck_point(Float3{500,300,25},right,data::deck_xyz);
+    assert(stern.x==500&&stern.y==6700&&stern.z==2065);
+    const float local[]={-10,5,2};
+    for(float a:{0.f, .71f, 1.570796f, 3.141593f}){
+        float c=std::cos(a),s=std::sin(a);
+        const float turn[]={c,-s,0,0,s,c,0,0,0,0,1,0};
+        auto p=rd::naval::deck_point(Float3{},turn,local);
+        assert(std::abs(c*p.x+s*p.y+10)<.001f&&std::abs(c*p.y-s*p.x-5)<.001f&&p.z==2);
+    }
+    auto v=rd::naval::deck_velocity(Float3{1,2,0},Float3{-10,0,0},Float3{-9,-2,0},.2f);
+    assert(v.x==6&&v.y==-8&&v.z==0);
+    assert(rd::naval::stationary(Float3{})&&!rd::naval::stationary(Float3{0,10,0}));
+    assert(rd::naval::replenish(70,80,25)==10&&rd::naval::replenish(0,80,25)==25);
+    assert(!rd::naval::replenish(0,-1,25)&&!rd::naval::replenish(80,80,25));
     test_squad_and_aura();
     using namespace tags;
     for(const auto& guid:data::evac_reserves){

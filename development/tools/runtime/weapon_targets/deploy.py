@@ -69,7 +69,7 @@ def deploy(action):
                   loitering=report.get('loitering'),c625=report.get('c625'),
                   artillery_fx=report['artillery_fx'],bomb_fx=report['bomb_fx'],
                   china=report.get('china'),
-                  fpv_control=report['fpv_control'],sx250_aura=report['sx250_aura'],
+                  naval=report['naval'],fpv_control=report['fpv_control'],sx250_aura=report['sx250_aura'],
                   interception_policy=report.get('interceptor_permissions'),
                   interception=report.get('interception'),fixed_wing=report.get('fixed_wing'),
                   platform_splits=report.get('platform_splits'),

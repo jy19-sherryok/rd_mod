@@ -186,6 +186,9 @@ def resources(root,d,cards):
                 elif k.endswith('.spk'):
                     if k.endswith(('skeleton_all.spk','skeleton_us.spk')):
                         preserve[k]=link_atgm_fx.align_socket(new.get(k))
+                        if k.endswith('skeleton_all.spk'):
+                            from weapon_targets.naval import deck_socket
+                            preserve[k]=deck_socket(preserve[k])
                     data = new.get(k).lower()
                     assert all(('xju9_'+key.lower()+'_chi').encode() in data for key in SKINS)
                     del data
@@ -282,7 +285,7 @@ def verify(d,report,stage,packed):
     assert d.read(aid)==dict(base.read(aid),MissileDescriptor=d.read(aid)['MissileDescriptor'])
     from weapon_targets.fpv_control import verify_ring
     verify_ring(base,d,report['fpv_control'])
-    changed=[serial,catalog,link,uid,aid,*report['fpv_control']['operators']]
+    changed=[serial,catalog,link,uid,aid,report['naval']['main'],*report['fpv_control']['operators']]
     tgs_names={}
     for pair,name in [(report['missile'],'HJ-9'),(report['missile']['hj8'],'HJ-8B')]:
         t=token('weapon-targets/tgs/'+name)
@@ -292,13 +295,17 @@ def verify(d,report,stage,packed):
             assert d.read(aid)==dict(base.read(aid),Name=t.hex())
             changed.append(aid)
     assert [i for i,x in enumerate(base.o) if d.o[i]!=x]==sorted(changed)
+    combined=cards+report['naval']['cards']
     assert d.read(serial)['PactUnitIds']==base.read(serial)['PactUnitIds']+[
-        [c['serializer_id'],{'ref':c['unit']}] for c in cards]
-    assert d.read(catalog)['PlayableUnits']==base.read(catalog)['PlayableUnits']+[{'ref':c['unit']} for c in cards]
+        [c['serializer_id'],{'ref':c['unit']}] for c in combined]
+    assert d.read(catalog)['PlayableUnits']==base.read(catalog)['PlayableUnits']+[{'ref':c['unit']} for c in combined]
     assets = Edat(stage/'c625/130278/131544/ZZ_1.dat')
     for path in assets.entries:
         if path.endswith(('skeleton_all.spk','skeleton_us.spk')):
             link_atgm_fx.align_socket(assets.get(path),True)
+            if path.endswith('skeleton_all.spk'):
+                from weapon_targets.naval import deck_socket
+                deck_socket(assets.get(path),True)
     spk = assets.get(r'pc\mesh\pack\gfxdescriptor\mesh_all.spk')
     bounds = struct.unpack_from('<6f',spk,spk.index(b'zz_xju9_lgwz8_chi.ase2ndfbin')-33)
     assert math.isclose(bounds[5]-bounds[2],350.8432/3,abs_tol=.01)

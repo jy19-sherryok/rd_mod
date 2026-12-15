@@ -230,6 +230,8 @@ def main():
     packed,after,effects,bank=link_fx.build(packed,effects,archive.get(link_fx.BANK),result,tags)
     from weapon_targets.fpv_control import add_ring
     packed,after=add_ring(packed,config['fpv_control'])
+    from weapon_targets import naval
+    packed,after=naval.build(packed,result,config['naval'],labels)
     archive.write(STAGE/'NDF_Win.dat', {MEMBER:packed,FX_MEMBER:effects,link_fx.BANK:bank})
     result['c625']['resources'] = c625.resources(STAGE,after,result['china']['cards'])
     loc = Edat(ACTIVE/'130278/131544/ZZ_Win.dat')
@@ -241,6 +243,9 @@ def main():
     lines = ['#pragma once','#include <array>','#include <cstdint>',
              'namespace rd::weapon_targets::data {','using Guid=std::array<std::uint8_t,16>;']
     lines += header(tags)
+    lines.append('inline constexpr float deck_xyz[]={' + ','.join(f'{x}f' for x in naval.DECK) + '};')
+    for kind in ('ship','heli','parked','main','option','solo'):
+        lines.append(f'inline const Guid naval_{kind}{guid(result["naval"][kind])};')
     control, aura=config['fpv_control'],config['sx250_aura']
     result.update(fpv_control=control,sx250_aura=aura)
     operators=control['operators']
@@ -291,7 +296,7 @@ def main():
                   loc_sha256=digest(STAGE/'ZZ_Win.dat'), original_objects=len(original.o),
                   modified_original_objects=[i for i in range(len(original.o)) if original.o[i]!=after.o[i]],
                   taxonomy_input_sha256=digest(loitering_stage/'NDF_Win.dat'),
-                  components=['models-and-equipment','deck-layout','sahol','special-category','air-command',
+                  components=['naval-deck','models-and-equipment','deck-layout','sahol','special-category','air-command',
                               'smoke-self','fpv','awacs','electronic-warfare','airborne-ew','firefighter',
                               'illumination','datalink-revision','engineer','fpv-variants',
                               'hj9-hj8-top-attack-retarget','weapon-targets','ztz99a-aps','vasilek-loitering','ammo-tags','c625e','artillery-fx','bomb-fx','link-fx','fpv-control-radius','sx250-ecm'],

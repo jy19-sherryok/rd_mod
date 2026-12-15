@@ -44,6 +44,7 @@
 #endif
 #ifdef RD_WEAPON_TARGETS
 #include "../weapon_targets/native.h"
+#include "../weapon_targets/naval.h"
 #endif
 #ifdef RD_LOITERING
 #include "../loitering/native.h"
@@ -68,6 +69,35 @@ rd::loitering::native::Manager loitering;
 #endif
 #ifdef RD_WEAPON_TARGETS
 rd::weapon_targets::native::Manager weapon_targets;
+rd::naval::Manager decks;
+void __fastcall deck_release(void* position,void*,const Float3* shore){
+    std::lock_guard<std::recursive_mutex> guard(state_lock);
+    decks.release(position,shore);
+}
+void __cdecl deck_unload(const void* event){
+    std::lock_guard<std::recursive_mutex> guard(state_lock);
+    if(!decks.defer(event))at<void (__cdecl*)(const void*)>(0xd8c480)(event);
+}
+using DeckCallback=void (__cdecl*)(const void*);
+void __fastcall deck_register(void* bus,void*,void* filter,DeckCallback handler,unsigned priority){
+    using Register=void (__thiscall*)(void*,void*,DeckCallback,unsigned);
+    if(handler==at<DeckCallback>(0xd8c480))handler=&deck_unload;
+    at<Register>(0xd84c10)(bus,filter,handler,priority);
+}
+unsigned __cdecl deck_flight(void* pos,void* task){
+    using Initial=unsigned (__cdecl*)(void*,void*);
+    const auto mode=at<Initial>(0xcd5190)(pos,task);
+    // A newly activated passenger normally enters mode 2, which searches
+    // for dry ground. Mode 3 starts the native hover at the supplied pose.
+    std::lock_guard<std::recursive_mutex> guard(state_lock);
+    return mode==2&&decks.taking_off(pos)?3u:mode;
+}
+float* __fastcall deck_landing(void* search,void*,float* out,const float* point,float angle,const float* axis,float size){
+    using Search=float* (__thiscall*)(void*,float*,const float*,float,const float*,float);
+    std::lock_guard<std::recursive_mutex> guard(state_lock);
+    if(decks.landing(search,out))return out;
+    return at<Search>(0xae2cc0)(search,out,point,angle,axis,size);
+}
 bool __fastcall c625_turn(void* turret,void*,float dt,float goal,float hull) {
     return rd::weapon_targets::native::shared_yaw(turret,dt,goal,hull);
 }
@@ -342,6 +372,10 @@ void __fastcall fpv_position(void* position,void*,const Float3* requested,const 
     }
     using Original=void (__thiscall*)(void*,const Float3*,const void*);
     at<Original>(0xB53E90)(position,&value,rotation);
+#ifdef RD_WEAPON_TARGETS
+    std::lock_guard<std::recursive_mutex> guard(state_lock);
+    decks.moved(position);
+#endif
 }
 void __fastcall fpv_movement_event(void* writer,void*,const void* event) {
     {
@@ -564,7 +598,7 @@ void reset() {
     datalink.reset();
 #endif
 #ifdef RD_WEAPON_TARGETS
-    weapon_targets.reset();
+    weapon_targets.reset();decks.reset();
 #endif
 #ifdef RD_LOITERING
     loitering.reset();
@@ -585,6 +619,7 @@ bool clock(std::uint64_t& ms) {
     datalink.prune();
 #endif
 #ifdef RD_WEAPON_TARGETS
+    decks.pump(tick,api->log);
     weapon_targets.pump(tick,[](void* ammo,void* source,void* unit,const Float3* origin,void* info,unsigned channel){
         return electronic_warfare.eligible(ammo,source,unit,origin,info,false,channel);
     });
@@ -1219,6 +1254,13 @@ int install() {
 #endif
     call(0xCF96D0,0xCFA120,&fpv_damage);
 #ifdef RD_WEAPON_TARGETS
+    rd::naval::logger=api->log;
+    call(0xc08cb7,0xc0a330,&rd::naval::deploy);
+    call(0xd1cc23,0xc82720,&rd::naval::rendezvous);
+    call(0xd8c724,0xb543d0,&deck_release);
+    call(0xd86b18,0xd84c10,&deck_register);
+    call(0xcf0059,0xcd5190,&deck_flight);
+    for(unsigned site:{0xcd5791u,0xce30ccu,0xcea2c5u})call(site,0xae2cc0,&deck_landing);
     call(0xc8f861,0xb9c0d0,&sx250_ecm);
     // CDE829/CDE8B4 are guided-contact calls owned by the signed extension.
     // Ballistic proxies only need the independent shell/bomb emission paths.
