@@ -272,7 +272,7 @@ def jet():
 
 
 
-def export(key, builder=None, aircraft=None, axle=None, *, props=(), stations=None, texture=None):
+def export(key, builder=None, aircraft=None, axle=None, *, props=(), stations=None, texture=None, displays=()):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene=bpy.context.scene
     scene.unit_settings.system='METRIC'
@@ -293,6 +293,8 @@ def export(key, builder=None, aircraft=None, axle=None, *, props=(), stations=No
         anchor('Fx_Tourelle1_Tir_01',mount,(5.5,0,1))
         anchor('Fx_Tourelle2_Tir_01',base)
         anchor('Cockpit',base,(9.5,0,2.7))
+        for name,pos in displays:
+            anchor(name,base,pos)
         anchor('Fx_Reacteur',base,(tail,-offset,.61))
         anchor('Fx_Reacteur_02',base,(tail,offset,.61))
         anchor('Fx_Leurre',base,(-11,0,.5))

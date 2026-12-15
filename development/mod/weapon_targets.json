@@ -1,12 +1,16 @@
 {
   "schema": 1,
-  "version": "0.30.2-wz8",
+  "version": "0.31.0-gj11",
   "china_roster": "wz8",
   "wz8": {
     "id": "L_8e01945abff5", "platform": "CHI_a9f3e16306",
     "donor": 127538, "price": 100, "photo": "503_3",
     "mesh": "WZ8", "air": "MISSION", "tags": ["UNMAN", "REC"]
   },
+  "gj11": [
+    {"id":"L_7b80bca692e4_link","name":"GJ-11 ATGM","mesh":"GJ11AT","mode":"missile","price":135,"photo":"495_2"},
+    {"id":"L_89a1146dba32_link","name":"GJ-11 LGB","mesh":"GJ11LB","mode":"guided_bomb","price":130,"photo":"495_2"}
+  ],
   "c625": {
     "name": "625E", "price": 150, "year": 2025, "availability": [0, 0, 3, 2, 0],
     "rotation_deg_per_second": 1440, "pitch_min_deg": -10, "pitch_max_deg": 85,

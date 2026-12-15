@@ -43,8 +43,9 @@ def check_skin(mesh):
 def inspect(key, source_only, cn135=False):
     gear = key.startswith(('LG','GEAR'))
     folder = WORK/'imports/wz8' if cn135 else ART
+    gj = cn135 and 'GJ11' in key
     atlas = (Path(__file__).resolve().parents[3]/'model resources/CHI/WZ-8/CN135_WZ-8wz-8_tex.png'
-             if cn135 and not gear else folder/(key+'_paint.png'))
+             if cn135 and key=='WZ8' else folder/(key+'_paint.png'))
     master = (folder/(key+'.fbx')).read_bytes()
     assert atlas.name.encode() in master and b'\x89PNG' not in master and b'coastal.png' not in master
     assert atlas.read_bytes() in (folder/'bridge'/(key+'.fbx')).read_bytes()
@@ -53,10 +54,12 @@ def inspect(key, source_only, cn135=False):
     assert not image.packed_file and Path(bpy.path.abspath(image.filepath)).samefile(atlas)
     geom = bpy.data.objects['Chassis_geometry']
     points = [geom.matrix_world @ v.co for v in geom.data.vertices]
-    floor = .285-3.508432/3 if cn135 else -3.15514
+    floor = -2.38 if gj else .285-3.508432/3 if cn135 else -3.15514
     if gear:
         assert abs(min(p.z for p in points)-floor)<.002
-        if cn135:
+        if gj:
+            assert abs(max(p.z for p in points)-floor-1.68059)<.002
+        elif cn135:
             assert abs(max(p.z for p in points)-floor-3.508432/3)<.002
     elif cn135:
         check_skin(geom.data)
@@ -104,7 +107,16 @@ def inspect(key, source_only, cn135=False):
             vertical = key=='VTU' and name!='Prop5'
             assert abs((bone.tail_local-bone.head_local).normalized()[1 if vertical else 0])>.999
         mounts = {f'AA_{g}_{i+1}' for g,n in ((1,2),(2,6)) for i in range(n)}
-        assert {b for b in names if b.startswith('AA_')}==(mounts if key in FIGHTERS else set())
+        expected_mounts=mounts if key in FIGHTERS else set()
+        if gj and not gear:
+            expected_mounts={'AA_1_1','AA_1_2'}
+            clearance=.35921 if key=='GJ11AT' else .60559
+            for n,side in [(1,-1),(2,1)]:
+                mark=rig.data.bones[f'AA_1_{n}']
+                x,z,y=mark.head_local
+                assert mark.parent.name=='Chassis'
+                assert abs(x-3.8)<.002 and abs(z-clearance-floor)<.002 and abs(y-side*7.4)<.002
+        assert {b for b in names if b.startswith('AA_')}==expected_mounts
         for obj in bpy.data.objects:
             if obj.type!='MESH':
                 continue
@@ -120,7 +132,7 @@ def inspect(key, source_only, cn135=False):
 
 if __name__=='__main__':
     cn135 = '--cn135' in sys.argv
-    for aircraft in (('WZ8',) if cn135 else MODELS):
+    for aircraft in (('WZ8','GJ11AT','GJ11LB') if cn135 else MODELS):
         for key in (aircraft,'LG'+aircraft):
             inspect(key,'--source-only' in sys.argv,cn135)
     if not cn135:

@@ -125,6 +125,13 @@ def verify(packed, db, effects, old, fx, report):
             continue
         modules = dict(db.read(row['missile'])['Modules'])
         donor = dict(db.read(row['native_missile'])['Modules'])
-        assert row['representation']=='missile' and modules['ApparenceModel']==donor['ApparenceModel']
+        expected = donor['ApparenceModel']
+        if db.read(row['missile']).get('ClassNameForDebug')=='Projectile_RD_GJ11_LGB':
+            assert aid!=LINK and row['native_missile']==index[LINK]['native_missile']
+            assert {'ammo':aid,'bomb':True} in report['china']['link_air']
+            expected = dict(db.read(index[91867]['missile'])['Modules'])['ApparenceModel']
+            source = dict(db.read(index[LINK]['missile'])['Modules'])
+            assert modules==dict(source,ApparenceModel=expected)
+        assert row['representation']=='missile' and modules['ApparenceModel']==expected
         assert 'GuidedMissile' in modules and 'Damage' in modules
     return changed

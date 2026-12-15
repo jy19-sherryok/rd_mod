@@ -27,11 +27,11 @@ SUPPORT_AIR = ('KJ2R','KJ500','KJ600','KJ3K','KQ200','Y9EW','Y9EL','AG600',
 FIGHTERS = ('J11B','J16','J16D','J15D','J15T','J35A')
 PROPS = {'KJ500':4,'KJ600':2,'KQ200':4,'Y9EW':4,'Y9EL':4,'AG600':4,
          'GJ2':1,'BZK5':1,'CH802':1,'VTU':5}
-MISSION_MESHES = (*DRONES,*SUPPORT_AIR)
+MISSION_MESHES = (*DRONES,*SUPPORT_AIR,'GJ11AT','GJ11LB')
 PYLON_MESHES = ('J36','JXDS',*FIGHTERS)
-WINGS = (*PYLON_MESHES,*MISSION_MESHES)
+WINGS = (*PYLON_MESHES,*DRONES,*SUPPORT_AIR)
 JET_MESHES = ('J10','J15','SU35','J35','J20R',*WINGS)
-SHOWROOM_GEAR = {'J10':'GEAR10','J20R':'GEAR20',**{k:'LG'+k for k in WINGS}}
+SHOWROOM_GEAR = {'J10':'GEAR10','J20R':'GEAR20',**{k:'LG'+k for k in (*WINGS,'GJ11AT','GJ11LB')}}
 WHEEL_ART = ('HQ16B','HQ16A','HQ16FE','HQ12')
 OPEN_RACKS = {'HQ6A':2,'HQ12':4}
 ENCLOSED = ('HQ16A','HQ16B','HQ16FE','HQ17','PGZ04')
@@ -558,7 +558,7 @@ def build(packed, report, labels, stage):
                     mounts.append(d.read(tr)['MountedWeaponDescriptorList'][1])
                 turrets[1] = ref(clone(tr,'inf/turret',MountedWeaponDescriptorList=mounts))
         if not fob and not cargo:
-            empty = dict(HasMainSalvo=False,SalvoIsMainSalvo=[]) if ROSTER=='wz8' else {}
+            empty = dict(HasMainSalvo=False,SalvoIsMainSalvo=[]) if ROSTER=='wz8' and not turrets else {}
             m['WeaponManager'] = module(m['WeaponManager']['ref'],'weapons',TurretDescriptorList=turrets,Salves=stocks,**empty)
         icon = ICON.replace('C625E',tag)
         texture = clone(u['TextureForInterface']['ref'],'portrait',FileName=icon)
@@ -744,7 +744,7 @@ def jet_models(packed, result, cards):
     d, ref = e.db, e.ref
     bind_transports(e,result,cards)
     models = {}
-    for key in (('WZ8',) if ROSTER=='wz8' else JET_MESHES):
+    for key in (tuple(c['mesh'] for c in cards.values()) if ROSTER=='wz8' else JET_MESHES):
         # Preserve the mission-specific action filter and internal stores.
         source = next(c['unit'] for c in result['cards'] if cards[c['id']].get('mesh')==key) if key in MISSION_MESHES else 126387
         app = dict(d.read(source)['Modules'])['ApparenceModel']
@@ -761,7 +761,7 @@ def jet_models(packed, result, cards):
         meshes, views = {}, []
         # CN135's three compiled LODs have the same geometry. Keep one rigid
         # resource resident across distance and wreck selector transitions.
-        stable = ROSTER=='wz8' and key=='WZ8'
+        stable = ROSTER=='wz8'
         high = compiled.read(mesh(compiled,art)['ref'])['FileName'] if stable else None
         for orig, new in zip(d.read(tid)['DepictionAlternatives'],art['DepictionAlternatives'],strict=True):
             a, b = d.read(orig['ref']), compiled.read(new['ref'])
@@ -775,7 +775,7 @@ def jet_models(packed, result, cards):
         if stable:
             extra['Actions'] = [[event,action] for event,action in d.read(tid)['Actions']
                                 if not event[0].startswith('weapon_effet_')]
-        if key in SUPPORT_AIR or key in FIGHTERS:
+        if key in SUPPORT_AIR or key in FIGHTERS or key in ('GJ11AT','GJ11LB'):
             operators = [v for v in d.read(tid)['Operators'] if d.cls(v['ref']) in
                          ('TCosmeticSetToPoseOperatorDesc','TCosmeticMovementSoundOperatorDesc')]
             for n in range(1,PROPS.get(key,0)+1):
@@ -801,6 +801,20 @@ def jet_models(packed, result, cards):
             visible = clone(show['ref'],'show',MeshDescriptor=gear_mesh)
             choices = clone(gear,'gear',DepictionAlternatives=[visible,hide])
             extra['SubDepictions'] = [clone(part,'gear-slot',Depiction=choices)]
+            if stable and key in ('GJ11AT','GJ11LB'):
+                # Show the same mesh as the card's private projectile, but no
+                # projectile events, inventory controller or gameplay entity.
+                owner, = [c for c in result['cards'] if cards[c['id']]['mesh']==key]
+                equipped, = owner['equipment']
+                projectile=d.read(equipped['ammo'])['MissileDescriptor']['ref']
+                visual=dict(d.read(projectile)['Modules'])['ApparenceModel']
+                asset=mesh(d,d.read(appearance(d,visual)))
+                assert set(d.read(59727))=={'Anchor','Depiction'} and d.cls(59727)=='TSubDepiction'
+                for n in (1,2):
+                    model=clone(show['ref'],f'display-view-{n}',MeshDescriptor=asset)
+                    display=clone(gear,f'display-{n}',DepictionAlternatives=[model,hide])
+                    extra['SubDepictions'].append(clone(59727,f'display-slot-{n}',
+                                                        Anchor=f'AA_1_{n}',Depiction=display))
         template = clone(tid,'template',DepictionAlternatives=views,**extra)
         carrier = clone(dep,'depiction',DepictionTemplate=template)
         models[key] = (clone(body(d,app),'app',Depiction=carrier),next(iter(meshes.values())),tid,dep,body(d,app),views,extra)
@@ -1111,6 +1125,10 @@ def arm_cards(packed, report, cards, labels):
                 changes['AffichageMunitionParSalve'] = size
                 card['stocks'][idx] = slot['stock']//size
                 path = key+f'{ti}/{mi}/'
+                if 'draft_fields' in slot:
+                    from weapon_targets.wz8 import tune_loadout
+                    tune_loadout(e,src,path,slot,changes)
+                    card['stocks'][idx] = slot['stock']//changes['AffichageMunitionParSalve']
                 private = e.patch(e.clone(aid,path+'ammo'),**changes)
                 if spec['role'] in ('MLRS','HEAVY_MISSILE_TEL') and 'LINK' in spec['tags']:
                     # Indirect fire has a shot proxy, no native seeker.
@@ -1119,7 +1137,10 @@ def arm_cards(packed, report, cards, labels):
                     report['china']['link_air'].append(dict(ammo=private,bomb=aid==133466))
                 for table,rows in tables.items():
                     if aid in rows:
-                        report[table].append(dict(rows[aid],ammo=private))
+                        row=dict(rows[aid],ammo=private)
+                        if table=='ammunition' and 'MissileDescriptor' in changes:
+                            row['missile']=changes['MissileDescriptor']['ref']
+                        report[table].append(row)
                 if vehicle:
                     report['china']['link_guns'].append(private)
                 mounts[mi] = e.ref(e.patch(e.clone(m['ref'],path+'mount'),Ammunition=e.ref(private),**mount_changes))
