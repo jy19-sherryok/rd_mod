@@ -6,7 +6,9 @@ import bpy
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'model_probe'))
 from prepare_rotary import profiles
-from chi_air_rigs import ART, ATLAS, WORK, faces
+from chi_air_rigs import ART, WORK, faces
+
+ATLAS = WORK/'imports/shared/CHI/coastal.png'
 
 
 def check(key,source_only):

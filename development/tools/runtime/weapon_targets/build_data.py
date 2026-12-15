@@ -204,6 +204,8 @@ def main():
     assert APSEditor(packed).db.o==after.o
     from weapon_targets import china
     packed, after = china.build(packed,result,labels,STAGE)
+    from weapon_targets.unman import apply
+    packed, after = apply(packed,after,result['china']['cards'])
     print('Chinese cards:',len(result['china']['cards']),flush=True)
     archive.write(STAGE/'NDF_Win.dat', {MEMBER:packed,FX_MEMBER:effects})
     result['c625']['resources'] = c625.resources(STAGE,after,result['china']['cards'])
@@ -261,6 +263,8 @@ def main():
                               'hj9-hj8-top-attack-retarget','weapon-targets','ztz99a-aps','vasilek-loitering','ammo-tags','c625e','artillery-fx','bomb-fx'],
                   status='offline-candidate',combat_tested=False)
     result['components'].append('china-test-only' if c625.TEST_ONLY else 'china-cards')
+    if c625.ROSTER=='wz8':
+        result['components'].extend(['wz8','unman'])
     (STAGE/'report.json').write_text(json.dumps(result,indent=2))
     print(json.dumps({k:result[k] for k in ('version','categories','original_objects','fpv_units')}))
 

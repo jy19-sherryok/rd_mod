@@ -2,6 +2,9 @@
 #include "policy.h"
 #include "awacs_data.h"
 #include "../smoke_self/native_unit.h"
+#ifdef RD_WEAPON_TARGETS
+#include "../weapon_targets/unman.h"
+#endif
 #include <map>
 #include <array>
 #include <vector>
@@ -9,6 +12,14 @@
 namespace rd::awacs::native {
 using namespace rd::smoke::native;
 inline float (*suppression_against)(const void*)=nullptr;
+inline float suppression(const void* descriptor,const void* owner) {
+#ifdef RD_WEAPON_TARGETS
+    return rd::weapon_targets::unman::incoming(descriptor,owner,suppression_against);
+#else
+    (void)descriptor;
+    return suppression_against?suppression_against(owner):0;
+#endif
+}
 inline unsigned (*attenuation_tier)(float)=nullptr;
 inline const void* (*attenuated_ammunition)(unsigned,unsigned)=nullptr;
 inline void* module(void* u,unsigned vtable) {
@@ -64,11 +75,11 @@ class Manager {
     bool trace_=false;
 public:
     void reset() { world_=nullptr;tick_=~0u;sources_.clear();source_count_=~0u; }
-    Bonus bonus(const void* owner) const {
+    Bonus bonus(const void* owner,float incoming) const {
         std::vector<Bonus> candidates;
         for(const auto& s:sources_)if(allied(owner,s.team))candidates.push_back(s.bonus);
         Bonus result=strongest(candidates);
-        const float factor=suppression_against?1.0f/(1.0f+suppression_against(owner)):1.0f;
+        const float factor=1.0f/(1.0f+incoming);
         result.vision=1+(result.vision-1)*factor;
         result.range=1+(result.range-1)*factor;
         result.accuracy=1+(result.accuracy-1)*factor;
@@ -140,7 +151,9 @@ public:
         for(void* u:units) {
             const auto* p=platform(field<void*>(u,0x28));
             if(!p)continue;
-            const Bonus b=bonus(team(u));
+            const auto* owner=team(u);
+            const float incoming=suppression(field<void*>(u,0x28),owner);
+            const Bonus b=bonus(owner,incoming);
             if(trace_ && log && (p->provider || p->kind==1 || b.range>1))
                 log("awacs: unit=%08x kind=%u provider=%u bonus=%.2f/%.2f/%.2f",field<unsigned>(u,0x20),p->kind,p->provider?1u:0u,b.vision,b.range,b.accuracy);
             if(p->kind==1) {
@@ -188,8 +201,7 @@ public:
                 for(unsigned wi=0;wi<n;++wi) {
                     auto* cursor=cursors+wi*0x70;
                     const void* m=field<void*>(cursor,0x14);
-                    const float suppression=suppression_against?suppression_against(team(u)):0;
-                    const void* selected=b.range>1?enhanced(m,p->kind,suppression):base_mount(m);
+                    const void* selected=b.range>1?enhanced(m,p->kind,incoming):base_mount(m);
                     if(selected!=m)std::memcpy(cursor+0x14,&selected,4);
                 }
             }

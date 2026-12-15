@@ -5,7 +5,6 @@ import sys
 
 WORK = Path(__file__).resolve().parents[2]/'build/modeling/toolkit-workspace'
 ART = WORK/'imports/chi-jets'
-ATLAS = WORK/'imports/shared/CHI/coastal.png'
 FIGHTERS = ('J36','JXDS','J11B','J16','J16D','J15D','J15T','J35A')
 PROPS = dict(KJ500=4,KJ600=2,KQ200=4,Y9EW=4,Y9EL=4,AG600=4,GJ2=1,BZK5=1,CH802=1,VTU=5)
 MODELS = (*FIGHTERS,'GJ11','WZ8','WZ7','KJ2R','KJ3K','H6K','H6J',*PROPS)
@@ -16,14 +15,17 @@ def faces():
                for f in obj.data.polygons)
 
 
-def inspect(key, atlas, source_only):
+def inspect(key, source_only, cn135=False):
     gear = key.startswith(('LG','GEAR'))
-    master = (ART/(key+'.fbx')).read_bytes()
-    assert b'coastal.png' in master and b'\x89PNG' not in master
-    assert atlas in (ART/'bridge'/(key+'.fbx')).read_bytes()
-    bpy.ops.wm.open_mainfile(filepath=str(ART/(key+'.blend')),load_ui=False)
+    folder = WORK/'imports/wz8' if cn135 else ART
+    atlas = (Path(__file__).resolve().parents[3]/'model resources/CHI/WZ-8/CN135_WZ-8wz-8_tex.png'
+             if cn135 and not gear else folder/(key+'_paint.png'))
+    master = (folder/(key+'.fbx')).read_bytes()
+    assert atlas.name.encode() in master and b'\x89PNG' not in master and b'coastal.png' not in master
+    assert atlas.read_bytes() in (folder/'bridge'/(key+'.fbx')).read_bytes()
+    bpy.ops.wm.open_mainfile(filepath=str(folder/(key+'.blend')),load_ui=False)
     image, = [img for img in bpy.data.images if img.source=='FILE']
-    assert not image.packed_file and Path(bpy.path.abspath(image.filepath)).samefile(ATLAS)
+    assert not image.packed_file and Path(bpy.path.abspath(image.filepath)).samefile(atlas)
     geom = bpy.data.objects['Chassis_geometry']
     points = [geom.matrix_world @ v.co for v in geom.data.vertices]
     assert min(p.z for p in points)>-3 if not gear else min(p.z for p in points)<-3
@@ -47,7 +49,9 @@ def inspect(key, atlas, source_only):
     total = faces()
     if not source_only:
         bpy.ops.wm.read_factory_settings(use_empty=True)
-        fbx = WORK/'mods/ztz99a_chi/assets/meshes'/('xju9_'+key.lower()+'_chi.fbx')
+        mod = 'wz8_chi' if cn135 else 'ztz99a_chi'
+        fbx = WORK/'mods'/mod/'assets/meshes'/('xju9_'+key.lower()+'_chi.fbx')
+        assert atlas.read_bytes() in fbx.read_bytes()
         bpy.ops.import_scene.fbx(filepath=str(fbx))
         assert faces()==total
         rig, = [o for o in bpy.data.objects if o.type=='ARMATURE']
@@ -79,9 +83,10 @@ def inspect(key, atlas, source_only):
 
 
 if __name__=='__main__':
-    atlas = ATLAS.read_bytes()
-    for aircraft in MODELS:
+    cn135 = '--cn135' in sys.argv
+    for aircraft in (('WZ8',) if cn135 else MODELS):
         for key in (aircraft,'LG'+aircraft):
-            inspect(key,atlas,'--source-only' in sys.argv)
-    for key in ('GEAR10','GEAR20'):
-        inspect(key,atlas,'--source-only' in sys.argv)
+            inspect(key,'--source-only' in sys.argv,cn135)
+    if not cn135:
+        for key in ('GEAR10','GEAR20'):
+            inspect(key,'--source-only' in sys.argv)

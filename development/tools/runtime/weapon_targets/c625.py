@@ -18,14 +18,17 @@ CARD = WORK/'imports/c625/preview.png'
 ICON = 'GameData:/Assets/2D/Interface/Common/UnitsIcons/PACT/ZZZZZ_RD_C625E.png'
 NAME = 'Unit_XJU9_C625E_CHI'
 ROSTER = json.loads((ROOT/'development/mod/weapon_targets.json').read_bytes())['china_roster']
-if ROSTER not in ('test-only', 'legacy-batch'):
+if ROSTER not in ('test-only', 'wz8', 'legacy-batch'):
     raise ValueError('Unknown Chinese roster')
 TEST_ONLY = ROSTER == 'test-only'
+BASE_ART = ROSTER != 'legacy-batch'
+if ROSTER == 'wz8':
+    DIST = WORK/'mods/wz8_chi/.dist'
 BASE = ROOT/'development/build/pre-chi-0272'
-if TEST_ONLY:
+if BASE_ART:
     FBX = BASE/'c625/xju9_c625e_chi.fbx'
-MASTER = FBX.with_name('c625.fbx') if TEST_ONLY else CARD.parent/'c625.fbx'
-VISUALS = BASE/'NDF_Win.dat' if TEST_ONLY else DIST/'131544/NDF_Win.dat'
+MASTER = FBX.with_name('c625.fbx') if BASE_ART else CARD.parent/'c625.fbx'
+VISUALS = BASE/'NDF_Win.dat' if BASE_ART else DIST/'131544/NDF_Win.dat'
 
 
 def baseline():
@@ -44,15 +47,15 @@ def appearance(d, module):
 
 
 def recipe(packed, r, c, labels):
-    if TEST_ONLY:
+    if BASE_ART:
         assert digest(VISUALS)==baseline()['ndf_sha256']
     source = Edat(VISUALS).get(MEMBER)
     compiled = APSEditor(source).db
-    unit_name = 'Unit_RD_C625E_CHI' if TEST_ONLY else NAME
+    unit_name = 'Unit_RD_C625E_CHI' if BASE_ART else NAME
     visuals = next(compiled.read(i) for i in range(len(compiled.o)) if compiled.cls(i)=='TUniteAuSolDescriptor'
                    and compiled.read(i).get('ClassNameForDebug')==unit_name)
     art = compiled.read(appearance(compiled,dict(visuals['Modules'])['ApparenceModel']))
-    assert not art.get('SubDepictions') and len(art.get('SubDepictionGenerators',[]))==int(TEST_ONLY)
+    assert not art.get('SubDepictions') and len(art.get('SubDepictionGenerators',[]))==int(BASE_ART)
     e = APSEditor(packed)
     d, ref = e.db, e.ref
 
@@ -264,6 +267,9 @@ def resources(stage, d, cards):
     root = stage/'c625'
     root.mkdir(parents=True,exist_ok=True)
     live = json.loads((ACTIVE/'mod.json').read_text())['packs']
+    if ROSTER=='wz8':
+        from weapon_targets.wz8 import resources
+        return resources(root,d,cards)
     if TEST_ONLY:
         assert not cards
         resources = baseline()['c625']['resources']
@@ -285,7 +291,8 @@ def resources(stage, d, cards):
     def counts(keys,default):
         schemes=Counter(LIVERIES[k]['scheme'] if k in MODELS else default for k in keys)
         return sorted(3*n for n in schemes.values())
-    shared_air = counts(aircraft,'coastal')
+    # Independent fixed-wing finishes, with sharing only across a mesh's LODs.
+    shared_air = sorted([3]*(len(JET_MESHES)+len(SHOWROOM_GEAR))+counts(set(ROTOR_BLADES)|AIR,'coastal'))
     shared_land = counts(trucks,'woodland')
 
     def register(rel, out):

@@ -1,4 +1,5 @@
 #include "tag_index.h"
+#include "unman.h"
 #include "datalink_data.h"
 #include <cassert>
 #include <cstring>
@@ -7,6 +8,22 @@ using namespace rd::weapon_targets;
 using data::Tag;
 int main(){
     using namespace tags;
+    for(const auto& guid:data::unman_units){
+        std::array<unsigned char,28> descriptor{};
+        std::memcpy(descriptor.data()+12,guid.data(),16);
+        auto against=[](const void*){return 2.f;};
+        assert(unman::incoming(descriptor.data(),nullptr,against)==0);
+        std::array<float,5> damage={1,2,3,400,5};
+        unman::filter_damage(damage.data(),2,descriptor.data());
+        assert(damage[3]==400);
+        unman::filter_damage(damage.data(),1,descriptor.data());
+        assert(damage[3]==0 && damage[2]==3 && damage[4]==5);
+        std::memcpy(descriptor.data()+12,data::c625_unit.data(),16);
+        damage[3]=400;
+        unman::filter_damage(damage.data(),1,descriptor.data());
+        assert(damage[3]==400 && unman::incoming(descriptor.data(),nullptr,against)==2);
+        assert(!unman::tagged(nullptr));
+    }
     unsigned aps=0,fpv=0,links=0,mixed=0,protected_count=0,indirect=0;
     for(const auto& row:data::ammo){
         assert(find(data::ammo,row.guid)==&row);

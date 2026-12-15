@@ -16,7 +16,7 @@ from shared_liveries import library, texcoords
 
 OUT = Path(__file__).resolve().parents[2]/'build/modeling/toolkit-workspace/imports/chi-jets'
 (OUT/'bridge').mkdir(parents=True, exist_ok=True)
-row, atlas = library('J20R')
+row, _ = library('J20R')
 v, faces, inks = [], [], []
 skin, light, dark, seam = -1, -2, -3, -4
 floor = -3.15514
@@ -272,7 +272,7 @@ def jet():
 
 
 
-def export(key, builder=None, aircraft=None, axle=None, *, props=(), stations=None):
+def export(key, builder=None, aircraft=None, axle=None, *, props=(), stations=None, texture=None):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene=bpy.context.scene
     scene.unit_settings.system='METRIC'
@@ -312,6 +312,7 @@ def export(key, builder=None, aircraft=None, axle=None, *, props=(), stations=No
         # The importer needs two weighted nodes to emit a rigid skeleton.
         # Keep a separate front axle, rigid relative to the rest of the gear.
         mount=anchor('FrontAxle',base,axle or ((5.37,0,floor+.517) if key=='GEAR10' else (8.17,0,floor+.466)))
+    atlas=texture or aircraft_texture(OUT,key)
     obj,mat,image = painted_mesh(base,atlas)
     mesh=obj.data
     if is_body:
@@ -363,25 +364,70 @@ def export(key, builder=None, aircraft=None, axle=None, *, props=(), stations=No
     publish(key,mesh,obj,image,atlas)
 
 
+def aircraft_texture(out,key):
+    """Private finish for procedural fixed wings. Only glyph and insignia stencils are reused."""
+    import hashlib
+    import numpy as np
+    from shared_liveries import ROOT, PALETTE
+    seed=hashlib.sha256(key.encode()).digest()
+    gear=key.startswith(('LG','GEAR'))
+    tint=np.array(list(seed[:3]),dtype=float)/255
+    base=(.18 if gear else .33)+.17*tint
+    pixels=np.ones((512,512,4),dtype=np.float32)
+    pixels[:,:,:3]=base
+    for j,scale in enumerate((1.,1.42,.76,.45)):
+        pixels[256:,128*j:128*(j+1),:3]=base*scale
+    for i,hexcolor in enumerate(PALETTE):
+        color=np.array(list(bytes.fromhex(hexcolor)))/255
+        if i in (4,5,6,12,13,14,15):
+            color=color*.74+base*.26
+        y=256-(i//4+1)*48
+        pixels[y:y+48,i%4*128:i%4*128+128,:3]=color
+    if not gear:
+        for path,x in [(ROOT/'alphabet.png',0),(ROOT/'CHI/insignia.png',436)]:
+            mask=bpy.data.images.load(str(path))
+            w,h=mask.size
+            raw=np.array(mask.pixels[:]).reshape(h,w,4)[2::4,2::4]
+            dest=pixels[:64,x:x+w//4,:3]
+            if x:
+                dest[:]=dest*(1-raw[:,:,3:])+raw[:,:,:3]*raw[:,:,3:]
+            else:
+                dest[:]=dest*(1-raw[:,:,:1])+.9*raw[:,:,:1]
+            bpy.data.images.remove(mask)
+    image=bpy.data.images.new(key,512,512,alpha=False)
+    image.pixels.foreach_set(pixels.ravel())
+    path=out/(key+'_paint.png')
+    image.filepath_raw=str(path)
+    image.file_format='PNG'
+    image.save()
+    bpy.data.images.remove(image)
+    return path
+
+
 def painted_mesh(base,atlas):
     scene=bpy.context.scene
     mesh=bpy.data.meshes.new(base.name+'_geometry')
     mesh.from_pydata(v,[],faces)
     mesh.update()
     uv=mesh.uv_layers.new()
-    # Pick neutral greys from the shared coastal scheme for individual panels.
     image=bpy.data.images.load(str(atlas))
     import numpy as np
-    pixels=np.array(image.pixels[:]).reshape(2048,2048,4)
+    w,h=image.size
+    pixels=np.array(image.pixels[:]).reshape(h,w,4)
     uvpaint={}
     for ink,tone in zip([-1,-2,-3,-4],['607e87','8ea6a7','446572','35474e']):
         target=np.array(list(bytes.fromhex(tone)))/255.
-        block=pixels[1032::16,8::16,:3]
+        if atlas.stem.endswith('_paint'):
+            uvpaint[ink]=((abs(ink)-.5)/4,.75)
+            continue
+        block=pixels[h//2+8::16,8::16,:3]
         i,j=np.unravel_index(np.argmin(np.linalg.norm(block-target,axis=2)),block.shape[:2])
-        uvpaint[ink]=((j*16+8)/2048,(i*16+1032)/2048)
+        uvpaint[ink]=((j*16+8)/w,(i*16+h//2+8)/h)
     for poly,c in zip(mesh.polygons,inks,strict=True):
         for j,idx in enumerate(poly.loop_indices):
-            if isinstance(c,str):
+            if isinstance(c,tuple):
+                uv.data[idx].uv=c[j]
+            elif isinstance(c,str):
                 uv.data[idx].uv=texcoords(c,'CHI')[j]
             elif c<0:
                 u,t=uvpaint[c]
@@ -395,7 +441,7 @@ def painted_mesh(base,atlas):
     bmesh.ops.triangulate(bm,faces=list(bm.faces))
     bm.to_mesh(mesh)
     bm.free()
-    mat=bpy.data.materials.new('CHI_coastal')
+    mat=bpy.data.materials.new('CHI_'+atlas.stem)
     mat.use_nodes=True
     node=mat.node_tree.nodes.new('ShaderNodeTexImage')
     node.image=image
@@ -484,6 +530,7 @@ if __name__ == '__main__' and '--contacts' in sys.argv:
         bpy.ops.wm.open_mainfile(filepath=str(path),load_ui=False)
         obj=bpy.data.objects['Chassis_geometry']
         image, = [img for img in bpy.data.images if img.source=='FILE']
+        atlas=OUT/(path.stem+'_paint.png')
         assert Path(bpy.path.abspath(image.filepath)).samefile(atlas)
         publish(path.stem,obj.data,obj,image,atlas)
 elif __name__ == '__main__':

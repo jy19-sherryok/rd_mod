@@ -1,7 +1,12 @@
 {
   "schema": 1,
-  "version": "0.30.0-test-only",
-  "china_roster": "test-only",
+  "version": "0.30.1-wz8",
+  "china_roster": "wz8",
+  "wz8": {
+    "id": "L_8e01945abff5", "platform": "CHI_a9f3e16306",
+    "donor": 127538, "price": 100, "photo": "503_3",
+    "mesh": "WZ8", "air": "MISSION", "tags": ["UNMAN", "REC"]
+  },
   "c625": {
     "name": "625E", "price": 150, "year": 2025, "availability": [0, 0, 3, 2, 0],
     "rotation_deg_per_second": 1440, "pitch_min_deg": -10, "pitch_max_deg": 85,

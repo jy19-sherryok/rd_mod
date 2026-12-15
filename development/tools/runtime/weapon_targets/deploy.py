@@ -12,6 +12,31 @@ import fpv.deploy as fpv
 from air_command_probe import executable_evidence
 
 
+def register_order(profile,game,work):
+    """Accept only the registered base or the project's verified campaign overlay."""
+    node=profile.find("check[@path='mods/load_order.txt']")
+    if node is None:
+        return
+    order=game/'mods/load_order.txt'
+    current=deck.digest(order)
+    if current==node.get('sha256'):
+        return
+    original=work/'order.original'
+    record=work/'installed.json'
+    if (not original.is_file() or not record.is_file() or deck.digest(original)!=node.get('sha256')
+            or order.read_bytes()!=original.read_bytes().rstrip()+b'\r\nunfinished_business\r\n'):
+        raise RuntimeError('Unregistered load order')
+    overlay=game/'mods/unfinished_business'
+    manifest=json.loads(record.read_bytes())
+    for name,expected in manifest.items():
+        path=(overlay/name).resolve()
+        if not path.is_relative_to(overlay.resolve()) or deck.optional_digest(path)!=expected:
+            raise RuntimeError(f'Stale campaign overlay: {name}')
+    if 'mod.json' not in manifest or set(manifest)!={'mod.json',*json.loads((overlay/'mod.json').read_bytes())['packs']}:
+        raise RuntimeError('Incomplete campaign manifest')
+    node.set('sha256',current)
+
+
 def deploy(action):
     if 'wargame3.exe' in subprocess.check_output(['tasklist','/FI','IMAGENAME eq WarGame3.exe','/FO','CSV'],text=True).lower():
         raise RuntimeError('Exit game before deployment')
@@ -51,6 +76,7 @@ def deploy(action):
                   aps=report['aps'],loitering_role=48,radar_aam_role=49)
     (STAGE/'feature.json').write_text(json.dumps(metadata,indent=2))
     tree=ET.parse(fpv.PROFILE);mapping={}
+    register_order(tree.getroot(),fpv.GAME,STAGE.parent/'unfinished-business')
     files={'131544/NDF_Win.dat':STAGE/'NDF_Win.dat','130278/131544/ZZ_Win.dat':STAGE/'ZZ_Win.dat',
            'smoke_capture.wrgp.dll':STAGE/'runtime/smoke_capture.wrgp.dll','air_command.wrgp.dll':air/'air_command.wrgp.dll',
            'weapon_targets.json':STAGE/'feature.json'}

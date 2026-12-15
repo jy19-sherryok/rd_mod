@@ -9,7 +9,7 @@ from formats import dictionary
 from special_category.build import export_units
 from weapon_targets.aps import APSEditor
 from weapon_targets import chi_visuals
-from weapon_targets.c625 import ICON, WORK, DIST, TEST_ONLY, baseline, appearance, mesh
+from weapon_targets.c625 import ICON, WORK, DIST, TEST_ONLY, ROSTER, baseline, appearance, mesh
 
 MOD = ROOT/'development/mod/china_cards.json'
 DRAFT = ROOT/'modern data/data/brainstorm.json'
@@ -48,6 +48,9 @@ CARRIERS = ('Z89LOG','ZSD89','ZBD04A','ZBD86A','ZBL09','Z09REC','Z09CMD',
 
 
 def sources():
+    if ROSTER=='wz8':
+        from weapon_targets.wz8 import sources as inputs
+        return inputs()
     if TEST_ONLY:
         return []
     spec = json.loads(MOD.read_bytes())
@@ -62,15 +65,19 @@ def sources():
                       DIST.parent/f'assets/meshes/xju9_{key.lower()}_chi.fbx',
                       DIST.parent/f'source/units/XJU9_{key}_CHI.unit.wsd'])
     files.append(ROOT/'development/tools/model_probe/prepare_showroom.py')
-    for key in ('J20R',*WINGS,*ROTOR_BLADES,*SHOWROOM_GEAR.values()):
-        files.append(WORK/'imports/chi-jets'/(key+'.fbx'))
+    for key in (*JET_MESHES,*SHOWROOM_GEAR.values()):
+        files.append(WORK/'imports/chi-jets'/(key+'_paint.png'))
     for key in (*JET_MESHES,*ROTOR_BLADES,*SHOWROOM_GEAR.values()):
+        files.append(WORK/'imports/chi-jets'/(key+'.fbx'))
         files.append(DIST.parent/f'assets/meshes/xju9_{key.lower()}_chi.fbx')
         files.append(DIST.parent/f'source/units/XJU9_{key}_CHI.unit.wsd')
     return files+chi_visuals.files()
 
 
 def plan():
+    if ROSTER=='wz8':
+        from weapon_targets.wz8 import plan as single
+        return single()
     if TEST_ONLY:
         return {}, []
     draft = json.loads(DRAFT.read_bytes())
@@ -406,7 +413,12 @@ def build(packed, report, labels, stage):
             if mission:
                 optics['SpecializedOpticalStrengths'] = [[6,float(fields['optics'])]]
                 m['Damage'] = module(m['Damage']['ref'],'health',MaxDamages=float(fields['hp']),MaxHPForHUD=fields['hp'])
-                m['MouvementHandler'] = module(m['MouvementHandler']['ref'],'flight',Maxspeed=fields['speed']*52.)
+                if ROSTER=='wz8':
+                    from weapon_targets.wz8 import configure
+                    configure(d,m,fields,changes,optics,module,clone)
+                    turrets,stocks=[],[-1]*len(stocks)
+                else:
+                    m['MouvementHandler'] = module(m['MouvementHandler']['ref'],'flight',Maxspeed=fields['speed']*52.)
                 if spec['role']=='EW_AIR':
                     # Keep one command slot and reuse the existing EW switch.
                     tr, = turrets
@@ -546,7 +558,8 @@ def build(packed, report, labels, stage):
                     mounts.append(d.read(tr)['MountedWeaponDescriptorList'][1])
                 turrets[1] = ref(clone(tr,'inf/turret',MountedWeaponDescriptorList=mounts))
         if not fob and not cargo:
-            m['WeaponManager'] = module(m['WeaponManager']['ref'],'weapons',TurretDescriptorList=turrets,Salves=stocks)
+            empty = dict(HasMainSalvo=False,SalvoIsMainSalvo=[]) if ROSTER=='wz8' else {}
+            m['WeaponManager'] = module(m['WeaponManager']['ref'],'weapons',TurretDescriptorList=turrets,Salves=stocks,**empty)
         icon = ICON.replace('C625E',tag)
         texture = clone(u['TextureForInterface']['ref'],'portrait',FileName=icon)
         avail = [fields['available_'+level] for level in ('rookie','trained','hardened','veteran','elite')]
@@ -581,6 +594,8 @@ def build(packed, report, labels, stage):
     packed, after = e.finish()
     packed, after = arm_cards(packed, report, cards, labels)
     packed, after = jet_models(packed, result, cards)
+    if ROSTER=='wz8':
+        return export_units(packed,result['cards']), after
     packed, after = vehicle_models(packed, result, cards)
     packed, after = chi_visuals.apply(packed,result,cards)
     return export_units(packed,result['cards']), after
@@ -729,7 +744,7 @@ def jet_models(packed, result, cards):
     d, ref = e.db, e.ref
     bind_transports(e,result,cards)
     models = {}
-    for key in JET_MESHES:
+    for key in (('WZ8',) if ROSTER=='wz8' else JET_MESHES):
         # Preserve the mission-specific action filter and internal stores.
         source = next(c['unit'] for c in result['cards'] if cards[c['id']].get('mesh')==key) if key in MISSION_MESHES else 126387
         app = dict(d.read(source)['Modules'])['ApparenceModel']
@@ -825,7 +840,8 @@ def jet_models(packed, result, cards):
             src = mods[module]['ref']
             mods[module] = ref(e.selector(src,'chi2030/'+c['id']+'/jet/'+module,**fields)[0])
         e.patch(c['unit'],Modules=list(mods.items()))
-    rotary_models(e,compiled,units,result,cards)
+    if ROSTER!='wz8':
+        rotary_models(e,compiled,units,result,cards)
     return e.finish()
 
 
@@ -1151,6 +1167,7 @@ def portraits(root, original, cards):
 def registry(d, report, guid):
     lines = []
     for name, test in [('c625',lambda c:c['donor']==134901),
+                       ('unman',lambda c:'UNMAN' in c['tags']),
                        ('chi_land',lambda c:c['smoke']==8),
                        ('chi_naval',lambda c:c['smoke']==16),
                        ('chi_ew',lambda c:c['role']=='EW_GROUND'),
@@ -1248,6 +1265,10 @@ def verify(d, report, stage, packed):
     db = report['china']
     assert digest(stage/'chi-plan.json')==db['plan']
     cards = db['cards']
+    if ROSTER=='wz8':
+        from weapon_targets.wz8 import verify as check
+        check(d,report,stage,packed)
+        return
     if TEST_ONLY:
         original = baseline()
         assert not cards and not db['loadout_rows'] and not json.loads((stage/'chi-plan.json').read_bytes())

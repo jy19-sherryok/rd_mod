@@ -10,12 +10,12 @@ from weapon_targets.build_data import ROOT,STAGE,digest
 
 def sources():
     from weapon_targets.china import sources as china_sources
-    from weapon_targets.c625 import CARD, FBX, MASTER, VISUALS, WORK, TEST_ONLY, BASE, baseline
+    from weapon_targets.c625 import CARD, FBX, MASTER, VISUALS, WORK, BASE_ART, BASE, baseline
     files=[p for p in (ROOT/'development/tools/runtime').rglob('*') if p.suffix in ('.py','.h','.cpp','.cmd')]
     files += [ROOT/'development/tools/model_probe/prepare_c625.py',FBX,VISUALS,
               ROOT/'development/tools/controller/formats.py',ROOT/'development/tools/model_probe/shared_liveries.py',
               ROOT/'development/mod/shared_liveries.json',MASTER]
-    if TEST_ONLY:
+    if BASE_ART:
         files.append(BASE/'report.json')
         files.extend(BASE/'c625'/rel for rel in baseline()['c625']['resources'])
     else:

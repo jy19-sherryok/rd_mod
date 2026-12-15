@@ -39,8 +39,10 @@ inline void publish(unsigned ui_id) {
     using Convert=unsigned* (__cdecl*)(unsigned*,unsigned);
     unsigned entity=~0u;at<Convert>(0xb07460)(&entity,ui_id);
     UnitPose pose;
-    if(resolve_entity(entity,pose,false))selected.push_back({pose.descriptor,awacs.bonus(pose.team),
-        rd::awacs::native::suppression_against?rd::awacs::native::suppression_against(pose.team):0});
+    if(resolve_entity(entity,pose,false)) {
+        const float incoming=rd::awacs::native::suppression(pose.descriptor,pose.team);
+        selected.push_back({pose.descriptor,awacs.bonus(pose.team,incoming),incoming});
+    }
 }
 inline void build(void* root,const void* descriptor,const void* company,bool clear) {
     const auto* p=rd::awacs::native::platform(descriptor);

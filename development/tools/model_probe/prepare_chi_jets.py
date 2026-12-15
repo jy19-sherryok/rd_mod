@@ -10,6 +10,7 @@ from mathutils import Matrix, Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from shared_liveries import library, texcoords
+from prepare_showroom import aircraft_texture
 
 BASE = Path(__file__).resolve().parents[2]/'build'
 WORK = BASE/'modeling/toolkit-workspace'
@@ -113,10 +114,11 @@ def build(model):
     stem, digest = SOURCES[model]
     path, = (BASE/'chi-models').glob('*/'+stem+'.glb')
     assert hashlib.sha256(path.read_bytes()).hexdigest()==digest
-    row, atlas = library(model)
+    row, _ = library(model)
     out = WORK/'imports/chi-jets'
     out.mkdir(exist_ok=True)
     bpy.ops.wm.read_factory_settings(use_empty=True)
+    atlas = aircraft_texture(out,model)
     bpy.context.scene.unit_settings.system = 'METRIC'
     bpy.context.scene.unit_settings.scale_length = .01
     def anchor(name, parent=None, pos=(0,0,0)):
@@ -162,7 +164,7 @@ def build(model):
             bpy.data.objects.remove(o,do_unlink=True)
     clean(model,body)
     body.data.name = 'Chassis_geometry'
-    mat = bpy.data.materials.new('CHI_coastal')
+    mat = bpy.data.materials.new('CHI_'+model)
     mat.use_nodes = True
     node = mat.node_tree.nodes.new('ShaderNodeTexImage')
     node.image = bpy.data.images.load(str(atlas))
@@ -181,7 +183,6 @@ def build(model):
     bpy.ops.outliner.orphans_purge(do_recursive=True)
     bpy.ops.wm.save_as_mainfile(filepath=str(out/(model+'.blend')))
     # Match prepare_j20's FBX node convention. Only bridge FBX embeds the atlas.
-    node.image.pack()
     for o in bpy.data.objects:
         o.location *= 100.
         if o.type=='MESH':
@@ -196,9 +197,13 @@ def build(model):
             o.data.transform(axis)
         o.matrix_world = worlds[o]
     bpy.context.view_layer.update()
-    bpy.ops.export_scene.fbx(filepath=str(out/(model+'.fbx')),object_types={'MESH','EMPTY'},
-                             axis_forward='-Z',axis_up='Y',apply_unit_scale=True,add_leaf_bones=False,
-                             bake_anim=False,use_custom_props=True,path_mode='COPY',embed_textures=True)
+    (out/'bridge').mkdir(exist_ok=True)
+    for bridge in (False,True):
+        destination=(out/'bridge' if bridge else out)/(model+'.fbx')
+        bpy.ops.export_scene.fbx(filepath=str(destination),object_types={'MESH','EMPTY'},
+                                 axis_forward='-Z',axis_up='Y',apply_unit_scale=True,add_leaf_bones=False,
+                                 bake_anim=False,use_custom_props=True,path_mode='COPY' if bridge else 'RELATIVE',
+                                 embed_textures=bridge)
 
 
 for key in SOURCES:

@@ -1,8 +1,51 @@
 # 中国独立兵牌
 
-## 当前基线 0.30.0-test-only
+## 0.30.1-wz8
 
-自 [v1.1.0](../versioning/v1.1.0/RELEASE.md) 起，默认只保留批量注入前的原有单位和 TEST 卡。运行时正式新增卡为零，最高 PactUnitIds 编号为 1003。下文记录的 245 张兵牌、模型及实测属于历史版本。历史配方保留供逐项核对，默认构建不再登记这些单位。
+在 0.30.0 的 TEST 单位上只增补中国 AIR 的 WZ-8 侦察机，组卡号 1004。当前配方为
+[`weapon_targets.json`](../mod/weapon_targets.json) 的 `china_roster=wz8`。从本机
+`modern data/data/brainstorm.json` 只读提取 `CHI_a9f3e16306` 和空挂载 `L_8e01945abff5`。
+采用五档可用量 0/0/1/0/0、一张卡。草案未定价，沿用旧卡 100 点和本机照片 503_3。
+不套用旧卡的速度与 ECM 修正。沿用中国任务机的编队、机场和飞行机制，移除预警机雷达开关，
+不登记预警提供者。武器管理器无炮塔、无主弹药。按草案换算速度、飞行高度和转弯半径。
+
+### UNMAN
+
+按兵牌 `tags` 中的 `UNMAN` 生成单位 GUID 表和独立损伤模块。受击时在原伤害回调中
+清零该单位的压制量，保留实体伤害。压制分档均采用平静时的移速、射速、伤害、命中与散布，
+另隔离士气和震晕参数。预警增益、挂载和选中面板使用相同的免电子压制判定。
+免疫归属随载具，其他单位即使使用同种弹药也不受影响。不会改变武器向目标施加的压制。
+
+### 本机重建
+
+1. 用户提供 `model resources/CHI/WZ-8/CN135_WZ-8.obj` 和同目录 `CN135_WZ-8wz-8_tex.png`。
+   Blender 4.5 后台执行 `development/tools/model_probe/prepare_wz8.py`。
+   保留机体、舱盖和原 UV，排除重复整机与静态尾焰。沿用项目独立起落架几何，
+   为它生成专用材质。Toolkit 导入副本在 `imports/wz8/bridge`。模型、贴图、照片和生成包仅留本机。
+2. Toolkit 工作区的 `wz8_chi` 只作编译输入，沿用 XJU9 偏移。保留两个 Type 85、
+   ZTZ-99A、ZTQ15、J20、FPV Visual、FPV Link Bomb、KJ2000 和基线 C625E。
+   C625E 网格取 `pre-chi-0272/c625`。复制原 WZ8、LGWZ8 单位模板并移除旧 `@mesh`。
+   分别整体导入 `WZ8.fbx` 与 `LGWZ8.fbx`，对两张单位定义运行 `strip_pilots.py`，
+   恢复原效果绑定表，重载 Mod 后 Repack。若 Toolkit 自动安装并追加 `wz8_chi`，
+   先核对中间包与 `.dist`，移出该中间包并恢复打包前的加载顺序。
+3. Blender 后台执行 `development/tools/audit/chi_air_rigs.py -- --cn135`。
+   在下层已恢复时运行 `development/tools/runtime/weapon_targets/build.cmd`，
+   再分别运行同目录的 `python seal.py --check` 和 `python deploy.py install`。
+   回退至下层用 `python deploy.py restore`。切回 `test-only` 并重建可还原原 TEST 清单。
+   已启用的 `unfinished_business` 通过原加载顺序和安装清单校验后随主包登记，
+   不改写战役资源。历史批量模式需先重建并重导全部独立固定翼材质。
+
+### 核验范围
+
+- 离线核验源文件与 Toolkit 导入件的刚性权重、起落架接地点、无飞行员绑定、三档机体网格、
+  `InShowRoom` 与空挂载。四份固定翼贴图各自只在三档 LOD 内去重。原有 NDF 对象中
+  只有组卡表与可玩单位表增加一项。运行时策略测试覆盖普通单位、压制和物理伤害；
+  `test_unman.py` 在内存中复制带挂载单位，比对共享武器和独立压制效果。
+- 实战待观察。尚未在游戏内验证军械库、出动、飞行显隐、空载返航及受击表现。
+
+## 历史基线 0.30.0-test-only
+
+[v1.1.0](../versioning/v1.1.0/RELEASE.md) 只保留批量注入前的原有单位和 TEST 卡。该版最高 PactUnitIds 编号为 1003。下文记录的 245 张兵牌、模型及实测属于历史版本。历史配方保留供逐项核对，默认构建不再批量登记这些单位。
 
 ## 历史批量配方
 

@@ -67,6 +67,9 @@ public:
         }
     }
     bool covers(const UnitPose& target,bool hostile) const {
+#ifdef RD_WEAPON_TARGETS
+        if(hostile && rd::weapon_targets::unman::tagged(target.descriptor))return false;
+#endif
         for(const auto& source:sources_) {
             const bool related=hostile?enemy(source.owner,target.team):rd::awacs::native::allied(source.owner,target.team);
             const float radius=data::radius_units*(radius_scale?radius_scale(source.owner):1.0f);

@@ -2,6 +2,8 @@
 import json
 import sys
 import unittest
+from tempfile import TemporaryDirectory
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
@@ -10,6 +12,33 @@ import electronic_warfare.deploy as common
 import weapon_targets.deploy as layer
 import weapon_targets.seal as seal
 import fpv_variants.deploy as lower
+
+
+class CampaignOrder(unittest.TestCase):
+    def test_only_verified_overlay(self):
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            mod=root/'mods/unfinished_business'
+            mod.mkdir(parents=True)
+            order=root/'mods/load_order.txt'
+            original=root/'order.original'
+            original.write_bytes(b'base\r\n')
+            order.write_bytes(b'base\r\nunfinished_business\r\n')
+            xml=ET.Element('profile')
+            node=ET.SubElement(xml,'check',path='mods/load_order.txt',sha256=layer.deck.digest(original))
+            (mod/'mod.json').write_text('{"packs":["campaign.dat"]}')
+            pack=mod/'campaign.dat'
+            pack.write_bytes(b'campaign')
+            (root/'installed.json').write_text(json.dumps({p.name:layer.deck.digest(p) for p in mod.iterdir()}))
+            pack.write_bytes(b'changed')
+            with self.assertRaisesRegex(RuntimeError,'Stale campaign'):
+                layer.register_order(xml,root,root)
+            pack.write_bytes(b'campaign')
+            layer.register_order(xml,root,root)
+            self.assertEqual(node.get('sha256'),layer.deck.digest(order))
+            order.write_bytes(order.read_bytes()+b'wz8_chi\r\n')
+            with self.assertRaisesRegex(RuntimeError,'Unregistered load order'):
+                layer.register_order(xml,root,root)
 
 
 class Deployment(Base):

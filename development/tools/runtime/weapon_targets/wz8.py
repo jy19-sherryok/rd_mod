@@ -1,0 +1,191 @@
+"""One Chinese reconnaissance aircraft above the frozen TEST graph."""
+from collections import Counter
+import hashlib
+import json
+import math
+import shutil
+
+from airborne_ew.build_data import digest
+from awacs.build_data import body
+from fpv.build_data import ROOT, Edat, MEMBER
+from fpv.deploy import ACTIVE
+from weapon_targets.aps import APSEditor
+from weapon_targets.c625 import BASE, DIST, WORK, baseline, appearance, mesh, retain_proxies
+from weapon_targets.china import DRAFT, PHOTOS, TEST, portraits
+
+CONFIG = ROOT/'development/mod/weapon_targets.json'
+ART = WORK/'imports/wz8'
+SOURCE = ROOT/'model resources/CHI/WZ-8'
+SKINS = {'WZ8':SOURCE/'CN135_WZ-8wz-8_tex.png','LGWZ8':ART/'LGWZ8_paint.png'}
+AIR = r'\units\chi\avions\000000'
+INTERFACE = '116084/130278/ZZ_4.dat'
+ICONS = r'pc\texture\pack\commoninterface.ppk'
+
+
+def plan():
+    spec = json.loads(CONFIG.read_bytes())['wz8']
+    unit, = [u for u in json.loads(DRAFT.read_bytes())['units'] if u['id']==spec['platform']]
+    load, = unit['loadouts']
+    assert unit['country']=='CHI' and unit['branch']=='AIR' and unit['recon']
+    assert load['id']==spec['id'] and not load['slots'] and not load['magazines']
+    assert unit['class']=='UAV_ISR' and not unit['active_smoke_count']
+    row = dict(spec,name=unit['base_name'],domain=unit['domain'],branch=unit['branch'],
+               fields=unit['fields'],role=unit['class'],slots=[],smoke=0)
+    return {row['id']:row},[row]
+
+
+def sources():
+    files = [DRAFT, SOURCE/'CN135_WZ-8.obj', PHOTOS/(plan()[1][0]['photo']+'.jpg')]
+    files += [ROOT/'development/tools/model_probe'/p for p in
+              ('prepare_wz8.py','prepare_showroom.py','prepare_wings.py')]
+    for key,texture in SKINS.items():
+        files.extend([texture, ART/(key+'.fbx'), DIST.parent/f'assets/meshes/xju9_{key.lower()}_chi.fbx',
+                      DIST.parent/f'source/units/XJU9_{key}_CHI.unit.wsd'])
+    return files+[DIST/p for p in json.loads((DIST/'mod.json').read_bytes())['packs']]
+
+
+def configure(d,m,f,changes,optics,module,clone):
+    changes.update(VitesseCombat=f['combat_speed']*52., IsPrototype=f['prototype'])
+    optics.update(OpticalStrength=float(f['optics']), SpecializedOpticalStrengths=[[6,float(f['sea_optics'])]])
+    assert not any(f['armor_'+side] for side in ('front','sides','rear','top'))
+    assert f['size_modifier']==f['deploy_time_s']==0
+    m['Fuel'] = module(m['Fuel']['ref'],'fuel',FuelCapacity=float(f['fuel']),FuelMoveDuration=float(f['endurance_s']))
+    movement = m['MouvementHandler']['ref']
+    physics = d.read(body(d,m['MouvementHandler']))['PhysicsConfiguration']['ref']
+    private = clone(physics,'physics',AgilityRadiusInMeter=float(f['turn_radius_m']))
+    m['MouvementHandler'] = module(movement,'flight',Maxspeed=f['speed']*52.,
+        FlyingAltitude=f['altitude_m']*520./7.,PhysicsConfiguration={'ref':private})
+
+
+def resources(root,d,cards):
+    from equipment_polish.build_data import texture_entry
+    for key,tex in SKINS.items():
+        master = (ART/(key+'.fbx')).read_bytes()
+        assert tex.name.encode() in master and b'\x89PNG' not in master and b'coastal.png' not in master
+        assert tex.read_bytes() in (DIST.parent/f'assets/meshes/xju9_{key.lower()}_chi.fbx').read_bytes()
+    resources = baseline()['c625']['resources']
+    for rel,row in resources.items():
+        original = BASE/'c625'/rel
+        assert digest(original)==row['sha256'] and digest(ACTIVE/rel)==row['source']
+        out = root/rel
+        out.parent.mkdir(parents=True,exist_ok=True)
+        old = Edat(original)
+        if rel==INTERFACE:
+            path = root/'cards.ppk'
+            path.write_bytes(old.get(ICONS))
+            inner = Edat(path)
+            images = portraits(root,inner.get(texture_entry(d.read(23749)['FileName'])),cards)
+            dest, = images
+            sibling = max(k for k in inner.entries if k.rpartition('\\')[0]==dest.rpartition('\\')[0])
+            inner.add_siblings(path,sibling,images)
+            check = Edat(path)
+            assert check.get(dest)==images[dest] and all(inner.get(k)==check.get(k) for k in inner.entries)
+            old.write(out,{ICONS:path.read_bytes()})
+        else:
+            new = Edat(DIST/rel)
+            assert old.entries.keys()<=new.entries.keys()
+            changed = [k for k in new.entries if k not in old.entries or old.get(k)!=new.get(k)]
+            preserve = {}
+            for k in changed:
+                if k not in old.entries:
+                    assert AIR in k and k.endswith(('.tgv','texobject_.ndfbin'))
+                elif k.endswith('mesh_all.ppk'):
+                    preserve[k] = retain_proxies(old.get(k),new.get(k))
+                elif k.endswith('.spk'):
+                    data = new.get(k).lower()
+                    assert all(('xju9_'+key.lower()+'_chi').encode() in data for key in SKINS)
+                    del data
+                else:
+                    assert r'\units\us\helicos\0000000000000000000' in k and k.endswith('.tgv')
+                    preserve[k] = old.get(k)
+            if changed:
+                new.write(out,preserve,share_textures=rel.endswith('ZZ_3b.dat'))
+                check = Edat(out)
+                assert all(check.get(k)==(preserve[k] if k in preserve else new.get(k)) for k in new.entries)
+            else:
+                shutil.copyfile(original,out)
+        row['sha256'] = digest(out)
+    return resources
+
+
+def verify(d,report,stage,packed):
+    from formats import dictionary
+    from equipment_polish.build_data import texture_entry
+    from weapon_targets.shot_fx import paths
+    db = report['china']
+    card, = db['cards']
+    specs,[spec] = plan()
+    assert json.loads((stage/'chi-plan.json').read_bytes())==specs
+    assert card['id']==spec['id'] and card['serializer_id']==1004 and card['tags']==spec['tags']
+    assert card['name']==spec['name']=='WZ-8' and 'UNMAN' in card['tags']
+    uid = card['unit']
+    u = d.read(uid)
+    guid = '{{'+','.join(str(b) for b in bytes.fromhex(u['DescriptorId']))+'}}'
+    assert 'std::array<Guid,1> unman_units{{\nGuid'+guid+'\n}};' in (stage/'weapon_targets_data.h').read_text()
+    assert 'Platform{'+guid[1:-1]+',1,false}' in (stage/'awacs_data.h').read_text()
+    base = APSEditor(Edat(BASE/'NDF_Win.dat').get(MEMBER)).db
+    serial,catalog = (report['c625'][k] for k in ('serializer','catalog'))
+    assert [i for i,x in enumerate(base.o) if d.o[i]!=x]==sorted([serial,catalog])
+    assert d.read(serial)['PactUnitIds']==base.read(serial)['PactUnitIds']+[[1004,{'ref':uid}]]
+    assert d.read(catalog)['PlayableUnits']==base.read(catalog)['PlayableUnits']+[{'ref':uid}]
+    for kind in ('Unit','Company'):
+        name = 'Descriptor_'+kind+'_RD_SPECIAL_'+card['source']
+        assert paths(packed,'EXPR')[('$','GFX','Everything',name)]==card[kind.lower()]
+    assert u['Factory']==7 and u['MotherCountry']=='CHI'
+    f = spec['fields']
+    assert u['ProductionYear']==f['year'] and set(u['ProductionPrice'])=={spec['price']}
+    assert u['MaxPacks']==f['packs'] and u['MaxDeployableAmount']==[f['available_'+k] for k in
+           ('rookie','trained','hardened','veteran','elite')]
+    m = dict(u['Modules'])
+    def mod(k):
+        return d.read(body(d,m[k]))
+    assert 'MissileCarriage' not in m and not mod('WeaponManager')['TurretDescriptorList']
+    assert not mod('WeaponManager')['HasMainSalvo'] and max(mod('WeaponManager')['Salves'])<0
+    assert u['NameInMenuToken']==mod('TypeUnit')['NameInMenuToken']==card['name_token']
+    assert mod('CompanyUnit')['CompanyDescriptor']=={'ref':card['company']}
+    assert math.isclose(u['HitRollECMModifier'],-f['ecm']/100,rel_tol=1e-6)
+    assert mod('Visibility')['UnitStealthBonus']==f['stealth']
+    assert mod('Fuel')['FuelCapacity']==f['fuel'] and mod('Fuel')['FuelMoveDuration']==f['endurance_s']
+    flight = mod('MouvementHandler')
+    assert flight['Maxspeed']==52*f['speed'] and u['VitesseCombat']==52*f['combat_speed']
+    assert math.isclose(flight['FlyingAltitude']*7/520,f['altitude_m'],rel_tol=1e-6)
+    assert d.read(flight['PhysicsConfiguration']['ref'])['AgilityRadiusInMeter']==f['turn_radius_m']
+    scan = mod('ScannerConfiguration')
+    assert scan['OpticalStrength']==f['optics'] and scan['OpticalStrengthAltitude']==f['air_optics']
+    assert dict(scan['SpecializedOpticalStrengths'])[6]==f['sea_optics']
+    assert mod('Damage')['MaxDamages']==mod('Damage')['MaxHPForHUD']==f['hp']
+    common = d.read(mod('Damage')['CommonDamageDescriptor']['ref'])
+    assert common['SuppressDamagesEffects']==[{'ref':59016}]*4
+    assert common['PaliersSuppressDamages']==[0.,2.,3.,4.] and common['StunDamagesToGetStunned']>1e19
+    assert common['TestMoralRollRule']=={'ref':73883}
+    for ref in d.read(common['BlindageProperties']['ref']).values():
+        assert d.read(ref['ref'])['BaseBlindage']==3
+    art = d.read(appearance(d,m['ApparenceModel']))
+    assert not art.get('SubDepictionGenerators')
+    assert all(d.cls(op['ref']) in ('TCosmeticSetToPoseOperatorDesc','TCosmeticMovementSoundOperatorDesc')
+               for op in art['Operators'])
+    meshes = {d.read(d.read(a['ref'])['MeshDescriptor']['ref'])['FileName'] for a in art['DepictionAlternatives']}
+    assert len(meshes)==3 and all('XJU9_WZ8_CHI' in path for path in meshes)
+    part, = [d.read(p['ref']) for p in art['SubDepictions']]
+    assert part['IdName']=='Landing Gear'
+    gear = d.read(part['Depiction']['ref'])
+    assert d.read(gear['Selector']['ref'])['PhysicalProperty']==flight['LandingGearOutPhysicalPropertyName']=='InShowRoom'
+    show,hide = [d.read(v['ref']) for v in gear['DepictionAlternatives']]
+    assert show['SelectorId']=='high' and hide=={'SelectorId':'none'}
+    assert 'XJU9_LGWZ8_CHI' in d.read(mesh(d,gear)['ref'])['FileName']
+    loc = Edat(stage/'ZZ_Win.dat')
+    languages = [dictionary(loc.get(n)) for n in loc.entries if n.endswith(r'\localisation\unites.dic')]
+    assert languages and db['tests']=={str(i):d.read(i)['NameInMenuToken'] for i in TEST}
+    for lang in languages:
+        assert lang[bytes.fromhex(card['name_token'])].decode('utf-16le')==card['name']
+        assert all('TEST' in lang[bytes.fromhex(t)].decode('utf-16le').upper()
+                   for t in [*db['tests'].values(),report['c625']['name_token']])
+    icon = texture_entry(d.read(u['TextureForInterface']['ref'])['FileName'])
+    icons = stage/'c625/cards.ppk'
+    assert Edat(stage/'c625'/INTERFACE).get(ICONS)==icons.read_bytes()
+    assert hashlib.sha256(Edat(icons).get(icon)).hexdigest()==card['texture_sha256']
+    tex = Edat(stage/'c625/130278/131544/ZZ_3b.dat')
+    air = [k for k in tex.entries if AIR in k]
+    assert sorted(Counter(tex.entries[k][1] for k in air).values())==[3]*4
+    assert sorted(Counter(hashlib.sha256(tex.get(k)).digest() for k in air).values())==[3]*4
+    print('PASS: TEST graph + WZ-8, independent textures, showroom gear, UNMAN, empty loadout')
