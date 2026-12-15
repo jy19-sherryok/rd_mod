@@ -144,6 +144,9 @@ def verify():
         assert {k:v for k,v in mods.items() if k!='TypeUnit'}=={k:v for k,v in om.items() if k!='TypeUnit'}
         assert d.read(body(d,mods['TypeUnit']))['TypeUnitValue']==ROLE_FPV
         assert d.cls(body(d,mods['MouvementHandler']))=='TMouvementHandlerHelicopterDescriptor'
+    from weapon_targets.fpv_control import verify_ring
+    verify_ring(old,d,r['fpv_control'])
+    expected.update(r['fpv_control']['operators'])
     changed={i for i in range(len(old.o)) if old.o[i]!=d.o[i]}
     assert changed==expected
     root_changed={i for i in range(len(baseline.o)) if baseline.o[i]!=d.o[i]}
@@ -155,8 +158,28 @@ def verify():
     verify_tags(d,r,config['ammo_tags'])
     exe=GAME/'WarGame3.exe';assert digest(exe)=='5eaa6d6168c9570ff9789bffb3b2cc16fd908be61263b12fcc1e8b2f09efc75d'
     pe=pefile.PE(str(exe));im=pe.get_memory_mapped_image();base=pe.OPTIONAL_HEADER.ImageBase
+    control=r['fpv_control']
+    assert control==config['fpv_control'] and control['radius_m']==3500
+    assert [d.read(i)['ClassNameForDebug'] for i in control['operators']]==[
+        'Unit_CHI_Rangers','Unit_RD_SPECIAL_18889','Unit_US_SEAL','Unit_NK_Scouts']
+    aura=r['sx250_aura']
+    assert aura==config['sx250_aura'] and aura['ecm_points']==20
+    assert d.read(aura['unit'])['ClassNameForDebug']=='Unit_RD_EW_SX250'
+    def guid(i):
+        return '{'+','.join(str(x) for x in bytes.fromhex(d.read(i)['DescriptorId']))+'}'
+    ew=(STAGE.parent/'electronic-warfare/ew_data.h').read_text()
+    assert 'jammer_guid'+guid(aura['unit'])+';' in ew
+    header_text=(STAGE/'weapon_targets_data.h').read_text()
+    assert 'limited_operators{{'+','.join('{'+guid(i)+'}' for i in control['operators'])+'}};' in header_text
+    # Retail reads a target entity ID, then size and ECM separately. The
+    # adapter replaces just the latter getter within the existing hit roll.
+    assert struct.unpack_from('<I',im,0x19b4834-base)[0]==0xc8f700
+    assert im[0xc8f831-base:0xc8f83c-base]==bytes.fromhex('8b7310f30f1145e88d4e60')
+    assert im[0xc8f84e-base:0xc8f856-base]==bytes.fromhex('8d4e60dec1d95de0')
+    assert im[0xc8f85b-base:0xc8f861-base]==bytes.fromhex('8b88dc000000')
+    assert im[0xb9c0d0-base:0xb9c0d4-base]==bytes.fromhex('d94144c3')
     checks=[]
-    for target,sites in ((0xcfa120,(0xcf96d0,)),(0xcf7fe0,(0xcdf2e3,0xce1b50)),(0xcf81f0,(0xc71ad5,0xc821d8)),
+    for target,sites in ((0xb9c0d0,(0xc8f861,)),(0xcfa120,(0xcf96d0,)),(0xcf7fe0,(0xcdf2e3,0xce1b50)),(0xcf81f0,(0xc71ad5,0xc821d8)),
                          (0xda2c70,(0xc44143,0xd87e24,0xd8bb6d,0xd8d8e4,0xdaee0b))):
         for site in sites:
             expected_bytes=b'\xe8'+struct.pack('<i',target-site-5)

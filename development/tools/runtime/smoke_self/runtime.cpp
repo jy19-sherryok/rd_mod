@@ -351,6 +351,23 @@ void __fastcall fpv_movement_event(void* writer,void*,const void* event) {
     using Original=void (__thiscall*)(void*,const void*);
     at<Original>(0x9782E0)(writer,event);
 }
+#ifdef RD_WEAPON_TARGETS
+// The roll passes an entity reference in the target record. Its ECM getter
+// only sees a shared descriptor, so keep the entity local to this invocation.
+thread_local const void* roll_target=nullptr;
+struct RollTarget {
+    const void* previous=roll_target;
+    explicit RollTarget(const void* target) {roll_target=target;}
+    ~RollTarget(){roll_target=previous;}
+};
+float __fastcall sx250_ecm(const void* descriptor,void*) {
+    using Original=float (__thiscall*)(const void*);
+    const float base=at<Original>(0xb9c0d0)(descriptor);
+    if(!roll_target)return base;
+    // fpv_hit_roll holds state_lock for the entire retail calculation.
+    return electronic_warfare.target_ecm(field<unsigned>(roll_target,0x60),descriptor,base);
+}
+#endif
 void __fastcall fpv_hit_roll(void* rule,void*,const void* ammo,const unsigned* shooter,
                             const void* target,float distance,void* result) {
     std::lock_guard<std::recursive_mutex> guard(state_lock);
@@ -358,8 +375,10 @@ void __fastcall fpv_hit_roll(void* rule,void*,const void* ammo,const unsigned* s
     const bool fpv=rd::fpv::live::collision_ammo(ammo);
     if (fpv) owner=drones.shot_source(owner);
     using Original=void (__thiscall*)(void*,const void*,const unsigned*,const void*,float,void*);
-    // Let retail accuracy calculate training, morale, movement, range and target
-    // modifiers. Only substitute this special ammunition's actual operator.
+#ifdef RD_WEAPON_TARGETS
+    RollTarget context(target);
+#endif
+    // Let retail calculate all modifiers, including the effective target ECM.
     at<Original>(0xC8F700)(rule,ammo,fpv ? &owner : shooter,target,distance,result);
     if (fpv && shooter && owner!=*shooter && result) {
         static unsigned previous_source=~0u;
@@ -387,7 +406,11 @@ bool __fastcall fpv_weapon_blocked(void* weapon,void*) {
 #ifdef RD_AIR_EW
     if(rd::air_ew::native::radar(ammo))return true;
 #endif
+#ifdef RD_WEAPON_TARGETS
+    if (rd::fpv::live::collision_ammo(ammo) && drones.weapon_locked(weapon))return true;
+#else
     if (drones.weapon_locked(weapon)) return true;
+#endif
     using Original=bool (__thiscall*)(void*);
     return at<Original>(0xCE1E80)(weapon);
 }
@@ -1196,6 +1219,7 @@ int install() {
 #endif
     call(0xCF96D0,0xCFA120,&fpv_damage);
 #ifdef RD_WEAPON_TARGETS
+    call(0xc8f861,0xb9c0d0,&sx250_ecm);
     // CDE829/CDE8B4 are guided-contact calls owned by the signed extension.
     // Ballistic proxies only need the independent shell/bomb emission paths.
     call(0xcdf2e3,0xcf7fe0,&ordnance_emit_a<true>);

@@ -1,12 +1,60 @@
 #include "tag_index.h"
 #include "unman.h"
 #include "datalink_data.h"
+#include "fpv_variants_data.h"
+#include "../smoke_self/native_layout.h"
+#include "../fpv/control_circle.h"
+#include "../airborne_ew/policy.h"
+#include "../electronic_warfare/policy.h"
 #include <cassert>
 #include <cstring>
 #include <iostream>
 using namespace rd::weapon_targets;
 using data::Tag;
+static void test_squad_and_aura(){
+    using rd::smoke::native::Float3;
+    assert(data::limited_operators.size()==4);
+    for(const auto& id:data::limited_operators){
+        unsigned n=0;
+        for(const auto& op:rd::fpv::variants::operators)if(op.guid==id)++n;
+        assert(n==1);
+    }
+    rd::fpv::ControlCircle<Float3> circle;
+    const Float3 origin{1000,2000,10},far{270000,2000,9000};
+    assert(!circle.outside(far));
+    circle.centre=origin;
+    circle.radius=data::control_radius_m*rd::smoke::native::kUnitsPerMetre;
+    assert(std::abs(circle.radius-260000)<1e-6);
+    assert(!circle.outside({157000,210000,90000}));
+    assert(circle.outside({157001,210000,0}));
+    const auto rim=circle.constrain(origin,far);
+    assert(circle.stop_requested && rim.x==261000 && rim.y==2000 && rim.z==far.z);
+    circle.stop_requested=false;
+    assert(circle.constrain(rim,origin).x==origin.x && !circle.stop_requested);
+    circle.centre.x-=1;
+    assert(circle.outside(rim) && circle.constrain(rim,origin).x==rim.x);
+    circle.centre.x+=2;
+    assert(!circle.outside(rim));
+    circle.centre=origin;
+    for(int i=0;i<360;++i){
+        const Float3 next{float(1000+300000*std::cos(i)),float(2000+300000*std::sin(i)),0};
+        const auto edge=circle.constrain(origin,next);
+        assert(!circle.outside(edge) && std::hypot(edge.x-1000,edge.y-2000)>259999);
+    }
+    using rd::ew::aura_ecm;
+    using rd::air_ew::scale;
+    const float bonus=data::sx250_ecm;
+    assert(bonus==.2f && aura_ecm(0,bonus,1)==-.2f);
+    assert(aura_ecm(-.4f,bonus,0)==-.4f && aura_ecm(-.9f,bonus,1)==-1);
+    assert(std::fabs(aura_ecm(-.4f,bonus,scale(0))+.6f)<1e-6f);
+    assert(std::fabs(aura_ecm(-.4f,bonus,scale(1))+.5f)<1e-6f);
+    assert(std::fabs(aura_ecm(0,bonus,scale(2))+.2f/3)<1e-6f);
+    assert(rd::ew::inside(52000,0,0,0,104000*scale(1)));
+    assert(!rd::ew::inside(52001,0,0,0,104000*scale(1)));
+    std::cout<<"PASS: four squad FPV circles, boundary stop, moving centre and scaled SX250 ECM\n";
+}
 int main(){
+    test_squad_and_aura();
     using namespace tags;
     for(const auto& guid:data::evac_reserves){
         const auto* ammo=find(data::ammo,guid);

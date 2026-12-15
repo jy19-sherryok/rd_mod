@@ -1,6 +1,8 @@
 {
   "schema": 1,
-  "version": "0.31.5-gj11",
+  "version": "0.31.6-fpv-ew",
+  "fpv_control": {"operators": [18889, 127509, 20111, 19563], "radius_m": 3500},
+  "sx250_aura": {"unit": 128043, "ecm_points": 20},
   "china_roster": "wz8",
   "wz8": {
     "id": "L_8e01945abff5", "platform": "CHI_a9f3e16306",

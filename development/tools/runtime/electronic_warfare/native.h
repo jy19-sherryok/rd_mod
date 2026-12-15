@@ -15,7 +15,7 @@ inline bool enemy(const void* a,const void* b) {
     return a && b && at<Enemy>(0xb7abf0)(a,b);
 }
 class Manager {
-    struct Source {unsigned entity;void* identity;const void* owner;Float3 position;};
+    struct Source {unsigned entity;void* identity;const void* owner;Float3 position;bool sx250;};
     std::vector<Source> sources_;
     void* world_=nullptr;
     unsigned tick_=~0u;
@@ -45,14 +45,15 @@ public:
                     drones.push_back(id);
                 if(!descriptor)continue;
                 const auto* key=static_cast<const unsigned char*>(descriptor)+0xc;
-                bool jammer=!std::memcmp(key,data::jammer_guid.data(),16);
+                const bool sx250=!std::memcmp(key,data::jammer_guid.data(),16);
+                bool jammer=sx250;
 #ifdef RD_WEAPON_TARGETS
                 for(const auto& source:rd::weapon_targets::data::chi_ew_units)
                     if(rd::weapon_targets::data::matches(key,source))jammer=true;
 #endif
                 if(!jammer)continue;
                 UnitPose pose;
-                if(resolve_entity(id,pose,false))sources_.push_back({id,unit,pose.team,pose.position});
+                if(resolve_entity(id,pose,false))sources_.push_back({id,unit,pose.team,pose.position,sx250});
             }
         }
         // Include enemy/external FPVs even if no local flight record exists.
@@ -66,19 +67,38 @@ public:
             if(log)log("ew: intercepted hostile FPV=%08x tick=%u",id,tick);
         }
     }
-    bool covers(const UnitPose& target,bool hostile) const {
+    float coverage(const UnitPose& target,bool hostile,bool sx250_only) const {
 #ifdef RD_WEAPON_TARGETS
-        if(hostile && rd::weapon_targets::unman::tagged(target.descriptor))return false;
+        if(hostile && rd::weapon_targets::unman::tagged(target.descriptor))return 0;
 #endif
+        float best=0;
         for(const auto& source:sources_) {
+            if(sx250_only && !source.sx250)continue;
             const bool related=hostile?enemy(source.owner,target.team):rd::awacs::native::allied(source.owner,target.team);
-            const float radius=data::radius_units*(radius_scale?radius_scale(source.owner):1.0f);
-            if(!related || !inside(target.position.x,target.position.y,source.position.x,source.position.y,radius))continue;
+            if(!related)continue;
+            const float scale=radius_scale?radius_scale(source.owner):1.0f;
+            if(scale<=best || !inside(target.position.x,target.position.y,source.position.x,source.position.y,
+                                      data::radius_units*scale))continue;
             UnitPose current;
-            if(resolve_entity(source.entity,current,false) && current.unit==source.identity && field<unsigned char>(current.unit,0x40))return true;
+            if(!resolve_entity(source.entity,current,false) || current.unit!=source.identity ||
+               !field<unsigned char>(current.unit,0x40) || current.team!=source.owner)continue;
+            best=scale;
+            if(!sx250_only || best==1.0f)break;
         }
-        return false;
+        return best;
     }
+    bool covers(const UnitPose& target,bool hostile) const {
+        return coverage(target,hostile,false)>0;
+    }
+#ifdef RD_WEAPON_TARGETS
+    float target_ecm(unsigned id,const void* descriptor,float original) const {
+        if(sources_.empty() || world_!=global(0x201d31c) || id==~0u)return original;
+        UnitPose target;
+        if(!resolve_entity(id,target,false) || field<const void*>(target.unit,0xdc)!=descriptor ||
+           !field<unsigned char>(target.unit,0x40))return original;
+        return aura_ecm(original,rd::weapon_targets::data::sx250_ecm,coverage(target,false,true));
+    }
+#endif
     std::vector<std::pair<Float3,float>> circles() const {
         std::vector<std::pair<Float3,float>> result;
         for(const auto& source:sources_) {

@@ -2,6 +2,7 @@
 #include "native_factory.h"
 #include "launch_phase.h"
 #include "motion.h"
+#include "control_circle.h"
 #include <map>
 #include <algorithm>
 #include <vector>
@@ -75,6 +76,11 @@ struct Flight {
     std::vector<NativeImpact> impacts;
     rd::fpv::LaunchPhase ascent{data::launch_seconds};
     Float3 launch_origin{}, launch_position{};
+    ControlCircle<Float3> control{};
+    void cancel_attack() {
+        impacts.clear();payload_committed=false;diving=false;point_target=false;
+        target=~0u;contact_tick=~0u;dive_velocity={};
+    }
 };
 inline void* module(void* unit, std::uintptr_t vtable) {
     const auto count = field<unsigned>(unit,0x30) & 0x7ffffff;
@@ -251,7 +257,8 @@ public:
         // cruise and braking keep the untouched native event stream.
         for (const auto& entry:flights_) {
             const auto& f=entry.second;
-            if (f.terminating || !f.position_identity || (!f.diving && !f.ascent.active)) continue;
+            if (f.terminating || !f.position_identity ||
+                (!f.diving && !f.ascent.active && !(f.control.radius && f.suspended))) continue;
             UnitPose drone;
             if (!resolve_tracked(f.entity,drone) || drone.unit!=f.drone_identity ||
                 module(drone.unit,0x19a1184)!=f.position_identity ||
@@ -269,9 +276,16 @@ public:
         // of an owned, live carrier; never change another unit's availability.
         for (const auto& entry:flights_) {
             const auto& f=entry.second;
-            if (f.terminating || (!f.ascent.active && !f.suspended)) continue;
+            if (f.terminating) continue;
+            const bool locked=f.ascent.active || f.suspended || f.control.stop_requested;
+            if (!locked && !f.control.radius)continue;
             UnitPose drone;
             if (!resolve_tracked(f.entity,drone) || drone.unit!=f.drone_identity) continue;
+            if (!locked) {
+                Float3 goal{};
+                if (!f.control.outside(drone.position) &&
+                    (!target_position(attack_target(drone.unit),goal) || !f.control.outside(goal)))continue;
+            }
             void* wm=module(drone.unit,0x19bf3a8);
             if (!wm || field<unsigned>(wm,0x24)>32) continue;
             auto turrets=field<void**>(wm,0x20);
@@ -302,7 +316,8 @@ public:
             if (!valid && f.point_target) {
                 target=f.target; goal=f.point_position; point=true; valid=true;
             }
-            if (!valid || f.impacts.size()>=8) return;
+            if (!valid || f.impacts.size()>=8 || f.control.outside(goal) ||
+                f.control.outside(drone.position) || f.control.stop_requested) return;
             NativeImpact impact;
             impact.engine=engine;
             std::memcpy(impact.shot.data(),shot,impact.shot.size());
@@ -343,10 +358,10 @@ public:
         if (resolve_tracked(entity,drone) && drone.unit!=it->second.drone_identity) return entity;
         return it->second.source;
     }
-    Float3 constrain_position(void* position,const Float3& requested) const {
+    Float3 constrain_position(void* position,const Float3& requested) {
         if (!position || field<std::uintptr_t>(position)!=0x19a1184) return requested;
-        for (const auto& entry:flights_) {
-            const auto& f=entry.second;
+        for (auto& entry:flights_) {
+            auto& f=entry.second;
             // A vertical terminal attitude has no horizontal forward vector.
             // Match the owned position module directly instead of requiring
             // the ground-unit pose resolver's nonzero horizontal heading.
@@ -354,8 +369,14 @@ public:
             // All native Position setters converge on B53E90. Own the full
             // trajectory only during climb/dive; otherwise leave helicopter
             // terrain planning and horizontal physics intact.
+            if (f.control.radius && f.suspended)return f.hover_position;
             if (f.ascent.active) return f.launch_position;
             if (f.diving) return f.dive_position;
+            if (f.control.radius) {
+                const auto current=field<Float3>(position,0x30);
+                if(f.control.stop_requested)return current;
+                return f.control.constrain(current,requested);
+            }
             // LowAltitudeFlyingAltitude/NearGroundFlyingAltitude are both 80m
             // in our private Position descriptor. Preserve native terrain and
             // nearby-obstacle height planning instead of locking world Z.
@@ -388,6 +409,15 @@ public:
         // immediately before creation; retain the receipt even on debit failure.
         flights_[source.entity] = {source.entity,receipt.entity,source.unit,receipt.unit,
                                   source.position,receipt.requested,0,tick};
+#ifdef RD_WEAPON_TARGETS
+        for(const auto& guid:rd::weapon_targets::data::limited_operators) {
+            if(!rd::weapon_targets::data::matches(static_cast<const unsigned char*>(source.descriptor)+0xc,guid))continue;
+            auto& circle=flights_[source.entity].control;
+            circle.centre=source.position;
+            circle.radius=rd::weapon_targets::data::control_radius_m*kUnitsPerMetre;
+            break;
+        }
+#endif
         flights_[source.entity].company=receipt.company;
         flights_[source.entity].position_identity=module(receipt.unit,0x19a1184);
         shot_sources_[receipt.entity]={source.entity,source.unit,receipt.unit};
@@ -459,6 +489,18 @@ public:
                     f.source_position.x,f.source_position.y,tick);
                 ++it; continue;
             }
+            f.control.centre=source.position;
+            if(f.control.outside(drone.position)) {
+                f.cancel_attack();f.terminating=true;
+                kill(f.entity);
+                if(log_)log_("fpv: outside operator radius source=%08x drone=%08x tick=%u; pending payload discarded",f.source,f.entity,tick);
+                ++it;continue;
+            }
+            if(f.control.stop_requested) {
+                f.cancel_attack();
+                stop_company(f.company);
+                f.control.stop_requested=false;
+            }
             const bool paused=panic || moving(source.unit);
             const bool resumed=f.suspended && !paused;
             if (paused && !f.suspended) {
@@ -490,11 +532,14 @@ public:
                     ++it; continue;
                 }
                 if (paused) {
-                    // Let native Stop brake with this helicopter's own
-                    // deceleration. Never freeze XY or teleport on restore.
+                    // Clear queued orders. Limited flights hold their sampled
+                    // position while the operator moves independently.
                     stop_company(f.company);
-                    if (f.ascent.active) set_position(drone.unit,f.launch_position);
-                    if (f.diving) {
+                    if (f.control.radius) {
+                        // The circle follows the squad. Never drag the paused FPV along with it.
+                        set_position(drone.unit,f.hover_position);
+                    } else if (f.ascent.active) set_position(drone.unit,f.launch_position);
+                    if (f.diving && !f.control.radius) {
                         // Private Kiowa descriptor: MaxDeceleration=10400.
                         rd::fpv::brake_motion(f.dive_position,f.dive_velocity,10400.0,elapsed*0.2);
                         Float3 ground=f.dive_position;
@@ -543,6 +588,13 @@ public:
                 if (!valid && f.point_target && (f.payload_committed || f.diving)) {
                     target=f.target; goal=f.point_position; point=true; valid=true;
                 }
+                if (valid && f.control.outside(goal)) {
+                    // No terminal motion or deferred hit against an out-of-circle
+                    // goal. A normal approach can still fly up to the boundary.
+                    if(f.diving || f.payload_committed)stop_company(f.company);
+                    f.cancel_attack();
+                    valid=false;
+                }
                 if (!valid) {
                     if (f.payload_committed) {
                         f.impacts.clear();
@@ -578,6 +630,10 @@ public:
                         const double terminal_distance=std::hypot(std::hypot(dx,dy),dz);
                         rd::fpv::advance_motion(f.dive_position,f.dive_velocity,goal,
                             rd::fpv::helicopter_speed(data::cruise_kmh),elapsed*0.2);
+                        if(f.control.outside(f.dive_position)) {
+                            f.cancel_attack();stop_company(f.company);
+                            ++it;continue;
+                        }
                         set_position(drone.unit,f.dive_position);
                         if (f.last_dive_log==~0u || tick-f.last_dive_log>=5) {
                             f.last_dive_log=tick;

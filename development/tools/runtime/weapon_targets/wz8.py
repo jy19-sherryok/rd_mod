@@ -280,7 +280,9 @@ def verify(d,report,stage,packed):
     original['ApparenceModel']=dict(d.read(uid)['Modules'])['ApparenceModel']
     assert d.read(uid)==dict(base.read(uid),Modules=[list(pair) for pair in original.items()])
     assert d.read(aid)==dict(base.read(aid),MissileDescriptor=d.read(aid)['MissileDescriptor'])
-    changed=[serial,catalog,link,uid,aid]
+    from weapon_targets.fpv_control import verify_ring
+    verify_ring(base,d,report['fpv_control'])
+    changed=[serial,catalog,link,uid,aid,*report['fpv_control']['operators']]
     tgs_names={}
     for pair,name in [(report['missile'],'HJ-9'),(report['missile']['hj8'],'HJ-8B')]:
         t=token('weapon-targets/tgs/'+name)

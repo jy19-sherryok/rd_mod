@@ -228,6 +228,8 @@ def main():
         packed,after=e.finish()
     print('Chinese cards:',len(result['china']['cards']),flush=True)
     packed,after,effects,bank=link_fx.build(packed,effects,archive.get(link_fx.BANK),result,tags)
+    from weapon_targets.fpv_control import add_ring
+    packed,after=add_ring(packed,config['fpv_control'])
     archive.write(STAGE/'NDF_Win.dat', {MEMBER:packed,FX_MEMBER:effects,link_fx.BANK:bank})
     result['c625']['resources'] = c625.resources(STAGE,after,result['china']['cards'])
     loc = Edat(ACTIVE/'130278/131544/ZZ_Win.dat')
@@ -239,6 +241,15 @@ def main():
     lines = ['#pragma once','#include <array>','#include <cstdint>',
              'namespace rd::weapon_targets::data {','using Guid=std::array<std::uint8_t,16>;']
     lines += header(tags)
+    control, aura=config['fpv_control'],config['sx250_aura']
+    result.update(fpv_control=control,sx250_aura=aura)
+    operators=control['operators']
+    assert len(set(operators))==len(operators) and control['radius_m']>0
+    assert 0<aura['ecm_points']<=100
+    lines.append(f'inline const std::array<Guid,{len(operators)}> limited_operators{{{{'+
+                 ','.join(guid(i) for i in operators)+'}};')
+    lines.append(f'inline constexpr double control_radius_m={control["radius_m"]!r};')
+    lines.append(f'inline constexpr float sx250_ecm={aura["ecm_points"]/100.0!r}f;')
     lines += china.registry(after,result,guid)
     lines += [f'inline const Guid aps_ammo{guid(result["aps"]["ammo"])};']
     artillery=result['proxies']['artillery']
@@ -283,7 +294,7 @@ def main():
                   components=['models-and-equipment','deck-layout','sahol','special-category','air-command',
                               'smoke-self','fpv','awacs','electronic-warfare','airborne-ew','firefighter',
                               'illumination','datalink-revision','engineer','fpv-variants',
-                              'hj9-hj8-top-attack-retarget','weapon-targets','ztz99a-aps','vasilek-loitering','ammo-tags','c625e','artillery-fx','bomb-fx','link-fx'],
+                              'hj9-hj8-top-attack-retarget','weapon-targets','ztz99a-aps','vasilek-loitering','ammo-tags','c625e','artillery-fx','bomb-fx','link-fx','fpv-control-radius','sx250-ecm'],
                   status='offline-candidate',combat_tested=False)
     result['components'].append('china-test-only' if c625.TEST_ONLY else 'china-cards')
     if c625.ROSTER=='wz8':
