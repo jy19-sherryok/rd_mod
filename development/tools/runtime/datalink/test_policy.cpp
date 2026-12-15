@@ -4,6 +4,13 @@
 #include <limits>
 using namespace rd::datalink;
 int main(){
+    assert(refresh_action(true,42,42,42)==Refresh::BombPoint);
+    assert(refresh_action(false,42,42,42)==Refresh::Native);
+    assert(refresh_action(false,42,43,42)==Refresh::Bind);
+    assert(refresh_action(false,42,none,42)==Refresh::Release);
+    assert(refresh_action(false,none,none,none)==Refresh::Native);
+    assert(refresh_action(false,none,43,none)==Refresh::Bind);
+    assert(refresh_action(false,none,43,43)==Refresh::Native);
     const std::array<unsigned,3> limits{8,4,2};
     std::vector<Target> v{{9,1,1,{1,0,0},0},{2,0,2,{1000,0,0},7},{1,2,3,{0,0,0},0}};
     assert(choose({},1000,limits,v)==2);v[1].reserved=8;assert(choose({},1000,limits,v)==9);

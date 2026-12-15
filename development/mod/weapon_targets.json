@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "0.31.2-gj11",
+  "version": "0.31.3-gj11",
   "china_roster": "wz8",
   "wz8": {
     "id": "L_8e01945abff5", "platform": "CHI_a9f3e16306",
@@ -27,7 +27,8 @@
       "form": {"DIRECT":7, "SHELL":8, "GRENADE":9, "BOMB":10, "MISSILE":11, "ROCKET":12, "FPV":13, "LOITERING":14, "CLUSTER":15},
       "effects": {"SMOKE":16, "FIRE_EFFECT":17, "FIREFIGHTING":18, "ILLUMINATION":19, "ENGINEER":20},
       "mechanics": {"DATALINK":21, "OWN_VISION":22, "TOP_ATTACK":23, "TOP_VARIANT":24, "TGS":25, "AUTO_ACQUIRE":26, "PLAYER_CONTROL":27, "FIXED_WING_AAM":28},
-      "representation": {"PROXY":29, "TARGETABLE":30, "APS":31, "PROTECTED":32, "INVENTORY":33, "EFFECT_ONLY":34, "VARIABLE_PAYLOAD":35, "FPV_PAYLOAD":36}
+      "representation": {"PROXY":29, "TARGETABLE":30, "APS":31, "PROTECTED":32, "INVENTORY":33, "EFFECT_ONLY":34, "VARIABLE_PAYLOAD":35, "FPV_PAYLOAD":36},
+      "interception": {"FPV_ONLY":37}
     },
     "bindings": [
       {"name":"FPV HEAT","guid":"55362caffac47a406497810c75658b07","tags":["FPV_PAYLOAD","TOP_ATTACK"]},
@@ -51,7 +52,7 @@
   "non_radar_aa_name": "IR",
   "block_radar_aa_missiles_against_fpv": true,
   "new_projectile_health": 1,
-  "interceptor_permissions": "land-radar-allowlist-with-native-fallback-for-other-groups",
+  "interceptor_permissions": "fpv-only-small-arms-and-land-radar-allowlist-with-native-fallback",
   "interception": {
     "fallback": "native-0.22.3",
     "protected": ["APS_PROJECTILE"],

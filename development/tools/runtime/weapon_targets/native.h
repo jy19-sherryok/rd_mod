@@ -131,10 +131,11 @@ inline bool threatened_by(void* source,void* projectile) {
     return victim==group || (live(unit) && covers(self,group,victim,company(unit)));
 }
 inline Decision policy(void* ammo,void* source,void* target,Kind k,const data::Permission* p) {
-    const auto* a=k==Kind::FPV?ammunition(ammo):nullptr;
+    const auto* a=ammunition(ammo);
     const bool land=p && p->land;
     return decide(aps_ammunition(ammo),a?static_cast<Kind>(a->kind):Kind::Other,k,p?p->mask:0,
-                  land,land && k==Kind::ATGM && threatened_by(source,target));
+                  land,land && k==Kind::ATGM && threatened_by(source,target),
+                  a && tags::has(a->tags,data::Tag::T_FPV_ONLY));
 }
 inline bool inside(void* source,void* target,const Float3* origin,const data::Target& t,
                    const data::Permission& p) {
@@ -392,12 +393,27 @@ public:
         log("weapon-targets: guided bomb %s entity=%08x tick=%u",event,it->second,tick_);
         if(!std::strcmp(event,"destroy"))guided_bombs_.erase(it);
     }
-    void damage(void* result,void* victim,const void* shot,unsigned type) {
-        if(!result || !shot || (shots_.empty() && guided_bombs_.empty()) || !live(victim) || !(field<float>(result,0xc)>0))return;
+    void damage(void* result,void* victim,const void* ammo,const void* shot,unsigned type) {
+        if(!result || !live(victim) || !(field<float>(result,0xc)>0))return;
         const auto* t=target_profile(victim);
+        if(!t)return;
+        const auto kind=tags::target_kind(t);
+        if(type==2 && blocked_for_small_arms(kind)){
+            // A previously queued shot must obey the same restriction even
+            // if the native controller bypasses a new eligibility query.
+            const auto* a=ammunition(ammo);
+            if(a && tags::has(a->tags,data::Tag::T_FPV_ONLY)){
+                const float zero=0;
+                std::memcpy(static_cast<unsigned char*>(result)+0xc,&zero,sizeof(zero));
+                return;
+            }
+            if(log && kind==Kind::ATGM && tags::has(t->tags,data::Tag::T_DATALINK))
+                log("weapon-targets: LINK ATGM damage entity=%08x tick=%u",field<unsigned>(victim,0x20),tick_);
+        }
+        if(!shot || (shots_.empty() && guided_bombs_.empty()))return;
         if(log && type==2 && tags::target_kind(t)==Kind::GuidedBomb && field<unsigned>(shot,4)==field<unsigned>(victim,0x20))
             log("weapon-targets: guided bomb damage entity=%08x tick=%u",field<unsigned>(victim,0x20),tick_);
-        if(!t || !tags::has(t->tags,data::Tag::T_PROXY))return;
+        if(!tags::has(t->tags,data::Tag::T_PROXY))return;
         const unsigned id=field<unsigned>(victim,0x20),aim=field<unsigned>(shot,4);
         const void* owner=field<const void*>(shot,0xc);
         const void* team=rd::awacs::native::team(victim);

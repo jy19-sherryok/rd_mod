@@ -9,6 +9,15 @@ constexpr unsigned none=~0u;
 struct Vec {double x=0,y=0,z=0;};
 inline bool finite(Vec p){return std::isfinite(p.x)&&std::isfinite(p.y)&&std::isfinite(p.z);}
 struct Target {unsigned id=none,kind=2;std::uintptr_t identity=0;Vec position{};unsigned reserved=0;};
+enum class Refresh { BombPoint, Native, Bind, Release };
+inline Refresh refresh_action(bool ballistic,unsigned native_id,unsigned selected,unsigned previous){
+    if(ballistic)return Refresh::BombPoint;
+    if(native_id==selected)return Refresh::Native;
+    if(selected==none)return Refresh::Release;
+    // A native miss or end-of-life transition can clear the UID.
+    // Only a new LINK assignment may bind it again.
+    return previous==selected?Refresh::Native:Refresh::Bind;
+}
 struct Acquisition {
     unsigned last_tick=none;bool locked=false;
     bool due(bool registered,unsigned tick) const {return registered&&!locked&&last_tick!=tick;}

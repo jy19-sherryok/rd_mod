@@ -125,6 +125,9 @@ def verify(packed, original, gamefx, report):
     if 'bomb_fx' in report:
         from weapon_targets import bomb_fx
         changes.update(bomb_fx.verify(packed, db, gamefx, old, fx, report))
+    if 'atgm_fx' in report:
+        from weapon_targets import link_atgm_fx
+        link_atgm_fx.verify(db,packed,fx,gamefx,report)
     assert {i for i in range(len(old.o)) if old.o[i] != fx.o[i]} == changes
     assert fx.read(7136) == dict(old.read(7136), Actions=[{'ref': 7079}])
     mods = dict(db.read(proxy)['Modules'])

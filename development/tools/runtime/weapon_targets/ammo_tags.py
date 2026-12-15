@@ -2,6 +2,7 @@
 from collections import Counter, defaultdict
 import re
 from weapon_targets.classification import Kind
+from weapon_targets.interception import fpv_only
 
 
 def registry(spec):
@@ -124,6 +125,8 @@ def catalog(db, report, spec):
         if binding:
             extra.update(binding['tags'])
         tags = describe(a,kind,extra)
+        if fpv_only(a):
+            tags.add('FPV_ONLY')
         if len(tags & families) != 1:
             raise ValueError(f'Expected one damage family on {i}')
         if record:

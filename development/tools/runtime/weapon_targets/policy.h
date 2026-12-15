@@ -12,6 +12,9 @@ inline bool permits_aps(Kind kind,bool target_fpv) {
 }
 struct Point {double x=0,y=0,z=0;};
 enum class Decision { Deny, NativePair, Legacy };
+inline bool blocked_for_small_arms(Kind target){
+    return target!=Kind::Other && target!=Kind::FPV;
+}
 inline bool covers(unsigned self,unsigned company,unsigned victim,unsigned victim_company) {
     return self!=~0u && victim!=~0u && (self==victim ||
         (company!=~0u && (victim==company || company==victim_company)));
@@ -36,7 +39,10 @@ struct Claim {
         return !committed || !other_link || slot<other.slot || (slot==other.slot && owner>other.owner);
     }
 };
-inline Decision decide(bool aps,Kind source,Kind target,unsigned mask,bool land=false,bool threatened=false) {
+inline Decision decide(bool aps,Kind source,Kind target,unsigned mask,bool land=false,bool threatened=false,
+                       bool fpv_only=false) {
+    if(fpv_only)
+        return blocked_for_small_arms(target)?Decision::Deny:Decision::Legacy;
     if(target==Kind::ProtectedAPS)return Decision::Deny;
     if(aps)return permits_aps(target,target==Kind::FPV)?Decision::Legacy:Decision::Deny;
     if(land && target!=Kind::Other) {

@@ -182,6 +182,15 @@ def verify_tags(d,r,spec):
     assert '\n'.join(header(tags)) in compiled
     ammo={row['id']:row for row in tags['ammo']}
     targets={row['id']:row for row in tags['targets']}
+    from weapon_targets.interception import FPV_ONLY_TYPES, ROTARY, ROTARY_MG_CALIBERS
+    limited={i for i,a in ammo.items() if 'FPV_ONLY' in a['tags']}
+    assert {d.read(i)['TypeArme'] for i in limited}==FPV_ONLY_TYPES|{ROTARY}
+    assert {i for i in limited if d.read(i)['TypeArme']==ROTARY}=={84927,90392,90546}
+    assert all((i in limited)==(d.read(i).get('Caliber') in ROTARY_MG_CALIBERS)
+               for i in ammo if d.read(i).get('TypeArme')==ROTARY)
+    assert all(i in limited for i in ammo if d.read(i).get('TypeArme') in FPV_ONLY_TYPES)
+    assert all('DIRECT' in ammo[i]['tags'] for i in limited)
+    print('PASS: FPV-only interception on',len(limited),'rifle and MG records')
     tgs={pair[key] for pair in (r['missile'],r['missile']['hj8']) for key in ('ammo','top_ammo')}
     if 'tgs' in r['components']:
         gj={c['equipment'][0]['ammo'] for c in r['china']['cards'] if c['name'] in ('GJ-11 ATGM','GJ-11 LGB')}

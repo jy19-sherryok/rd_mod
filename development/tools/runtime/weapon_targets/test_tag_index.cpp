@@ -30,10 +30,23 @@ int main(){
         assert(damage[3]==400 && unman::incoming(descriptor.data(),nullptr,against)==2);
         assert(!unman::tagged(nullptr));
     }
-    unsigned aps=0,fpv=0,links=0,mixed=0,protected_count=0,indirect=0;
+    unsigned aps=0,fpv=0,links=0,mixed=0,protected_count=0,indirect=0,limited=0;
     for(const auto& row:data::ammo){
         assert(find(data::ammo,row.guid)==&row);
         assert(row.tags!=0);
+        if(has(row.tags,Tag::T_FPV_ONLY)){
+            ++limited;
+            assert(has(row.tags,Tag::T_DIRECT));
+            const auto check=[&](Kind kind){
+                return decide(false,static_cast<Kind>(row.kind),kind,~0u,false,true,true);
+            };
+            assert(check(Kind::Other)==Decision::Legacy);
+            for(const auto& t:data::targets){
+                const Kind kind=target_kind(&t);
+                assert(kind!=Kind::Other);
+                assert(check(kind)==(kind==Kind::FPV?Decision::Legacy:Decision::Deny));
+            }
+        }
         if(has(row.tags,Tag::T_APS)){
             ++aps;
             assert(row.guid==data::aps_ammo);
@@ -80,6 +93,8 @@ int main(){
             assert(matches(row->tags,bit(Tag::T_AUTO_ACQUIRE),bit(Tag::T_TOP_ATTACK)));
     }
     assert(target_kind(nullptr)==Kind::Other);
+    assert(limited>0);
+    std::cout<<"FPV-only: "<<limited<<" x "<<data::targets.size()<<" target profiles\n";
     unsigned checked=0,land=0,radar=0,ship=0,air=0,direct=0,curved=0;
     for(const auto& t:data::targets)if(target_kind(&t)==Kind::Indirect) {
         if(has(t.tags,Tag::T_DIRECT))++direct;else ++curved;

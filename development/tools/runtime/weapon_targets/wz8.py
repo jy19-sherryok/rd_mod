@@ -13,6 +13,7 @@ from fpv.deploy import ACTIVE
 from weapon_targets.aps import APSEditor
 from weapon_targets.c625 import BASE, DIST, WORK, baseline, appearance, mesh, retain_proxies
 from weapon_targets.china import DRAFT, PHOTOS, TEST, portraits
+from weapon_targets import link_atgm_fx
 
 CONFIG = ROOT/'development/mod/weapon_targets.json'
 ART = WORK/'imports/wz8'
@@ -87,7 +88,11 @@ def tune_loadout(e,src,path,slot,changes):
         modules['ApparenceModel']=dict(d.read(generic)['Modules'])['ApparenceModel']
         suffix='LGB'
     else:
-        # Override the mesh only for this private LINK round, retaining native FX.
+        # A normal ATGM has no observer. Use the same three game modules
+        # as the registered LINK owner, retaining the ATGM's own controller.
+        link=dict(d.read(d.read(133466)['MissileDescriptor']['ref'])['Modules'])
+        for name in ('ScannerConfiguration','Scanner','Visibility'):
+            modules[name]=link[name]
         def copy(i,part,**fields):
             return e.ref(e.patch(e.clone(i,path+'art/'+part),**fields))
         app=body(d,modules['ApparenceModel'])
@@ -179,6 +184,8 @@ def resources(root,d,cards):
                 elif k.endswith('mesh_all.ppk'):
                     preserve[k] = retain_proxies(old.get(k),new.get(k))
                 elif k.endswith('.spk'):
+                    if k.endswith(('skeleton_all.spk','skeleton_us.spk')):
+                        preserve[k]=link_atgm_fx.align_socket(new.get(k))
                     data = new.get(k).lower()
                     assert all(('xju9_'+key.lower()+'_chi').encode() in data for key in SKINS)
                     del data
@@ -256,7 +263,11 @@ def verify(d,report,stage,packed):
     assert d.read(serial)['PactUnitIds']==base.read(serial)['PactUnitIds']+[
         [c['serializer_id'],{'ref':c['unit']}] for c in cards]
     assert d.read(catalog)['PlayableUnits']==base.read(catalog)['PlayableUnits']+[{'ref':c['unit']} for c in cards]
-    spk = Edat(stage/'c625/130278/131544/ZZ_1.dat').get(r'pc\mesh\pack\gfxdescriptor\mesh_all.spk')
+    assets = Edat(stage/'c625/130278/131544/ZZ_1.dat')
+    for path in assets.entries:
+        if path.endswith(('skeleton_all.spk','skeleton_us.spk')):
+            link_atgm_fx.align_socket(assets.get(path),True)
+    spk = assets.get(r'pc\mesh\pack\gfxdescriptor\mesh_all.spk')
     bounds = struct.unpack_from('<6f',spk,spk.index(b'zz_xju9_lgwz8_chi.ase2ndfbin')-33)
     assert math.isclose(bounds[5]-bounds[2],350.8432/3,abs_tol=.01)
     assert math.isclose(bounds[2],-88.4477,abs_tol=.01)
@@ -304,8 +315,8 @@ def verify(d,report,stage,packed):
             manager=mod('WeaponManager')
             assert manager['HasMainSalvo'] and manager['SalvoIsMainSalvo'][2]
             tr, = manager['TurretDescriptorList']
-            link, = d.read(tr['ref'])['MountedWeaponDescriptorList']
-            equipped=d.read(link['ref'])
+            mounted, = d.read(tr['ref'])['MountedWeaponDescriptorList']
+            equipped=d.read(mounted['ref'])
             assert equipped['Ammunition']=={'ref':mount['ammo']} and equipped['SalvoStockIndex']==2
             ammo=d.read(mount['ammo'])
             draft=slot['draft_fields']
@@ -321,11 +332,15 @@ def verify(d,report,stage,packed):
             expected='GameData:/Assets/3D/Units/Ammo/Bombes/GBU10.Ase2NdfBin' if bomb else CM_MESH
             assert d.read(mesh(d,art)['ref'])['FileName']==expected
             base_modules=dict(d.read(d.read(slot['source'])['MissileDescriptor']['ref'])['Modules'])
+            link_modules=dict(d.read(link)['Modules'])
+            for name in ('ScannerConfiguration','Scanner','Visibility'):
+                base_modules[name]=link_modules[name]
             assert dict(projectile['Modules'])==dict(base_modules,ApparenceModel=dict(projectile['Modules'])['ApparenceModel'])
             if not bomb:
                 donor=d.read(appearance(d,base_modules['ApparenceModel']))
                 assert d.read(mesh(d,donor)['ref'])['FileName'].endswith('/Hellfire.Ase2NdfBin')
-                assert art['Actions']==donor['Actions']
+                assert mount['ammo']==report['atgm_fx']['ammo']
+                assert art['Actions'][2:]==donor['Actions'][2:]
         else:
             assert not card['equipment'] and db['evac_reserve']['units']==[uid]
         assert u['NameInMenuToken']==mod('TypeUnit')['NameInMenuToken']==card['name_token']

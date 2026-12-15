@@ -209,7 +209,9 @@ def main():
     from weapon_targets import unarmed_air
     packed, after = unarmed_air.apply(packed,after,result)
     if c625.ROSTER=='wz8':
+        from weapon_targets import link_atgm_fx
         packed, after, effects = bomb_fx.link_trail(packed,effects,result)
+        packed, after, effects = link_atgm_fx.build(packed,effects,result)
         # The stock names are also used by unmodified cards. Give only the
         # existing one-shot variants private localisation keys.
         e=APSEditor(packed)
@@ -277,7 +279,7 @@ def main():
                   status='offline-candidate',combat_tested=False)
     result['components'].append('china-test-only' if c625.TEST_ONLY else 'china-cards')
     if c625.ROSTER=='wz8':
-        result['components'].extend(['wz8','unman','tgs','native-blue-link-trail'])
+        result['components'].extend(['wz8','unman','tgs','native-blue-link-trail','native-blue-atgm'])
     (STAGE/'report.json').write_text(json.dumps(result,indent=2))
     print(json.dumps({k:result[k] for k in ('version','categories','original_objects','fpv_units')}))
 

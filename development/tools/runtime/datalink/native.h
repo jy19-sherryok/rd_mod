@@ -105,6 +105,7 @@ class Manager {
     }
 #endif
     void target(Record& r){
+        const unsigned previous=r.target;
         // Wait for the first native reverse scan, including the very first
         // bomb of a pass. Otherwise it can never use its own newly born eye.
         if(r.acquisition.due(r.registered,tick_))search(r);
@@ -126,8 +127,19 @@ class Manager {
             try_tgs(r);
 #endif
         }
-        // Supply only the position last obtained through team visibility. This
-        // also prevents CEF6B0 from dereferencing a destroyed target's cache.
+        // Only bombs are simulated as coordinate targets. Retain the native
+        // ATGM target, velocity and hit state between LINK changes.
+        const auto action=refresh_action(r.config->ballistic,field<unsigned>(r.guided,0x1c),r.target,previous);
+        if(action==Refresh::Native)return;
+        if(action==Refresh::Bind){
+            put(r.guided,0x1c,r.target);put(r.guided,0x24,none);
+            using AimHeight=float (__cdecl*)(unsigned);
+            using Special=bool (__cdecl*)(const unsigned*);
+            put(r.guided,0x58,at<AimHeight>(0xB9CBB0)(r.target));
+            put(r.guided,0x40,static_cast<unsigned char>(!at<Special>(0xB9DAF0)(&r.target)));
+            return;
+        }
+        // On loss, clear the stale UID once before retail target maintenance.
         put(r.guided,0x1c,none);put(r.guided,0x24,none);put(r.guided,0x28,floats(r.last));put(r.guided,0x34,Float3{});
         void* movement=field<void*>(r.guided,0xa8);put(movement,0x188,floats(r.last));put(movement,0x194,Float3{});
     }
@@ -224,7 +236,12 @@ public:
         records_[movement]=r;
         if(log)log("datalink: launch munition=%08x tick=%u source=%08x target=%08x speed=%.1f scanner=%p origin=%.1f,%.1f,%.1f aim=%.1f,%.1f,%.1f carrier_v=%.1f,%.1f forward=%.4f,%.4f",r.entity,tick_,r.source,r.target,std::hypot(r.velocity.x,r.velocity.y),entity?module(entity,0x19a1bb8):nullptr,r.origin.x,r.origin.y,r.origin.z,r.last.x,r.last.y,r.last.z,carrier_velocity.x,carrier_velocity.y,r.forward.x,r.forward.y);
     }
-    void forget(void* guided){for(auto it=records_.begin();it!=records_.end();)if(it->second.guided==guided){if(log)log("datalink: removed munition=%08x",it->second.entity);it=records_.erase(it);}else ++it;}
+    void forget(void* guided){
+        for(auto it=records_.begin();it!=records_.end();)if(it->second.guided==guided){
+            if(log)log("datalink: removed munition=%08x tick=%u age=%u",it->second.entity,tick_,tick_-it->second.born);
+            it=records_.erase(it);
+        }else ++it;
+    }
     // Retire reservations and observers even if destruction is deferred.
     void prune(){
         if(records_.empty()||!clock())return;
@@ -239,14 +256,26 @@ public:
         }
     }
     Record* find(void* guided){if(!clock()||!guided)return nullptr;const auto it=records_.find(field<void*>(guided,0xa8));return it!=records_.end()&&it->second.guided==guided&&it->second.entity==field<unsigned>(guided,8)?&it->second:nullptr;}
-    bool refresh(void* guided){auto* r=find(guided);if(!r)return false;target(*r);put(field<void*>(guided,0xa8),0x160,1u);return true;}
-    bool maintain(void* guided){auto* r=find(guided);if(!r)return false;
+    bool refresh(void* guided){
+        auto* r=find(guided);if(!r)return false;
+        target(*r);
+        // Returning false calls the game's original target refresh exactly once.
+        if(!r->config->ballistic)return false;
+        put(field<void*>(guided,0xa8),0x160,1u);return true;
+    }
+    bool maintain(void* guided){auto* r=find(guided);if(!r||!r->config->ballistic)return false;
         // Retail CED810 deliberately loses a coordinate-only target. The
         // datalink owns guidance, including its explicit last-position state.
         put(field<void*>(guided,0xa8),0x160,1u);return true;
     }
     bool collision(void* guided){using Original=bool (__thiscall*)(void*);auto* r=find(guided);if(!r)return at<Original>(0xCED210)(guided);
-        void* movement=field<void*>(guided,0xa8);if(!r->config->ballistic||!prepare(*r,movement))return at<Original>(0xCED210)(guided);
+        if(!r->config->ballistic){
+            const unsigned id=r->entity,age=tick_-r->born,selected=r->target;
+            const bool contact=at<Original>(0xCED210)(guided);
+            if(log && contact)log("datalink: ATGM contact munition=%08x tick=%u age=%u target=%08x",id,tick_,age,selected);
+            return contact;
+        }
+        void* movement=field<void*>(guided,0xa8);if(!prepare(*r,movement))return at<Original>(0xCED210)(guided);
         void* position=field<void*>(guided,0xb0);const auto saved=field<Float3>(position,0x3c);
         const auto& p=r->segment.position;const auto& s=r->start;
         put(position,0x3c,floats({(p.x-s.x)/.2,(p.y-s.y)/.2,(p.z-s.z)/.2}));

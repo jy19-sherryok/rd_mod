@@ -74,6 +74,20 @@ CANNONS = {'74ae2fe5ecf21e00', '74ae2f656aea1b00', '74ae2fe56e620000',
            '5d38350000000000', 'b31e95bb89010000', 'f46ca274ae2f0000'}
 ROTARY = 'ececc6b919010000'
 
+# TypeArme is stable across languages. The engine omits zero-valued Arme,
+# and some sniper and heavy MG variants use other damage families.
+FPV_ONLY_TYPES = {
+    '5c99c7ba89e30b00', '6abcba1c00000000', 'b75abb7307000000',  # rifles
+    'd1d5010000000000', 'e1d2010000000000',                     # SMG, SAW
+    'd165010000000000', 'd175010000000000', 'd125010000000000',  # LMG, MMG, HMG
+}
+ROTARY_MG_CALIBERS = {'b23c1c2502000000', 'b28c948300000000'}
+
+
+def fpv_only(a):
+    family = a.get('TypeArme')
+    return family in FPV_ONLY_TYPES or (family == ROTARY and a.get('Caliber') in ROTARY_MG_CALIBERS)
+
 
 def projectile_range(a, kind):
     previous=a.get('PorteeMaximaleProjectile',0.)

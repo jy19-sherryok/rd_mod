@@ -479,7 +479,7 @@ void* __cdecl fpv_damage(void* result,const void* ammo,const void* victim,const 
 #ifdef RD_WEAPON_TARGETS
     {
         std::lock_guard<std::recursive_mutex> guard(state_lock);
-        weapon_targets.damage(result,const_cast<void*>(victim),shot,type);
+        weapon_targets.damage(result,const_cast<void*>(victim),ammo,shot,type);
         if(type==1 && victim && field<unsigned>(victim)==0x199440c)
             rd::weapon_targets::unman::filter_damage(result,type,field<void*>(victim,0x28));
     }
