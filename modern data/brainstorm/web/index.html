@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MODERN DATA · Brainstorm</title><link rel="stylesheet" href="/style.css"><script src="/ratings.js" defer></script><script src="/app.js" defer></script></head>
+<body>
+<header><div class="brand"><span class="mark">MD</span><div><strong>MODERN DATA</strong><small>2030 · 六国装备工作台</small></div><span class="badge">BRAINSTORM</span></div><nav><button id="compare">Compare · 对比 <span id="compareCount">0</span></button><button id="mechanisms">新机制库</button><button id="validate">离线验算</button><button id="undo">撤销未保存</button><button id="save" class="primary">保存草案 <kbd>Ctrl S</kbd></button></nav></header>
+<div class="layout"><aside class="categories"><small>装备类别</small><div id="categories"></div><div class="nav-bottom"><b>购买分数暂缓</b><p>这里只编辑平台、武器和载荷。<br>灰色空值表示不适用。</p></div></aside>
+<section class="library"><div class="library-head"><h2>单位目录 <span id="count"></span></h2><div class="countries"><button data-country="" class="active">全部</button><button data-country="CHI">中国</button><button data-country="US">美国</button><button data-country="URSS">俄罗斯</button><button data-country="EUR">欧洲</button><button data-country="JKR">日韩</button><button data-country="NK">朝鲜</button></div><input id="search" type="search" placeholder="名称、类别、机制标签…" aria-label="搜索单位"><label class="check"><input id="alternatives" type="checkbox">显示备选条目</label></div><div id="unitList"></div><div class="library-foot" id="totals">载入草案…</div></section>
+<main><div class="workspace-head"><div><small id="breadcrumb"></small><h1 id="title">读取本地草案…</h1></div><span id="dirty">已保存</span></div><div class="tabs"><button class="active" data-tab="card">单位资料卡</button><button data-tab="abilities">新机制挂接</button><button data-tab="source">原版参考与草案</button><span>双击数值编辑 · Enter 确认 · Esc 取消</span></div>
+<details class="ratings"><summary>分级换算表 <span id="gradeSummary"></span></summary>
+<div id="gradeTable" tabindex="0" aria-label="面板等级对照与草案说明"></div></details>
+<div id="content" class="viewport"></div><footer><span id="status">读取数据…</span><span>⌖ 对地侦察 Very Good 及以上</span></footer></main></div>
+<dialog id="editDialog"><div class="dialog-head"><div><small>LOCAL DESIGN</small><h2 id="editTitle"></h2></div><button id="closeEdit" aria-label="关闭">×</button></div><p id="editNote" class="notice"></p><form id="editForm"></form><div class="dialog-actions"><button id="cancelEdit">取消</button><button id="applyEdit" class="primary">应用到草案</button></div></dialog>
+<dialog id="reportDialog"><div class="dialog-head"><div><small>OFFLINE CHECK</small><h2>原版矩阵与约束验算</h2></div><button id="closeReport">×</button></div><div id="reportBody"></div></dialog>
+<dialog id="mechanismDialog"><div class="dialog-head"><div><small>REFERENCE → DRAFT</small><h2>新机制参数库</h2></div><button id="closeMechanisms">×</button></div><div id="mechanismBody"></div></dialog>
+<dialog id="compareDialog"><div class="dialog-head"><div><small>COMPARE · 2–4 UNITS</small><h2>平台、载荷与机制对比</h2></div><button id="closeCompare" aria-label="关闭对比">×</button></div><div class="compare-tools"><label><input id="compareDifferences" type="checkbox">只看差异</label><button id="clearCompare">清空对比</button></div><div id="compareBody"></div></dialog>
+<div id="toast" role="status" hidden></div>
+</body></html>

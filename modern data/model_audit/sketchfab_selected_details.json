@@ -1,0 +1,1473 @@
+{
+  "checked_date": "2026-12-11",
+  "models": {
+    "0082cf8f15044cfd80ebd4e11b96789d": {
+      "uid": "0082cf8f15044cfd80ebd4e11b96789d",
+      "name": "Grumman E-2D Advanced Hawkeye",
+      "url": "https://sketchfab.com/3d-models/grumman-e-2d-advanced-hawkeye-0082cf8f15044cfd80ebd4e11b96789d",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+        "label": "CC Attribution",
+        "fullName": "Creative Commons Attribution",
+        "requirements": "Author must be credited. Commercial use is allowed.",
+        "url": "http://creativecommons.org/licenses/by/4.0/",
+        "slug": "by"
+      },
+      "author": "Muhamad Mirza Arrafi",
+      "author_username": "MirzaArrafiERV_45",
+      "origin_flags": [],
+      "description_sha256": "b24a8000d50843a98812116581fdffc8a6e0b213ba9566e69a61909f2def46a1"
+    },
+    "02235e2c848e43b788d175be435232cf": {
+      "uid": "02235e2c848e43b788d175be435232cf",
+      "name": "Fast Assault Boat (Low Poly)",
+      "url": "https://sketchfab.com/3d-models/fast-assault-boat-low-poly-02235e2c848e43b788d175be435232cf",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+        "label": "CC Attribution",
+        "fullName": "Creative Commons Attribution",
+        "requirements": "Author must be credited. Commercial use is allowed.",
+        "url": "http://creativecommons.org/licenses/by/4.0/",
+        "slug": "by"
+      },
+      "author": "michael-dg",
+      "author_username": "michael-dg",
+      "origin_flags": [],
+      "description_sha256": "04a96d2244efa8bd912101bc3b318365c3473e0dbf004a99b98a2ff23e606572"
+    },
+    "0294037f390a4351926c11caf3e5c43e": {
+      "uid": "0294037f390a4351926c11caf3e5c43e",
+      "name": "FPV Drone",
+      "url": "https://sketchfab.com/3d-models/fpv-drone-0294037f390a4351926c11caf3e5c43e",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+        "label": "CC Attribution",
+        "fullName": "Creative Commons Attribution",
+        "requirements": "Author must be credited. Commercial use is allowed.",
+        "url": "http://creativecommons.org/licenses/by/4.0/",
+        "slug": "by"
+      },
+      "author": "Jeyhun1985",
+      "author_username": "Jeyhun1985",
+      "origin_flags": [
+        "War Thunder"
+      ],
+      "description_sha256": "fd436a999f35bbe4df33eb3f03740f42aaf1902250643d57f2a51711610c6674"
+    },
+    "06785d815b194835a8b762ef8046b10e": {
+      "uid": "06785d815b194835a8b762ef8046b10e",
+      "name": "M-SHORAD Stryker – US Army (WARNO mod)",
+      "url": "https://sketchfab.com/3d-models/m-shorad-stryker-us-army-warno-mod-06785d815b194835a8b762ef8046b10e",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/72eb2b1960364637901eacce19283624",
+        "label": "Free Standard",
+        "fullName": "Free Standard",
+        "requirements": "Under basic restrictions, use worldwide, on all types of media, commercially or not, and in all types of derivative works",
+        "url": "https://sketchfab.com/licenses",
+        "slug": "free-st"
+      },
+      "author": "rran81",
+      "author_username": "rran81",
+      "origin_flags": [],
+      "description_sha256": "fa77dfec432b4945038c0c694d81a9a165c0bcd265bd0442388b1c75ee584289"
+    },
+    "0e20ef4f6ffa4d62bb9710fc4646774a": {
+      "uid": "0e20ef4f6ffa4d62bb9710fc4646774a",
+      "name": "[OD]Z-20A Universal Helicopter 直20A通用直升机",
+      "url": "https://sketchfab.com/3d-models/odz-20a-universal-helicopter-20a-0e20ef4f6ffa4d62bb9710fc4646774a",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/72eb2b1960364637901eacce19283624",
+        "label": "Free Standard",
+        "fullName": "Free Standard",
+        "requirements": "Under basic restrictions, use worldwide, on all types of media, commercially or not, and in all types of derivative works",
+        "url": "https://sketchfab.com/licenses",
+        "slug": "free-st"
+      },
+      "author": "EXcaliburK117",
+      "author_username": "EXcalibur117",
+      "origin_flags": [],
+      "description_sha256": "5e37e616720a5e64b1e8b220e11cd998b6a465c9a0deaefca8be8b01839e84c0"
+    },
+    "10ea7349c7574ca7a43991eece92c9a9": {
+      "uid": "10ea7349c7574ca7a43991eece92c9a9",
+      "name": "Centurion C-RAM",
+      "url": "https://sketchfab.com/3d-models/centurion-c-ram-10ea7349c7574ca7a43991eece92c9a9",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+        "label": "CC Attribution",
+        "fullName": "Creative Commons Attribution",
+        "requirements": "Author must be credited. Commercial use is allowed.",
+        "url": "http://creativecommons.org/licenses/by/4.0/",
+        "slug": "by"
+      },
+      "author": "Muhamad Mirza Arrafi",
+      "author_username": "MirzaArrafiERV_45",
+      "origin_flags": [],
+      "description_sha256": "647dc13654f0a4f507f91972811dbdfdc6525cf56df432f3ae6ececdfe2ff0d2"
+    },
+    "1c9229b49915454c8ff22605f8cc7b66": {
+      "uid": "1c9229b49915454c8ff22605f8cc7b66",
+      "name": "USS Jack H. Lucas DDG-125",
+      "url": "https://sketchfab.com/3d-models/uss-jack-h-lucas-ddg-125-1c9229b49915454c8ff22605f8cc7b66",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+        "label": "CC Attribution",
+        "fullName": "Creative Commons Attribution",
+        "requirements": "Author must be credited. Commercial use is allowed.",
+        "url": "http://creativecommons.org/licenses/by/4.0/",
+        "slug": "by"
+      },
+      "author": "SB-129",
+      "author_username": "hrd4588",
+      "origin_flags": [],
+      "description_sha256": "073aa9e8cb9bbfe958b0b679488d2e343ad86d49f32a99b29c8300172afd6452"
+    },
+    "246c635701c0421ca02e67202a6494e9": {
+      "uid": "246c635701c0421ca02e67202a6494e9",
+      "name": "Chinese HQ-9",
+      "url": "https://sketchfab.com/3d-models/chinese-hq-9-246c635701c0421ca02e67202a6494e9",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+        "label": "CC Attribution",
+        "fullName": "Creative Commons Attribution",
+        "requirements": "Author must be credited. Commercial use is allowed.",
+        "url": "http://creativecommons.org/licenses/by/4.0/",
+        "slug": "by"
+      },
+      "author": "42manako",
+      "author_username": "42manako",
+      "origin_flags": [],
+      "description_sha256": "dbbfd20527ca4394055b5e549e071bd9deb9a004d007c890ddd7ae401463ce08"
+    },
+    "291dc8f07a494751b318e623b89cf538": {
+      "uid": "291dc8f07a494751b318e623b89cf538",
+      "name": "Oshkosh M-ATV",
+      "url": "https://sketchfab.com/3d-models/oshkosh-m-atv-291dc8f07a494751b318e623b89cf538",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+        "label": "CC Attribution",
+        "fullName": "Creative Commons Attribution",
+        "requirements": "Author must be credited. Commercial use is allowed.",
+        "url": "http://creativecommons.org/licenses/by/4.0/",
+        "slug": "by"
+      },
+      "author": "42manako",
+      "author_username": "42manako",
+      "origin_flags": [],
+      "description_sha256": "7121443773659a547f010239b4cf09c689c526e2a80706ec282c24f3af2f362f"
+    },
+    "2eb8f909fef54125b2cc20373cced26b": {
+      "uid": "2eb8f909fef54125b2cc20373cced26b",
+      "name": "MQ-1C Gray Eagle UAV – US Army (WARNO mod)",
+      "url": "https://sketchfab.com/3d-models/mq-1c-gray-eagle-uav-us-army-warno-mod-2eb8f909fef54125b2cc20373cced26b",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/72eb2b1960364637901eacce19283624",
+        "label": "Free Standard",
+        "fullName": "Free Standard",
+        "requirements": "Under basic restrictions, use worldwide, on all types of media, commercially or not, and in all types of derivative works",
+        "url": "https://sketchfab.com/licenses",
+        "slug": "free-st"
+      },
+      "author": "rran81",
+      "author_username": "rran81",
+      "origin_flags": [],
+      "description_sha256": "816414ed7626fd35600e6ddaf3af313ab7060d983eae9294eb500405f9046448"
+    },
+    "3213a404e5cb4fb68f778b9acae5109c": {
+      "uid": "3213a404e5cb4fb68f778b9acae5109c",
+      "name": "Sukhoi Su-35 - Fighter Jet - Free",
+      "url": "https://sketchfab.com/3d-models/sukhoi-su-35-fighter-jet-free-3213a404e5cb4fb68f778b9acae5109c",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/2628dbe5140a4e9592126c8df566c0b7",
+        "label": "CC Attribution-NonCommercial-ShareAlike",
+        "fullName": "CC Attribution-NonCommercial-ShareAlike",
+        "requirements": "Author must be credited. No commercial use. Modified versions must have the same license.",
+        "url": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+        "slug": "by-nc-sa"
+      },
+      "author": "bohmerang",
+      "author_username": "bohmerang",
+      "origin_flags": [],
+      "description_sha256": "b29941039decf7a9c8e11d5c54d35032320c4cbdfd963852aa3f5c68f5185d01"
+    },
+    "361991c9874d4680931b3e0d23500e43": {
+      "uid": "361991c9874d4680931b3e0d23500e43",
+      "name": "Lockheed AC-130 \"Hercules\"",
+      "url": "https://sketchfab.com/3d-models/lockheed-ac-130-hercules-361991c9874d4680931b3e0d23500e43",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+        "label": "CC Attribution",
+        "fullName": "Creative Commons Attribution",
+        "requirements": "Author must be credited. Commercial use is allowed.",
+        "url": "http://creativecommons.org/licenses/by/4.0/",
+        "slug": "by"
+      },
+      "author": "helijah",
+      "author_username": "helijah",
+      "origin_flags": [],
+      "description_sha256": "1288cdcce748aa07d746198bbbdd66caea746f0544d7e64fb04f5f507f7c77f0"
+    },
+    "37085f458d7943cd8314372af76e0f67": {
+      "uid": "37085f458d7943cd8314372af76e0f67",
+      "name": "Shenyang J-35",
+      "url": "https://sketchfab.com/3d-models/shenyang-j-35-37085f458d7943cd8314372af76e0f67",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+        "label": "CC Attribution",
+        "fullName": "Creative Commons Attribution",
+        "requirements": "Author must be credited. Commercial use is allowed.",
+        "url": "http://creativecommons.org/licenses/by/4.0/",
+        "slug": "by"
+      },
+      "author": "SB-129",
+      "author_username": "hrd4588",
+      "origin_flags": [],
+      "description_sha256": "a976754e82fe545747d08255b601273f7b4fb86e7b52214b99139d163334992d"
+    },
+    "38b0c64bd552431394efa8625d7f5144": {
+      "uid": "38b0c64bd552431394efa8625d7f5144",
+      "name": "Boeing B-52 Stratofortress",
+      "url": "https://sketchfab.com/3d-models/boeing-b-52-stratofortress-38b0c64bd552431394efa8625d7f5144",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+        "label": "CC Attribution",
+        "fullName": "Creative Commons Attribution",
+        "requirements": "Author must be credited. Commercial use is allowed.",
+        "url": "http://creativecommons.org/licenses/by/4.0/",
+        "slug": "by"
+      },
+      "author": "bohmerang",
+      "author_username": "bohmerang",
+      "origin_flags": [],
+      "description_sha256": "9c391d9ca6db2c19ed526b0192bdf95ef5c6935c8672d1a0094d691fc5ddec80"
+    },
+    "3a9fc646cf0a4e56a574ee54c8f61686": {
+      "uid": "3a9fc646cf0a4e56a574ee54c8f61686",
+      "name": "Chinese PLZ-05",
+      "url": "https://sketchfab.com/3d-models/chinese-plz-05-3a9fc646cf0a4e56a574ee54c8f61686",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+        "label": "CC Attribution",
+        "fullName": "Creative Commons Attribution",
+        "requirements": "Author must be credited. Commercial use is allowed.",
+        "url": "http://creativecommons.org/licenses/by/4.0/",
+        "slug": "by"
+      },
+      "author": "42manako",
+      "author_username": "42manako",
+      "origin_flags": [
+        "War Thunder"
+      ],
+      "description_sha256": "4e25ababe6a552a3a1960e239926ba284906c04d10936136ca2de15275c9add8"
+    },
+    "3fc134024b69403bb5df5ab3aff48919": {
+      "uid": "3fc134024b69403bb5df5ab3aff48919",
+      "name": "Boeing P-8 Poseidon",
+      "url": "https://sketchfab.com/3d-models/boeing-p-8-poseidon-3fc134024b69403bb5df5ab3aff48919",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+        "label": "CC Attribution",
+        "fullName": "Creative Commons Attribution",
+        "requirements": "Author must be credited. Commercial use is allowed.",
+        "url": "http://creativecommons.org/licenses/by/4.0/",
+        "slug": "by"
+      },
+      "author": "Muhamad Mirza Arrafi",
+      "author_username": "MirzaArrafiERV_45",
+      "origin_flags": [],
+      "description_sha256": "38fca46ce49af650cf3f8575507dd7327048f1a7b546284ae3626a1c23069929"
+    },
+    "429bf4a57386462db28781d910511e40": {
+      "uid": "429bf4a57386462db28781d910511e40",
+      "name": "JLTV",
+      "url": "https://sketchfab.com/3d-models/jltv-429bf4a57386462db28781d910511e40",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+        "label": "CC Attribution",
+        "fullName": "Creative Commons Attribution",
+        "requirements": "Author must be credited. Commercial use is allowed.",
+        "url": "http://creativecommons.org/licenses/by/4.0/",
+        "slug": "by"
+      },
+      "author": "ALI1388",
+      "author_username": "ALI1388",
+      "origin_flags": [],
+      "description_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "43bd5fdaf0024d5488aeee311aca8eca": {
+      "uid": "43bd5fdaf0024d5488aeee311aca8eca",
+      "name": "Norinco PGZ-95",
+      "url": "https://sketchfab.com/3d-models/norinco-pgz-95-43bd5fdaf0024d5488aeee311aca8eca",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+        "label": "CC Attribution",
+        "fullName": "Creative Commons Attribution",
+        "requirements": "Author must be credited. Commercial use is allowed.",
+        "url": "http://creativecommons.org/licenses/by/4.0/",
+        "slug": "by"
+      },
+      "author": "42manako",
+      "author_username": "42manako",
+      "origin_flags": [],
+      "description_sha256": "6771e3309faf6c21bcac69f95cc2f1ddaec5ca7a788f081bffa3ad1b43a3f5a9"
+    },
+    "47c27da17c2a4c3da668d9b0014e7af6": {
+      "uid": "47c27da17c2a4c3da668d9b0014e7af6",
+      "name": "FMTV M1085a 6x6 Cargo truck",
+      "url": "https://sketchfab.com/3d-models/fmtv-m1085a-6x6-cargo-truck-47c27da17c2a4c3da668d9b0014e7af6",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/72eb2b1960364637901eacce19283624",
+        "label": "Free Standard",
+        "fullName": "Free Standard",
+        "requirements": "Under basic restrictions, use worldwide, on all types of media, commercially or not, and in all types of derivative works",
+        "url": "https://sketchfab.com/licenses",
+        "slug": "free-st"
+      },
+      "author": "frutabela",
+      "author_username": "frutabela",
+      "origin_flags": [],
+      "description_sha256": "d586d568c3f5e2cf5575b9a8ca78aea062596bb05994180652eaf186fe0b6141"
+    },
+    "48bbc0e9092045c0a990ef7afdab4a49": {
+      "uid": "48bbc0e9092045c0a990ef7afdab4a49",
+      "name": "Chinese ZLT-11",
+      "url": "https://sketchfab.com/3d-models/chinese-zlt-11-48bbc0e9092045c0a990ef7afdab4a49",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+        "label": "CC Attribution",
+        "fullName": "Creative Commons Attribution",
+        "requirements": "Author must be credited. Commercial use is allowed.",
+        "url": "http://creativecommons.org/licenses/by/4.0/",
+        "slug": "by"
+      },
+      "author": "42manako",
+      "author_username": "42manako",
+      "origin_flags": [
+        "War Thunder"
+      ],
+      "description_sha256": "48feee8ccddfaff0af151fb0103f817fed38eecc2e5474677477035670625e6a"
+    },
+    "4bc3c465047c4baf8fd8ffe0fb989af4": {
+      "uid": "4bc3c465047c4baf8fd8ffe0fb989af4",
+      "name": "Norinco PLL-05",
+      "url": "https://sketchfab.com/3d-models/norinco-pll-05-4bc3c465047c4baf8fd8ffe0fb989af4",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+        "label": "CC Attribution",
+        "fullName": "Creative Commons Attribution",
+        "requirements": "Author must be credited. Commercial use is allowed.",
+        "url": "http://creativecommons.org/licenses/by/4.0/",
+        "slug": "by"
+      },
+      "author": "42manako",
+      "author_username": "42manako",
+      "origin_flags": [],
+      "description_sha256": "d0897842c57d81cb709c63678ee285761940e06ceb35bfaaa7fb3cb5bb3b0267"
+    },
+    "4e815bfeccd94587889be4ce292c3285": {
+      "uid": "4e815bfeccd94587889be4ce292c3285",
+      "name": "AFT-10 (Armored Warfare)",
+      "url": "https://sketchfab.com/3d-models/aft-10-armored-warfare-4e815bfeccd94587889be4ce292c3285",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+        "label": "CC Attribution",
+        "fullName": "Creative Commons Attribution",
+        "requirements": "Author must be credited. Commercial use is allowed.",
+        "url": "http://creativecommons.org/licenses/by/4.0/",
+        "slug": "by"
+      },
+      "author": "KojfDiscord",
+      "author_username": "KojfDiscord",
+      "origin_flags": [
+        "Armored Warfare"
+      ],
+      "description_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "4ed5556d3ea64463b9a8b4483e9a6059": {
+      "uid": "4ed5556d3ea64463b9a8b4483e9a6059",
+      "name": "HQ-11",
+      "url": "https://sketchfab.com/3d-models/hq-11-4ed5556d3ea64463b9a8b4483e9a6059",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+        "label": "CC Attribution",
+        "fullName": "Creative Commons Attribution",
+        "requirements": "Author must be credited. Commercial use is allowed.",
+        "url": "http://creativecommons.org/licenses/by/4.0/",
+        "slug": "by"
+      },
+      "author": "billsnavycareer",
+      "author_username": "billsnavycareer",
+      "origin_flags": [
+        "War Thunder"
+      ],
+      "description_sha256": "10dc3280a4561e9ae1f28c83e382c0dbc080322340f1ee540b5352661bcfbd9b"
+    },
+    "4fe7519b19324d0bb4817dda7581afb2": {
+      "uid": "4fe7519b19324d0bb4817dda7581afb2",
+      "name": "Boeing E-7 Wedgetail AEW&C",
+      "url": "https://sketchfab.com/3d-models/boeing-e-7-wedgetail-aewc-4fe7519b19324d0bb4817dda7581afb2",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+        "label": "CC Attribution",
+        "fullName": "Creative Commons Attribution",
+        "requirements": "Author must be credited. Commercial use is allowed.",
+        "url": "http://creativecommons.org/licenses/by/4.0/",
+        "slug": "by"
+      },
+      "author": "Muhamad Mirza Arrafi",
+      "author_username": "MirzaArrafiERV_45",
+      "origin_flags": [],
+      "description_sha256": "9a6c1d465cf9221319ff59bc716cea3fae41e6888b1b3278c7b27e9c29458a37"
+    },
+    "508de5c48845456bb033fb267ebe1d1e": {
+      "uid": "508de5c48845456bb033fb267ebe1d1e",
+      "name": "F-22 Raptor - Fighter Jet - Free",
+      "url": "https://sketchfab.com/3d-models/f-22-raptor-fighter-jet-free-508de5c48845456bb033fb267ebe1d1e",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/2628dbe5140a4e9592126c8df566c0b7",
+        "label": "CC Attribution-NonCommercial-ShareAlike",
+        "fullName": "CC Attribution-NonCommercial-ShareAlike",
+        "requirements": "Author must be credited. No commercial use. Modified versions must have the same license.",
+        "url": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+        "slug": "by-nc-sa"
+      },
+      "author": "bohmerang",
+      "author_username": "bohmerang",
+      "origin_flags": [],
+      "description_sha256": "0b63f5d85a0b9ef4360f96feabe8917b2ee9c5fef64e2a719c0b25dcca4e4bc5"
+    },
+    "50e0f40db03444178598e336ae675fad": {
+      "uid": "50e0f40db03444178598e336ae675fad",
+      "name": "Chinese HQ-17",
+      "url": "https://sketchfab.com/3d-models/chinese-hq-17-50e0f40db03444178598e336ae675fad",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+        "label": "CC Attribution",
+        "fullName": "Creative Commons Attribution",
+        "requirements": "Author must be credited. Commercial use is allowed.",
+        "url": "http://creativecommons.org/licenses/by/4.0/",
+        "slug": "by"
+      },
+      "author": "42manako",
+      "author_username": "42manako",
+      "origin_flags": [
+        "War Thunder"
+      ],
+      "description_sha256": "97a525d5cc7a550166c9966cdc1f9d3cd5852f8e30f2bd280e4418b9b0d879a0"
+    },
+    "519df675d6c9482f8caae4b9ed6fa90a": {
+      "uid": "519df675d6c9482f8caae4b9ed6fa90a",
+      "name": "Changhe Z-10",
+      "url": "https://sketchfab.com/3d-models/changhe-z-10-519df675d6c9482f8caae4b9ed6fa90a",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+        "label": "CC Attribution",
+        "fullName": "Creative Commons Attribution",
+        "requirements": "Author must be credited. Commercial use is allowed.",
+        "url": "http://creativecommons.org/licenses/by/4.0/",
+        "slug": "by"
+      },
+      "author": "42manako",
+      "author_username": "42manako",
+      "origin_flags": [],
+      "description_sha256": "b74a6cff3ccbc1a1ca80433763c44417f06637493a6345a59bab4ae2fd862745"
+    },
+    "5aa5725c3241441abc8150e15c715545": {
+      "uid": "5aa5725c3241441abc8150e15c715545",
+      "name": "Z-21 Brave Typhoon Attack helicopter 勇敢的台风",
+      "url": "https://sketchfab.com/3d-models/z-21-brave-typhoon-attack-helicopter-5aa5725c3241441abc8150e15c715545",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/34b725081a6a4184957efaec2cb84ed3",
+        "label": "CC Attribution-NonCommercial-NoDerivs",
+        "fullName": "CC Attribution-NonCommercial-NoDerivs",
+        "requirements": "Author must be credited. No commercial use. Modified versions can not be distributed.",
+        "url": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+        "slug": "by-nc-nd"
+      },
+      "author": "Late Nite Game Studios",
+      "author_username": "jloiacono82",
+      "origin_flags": [
+        "Battlefield"
+      ],
+      "description_sha256": "0ea15af8d6a70b9dcd26f94de1a9406f48878280b6f300fd9d19de4d2eaea995"
+    },
+    "5b109fd4df99487fa15d9e8ef00a0906": {
+      "uid": "5b109fd4df99487fa15d9e8ef00a0906",
+      "name": "SwitchBlade600",
+      "url": "https://sketchfab.com/3d-models/switchblade600-5b109fd4df99487fa15d9e8ef00a0906",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+        "label": "CC Attribution",
+        "fullName": "Creative Commons Attribution",
+        "requirements": "Author must be credited. Commercial use is allowed.",
+        "url": "http://creativecommons.org/licenses/by/4.0/",
+        "slug": "by"
+      },
+      "author": "realbazingamo",
+      "author_username": "realbazingamo",
+      "origin_flags": [],
+      "description_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "5dcf02be61c44d6badfca44f71765958": {
+      "uid": "5dcf02be61c44d6badfca44f71765958",
+      "name": "AH-1Z Viper Attack Helicopter – Military Gunship",
+      "url": "https://sketchfab.com/3d-models/ah-1z-viper-attack-helicopter-military-gunship-5dcf02be61c44d6badfca44f71765958",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+        "label": "CC Attribution",
+        "fullName": "Creative Commons Attribution",
+        "requirements": "Author must be credited. Commercial use is allowed.",
+        "url": "http://creativecommons.org/licenses/by/4.0/",
+        "slug": "by"
+      },
+      "author": "DevPoly3D",
+      "author_username": "DevPoly3D",
+      "origin_flags": [],
+      "description_sha256": "f1aba851d8516749fb44a7281a3054f18aedab25d1b01b930afc9d23eb57faff"
+    },
+    "5fb34fab137c430988fd5642a3b87db3": {
+      "uid": "5fb34fab137c430988fd5642a3b87db3",
+      "name": "Nasams 1 Surface-to-Air Missile System",
+      "url": "https://sketchfab.com/3d-models/nasams-1-surface-to-air-missile-system-5fb34fab137c430988fd5642a3b87db3",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+        "label": "CC Attribution",
+        "fullName": "Creative Commons Attribution",
+        "requirements": "Author must be credited. Commercial use is allowed.",
+        "url": "http://creativecommons.org/licenses/by/4.0/",
+        "slug": "by"
+      },
+      "author": "Muhamad Mirza Arrafi",
+      "author_username": "MirzaArrafiERV_45",
+      "origin_flags": [],
+      "description_sha256": "61dd1669b3c825cc80a2d0b0dccfd76b5fbc356df3aca8cb401da6dc54da6a77"
+    },
+    "614e03667a344363a9d171e857d08083": {
+      "uid": "614e03667a344363a9d171e857d08083",
+      "name": "Airbus EC145 E-2 HUNAF",
+      "url": "https://sketchfab.com/3d-models/airbus-ec145-e-2-hunaf-614e03667a344363a9d171e857d08083",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+        "label": "CC Attribution",
+        "fullName": "Creative Commons Attribution",
+        "requirements": "Author must be credited. Commercial use is allowed.",
+        "url": "http://creativecommons.org/licenses/by/4.0/",
+        "slug": "by"
+      },
+      "author": "CloudHubOmniTeam",
+      "author_username": "cloudhub",
+      "origin_flags": [],
+      "description_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "6b0cb86c094048ea811ef0faf570b4b9": {
+      "uid": "6b0cb86c094048ea811ef0faf570b4b9",
+      "name": "Shenyang J-50",
+      "url": "https://sketchfab.com/3d-models/shenyang-j-50-6b0cb86c094048ea811ef0faf570b4b9",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+        "label": "CC Attribution",
+        "fullName": "Creative Commons Attribution",
+        "requirements": "Author must be credited. Commercial use is allowed.",
+        "url": "http://creativecommons.org/licenses/by/4.0/",
+        "slug": "by"
+      },
+      "author": "Chenzoss",
+      "author_username": "Chenzoss",
+      "origin_flags": [],
+      "description_sha256": "3e2a11da4fc818f49cf8d27a56b7b252b315971f42d3d889f5284d8531091587"
+    },
+    "733addfd5ec54a1f83a72b390f0f9be4": {
+      "uid": "733addfd5ec54a1f83a72b390f0f9be4",
+      "name": "M109A7 Paladin SPH – US Army (WARNO mod)",
+      "url": "https://sketchfab.com/3d-models/m109a7-paladin-sph-us-army-warno-mod-733addfd5ec54a1f83a72b390f0f9be4",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/72eb2b1960364637901eacce19283624",
+        "label": "Free Standard",
+        "fullName": "Free Standard",
+        "requirements": "Under basic restrictions, use worldwide, on all types of media, commercially or not, and in all types of derivative works",
+        "url": "https://sketchfab.com/licenses",
+        "slug": "free-st"
+      },
+      "author": "rran81",
+      "author_username": "rran81",
+      "origin_flags": [],
+      "description_sha256": "d15169c2c55aa581ed8023f8b0ebdbadf1d6fda91363dc17e6a963d2fba41058"
+    },
+    "7beac27df0af4a29808615c07b91d6b3": {
+      "uid": "7beac27df0af4a29808615c07b91d6b3",
+      "name": "Shaanxi SX2190",
+      "url": "https://sketchfab.com/3d-models/shaanxi-sx2190-7beac27df0af4a29808615c07b91d6b3",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+        "label": "CC Attribution",
+        "fullName": "Creative Commons Attribution",
+        "requirements": "Author must be credited. Commercial use is allowed.",
+        "url": "http://creativecommons.org/licenses/by/4.0/",
+        "slug": "by"
+      },
+      "author": "42manako",
+      "author_username": "42manako",
+      "origin_flags": [],
+      "description_sha256": "19801e03bd6d1792253016ec3b9ecd29c2caa741daa942465991ef7b0aee146a"
+    },
+    "7db04398d9524a36a6e08bead0050b76": {
+      "uid": "7db04398d9524a36a6e08bead0050b76",
+      "name": "USS INDEPENDENCE  LCS-2",
+      "url": "https://sketchfab.com/3d-models/uss-independence-lcs-2-7db04398d9524a36a6e08bead0050b76",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+        "label": "CC Attribution",
+        "fullName": "Creative Commons Attribution",
+        "requirements": "Author must be credited. Commercial use is allowed.",
+        "url": "http://creativecommons.org/licenses/by/4.0/",
+        "slug": "by"
+      },
+      "author": "Muhamad Mirza Arrafi",
+      "author_username": "MirzaArrafiERV_45",
+      "origin_flags": [],
+      "description_sha256": "6b25afabea47d8c99853b6c7e72135428a4a56819afea3cbbe34ecea0a8570d2"
+    },
+    "817bcfb55c3e4fcb864e4296e2e57a95": {
+      "uid": "817bcfb55c3e4fcb864e4296e2e57a95",
+      "name": "Chengdu J-20 Fighter",
+      "url": "https://sketchfab.com/3d-models/chengdu-j-20-fighter-817bcfb55c3e4fcb864e4296e2e57a95",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+        "label": "CC Attribution",
+        "fullName": "Creative Commons Attribution",
+        "requirements": "Author must be credited. Commercial use is allowed.",
+        "url": "http://creativecommons.org/licenses/by/4.0/",
+        "slug": "by"
+      },
+      "author": "andertan",
+      "author_username": "andertan",
+      "origin_flags": [],
+      "description_sha256": "6e2eb159540869a318d529b64d6ea9d044797b0a0293536e65477b0898cf1c7d"
+    },
+    "890ed895f92b4cf89d6b6c468c2ed704": {
+      "uid": "890ed895f92b4cf89d6b6c468c2ed704",
+      "name": "PGZ-09",
+      "url": "https://sketchfab.com/3d-models/pgz-09-890ed895f92b4cf89d6b6c468c2ed704",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+        "label": "CC Attribution",
+        "fullName": "Creative Commons Attribution",
+        "requirements": "Author must be credited. Commercial use is allowed.",
+        "url": "http://creativecommons.org/licenses/by/4.0/",
+        "slug": "by"
+      },
+      "author": "billsnavycareer",
+      "author_username": "billsnavycareer",
+      "origin_flags": [
+        "War Thunder"
+      ],
+      "description_sha256": "57dc18481ccb5f73d65aef7f84773588cbc49b517e1b0f1f36729078d730197c"
+    },
+    "91b3e21c4c044180bcd5055c343e3e60": {
+      "uid": "91b3e21c4c044180bcd5055c343e3e60",
+      "name": "EA-18G Growler – US Navy (WARNO mod)",
+      "url": "https://sketchfab.com/3d-models/ea-18g-growler-us-navy-warno-mod-91b3e21c4c044180bcd5055c343e3e60",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/72eb2b1960364637901eacce19283624",
+        "label": "Free Standard",
+        "fullName": "Free Standard",
+        "requirements": "Under basic restrictions, use worldwide, on all types of media, commercially or not, and in all types of derivative works",
+        "url": "https://sketchfab.com/licenses",
+        "slug": "free-st"
+      },
+      "author": "rran81",
+      "author_username": "rran81",
+      "origin_flags": [],
+      "description_sha256": "309bf91b6d3a6f0e939dc0b139247633a78a4e55c0034ba6e7cc3c230dd100ed"
+    },
+    "9335f45a54e74ffea9301acf17615630": {
+      "uid": "9335f45a54e74ffea9301acf17615630",
+      "name": "M142 HIMARS | FREE MODEL",
+      "url": "https://sketchfab.com/3d-models/m142-himars-free-model-9335f45a54e74ffea9301acf17615630",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+        "label": "CC Attribution",
+        "fullName": "Creative Commons Attribution",
+        "requirements": "Author must be credited. Commercial use is allowed.",
+        "url": "http://creativecommons.org/licenses/by/4.0/",
+        "slug": "by"
+      },
+      "author": "Denys Cherkasov",
+      "author_username": "Denys.Cherkasov",
+      "origin_flags": [],
+      "description_sha256": "5cd3b96f24e18551ac8eace0f39c069e9a45001e0df30fbc8fa7ea1591a90251"
+    },
+    "96e1077637f545d8bed38bf3d45f1455": {
+      "uid": "96e1077637f545d8bed38bf3d45f1455",
+      "name": "Ukrainian Maxxpro MRAP (winter)",
+      "url": "https://sketchfab.com/3d-models/ukrainian-maxxpro-mrap-winter-96e1077637f545d8bed38bf3d45f1455",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/bbfe3f7dbcdd4122b966b85b9786a989",
+        "label": "CC Attribution-NonCommercial",
+        "fullName": "Creative Commons Attribution-NonCommercial",
+        "requirements": "Author must be credited. No commercial use.",
+        "url": "http://creativecommons.org/licenses/by-nc/4.0/",
+        "slug": "by-nc"
+      },
+      "author": "42manako",
+      "author_username": "42manako",
+      "origin_flags": [],
+      "description_sha256": "4b99d8900670f17966023d19b0846159e29112bc86520d96253c64ad330d7f0f"
+    },
+    "9b9748ec450444a1862e38231a598896": {
+      "uid": "9b9748ec450444a1862e38231a598896",
+      "name": "F-15EX",
+      "url": "https://sketchfab.com/3d-models/f-15ex-9b9748ec450444a1862e38231a598896",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+        "label": "CC Attribution",
+        "fullName": "Creative Commons Attribution",
+        "requirements": "Author must be credited. Commercial use is allowed.",
+        "url": "http://creativecommons.org/licenses/by/4.0/",
+        "slug": "by"
+      },
+      "author": "yichentao1",
+      "author_username": "yichentao1",
+      "origin_flags": [],
+      "description_sha256": "8d7021578b37fe687a22238db29f0ead2d87a0a833c8ac239f171e64e6052e84"
+    },
+    "9c4cbc8f3c624625a1621032d7f58dc1": {
+      "uid": "9c4cbc8f3c624625a1621032d7f58dc1",
+      "name": "ZTQ-15 (Armored Warfare)",
+      "url": "https://sketchfab.com/3d-models/ztq-15-armored-warfare-9c4cbc8f3c624625a1621032d7f58dc1",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+        "label": "CC Attribution",
+        "fullName": "Creative Commons Attribution",
+        "requirements": "Author must be credited. Commercial use is allowed.",
+        "url": "http://creativecommons.org/licenses/by/4.0/",
+        "slug": "by"
+      },
+      "author": "KojfDiscord",
+      "author_username": "KojfDiscord",
+      "origin_flags": [
+        "Armored Warfare"
+      ],
+      "description_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "9c61d33c189c4cc9b5b2a9d6bc6389cc": {
+      "uid": "9c61d33c189c4cc9b5b2a9d6bc6389cc",
+      "name": "Constellation Frigate",
+      "url": "https://sketchfab.com/3d-models/constellation-frigate-9c61d33c189c4cc9b5b2a9d6bc6389cc",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+        "label": "CC Attribution",
+        "fullName": "Creative Commons Attribution",
+        "requirements": "Author must be credited. Commercial use is allowed.",
+        "url": "http://creativecommons.org/licenses/by/4.0/",
+        "slug": "by"
+      },
+      "author": "lanhstran",
+      "author_username": "lanhstran",
+      "origin_flags": [],
+      "description_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "9c7f7525c254404b89abfe3dd4394bac": {
+      "uid": "9c7f7525c254404b89abfe3dd4394bac",
+      "name": "ZSL-92",
+      "url": "https://sketchfab.com/3d-models/zsl-92-9c7f7525c254404b89abfe3dd4394bac",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+        "label": "CC Attribution",
+        "fullName": "Creative Commons Attribution",
+        "requirements": "Author must be credited. Commercial use is allowed.",
+        "url": "http://creativecommons.org/licenses/by/4.0/",
+        "slug": "by"
+      },
+      "author": "billsnavycareer",
+      "author_username": "billsnavycareer",
+      "origin_flags": [
+        "War Thunder"
+      ],
+      "description_sha256": "fc7fdaab3df4cb61eead9044e7fcbeb9f3f7b17406527b959a60325b9e9155c6"
+    },
+    "9cd4a623a52b41c5b13475157c61b9e1": {
+      "uid": "9cd4a623a52b41c5b13475157c61b9e1",
+      "name": "Northrop Grumman RQ-4B Global Hawk — 05-2026",
+      "url": "https://sketchfab.com/3d-models/northrop-grumman-rq-4b-global-hawk-05-2026-9cd4a623a52b41c5b13475157c61b9e1",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/7c23a1ba438d4306920229c12afcb5f9",
+        "label": "CC0 Public Domain",
+        "fullName": "CC0 Public Domain",
+        "requirements": "Credit is not mandatory. Commercial use is allowed.",
+        "url": "http://creativecommons.org/publicdomain/zero/1.0/",
+        "slug": "cc0"
+      },
+      "author": "mgg8",
+      "author_username": "mgg8",
+      "origin_flags": [],
+      "description_sha256": "b234cf9066d72957438a3339a35f2de257e2709fe3f3588942a8e1d2c0564f5a"
+    },
+    "9cd6b00813c04401a5427ae71b7a0cdc": {
+      "uid": "9cd6b00813c04401a5427ae71b7a0cdc",
+      "name": "Northrop Grumman B-2 Spirit - FREE",
+      "url": "https://sketchfab.com/3d-models/northrop-grumman-b-2-spirit-free-9cd6b00813c04401a5427ae71b7a0cdc",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/2628dbe5140a4e9592126c8df566c0b7",
+        "label": "CC Attribution-NonCommercial-ShareAlike",
+        "fullName": "CC Attribution-NonCommercial-ShareAlike",
+        "requirements": "Author must be credited. No commercial use. Modified versions must have the same license.",
+        "url": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+        "slug": "by-nc-sa"
+      },
+      "author": "bohmerang",
+      "author_username": "bohmerang",
+      "origin_flags": [],
+      "description_sha256": "ccc9848b4fe848b6e3d5479691e80a7bf0ffa5c2ca9d578b7376ea7ee38fc687"
+    },
+    "9e16d468f7fa416a8e44732a39aaefe7": {
+      "uid": "9e16d468f7fa416a8e44732a39aaefe7",
+      "name": "Oshkosh MTVR Amk23",
+      "url": "https://sketchfab.com/3d-models/oshkosh-mtvr-amk23-9e16d468f7fa416a8e44732a39aaefe7",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+        "label": "CC Attribution",
+        "fullName": "Creative Commons Attribution",
+        "requirements": "Author must be credited. Commercial use is allowed.",
+        "url": "http://creativecommons.org/licenses/by/4.0/",
+        "slug": "by"
+      },
+      "author": "42manako",
+      "author_username": "42manako",
+      "origin_flags": [],
+      "description_sha256": "032ccc0114b9d44f0e4d82965cfd631a8bd0ab1e10d5c4367e705a45d65f5cb5"
+    },
+    "a06d6113cfb44a0aa7b8f17106aca9c4": {
+      "uid": "a06d6113cfb44a0aa7b8f17106aca9c4",
+      "name": "F-35A Lightning II",
+      "url": "https://sketchfab.com/3d-models/f-35a-lightning-ii-a06d6113cfb44a0aa7b8f17106aca9c4",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+        "label": "CC Attribution",
+        "fullName": "Creative Commons Attribution",
+        "requirements": "Author must be credited. Commercial use is allowed.",
+        "url": "http://creativecommons.org/licenses/by/4.0/",
+        "slug": "by"
+      },
+      "author": "shangus930",
+      "author_username": "shangus930",
+      "origin_flags": [
+        "DCS World"
+      ],
+      "description_sha256": "6ac9d6b43ddb8a726424312088da758e2a6f7388e02402dad61055a806f677ca"
+    },
+    "aa78a52f397642d19ad3a854200c9025": {
+      "uid": "aa78a52f397642d19ad3a854200c9025",
+      "name": "M1126 Stryker (.50 cal)",
+      "url": "https://sketchfab.com/3d-models/m1126-stryker-50-cal-aa78a52f397642d19ad3a854200c9025",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/bbfe3f7dbcdd4122b966b85b9786a989",
+        "label": "CC Attribution-NonCommercial",
+        "fullName": "Creative Commons Attribution-NonCommercial",
+        "requirements": "Author must be credited. No commercial use.",
+        "url": "http://creativecommons.org/licenses/by-nc/4.0/",
+        "slug": "by-nc"
+      },
+      "author": "42manako",
+      "author_username": "42manako",
+      "origin_flags": [],
+      "description_sha256": "4270f9c56ae9e16c490f7cec97a829682662c85cb82df7cbd528e7ba8de43512"
+    },
+    "b0da178e50dc423983445841615d9e80": {
+      "uid": "b0da178e50dc423983445841615d9e80",
+      "name": "ZTZ96",
+      "url": "https://sketchfab.com/3d-models/ztz96-b0da178e50dc423983445841615d9e80",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+        "label": "CC Attribution",
+        "fullName": "Creative Commons Attribution",
+        "requirements": "Author must be credited. Commercial use is allowed.",
+        "url": "http://creativecommons.org/licenses/by/4.0/",
+        "slug": "by"
+      },
+      "author": "jzmhhhhh",
+      "author_username": "jzmhhhhh",
+      "origin_flags": [],
+      "description_sha256": "f505754624d1c7b5f419d5d9c50e96f0b3eef0f5b93acbba587e722f96ad6a63"
+    },
+    "b36e44ca383e4ab296e28321167e5ba4": {
+      "uid": "b36e44ca383e4ab296e28321167e5ba4",
+      "name": "ZBD-97",
+      "url": "https://sketchfab.com/3d-models/zbd-97-b36e44ca383e4ab296e28321167e5ba4",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+        "label": "CC Attribution",
+        "fullName": "Creative Commons Attribution",
+        "requirements": "Author must be credited. Commercial use is allowed.",
+        "url": "http://creativecommons.org/licenses/by/4.0/",
+        "slug": "by"
+      },
+      "author": "42manako",
+      "author_username": "42manako",
+      "origin_flags": [],
+      "description_sha256": "43448e061cb2cbee4ef61e5ecf11126e32dda421930c4ecb5e559fa31ebce2fc"
+    },
+    "b62897b3360c4dcb8cb10bd07d2d7ac1": {
+      "uid": "b62897b3360c4dcb8cb10bd07d2d7ac1",
+      "name": "M1064A3 mortar carrier",
+      "url": "https://sketchfab.com/3d-models/m1064a3-mortar-carrier-b62897b3360c4dcb8cb10bd07d2d7ac1",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/bbfe3f7dbcdd4122b966b85b9786a989",
+        "label": "CC Attribution-NonCommercial",
+        "fullName": "Creative Commons Attribution-NonCommercial",
+        "requirements": "Author must be credited. No commercial use.",
+        "url": "http://creativecommons.org/licenses/by-nc/4.0/",
+        "slug": "by-nc"
+      },
+      "author": "42manako",
+      "author_username": "42manako",
+      "origin_flags": [],
+      "description_sha256": "1eedb0b30e95ffc7631341e27955ed8b143688a7b213a30eb47e8b245deeae59"
+    },
+    "b90e8fb666884982b95547beb39d77e9": {
+      "uid": "b90e8fb666884982b95547beb39d77e9",
+      "name": "PHL-03 03式远程火箭炮系统",
+      "url": "https://sketchfab.com/3d-models/phl-03-03-b90e8fb666884982b95547beb39d77e9",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/72eb2b1960364637901eacce19283624",
+        "label": "Free Standard",
+        "fullName": "Free Standard",
+        "requirements": "Under basic restrictions, use worldwide, on all types of media, commercially or not, and in all types of derivative works",
+        "url": "https://sketchfab.com/licenses",
+        "slug": "free-st"
+      },
+      "author": "EXcaliburK117",
+      "author_username": "EXcalibur117",
+      "origin_flags": [],
+      "description_sha256": "2dac09e2c855443a40479108b12277d5ceb6dc3686b42d900f78003feeefb933"
+    },
+    "bc3016ba639043b7b354544625c94348": {
+      "uid": "bc3016ba639043b7b354544625c94348",
+      "name": "Sikorsky MH-60R Seahawk — 166563",
+      "url": "https://sketchfab.com/3d-models/sikorsky-mh-60r-seahawk-166563-bc3016ba639043b7b354544625c94348",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/7c23a1ba438d4306920229c12afcb5f9",
+        "label": "CC0 Public Domain",
+        "fullName": "CC0 Public Domain",
+        "requirements": "Credit is not mandatory. Commercial use is allowed.",
+        "url": "http://creativecommons.org/publicdomain/zero/1.0/",
+        "slug": "cc0"
+      },
+      "author": "mgg8",
+      "author_username": "mgg8",
+      "origin_flags": [],
+      "description_sha256": "423cf4f5d6789027c143ca9d16b9567d7c2affc2cbe4ca07e3d1608f4851c906"
+    },
+    "bf562440e41147d6846625815e9ee829": {
+      "uid": "bf562440e41147d6846625815e9ee829",
+      "name": "Switchblade 300 Kamikaze Drone",
+      "url": "https://sketchfab.com/3d-models/switchblade-300-kamikaze-drone-bf562440e41147d6846625815e9ee829",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+        "label": "CC Attribution",
+        "fullName": "Creative Commons Attribution",
+        "requirements": "Author must be credited. Commercial use is allowed.",
+        "url": "http://creativecommons.org/licenses/by/4.0/",
+        "slug": "by"
+      },
+      "author": "Emeremnd",
+      "author_username": "emeremnd",
+      "origin_flags": [],
+      "description_sha256": "e405724a697597f64aa53bdf4d2f6d8c3b35ca0e8f70491e5a9a223ea31571f9"
+    },
+    "c22158e65f6f4cd99b16fd27653cf24f": {
+      "uid": "c22158e65f6f4cd99b16fd27653cf24f",
+      "name": "LCAC esboço",
+      "url": "https://sketchfab.com/3d-models/lcac-esboco-c22158e65f6f4cd99b16fd27653cf24f",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+        "label": "CC Attribution",
+        "fullName": "Creative Commons Attribution",
+        "requirements": "Author must be credited. Commercial use is allowed.",
+        "url": "http://creativecommons.org/licenses/by/4.0/",
+        "slug": "by"
+      },
+      "author": "LM3D",
+      "author_username": "lm9241221",
+      "origin_flags": [],
+      "description_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "c577336de6264fa19912afb7ca0c6764": {
+      "uid": "c577336de6264fa19912afb7ca0c6764",
+      "name": "USS Daniel Inouye DDG-118",
+      "url": "https://sketchfab.com/3d-models/uss-daniel-inouye-ddg-118-c577336de6264fa19912afb7ca0c6764",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+        "label": "CC Attribution",
+        "fullName": "Creative Commons Attribution",
+        "requirements": "Author must be credited. Commercial use is allowed.",
+        "url": "http://creativecommons.org/licenses/by/4.0/",
+        "slug": "by"
+      },
+      "author": "SB-129",
+      "author_username": "hrd4588",
+      "origin_flags": [],
+      "description_sha256": "956351be9179a7b50dcc95daf27c58a47cf054eb8a2f731ecd41862fcde21a36"
+    },
+    "c7c77d103b4c4a67ad5d012628e2efaf": {
+      "uid": "c7c77d103b4c4a67ad5d012628e2efaf",
+      "name": "Griffin 120mm (Armored Warfare)",
+      "url": "https://sketchfab.com/3d-models/griffin-120mm-armored-warfare-c7c77d103b4c4a67ad5d012628e2efaf",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+        "label": "CC Attribution",
+        "fullName": "Creative Commons Attribution",
+        "requirements": "Author must be credited. Commercial use is allowed.",
+        "url": "http://creativecommons.org/licenses/by/4.0/",
+        "slug": "by"
+      },
+      "author": "KojfDiscord",
+      "author_username": "KojfDiscord",
+      "origin_flags": [
+        "Armored Warfare"
+      ],
+      "description_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "cdd61bf53fbc4e368b4f9afdad0192b1": {
+      "uid": "cdd61bf53fbc4e368b4f9afdad0192b1",
+      "name": "猛士三代突击车 Mengshi three generation assault vehicle",
+      "url": "https://sketchfab.com/3d-models/mengshi-three-generation-assault-vehicle-cdd61bf53fbc4e368b4f9afdad0192b1",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+        "label": "CC Attribution",
+        "fullName": "Creative Commons Attribution",
+        "requirements": "Author must be credited. Commercial use is allowed.",
+        "url": "http://creativecommons.org/licenses/by/4.0/",
+        "slug": "by"
+      },
+      "author": "博格博士",
+      "author_username": "BGBS",
+      "origin_flags": [],
+      "description_sha256": "f23d39d058182b8a2ba055f60d24fea9138ddd24bf6089b5c8ad833b549788d7"
+    },
+    "cf00a682505f479a903e9600cce051f7": {
+      "uid": "cf00a682505f479a903e9600cce051f7",
+      "name": "Bell Boeing V-22 Osprey Military Helicopter",
+      "url": "https://sketchfab.com/3d-models/bell-boeing-v-22-osprey-military-helicopter-cf00a682505f479a903e9600cce051f7",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+        "label": "CC Attribution",
+        "fullName": "Creative Commons Attribution",
+        "requirements": "Author must be credited. Commercial use is allowed.",
+        "url": "http://creativecommons.org/licenses/by/4.0/",
+        "slug": "by"
+      },
+      "author": "Muhamad Mirza Arrafi",
+      "author_username": "MirzaArrafiERV_45",
+      "origin_flags": [],
+      "description_sha256": "7f364c91933e0a3ec234bb956ea7a2c45d01ffd9dcd06cf10f398966c38f7b0f"
+    },
+    "d1a986c5d7f34d9eb027e612502c4874": {
+      "uid": "d1a986c5d7f34d9eb027e612502c4874",
+      "name": "M978 HEMTT",
+      "url": "https://sketchfab.com/3d-models/m978-hemtt-d1a986c5d7f34d9eb027e612502c4874",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+        "label": "CC Attribution",
+        "fullName": "Creative Commons Attribution",
+        "requirements": "Author must be credited. Commercial use is allowed.",
+        "url": "http://creativecommons.org/licenses/by/4.0/",
+        "slug": "by"
+      },
+      "author": "42manako",
+      "author_username": "42manako",
+      "origin_flags": [],
+      "description_sha256": "39b5d9e85a271da80c04f1a9bd36595317b3014dedd7e95faf1ba0f7dfa9aa85"
+    },
+    "d1ff03f40a744cafa9eabf5daf97db86": {
+      "uid": "d1ff03f40a744cafa9eabf5daf97db86",
+      "name": "Z-19 (War Thunder)",
+      "url": "https://sketchfab.com/3d-models/z-19-war-thunder-d1ff03f40a744cafa9eabf5daf97db86",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+        "label": "CC Attribution",
+        "fullName": "Creative Commons Attribution",
+        "requirements": "Author must be credited. Commercial use is allowed.",
+        "url": "http://creativecommons.org/licenses/by/4.0/",
+        "slug": "by"
+      },
+      "author": "KojfDiscord",
+      "author_username": "KojfDiscord",
+      "origin_flags": [
+        "War Thunder"
+      ],
+      "description_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "d32a5cbbd16f4521bdd37e8b4b1c79bc": {
+      "uid": "d32a5cbbd16f4521bdd37e8b4b1c79bc",
+      "name": "Rockwell B-1B Lancer",
+      "url": "https://sketchfab.com/3d-models/rockwell-b-1b-lancer-d32a5cbbd16f4521bdd37e8b4b1c79bc",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+        "label": "CC Attribution",
+        "fullName": "Creative Commons Attribution",
+        "requirements": "Author must be credited. Commercial use is allowed.",
+        "url": "http://creativecommons.org/licenses/by/4.0/",
+        "slug": "by"
+      },
+      "author": "Muhamad Mirza Arrafi",
+      "author_username": "MirzaArrafiERV_45",
+      "origin_flags": [],
+      "description_sha256": "3213a006b47afd87b2ebb2bcf0395266b479b9e9d1dcaabe928b9ebcec2e5ae8"
+    },
+    "d40c0c219c1348ee9efbe9f93f822e41": {
+      "uid": "d40c0c219c1348ee9efbe9f93f822e41",
+      "name": "M1200 Armored Knight",
+      "url": "https://sketchfab.com/3d-models/m1200-armored-knight-d40c0c219c1348ee9efbe9f93f822e41",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/bbfe3f7dbcdd4122b966b85b9786a989",
+        "label": "CC Attribution-NonCommercial",
+        "fullName": "Creative Commons Attribution-NonCommercial",
+        "requirements": "Author must be credited. No commercial use.",
+        "url": "http://creativecommons.org/licenses/by-nc/4.0/",
+        "slug": "by-nc"
+      },
+      "author": "42manako",
+      "author_username": "42manako",
+      "origin_flags": [],
+      "description_sha256": "f3009b8bab3a9555773015b7d35238fab49dd4c086c829ab301edbbcd6f8d3e2"
+    },
+    "d4b8bcdb83df4335883b238ea167ee4a": {
+      "uid": "d4b8bcdb83df4335883b238ea167ee4a",
+      "name": "UH-1Y Venom",
+      "url": "https://sketchfab.com/3d-models/uh-1y-venom-d4b8bcdb83df4335883b238ea167ee4a",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+        "label": "CC Attribution",
+        "fullName": "Creative Commons Attribution",
+        "requirements": "Author must be credited. Commercial use is allowed.",
+        "url": "http://creativecommons.org/licenses/by/4.0/",
+        "slug": "by"
+      },
+      "author": "42manako",
+      "author_username": "42manako",
+      "origin_flags": [],
+      "description_sha256": "ff10a08c2f151e730580f48313a98e072d9e63f1dc8ab76e7c60cea62d0cd52d"
+    },
+    "d7068144bfeb4d91bde5d30755657d97": {
+      "uid": "d7068144bfeb4d91bde5d30755657d97",
+      "name": "MH-6 Little Bird [Low Poly]",
+      "url": "https://sketchfab.com/3d-models/mh-6-little-bird-low-poly-d7068144bfeb4d91bde5d30755657d97",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+        "label": "CC Attribution",
+        "fullName": "Creative Commons Attribution",
+        "requirements": "Author must be credited. Commercial use is allowed.",
+        "url": "http://creativecommons.org/licenses/by/4.0/",
+        "slug": "by"
+      },
+      "author": "Muhamad Mirza Arrafi",
+      "author_username": "MirzaArrafiERV_45",
+      "origin_flags": [],
+      "description_sha256": "91a1911374c61511eb3eebabe0be149ebc95c3aaa80d0a0aabccfe637aff3a24"
+    },
+    "d9258ff0742d410c8e3968ddbe77907c": {
+      "uid": "d9258ff0742d410c8e3968ddbe77907c",
+      "name": "HQ-7 (China)",
+      "url": "https://sketchfab.com/3d-models/hq-7-china-d9258ff0742d410c8e3968ddbe77907c",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/bbfe3f7dbcdd4122b966b85b9786a989",
+        "label": "CC Attribution-NonCommercial",
+        "fullName": "Creative Commons Attribution-NonCommercial",
+        "requirements": "Author must be credited. No commercial use.",
+        "url": "http://creativecommons.org/licenses/by-nc/4.0/",
+        "slug": "by-nc"
+      },
+      "author": "42manako",
+      "author_username": "42manako",
+      "origin_flags": [],
+      "description_sha256": "84ced29929426d3e6418084855ef4b122e9c06b9f9d8459544b40a8258224525"
+    },
+    "e34e35d2a8e64e619c73875f8027ebe8": {
+      "uid": "e34e35d2a8e64e619c73875f8027ebe8",
+      "name": "ZBL-09",
+      "url": "https://sketchfab.com/3d-models/zbl-09-e34e35d2a8e64e619c73875f8027ebe8",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+        "label": "CC Attribution",
+        "fullName": "Creative Commons Attribution",
+        "requirements": "Author must be credited. Commercial use is allowed.",
+        "url": "http://creativecommons.org/licenses/by/4.0/",
+        "slug": "by"
+      },
+      "author": "Suhao3d",
+      "author_username": "Suhao3d",
+      "origin_flags": [],
+      "description_sha256": "bfbfde4fc8f50bd51d17669e5123210160236cee39d5f52f69584b6701998ce3"
+    },
+    "e4f032a020654ec6b07acc61b63b85ae": {
+      "uid": "e4f032a020654ec6b07acc61b63b85ae",
+      "name": "Changhe Z-8 gunship",
+      "url": "https://sketchfab.com/3d-models/changhe-z-8-gunship-e4f032a020654ec6b07acc61b63b85ae",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+        "label": "CC Attribution",
+        "fullName": "Creative Commons Attribution",
+        "requirements": "Author must be credited. Commercial use is allowed.",
+        "url": "http://creativecommons.org/licenses/by/4.0/",
+        "slug": "by"
+      },
+      "author": "42manako",
+      "author_username": "42manako",
+      "origin_flags": [],
+      "description_sha256": "50a5836a8c12ebac0b6b86bd668aef4cf0a77964a67d8d279f5d336701c6b0d2"
+    },
+    "e530eddf0c354a189b9515825ed8a2de": {
+      "uid": "e530eddf0c354a189b9515825ed8a2de",
+      "name": "Ripsaw M5 Unmanned Ground Vehicle",
+      "url": "https://sketchfab.com/3d-models/ripsaw-m5-unmanned-ground-vehicle-e530eddf0c354a189b9515825ed8a2de",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+        "label": "CC Attribution",
+        "fullName": "Creative Commons Attribution",
+        "requirements": "Author must be credited. Commercial use is allowed.",
+        "url": "http://creativecommons.org/licenses/by/4.0/",
+        "slug": "by"
+      },
+      "author": "Muhamad Mirza Arrafi",
+      "author_username": "MirzaArrafiERV_45",
+      "origin_flags": [],
+      "description_sha256": "23b8f2a10fd5697139ff54014a7df6ed7bda78fb4863df446626324fca2ec0b8"
+    },
+    "eff549610fee4f20904f7b388a3a0830": {
+      "uid": "eff549610fee4f20904f7b388a3a0830",
+      "name": "MQ-9 Reaper",
+      "url": "https://sketchfab.com/3d-models/mq-9-reaper-eff549610fee4f20904f7b388a3a0830",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+        "label": "CC Attribution",
+        "fullName": "Creative Commons Attribution",
+        "requirements": "Author must be credited. Commercial use is allowed.",
+        "url": "http://creativecommons.org/licenses/by/4.0/",
+        "slug": "by"
+      },
+      "author": "Tyler V Howell",
+      "author_username": "TVHowell",
+      "origin_flags": [],
+      "description_sha256": "fdabd253ca3b5b13a3f05f8868dbe57f5589822c4489b2552c5e2383c8887560"
+    },
+    "f1ec41428fd745dfab34531ef06274a3": {
+      "uid": "f1ec41428fd745dfab34531ef06274a3",
+      "name": "Chengdu J-36",
+      "url": "https://sketchfab.com/3d-models/chengdu-j-36-f1ec41428fd745dfab34531ef06274a3",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+        "label": "CC Attribution",
+        "fullName": "Creative Commons Attribution",
+        "requirements": "Author must be credited. Commercial use is allowed.",
+        "url": "http://creativecommons.org/licenses/by/4.0/",
+        "slug": "by"
+      },
+      "author": "positivevubez4eva",
+      "author_username": "positivevubez4eva",
+      "origin_flags": [],
+      "description_sha256": "d258abd28a0841b3c0d3f729b6cc6cf39991638054a79900e12580cd481c5dcb"
+    },
+    "f2bf5c1e2e654ee6819b696b6095a552": {
+      "uid": "f2bf5c1e2e654ee6819b696b6095a552",
+      "name": "PLA Navy Shenyang J-15",
+      "url": "https://sketchfab.com/3d-models/pla-navy-shenyang-j-15-f2bf5c1e2e654ee6819b696b6095a552",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+        "label": "CC Attribution",
+        "fullName": "Creative Commons Attribution",
+        "requirements": "Author must be credited. Commercial use is allowed.",
+        "url": "http://creativecommons.org/licenses/by/4.0/",
+        "slug": "by"
+      },
+      "author": "42manako",
+      "author_username": "42manako",
+      "origin_flags": [],
+      "description_sha256": "4cc70d99b8fcc549e13e83388a623642662f9189214a2b6e3846b7e69f623308"
+    },
+    "f3b0a285198a4523b96b9ac372e18865": {
+      "uid": "f3b0a285198a4523b96b9ac372e18865",
+      "name": "Shenyang J-11",
+      "url": "https://sketchfab.com/3d-models/shenyang-j-11-f3b0a285198a4523b96b9ac372e18865",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+        "label": "CC Attribution",
+        "fullName": "Creative Commons Attribution",
+        "requirements": "Author must be credited. Commercial use is allowed.",
+        "url": "http://creativecommons.org/licenses/by/4.0/",
+        "slug": "by"
+      },
+      "author": "Rhine_Lab_Muelsyse",
+      "author_username": "Rhine_Lab_Muelsyse",
+      "origin_flags": [],
+      "description_sha256": "1e4fbea8dd944183cc1664e5d72ad84a9b95ed622867d090a39379cc0ab924bd"
+    },
+    "f521d9c702284768adeeddef199389a0": {
+      "uid": "f521d9c702284768adeeddef199389a0",
+      "name": "USS Zumwalt (DDG-1000)",
+      "url": "https://sketchfab.com/3d-models/uss-zumwalt-ddg-1000-f521d9c702284768adeeddef199389a0",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+        "label": "CC Attribution",
+        "fullName": "Creative Commons Attribution",
+        "requirements": "Author must be credited. Commercial use is allowed.",
+        "url": "http://creativecommons.org/licenses/by/4.0/",
+        "slug": "by"
+      },
+      "author": "Yakudami",
+      "author_username": "yakudami",
+      "origin_flags": [],
+      "description_sha256": "fcb0d4f9efb3f8e6e583d61acf24ce9402e340f0dda2399f48c4621a2538a6cb"
+    },
+    "fbff860ea13a481898922fabbb298fa7": {
+      "uid": "fbff860ea13a481898922fabbb298fa7",
+      "name": "XM30 Powell Mechanized Infantry Combat Vehicle",
+      "url": "https://sketchfab.com/3d-models/xm30-powell-mechanized-infantry-combat-vehicle-fbff860ea13a481898922fabbb298fa7",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/34b725081a6a4184957efaec2cb84ed3",
+        "label": "CC Attribution-NonCommercial-NoDerivs",
+        "fullName": "CC Attribution-NonCommercial-NoDerivs",
+        "requirements": "Author must be credited. No commercial use. Modified versions can not be distributed.",
+        "url": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+        "slug": "by-nc-nd"
+      },
+      "author": "Late Nite Game Studios",
+      "author_username": "jloiacono82",
+      "origin_flags": [
+        "KillCaptureDestroy"
+      ],
+      "description_sha256": "63b521f2879a47031d611dae05aa4f7e8709ee0b92d002d341b8f0a08da1d636"
+    },
+    "fd705f99e66d4c3993dbbe7045671ac6": {
+      "uid": "fd705f99e66d4c3993dbbe7045671ac6",
+      "name": "DF-17 Missile",
+      "url": "https://sketchfab.com/3d-models/df-17-missile-fd705f99e66d4c3993dbbe7045671ac6",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+        "label": "CC Attribution",
+        "fullName": "Creative Commons Attribution",
+        "requirements": "Author must be credited. Commercial use is allowed.",
+        "url": "http://creativecommons.org/licenses/by/4.0/",
+        "slug": "by"
+      },
+      "author": "Chenzoss",
+      "author_username": "Chenzoss",
+      "origin_flags": [],
+      "description_sha256": "0031b10ed90d29472711bd5d83b6e6444b2b0a8c9135c4080f26ebde8f91d970"
+    },
+    "fdb2768681f4454d850f2a554e7cf249": {
+      "uid": "fdb2768681f4454d850f2a554e7cf249",
+      "name": "M1AX  AbramsX Technology Demonstrator",
+      "url": "https://sketchfab.com/3d-models/m1ax-abramsx-technology-demonstrator-fdb2768681f4454d850f2a554e7cf249",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/bbfe3f7dbcdd4122b966b85b9786a989",
+        "label": "CC Attribution-NonCommercial",
+        "fullName": "Creative Commons Attribution-NonCommercial",
+        "requirements": "Author must be credited. No commercial use.",
+        "url": "http://creativecommons.org/licenses/by-nc/4.0/",
+        "slug": "by-nc"
+      },
+      "author": "Austrian 3D Art",
+      "author_username": "TigerclawAUT",
+      "origin_flags": [],
+      "description_sha256": "bec5f6b7bbc0b782e60c652b03ffe7e2309615e5ea36ba640d640fa584974c71"
+    },
+    "fec5027bb7b54a6a9a59aef92f87898a": {
+      "uid": "fec5027bb7b54a6a9a59aef92f87898a",
+      "name": "B21 Raider stealth bomber",
+      "url": "https://sketchfab.com/3d-models/b21-raider-stealth-bomber-fec5027bb7b54a6a9a59aef92f87898a",
+      "isDownloadable": true,
+      "license": {
+        "uri": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+        "label": "CC Attribution",
+        "fullName": "Creative Commons Attribution",
+        "requirements": "Author must be credited. Commercial use is allowed.",
+        "url": "http://creativecommons.org/licenses/by/4.0/",
+        "slug": "by"
+      },
+      "author": "Astrophage",
+      "author_username": "Astrophage",
+      "origin_flags": [],
+      "description_sha256": "562a96ec4c11deb812642884179a8b2c31da97e8d921af875302320a0a10fe69"
+    }
+  }
+}

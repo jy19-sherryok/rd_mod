@@ -1,0 +1,5667 @@
+{
+  "schema": 1,
+  "checked_date": "2026-12-11",
+  "scope": "CHI_US_current_roster",
+  "distribution": "public_noncommercial_mod",
+  "definitions": {
+    "local": "原版/项目已有机体",
+    "found": "找到公开模型来源",
+    "edit": "同族/部件改造，非完整同型",
+    "lead": "只有待核实模型线索",
+    "gap": "未找到完整模型或同族机体",
+    "undefined": "目标构型尚未确定"
+  },
+  "rights_definitions": {
+    "base": "引用红龙原版资源；分发配方，不附原资产",
+    "conditional": "许可文本支持非商业修改分发；须署名及遵守附带条件",
+    "permission": "须另获转用/修改/分发许可",
+    "provenance": "第三方游戏提取/权利链待核，不以上传者CC标记直接放行",
+    "unknown": "许可或原始作者权利尚未核实",
+    "none": "没有已确认来源",
+    "nd": "含禁止演绎条款；本项目需改网格/贴图时须另获许可"
+  },
+  "methodology": "Full body / recognisable same family counted; generic placeholders are not evidence. Local retail donor IDs are not model matches. No asset downloads, imports or in-game tests.",
+  "summary": {
+    "CHI": {
+      "families": 92,
+      "cards": 152,
+      "status_families": {
+        "local": 5,
+        "edit": 26,
+        "found": 30,
+        "lead": 6,
+        "gap": 22,
+        "undefined": 3
+      },
+      "status_cards": {
+        "local": 27,
+        "edit": 55,
+        "found": 35,
+        "lead": 8,
+        "gap": 24,
+        "undefined": 3
+      },
+      "redistribution_families": {
+        "permission": 25,
+        "conditional": 9,
+        "provenance": 17,
+        "base": 14,
+        "none": 23,
+        "unknown": 3,
+        "nd": 1
+      },
+      "redistribution_cards": {
+        "permission": 34,
+        "conditional": 22,
+        "provenance": 29,
+        "base": 38,
+        "none": 25,
+        "unknown": 3,
+        "nd": 1
+      }
+    },
+    "US": {
+      "families": 91,
+      "cards": 187,
+      "status_families": {
+        "edit": 31,
+        "local": 8,
+        "found": 37,
+        "gap": 9,
+        "undefined": 2,
+        "lead": 4
+      },
+      "status_cards": {
+        "edit": 89,
+        "local": 39,
+        "found": 41,
+        "gap": 9,
+        "undefined": 2,
+        "lead": 7
+      },
+      "redistribution_families": {
+        "base": 24,
+        "provenance": 9,
+        "conditional": 26,
+        "unknown": 9,
+        "permission": 12,
+        "none": 10,
+        "nd": 1
+      },
+      "redistribution_cards": {
+        "base": 90,
+        "provenance": 20,
+        "conditional": 36,
+        "unknown": 13,
+        "permission": 17,
+        "none": 10,
+        "nd": 1
+      }
+    }
+  },
+  "platforms": [
+    {
+      "id": "CHI_071d861a4e",
+      "country": "CHI",
+      "family": "ZTZ-100",
+      "status": "local",
+      "redistribution": "permission",
+      "cards": [
+        {
+          "id": "CHI_80482d86e9",
+          "name": "ZTZ-100"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://makerworld.com/zh/models/1775345",
+          "title": "已在项目内的ZTZ-100打印模型",
+          "rights": "permission",
+          "note": "标准数字文件许可不自动允许改造后公开分发"
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "CHI_88e3d79d45",
+      "country": "CHI",
+      "family": "ZTZ-99族",
+      "status": "edit",
+      "redistribution": "conditional",
+      "cards": [
+        {
+          "id": "CHI_d740002efb",
+          "name": "ZTZ-99A"
+        },
+        {
+          "id": "CHI_0acf333893",
+          "name": "ZTZ-99"
+        },
+        {
+          "id": "CHI_0c17e3aaa7",
+          "name": "ZTZ-99B"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://www.thingiverse.com/thing:4324227",
+          "title": "Xdhsqj ZTZ99A",
+          "rights": "conditional",
+          "note": "项目CREDITS记载CC BY 4.0"
+        },
+        {
+          "url": "https://legal.gaijin.net/termsofservice",
+          "title": "War Thunder本体；Gaijin现行EULA附录2第3.2.1/3.2.2",
+          "rights": "permission",
+          "note": "用户允许尝试提取；不代表取得跨游戏修改与公开分发授权"
+        }
+      ],
+      "note": "99A已有；99早期型及99B不能仅换名称，需核对车体/炮塔",
+      "warthunder_local_groups": [
+        {
+          "path": "content\\base\\res\\tanks\\cn_ztz_99.grp",
+          "size": 3891781
+        },
+        {
+          "path": "content\\base\\res\\tanks\\cn_ztz_99a.grp",
+          "size": 3651210
+        },
+        {
+          "path": "content\\base\\res\\tanks\\cn_ztz_99_w.grp",
+          "size": 3805263
+        }
+      ]
+    },
+    {
+      "id": "CHI_32d633776d",
+      "country": "CHI",
+      "family": "ZTZ-96族",
+      "status": "edit",
+      "redistribution": "provenance",
+      "cards": [
+        {
+          "id": "CHI_c56861388d",
+          "name": "ZTZ-96B"
+        },
+        {
+          "id": "CHI_36ef17873f",
+          "name": "ZTZ-96A"
+        },
+        {
+          "id": "CHI_3154df706c",
+          "name": "ZTZ-96"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/b0da178e50dc423983445841615d9e80",
+          "title": "ZTZ96",
+          "rights": "provenance",
+          "license": "CC Attribution",
+          "downloadable": true,
+          "uid": "b0da178e50dc423983445841615d9e80",
+          "author": "jzmhhhhh",
+          "origin_flags": [],
+          "note": ""
+        },
+        {
+          "url": "https://legal.gaijin.net/termsofservice",
+          "title": "War Thunder本体；Gaijin现行EULA附录2第3.2.1/3.2.2",
+          "rights": "permission",
+          "note": "用户允许尝试提取；不代表取得跨游戏修改与公开分发授权"
+        }
+      ],
+      "note": "基础96模型，A/B附加装甲和动力舱需改",
+      "warthunder_local_groups": [
+        {
+          "path": "content\\base\\res\\tanks\\cn_ztz_96.grp",
+          "size": 6101406
+        },
+        {
+          "path": "content\\base\\res\\tanks\\cn_ztz_96a_prot.grp",
+          "size": 3270352
+        },
+        {
+          "path": "content\\base\\res\\tanks\\cn_ztz_96b.grp",
+          "size": 2956954
+        }
+      ]
+    },
+    {
+      "id": "CHI_e0de1ad0b5",
+      "country": "CHI",
+      "family": "ZTQ-15",
+      "status": "local",
+      "redistribution": "provenance",
+      "cards": [
+        {
+          "id": "CHI_bc1a4bb217",
+          "name": "ZTQ-15"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/9c4cbc8f3c624625a1621032d7f58dc1",
+          "title": "ZTQ-15 (Armored Warfare)",
+          "rights": "provenance",
+          "license": "CC Attribution",
+          "downloadable": true,
+          "uid": "9c4cbc8f3c624625a1621032d7f58dc1",
+          "author": "KojfDiscord",
+          "origin_flags": [
+            "Armored Warfare"
+          ],
+          "note": ""
+        },
+        {
+          "url": "https://legal.gaijin.net/termsofservice",
+          "title": "War Thunder本体；Gaijin现行EULA附录2第3.2.1/3.2.2",
+          "rights": "permission",
+          "note": "用户允许尝试提取；不代表取得跨游戏修改与公开分发授权"
+        }
+      ],
+      "note": "项目已有，但源为Armored Warfare提取，尚不能视作已清权",
+      "warthunder_local_groups": [
+        {
+          "path": "content\\base\\res\\tanks\\cn_vt_5.grp",
+          "size": 2673231
+        },
+        {
+          "path": "content\\base\\res\\tanks\\cn_vt_5_uparmor.grp",
+          "size": 2633621
+        }
+      ]
+    },
+    {
+      "id": "CHI_0f13a04d5c",
+      "country": "CHI",
+      "family": "ZTL-11",
+      "status": "found",
+      "redistribution": "provenance",
+      "cards": [
+        {
+          "id": "CHI_b186af6b91",
+          "name": "ZTL-11"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/48bbc0e9092045c0a990ef7afdab4a49",
+          "title": "Chinese ZLT-11",
+          "rights": "provenance",
+          "license": "CC Attribution",
+          "downloadable": true,
+          "uid": "48bbc0e9092045c0a990ef7afdab4a49",
+          "author": "42manako",
+          "origin_flags": [
+            "War Thunder"
+          ],
+          "note": ""
+        },
+        {
+          "url": "https://legal.gaijin.net/termsofservice",
+          "title": "War Thunder本体；Gaijin现行EULA附录2第3.2.1/3.2.2",
+          "rights": "permission",
+          "note": "用户允许尝试提取；不代表取得跨游戏修改与公开分发授权"
+        }
+      ],
+      "note": "",
+      "warthunder_local_groups": [
+        {
+          "path": "content\\base\\res\\tanks\\cn_ztl_11.grp",
+          "size": 2045554
+        }
+      ]
+    },
+    {
+      "id": "CHI_39dcfff59e",
+      "country": "CHI",
+      "family": "Type05两栖战车族",
+      "status": "lead",
+      "redistribution": "permission",
+      "cards": [
+        {
+          "id": "CHI_737c2c4718",
+          "name": "ZTD-05"
+        },
+        {
+          "id": "CHI_abef8931e2",
+          "name": "ZBD-05"
+        },
+        {
+          "id": "CHI_bd15888088",
+          "name": "ZBD-05改进型"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3012888731",
+          "title": "Ravenfield TYPE-05 FAMILY",
+          "rights": "permission",
+          "note": "其他游戏免费工坊线索；未取得跨游戏分发许可，未下载"
+        }
+      ],
+      "note": "包括ZTD-05、ZBD-05及改进型；Sketchfab OD改型是虚构近似，不能冒充完整真实型号"
+    },
+    {
+      "id": "CHI_8bc9d56f12",
+      "country": "CHI",
+      "family": "ZBD-04族",
+      "status": "edit",
+      "redistribution": "provenance",
+      "cards": [
+        {
+          "id": "CHI_155fc60704",
+          "name": "ZBD-04A"
+        },
+        {
+          "id": "CHI_7e78c5156f",
+          "name": "ZBD-04"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3395350736",
+          "title": "WARNO Death Or Dishonor",
+          "rights": "unknown",
+          "note": "新增单位清单为线索；逐项网格及许可待回读"
+        },
+        {
+          "url": "https://sketchfab.com/3d-models/b36e44ca383e4ab296e28321167e5ba4",
+          "title": "ZBD-97",
+          "rights": "provenance",
+          "license": "CC Attribution",
+          "downloadable": true,
+          "uid": "b36e44ca383e4ab296e28321167e5ba4",
+          "author": "42manako",
+          "origin_flags": [],
+          "note": ""
+        },
+        {
+          "url": "https://legal.gaijin.net/termsofservice",
+          "title": "War Thunder本体；Gaijin现行EULA附录2第3.2.1/3.2.2",
+          "rights": "permission",
+          "note": "用户允许尝试提取；不代表取得跨游戏修改与公开分发授权"
+        }
+      ],
+      "note": "ZBD97/04基础机体；04A底盘及装甲需单独核对",
+      "warthunder_local_groups": [
+        {
+          "path": "content\\base\\res\\tanks\\cn_zbd_04.grp",
+          "size": 2165277
+        },
+        {
+          "path": "content\\base\\res\\tanks\\cn_zbd_04a.grp",
+          "size": 2460166
+        }
+      ]
+    },
+    {
+      "id": "CHI_99e43b1b3f",
+      "country": "CHI",
+      "family": "ZBD-03",
+      "status": "lead",
+      "redistribution": "permission",
+      "cards": [
+        {
+          "id": "CHI_d3e6e0d210",
+          "name": "ZBD-03"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=2584533698",
+          "title": "Ravenfield ZBD-03",
+          "rights": "permission",
+          "note": "模型署名rf_cleaner；须追溯原作者授权"
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "CHI_e51dba9892",
+      "country": "CHI",
+      "family": "ZBL-09/ZSL-10族",
+      "status": "edit",
+      "redistribution": "conditional",
+      "cards": [
+        {
+          "id": "CHI_23c16994b5",
+          "name": "ZBL-09"
+        },
+        {
+          "id": "CHI_5ab462333b",
+          "name": "ZSL-10"
+        },
+        {
+          "id": "CHI_acc70b6960",
+          "name": "ZBL-09侦察型"
+        },
+        {
+          "id": "CHI_2e28c79d60",
+          "name": "ZSL-10指挥车"
+        },
+        {
+          "id": "CHI_990b005e6a",
+          "name": "ZBL-09指挥车"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/e34e35d2a8e64e619c73875f8027ebe8",
+          "title": "ZBL-09",
+          "rights": "conditional",
+          "license": "CC Attribution",
+          "downloadable": true,
+          "uid": "e34e35d2a8e64e619c73875f8027ebe8",
+          "author": "Suhao3d",
+          "origin_flags": [],
+          "note": ""
+        }
+      ],
+      "note": "09侦察、10运兵/指挥型需要改顶部装备"
+    },
+    {
+      "id": "CHI_ec25b22efc",
+      "country": "CHI",
+      "family": "ZBD-86A",
+      "status": "edit",
+      "redistribution": "base",
+      "cards": [
+        {
+          "id": "CHI_f08192a0d2",
+          "name": "ZBD-86A"
+        }
+      ],
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        }
+      ],
+      "note": "原版ZBD-86底盘；现代炮塔需改"
+    },
+    {
+      "id": "CHI_da8b1b0f5b",
+      "country": "CHI",
+      "family": "ZSL-92族",
+      "status": "edit",
+      "redistribution": "base",
+      "cards": [
+        {
+          "id": "CHI_98d465cf90",
+          "name": "ZSL-92B"
+        },
+        {
+          "id": "CHI_2f44ff8b50",
+          "name": "ZSL-92"
+        },
+        {
+          "id": "CHI_824ee8670f",
+          "name": "ZSL-92火力支援型"
+        }
+      ],
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        },
+        {
+          "url": "https://sketchfab.com/3d-models/9c7f7525c254404b89abfe3dd4394bac",
+          "title": "ZSL-92",
+          "rights": "provenance",
+          "license": "CC Attribution",
+          "downloadable": true,
+          "uid": "9c7f7525c254404b89abfe3dd4394bac",
+          "author": "billsnavycareer",
+          "origin_flags": [
+            "War Thunder"
+          ],
+          "note": ""
+        },
+        {
+          "url": "https://legal.gaijin.net/termsofservice",
+          "title": "War Thunder本体；Gaijin现行EULA附录2第3.2.1/3.2.2",
+          "rights": "permission",
+          "note": "用户允许尝试提取；不代表取得跨游戏修改与公开分发授权"
+        }
+      ],
+      "note": "WZ551同族；B型、火力支援型炮塔需配置/改造",
+      "warthunder_local_groups": [
+        {
+          "path": "content\\base\\res\\tanks\\cn_zsl_92.grp",
+          "size": 2023937
+        }
+      ]
+    },
+    {
+      "id": "CHI_fc9d613fad",
+      "country": "CHI",
+      "family": "ZSD-89族",
+      "status": "edit",
+      "redistribution": "base",
+      "cards": [
+        {
+          "id": "CHI_626d31520d",
+          "name": "ZSD-89"
+        },
+        {
+          "id": "CHI_c1511c8534",
+          "name": "ZSD-89装甲补给车"
+        }
+      ],
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        }
+      ],
+      "note": "原版ZSD-90同族；补给顶舱及货物需改"
+    },
+    {
+      "id": "CHI_0cbd8a8055",
+      "country": "CHI",
+      "family": "PLZ-05族",
+      "status": "edit",
+      "redistribution": "provenance",
+      "cards": [
+        {
+          "id": "CHI_53573a82f4",
+          "name": "PLZ-05"
+        },
+        {
+          "id": "CHI_b349b11583",
+          "name": "PLZ-05B"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/3a9fc646cf0a4e56a574ee54c8f61686",
+          "title": "Chinese PLZ-05",
+          "rights": "provenance",
+          "license": "CC Attribution",
+          "downloadable": true,
+          "uid": "3a9fc646cf0a4e56a574ee54c8f61686",
+          "author": "42manako",
+          "origin_flags": [
+            "War Thunder"
+          ],
+          "note": ""
+        },
+        {
+          "url": "https://legal.gaijin.net/termsofservice",
+          "title": "War Thunder本体；Gaijin现行EULA附录2第3.2.1/3.2.2",
+          "rights": "permission",
+          "note": "用户允许尝试提取；不代表取得跨游戏修改与公开分发授权"
+        }
+      ],
+      "note": "05可用；05B新底盘和炮塔不是纯换皮",
+      "warthunder_local_groups": [
+        {
+          "path": "content\\base\\res\\tanks\\cn_plz_05.grp",
+          "size": 2948424
+        }
+      ]
+    },
+    {
+      "id": "CHI_b5e7a243e5",
+      "country": "CHI",
+      "family": "PLL-09",
+      "status": "lead",
+      "redistribution": "permission",
+      "cards": [
+        {
+          "id": "CHI_d2bd265b7c",
+          "name": "PLL-09"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3572329978",
+          "title": "Arma3 PLAAV及其换皮包线索",
+          "rights": "permission",
+          "note": "换皮包的APL-SA不能替原模型授权"
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "CHI_00af59bf49",
+      "country": "CHI",
+      "family": "PLZ-89",
+      "status": "gap",
+      "redistribution": "none",
+      "cards": [
+        {
+          "id": "CHI_d47d5c1584",
+          "name": "PLZ-89"
+        }
+      ],
+      "sources": [],
+      "note": "原版PLZ70/83并非同型；目前无完整免费同型"
+    },
+    {
+      "id": "CHI_25300cd1af",
+      "country": "CHI",
+      "family": "PLL-05",
+      "status": "found",
+      "redistribution": "provenance",
+      "cards": [
+        {
+          "id": "CHI_1f0d0e4708",
+          "name": "PLL-05"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/4bc3c465047c4baf8fd8ffe0fb989af4",
+          "title": "Norinco PLL-05",
+          "rights": "provenance",
+          "license": "CC Attribution",
+          "downloadable": true,
+          "uid": "4bc3c465047c4baf8fd8ffe0fb989af4",
+          "author": "42manako",
+          "origin_flags": [],
+          "note": ""
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "CHI_513c6b7611",
+      "country": "CHI",
+      "family": "PLZ-07",
+      "status": "found",
+      "redistribution": "permission",
+      "cards": [
+        {
+          "id": "CHI_f3d69899d5",
+          "name": "PLZ-07"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://www.currenthill.com/china",
+          "title": "Currenthill中国免费DCS资产包",
+          "rights": "permission",
+          "note": "作者首页要求转发前获许可；编译EDM转换可行性未验证"
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "CHI_21439ed400",
+      "country": "CHI",
+      "family": "PHL-16",
+      "status": "found",
+      "redistribution": "permission",
+      "cards": [
+        {
+          "id": "CHI_f7a9a05719",
+          "name": "PHL-16"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://www.currenthill.com/china",
+          "title": "Currenthill中国免费DCS资产包",
+          "rights": "permission",
+          "note": "作者首页要求转发前获许可；编译EDM转换可行性未验证"
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "CHI_612049518b",
+      "country": "CHI",
+      "family": "PHL-03",
+      "status": "found",
+      "redistribution": "unknown",
+      "cards": [
+        {
+          "id": "CHI_5e003f570c",
+          "name": "PHL-03"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/b90e8fb666884982b95547beb39d77e9",
+          "title": "PHL-03 03式远程火箭炮系统",
+          "rights": "unknown",
+          "license": "Free Standard",
+          "downloadable": true,
+          "uid": "b90e8fb666884982b95547beb39d77e9",
+          "author": "EXcaliburK117",
+          "origin_flags": [],
+          "note": ""
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "CHI_b05f986069",
+      "country": "CHI",
+      "family": "PHL-11",
+      "status": "found",
+      "redistribution": "permission",
+      "cards": [
+        {
+          "id": "CHI_83e0edb1ef",
+          "name": "PHL-11"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://www.currenthill.com/china",
+          "title": "Currenthill中国免费DCS资产包",
+          "rights": "permission",
+          "note": "作者首页要求转发前获许可；编译EDM转换可行性未验证"
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "CHI_148b8deaaa",
+      "country": "CHI",
+      "family": "HQ-9族",
+      "status": "edit",
+      "redistribution": "provenance",
+      "cards": [
+        {
+          "id": "CHI_bbf79e690b",
+          "name": "HQ-9B"
+        },
+        {
+          "id": "CHI_1352aeb604",
+          "name": "HQ-9"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/246c635701c0421ca02e67202a6494e9",
+          "title": "Chinese HQ-9",
+          "rights": "provenance",
+          "license": "CC Attribution",
+          "downloadable": true,
+          "uid": "246c635701c0421ca02e67202a6494e9",
+          "author": "42manako",
+          "origin_flags": [],
+          "note": ""
+        }
+      ],
+      "note": "B型弹筒、雷达/驾驶室细节需核对"
+    },
+    {
+      "id": "CHI_65107c93fa",
+      "country": "CHI",
+      "family": "S-400",
+      "status": "edit",
+      "redistribution": "base",
+      "cards": [
+        {
+          "id": "CHI_0a8bf370b3",
+          "name": "S-400 (CHI)"
+        }
+      ],
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        }
+      ],
+      "note": "原版S300PS仅为同族基础，发射车底盘/弹筒需改，不是完整S400"
+    },
+    {
+      "id": "CHI_e4a18daa99",
+      "country": "CHI",
+      "family": "S-300PMU2",
+      "status": "edit",
+      "redistribution": "base",
+      "cards": [
+        {
+          "id": "CHI_fabc75ef74",
+          "name": "S-300PMU2"
+        }
+      ],
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        }
+      ],
+      "note": "原版S300PS同族；PMU2牵引/轮式具体构型仍需定型"
+    },
+    {
+      "id": "CHI_fe9a9ee832",
+      "country": "CHI",
+      "family": "HQ-16陆基族",
+      "status": "gap",
+      "redistribution": "none",
+      "cards": [
+        {
+          "id": "CHI_9dd9c0a98b",
+          "name": "HQ-16B"
+        },
+        {
+          "id": "CHI_ba8f28c2ee",
+          "name": "HQ-16A"
+        },
+        {
+          "id": "CHI_613d28da53",
+          "name": "HQ-16FE"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://www.henggetec.com/moxingku/578.html",
+          "title": "HQ16商业模型（非免费）",
+          "rights": "none",
+          "note": "落地页为线下购买；搜索页免费模型是筛选链接"
+        }
+      ],
+      "note": "舰载HQ16弹体不是完整地面发射车；A/B/FE去重为一族"
+    },
+    {
+      "id": "CHI_30a5f427f9",
+      "country": "CHI",
+      "family": "HQ-12",
+      "status": "gap",
+      "redistribution": "none",
+      "cards": [
+        {
+          "id": "CHI_ffd4234223",
+          "name": "HQ-12"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://www.cgtrader.com/3d-models/military/military-vehicle/pla-hq-12-hq12-ks-1-ks1-kaishan-1-surface-to-air-missile-system",
+          "title": "HQ12商业模型",
+          "rights": "none",
+          "note": ""
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "CHI_7b0fb7ba80",
+      "country": "CHI",
+      "family": "HQ-6A",
+      "status": "gap",
+      "redistribution": "none",
+      "cards": [
+        {
+          "id": "CHI_ebd7d1e4c4",
+          "name": "HQ-6A"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://free3d.com/premium-3d-models/hq",
+          "title": "HQ6/HQ64付费列表",
+          "rights": "none",
+          "note": ""
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "CHI_0f630fc7f3",
+      "country": "CHI",
+      "family": "HQ-17族",
+      "status": "edit",
+      "redistribution": "provenance",
+      "cards": [
+        {
+          "id": "CHI_178c32218a",
+          "name": "HQ-17A（自用型，构型待核）"
+        },
+        {
+          "id": "CHI_668bc37319",
+          "name": "HQ-17"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/50e0f40db03444178598e336ae675fad",
+          "title": "Chinese HQ-17",
+          "rights": "provenance",
+          "license": "CC Attribution",
+          "downloadable": true,
+          "uid": "50e0f40db03444178598e336ae675fad",
+          "author": "42manako",
+          "origin_flags": [
+            "War Thunder"
+          ],
+          "note": ""
+        },
+        {
+          "url": "https://www.currenthill.com/china",
+          "title": "Currenthill中国免费DCS资产包",
+          "rights": "permission",
+          "note": "作者首页要求转发前获许可；编译EDM转换可行性未验证"
+        },
+        {
+          "url": "https://legal.gaijin.net/termsofservice",
+          "title": "War Thunder本体；Gaijin现行EULA附录2第3.2.1/3.2.2",
+          "rights": "permission",
+          "note": "用户允许尝试提取；不代表取得跨游戏修改与公开分发授权"
+        }
+      ],
+      "note": "履带17有模型；轮式17A用CH完整包核对",
+      "warthunder_local_groups": [
+        {
+          "path": "content\\base\\res\\tanks\\cn_hq_17.grp",
+          "size": 2574579
+        }
+      ]
+    },
+    {
+      "id": "CHI_dae3e532ee",
+      "country": "CHI",
+      "family": "HQ-7B",
+      "status": "edit",
+      "redistribution": "base",
+      "cards": [
+        {
+          "id": "CHI_3c8e389f63",
+          "name": "HQ-7B"
+        }
+      ],
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        },
+        {
+          "url": "https://sketchfab.com/3d-models/d9258ff0742d410c8e3968ddbe77907c",
+          "title": "HQ-7 (China)",
+          "rights": "conditional",
+          "license": "CC Attribution-NonCommercial",
+          "downloadable": true,
+          "uid": "d9258ff0742d410c8e3968ddbe77907c",
+          "author": "42manako",
+          "origin_flags": [],
+          "note": ""
+        }
+      ],
+      "note": "原版HQ7可作基础，B型底盘外观要调整"
+    },
+    {
+      "id": "CHI_12be52a464",
+      "country": "CHI",
+      "family": "PGZ-09",
+      "status": "found",
+      "redistribution": "provenance",
+      "cards": [
+        {
+          "id": "CHI_4bb99bce27",
+          "name": "PGZ-09"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/890ed895f92b4cf89d6b6c468c2ed704",
+          "title": "PGZ-09",
+          "rights": "provenance",
+          "license": "CC Attribution",
+          "downloadable": true,
+          "uid": "890ed895f92b4cf89d6b6c468c2ed704",
+          "author": "billsnavycareer",
+          "origin_flags": [
+            "War Thunder"
+          ],
+          "note": ""
+        },
+        {
+          "url": "https://www.currenthill.com/china",
+          "title": "Currenthill中国免费DCS资产包",
+          "rights": "permission",
+          "note": "作者首页要求转发前获许可；编译EDM转换可行性未验证"
+        },
+        {
+          "url": "https://legal.gaijin.net/termsofservice",
+          "title": "War Thunder本体；Gaijin现行EULA附录2第3.2.1/3.2.2",
+          "rights": "permission",
+          "note": "用户允许尝试提取；不代表取得跨游戏修改与公开分发授权"
+        }
+      ],
+      "note": "",
+      "warthunder_local_groups": [
+        {
+          "path": "content\\base\\res\\tanks\\cn_pgz_09.grp",
+          "size": 1969380
+        }
+      ]
+    },
+    {
+      "id": "CHI_eb5793e580",
+      "country": "CHI",
+      "family": "PGZ-04A",
+      "status": "edit",
+      "redistribution": "base",
+      "cards": [
+        {
+          "id": "CHI_3bc21a6823",
+          "name": "PGZ-04A"
+        }
+      ],
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        },
+        {
+          "url": "https://sketchfab.com/3d-models/43bd5fdaf0024d5488aeee311aca8eca",
+          "title": "Norinco PGZ-95",
+          "rights": "provenance",
+          "license": "CC Attribution",
+          "downloadable": true,
+          "uid": "43bd5fdaf0024d5488aeee311aca8eca",
+          "author": "42manako",
+          "origin_flags": [],
+          "note": ""
+        },
+        {
+          "url": "https://legal.gaijin.net/termsofservice",
+          "title": "War Thunder本体；Gaijin现行EULA附录2第3.2.1/3.2.2",
+          "rights": "permission",
+          "note": "用户允许尝试提取；不代表取得跨游戏修改与公开分发授权"
+        }
+      ],
+      "note": "PGZ95同族，导弹与雷达细节需改",
+      "warthunder_local_groups": [
+        {
+          "path": "content\\base\\res\\tanks\\cn_pgz_04a.grp",
+          "size": 2625665
+        }
+      ]
+    },
+    {
+      "id": "CHI_fa9f7e3a41",
+      "country": "CHI",
+      "family": "Z-10族",
+      "status": "edit",
+      "redistribution": "provenance",
+      "cards": [
+        {
+          "id": "CHI_69407e8226",
+          "name": "Z-10"
+        },
+        {
+          "id": "CHI_7b596f7d52",
+          "name": "Z-10改进型"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/519df675d6c9482f8caae4b9ed6fa90a",
+          "title": "Changhe Z-10",
+          "rights": "provenance",
+          "license": "CC Attribution",
+          "downloadable": true,
+          "uid": "519df675d6c9482f8caae4b9ed6fa90a",
+          "author": "42manako",
+          "origin_flags": [],
+          "note": ""
+        },
+        {
+          "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3395350736",
+          "title": "WARNO Death Or Dishonor",
+          "rights": "unknown",
+          "note": "新增单位清单为线索；逐项网格及许可待回读"
+        }
+      ],
+      "note": "改进型需按最终选定机体核对，常规型已有免费模型"
+    },
+    {
+      "id": "CHI_eaab610dec",
+      "country": "CHI",
+      "family": "Z-19",
+      "status": "found",
+      "redistribution": "provenance",
+      "cards": [
+        {
+          "id": "CHI_c04f552fa0",
+          "name": "Z-19"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/d1ff03f40a744cafa9eabf5daf97db86",
+          "title": "Z-19 (War Thunder)",
+          "rights": "provenance",
+          "license": "CC Attribution",
+          "downloadable": true,
+          "uid": "d1ff03f40a744cafa9eabf5daf97db86",
+          "author": "KojfDiscord",
+          "origin_flags": [
+            "War Thunder"
+          ],
+          "note": ""
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "CHI_4f030da1ca",
+      "country": "CHI",
+      "family": "Z-20族",
+      "status": "edit",
+      "redistribution": "permission",
+      "cards": [
+        {
+          "id": "CHI_5dbba701d8",
+          "name": "Z-20"
+        },
+        {
+          "id": "CHI_0a13b29da7",
+          "name": "Z-20补给型"
+        },
+        {
+          "id": "CHI_17ea5d9a13",
+          "name": "Z-20F"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3775128499",
+          "title": "Sea Power Modern PLAN Systems",
+          "rights": "permission",
+          "note": "原创建模；评论明确转发须许可，不能将免费订阅等同可移植分发"
+        },
+        {
+          "url": "https://sketchfab.com/3d-models/0e20ef4f6ffa4d62bb9710fc4646774a",
+          "title": "[OD]Z-20A Universal Helicopter 直20A通用直升机",
+          "rights": "unknown",
+          "license": "Free Standard",
+          "downloadable": true,
+          "uid": "0e20ef4f6ffa4d62bb9710fc4646774a",
+          "author": "EXcaliburK117",
+          "origin_flags": [],
+          "note": ""
+        }
+      ],
+      "note": "OD免费版为改型；Z20F原型模型在PLAN包，转用待许可"
+    },
+    {
+      "id": "CHI_bf7e13d08b",
+      "country": "CHI",
+      "family": "Z-8/Z-18族",
+      "status": "edit",
+      "redistribution": "provenance",
+      "cards": [
+        {
+          "id": "CHI_228d24f20b",
+          "name": "Z-8G"
+        },
+        {
+          "id": "CHI_eeb912dcf4",
+          "name": "Z-8L"
+        },
+        {
+          "id": "CHI_1e4f27db6d",
+          "name": "Z-8L补给型"
+        },
+        {
+          "id": "CHI_279bbe9153",
+          "name": "Z-18F"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://store.steampowered.com/app/1286220/Sea_Power__Naval_Combat_in_the_Missile_Age/",
+          "title": "Sea Power本体（本地配置核对）",
+          "rights": "permission",
+          "note": ""
+        },
+        {
+          "url": "https://sketchfab.com/3d-models/e4f032a020654ec6b07acc61b63b85ae",
+          "title": "Changhe Z-8 gunship",
+          "rights": "provenance",
+          "license": "CC Attribution",
+          "downloadable": true,
+          "uid": "e4f032a020654ec6b07acc61b63b85ae",
+          "author": "42manako",
+          "origin_flags": [],
+          "note": ""
+        }
+      ],
+      "note": "Z8G、宽体Z8L、Z18F均需机身/起落架或任务设备修改，不能全部视作已有精确模型"
+    },
+    {
+      "id": "CHI_aaa61cfe46",
+      "country": "CHI",
+      "family": "Mi-171",
+      "status": "edit",
+      "redistribution": "base",
+      "cards": [
+        {
+          "id": "CHI_01729691ac",
+          "name": "Mi-171"
+        }
+      ],
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        }
+      ],
+      "note": "Mi8T基础机体，可改尾部/旋翼/舱门及任务附件"
+    },
+    {
+      "id": "CHI_e6a6ce8f65",
+      "country": "CHI",
+      "family": "J-20族",
+      "status": "local",
+      "redistribution": "conditional",
+      "cards": [
+        {
+          "id": "CHI_822c856251",
+          "name": "J-20A（改进型）"
+        },
+        {
+          "id": "CHI_4a8623655b",
+          "name": "J-20（基础型）"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/817bcfb55c3e4fcb864e4296e2e57a95",
+          "title": "Chengdu J-20 Fighter",
+          "rights": "conditional",
+          "license": "CC Attribution",
+          "downloadable": true,
+          "uid": "817bcfb55c3e4fcb864e4296e2e57a95",
+          "author": "andertan",
+          "origin_flags": [],
+          "note": ""
+        }
+      ],
+      "note": "项目已有可回读模型；A型外形差异仍需选定"
+    },
+    {
+      "id": "CHI_05199d99c9",
+      "country": "CHI",
+      "family": "J-11B",
+      "status": "edit",
+      "redistribution": "base",
+      "cards": [
+        {
+          "id": "CHI_2a12df7b7b",
+          "name": "J-11B"
+        }
+      ],
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        },
+        {
+          "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3812111085",
+          "title": "Sea Power Modern PLAAF Systems",
+          "rights": "permission",
+          "note": "原创建模；未发现面向跨游戏再分发的开放许可"
+        },
+        {
+          "url": "https://sketchfab.com/3d-models/f3b0a285198a4523b96b9ac372e18865",
+          "title": "Shenyang J-11",
+          "rights": "conditional",
+          "license": "CC Attribution",
+          "downloadable": true,
+          "uid": "f3b0a285198a4523b96b9ac372e18865",
+          "author": "Rhine_Lab_Muelsyse",
+          "origin_flags": [],
+          "note": ""
+        }
+      ],
+      "note": "原版Su27SK可作机体基础"
+    },
+    {
+      "id": "CHI_1a2b073edd",
+      "country": "CHI",
+      "family": "J-10C",
+      "status": "found",
+      "redistribution": "permission",
+      "cards": [
+        {
+          "id": "CHI_6c6f4ad1cc",
+          "name": "J-10C"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3812111085",
+          "title": "Sea Power Modern PLAAF Systems",
+          "rights": "permission",
+          "note": "原创建模；未发现面向跨游戏再分发的开放许可"
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "CHI_588b95ab7d",
+      "country": "CHI",
+      "family": "Su-35",
+      "status": "found",
+      "redistribution": "unknown",
+      "cards": [
+        {
+          "id": "CHI_66f69ef3ac",
+          "name": "Su-35 (CHI)"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/3213a404e5cb4fb68f778b9acae5109c",
+          "title": "Sukhoi Su-35 - Fighter Jet - Free",
+          "rights": "unknown",
+          "license": "CC Attribution-NonCommercial-ShareAlike",
+          "downloadable": true,
+          "uid": "3213a404e5cb4fb68f778b9acae5109c",
+          "author": "bohmerang",
+          "origin_flags": [],
+          "note": " 许可字段为BY-NC-SA，但描述另称personal use only，待澄清或替换来源。"
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "CHI_47744edc0c",
+      "country": "CHI",
+      "family": "J-16族",
+      "status": "found",
+      "redistribution": "permission",
+      "cards": [
+        {
+          "id": "CHI_98e081f3fc",
+          "name": "J-16"
+        },
+        {
+          "id": "CHI_ed6413c6df",
+          "name": "J-16D"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3812111085",
+          "title": "Sea Power Modern PLAAF Systems",
+          "rights": "permission",
+          "note": "原创建模；未发现面向跨游戏再分发的开放许可"
+        }
+      ],
+      "note": "J16D任务设备与J16不是单纯挂载区别，需两套外观"
+    },
+    {
+      "id": "CHI_0e9c865d11",
+      "country": "CHI",
+      "family": "J-15族",
+      "status": "edit",
+      "redistribution": "provenance",
+      "cards": [
+        {
+          "id": "CHI_277f7943db",
+          "name": "J-15"
+        },
+        {
+          "id": "CHI_ecf696cec5",
+          "name": "J-15T"
+        },
+        {
+          "id": "CHI_db0becbbf4",
+          "name": "J-15D（舰载电子战）"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/f2bf5c1e2e654ee6819b696b6095a552",
+          "title": "PLA Navy Shenyang J-15",
+          "rights": "provenance",
+          "license": "CC Attribution",
+          "downloadable": true,
+          "uid": "f2bf5c1e2e654ee6819b696b6095a552",
+          "author": "42manako",
+          "origin_flags": [],
+          "note": ""
+        },
+        {
+          "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3775128499",
+          "title": "Sea Power Modern PLAN Systems",
+          "rights": "permission",
+          "note": "原创建模；评论明确转发须许可，不能将免费订阅等同可移植分发"
+        }
+      ],
+      "note": "J15T/D任务设备和机翼细节需补；不得将Su30换皮当作已验证J15D"
+    },
+    {
+      "id": "CHI_614cae33ca",
+      "country": "CHI",
+      "family": "H-6K/J",
+      "status": "found",
+      "redistribution": "permission",
+      "cards": [
+        {
+          "id": "CHI_3aec8a2690",
+          "name": "H-6K"
+        },
+        {
+          "id": "CHI_1bebc7481f",
+          "name": "H-6J"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3812111085",
+          "title": "Sea Power Modern PLAAF Systems",
+          "rights": "permission",
+          "note": "原创建模；未发现面向跨游戏再分发的开放许可"
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "CHI_c60db183c7",
+      "country": "CHI",
+      "family": "GJ-11",
+      "status": "gap",
+      "redistribution": "none",
+      "cards": [
+        {
+          "id": "CHI_036285714f",
+          "name": "GJ-11"
+        }
+      ],
+      "sources": [],
+      "note": "飞翼近似体可自行制作；未找到可确认免费的完整同型源文件"
+    },
+    {
+      "id": "CHI_bf0ad1bd6a",
+      "country": "CHI",
+      "family": "WZ-8",
+      "status": "gap",
+      "redistribution": "none",
+      "cards": [
+        {
+          "id": "CHI_a9f3e16306",
+          "name": "WZ-8"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://www.turbosquid.com/3d-models/3d-model-of-chinese-high-speed-drone/1471613",
+          "title": "WZ8付费模型",
+          "rights": "none",
+          "note": ""
+        }
+      ],
+      "note": "Steam W/Z Expanded是驱逐舰扩展，与无人机无关"
+    },
+    {
+      "id": "CHI_0bb9b69aac",
+      "country": "CHI",
+      "family": "WZ-7",
+      "status": "gap",
+      "redistribution": "none",
+      "cards": [
+        {
+          "id": "CHI_270ede36bb",
+          "name": "WZ-7"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://www.renderhub.com/finiask/xianglong-wz-7-soaring-dragon",
+          "title": "WZ7付费模型",
+          "rights": "none",
+          "note": ""
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "CHI_682405405a",
+      "country": "CHI",
+      "family": "JARI-USV",
+      "status": "gap",
+      "redistribution": "none",
+      "cards": [
+        {
+          "id": "CHI_b8ff5ef77f",
+          "name": "JARI-USV"
+        }
+      ],
+      "sources": [],
+      "note": "只查到商用仿真库/实体展示；未找到公开免费下载网格"
+    },
+    {
+      "id": "CHI_f75a66a2dd",
+      "country": "CHI",
+      "family": "Sharp Claw UGV",
+      "status": "gap",
+      "redistribution": "none",
+      "cards": [
+        {
+          "id": "CHI_baa67fd600",
+          "name": "Sharp Claw"
+        }
+      ],
+      "sources": [],
+      "note": "排除了同名游戏角色；未找到实际无人车免费网格"
+    },
+    {
+      "id": "CHI_b1c57c5692",
+      "country": "CHI",
+      "family": "Type 055",
+      "status": "found",
+      "redistribution": "permission",
+      "cards": [
+        {
+          "id": "CHI_abeb976f4b",
+          "name": "Type 055"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3775128499",
+          "title": "Sea Power Modern PLAN Systems",
+          "rights": "permission",
+          "note": "原创建模；评论明确转发须许可，不能将免费订阅等同可移植分发"
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "CHI_860009e5be",
+      "country": "CHI",
+      "family": "Type 052D",
+      "status": "found",
+      "redistribution": "permission",
+      "cards": [
+        {
+          "id": "CHI_1126e9974e",
+          "name": "Type 052D"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3775128499",
+          "title": "Sea Power Modern PLAN Systems",
+          "rights": "permission",
+          "note": "原创建模；评论明确转发须许可，不能将免费订阅等同可移植分发"
+        },
+        {
+          "url": "https://legal.gaijin.net/termsofservice",
+          "title": "War Thunder本体；Gaijin现行EULA附录2第3.2.1/3.2.2",
+          "rights": "permission",
+          "note": "用户允许尝试提取；不代表取得跨游戏修改与公开分发授权"
+        }
+      ],
+      "note": "",
+      "warthunder_local_groups": [
+        {
+          "path": "content\\base\\res\\ships\\cn_destroyer_type052d.grp",
+          "size": 5501465
+        }
+      ]
+    },
+    {
+      "id": "CHI_d020c85bc2",
+      "country": "CHI",
+      "family": "Type 052DL",
+      "status": "found",
+      "redistribution": "permission",
+      "cards": [
+        {
+          "id": "CHI_e713c29f40",
+          "name": "Type 052DL"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3775128499",
+          "title": "Sea Power Modern PLAN Systems",
+          "rights": "permission",
+          "note": "原创建模；评论明确转发须许可，不能将免费订阅等同可移植分发"
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "CHI_e8f8ae1bde",
+      "country": "CHI",
+      "family": "Type 052C",
+      "status": "found",
+      "redistribution": "permission",
+      "cards": [
+        {
+          "id": "CHI_62af4e0635",
+          "name": "Type 052C"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3775128499",
+          "title": "Sea Power Modern PLAN Systems",
+          "rights": "permission",
+          "note": "原创建模；评论明确转发须许可，不能将免费订阅等同可移植分发"
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "CHI_19d3ff9ea2",
+      "country": "CHI",
+      "family": "Type 054B",
+      "status": "found",
+      "redistribution": "permission",
+      "cards": [
+        {
+          "id": "CHI_0390303e0d",
+          "name": "Type 054B"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3775128499",
+          "title": "Sea Power Modern PLAN Systems",
+          "rights": "permission",
+          "note": "原创建模；评论明确转发须许可，不能将免费订阅等同可移植分发"
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "CHI_e35747ca92",
+      "country": "CHI",
+      "family": "Type 054A",
+      "status": "found",
+      "redistribution": "permission",
+      "cards": [
+        {
+          "id": "CHI_5ee07136b1",
+          "name": "Type 054A"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3775128499",
+          "title": "Sea Power Modern PLAN Systems",
+          "rights": "permission",
+          "note": "原创建模；评论明确转发须许可，不能将免费订阅等同可移植分发"
+        },
+        {
+          "url": "https://legal.gaijin.net/termsofservice",
+          "title": "War Thunder本体；Gaijin现行EULA附录2第3.2.1/3.2.2",
+          "rights": "permission",
+          "note": "用户允许尝试提取；不代表取得跨游戏修改与公开分发授权"
+        }
+      ],
+      "note": "",
+      "warthunder_local_groups": [
+        {
+          "path": "content\\base\\res\\ships\\cn_frigate_type054a.grp",
+          "size": 5149978
+        }
+      ]
+    },
+    {
+      "id": "CHI_16ae9d36a7",
+      "country": "CHI",
+      "family": "Type 056A",
+      "status": "found",
+      "redistribution": "permission",
+      "cards": [
+        {
+          "id": "CHI_daaff648ad",
+          "name": "Type 056A"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3775128499",
+          "title": "Sea Power Modern PLAN Systems",
+          "rights": "permission",
+          "note": "原创建模；评论明确转发须许可，不能将免费订阅等同可移植分发"
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "CHI_fd52439878",
+      "country": "CHI",
+      "family": "100支援战车",
+      "status": "lead",
+      "redistribution": "permission",
+      "cards": [
+        {
+          "id": "CHI_4663457c10",
+          "name": "100支援战车"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3656575893",
+          "title": "Ravenfield ZBD-100模型集合线索",
+          "rights": "permission",
+          "note": ""
+        }
+      ],
+      "note": "ZBD100与100支援战车是否同构型需先确认；Minecraft方块模型未当作游戏网格"
+    },
+    {
+      "id": "CHI_a88ab77d88",
+      "country": "CHI",
+      "family": "VN20",
+      "status": "gap",
+      "redistribution": "none",
+      "cards": [
+        {
+          "id": "CHI_c6e2dfe5cd",
+          "name": "VN20（自用化假设）"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://warthunder.com/en/news/10348-vn20-a-big-plus-en",
+          "title": "WarThunder已预告VN20",
+          "rights": "none",
+          "note": "这是未来更新预告；本地包名和本次公开数据名录未确认可取得网格"
+        }
+      ],
+      "note": "现有VT4/99A仅可供部件；预告并未作为已提取的模型计入"
+    },
+    {
+      "id": "CHI_2f596e1ca6",
+      "country": "CHI",
+      "family": "猛士三代族",
+      "status": "edit",
+      "redistribution": "conditional",
+      "cards": [
+        {
+          "id": "CHI_42ffe13c91",
+          "name": "猛士三代装甲输送车"
+        },
+        {
+          "id": "CHI_8cff1cab79",
+          "name": "猛士侦察车"
+        },
+        {
+          "id": "CHI_f0eac9bcc4",
+          "name": "猛士红箭反坦克车"
+        },
+        {
+          "id": "CHI_96b0bd426c",
+          "name": "猛士指挥车"
+        },
+        {
+          "id": "CHI_49ae387270",
+          "name": "东风猛士轻型补给车"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/cdd61bf53fbc4e368b4f9afdad0192b1",
+          "title": "猛士三代突击车 Mengshi three generation assault vehicle",
+          "rights": "conditional",
+          "license": "CC Attribution",
+          "downloadable": true,
+          "uid": "cdd61bf53fbc4e368b4f9afdad0192b1",
+          "author": "博格博士",
+          "origin_flags": [],
+          "note": ""
+        }
+      ],
+      "note": "指挥、补给、反坦克、侦察任务附件需改"
+    },
+    {
+      "id": "CHI_46d60a59a5",
+      "country": "CHI",
+      "family": "AFT-10",
+      "status": "found",
+      "redistribution": "provenance",
+      "cards": [
+        {
+          "id": "CHI_cb2f11d4a5",
+          "name": "AFT-10"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/4e815bfeccd94587889be4ce292c3285",
+          "title": "AFT-10 (Armored Warfare)",
+          "rights": "provenance",
+          "license": "CC Attribution",
+          "downloadable": true,
+          "uid": "4e815bfeccd94587889be4ce292c3285",
+          "author": "KojfDiscord",
+          "origin_flags": [
+            "Armored Warfare"
+          ],
+          "note": ""
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "CHI_b9fd542d54",
+      "country": "CHI",
+      "family": "AFT-09",
+      "status": "edit",
+      "redistribution": "base",
+      "cards": [
+        {
+          "id": "CHI_3837f57877",
+          "name": "AFT-09"
+        }
+      ],
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        },
+        {
+          "url": "https://legal.gaijin.net/termsofservice",
+          "title": "War Thunder本体；Gaijin现行EULA附录2第3.2.1/3.2.2",
+          "rights": "permission",
+          "note": "用户允许尝试提取；不代表取得跨游戏修改与公开分发授权"
+        }
+      ],
+      "note": "原版WZ550/HJ9同族，检查发射箱",
+      "warthunder_local_groups": [
+        {
+          "path": "content\\base\\res\\tanks\\cn_hj_9.grp",
+          "size": 1333935
+        }
+      ]
+    },
+    {
+      "id": "CHI_74339e5c16",
+      "country": "CHI",
+      "family": "AFT-8",
+      "status": "edit",
+      "redistribution": "base",
+      "cards": [
+        {
+          "id": "CHI_8666b7f768",
+          "name": "AFT-8（储备）"
+        }
+      ],
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        }
+      ],
+      "note": "原版ZDF89同族，检查发射架与瞄具"
+    },
+    {
+      "id": "CHI_9a925d90c9",
+      "country": "CHI",
+      "family": "PCL-181",
+      "status": "found",
+      "redistribution": "permission",
+      "cards": [
+        {
+          "id": "CHI_5d74d2e340",
+          "name": "PCL-181"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://www.currenthill.com/china",
+          "title": "Currenthill中国免费DCS资产包",
+          "rights": "permission",
+          "note": "作者首页要求转发前获许可；编译EDM转换可行性未验证"
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "CHI_a6bc6a7042",
+      "country": "CHI",
+      "family": "PCL-161",
+      "status": "gap",
+      "redistribution": "none",
+      "cards": [
+        {
+          "id": "CHI_f56c1b890d",
+          "name": "PCL-161"
+        }
+      ],
+      "sources": [],
+      "note": "火炮及卡车可作部件，但目前无完整同型免费来源"
+    },
+    {
+      "id": "CHI_9dafdc8370",
+      "country": "CHI",
+      "family": "PCL-171",
+      "status": "gap",
+      "redistribution": "none",
+      "cards": [
+        {
+          "id": "CHI_2c729e9df2",
+          "name": "PCL-171"
+        }
+      ],
+      "sources": [],
+      "note": "猛士机体可作部件；6x6炮车与炮架仍需重建"
+    },
+    {
+      "id": "CHI_161821e22b",
+      "country": "CHI",
+      "family": "PPZ-10",
+      "status": "gap",
+      "redistribution": "none",
+      "cards": [
+        {
+          "id": "CHI_85ac22e28b",
+          "name": "PPZ-10"
+        }
+      ],
+      "sources": [],
+      "note": "不可用苏联2S9直接充当中国同型炮车"
+    },
+    {
+      "id": "CHI_bec8702715",
+      "country": "CHI",
+      "family": "PCP-001",
+      "status": "gap",
+      "redistribution": "none",
+      "cards": [
+        {
+          "id": "CHI_6e510b2d8b",
+          "name": "PCP-001"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://www.cgmodel.com/model/663100.html",
+          "title": "PCP001付费模型",
+          "rights": "none",
+          "note": ""
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "CHI_10cf554b9f",
+      "country": "CHI",
+      "family": "PHZ-89",
+      "status": "gap",
+      "redistribution": "none",
+      "cards": [
+        {
+          "id": "CHI_21c1fb361d",
+          "name": "PHZ-89"
+        }
+      ],
+      "sources": [],
+      "note": "原版PHZ70是不同车体；可作火箭发射器部件供体"
+    },
+    {
+      "id": "CHI_ca36aff940",
+      "country": "CHI",
+      "family": "HQ-11",
+      "status": "found",
+      "redistribution": "provenance",
+      "cards": [
+        {
+          "id": "CHI_b2acd90d82",
+          "name": "HQ-11"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/4ed5556d3ea64463b9a8b4483e9a6059",
+          "title": "HQ-11",
+          "rights": "provenance",
+          "license": "CC Attribution",
+          "downloadable": true,
+          "uid": "4ed5556d3ea64463b9a8b4483e9a6059",
+          "author": "billsnavycareer",
+          "origin_flags": [
+            "War Thunder"
+          ],
+          "note": ""
+        },
+        {
+          "url": "https://legal.gaijin.net/termsofservice",
+          "title": "War Thunder本体；Gaijin现行EULA附录2第3.2.1/3.2.2",
+          "rights": "permission",
+          "note": "用户允许尝试提取；不代表取得跨游戏修改与公开分发授权"
+        }
+      ],
+      "note": "",
+      "warthunder_local_groups": [
+        {
+          "path": "content\\base\\res\\tanks\\cn_hq_11.grp",
+          "size": 3127861
+        }
+      ]
+    },
+    {
+      "id": "CHI_e0cd8edf5a",
+      "country": "CHI",
+      "family": "Z-21",
+      "status": "undefined",
+      "redistribution": "nd",
+      "cards": [
+        {
+          "id": "CHI_ffbdbca66f",
+          "name": "Z-21（非正式称谓）"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/5aa5725c3241441abc8150e15c715545",
+          "title": "Z-21 Brave Typhoon Attack helicopter 勇敢的台风",
+          "rights": "nd",
+          "license": "CC Attribution-NonCommercial-NoDerivs",
+          "downloadable": true,
+          "uid": "5aa5725c3241441abc8150e15c715545",
+          "author": "Late Nite Game Studios",
+          "origin_flags": [
+            "Battlefield"
+          ],
+          "note": ""
+        }
+      ],
+      "note": "搜到的Brave Typhoon为虚构串列/推桨概念，与现实重型武直不同；不算找到真实同型"
+    },
+    {
+      "id": "CHI_a60a1156ae",
+      "country": "CHI",
+      "family": "J-35族",
+      "status": "edit",
+      "redistribution": "conditional",
+      "cards": [
+        {
+          "id": "CHI_e7abc10008",
+          "name": "J-35A"
+        },
+        {
+          "id": "CHI_ea9ff75bed",
+          "name": "J-35（舰载型）"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/37085f458d7943cd8314372af76e0f67",
+          "title": "Shenyang J-35",
+          "rights": "conditional",
+          "license": "CC Attribution",
+          "downloadable": true,
+          "uid": "37085f458d7943cd8314372af76e0f67",
+          "author": "SB-129",
+          "origin_flags": [],
+          "note": ""
+        },
+        {
+          "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3395350736",
+          "title": "WARNO Death Or Dishonor",
+          "rights": "unknown",
+          "note": "新增单位清单为线索；逐项网格及许可待回读"
+        }
+      ],
+      "note": "陆基与舰载型起落架/机翼等外形差异需核对"
+    },
+    {
+      "id": "CHI_d83ede87a5",
+      "country": "CHI",
+      "family": "J-36",
+      "status": "found",
+      "redistribution": "conditional",
+      "cards": [
+        {
+          "id": "CHI_a73074a3d1",
+          "name": "J-36（非正式称谓）"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/f1ec41428fd745dfab34531ef06274a3",
+          "title": "Chengdu J-36",
+          "rights": "conditional",
+          "license": "CC Attribution",
+          "downloadable": true,
+          "uid": "f1ec41428fd745dfab34531ef06274a3",
+          "author": "positivevubez4eva",
+          "origin_flags": [],
+          "note": ""
+        },
+        {
+          "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3801549552",
+          "title": "SeaPower J36",
+          "rights": "permission",
+          "note": ""
+        }
+      ],
+      "note": "公开影像重构，非生产型保证"
+    },
+    {
+      "id": "CHI_d94b72a1e9",
+      "country": "CHI",
+      "family": "GJ-2/Wing Loong II",
+      "status": "edit",
+      "redistribution": "provenance",
+      "cards": [
+        {
+          "id": "CHI_65c73af138",
+          "name": "GJ-2"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/66de1923f02144d9abfdb2ea9db2b159",
+          "title": "免费Wing Loong I机体",
+          "rights": "provenance",
+          "note": "API确认可下载/CC BY；描述明示来自War Thunder"
+        },
+        {
+          "url": "https://legal.gaijin.net/termsofservice",
+          "title": "War Thunder本体；Gaijin现行EULA附录2第3.2.1/3.2.2",
+          "rights": "permission",
+          "note": "用户允许尝试提取；不代表取得跨游戏修改与公开分发授权"
+        }
+      ],
+      "note": "仅有翼龙I同族基础；II型机身比例、翼展/挂点需改，不称完整GJ2模型",
+      "warthunder_local_groups": [
+        {
+          "path": "content\\base\\res\\aircrafts\\cn_wing_loong.grp",
+          "size": 619489
+        }
+      ]
+    },
+    {
+      "id": "CHI_1e646f3759",
+      "country": "CHI",
+      "family": "EQ2102",
+      "status": "lead",
+      "redistribution": "unknown",
+      "cards": [
+        {
+          "id": "CHI_786c6055c0",
+          "name": "东风EQ2102补给车"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://www.3dwhere.com/models/6jz4n8o9aar67vcu",
+          "title": "EQ2102免费底盘CAD",
+          "rights": "unknown",
+          "note": "页面同时提示不能下载；且只有底盘，不能当成已解决整车"
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "CHI_00b3cad0fc",
+      "country": "CHI",
+      "family": "FAW MV3",
+      "status": "gap",
+      "redistribution": "none",
+      "cards": [
+        {
+          "id": "CHI_ac2479a0cd",
+          "name": "一汽MV3补给车"
+        }
+      ],
+      "sources": [],
+      "note": "只找到实体模型或非3D游戏图片，未确认完整免费网格"
+    },
+    {
+      "id": "CHI_a403a24b1b",
+      "country": "CHI",
+      "family": "SX2190",
+      "status": "found",
+      "redistribution": "provenance",
+      "cards": [
+        {
+          "id": "CHI_f7eacd852d",
+          "name": "陕汽SX2190补给车"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/7beac27df0af4a29808615c07b91d6b3",
+          "title": "Shaanxi SX2190",
+          "rights": "provenance",
+          "license": "CC Attribution",
+          "downloadable": true,
+          "uid": "7beac27df0af4a29808615c07b91d6b3",
+          "author": "42manako",
+          "origin_flags": [],
+          "note": ""
+        },
+        {
+          "url": "https://www.currenthill.com/china",
+          "title": "Currenthill中国免费DCS资产包",
+          "rights": "permission",
+          "note": "作者首页要求转发前获许可；编译EDM转换可行性未验证"
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "CHI_7a3f3172df",
+      "country": "CHI",
+      "family": "SX2300",
+      "status": "gap",
+      "redistribution": "none",
+      "cards": [
+        {
+          "id": "CHI_f4f1243370",
+          "name": "陕汽SX2300重型补给车"
+        }
+      ],
+      "sources": [],
+      "note": "SX2190不是同型8x8；增加车轴/改变驾驶室仍是新改造工作"
+    },
+    {
+      "id": "CHI_62c2368dcb",
+      "country": "CHI",
+      "family": "J-XDS/J-50",
+      "status": "found",
+      "redistribution": "conditional",
+      "cards": [
+        {
+          "id": "CHI_667a149b3a",
+          "name": "J-XDS/J-50（非正式称谓）"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/6b0cb86c094048ea811ef0faf570b4b9",
+          "title": "Shenyang J-50",
+          "rights": "conditional",
+          "license": "CC Attribution",
+          "downloadable": true,
+          "uid": "6b0cb86c094048ea811ef0faf570b4b9",
+          "author": "Chenzoss",
+          "origin_flags": [],
+          "note": ""
+        }
+      ],
+      "note": "公开影像重构"
+    },
+    {
+      "id": "CHI_84daf670e3",
+      "country": "CHI",
+      "family": "DF17完整TEL",
+      "status": "lead",
+      "redistribution": "conditional",
+      "cards": [
+        {
+          "id": "CHI_b041c6a9cf",
+          "name": "DF-17重型发射车"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/fd705f99e66d4c3993dbbe7045671ac6",
+          "title": "DF-17 Missile",
+          "rights": "conditional",
+          "license": "CC Attribution",
+          "downloadable": true,
+          "uid": "fd705f99e66d4c3993dbbe7045671ac6",
+          "author": "Chenzoss",
+          "origin_flags": [],
+          "note": ""
+        },
+        {
+          "url": "https://forum.dcs.world/topic/344599-complete-modern-chinese-military-mod-collection/",
+          "title": "DCS陆基导弹包DF17线索",
+          "rights": "permission",
+          "note": ""
+        }
+      ],
+      "note": "SF只有弹体，整车仅有待核实DCS包线索，不能算已找到完整TEL"
+    },
+    {
+      "id": "CHI_96be6829f7",
+      "country": "CHI",
+      "family": "CJ1000完整TEL",
+      "status": "found",
+      "redistribution": "permission",
+      "cards": [
+        {
+          "id": "CHI_93951100d5",
+          "name": "CJ-1000重型发射车"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://www.makeronline.com/zh/model/1%2F64%E5%A4%A7%E5%9B%BD%E9%87%8D%E5%99%A8%20%E9%95%BF%E5%89%91CJ-1000%E6%94%B9/339343.html",
+          "title": "CJ1000免费打印套件",
+          "rights": "permission",
+          "note": "标准许可对再分发有限制，未当作分发许可已解决"
+        }
+      ],
+      "note": "打印模型，需组合、减面、UV与贴图"
+    },
+    {
+      "id": "CHI_49d642a24f",
+      "country": "CHI",
+      "family": "CJ100完整TEL",
+      "status": "gap",
+      "redistribution": "none",
+      "cards": [
+        {
+          "id": "CHI_64c5091d94",
+          "name": "CJ-100重型发射车"
+        }
+      ],
+      "sources": [],
+      "note": "CJ10与CJ1000均不是CJ100同型；不能只换弹体当作已经有整车"
+    },
+    {
+      "id": "CHI_a9ea3f0866",
+      "country": "CHI",
+      "family": "625E",
+      "status": "found",
+      "redistribution": "permission",
+      "cards": [
+        {
+          "id": "CHI_533584e55c",
+          "name": "625E弹炮合一防空车"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://www.currenthill.com/china",
+          "title": "Currenthill中国免费DCS资产包",
+          "rights": "permission",
+          "note": "作者首页要求转发前获许可；编译EDM转换可行性未验证"
+        },
+        {
+          "url": "https://makerworld.com/en/models/1785111",
+          "title": "625E免费打印模型",
+          "rights": "permission",
+          "note": ""
+        },
+        {
+          "url": "https://legal.gaijin.net/termsofservice",
+          "title": "War Thunder本体；Gaijin现行EULA附录2第3.2.1/3.2.2",
+          "rights": "permission",
+          "note": "用户允许尝试提取；不代表取得跨游戏修改与公开分发授权"
+        }
+      ],
+      "note": "",
+      "warthunder_local_groups": [
+        {
+          "path": "content\\base\\res\\tanks\\cn_pgz_625_fb10.grp",
+          "size": 1776493
+        }
+      ]
+    },
+    {
+      "id": "CHI_1464414ff6",
+      "country": "CHI",
+      "family": "Y8/Y9特种机族",
+      "status": "found",
+      "redistribution": "permission",
+      "cards": [
+        {
+          "id": "CHI_ba048acea0",
+          "name": "KJ-500"
+        },
+        {
+          "id": "CHI_ecff5c074c",
+          "name": "Y-9电子战型（具体构型待核）"
+        },
+        {
+          "id": "CHI_bc27d2a04d",
+          "name": "Y-9电子侦察型（具体构型待核）"
+        },
+        {
+          "id": "CHI_15cc7c2d50",
+          "name": "KQ-200"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3637954857",
+          "title": "SeaPower Y8/Y9 Special Mission Family",
+          "rights": "permission",
+          "note": ""
+        },
+        {
+          "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3775128499",
+          "title": "Sea Power Modern PLAN Systems",
+          "rights": "permission",
+          "note": "原创建模；评论明确转发须许可，不能将免费订阅等同可移植分发"
+        }
+      ],
+      "note": "KJ500、Y9EW/ELINT、KQ200均有对应任务机模型清单，许可仍需落实"
+    },
+    {
+      "id": "CHI_cf335a05aa",
+      "country": "CHI",
+      "family": "KJ3000",
+      "status": "found",
+      "redistribution": "permission",
+      "cards": [
+        {
+          "id": "CHI_2c88b62a11",
+          "name": "KJ-3000（前瞻候选）"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://militaryaiworks.com/download-hangar/files-by-newest/download/97-aircraft-models-fsx/3347-ai-xian-y-20a-b-and-kj-3000-package.html",
+          "title": "Y20/KJ3000完整FSX免费包",
+          "rights": "permission",
+          "note": "Freeware不等同允许跨游戏改作并分发"
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "CHI_ae5b3389c6",
+      "country": "CHI",
+      "family": "KJ600",
+      "status": "found",
+      "redistribution": "permission",
+      "cards": [
+        {
+          "id": "CHI_2a7d0f5dd5",
+          "name": "KJ-600"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3413868677",
+          "title": "SeaPower Red Storm Arsenal",
+          "rights": "permission",
+          "note": ""
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "CHI_ffff6f84b7",
+      "country": "CHI",
+      "family": "BZK005",
+      "status": "gap",
+      "redistribution": "none",
+      "cards": [
+        {
+          "id": "CHI_777d510a40",
+          "name": "BZK-005"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/8a4b2e9c0ea4403fbbfff145ba500e0d",
+          "title": "BZK005仅展示页",
+          "rights": "none",
+          "note": "未确认免费下载"
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "CHI_f0fde14c8a",
+      "country": "CHI",
+      "family": "CH802",
+      "status": "gap",
+      "redistribution": "none",
+      "cards": [
+        {
+          "id": "CHI_690d34f943",
+          "name": "CH-802小型固定翼侦察无人机"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://www.cgtrader.com/3d-models/aircraft/military-aircraft/ch-802-china-uav",
+          "title": "CH802付费模型",
+          "rights": "none",
+          "note": ""
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "CHI_59b057ed2a",
+      "country": "CHI",
+      "family": "小型垂起固定翼无人机",
+      "status": "undefined",
+      "redistribution": "none",
+      "cards": [
+        {
+          "id": "CHI_e7f94782c5",
+          "name": "小型垂起固定翼侦察无人机（型号待定）"
+        }
+      ],
+      "sources": [],
+      "note": "尚未选型号；通用自制机体可行，不能统计为某确定型号查无模型"
+    },
+    {
+      "id": "CHI_24737b580f",
+      "country": "CHI",
+      "family": "通用FPV",
+      "status": "edit",
+      "redistribution": "conditional",
+      "cards": [
+        {
+          "id": "CHI_d140f06214",
+          "name": "FPV无人机（无线电链路，型号待定）"
+        },
+        {
+          "id": "CHI_c34c5a8851",
+          "name": "FPV无人机（光纤链路，型号待定）"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/df640a20c2af49a6af7c371b2d49d51f",
+          "title": "Combat  FPV drone",
+          "rights": "conditional",
+          "license": "CC Attribution",
+          "downloadable": true,
+          "uid": "df640a20c2af49a6af7c371b2d49d51f",
+          "author": "",
+          "origin_flags": [],
+          "note": ""
+        }
+      ],
+      "note": "光纤盘及弹头可自行补；中美可共用。未采用另一WarThunder提取版"
+    },
+    {
+      "id": "CHI_e330270bf4",
+      "country": "CHI",
+      "family": "CH901",
+      "status": "gap",
+      "redistribution": "none",
+      "cards": [
+        {
+          "id": "CHI_895a6fd70f",
+          "name": "CH-901巡飞弹"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://3dexport.com/pl/3d-models/kamikadze",
+          "title": "CH901付费模型列表",
+          "rights": "none",
+          "note": ""
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "CHI_d2d3b7e216",
+      "country": "CHI",
+      "family": "未定型电子战车",
+      "status": "undefined",
+      "redistribution": "base",
+      "cards": [
+        {
+          "id": "CHI_e6d51f5dc6",
+          "name": "电子对抗车辆（型号待定）"
+        }
+      ],
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        }
+      ],
+      "note": "尚未选底盘；原版指挥/卡车可加自制天线，不是已确认同型模型"
+    },
+    {
+      "id": "CHI_0b041b652c",
+      "country": "CHI",
+      "family": "AG600",
+      "status": "gap",
+      "redistribution": "none",
+      "cards": [
+        {
+          "id": "CHI_38419ed34c",
+          "name": "AG600灭火任务型"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://www.cgmodel.com/model/660633.html",
+          "title": "AG600付费模型",
+          "rights": "none",
+          "note": ""
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "US_5bf3233f2b",
+      "country": "US",
+      "family": "M1 Abrams传统炮塔族",
+      "status": "edit",
+      "redistribution": "base",
+      "cards": [
+        {
+          "id": "US_e645c1696f",
+          "name": "M1A2 SEPv3"
+        },
+        {
+          "id": "US_ea46614ea9",
+          "name": "M1A2 SEPv2"
+        },
+        {
+          "id": "US_0845ec272f",
+          "name": "M1A2"
+        },
+        {
+          "id": "US_3877b16210",
+          "name": "M1A1 SA"
+        }
+      ],
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        },
+        {
+          "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3395350736",
+          "title": "WARNO Death Or Dishonor",
+          "rights": "unknown",
+          "note": "新增单位清单为线索；逐项网格及许可待回读"
+        },
+        {
+          "url": "https://legal.gaijin.net/termsofservice",
+          "title": "War Thunder本体；Gaijin现行EULA附录2第3.2.1/3.2.2",
+          "rights": "permission",
+          "note": "用户允许尝试提取；不代表取得跨游戏修改与公开分发授权"
+        }
+      ],
+      "note": "SEPv2/v3及SA附加装甲、CROWS需改；M1A2原版现有",
+      "warthunder_local_groups": [
+        {
+          "path": "content\\base\\res\\tanks\\usa_m1a1_abrams.grp",
+          "size": 2510294
+        },
+        {
+          "path": "content\\base\\res\\tanks\\usa_m1a1_aim_abrams.grp",
+          "size": 3444868
+        },
+        {
+          "path": "content\\base\\res\\tanks\\usa_m1a1_hc_abrams.grp",
+          "size": 2957369
+        },
+        {
+          "path": "content\\base\\res\\tanks\\usa_m1a1_hc_usmc.grp",
+          "size": 3384466
+        },
+        {
+          "path": "content\\base\\res\\tanks\\usa_m1a1_hc_usmc_sm_kate.grp",
+          "size": 3550592
+        },
+        {
+          "path": "content\\base\\res\\tanks\\usa_m1a2_abrams.grp",
+          "size": 2742446
+        },
+        {
+          "path": "content\\base\\res\\tanks\\usa_m1a2_sep.grp",
+          "size": 4341640
+        },
+        {
+          "path": "content\\base\\res\\tanks\\usa_m1a2_sep2.grp",
+          "size": 5310268
+        },
+        {
+          "path": "content\\base\\res\\tanks\\usa_m1a2_sep2_trophy.grp",
+          "size": 5172488
+        },
+        {
+          "path": "content\\base\\res\\tanks\\usa_m1a2_sep3.grp",
+          "size": 6630841
+        }
+      ]
+    },
+    {
+      "id": "US_8e09db8bee",
+      "country": "US",
+      "family": "Bradley族",
+      "status": "edit",
+      "redistribution": "base",
+      "cards": [
+        {
+          "id": "US_f7aeba098b",
+          "name": "M2A4"
+        },
+        {
+          "id": "US_8d5be3f90b",
+          "name": "M2A3"
+        },
+        {
+          "id": "US_ef72db5cd8",
+          "name": "M2A2 ODS"
+        },
+        {
+          "id": "US_3dbe725508",
+          "name": "M2A2"
+        },
+        {
+          "id": "US_716a0226df",
+          "name": "M3A3 CFV"
+        },
+        {
+          "id": "US_f29f8d4a10",
+          "name": "M2A4E1"
+        },
+        {
+          "id": "US_3d830b8525",
+          "name": "M7A4 BFIST"
+        }
+      ],
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        },
+        {
+          "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3395350736",
+          "title": "WARNO Death Or Dishonor",
+          "rights": "unknown",
+          "note": "新增单位清单为线索；逐项网格及许可待回读"
+        },
+        {
+          "url": "https://legal.gaijin.net/termsofservice",
+          "title": "War Thunder本体；Gaijin现行EULA附录2第3.2.1/3.2.2",
+          "rights": "permission",
+          "note": "用户允许尝试提取；不代表取得跨游戏修改与公开分发授权"
+        }
+      ],
+      "note": "A3/A4/A4E1、CFV/BFIST任务附件需分开；不宣称所有新炮塔现成",
+      "warthunder_local_groups": [
+        {
+          "path": "content\\base\\res\\tanks\\usa_m2a2.grp",
+          "size": 1202525
+        },
+        {
+          "path": "content\\base\\res\\tanks\\usa_m2a4.grp",
+          "size": 1430139
+        },
+        {
+          "path": "content\\base\\res\\tanks\\usa_m3a3_bradley.grp",
+          "size": 3137570
+        },
+        {
+          "path": "content\\base\\res\\tanks\\usa_m3a3_stuart.grp",
+          "size": 1683792
+        }
+      ]
+    },
+    {
+      "id": "US_59d21c1fc4",
+      "country": "US",
+      "family": "Stryker族",
+      "status": "edit",
+      "redistribution": "provenance",
+      "cards": [
+        {
+          "id": "US_4bf562dda0",
+          "name": "M1296 Stryker Dragoon"
+        },
+        {
+          "id": "US_da6d171ffd",
+          "name": "M1134 ATGM"
+        },
+        {
+          "id": "US_2b4e76d156",
+          "name": "M1126 Stryker"
+        },
+        {
+          "id": "US_d18895bbb7",
+          "name": "M1127 RV"
+        },
+        {
+          "id": "US_3d51d4672f",
+          "name": "M1129 MC"
+        },
+        {
+          "id": "US_ad0243d067",
+          "name": "M1130 CV"
+        },
+        {
+          "id": "US_998b5f4ffc",
+          "name": "M1135 NBC"
+        },
+        {
+          "id": "US_33717eb34a",
+          "name": "Stryker MCWS"
+        },
+        {
+          "id": "US_51239f520d",
+          "name": "Stryker反无人机型"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/aa78a52f397642d19ad3a854200c9025",
+          "title": "M1126 Stryker (.50 cal)",
+          "rights": "provenance",
+          "license": "CC Attribution-NonCommercial",
+          "downloadable": true,
+          "uid": "aa78a52f397642d19ad3a854200c9025",
+          "author": "42manako",
+          "origin_flags": [],
+          "note": ""
+        },
+        {
+          "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3395350736",
+          "title": "WARNO Death Or Dishonor",
+          "rights": "unknown",
+          "note": "新增单位清单为线索；逐项网格及许可待回读"
+        }
+      ],
+      "note": "Dragoon/MCWS、NBC、反无人机炮塔及迫击炮/指挥顶部需改"
+    },
+    {
+      "id": "US_c7c4c0bb32",
+      "country": "US",
+      "family": "M113A3",
+      "status": "local",
+      "redistribution": "base",
+      "cards": [
+        {
+          "id": "US_835e002ddb",
+          "name": "M113A3"
+        }
+      ],
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "US_bcb98e07b8",
+      "country": "US",
+      "family": "M1117/M1200族",
+      "status": "edit",
+      "redistribution": "provenance",
+      "cards": [
+        {
+          "id": "US_608f587284",
+          "name": "M1117"
+        },
+        {
+          "id": "US_5daebd47e6",
+          "name": "M1200 Armored Knight"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/d40c0c219c1348ee9efbe9f93f822e41",
+          "title": "M1200 Armored Knight",
+          "rights": "provenance",
+          "license": "CC Attribution-NonCommercial",
+          "downloadable": true,
+          "uid": "d40c0c219c1348ee9efbe9f93f822e41",
+          "author": "42manako",
+          "origin_flags": [],
+          "note": ""
+        }
+      ],
+      "note": "M1200完整免费模型；M1117炮塔需核对"
+    },
+    {
+      "id": "US_0777fe2dfa",
+      "country": "US",
+      "family": "JLTV族",
+      "status": "edit",
+      "redistribution": "conditional",
+      "cards": [
+        {
+          "id": "US_ed7f8574a9",
+          "name": "M1278 JLTV"
+        },
+        {
+          "id": "US_419505db2c",
+          "name": "JLTV侦察型"
+        },
+        {
+          "id": "US_c7c899133c",
+          "name": "JLTV反坦克型"
+        },
+        {
+          "id": "US_3a2442112e",
+          "name": "JLTV迫击炮型"
+        },
+        {
+          "id": "US_2bab19550b",
+          "name": "JLTV防空型"
+        },
+        {
+          "id": "US_b542646705",
+          "name": "JLTV指挥车"
+        },
+        {
+          "id": "US_5cf4ae726d",
+          "name": "JLTV补给车"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/429bf4a57386462db28781d910511e40",
+          "title": "JLTV",
+          "rights": "conditional",
+          "license": "CC Attribution",
+          "downloadable": true,
+          "uid": "429bf4a57386462db28781d910511e40",
+          "author": "ALI1388",
+          "origin_flags": [],
+          "note": ""
+        }
+      ],
+      "note": "顶部武器、侦察传感器、迫击炮、指挥/补给构型需改"
+    },
+    {
+      "id": "US_6068a8e63c",
+      "country": "US",
+      "family": "M-ATV",
+      "status": "found",
+      "redistribution": "provenance",
+      "cards": [
+        {
+          "id": "US_3a74a4a688",
+          "name": "M-ATV"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/291dc8f07a494751b318e623b89cf538",
+          "title": "Oshkosh M-ATV",
+          "rights": "provenance",
+          "license": "CC Attribution",
+          "downloadable": true,
+          "uid": "291dc8f07a494751b318e623b89cf538",
+          "author": "42manako",
+          "origin_flags": [],
+          "note": ""
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "US_3afeb98ba4",
+      "country": "US",
+      "family": "M109A7族",
+      "status": "found",
+      "redistribution": "unknown",
+      "cards": [
+        {
+          "id": "US_be1815e680",
+          "name": "M109A7"
+        },
+        {
+          "id": "US_84719b682c",
+          "name": "M109A7改进型"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/733addfd5ec54a1f83a72b390f0f9be4",
+          "title": "M109A7 Paladin SPH – US Army (WARNO mod)",
+          "rights": "unknown",
+          "license": "Free Standard",
+          "downloadable": true,
+          "uid": "733addfd5ec54a1f83a72b390f0f9be4",
+          "author": "rran81",
+          "origin_flags": [],
+          "note": ""
+        }
+      ],
+      "note": "Free Standard文本需下载时完整留档，原作者权利链待核"
+    },
+    {
+      "id": "US_577de6fff6",
+      "country": "US",
+      "family": "M109A6",
+      "status": "local",
+      "redistribution": "base",
+      "cards": [
+        {
+          "id": "US_72ba8525ea",
+          "name": "M109A6"
+        }
+      ],
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "US_12a479cee0",
+      "country": "US",
+      "family": "M270族",
+      "status": "edit",
+      "redistribution": "base",
+      "cards": [
+        {
+          "id": "US_b7aff35937",
+          "name": "M270A2"
+        },
+        {
+          "id": "US_db30f04665",
+          "name": "M270A1"
+        }
+      ],
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        }
+      ],
+      "note": "A1/A2驾驶室/装甲细节需改"
+    },
+    {
+      "id": "US_f8ff82b5b7",
+      "country": "US",
+      "family": "HIMARS",
+      "status": "found",
+      "redistribution": "conditional",
+      "cards": [
+        {
+          "id": "US_16086dc2cb",
+          "name": "M142 HIMARS"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/9335f45a54e74ffea9301acf17615630",
+          "title": "M142 HIMARS | FREE MODEL",
+          "rights": "conditional",
+          "license": "CC Attribution",
+          "downloadable": true,
+          "uid": "9335f45a54e74ffea9301acf17615630",
+          "author": "Denys Cherkasov",
+          "origin_flags": [],
+          "note": ""
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "US_78496c8f98",
+      "country": "US",
+      "family": "Patriot族",
+      "status": "edit",
+      "redistribution": "base",
+      "cards": [
+        {
+          "id": "US_28d68c45c4",
+          "name": "Patriot PAC-3 MSE"
+        },
+        {
+          "id": "US_e420b8b87d",
+          "name": "Patriot PAC-3"
+        },
+        {
+          "id": "US_0cddbf3cb5",
+          "name": "Patriot PAC-2"
+        }
+      ],
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        }
+      ],
+      "note": "PAC3/MSE不同弹筒布局必须改，原版Patriot可作主机体"
+    },
+    {
+      "id": "US_73e85a4d17",
+      "country": "US",
+      "family": "NASAMS",
+      "status": "found",
+      "redistribution": "conditional",
+      "cards": [
+        {
+          "id": "US_8505710124",
+          "name": "NASAMS"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/5fb34fab137c430988fd5642a3b87db3",
+          "title": "Nasams 1 Surface-to-Air Missile System",
+          "rights": "conditional",
+          "license": "CC Attribution",
+          "downloadable": true,
+          "uid": "5fb34fab137c430988fd5642a3b87db3",
+          "author": "Muhamad Mirza Arrafi",
+          "origin_flags": [],
+          "note": ""
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "US_bf9ac6ef68",
+      "country": "US",
+      "family": "Avenger",
+      "status": "local",
+      "redistribution": "base",
+      "cards": [
+        {
+          "id": "US_5c516126ea",
+          "name": "Avenger"
+        }
+      ],
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "US_4c762d62c5",
+      "country": "US",
+      "family": "M-SHORAD/SgtStout",
+      "status": "found",
+      "redistribution": "unknown",
+      "cards": [
+        {
+          "id": "US_8f34f44e90",
+          "name": "Sgt Stout"
+        },
+        {
+          "id": "US_0811b55456",
+          "name": "M-SHORAD增量改进型"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/06785d815b194835a8b762ef8046b10e",
+          "title": "M-SHORAD Stryker – US Army (WARNO mod)",
+          "rights": "unknown",
+          "license": "Free Standard",
+          "downloadable": true,
+          "uid": "06785d815b194835a8b762ef8046b10e",
+          "author": "rran81",
+          "origin_flags": [],
+          "note": ""
+        }
+      ],
+      "note": "不同增量任务构型仍需核对；Free Standard不是CC0"
+    },
+    {
+      "id": "US_80426ae833",
+      "country": "US",
+      "family": "C-RAM",
+      "status": "found",
+      "redistribution": "conditional",
+      "cards": [
+        {
+          "id": "US_d8d6e1bc2e",
+          "name": "C-RAM"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/10ea7349c7574ca7a43991eece92c9a9",
+          "title": "Centurion C-RAM",
+          "rights": "conditional",
+          "license": "CC Attribution",
+          "downloadable": true,
+          "uid": "10ea7349c7574ca7a43991eece92c9a9",
+          "author": "Muhamad Mirza Arrafi",
+          "origin_flags": [],
+          "note": ""
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "US_c693fa5137",
+      "country": "US",
+      "family": "AH64族",
+      "status": "edit",
+      "redistribution": "base",
+      "cards": [
+        {
+          "id": "US_f1db0b92f9",
+          "name": "AH-64E"
+        },
+        {
+          "id": "US_eeb94445cb",
+          "name": "AH-64D"
+        },
+        {
+          "id": "US_adb70adc0d",
+          "name": "AH-64E改进型"
+        }
+      ],
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        }
+      ],
+      "note": "原版AH64D可复用，E型任务设备细节要改"
+    },
+    {
+      "id": "US_e2a72c1ce6",
+      "country": "US",
+      "family": "AH1Z",
+      "status": "found",
+      "redistribution": "conditional",
+      "cards": [
+        {
+          "id": "US_b36205c6f7",
+          "name": "AH-1Z"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/5dcf02be61c44d6badfca44f71765958",
+          "title": "AH-1Z Viper Attack Helicopter – Military Gunship",
+          "rights": "conditional",
+          "license": "CC Attribution",
+          "downloadable": true,
+          "uid": "5dcf02be61c44d6badfca44f71765958",
+          "author": "DevPoly3D",
+          "origin_flags": [],
+          "note": ""
+        },
+        {
+          "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3737267013",
+          "title": "Sea Power US Naval Aviation",
+          "rights": "permission",
+          "note": "页面明禁未经许可的提取、转换、修改、跨游戏使用及转发"
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "US_2479a5d556",
+      "country": "US",
+      "family": "AH6/MH6族",
+      "status": "edit",
+      "redistribution": "base",
+      "cards": [
+        {
+          "id": "US_f52d91ea5a",
+          "name": "AH-6M"
+        },
+        {
+          "id": "US_5f4977aa9e",
+          "name": "MH-6M"
+        }
+      ],
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        },
+        {
+          "url": "https://sketchfab.com/3d-models/d7068144bfeb4d91bde5d30755657d97",
+          "title": "MH-6 Little Bird [Low Poly]",
+          "rights": "conditional",
+          "license": "CC Attribution",
+          "downloadable": true,
+          "uid": "d7068144bfeb4d91bde5d30755657d97",
+          "author": "Muhamad Mirza Arrafi",
+          "origin_flags": [],
+          "note": ""
+        }
+      ],
+      "note": "任务挂架及外侧座椅需改"
+    },
+    {
+      "id": "US_5280e4ee5c",
+      "country": "US",
+      "family": "陆军H60族",
+      "status": "edit",
+      "redistribution": "base",
+      "cards": [
+        {
+          "id": "US_93b1dff3d5",
+          "name": "UH-60M"
+        },
+        {
+          "id": "US_76850b1065",
+          "name": "UH-60L"
+        },
+        {
+          "id": "US_f20ee0852b",
+          "name": "MH-60M"
+        },
+        {
+          "id": "US_6d30c45a2d",
+          "name": "UH-60M补给型"
+        },
+        {
+          "id": "US_02517f2e00",
+          "name": "MH-60M DAP"
+        },
+        {
+          "id": "US_b547d41c46",
+          "name": "HH-60W Jolly Green II"
+        }
+      ],
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        }
+      ],
+      "note": "UH60L/M、MH60M/DAP、HH60W鼻部及附件需改；原版MH60LDAP可供体"
+    },
+    {
+      "id": "US_2e81e22cc4",
+      "country": "US",
+      "family": "UH1Y",
+      "status": "found",
+      "redistribution": "provenance",
+      "cards": [
+        {
+          "id": "US_f344a68ac8",
+          "name": "UH-1Y"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/d4b8bcdb83df4335883b238ea167ee4a",
+          "title": "UH-1Y Venom",
+          "rights": "provenance",
+          "license": "CC Attribution",
+          "downloadable": true,
+          "uid": "d4b8bcdb83df4335883b238ea167ee4a",
+          "author": "42manako",
+          "origin_flags": [],
+          "note": ""
+        },
+        {
+          "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3737267013",
+          "title": "Sea Power US Naval Aviation",
+          "rights": "permission",
+          "note": "页面明禁未经许可的提取、转换、修改、跨游戏使用及转发"
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "US_9655c88143",
+      "country": "US",
+      "family": "UH72/EC145",
+      "status": "edit",
+      "redistribution": "conditional",
+      "cards": [
+        {
+          "id": "US_3c5b856f72",
+          "name": "UH-72"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/614e03667a344363a9d171e857d08083",
+          "title": "Airbus EC145 E-2 HUNAF",
+          "rights": "conditional",
+          "license": "CC Attribution",
+          "downloadable": true,
+          "uid": "614e03667a344363a9d171e857d08083",
+          "author": "CloudHubOmniTeam",
+          "origin_flags": [],
+          "note": ""
+        }
+      ],
+      "note": "EC145可供体，军用天线及起落架配置需改"
+    },
+    {
+      "id": "US_ff497b87a8",
+      "country": "US",
+      "family": "H47族",
+      "status": "edit",
+      "redistribution": "base",
+      "cards": [
+        {
+          "id": "US_1143286a00",
+          "name": "CH-47F"
+        },
+        {
+          "id": "US_4f4349f457",
+          "name": "MH-47G"
+        },
+        {
+          "id": "US_a9e29a2502",
+          "name": "CH-47F Block II"
+        },
+        {
+          "id": "US_8774fa7f74",
+          "name": "CH-47F补给型"
+        }
+      ],
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        }
+      ],
+      "note": "原版CH47C供体，F/BlockII及MH47G不同整流罩、鼻部和加油管需改"
+    },
+    {
+      "id": "US_4e1512352d",
+      "country": "US",
+      "family": "CH53K",
+      "status": "found",
+      "redistribution": "unknown",
+      "cards": [
+        {
+          "id": "US_5819a41672",
+          "name": "CH-53K"
+        },
+        {
+          "id": "US_2d2aa37571",
+          "name": "CH-53K补给型"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://forum.dcs.world/topic/369770-3d-blender-file-ch-53k-king-stallion-model/",
+          "title": "作者Hennie公开CH53K Blender文件",
+          "rights": "unknown",
+          "note": "作者称从立方体起建；未明确授权条款"
+        },
+        {
+          "url": "https://cults3d.com/en/3d-model/game/usn-heavy-lift-helicopter",
+          "title": "免费CH53K风格打印模型",
+          "rights": "unknown",
+          "note": ""
+        }
+      ],
+      "note": "精细度/轮廓及许可需核对；不能以旧CH53E直接冒充"
+    },
+    {
+      "id": "US_7fd093c10b",
+      "country": "US",
+      "family": "F22",
+      "status": "found",
+      "redistribution": "unknown",
+      "cards": [
+        {
+          "id": "US_76235bba68",
+          "name": "F-22A"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/508de5c48845456bb033fb267ebe1d1e",
+          "title": "F-22 Raptor - Fighter Jet - Free",
+          "rights": "unknown",
+          "license": "CC Attribution-NonCommercial-ShareAlike",
+          "downloadable": true,
+          "uid": "508de5c48845456bb033fb267ebe1d1e",
+          "author": "bohmerang",
+          "origin_flags": [],
+          "note": " 许可字段为BY-NC-SA，但描述另称personal use only，待澄清或替换来源。"
+        },
+        {
+          "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3395350736",
+          "title": "WARNO Death Or Dishonor",
+          "rights": "unknown",
+          "note": "新增单位清单为线索；逐项网格及许可待回读"
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "US_f019d701ef",
+      "country": "US",
+      "family": "F35族",
+      "status": "edit",
+      "redistribution": "provenance",
+      "cards": [
+        {
+          "id": "US_c4869c2eeb",
+          "name": "F-35A"
+        },
+        {
+          "id": "US_edc795a154",
+          "name": "F-35B"
+        },
+        {
+          "id": "US_4398c148b3",
+          "name": "F-35C"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/a06d6113cfb44a0aa7b8f17106aca9c4",
+          "title": "F-35A Lightning II",
+          "rights": "provenance",
+          "license": "CC Attribution",
+          "downloadable": true,
+          "uid": "a06d6113cfb44a0aa7b8f17106aca9c4",
+          "author": "shangus930",
+          "origin_flags": [
+            "DCS World"
+          ],
+          "note": ""
+        },
+        {
+          "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3395350736",
+          "title": "WARNO Death Or Dishonor",
+          "rights": "unknown",
+          "note": "新增单位清单为线索；逐项网格及许可待回读"
+        },
+        {
+          "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3737267013",
+          "title": "Sea Power US Naval Aviation",
+          "rights": "permission",
+          "note": "页面明禁未经许可的提取、转换、修改、跨游戏使用及转发"
+        }
+      ],
+      "note": "A/B/C机身/机翼不同，基础机体并不自动覆盖三个完整型号"
+    },
+    {
+      "id": "US_6e5d63a238",
+      "country": "US",
+      "family": "F15E/EX/SE族",
+      "status": "edit",
+      "redistribution": "base",
+      "cards": [
+        {
+          "id": "US_8d7021578b",
+          "name": "F-15EX"
+        },
+        {
+          "id": "US_edc9b9fd4b",
+          "name": "F-15E"
+        },
+        {
+          "id": "US_e3b8212d81",
+          "name": "F-15SE Silent Eagle"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://store.steampowered.com/app/1611600/WARNO/",
+          "title": "WARNO本体（本地base.zip核对）",
+          "rights": "permission",
+          "note": "拥有游戏不自动获得跨游戏分发权"
+        },
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        },
+        {
+          "url": "https://sketchfab.com/3d-models/9b9748ec450444a1862e38231a598896",
+          "title": "F-15EX",
+          "rights": "conditional",
+          "license": "CC Attribution",
+          "downloadable": true,
+          "uid": "9b9748ec450444a1862e38231a598896",
+          "author": "yichentao1",
+          "origin_flags": [],
+          "note": ""
+        }
+      ],
+      "note": "SE需倾斜垂尾、保形武器舱；EX任务设备不同"
+    },
+    {
+      "id": "US_0b4a137999",
+      "country": "US",
+      "family": "F16C",
+      "status": "local",
+      "redistribution": "base",
+      "cards": [
+        {
+          "id": "US_34616410ec",
+          "name": "F-16C Blk50"
+        }
+      ],
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "US_be8960a54f",
+      "country": "US",
+      "family": "SuperHornet/Growler族",
+      "status": "edit",
+      "redistribution": "base",
+      "cards": [
+        {
+          "id": "US_9c2e611bd5",
+          "name": "F/A-18E/F"
+        },
+        {
+          "id": "US_7083fcbf73",
+          "name": "EA-18G"
+        }
+      ],
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        },
+        {
+          "url": "https://sketchfab.com/3d-models/91b3e21c4c044180bcd5055c343e3e60",
+          "title": "EA-18G Growler – US Navy (WARNO mod)",
+          "rights": "unknown",
+          "license": "Free Standard",
+          "downloadable": true,
+          "uid": "91b3e21c4c044180bcd5055c343e3e60",
+          "author": "rran81",
+          "origin_flags": [],
+          "note": ""
+        },
+        {
+          "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3737267013",
+          "title": "Sea Power US Naval Aviation",
+          "rights": "permission",
+          "note": "页面明禁未经许可的提取、转换、修改、跨游戏使用及转发"
+        }
+      ],
+      "note": "Growler翼尖接收器和天线、吊舱需独立外观"
+    },
+    {
+      "id": "US_514663aa00",
+      "country": "US",
+      "family": "A10C",
+      "status": "edit",
+      "redistribution": "base",
+      "cards": [
+        {
+          "id": "US_7fda7aca25",
+          "name": "A-10C"
+        }
+      ],
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        }
+      ],
+      "note": "A10A机体供体，现代传感器与挂载要改"
+    },
+    {
+      "id": "US_0830913ed6",
+      "country": "US",
+      "family": "AC130J",
+      "status": "edit",
+      "redistribution": "conditional",
+      "cards": [
+        {
+          "id": "US_0ab3d88709",
+          "name": "AC-130J"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://store.steampowered.com/app/1611600/WARNO/",
+          "title": "WARNO本体（本地base.zip核对）",
+          "rights": "permission",
+          "note": "拥有游戏不自动获得跨游戏分发权"
+        },
+        {
+          "url": "https://store.steampowered.com/app/1286220/Sea_Power__Naval_Combat_in_the_Missile_Age/",
+          "title": "Sea Power本体（本地配置核对）",
+          "rights": "permission",
+          "note": ""
+        },
+        {
+          "url": "https://sketchfab.com/3d-models/361991c9874d4680931b3e0d23500e43",
+          "title": "Lockheed AC-130 \"Hercules\"",
+          "rights": "conditional",
+          "license": "CC Attribution",
+          "downloadable": true,
+          "uid": "361991c9874d4680931b3e0d23500e43",
+          "author": "helijah",
+          "origin_flags": [],
+          "note": ""
+        }
+      ],
+      "note": "H/U不是J，J型发动机/桨叶与任务设备需改"
+    },
+    {
+      "id": "US_58fe8103fc",
+      "country": "US",
+      "family": "B21",
+      "status": "found",
+      "redistribution": "conditional",
+      "cards": [
+        {
+          "id": "US_6aa4187164",
+          "name": "B-21"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/fec5027bb7b54a6a9a59aef92f87898a",
+          "title": "B21 Raider stealth bomber",
+          "rights": "conditional",
+          "license": "CC Attribution",
+          "downloadable": true,
+          "uid": "fec5027bb7b54a6a9a59aef92f87898a",
+          "author": "Astrophage",
+          "origin_flags": [],
+          "note": ""
+        }
+      ],
+      "note": "公开影像重构；并非B2换名"
+    },
+    {
+      "id": "US_d7d321cd8f",
+      "country": "US",
+      "family": "B2",
+      "status": "found",
+      "redistribution": "unknown",
+      "cards": [
+        {
+          "id": "US_0304c29e0f",
+          "name": "B-2A"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/9cd6b00813c04401a5427ae71b7a0cdc",
+          "title": "Northrop Grumman B-2 Spirit - FREE",
+          "rights": "unknown",
+          "license": "CC Attribution-NonCommercial-ShareAlike",
+          "downloadable": true,
+          "uid": "9cd6b00813c04401a5427ae71b7a0cdc",
+          "author": "bohmerang",
+          "origin_flags": [],
+          "note": " 许可字段为BY-NC-SA，但描述另称personal use only，待澄清或替换来源。"
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "US_2b0674e9c9",
+      "country": "US",
+      "family": "B1B",
+      "status": "found",
+      "redistribution": "conditional",
+      "cards": [
+        {
+          "id": "US_cf435cb04c",
+          "name": "B-1B"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/d32a5cbbd16f4521bdd37e8b4b1c79bc",
+          "title": "Rockwell B-1B Lancer",
+          "rights": "conditional",
+          "license": "CC Attribution",
+          "downloadable": true,
+          "uid": "d32a5cbbd16f4521bdd37e8b4b1c79bc",
+          "author": "Muhamad Mirza Arrafi",
+          "origin_flags": [],
+          "note": ""
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "US_695cd98e15",
+      "country": "US",
+      "family": "B52H",
+      "status": "edit",
+      "redistribution": "conditional",
+      "cards": [
+        {
+          "id": "US_28f187152e",
+          "name": "B-52H"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://store.steampowered.com/app/1286220/Sea_Power__Naval_Combat_in_the_Missile_Age/",
+          "title": "Sea Power本体（本地配置核对）",
+          "rights": "permission",
+          "note": ""
+        },
+        {
+          "url": "https://sketchfab.com/3d-models/38b0c64bd552431394efa8625d7f5144",
+          "title": "Boeing B-52 Stratofortress",
+          "rights": "conditional",
+          "license": "CC Attribution",
+          "downloadable": true,
+          "uid": "38b0c64bd552431394efa8625d7f5144",
+          "author": "bohmerang",
+          "origin_flags": [],
+          "note": ""
+        }
+      ],
+      "note": "SeaPower本体G/D并非H，发动机等需改；SF基础B52型号需回读"
+    },
+    {
+      "id": "US_0f275f1f0a",
+      "country": "US",
+      "family": "MQ9",
+      "status": "found",
+      "redistribution": "conditional",
+      "cards": [
+        {
+          "id": "US_9e5b3d8c99",
+          "name": "MQ-9 Reaper"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/eff549610fee4f20904f7b388a3a0830",
+          "title": "MQ-9 Reaper",
+          "rights": "conditional",
+          "license": "CC Attribution",
+          "downloadable": true,
+          "uid": "eff549610fee4f20904f7b388a3a0830",
+          "author": "Tyler V Howell",
+          "origin_flags": [],
+          "note": ""
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "US_ebb67649e5",
+      "country": "US",
+      "family": "MQ1C",
+      "status": "found",
+      "redistribution": "unknown",
+      "cards": [
+        {
+          "id": "US_4a1a37d57c",
+          "name": "MQ-1C Gray Eagle"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/2eb8f909fef54125b2cc20373cced26b",
+          "title": "MQ-1C Gray Eagle UAV – US Army (WARNO mod)",
+          "rights": "unknown",
+          "license": "Free Standard",
+          "downloadable": true,
+          "uid": "2eb8f909fef54125b2cc20373cced26b",
+          "author": "rran81",
+          "origin_flags": [],
+          "note": ""
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "US_b7f884cb19",
+      "country": "US",
+      "family": "RQ4/MQ4C族",
+      "status": "edit",
+      "redistribution": "unknown",
+      "cards": [
+        {
+          "id": "US_45f1769820",
+          "name": "RQ-4 Global Hawk"
+        },
+        {
+          "id": "US_e3bca73ff2",
+          "name": "MQ-4C Triton"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/9cd4a623a52b41c5b13475157c61b9e1",
+          "title": "Northrop Grumman RQ-4B Global Hawk — 05-2026",
+          "rights": "unknown",
+          "license": "CC0 Public Domain",
+          "downloadable": true,
+          "uid": "9cd4a623a52b41c5b13475157c61b9e1",
+          "author": "mgg8",
+          "origin_flags": [],
+          "note": ""
+        }
+      ],
+      "note": "Triton机翼/雷达与尾部附件需改"
+    },
+    {
+      "id": "US_b9abaf8d4d",
+      "country": "US",
+      "family": "XQ58",
+      "status": "found",
+      "redistribution": "permission",
+      "cards": [
+        {
+          "id": "US_f4c5042bbf",
+          "name": "XQ-58A Valkyrie"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3815658899",
+          "title": "SeaPower XQ58 Valkyrie",
+          "rights": "permission",
+          "note": ""
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "US_23d11777a2",
+      "country": "US",
+      "family": "SeaHunter",
+      "status": "gap",
+      "redistribution": "none",
+      "cards": [
+        {
+          "id": "US_4e98a3db6f",
+          "name": "Sea Hunter"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://free3d.com/3d-model/sea-hunter-usv-948.html",
+          "title": "SeaHunter付费模型",
+          "rights": "none",
+          "note": ""
+        }
+      ],
+      "note": "SF The Sea Hunter是画作，与USV无关"
+    },
+    {
+      "id": "US_df997172de",
+      "country": "US",
+      "family": "RipsawM5",
+      "status": "found",
+      "redistribution": "conditional",
+      "cards": [
+        {
+          "id": "US_c6279f8e6a",
+          "name": "M5 Ripsaw"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/e530eddf0c354a189b9515825ed8a2de",
+          "title": "Ripsaw M5 Unmanned Ground Vehicle",
+          "rights": "conditional",
+          "license": "CC Attribution",
+          "downloadable": true,
+          "uid": "e530eddf0c354a189b9515825ed8a2de",
+          "author": "Muhamad Mirza Arrafi",
+          "origin_flags": [],
+          "note": ""
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "US_312602b0e2",
+      "country": "US",
+      "family": "ArleighBurke IIA/III",
+      "status": "found",
+      "redistribution": "conditional",
+      "cards": [
+        {
+          "id": "US_f9c2f83cfc",
+          "name": "Arleigh Burke Flight III"
+        },
+        {
+          "id": "US_bbe271b021",
+          "name": "Arleigh Burke Flight IIA"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/1c9229b49915454c8ff22605f8cc7b66",
+          "title": "USS Jack H. Lucas DDG-125",
+          "rights": "conditional",
+          "license": "CC Attribution",
+          "downloadable": true,
+          "uid": "1c9229b49915454c8ff22605f8cc7b66",
+          "author": "SB-129",
+          "origin_flags": [],
+          "note": ""
+        },
+        {
+          "url": "https://sketchfab.com/3d-models/c577336de6264fa19912afb7ca0c6764",
+          "title": "USS Daniel Inouye DDG-118",
+          "rights": "conditional",
+          "license": "CC Attribution",
+          "downloadable": true,
+          "uid": "c577336de6264fa19912afb7ca0c6764",
+          "author": "SB-129",
+          "origin_flags": [],
+          "note": ""
+        },
+        {
+          "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3390330875",
+          "title": "Sea Power Euromod Modern US Navy",
+          "rights": "permission",
+          "note": "页面明禁未经许可的跨游戏使用与转发"
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "US_8b5448c937",
+      "country": "US",
+      "family": "Zumwalt",
+      "status": "found",
+      "redistribution": "conditional",
+      "cards": [
+        {
+          "id": "US_429888d5ef",
+          "name": "Zumwalt"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/f521d9c702284768adeeddef199389a0",
+          "title": "USS Zumwalt (DDG-1000)",
+          "rights": "conditional",
+          "license": "CC Attribution",
+          "downloadable": true,
+          "uid": "f521d9c702284768adeeddef199389a0",
+          "author": "Yakudami",
+          "origin_flags": [],
+          "note": ""
+        },
+        {
+          "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3390330875",
+          "title": "Sea Power Euromod Modern US Navy",
+          "rights": "permission",
+          "note": "页面明禁未经许可的跨游戏使用与转发"
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "US_785bdcc856",
+      "country": "US",
+      "family": "Constellation",
+      "status": "found",
+      "redistribution": "conditional",
+      "cards": [
+        {
+          "id": "US_da48ad09eb",
+          "name": "Constellation"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/9c61d33c189c4cc9b5b2a9d6bc6389cc",
+          "title": "Constellation Frigate",
+          "rights": "conditional",
+          "license": "CC Attribution",
+          "downloadable": true,
+          "uid": "9c61d33c189c4cc9b5b2a9d6bc6389cc",
+          "author": "lanhstran",
+          "origin_flags": [],
+          "note": ""
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "US_707418cf11",
+      "country": "US",
+      "family": "LCSFreedom",
+      "status": "found",
+      "redistribution": "permission",
+      "cards": [
+        {
+          "id": "US_6d0ff7a1aa",
+          "name": "LCS Freedom"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3390330875",
+          "title": "Sea Power Euromod Modern US Navy",
+          "rights": "permission",
+          "note": "页面明禁未经许可的跨游戏使用与转发"
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "US_8cd3ce3acb",
+      "country": "US",
+      "family": "LCSIndependence",
+      "status": "found",
+      "redistribution": "conditional",
+      "cards": [
+        {
+          "id": "US_b1a243ba08",
+          "name": "LCS Independence"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/7db04398d9524a36a6e08bead0050b76",
+          "title": "USS INDEPENDENCE  LCS-2",
+          "rights": "conditional",
+          "license": "CC Attribution",
+          "downloadable": true,
+          "uid": "7db04398d9524a36a6e08bead0050b76",
+          "author": "Muhamad Mirza Arrafi",
+          "origin_flags": [],
+          "note": ""
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "US_305fbd5957",
+      "country": "US",
+      "family": "M1E3",
+      "status": "undefined",
+      "redistribution": "none",
+      "cards": [
+        {
+          "id": "US_1fe8a2aee0",
+          "name": "M1E3"
+        }
+      ],
+      "sources": [],
+      "note": "不能将AbramsX技术演示车当作M1E3选定量产构型；需先冻结目标外形"
+    },
+    {
+      "id": "US_ab34c1d254",
+      "country": "US",
+      "family": "AbramsX",
+      "status": "found",
+      "redistribution": "conditional",
+      "cards": [
+        {
+          "id": "US_7ea9234c10",
+          "name": "AbramsX"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/fdb2768681f4454d850f2a554e7cf249",
+          "title": "M1AX  AbramsX Technology Demonstrator",
+          "rights": "conditional",
+          "license": "CC Attribution-NonCommercial",
+          "downloadable": true,
+          "uid": "fdb2768681f4454d850f2a554e7cf249",
+          "author": "Austrian 3D Art",
+          "origin_flags": [],
+          "note": ""
+        }
+      ],
+      "note": "CC BY-NC支持非商业演绎分享，需署名和修改说明；高模需减面"
+    },
+    {
+      "id": "US_7b99b79326",
+      "country": "US",
+      "family": "Griffin120",
+      "status": "found",
+      "redistribution": "provenance",
+      "cards": [
+        {
+          "id": "US_a0a9d7108f",
+          "name": "Griffin 120技术验证车"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/c7c77d103b4c4a67ad5d012628e2efaf",
+          "title": "Griffin 120mm (Armored Warfare)",
+          "rights": "provenance",
+          "license": "CC Attribution",
+          "downloadable": true,
+          "uid": "c7c77d103b4c4a67ad5d012628e2efaf",
+          "author": "KojfDiscord",
+          "origin_flags": [
+            "Armored Warfare"
+          ],
+          "note": ""
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "US_baa16926a3",
+      "country": "US",
+      "family": "XM30选定构型",
+      "status": "undefined",
+      "redistribution": "nd",
+      "cards": [
+        {
+          "id": "US_85fd4d90b7",
+          "name": "XM30（选定量产构型）"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/fbff860ea13a481898922fabbb298fa7",
+          "title": "XM30 Powell Mechanized Infantry Combat Vehicle",
+          "rights": "nd",
+          "license": "CC Attribution-NonCommercial-NoDerivs",
+          "downloadable": true,
+          "uid": "fbff860ea13a481898922fabbb298fa7",
+          "author": "Late Nite Game Studios",
+          "origin_flags": [
+            "KillCaptureDestroy"
+          ],
+          "note": ""
+        }
+      ],
+      "note": "Powell是作者虚构方案，且BY-NC-ND；不算选定量产构型免费来源"
+    },
+    {
+      "id": "US_815b497b49",
+      "country": "US",
+      "family": "AMPV族",
+      "status": "lead",
+      "redistribution": "permission",
+      "cards": [
+        {
+          "id": "US_c4e853971d",
+          "name": "M1283 AMPV"
+        },
+        {
+          "id": "US_ac8ba9869b",
+          "name": "M1287 AMPV"
+        },
+        {
+          "id": "US_c153dd7118",
+          "name": "M1286 AMPV指挥车"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3738596198",
+          "title": "Ravenfield LETMS AMPV Platform",
+          "rights": "permission",
+          "note": "模型署名Lingfeng；工坊免费不等于源网格再授权"
+        }
+      ],
+      "note": "公开包含M1283；M1287/1286任务车上部仍需改，未找到开放源网格许可"
+    },
+    {
+      "id": "US_9d44d65a39",
+      "country": "US",
+      "family": "ACV族",
+      "status": "lead",
+      "redistribution": "permission",
+      "cards": [
+        {
+          "id": "US_4a0a2d166e",
+          "name": "ACV-P"
+        },
+        {
+          "id": "US_1af34564ae",
+          "name": "ACV-30"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3799131763",
+          "title": "Ravenfield LETMS ACV-30（含ACV-P）",
+          "rights": "permission",
+          "note": "模型署名Lingfeng"
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "US_1307e32007",
+      "country": "US",
+      "family": "AAVP7A1",
+      "status": "edit",
+      "redistribution": "base",
+      "cards": [
+        {
+          "id": "US_6815fa4102",
+          "name": "AAVP7A1（储备）"
+        }
+      ],
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        }
+      ],
+      "note": "原版LVTP7A1同族供体"
+    },
+    {
+      "id": "US_719916e052",
+      "country": "US",
+      "family": "MaxxPro",
+      "status": "found",
+      "redistribution": "provenance",
+      "cards": [
+        {
+          "id": "US_9150020d89",
+          "name": "M1224 MaxxPro"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/96e1077637f545d8bed38bf3d45f1455",
+          "title": "Ukrainian Maxxpro MRAP (winter)",
+          "rights": "provenance",
+          "license": "CC Attribution-NonCommercial",
+          "downloadable": true,
+          "uid": "96e1077637f545d8bed38bf3d45f1455",
+          "author": "42manako",
+          "origin_flags": [],
+          "note": ""
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "US_8f0ae59fe1",
+      "country": "US",
+      "family": "HMMWV现代族",
+      "status": "edit",
+      "redistribution": "base",
+      "cards": [
+        {
+          "id": "US_86055ecc88",
+          "name": "M1151 HMMWV"
+        },
+        {
+          "id": "US_94317f486a",
+          "name": "M1167 HMMWV侦察型"
+        },
+        {
+          "id": "US_a73dba2709",
+          "name": "M1167 TOW"
+        },
+        {
+          "id": "US_95361ce4e3",
+          "name": "M1151重机枪型"
+        },
+        {
+          "id": "US_6045c05049",
+          "name": "M1151榴弹发射器型"
+        },
+        {
+          "id": "US_e3a413f101",
+          "name": "M1152指挥车"
+        },
+        {
+          "id": "US_483a2a2c07",
+          "name": "M1152轻型补给车"
+        }
+      ],
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        }
+      ],
+      "note": "原版M1025/M966/M998可供体，M1151/1152车体装甲和货厢需改"
+    },
+    {
+      "id": "US_5628c63863",
+      "country": "US",
+      "family": "M1064A3",
+      "status": "found",
+      "redistribution": "base",
+      "cards": [
+        {
+          "id": "US_9d58c11f16",
+          "name": "M1064A3"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/b62897b3360c4dcb8cb10bd07d2d7ac1",
+          "title": "M1064A3 mortar carrier",
+          "rights": "provenance",
+          "license": "CC Attribution-NonCommercial",
+          "downloadable": true,
+          "uid": "b62897b3360c4dcb8cb10bd07d2d7ac1",
+          "author": "42manako",
+          "origin_flags": [],
+          "note": ""
+        },
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        }
+      ],
+      "note": "原版M106A2同族但迫击炮口径/舱口要改"
+    },
+    {
+      "id": "US_537d686897",
+      "country": "US",
+      "family": "NMESIS",
+      "status": "gap",
+      "redistribution": "none",
+      "cards": [
+        {
+          "id": "US_a460ef3b7c",
+          "name": "NMESIS"
+        }
+      ],
+      "sources": [],
+      "note": "JLTV仅可供底盘部件；ROGUE-Fires无人驾驶车身和NSM支架需重建"
+    },
+    {
+      "id": "US_8def10c536",
+      "country": "US",
+      "family": "IFPC EnduringShield",
+      "status": "gap",
+      "redistribution": "none",
+      "cards": [
+        {
+          "id": "US_a7f212f89b",
+          "name": "IFPC Enduring Shield"
+        }
+      ],
+      "sources": [],
+      "note": "通用集装箱/卡车不是完整16联装发射车模型"
+    },
+    {
+      "id": "US_be0e9abddf",
+      "country": "US",
+      "family": "V22族",
+      "status": "edit",
+      "redistribution": "conditional",
+      "cards": [
+        {
+          "id": "US_3d5146e610",
+          "name": "MV-22B"
+        },
+        {
+          "id": "US_355acdd235",
+          "name": "MV-22B补给型"
+        },
+        {
+          "id": "US_7bd7508023",
+          "name": "CV-22B Osprey"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/cf00a682505f479a903e9600cce051f7",
+          "title": "Bell Boeing V-22 Osprey Military Helicopter",
+          "rights": "conditional",
+          "license": "CC Attribution",
+          "downloadable": true,
+          "uid": "cf00a682505f479a903e9600cce051f7",
+          "author": "Muhamad Mirza Arrafi",
+          "origin_flags": [],
+          "note": ""
+        },
+        {
+          "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3737267013",
+          "title": "Sea Power US Naval Aviation",
+          "rights": "permission",
+          "note": "页面明禁未经许可的提取、转换、修改、跨游戏使用及转发"
+        }
+      ],
+      "note": "MV22/CV22机鼻传感器/雷达/加油管等需改"
+    },
+    {
+      "id": "US_3f15175756",
+      "country": "US",
+      "family": "F47概念",
+      "status": "found",
+      "redistribution": "permission",
+      "cards": [
+        {
+          "id": "US_dceed15bf3",
+          "name": "F-47"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3565893493",
+          "title": "SeaPower 6th Generation Fighters",
+          "rights": "permission",
+          "note": ""
+        }
+      ],
+      "note": "作者明示粗略拼模；只能算概念占位，不算精确机体"
+    },
+    {
+      "id": "US_c5b53b21a7",
+      "country": "US",
+      "family": "YFQ42A",
+      "status": "gap",
+      "redistribution": "none",
+      "cards": [
+        {
+          "id": "US_2a78ef5df2",
+          "name": "YFQ-42A"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://www.turbosquid.com/3d-models/3d-model-general-atomics-fq42a-dark-merlin-cca-yfq42a-pbr-2614703",
+          "title": "YFQ42A付费模型",
+          "rights": "none",
+          "note": ""
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "US_2ee040ba12",
+      "country": "US",
+      "family": "YFQ44A",
+      "status": "lead",
+      "redistribution": "permission",
+      "cards": [
+        {
+          "id": "US_13e992f811",
+          "name": "YFQ-44A"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3804868806",
+          "title": "SeaPower Anduril FQ44 Fury",
+          "rights": "permission",
+          "note": ""
+        }
+      ],
+      "note": "型号命中；仅确认公开mod页面，需核对是否为独立新网格以及授权"
+    },
+    {
+      "id": "US_a945acf567",
+      "country": "US",
+      "family": "MarkVI",
+      "status": "found",
+      "redistribution": "unknown",
+      "cards": [
+        {
+          "id": "US_6cfcfae6b2",
+          "name": "Mark VI巡逻艇"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://cults3d.com/en/3d-model/game/32mm-scale-patrol-boat",
+          "title": "MarkVI风格免费STL",
+          "rights": "unknown",
+          "note": "作者明确可免费取得；并非1:1复制，许可需回读"
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "US_fde0db0fe0",
+      "country": "US",
+      "family": "RiverineCommandBoat/CB90",
+      "status": "edit",
+      "redistribution": "conditional",
+      "cards": [
+        {
+          "id": "US_1aa9c60267",
+          "name": "Riverine Command Boat"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/02235e2c848e43b788d175be435232cf",
+          "title": "Fast Assault Boat (Low Poly)",
+          "rights": "conditional",
+          "license": "CC Attribution",
+          "downloadable": true,
+          "uid": "02235e2c848e43b788d175be435232cf",
+          "author": "michael-dg",
+          "origin_flags": [],
+          "note": ""
+        }
+      ],
+      "note": "作者描述明确CB90；美军RCB任务配置需改"
+    },
+    {
+      "id": "US_fb72f90b7e",
+      "country": "US",
+      "family": "LCAC",
+      "status": "local",
+      "redistribution": "conditional",
+      "cards": [
+        {
+          "id": "US_bb37961ff0",
+          "name": "LCAC"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://store.steampowered.com/app/1611600/WARNO/",
+          "title": "WARNO本体（本地base.zip核对）",
+          "rights": "permission",
+          "note": "拥有游戏不自动获得跨游戏分发权"
+        },
+        {
+          "url": "https://sketchfab.com/3d-models/c22158e65f6f4cd99b16fd27653cf24f",
+          "title": "LCAC esboço",
+          "rights": "conditional",
+          "license": "CC Attribution",
+          "downloadable": true,
+          "uid": "c22158e65f6f4cd99b16fd27653cf24f",
+          "author": "LM3D",
+          "origin_flags": [],
+          "note": ""
+        }
+      ],
+      "note": "WARNO本地LCAC_US已核对；免费SF为草模，不能保证足够精度"
+    },
+    {
+      "id": "US_60eee3efa1",
+      "country": "US",
+      "family": "LCU1700",
+      "status": "lead",
+      "redistribution": "base",
+      "cards": [
+        {
+          "id": "US_96b6ccd67e",
+          "name": "LCU-1700"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3846748131",
+          "title": "SeaPower LCU通用登陆艇",
+          "rights": "permission",
+          "note": ""
+        },
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        }
+      ],
+      "note": "原版LCU1610与1700并非相同船体；工坊是否1700新网格未确认"
+    },
+    {
+      "id": "US_a45e9a7222",
+      "country": "US",
+      "family": "LAVC2",
+      "status": "local",
+      "redistribution": "base",
+      "cards": [
+        {
+          "id": "US_92ae7402c4",
+          "name": "LAV-C2"
+        }
+      ],
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "US_c531b9f58a",
+      "country": "US",
+      "family": "FMTV",
+      "status": "found",
+      "redistribution": "unknown",
+      "cards": [
+        {
+          "id": "US_b95f961c0f",
+          "name": "FMTV补给车"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/47c27da17c2a4c3da668d9b0014e7af6",
+          "title": "FMTV M1085a 6x6 Cargo truck",
+          "rights": "unknown",
+          "license": "Free Standard",
+          "downloadable": true,
+          "uid": "47c27da17c2a4c3da668d9b0014e7af6",
+          "author": "frutabela",
+          "origin_flags": [],
+          "note": ""
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "US_5c34ed3110",
+      "country": "US",
+      "family": "HEMTT/PLS族",
+      "status": "edit",
+      "redistribution": "base",
+      "cards": [
+        {
+          "id": "US_9c4b2863d3",
+          "name": "HEMTT重型补给车"
+        },
+        {
+          "id": "US_a1bd37ccde",
+          "name": "PLS重型补给车"
+        },
+        {
+          "id": "US_c6c737f53b",
+          "name": "M978油料补给车"
+        }
+      ],
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        },
+        {
+          "url": "https://sketchfab.com/3d-models/d1a986c5d7f34d9eb027e612502c4874",
+          "title": "M978 HEMTT",
+          "rights": "provenance",
+          "license": "CC Attribution",
+          "downloadable": true,
+          "uid": "d1a986c5d7f34d9eb027e612502c4874",
+          "author": "42manako",
+          "origin_flags": [],
+          "note": ""
+        }
+      ],
+      "note": "PLS并非直接HEMTT换数据；车轴/勾臂需改，M978油罐有完整模型"
+    },
+    {
+      "id": "US_ffb6f2e3ce",
+      "country": "US",
+      "family": "MTVR",
+      "status": "found",
+      "redistribution": "provenance",
+      "cards": [
+        {
+          "id": "US_00190429b4",
+          "name": "MTVR补给车"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/9e16d468f7fa416a8e44732a39aaefe7",
+          "title": "Oshkosh MTVR Amk23",
+          "rights": "provenance",
+          "license": "CC Attribution",
+          "downloadable": true,
+          "uid": "9e16d468f7fa416a8e44732a39aaefe7",
+          "author": "42manako",
+          "origin_flags": [],
+          "note": ""
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "US_8e5a8bcbc6",
+      "country": "US",
+      "family": "M992A3",
+      "status": "edit",
+      "redistribution": "permission",
+      "cards": [
+        {
+          "id": "US_5dd74729e7",
+          "name": "M992A3装甲弹药补给车"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://store.steampowered.com/app/1611600/WARNO/",
+          "title": "WARNO本体（本地base.zip核对）",
+          "rights": "permission",
+          "note": "拥有游戏不自动获得跨游戏分发权"
+        }
+      ],
+      "note": "本地M992A2_supply_US已核对；A3行走部分与舱体差异需改"
+    },
+    {
+      "id": "US_aa1c291477",
+      "country": "US",
+      "family": "LVSR",
+      "status": "gap",
+      "redistribution": "none",
+      "cards": [
+        {
+          "id": "US_616d443712",
+          "name": "LVSR重型补给车"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/oshkosh-lvsr-military-recovery-heavy-truck-0f53c591ad2f4ab98be7a0bbee1eac24",
+          "title": "LVSR仅展示页",
+          "rights": "none",
+          "note": "未确认免费下载"
+        }
+      ],
+      "note": "不能将HEMTT不同底盘直接视为完整LVSR"
+    },
+    {
+      "id": "US_3dcaa86a38",
+      "country": "US",
+      "family": "C130J特种/灭火族",
+      "status": "edit",
+      "redistribution": "permission",
+      "cards": [
+        {
+          "id": "US_feef14178a",
+          "name": "MC-130J Commando II"
+        },
+        {
+          "id": "US_cd3fce5e29",
+          "name": "HC-130J Combat King II"
+        },
+        {
+          "id": "US_647cdd646d",
+          "name": "C-130 MAFFS灭火任务型"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://store.steampowered.com/app/1286220/Sea_Power__Naval_Combat_in_the_Missile_Age/",
+          "title": "Sea Power本体（本地配置核对）",
+          "rights": "permission",
+          "note": ""
+        },
+        {
+          "url": "https://sketchfab.com/3d-models/5acfb2eb4f204f51ab418856c116b68e",
+          "title": "C130免费机体候选",
+          "rights": "unknown",
+          "note": ""
+        }
+      ],
+      "note": "J型六叶桨、MC/HC传感器、加油管与MAFFS喷口需补；MAFFS主系统在机内"
+    },
+    {
+      "id": "US_08cfd9f28f",
+      "country": "US",
+      "family": "OA1K/AT802",
+      "status": "edit",
+      "redistribution": "permission",
+      "cards": [
+        {
+          "id": "US_73f040ce7b",
+          "name": "OA-1K Skyraider II"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://www.rikoooo.com/downloads/viewdownload/51/942",
+          "title": "AT802完整免费FSX包",
+          "rights": "permission",
+          "note": ""
+        }
+      ],
+      "note": "基础机体可得；装甲、双座轮廓、传感器、武器挂架需改"
+    },
+    {
+      "id": "US_25e0e99ff7",
+      "country": "US",
+      "family": "EA37B/G550",
+      "status": "edit",
+      "redistribution": "permission",
+      "cards": [
+        {
+          "id": "US_e845b65a89",
+          "name": "EA-37B Compass Call"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://flyawaysimulation.com/downloads/files/6266/fsx-gulfstream-g550/",
+          "title": "G550完整免费FSX模型",
+          "rights": "permission",
+          "note": ""
+        }
+      ],
+      "note": "基础机体可得，EA37B大型任务整流罩/天线需改；不能称整机已解决"
+    },
+    {
+      "id": "US_fb55ba6cbe",
+      "country": "US",
+      "family": "RC135V/W",
+      "status": "found",
+      "redistribution": "permission",
+      "cards": [
+        {
+          "id": "US_21da7271d1",
+          "name": "RC-135V/W Rivet Joint"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3808882954",
+          "title": "SeaPower RC135V/W RivetJoint",
+          "rights": "permission",
+          "note": ""
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "US_2269c91bec",
+      "country": "US",
+      "family": "E11A",
+      "status": "found",
+      "redistribution": "permission",
+      "cards": [
+        {
+          "id": "US_b4c51ca854",
+          "name": "E-11A BACN"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://flightsim.to/addon/35553/bombardier-global-6000-e-11a",
+          "title": "Global6000/E11A完整免费MSFS包",
+          "rights": "permission",
+          "note": "作者有前次转换许可，但该许可不自动延伸到本项目"
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "US_eac7414cd1",
+      "country": "US",
+      "family": "E7A",
+      "status": "found",
+      "redistribution": "conditional",
+      "cards": [
+        {
+          "id": "US_b1f8328159",
+          "name": "E-7A（前瞻候选）"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/4fe7519b19324d0bb4817dda7581afb2",
+          "title": "Boeing E-7 Wedgetail AEW&C",
+          "rights": "conditional",
+          "license": "CC Attribution",
+          "downloadable": true,
+          "uid": "4fe7519b19324d0bb4817dda7581afb2",
+          "author": "Muhamad Mirza Arrafi",
+          "origin_flags": [],
+          "note": ""
+        },
+        {
+          "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3601611936",
+          "title": "SeaPower E7 Wedgetail",
+          "rights": "permission",
+          "note": ""
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "US_bddaacdbdd",
+      "country": "US",
+      "family": "E2D",
+      "status": "found",
+      "redistribution": "conditional",
+      "cards": [
+        {
+          "id": "US_6f318748f2",
+          "name": "E-2D Advanced Hawkeye"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/0082cf8f15044cfd80ebd4e11b96789d",
+          "title": "Grumman E-2D Advanced Hawkeye",
+          "rights": "conditional",
+          "license": "CC Attribution",
+          "downloadable": true,
+          "uid": "0082cf8f15044cfd80ebd4e11b96789d",
+          "author": "Muhamad Mirza Arrafi",
+          "origin_flags": [],
+          "note": ""
+        },
+        {
+          "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3737267013",
+          "title": "Sea Power US Naval Aviation",
+          "rights": "permission",
+          "note": "页面明禁未经许可的提取、转换、修改、跨游戏使用及转发"
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "US_a932898f77",
+      "country": "US",
+      "family": "LRHW完整TEL",
+      "status": "gap",
+      "redistribution": "none",
+      "cards": [
+        {
+          "id": "US_52cfb992c6",
+          "name": "LRHW Dark Eagle重型发射车"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://www.cgtrader.com/3d-models/military/rocketry/lrhw-missile-tel-unit-transport-mode",
+          "title": "LRHW付费TEL",
+          "rights": "none",
+          "note": ""
+        }
+      ],
+      "note": "HEMTT牵引车有基础，但双筒半挂发射平台需另造"
+    },
+    {
+      "id": "US_b40dc67640",
+      "country": "US",
+      "family": "MRC Typhon完整TEL",
+      "status": "gap",
+      "redistribution": "none",
+      "cards": [
+        {
+          "id": "US_23c2921a8e",
+          "name": "MRC Typhon发射车"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://www.turbosquid.com/Search/3D-Models/typhon-missile",
+          "title": "Typhon商业模型检索",
+          "rights": "none",
+          "note": ""
+        }
+      ],
+      "note": "不误计冷战海军Typhon SAM；MRC是不同陆基系统"
+    },
+    {
+      "id": "US_83a6fdb43a",
+      "country": "US",
+      "family": "海军H60族",
+      "status": "edit",
+      "redistribution": "base",
+      "cards": [
+        {
+          "id": "US_162909756a",
+          "name": "MH-60R"
+        },
+        {
+          "id": "US_31a02678e3",
+          "name": "MH-60S"
+        }
+      ],
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        },
+        {
+          "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3737267013",
+          "title": "Sea Power US Naval Aviation",
+          "rights": "permission",
+          "note": "页面明禁未经许可的提取、转换、修改、跨游戏使用及转发"
+        },
+        {
+          "url": "https://sketchfab.com/3d-models/bc3016ba639043b7b354544625c94348",
+          "title": "Sikorsky MH-60R Seahawk — 166563",
+          "rights": "unknown",
+          "license": "CC0 Public Domain",
+          "downloadable": true,
+          "uid": "bc3016ba639043b7b354544625c94348",
+          "author": "mgg8",
+          "origin_flags": [],
+          "note": ""
+        }
+      ],
+      "note": "R/S任务整流罩、鼻部和起落架需区别"
+    },
+    {
+      "id": "US_8adba8da07",
+      "country": "US",
+      "family": "P8A",
+      "status": "found",
+      "redistribution": "conditional",
+      "cards": [
+        {
+          "id": "US_b01d3032e0",
+          "name": "P-8A Poseidon"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/3fc134024b69403bb5df5ab3aff48919",
+          "title": "Boeing P-8 Poseidon",
+          "rights": "conditional",
+          "license": "CC Attribution",
+          "downloadable": true,
+          "uid": "3fc134024b69403bb5df5ab3aff48919",
+          "author": "Muhamad Mirza Arrafi",
+          "origin_flags": [],
+          "note": ""
+        },
+        {
+          "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3737267013",
+          "title": "Sea Power US Naval Aviation",
+          "rights": "permission",
+          "note": "页面明禁未经许可的提取、转换、修改、跨游戏使用及转发"
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "US_53413252bc",
+      "country": "US",
+      "family": "RQ20Puma",
+      "status": "gap",
+      "redistribution": "none",
+      "cards": [
+        {
+          "id": "US_d3beb332f3",
+          "name": "RQ-20 Puma"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://www.turbosquid.com/3d-models/3d-model-puma-rq20a-drone/957727",
+          "title": "RQ20A付费模型",
+          "rights": "none",
+          "note": ""
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "US_e6dc4c792c",
+      "country": "US",
+      "family": "ScanEagle",
+      "status": "gap",
+      "redistribution": "none",
+      "cards": [
+        {
+          "id": "US_210b7efd88",
+          "name": "ScanEagle"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://ihsanullah.gumroad.com/l/asjAr",
+          "title": "ScanEagle收费模型",
+          "rights": "none",
+          "note": ""
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "US_24737b580f",
+      "country": "US",
+      "family": "通用FPV",
+      "status": "edit",
+      "redistribution": "conditional",
+      "cards": [
+        {
+          "id": "US_d140f06214",
+          "name": "FPV无人机（无线电链路，型号待定）"
+        },
+        {
+          "id": "US_c34c5a8851",
+          "name": "FPV无人机（光纤链路，型号待定）"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/df640a20c2af49a6af7c371b2d49d51f",
+          "title": "Combat  FPV drone",
+          "rights": "conditional",
+          "license": "CC Attribution",
+          "downloadable": true,
+          "uid": "df640a20c2af49a6af7c371b2d49d51f",
+          "author": "",
+          "origin_flags": [],
+          "note": ""
+        }
+      ],
+      "note": "与中国共用，自制弹头/线轴。未采用WarThunder提取版"
+    },
+    {
+      "id": "US_ce6d5d534f",
+      "country": "US",
+      "family": "Switchblade300",
+      "status": "found",
+      "redistribution": "conditional",
+      "cards": [
+        {
+          "id": "US_ce7762e9cc",
+          "name": "Switchblade 300"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/bf562440e41147d6846625815e9ee829",
+          "title": "Switchblade 300 Kamikaze Drone",
+          "rights": "conditional",
+          "license": "CC Attribution",
+          "downloadable": true,
+          "uid": "bf562440e41147d6846625815e9ee829",
+          "author": "Emeremnd",
+          "origin_flags": [],
+          "note": ""
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "US_26c129a24d",
+      "country": "US",
+      "family": "Switchblade600",
+      "status": "found",
+      "redistribution": "conditional",
+      "cards": [
+        {
+          "id": "US_dda476f48a",
+          "name": "Switchblade 600"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/5b109fd4df99487fa15d9e8ef00a0906",
+          "title": "SwitchBlade600",
+          "rights": "conditional",
+          "license": "CC Attribution",
+          "downloadable": true,
+          "uid": "5b109fd4df99487fa15d9e8ef00a0906",
+          "author": "realbazingamo",
+          "origin_flags": [],
+          "note": ""
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "US_51d742ca4f",
+      "country": "US",
+      "family": "TLSBCT",
+      "status": "edit",
+      "redistribution": "provenance",
+      "cards": [
+        {
+          "id": "US_3def5e3c97",
+          "name": "TLS-BCT电子战车"
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/aa78a52f397642d19ad3a854200c9025",
+          "title": "M1126 Stryker (.50 cal)",
+          "rights": "provenance",
+          "license": "CC Attribution-NonCommercial",
+          "downloadable": true,
+          "uid": "aa78a52f397642d19ad3a854200c9025",
+          "author": "42manako",
+          "origin_flags": [],
+          "note": ""
+        }
+      ],
+      "note": "只确认Stryker基础机体，电子战天线及高车顶需制作；尚未定选哪种底盘"
+    },
+    {
+      "id": "CHI_afc8f60e39",
+      "country": "CHI",
+      "family": "步兵/工兵/指挥组/FPV操作组",
+      "status": "local",
+      "redistribution": "base",
+      "cards": [
+        {
+          "id": "CHI_41215edce1",
+          "name": "机械化步兵"
+        },
+        {
+          "id": "CHI_a49504d6e3",
+          "name": "重型合成旅步兵"
+        },
+        {
+          "id": "CHI_82e79bba01",
+          "name": "中型合成旅步兵"
+        },
+        {
+          "id": "CHI_2760d4ea44",
+          "name": "轻型合成旅步兵"
+        },
+        {
+          "id": "CHI_59d09b8014",
+          "name": "摩托化步兵"
+        },
+        {
+          "id": "CHI_96666180fd",
+          "name": "山地步兵"
+        },
+        {
+          "id": "CHI_4f0bbbfd9a",
+          "name": "海军陆战队"
+        },
+        {
+          "id": "CHI_f1eba530db",
+          "name": "空降步兵"
+        },
+        {
+          "id": "CHI_bc97400909",
+          "name": "轻装突击队"
+        },
+        {
+          "id": "CHI_820f78522f",
+          "name": "武装侦察组"
+        },
+        {
+          "id": "CHI_e34879ac5f",
+          "name": "特战分队"
+        },
+        {
+          "id": "CHI_5829dd99a4",
+          "name": "预备役步兵"
+        },
+        {
+          "id": "CHI_26728f7051",
+          "name": "轻型反坦克组"
+        },
+        {
+          "id": "CHI_b169e5945e",
+          "name": "重型反坦克组"
+        },
+        {
+          "id": "CHI_51f9219638",
+          "name": "攻顶反坦克组"
+        },
+        {
+          "id": "CHI_c3f7119a45",
+          "name": "便携防空组"
+        },
+        {
+          "id": "CHI_27210a3ba8",
+          "name": "战斗工兵"
+        },
+        {
+          "id": "CHI_e4f0308df5",
+          "name": "火力支援组"
+        },
+        {
+          "id": "CHI_7f2977ad23",
+          "name": "自动榴弹发射器组"
+        },
+        {
+          "id": "CHI_bc7af5796f",
+          "name": "重机枪组"
+        },
+        {
+          "id": "CHI_37805c9262",
+          "name": "中国打击FPV操作组"
+        },
+        {
+          "id": "CHI_174b7fcd84",
+          "name": "合成旅指挥组"
+        }
+      ],
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        }
+      ],
+      "note": "复用原版骨骼和人形；现代单兵道具精确外观不随此项自动通过"
+    },
+    {
+      "id": "CHI_4b36fc65eb",
+      "country": "CHI",
+      "family": "FOB",
+      "status": "local",
+      "redistribution": "base",
+      "cards": [
+        {
+          "id": "CHI_b23893184c",
+          "name": "前沿补给站（FOB）"
+        }
+      ],
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "US_afc8f60e39",
+      "country": "US",
+      "family": "步兵/工兵/指挥组/FPV操作组",
+      "status": "local",
+      "redistribution": "base",
+      "cards": [
+        {
+          "id": "US_41215edce1",
+          "name": "机械化步兵"
+        },
+        {
+          "id": "US_360111e565",
+          "name": "Stryker步兵"
+        },
+        {
+          "id": "US_4fc8dde7f5",
+          "name": "轻步兵"
+        },
+        {
+          "id": "US_f1eba530db",
+          "name": "空降步兵"
+        },
+        {
+          "id": "US_43d8a77275",
+          "name": "空中突击步兵"
+        },
+        {
+          "id": "US_96666180fd",
+          "name": "山地步兵"
+        },
+        {
+          "id": "US_43d415ea1e",
+          "name": "海军陆战队步兵"
+        },
+        {
+          "id": "US_f3bc7283d2",
+          "name": "陆战队滨海步兵"
+        },
+        {
+          "id": "US_0abc91a6fd",
+          "name": "陆军游骑兵"
+        },
+        {
+          "id": "US_4cd2666d64",
+          "name": "绿色贝雷帽分队"
+        },
+        {
+          "id": "US_9532551a3a",
+          "name": "海豹分队"
+        },
+        {
+          "id": "US_6b385be221",
+          "name": "三角洲分队"
+        },
+        {
+          "id": "US_46c2187245",
+          "name": "陆军侦察组"
+        },
+        {
+          "id": "US_1cf140a0f4",
+          "name": "海军陆战队侦察组"
+        },
+        {
+          "id": "US_68a9b803d7",
+          "name": "国民警卫队步兵"
+        },
+        {
+          "id": "US_bc64701c32",
+          "name": "国民警卫队机械化步兵"
+        },
+        {
+          "id": "US_38728cd19b",
+          "name": "宪兵警戒组"
+        },
+        {
+          "id": "US_d7adc530b8",
+          "name": "车组自卫分队"
+        },
+        {
+          "id": "US_11b30b7dae",
+          "name": "AT4反坦克组"
+        },
+        {
+          "id": "US_1114f3a2ad",
+          "name": "Javelin反坦克组"
+        },
+        {
+          "id": "US_24aa6112a7",
+          "name": "TOW反坦克组"
+        },
+        {
+          "id": "US_b6010b82e4",
+          "name": "海军陆战队反坦克组"
+        },
+        {
+          "id": "US_dd81b82ee3",
+          "name": "Stinger防空组"
+        },
+        {
+          "id": "US_e00939f0a8",
+          "name": "陆战队Stinger组"
+        },
+        {
+          "id": "US_27210a3ba8",
+          "name": "战斗工兵"
+        },
+        {
+          "id": "US_549bf7ca77",
+          "name": "突击工兵"
+        },
+        {
+          "id": "US_c7f17cc842",
+          "name": "M240火力组"
+        },
+        {
+          "id": "US_a7056c74c8",
+          "name": "M2重机枪组"
+        },
+        {
+          "id": "US_b02694e6e9",
+          "name": "Mk19榴弹发射器组"
+        },
+        {
+          "id": "US_0b61d6a691",
+          "name": "精确射手组"
+        },
+        {
+          "id": "US_235bc3b8ba",
+          "name": "美国打击FPV操作组"
+        },
+        {
+          "id": "US_9534ac333c",
+          "name": "营指挥组"
+        }
+      ],
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        }
+      ],
+      "note": "复用原版骨骼和人形；现代单兵道具精确外观不随此项自动通过"
+    },
+    {
+      "id": "US_4b36fc65eb",
+      "country": "US",
+      "family": "FOB",
+      "status": "local",
+      "redistribution": "base",
+      "cards": [
+        {
+          "id": "US_b23893184c",
+          "name": "前沿补给站（FOB）"
+        }
+      ],
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        }
+      ],
+      "note": ""
+    }
+  ]
+}

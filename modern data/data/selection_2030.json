@@ -1,0 +1,269 @@
+{
+  "excluded": [
+    {
+      "country": "URSS",
+      "name": "T-62M",
+      "reason": "老旧、稀少或重复谱系，减少制作量"
+    },
+    {
+      "country": "URSS",
+      "name": "T-55M",
+      "reason": "老旧、稀少或重复谱系，减少制作量"
+    },
+    {
+      "country": "URSS",
+      "name": "BTR-70",
+      "reason": "老旧、稀少或重复谱系，减少制作量"
+    },
+    {
+      "country": "URSS",
+      "name": "BM-21-1",
+      "reason": "老旧、稀少或重复谱系，减少制作量"
+    },
+    {
+      "country": "URSS",
+      "name": "S-300V",
+      "reason": "老旧、稀少或重复谱系，减少制作量"
+    },
+    {
+      "country": "URSS",
+      "name": "S-300PS",
+      "reason": "老旧、稀少或重复谱系，减少制作量"
+    },
+    {
+      "country": "URSS",
+      "name": "Buk-M1",
+      "reason": "老旧、稀少或重复谱系，减少制作量"
+    },
+    {
+      "country": "URSS",
+      "name": "Tunguska",
+      "reason": "老旧、稀少或重复谱系，减少制作量"
+    },
+    {
+      "country": "URSS",
+      "name": "Shilka",
+      "reason": "老旧、稀少或重复谱系，减少制作量"
+    },
+    {
+      "country": "URSS",
+      "name": "Ka-50",
+      "reason": "老旧、稀少或重复谱系，减少制作量"
+    },
+    {
+      "country": "URSS",
+      "name": "Mi-24P",
+      "reason": "老旧、稀少或重复谱系，减少制作量"
+    },
+    {
+      "country": "URSS",
+      "name": "Mi-24V",
+      "reason": "老旧、稀少或重复谱系，减少制作量"
+    },
+    {
+      "country": "URSS",
+      "name": "Mi-8MT",
+      "reason": "老旧、稀少或重复谱系，减少制作量"
+    },
+    {
+      "country": "URSS",
+      "name": "Mi-2",
+      "reason": "老旧、稀少或重复谱系，减少制作量"
+    },
+    {
+      "country": "URSS",
+      "name": "Sovremenniy",
+      "reason": "老旧、稀少或重复谱系，减少制作量"
+    },
+    {
+      "country": "URSS",
+      "name": "Tarantul",
+      "reason": "老旧、稀少或重复谱系，减少制作量"
+    },
+    {
+      "country": "URSS",
+      "name": "T-62MV（储备）",
+      "reason": "老旧、稀少或重复谱系，减少制作量"
+    },
+    {
+      "country": "URSS",
+      "name": "BTR-50（储备）",
+      "reason": "老旧、稀少或重复谱系，减少制作量"
+    },
+    {
+      "country": "URSS",
+      "name": "Shturm-S",
+      "reason": "老旧、稀少或重复谱系，减少制作量"
+    },
+    {
+      "country": "URSS",
+      "name": "Konkurs BRDM-2",
+      "reason": "老旧、稀少或重复谱系，减少制作量"
+    },
+    {
+      "country": "URSS",
+      "name": "Mi-24VM",
+      "reason": "老旧、稀少或重复谱系，减少制作量"
+    },
+    {
+      "country": "URSS",
+      "name": "Mi-8MTV-2",
+      "reason": "老旧、稀少或重复谱系，减少制作量"
+    },
+    {
+      "country": "EUR",
+      "name": "Leopard 2A5（储备）",
+      "reason": "老旧、稀少或重复谱系，减少制作量"
+    },
+    {
+      "country": "EUR",
+      "name": "Leclerc S2（储备）",
+      "reason": "老旧、稀少或重复谱系，减少制作量"
+    },
+    {
+      "country": "EUR",
+      "name": "Ariete C1（过渡）",
+      "reason": "老旧、稀少或重复谱系，减少制作量"
+    },
+    {
+      "country": "EUR",
+      "name": "AMX-10RC（储备）",
+      "reason": "老旧、稀少或重复谱系，减少制作量"
+    },
+    {
+      "country": "EUR",
+      "name": "VAB（储备）",
+      "reason": "老旧、稀少或重复谱系，减少制作量"
+    },
+    {
+      "country": "EUR",
+      "name": "BMR-600（储备）",
+      "reason": "老旧、稀少或重复谱系，减少制作量"
+    },
+    {
+      "country": "EUR",
+      "name": "VAB Mephisto（储备）",
+      "reason": "老旧、稀少或重复谱系，减少制作量"
+    },
+    {
+      "country": "EUR",
+      "name": "AS90（储备）",
+      "reason": "老旧、稀少或重复谱系，减少制作量"
+    },
+    {
+      "country": "EUR",
+      "name": "Gepard（储备）",
+      "reason": "老旧、稀少或重复谱系，减少制作量"
+    },
+    {
+      "country": "EUR",
+      "name": "A129 Mangusta（过渡）",
+      "reason": "老旧、稀少或重复谱系，减少制作量"
+    },
+    {
+      "country": "EUR",
+      "name": "F/A-18C（芬兰储备）",
+      "reason": "老旧、稀少或重复谱系，减少制作量"
+    },
+    {
+      "country": "JKR",
+      "name": "Type 74（储备）",
+      "reason": "老旧、稀少或重复谱系，减少制作量"
+    },
+    {
+      "country": "JKR",
+      "name": "M48A5K（储备）",
+      "reason": "老旧、稀少或重复谱系，减少制作量"
+    },
+    {
+      "country": "JKR",
+      "name": "Type 75（储备）",
+      "reason": "老旧、稀少或重复谱系，减少制作量"
+    },
+    {
+      "country": "JKR",
+      "name": "I-Hawk（储备）",
+      "reason": "老旧、稀少或重复谱系，减少制作量"
+    },
+    {
+      "country": "JKR",
+      "name": "AH-1S（储备）",
+      "reason": "老旧、稀少或重复谱系，减少制作量"
+    },
+    {
+      "country": "JKR",
+      "name": "AH-1S（韩国储备）",
+      "reason": "老旧、稀少或重复谱系，减少制作量"
+    },
+    {
+      "country": "JKR",
+      "name": "500MD TOW（储备）",
+      "reason": "老旧、稀少或重复谱系，减少制作量"
+    },
+    {
+      "country": "JKR",
+      "name": "Abukuma（储备）",
+      "reason": "老旧、稀少或重复谱系，减少制作量"
+    },
+    {
+      "country": "NK",
+      "name": "Type 62（储备）",
+      "reason": "老旧、稀少或重复谱系，减少制作量"
+    },
+    {
+      "country": "NK",
+      "name": "BRDM-1（储备）",
+      "reason": "老旧、稀少或重复谱系，减少制作量"
+    },
+    {
+      "country": "NK",
+      "name": "Mi-4（储备）",
+      "reason": "老旧、稀少或重复谱系，减少制作量"
+    },
+    {
+      "country": "NK",
+      "name": "MiG-19/J-6（储备）",
+      "reason": "老旧、稀少或重复谱系，减少制作量"
+    },
+    {
+      "country": "URSS",
+      "name": "BTR-82AM",
+      "reason": "同型合并为BTR-82A/AM"
+    },
+    {
+      "country": "EUR",
+      "name": "Archer（瑞典）",
+      "reason": "同型合并为Archer（英瑞合并）"
+    },
+    {
+      "country": "EUR",
+      "name": "意大利PzH 2000",
+      "reason": "同型合并为PzH 2000（欧洲）"
+    },
+    {
+      "country": "EUR",
+      "name": "NASAMS（芬兰）",
+      "reason": "同型合并为NASAMS（北欧）"
+    },
+    {
+      "country": "JKR",
+      "name": "F-35A（韩国）",
+      "reason": "同型合并为F-35A（日韩）"
+    },
+    {
+      "country": "JKR",
+      "name": "RQ-4（韩国）",
+      "reason": "同型合并为RQ-4（日韩）"
+    },
+    {
+      "country": "JKR",
+      "name": "Patriot PAC-3 MSE（韩国）",
+      "reason": "同型合并为Patriot PAC-3 MSE（日韩）"
+    },
+    {
+      "country": "EUR",
+      "name": "Fuchs KWS-RMB电子战车",
+      "reason": "主动反无人机任务改用CG20+ sUAS"
+    }
+  ]
+}

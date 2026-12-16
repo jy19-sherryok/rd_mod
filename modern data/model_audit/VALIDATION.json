@@ -1,0 +1,16 @@
+{
+  "checked_date": "2026-12-11",
+  "unit_ids_covered": 339,
+  "weapon_ids_covered": 215,
+  "duplicate_unit_ids": 0,
+  "duplicate_weapon_ids": 0,
+  "platform_families": 183,
+  "payload_visual_groups": 71,
+  "game_or_loader_writes": false,
+  "asset_download_or_extraction": false,
+  "in_game_validation": false,
+  "input_sha256": {
+    "data\\catalog_2030.json": "1d56f07669dd461678f9cddd0a62c1dfa2051628d0609ac6af4da4b9be07ee8c",
+    "data\\brainstorm.json": "1ad68dafe2e3ab45c55cded851f13aa55c4167a70d8775e7d912de8c3adae212"
+  }
+}

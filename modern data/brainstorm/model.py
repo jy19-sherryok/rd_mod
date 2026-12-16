@@ -1,0 +1,160 @@
+import copy
+import json
+import math
+from pathlib import Path
+from schema import UNIT_FIELDS, WEAPON_FIELDS, UNIT_BY_KEY, WEAPON_BY_KEY
+
+ROOT=Path(__file__).resolve().parents[1]
+COUNTRIES=['CHI','US','URSS','EUR','JKR','NK']
+DATA=ROOT/'data/brainstorm.json'
+REFERENCE=ROOT/'references/retail.json'
+
+
+def effective_weapon(slot,weapons):
+    w=copy.deepcopy(weapons[slot['weapon_id']]);w['fields'].update(slot.get('overrides',{}));w['name']=slot.get('display_name') or w['name'];return w
+
+
+def validate_fields(fields,registry,partial=False):
+    errors=[]
+    if not isinstance(fields,dict):return ['字段必须为对象']
+    if set(fields)-set(registry)-{'aircraft_weight_class','speed_unit'}:errors.append('包含未注册字段')
+    missing=set(registry)-set(fields)-{'spawn_altitude_m'}
+    if not partial and missing:errors.append('缺少注册字段：'+','.join(sorted(missing)))
+    for key,value in fields.items():
+        if value is None:continue  # N/A明确区别于零。
+        spec=registry.get(key)
+        if not spec:continue
+        if spec['kind']=='boolean':
+            if type(value) is not bool:errors.append(key+'应为布尔值')
+        elif spec['kind']=='select':
+            if value not in spec['choices']:errors.append(key+'不在选项内')
+        elif spec['kind']=='text':
+            if not isinstance(value,str) or len(value)>500:errors.append(key+'文本无效')
+        elif type(value) not in (int,float) or not math.isfinite(value) or not spec['min']<=value<=spec['max']:
+            errors.append(key+'数值越界')
+        elif key in {'year','packs','transport_capacity','squad_size','hardpoint_capacity','shots_per_salvo','display_rounds','simultaneous','arme_code','ap_rung'} or key.startswith('available_'):
+            if type(value) not in (int,float) or not float(value).is_integer():errors.append(key+'必须为整数')
+    return errors
+
+
+def evaluate(document,reference=None):
+    reference=reference or json.loads(REFERENCE.read_text(encoding='utf-8'))
+    matrix=reference['damage_matrix']; errors=[]; warnings=[];checks=[]
+    def error(message):errors.append(message)
+    def check(label,passed,detail):checks.append({'name':label,'passed':passed,'detail':detail})
+    def finite_tree(value,depth=0):
+        if depth>40:return False
+        if isinstance(value,float):return math.isfinite(value)
+        if isinstance(value,dict):return all(isinstance(k,str) and finite_tree(v,depth+1) for k,v in value.items())
+        if isinstance(value,list):return all(finite_tree(v,depth+1) for v in value)
+        return value is None or type(value) in (str,int,bool)
+    if not isinstance(document,dict) or not finite_tree(document):
+        return {'valid':False,'errors':['草案包含非有限数值或过深结构'],'warnings':[],'checks':[]}
+    if document.get('schema')!=1 or document.get('scope')!=COUNTRIES or document.get('injection_authorized') is not False or document.get('purchase_points_designed') is not False:
+        error('草案范围或隔离标记错误')
+    units=document.get('units',[]);weapons=document.get('weapons',[]);mechanisms=document.get('mechanisms',[])
+    if not all(isinstance(v,list) for v in (units,weapons,mechanisms)):return {'valid':False,'errors':['目录结构错误'],'warnings':[],'checks':[]}
+    if not units or len(units)>2000 or len(weapons)>10000:error('目录大小无效')
+    wi={w['id']:w for w in weapons};mi={m['id']:m for m in mechanisms}
+    if len(wi)!=len(weapons) or len(mi)!=len(mechanisms) or len({u['id'] for u in units})!=len(units):error('重复ID')
+    def damage(f,armor,top=False):
+        physical=f.get('top_physical') if top and f.get('top_physical') is not None else f['physical']
+        return matrix.get(f"{int(f['arme_code'])}:{int(armor)}",0)*physical
+    for w in weapons:
+        for issue in validate_fields(w.get('fields'),WEAPON_BY_KEY):error(w.get('name','武器')+': '+issue)
+        f=w.get('fields',{})
+        for target in ['ground','helo','air','ship']:
+            if f.get(target+'_max_m') and (f[target+'_max_m']<f[target+'_min_m']):error(w['name']+'最小射程大于最大射程')
+        if f.get('damage_type') in ('KE','HEAT') and f.get('ap_rung') is not None:
+            offset=4 if f['damage_type']=='KE' else 34
+            if f['arme_code']!=f['ap_rung']+offset:error(w['name']+'Arme与AP等级不一致')
+    effective=[]
+    for u in units:
+        if u.get('country') not in COUNTRIES:error('未知国家')
+        f=u.get('fields',{})
+        for issue in validate_fields(f,UNIT_BY_KEY):error(u['name']+': '+issue)
+        if u.get('domain')=='air':
+            exceptional=any(s in u['name'] for s in ('J-36','J-XDS','F-47')) or u['class']=='AWACS'
+            if not exceptional and (f.get('air_optics') or 0)>450:error(u['name']+'基础对空侦察超过草案上限 450')
+            if any(s in u['name'] for s in ('J-36','J-XDS','F-47','J-20','F-22')) and f.get('stealth')!=3:error(u['name']+'隐蔽应锚定Exceptional=3')
+        if not u.get('loadouts'):error(u['name']+'没有显式挂载套装（无武装也需空套装）')
+        for load in u.get('loadouts',[]):
+            pools=load.get('magazines',{})
+            if any(type(v) is not int or v<0 or v>100000 for v in pools.values()):error(u['name']+'库存必须为非负整数')
+            if len({s['id'] for s in load['slots']})!=len(load['slots']):error(u['name']+'套装内挂载ID重复')
+            for slot in load.get('slots',[]):
+                if slot.get('weapon_id') not in wi:error(u['name']+'引用未知武器');continue
+                if slot.get('magazine') not in pools:error(u['name']+'引用未知弹仓')
+                for issue in validate_fields(slot.get('overrides',{}),WEAPON_BY_KEY,True):error(u['name']+'挂载覆盖: '+issue)
+                ef=effective_weapon(slot,wi)['fields']
+                effective.append({'name':wi[slot['weapon_id']]['name'],'fields':ef,'owner':u['name']})
+                for target in ['ground','helo','air','ship']:
+                    if ef[target+'_max_m'] and ef[target+'_min_m']>ef[target+'_max_m']:error(u['name']+'挂载覆盖后射程倒置')
+            budget=f.get('hardpoint_capacity')
+            if budget is not None and sum(s.get('hardpoint_cost',0) for s in load['slots'])>budget:error(u['name']+'挂点预算超限')
+        for ability in u.get('abilities',[]):
+            if ability.get('mechanism_id') not in mi:error(u['name']+'引用未知新机制')
+    # 与UI使用同一原版矩阵；不以社区分段公式覆盖高AP的原生特殊格。
+    heat_top=[w for w in effective if w['fields']['attack_profile']=='conditional_top' and w['fields']['ap_rung']==30]
+    direct_top=[w for w in effective if '固定翼顶级直攻' in w['name']]
+    for group,label in [(heat_top,'顶级地对地攻顶弹：正甲'),(direct_top,'顶级固定翼非攻顶弹：正甲')]:
+        values=sorted({round(damage(w['fields'],25),6) for w in group})
+        passed=bool(values) and all(5<=v<10 for v in values)
+        check(label,passed,{'damage':values,'target_hp':10,'front_armor':25,'hits':[math.ceil(10/v) if v>0 else None for v in values]})
+    top_values=sorted({round(damage(w['fields'],4,True),6) for w in heat_top})
+    check('攻顶私有弹药独立约束',bool(top_values) and all(5<=v<10 for v in top_values),{'top_damage':top_values,'top_armor':4,'note':'通过已有私有top-ammo结构设计物理倍率；未注入验证'})
+    aa=max([w['fields']['physical'] for w in effective if w['fields']['damage_type']=='HE' and w['fields']['air_max_m']>=6000 and w['fields']['ground_max_m']==0] or [0])
+    outcomes=[]
+    for label,hp,armor,expected in [('heavy',10,2,2),('medium',8,1,1),('light',6,0,1),('sixth',12,3,3)]:
+        d=matrix.get('3:'+str(armor),0)*aa;hits=math.ceil(hp/d-1e-8) if d else None
+        outcomes.append({'type':label,'hp':hp,'armor':armor,'damage':round(d,5),'hits':hits})
+    check('顶级防空对重/中/轻型固定翼命中阈值',aa>0 and [r['hits'] for r in outcomes[:3]]==[2,1,1],outcomes)
+    heavy=[u for u in units if u['fields'].get('aircraft_weight_class')=='heavy']
+    check('双发重型战斗机10HP/全向2甲',bool(heavy) and all(u['fields']['hp']==10 and all(u['fields']['armor_'+s]==2 for s in ('front','sides','rear','top')) for u in heavy),{'platforms':len(heavy)})
+    helo_ranges=[];aa_ranges=[]
+    for u in units:
+        for load in u['loadouts']:
+            for slot in load['slots']:
+                f=effective_weapon(slot,wi)['fields']
+                if u['class']=='HEL_ATK' and f['damage_type']=='HEAT':helo_ranges.append(f['ground_max_m'])
+                if u['class'] in ('SHORAD','SPAAG') and f['physical']>=5:aa_ranges.append(f['helo_max_m'])
+    max_helo=max(helo_ranges or [0]);min_aa=min(aa_ranges or [0])
+    check('伴随防空对直升机射程优势',max_helo>0 and min_aa/max_helo>=1.4,{'minimum_companion_sam_helo_range':min_aa,'maximum_helo_atgm_ground_range':max_helo,'ratio':round(min_aa/max_helo,3) if max_helo else None})
+    small=[w for w in effective if w['fields']['damage_type'] in ('HMG','SMALL_ARMS') or w['fields']['arme_code']==1]
+    check('轻武器对2甲及以上无有效直伤',bool(small) and all(damage(w['fields'],2)==0 for w in small),{'armor1_max_damage':max([damage(w['fields'],1) for w in small] or [0]),'armor2_damage':0})
+    check('六国均有完整平台与载荷',set(u['country'] for u in units)==set(COUNTRIES) and all(u.get('loadouts') for u in units),{c:sum(u['country']==c for u in units) for c in COUNTRIES})
+    check('侦察图标与Very Good阈值同步',all(u['name'].endswith(' ⌖')==(u['fields']['optics']>=170) for u in units),{'threshold':170,'marked':sum(u['name'].endswith(' ⌖') for u in units)})
+    special=[];smoke=[]
+    for u in units:
+        ids={a['mechanism_id'] for a in u['abilities'] if a['enabled']}
+        operator=u['class'].startswith('INF') and any(a['enabled'] and a['mechanism_id']=='fpv' and a['overrides'].get('actor_role')=='operator' for a in u['abilities'])
+        required=u['class'] in ('EW_GROUND','EW_AIR','FIREFIGHTER') or u['class']=='AWACS' and (u.get('original_branch') or u['branch'])!='NAV' or '工兵' in u['name'] or operator
+        if required:special.append(u['branch']=='SPECIAL')
+        quantity=sum(({**mi[a['mechanism_id']]['parameters'],**a['overrides']}.get('capacity',0)) for a in u['abilities'] if a['enabled'] and a['mechanism_id'].startswith('smoke_'))
+        smoke.append(u.get('active_smoke_count')==quantity and (not quantity or '主动烟雾 ×'+format(quantity,'g') in u.get('tags',[])))
+    check('特种角色统一归栏',all(special),{'required_units':len(special)})
+    check('主动烟雾数量和标签同步',all(smoke),{'equipped':sum(bool(u.get('active_smoke_count')) for u in units)})
+    links=[w['fields'] for w in effective if w['fields']['datalink_enabled']]
+    modes={f['datalink_mode'] for f in links}
+    check('双向数据链覆盖炸弹/导弹/巡航弹',modes=={'guided_bomb','missile','cruise_missile'} and all(f['datalink_ballistic']==(f['datalink_mode']=='guided_bomb') for f in links),{'modes':sorted(modes),'mounted_options':len(links)})
+    area_keys=['blast_radius_m','suppression_radius_m','pinned_radius_m','effect_radius_m','effect_duration_s','smoke_radius_m','smoke_duration_s','fire_radius_m','fire_duration_s']
+    check('范围弹药半径与持续字段完整',all(all(isinstance(w['fields'].get(k),(int,float)) and w['fields'][k]>=0 for k in area_keys) for w in weapons),{'fields':area_keys,'weapons':len(weapons)})
+    mortar_smoke=[u['name'] for u in units if u['class']=='MORTAR' and any(effective_weapon(s,wi)['fields']['effect_kind']=='smoke' for l in u['loadouts'] for s in l['slots'])]
+    check('迫击炮不配置烟幕弹',not mortar_smoke,{'violations':mortar_smoke})
+    for item in checks:
+        if not item['passed']:warnings.append(item['name']+'未满足设计约束')
+    warnings += ['待精校：逐型挂载、航程换算，以及训练/士气/溅射对实战结果的影响。']
+    return {'valid':not errors,'errors':errors,'warnings':warnings,'checks':checks,
+            'counts':{'units':len(units),'weapons':len(weapons),'loadouts':sum(len(u['loadouts']) for u in units),'mechanisms':len(mechanisms)}}
+
+
+def load_document():
+    doc=json.loads(DATA.read_text(encoding='utf-8'))
+    # Fill only missing keys in older drafts. Both zero and null can be intentional.
+    units=json.loads(REFERENCE.read_text(encoding='utf-8'))['units']
+    for u in doc['units']:
+        donor=units.get(str(u['retail_unit_id']),{}).get('fields',{})
+        for key in ('ground_vision_m','air_vision_m','sea_vision_m'):
+            value=7000 if u['id']=='CHI_a9f3e16306' and key=='ground_vision_m' else donor.get(key)
+            u['fields'].setdefault(key,value)
+    return doc

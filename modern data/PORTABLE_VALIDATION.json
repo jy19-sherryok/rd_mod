@@ -1,0 +1,21 @@
+{
+  "passed": true,
+  "platform": "Windows x64",
+  "runtime": "bundled CPython 3.13.16",
+  "system_python_in_path": false,
+  "project_or_game_required": false,
+  "checks": [
+    "ZIP manifest",
+    "Chinese and space path",
+    "bundled CMD launch",
+    "concurrent launch",
+    "occupied port fallback",
+    "folder identity",
+    "1118 units bootstrap",
+    "validation",
+    "offline reference refresh",
+    "save to extracted copy",
+    "repeat launch reuses same process"
+  ],
+  "archive_manifest_verified": true
+}

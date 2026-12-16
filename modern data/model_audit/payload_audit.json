@@ -1,0 +1,1966 @@
+{
+  "checked_date": "2026-12-11",
+  "definition_count": 215,
+  "visual_family_count": 71,
+  "status_families": {
+    "integrated": 20,
+    "local": 18,
+    "found": 13,
+    "undefined": 3,
+    "lead": 6,
+    "gap": 5,
+    "edit": 6
+  },
+  "status_definitions": {
+    "integrated": 117,
+    "local": 36,
+    "found": 24,
+    "undefined": 4,
+    "lead": 10,
+    "gap": 6,
+    "edit": 18
+  },
+  "payloads": [
+    {
+      "family": "GUN_AP",
+      "status": "integrated",
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        }
+      ],
+      "note": "复用原版弹道、粒子或平台武器几何；不是每条数值定义都新增一个弹体网格。现代单兵道具精确外形另核。",
+      "weapons": [
+        {
+          "id": "W_934942497277",
+          "name": "M256 120mm AP（原版锚点）"
+        },
+        {
+          "id": "W_4761f35e59d1",
+          "name": "M256A1 120mm AP"
+        },
+        {
+          "id": "W_8252de40685b",
+          "name": "M256A1 120mm AP"
+        },
+        {
+          "id": "W_b5984297411b",
+          "name": "M256 120mm AP（原版锚点）"
+        },
+        {
+          "id": "W_5ddab7bca604",
+          "name": "M230 30mm AP（原版锚点）"
+        },
+        {
+          "id": "W_233abbd1f10d",
+          "name": "105mm轻坦/突击炮AP"
+        },
+        {
+          "id": "W_df2d6457d5a5",
+          "name": "ZTZ-100 105mm高压主炮（设计口径待核） AP"
+        },
+        {
+          "id": "W_e1c883306c7e",
+          "name": "ZPT-98 125mm AP"
+        },
+        {
+          "id": "W_7efcfb17fdbd",
+          "name": "ZBD/ZBL 30mm AP"
+        },
+        {
+          "id": "W_8f33cc156245",
+          "name": "M256A1 120mm AP"
+        },
+        {
+          "id": "W_fa86364f25ad",
+          "name": "M242 25mm AP"
+        },
+        {
+          "id": "W_3420c52e2ff0",
+          "name": "XM813 30mm AP"
+        },
+        {
+          "id": "W_5d1bf84cb022",
+          "name": "M256A1 120mm AP"
+        }
+      ]
+    },
+    {
+      "family": "GUN_HE",
+      "status": "integrated",
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        }
+      ],
+      "note": "复用原版弹道、粒子或平台武器几何；不是每条数值定义都新增一个弹体网格。现代单兵道具精确外形另核。",
+      "weapons": [
+        {
+          "id": "W_87117c55bb79",
+          "name": "M256 120mm HE（原版锚点）"
+        },
+        {
+          "id": "W_be731049d033",
+          "name": "M256A1 120mm HE"
+        },
+        {
+          "id": "W_82088fbe0e17",
+          "name": "M256 120mm HE（原版锚点）"
+        },
+        {
+          "id": "W_c3c8b6b80d3c",
+          "name": "M230 30mm HE（原版锚点）"
+        },
+        {
+          "id": "W_79f501c7f586",
+          "name": "25/30mm自动炮HE"
+        },
+        {
+          "id": "W_f1c5bf88db8b",
+          "name": "ZTZ-100 105mm高压主炮（设计口径待核） HE"
+        },
+        {
+          "id": "W_cc920de88532",
+          "name": "ZPT-98 125mm HE"
+        },
+        {
+          "id": "W_96d399053fe3",
+          "name": "ZBD/ZBL 30mm HE"
+        },
+        {
+          "id": "W_9099c7fd5cc3",
+          "name": "M256A1 120mm HE"
+        },
+        {
+          "id": "W_666c014db096",
+          "name": "M242 25mm HE"
+        },
+        {
+          "id": "W_62a620db42f8",
+          "name": "XM813 30mm HE"
+        }
+      ]
+    },
+    {
+      "family": "SMALLARMS",
+      "status": "integrated",
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        }
+      ],
+      "note": "复用原版弹道、粒子或平台武器几何；不是每条数值定义都新增一个弹体网格。现代单兵道具精确外形另核。",
+      "weapons": [
+        {
+          "id": "W_c8bf20a2b595",
+          "name": "M2 12.7mm（原版锚点）"
+        },
+        {
+          "id": "W_10a950572e1f",
+          "name": "7.62mm同轴机枪（原版尺度）"
+        },
+        {
+          "id": "W_b7d33026e057",
+          "name": "QJC-89/12.7mm机枪（原版尺度）"
+        },
+        {
+          "id": "W_1d367d13070c",
+          "name": "7.62mm同轴机枪（原版尺度）"
+        },
+        {
+          "id": "W_8df838521f64",
+          "name": "M4/M27步枪组（原版尺度）"
+        },
+        {
+          "id": "W_bed3fa32b398",
+          "name": "QBZ-191/95步枪组（原版尺度）"
+        },
+        {
+          "id": "W_3f2432e2a291",
+          "name": "7.62mm并列/通用机枪（原版尺度）"
+        },
+        {
+          "id": "W_c77dfeb9db4f",
+          "name": "M2 12.7mm（原版锚点）"
+        },
+        {
+          "id": "W_86da383781e5",
+          "name": "7.62mm同轴机枪（原版尺度）"
+        },
+        {
+          "id": "W_c110beeb7f42",
+          "name": "M4/M27步枪组（原版尺度）"
+        },
+        {
+          "id": "W_c79bbac3c783",
+          "name": "QBZ-191/95步枪组（原版尺度）"
+        },
+        {
+          "id": "W_5320593031b6",
+          "name": "精确射手步枪（原版尺度）"
+        },
+        {
+          "id": "W_d3a405c27cca",
+          "name": "QJC-89/12.7mm机枪（原版尺度）"
+        },
+        {
+          "id": "W_c350cd5dd4b4",
+          "name": "7.62mm并列/通用机枪（原版尺度）"
+        }
+      ]
+    },
+    {
+      "family": "AUTOCANNON",
+      "status": "integrated",
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        }
+      ],
+      "note": "复用原版弹道、粒子或平台武器几何；不是每条数值定义都新增一个弹体网格。现代单兵道具精确外形另核。",
+      "weapons": [
+        {
+          "id": "W_073f6f986037",
+          "name": "M61A1（原版锚点）"
+        },
+        {
+          "id": "W_77d193afdcbd",
+          "name": "23/30mm固定翼机炮（设计口径待核）"
+        },
+        {
+          "id": "W_9b02cd0abd07",
+          "name": "M61A1（原版锚点）"
+        },
+        {
+          "id": "W_ce1bb5deaaac",
+          "name": "20/30mm固定翼机炮"
+        },
+        {
+          "id": "W_65be5abad8a2",
+          "name": "23/30mm固定翼机炮（设计口径待核）"
+        },
+        {
+          "id": "W_4b6afe15f2d9",
+          "name": "M61A1（原版锚点）"
+        },
+        {
+          "id": "W_8b5c07cdec1c",
+          "name": "20/30mm固定翼机炮"
+        },
+        {
+          "id": "W_9ebfb52a28a3",
+          "name": "PGZ-09 高炮"
+        },
+        {
+          "id": "W_7a398654e202",
+          "name": "PGZ-04A 高炮"
+        },
+        {
+          "id": "W_9545a8d5e51c",
+          "name": "23/30mm固定翼机炮（设计口径待核）"
+        },
+        {
+          "id": "W_6a61751a9cb4",
+          "name": "Sgt Stout 高炮"
+        },
+        {
+          "id": "W_6c87d1f5ac24",
+          "name": "C-RAM 高炮"
+        },
+        {
+          "id": "W_a4dffe89f8ee",
+          "name": "M-SHORAD增量改进型 高炮"
+        },
+        {
+          "id": "W_809687e1f315",
+          "name": "625E弹炮合一防空车 高炮"
+        }
+      ]
+    },
+    {
+      "family": "Sidewinder",
+      "status": "local",
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        }
+      ],
+      "note": "原版同类可见弹体/效果供体，挂载与引信变化不另算独立模型",
+      "weapons": [
+        {
+          "id": "W_07bc9543d1be",
+          "name": "AIM-9M（原版锚点）"
+        },
+        {
+          "id": "W_a8394aeb1e15",
+          "name": "AIM-9X"
+        },
+        {
+          "id": "W_e2248e5f93f8",
+          "name": "AIM-9M（原版锚点）"
+        },
+        {
+          "id": "W_2fff2453c7b5",
+          "name": "AIM-9X"
+        },
+        {
+          "id": "W_4ead1a689946",
+          "name": "AIM-9M（原版锚点）"
+        },
+        {
+          "id": "W_301ddc4fd5f5",
+          "name": "AIM-9X"
+        }
+      ]
+    },
+    {
+      "family": "PL10",
+      "status": "found",
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/6e443abd23724e8eb5e034a6eacdc6d0",
+          "title": "PL-10 air-to-air missile",
+          "rights": "conditional",
+          "license": "CC Attribution",
+          "downloadable": true,
+          "uid": "6e443abd23724e8eb5e034a6eacdc6d0",
+          "author": "",
+          "origin_flags": [],
+          "note": ""
+        }
+      ],
+      "note": "",
+      "weapons": [
+        {
+          "id": "W_46a7389b8470",
+          "name": "PL-10"
+        },
+        {
+          "id": "W_4c4faa091ff5",
+          "name": "PL-10"
+        },
+        {
+          "id": "W_bfdcb72bd5a4",
+          "name": "PL-10"
+        }
+      ]
+    },
+    {
+      "family": "PGB",
+      "status": "local",
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        }
+      ],
+      "note": "原版同类可见弹体/效果供体，挂载与引信变化不另算独立模型",
+      "weapons": [
+        {
+          "id": "W_7775c320fc2b",
+          "name": "精确制导航弹 / 双向数据链"
+        },
+        {
+          "id": "W_1e1391ce6296",
+          "name": "精确制导航弹 / 双向数据链"
+        },
+        {
+          "id": "W_844e01b94caa",
+          "name": "精确制导航弹"
+        }
+      ]
+    },
+    {
+      "family": "SMOKE",
+      "status": "integrated",
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        }
+      ],
+      "note": "复用原版弹道、粒子或平台武器几何；不是每条数值定义都新增一个弹体网格。现代单兵道具精确外形另核。",
+      "weapons": [
+        {
+          "id": "W_a8a29e4d997a",
+          "name": "155/152mm筛烟弹（HC/RP任务方案）"
+        }
+      ]
+    },
+    {
+      "family": "CANISTER",
+      "status": "integrated",
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        }
+      ],
+      "note": "复用原版弹道、粒子或平台武器几何；不是每条数值定义都新增一个弹体网格。现代单兵道具精确外形另核。",
+      "weapons": [
+        {
+          "id": "W_18dab2429d75",
+          "name": "M1028 120mm榴霰弹"
+        }
+      ]
+    },
+    {
+      "family": "AIRBURST",
+      "status": "integrated",
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        }
+      ],
+      "note": "复用原版弹道、粒子或平台武器几何；不是每条数值定义都新增一个弹体网格。现代单兵道具精确外形另核。",
+      "weapons": [
+        {
+          "id": "W_535be76885bc",
+          "name": "30/35mm可编程空爆弹"
+        }
+      ]
+    },
+    {
+      "family": "CLUSTER_ROCKET",
+      "status": "integrated",
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        }
+      ],
+      "note": "复用原版弹道、粒子或平台武器几何；不是每条数值定义都新增一个弹体网格。现代单兵道具精确外形另核。",
+      "weapons": [
+        {
+          "id": "W_569e2a6099d9",
+          "name": "反装甲集束火箭弹"
+        }
+      ]
+    },
+    {
+      "family": "CLUSTER_BOMB",
+      "status": "local",
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        }
+      ],
+      "note": "原版同类可见弹体/效果供体，挂载与引信变化不另算独立模型",
+      "weapons": [
+        {
+          "id": "W_362e789a1ffc",
+          "name": "反装甲集束航弹任务"
+        }
+      ]
+    },
+    {
+      "family": "ARTILLERY",
+      "status": "integrated",
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        }
+      ],
+      "note": "复用原版弹道、粒子或平台武器几何；不是每条数值定义都新增一个弹体网格。现代单兵道具精确外形另核。",
+      "weapons": [
+        {
+          "id": "W_bd730f8739ce",
+          "name": "PLZ-05 自行炮榴弹"
+        },
+        {
+          "id": "W_5dee1321ad10",
+          "name": "PLZ-05B 自行炮榴弹"
+        },
+        {
+          "id": "W_f5bdcc497ec1",
+          "name": "PLL-09 自行炮榴弹"
+        },
+        {
+          "id": "W_f6ba706e4115",
+          "name": "PLZ-89 自行炮榴弹"
+        },
+        {
+          "id": "W_ae4f482c5fed",
+          "name": "PLL-05 自行炮榴弹"
+        },
+        {
+          "id": "W_8b53b2ae8157",
+          "name": "PLZ-07 自行炮榴弹"
+        },
+        {
+          "id": "W_1b76864cada8",
+          "name": "M109A7 自行炮榴弹"
+        },
+        {
+          "id": "W_86dd1d1f32d2",
+          "name": "M109A6 自行炮榴弹"
+        },
+        {
+          "id": "W_a1d0c4e6c6ff",
+          "name": "PCL-181 自行炮榴弹"
+        },
+        {
+          "id": "W_1f9f41e83b7f",
+          "name": "PCL-161 自行炮榴弹"
+        },
+        {
+          "id": "W_7b9f07a7c9f1",
+          "name": "PCL-171 自行炮榴弹"
+        },
+        {
+          "id": "W_934cd3d68abe",
+          "name": "M109A7改进型 自行炮榴弹"
+        },
+        {
+          "id": "W_dacbb4480023",
+          "name": "PLZ-05 自行炮榴弹"
+        },
+        {
+          "id": "W_a03fb4725178",
+          "name": "PLZ-05B 自行炮榴弹"
+        },
+        {
+          "id": "W_1382b6dc4682",
+          "name": "PLL-09 自行炮榴弹"
+        },
+        {
+          "id": "W_95144b09d790",
+          "name": "PLZ-89 自行炮榴弹"
+        },
+        {
+          "id": "W_50feea051279",
+          "name": "PLL-05 自行炮榴弹"
+        },
+        {
+          "id": "W_fb40a5c30441",
+          "name": "PLZ-07 自行炮榴弹"
+        },
+        {
+          "id": "W_8b3f51348f5e",
+          "name": "M109A7 自行炮榴弹"
+        },
+        {
+          "id": "W_30a5a13baf73",
+          "name": "M109A6 自行炮榴弹"
+        },
+        {
+          "id": "W_43105772d62c",
+          "name": "AC-130J 自行炮榴弹"
+        },
+        {
+          "id": "W_d4fe939adda4",
+          "name": "PCL-181 自行炮榴弹"
+        },
+        {
+          "id": "W_8fa65dbcbce9",
+          "name": "PCL-161 自行炮榴弹"
+        },
+        {
+          "id": "W_12927393369e",
+          "name": "PCL-171 自行炮榴弹"
+        },
+        {
+          "id": "W_a241e344c228",
+          "name": "M109A7改进型 自行炮榴弹"
+        }
+      ]
+    },
+    {
+      "family": "UNDEFINED_PGZ09",
+      "status": "undefined",
+      "sources": [],
+      "note": "PGZ09近程拦截弹为数值草案自动生成项，未指定实际发射器/导弹型号",
+      "weapons": [
+        {
+          "id": "W_a1643250df5c",
+          "name": "PGZ-09 近程拦截弹"
+        },
+        {
+          "id": "W_06eb6e759238",
+          "name": "PGZ-09 近程拦截弹"
+        }
+      ]
+    },
+    {
+      "family": "FB10",
+      "status": "lead",
+      "sources": [
+        {
+          "url": "https://www.currenthill.com/china",
+          "title": "Currenthill中国免费DCS资产包",
+          "rights": "permission",
+          "note": "作者首页要求转发前获许可；编译EDM转换可行性未验证"
+        }
+      ],
+      "note": "PGL625包弹药需核对独立FB10网格与许可",
+      "weapons": [
+        {
+          "id": "W_d99b712990b9",
+          "name": "625E弹炮合一防空车 近程拦截弹"
+        },
+        {
+          "id": "W_dd497c81e4fc",
+          "name": "625E弹炮合一防空车 近程拦截弹"
+        }
+      ]
+    },
+    {
+      "family": "BOMB",
+      "status": "local",
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        }
+      ],
+      "note": "原版同类可见弹体/效果供体，挂载与引信变化不另算独立模型",
+      "weapons": [
+        {
+          "id": "W_59a82721f592",
+          "name": "通用航弹"
+        },
+        {
+          "id": "W_f2f63cd2dbcc",
+          "name": "通用航弹"
+        }
+      ]
+    },
+    {
+      "family": "CRUISE_UNSPECIFIED",
+      "status": "undefined",
+      "sources": [],
+      "note": "通用巡航方案未选择具体弹体，不能据数据链标签推断模型",
+      "weapons": [
+        {
+          "id": "W_11fce2c3e800",
+          "name": "常规巡航对地弹 / 双向数据链"
+        }
+      ]
+    },
+    {
+      "family": "CM502KG",
+      "status": "found",
+      "sources": [
+        {
+          "url": "https://legal.gaijin.net/termsofservice",
+          "title": "War Thunder本体；Gaijin现行EULA附录2第3.2.1/3.2.2",
+          "rights": "permission",
+          "note": "用户允许尝试提取；不代表取得跨游戏修改与公开分发授权"
+        },
+        {
+          "url": "https://github.com/gszabi99/War-Thunder-Datamine/blob/master/aces.vromfs.bin_u/gamedata/weapons/rocketguns/cn_cm_502kg_he.blkx",
+          "title": "WarThunder CM502KG公开资源定义",
+          "rights": "permission",
+          "note": ""
+        }
+      ],
+      "note": "加入WarThunder资源池后可列提取候选；尚未实际提取/转换，不能随免费Mod直接分发",
+      "weapons": [
+        {
+          "id": "W_ebdd7f96da36",
+          "name": "CM-502KG固定翼顶级直攻方案 / 双向数据链"
+        },
+        {
+          "id": "W_bcbc95ad445a",
+          "name": "CM-502KG固定翼顶级直攻方案"
+        }
+      ]
+    },
+    {
+      "family": "HJ12",
+      "status": "gap",
+      "sources": [],
+      "note": "免费HJ10导弹集合不能算HJ12；单兵发射筒与弹体均待制作/授权",
+      "weapons": [
+        {
+          "id": "W_3cb8ded264a4",
+          "name": "HJ-12顶级攻顶方案 / 双向数据链"
+        },
+        {
+          "id": "W_b74326cba147",
+          "name": "HJ-12顶级攻顶方案"
+        }
+      ]
+    },
+    {
+      "family": "JAGM",
+      "status": "edit",
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        }
+      ],
+      "note": "Hellfire同族外形供体；需改导引头，未冒充精确JAGM",
+      "weapons": [
+        {
+          "id": "W_031a5d25ed33",
+          "name": "AGM-179 JAGM固定翼顶级直攻方案 / 双向数据链"
+        },
+        {
+          "id": "W_a2ed99c5b0b0",
+          "name": "AGM-179 JAGM固定翼顶级直攻方案"
+        },
+        {
+          "id": "W_09c0cab78ca0",
+          "name": "AGM-179 JAGM（直升机方案）"
+        }
+      ]
+    },
+    {
+      "family": "Javelin",
+      "status": "found",
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/39b071dbbcbc4a5e9ca1646527b940ef",
+          "title": "GoldbergR Javelin弹体",
+          "rights": "conditional",
+          "note": "API确认可下载，CC BY"
+        }
+      ],
+      "note": "弹体免费，不自动包含全部单兵瞄具/发射筒",
+      "weapons": [
+        {
+          "id": "W_5857f0c84325",
+          "name": "FGM-148 Javelin顶级攻顶方案 / 双向数据链"
+        },
+        {
+          "id": "W_e5ba84f72d40",
+          "name": "FGM-148 Javelin顶级攻顶方案"
+        }
+      ]
+    },
+    {
+      "family": "WATER",
+      "status": "integrated",
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        }
+      ],
+      "note": "复用原版弹道、粒子或平台武器几何；不是每条数值定义都新增一个弹体网格。现代单兵道具精确外形另核。",
+      "weapons": [
+        {
+          "id": "W_24931077c856",
+          "name": "灭火载荷"
+        }
+      ]
+    },
+    {
+      "family": "INF_ROCKET",
+      "status": "integrated",
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        }
+      ],
+      "note": "复用原版弹道、粒子或平台武器几何；不是每条数值定义都新增一个弹体网格。现代单兵道具精确外形另核。",
+      "weapons": [
+        {
+          "id": "W_c499461fee30",
+          "name": "班组轻型反坦克火箭（原版尺度）"
+        }
+      ]
+    },
+    {
+      "family": "Hellfire",
+      "status": "local",
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        }
+      ],
+      "note": "原版同类可见弹体/效果供体，挂载与引信变化不另算独立模型",
+      "weapons": [
+        {
+          "id": "W_2acf2ddabf6a",
+          "name": "AGM-114C Hellfire（原版锚点）"
+        }
+      ]
+    },
+    {
+      "family": "PAC2",
+      "status": "local",
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        }
+      ],
+      "note": "原版同类可见弹体/效果供体，挂载与引信变化不另算独立模型",
+      "weapons": [
+        {
+          "id": "W_74bb6288109a",
+          "name": "MIM-104C（原版锚点）"
+        }
+      ]
+    },
+    {
+      "family": "AMRAAM",
+      "status": "local",
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        }
+      ],
+      "note": "原版同类可见弹体/效果供体，挂载与引信变化不另算独立模型",
+      "weapons": [
+        {
+          "id": "W_a632e2f9d1e9",
+          "name": "AIM-120A（原版锚点）"
+        },
+        {
+          "id": "W_793dd6b62b71",
+          "name": "AIM-120D"
+        },
+        {
+          "id": "W_44dd146ca1b5",
+          "name": "NASAMS 中程拦截弹"
+        }
+      ]
+    },
+    {
+      "family": "Harpoon",
+      "status": "local",
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        }
+      ],
+      "note": "原版同类可见弹体/效果供体，挂载与引信变化不另算独立模型",
+      "weapons": [
+        {
+          "id": "W_db10683d873b",
+          "name": "RGM-84 Harpoon（原版锚点）"
+        },
+        {
+          "id": "W_b1650becfd2c",
+          "name": "AGM-84空射Harpoon"
+        }
+      ]
+    },
+    {
+      "family": "GRENADE",
+      "status": "integrated",
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        }
+      ],
+      "note": "复用原版弹道、粒子或平台武器几何；不是每条数值定义都新增一个弹体网格。现代单兵道具精确外形另核。",
+      "weapons": [
+        {
+          "id": "W_05dd84381f1b",
+          "name": "自动榴弹发射器"
+        }
+      ]
+    },
+    {
+      "family": "UNGUIDED_ROCKET",
+      "status": "integrated",
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        }
+      ],
+      "note": "复用原版弹道、粒子或平台武器几何；不是每条数值定义都新增一个弹体网格。现代单兵道具精确外形另核。",
+      "weapons": [
+        {
+          "id": "W_68b810374e74",
+          "name": "航空无制导火箭弹"
+        },
+        {
+          "id": "W_cb40aef71c4c",
+          "name": "PHL-16 火箭弹"
+        },
+        {
+          "id": "W_05b59c771c3b",
+          "name": "PHL-03 火箭弹"
+        },
+        {
+          "id": "W_21aa513076c2",
+          "name": "PHL-11 火箭弹"
+        },
+        {
+          "id": "W_717131f5aeec",
+          "name": "M270A2 火箭弹"
+        },
+        {
+          "id": "W_cf27cdde504e",
+          "name": "M270A1 火箭弹"
+        },
+        {
+          "id": "W_5bf2f77960cb",
+          "name": "M142 HIMARS 火箭弹"
+        },
+        {
+          "id": "W_b1d9bd50baf4",
+          "name": "PHZ-89 火箭弹"
+        }
+      ]
+    },
+    {
+      "family": "PL15",
+      "status": "found",
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/c8b62e216f524291bce050945fba4bc2",
+          "title": "PL15 3D Model",
+          "rights": "conditional",
+          "license": "CC Attribution",
+          "downloadable": true,
+          "uid": "c8b62e216f524291bce050945fba4bc2",
+          "author": "",
+          "origin_flags": [],
+          "note": ""
+        }
+      ],
+      "note": "",
+      "weapons": [
+        {
+          "id": "W_13aab8f68cab",
+          "name": "PL-15"
+        }
+      ]
+    },
+    {
+      "family": "PL17",
+      "status": "found",
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/753a377c02fe403e9df3e03a80db514a",
+          "title": "PL-17 Long-Range Air-to-Air Missile",
+          "rights": "conditional",
+          "license": "CC Attribution",
+          "downloadable": true,
+          "uid": "753a377c02fe403e9df3e03a80db514a",
+          "author": "",
+          "origin_flags": [],
+          "note": ""
+        }
+      ],
+      "note": "前瞻弹体公开外形重构",
+      "weapons": [
+        {
+          "id": "W_3a65b0e8fc89",
+          "name": "PL-17（六代方案）"
+        }
+      ]
+    },
+    {
+      "family": "AIM260",
+      "status": "found",
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/383be01da9de44e2a910ae7091ce53df",
+          "title": "AIM-260 JATM",
+          "rights": "conditional",
+          "license": "CC Attribution",
+          "downloadable": true,
+          "uid": "383be01da9de44e2a910ae7091ce53df",
+          "author": "",
+          "origin_flags": [],
+          "note": ""
+        }
+      ],
+      "note": "概念外形，非真实生产外形保证",
+      "weapons": [
+        {
+          "id": "W_3537c9f678fe",
+          "name": "AIM-260（六代方案）"
+        }
+      ]
+    },
+    {
+      "family": "NSM",
+      "status": "lead",
+      "sources": [
+        {
+          "url": "https://www.modelshipworld.com/topic/151-rcn-type-26-frigate-by-navyshooter-1144-3d-print-display-and-rc-version/",
+          "title": "作者发布NSM免费STL的记录",
+          "rights": "unknown",
+          "note": ""
+        }
+      ],
+      "note": "存在免费打印线索，需落实源页面许可及完整弹体；不采用同名V1 NSM模糊搜索项",
+      "weapons": [
+        {
+          "id": "W_fbece05c9635",
+          "name": "NSM反舰弹（被动成像方案）"
+        }
+      ]
+    },
+    {
+      "family": "CIWS",
+      "status": "integrated",
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        }
+      ],
+      "note": "复用原版弹道、粒子或平台武器几何；不是每条数值定义都新增一个弹体网格。现代单兵道具精确外形另核。",
+      "weapons": [
+        {
+          "id": "W_6b45127fb211",
+          "name": "近防炮CIWS"
+        }
+      ]
+    },
+    {
+      "family": "FLARE",
+      "status": "integrated",
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        }
+      ],
+      "note": "复用原版弹道、粒子或平台武器几何；不是每条数值定义都新增一个弹体网格。现代单兵道具精确外形另核。",
+      "weapons": [
+        {
+          "id": "W_b9526ca6fb16",
+          "name": "照明/压制弹"
+        }
+      ]
+    },
+    {
+      "family": "ENGINEER",
+      "status": "integrated",
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        }
+      ],
+      "note": "复用原版弹道、粒子或平台武器几何；不是每条数值定义都新增一个弹体网格。现代单兵道具精确外形另核。",
+      "weapons": [
+        {
+          "id": "W_cd5e785dcc45",
+          "name": "清障工具"
+        }
+      ]
+    },
+    {
+      "family": "FPV_PAYLOAD",
+      "status": "integrated",
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        }
+      ],
+      "note": "复用原版弹道、粒子或平台武器几何；不是每条数值定义都新增一个弹体网格。现代单兵道具精确外形另核。",
+      "weapons": [
+        {
+          "id": "W_fab1f341afeb",
+          "name": "FPV HE5（当前机制尺度）"
+        },
+        {
+          "id": "W_eead5528c0bb",
+          "name": "FPV HEAT10顶甲（当前机制尺度）"
+        }
+      ]
+    },
+    {
+      "family": "LOITER_PAYLOAD",
+      "status": "integrated",
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        }
+      ],
+      "note": "复用原版弹道、粒子或平台武器几何；不是每条数值定义都新增一个弹体网格。现代单兵道具精确外形另核。",
+      "weapons": [
+        {
+          "id": "W_cc833e5ee435",
+          "name": "巡飞反装甲载荷"
+        }
+      ]
+    },
+    {
+      "family": "HJ9",
+      "status": "local",
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        }
+      ],
+      "note": "原版同类可见弹体/效果供体，挂载与引信变化不另算独立模型",
+      "weapons": [
+        {
+          "id": "W_bfd71d337179",
+          "name": "HJ-9"
+        }
+      ]
+    },
+    {
+      "family": "CJ10_20",
+      "status": "lead",
+      "sources": [
+        {
+          "url": "https://www.currenthill.com/china",
+          "title": "Currenthill中国免费DCS资产包",
+          "rights": "permission",
+          "note": "作者首页要求转发前获许可；编译EDM转换可行性未验证"
+        },
+        {
+          "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3812111085",
+          "title": "Sea Power Modern PLAAF Systems",
+          "rights": "permission",
+          "note": "原创建模；未发现面向跨游戏再分发的开放许可"
+        }
+      ],
+      "note": "包说明有巡航武器；不同平台条目并未精确指定CJ10/CJ20具体弹体，需定型与回读",
+      "weapons": [
+        {
+          "id": "W_ed621820b172",
+          "name": "CJ巡航弹 / PHL-16"
+        },
+        {
+          "id": "W_3b5eba8f3e1c",
+          "name": "CJ巡航弹 / H-6K"
+        },
+        {
+          "id": "W_da643b841544",
+          "name": "CJ巡航弹 / H-6J"
+        }
+      ]
+    },
+    {
+      "family": "HQ9",
+      "status": "lead",
+      "sources": [
+        {
+          "url": "https://www.currenthill.com/china",
+          "title": "Currenthill中国免费DCS资产包",
+          "rights": "permission",
+          "note": "作者首页要求转发前获许可；编译EDM转换可行性未验证"
+        },
+        {
+          "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3775128499",
+          "title": "Sea Power Modern PLAN Systems",
+          "rights": "permission",
+          "note": "原创建模；评论明确转发须许可，不能将免费订阅等同可移植分发"
+        }
+      ],
+      "note": "HQ9TEL模型不等于独立弹体；包内弹药列表/网格需回读",
+      "weapons": [
+        {
+          "id": "W_28e0b6691339",
+          "name": "HQ-9B 远程拦截弹"
+        },
+        {
+          "id": "W_86093c523af8",
+          "name": "HQ-9 远程拦截弹"
+        }
+      ]
+    },
+    {
+      "family": "S400",
+      "status": "local",
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        }
+      ],
+      "note": "原版同类可见弹体/效果供体，挂载与引信变化不另算独立模型",
+      "weapons": [
+        {
+          "id": "W_4bfb8ed8f3fc",
+          "name": "S-400 (CHI) 远程拦截弹"
+        }
+      ]
+    },
+    {
+      "family": "S300",
+      "status": "local",
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        }
+      ],
+      "note": "原版同类可见弹体/效果供体，挂载与引信变化不另算独立模型",
+      "weapons": [
+        {
+          "id": "W_3b6e72012900",
+          "name": "S-300PMU2 远程拦截弹"
+        }
+      ]
+    },
+    {
+      "family": "HQ16",
+      "status": "found",
+      "sources": [
+        {
+          "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3775128499",
+          "title": "Sea Power Modern PLAN Systems",
+          "rights": "permission",
+          "note": "原创建模；评论明确转发须许可，不能将免费订阅等同可移植分发"
+        }
+      ],
+      "note": "舰载弹体可作为地面版几何供体，许可证仍需获得作者同意",
+      "weapons": [
+        {
+          "id": "W_92e2f158b639",
+          "name": "HQ-16B 中程拦截弹"
+        },
+        {
+          "id": "W_ed7750e12746",
+          "name": "HQ-16A 中程拦截弹"
+        },
+        {
+          "id": "W_3a8b531306e9",
+          "name": "HQ-16FE 中程拦截弹"
+        }
+      ]
+    },
+    {
+      "family": "HQ12",
+      "status": "gap",
+      "sources": [],
+      "note": "未确认KS1/HQ12独立免费弹体；整车商用模型不算免费",
+      "weapons": [
+        {
+          "id": "W_51e8f3cff29e",
+          "name": "HQ-12 中程拦截弹"
+        }
+      ]
+    },
+    {
+      "family": "HQ6",
+      "status": "local",
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        }
+      ],
+      "note": "原版同类可见弹体/效果供体，挂载与引信变化不另算独立模型",
+      "weapons": [
+        {
+          "id": "W_843b21ce665d",
+          "name": "HQ-6A 中程拦截弹"
+        }
+      ]
+    },
+    {
+      "family": "HQ17",
+      "status": "local",
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        }
+      ],
+      "note": "原版同类可见弹体/效果供体，挂载与引信变化不另算独立模型",
+      "weapons": [
+        {
+          "id": "W_5ba5bc27bfe3",
+          "name": "HQ-17A（自用型，构型待核） 近程拦截弹"
+        },
+        {
+          "id": "W_3e594e775814",
+          "name": "HQ-17 近程拦截弹"
+        }
+      ]
+    },
+    {
+      "family": "HQ7",
+      "status": "local",
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        }
+      ],
+      "note": "原版同类可见弹体/效果供体，挂载与引信变化不另算独立模型",
+      "weapons": [
+        {
+          "id": "W_ba5475c28297",
+          "name": "HQ-7B 近程拦截弹"
+        }
+      ]
+    },
+    {
+      "family": "QW",
+      "status": "edit",
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        }
+      ],
+      "note": "原版QW1/TY90外形尺度供体；需确定到底使用何型导弹",
+      "weapons": [
+        {
+          "id": "W_bb4b32affcc5",
+          "name": "PGZ-04A 近程拦截弹"
+        }
+      ]
+    },
+    {
+      "family": "AKD10",
+      "status": "found",
+      "sources": [
+        {
+          "url": "https://legal.gaijin.net/termsofservice",
+          "title": "War Thunder本体；Gaijin现行EULA附录2第3.2.1/3.2.2",
+          "rights": "permission",
+          "note": "用户允许尝试提取；不代表取得跨游戏修改与公开分发授权"
+        },
+        {
+          "url": "https://github.com/gszabi99/War-Thunder-Datamine/blob/master/aces.vromfs.bin_u/gamedata/weapons/rocketguns/cn_akd_10.blkx",
+          "title": "WarThunder AKD10资源定义",
+          "rights": "permission",
+          "note": ""
+        }
+      ],
+      "note": "已确认资源定义；独立网格的提取/转换尚未执行",
+      "weapons": [
+        {
+          "id": "W_95b228cc5d2b",
+          "name": "AKD-10改进弹（设计方案）"
+        }
+      ]
+    },
+    {
+      "family": "YJ91",
+      "status": "edit",
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        }
+      ],
+      "note": "原版Kh31同族；反辐射导引头细节需改",
+      "weapons": [
+        {
+          "id": "W_f2a8cb34f5f6",
+          "name": "YJ-91/反辐射方案"
+        }
+      ]
+    },
+    {
+      "family": "YJ83",
+      "status": "found",
+      "sources": [
+        {
+          "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3775128499",
+          "title": "Sea Power Modern PLAN Systems",
+          "rights": "permission",
+          "note": "原创建模；评论明确转发须许可，不能将免费订阅等同可移植分发"
+        },
+        {
+          "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3812111085",
+          "title": "Sea Power Modern PLAAF Systems",
+          "rights": "permission",
+          "note": "原创建模；未发现面向跨游戏再分发的开放许可"
+        }
+      ],
+      "note": "舰载/空射助推器不同，必须区别；需授权及回读",
+      "weapons": [
+        {
+          "id": "W_f4884463d234",
+          "name": "YJ-83K（空射反舰方案）"
+        }
+      ]
+    },
+    {
+      "family": "NAVAL_GUN",
+      "status": "integrated",
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        }
+      ],
+      "note": "复用原版弹道、粒子或平台武器几何；不是每条数值定义都新增一个弹体网格。现代单兵道具精确外形另核。",
+      "weapons": [
+        {
+          "id": "W_6c40f121fdd6",
+          "name": "Type 055 舰炮"
+        },
+        {
+          "id": "W_eb80ff1f02fe",
+          "name": "Type 052D 舰炮"
+        },
+        {
+          "id": "W_5763b6e2a3cd",
+          "name": "Type 052DL 舰炮"
+        },
+        {
+          "id": "W_f71f57580f84",
+          "name": "Type 052C 舰炮"
+        },
+        {
+          "id": "W_8b1031707a48",
+          "name": "Type 054B 舰炮"
+        },
+        {
+          "id": "W_37ce545ed549",
+          "name": "Type 054A 舰炮"
+        },
+        {
+          "id": "W_9f461e5b0ca4",
+          "name": "Type 056A 舰炮"
+        },
+        {
+          "id": "W_174c168dcf39",
+          "name": "Arleigh Burke Flight III 舰炮"
+        },
+        {
+          "id": "W_a9f526d214af",
+          "name": "Arleigh Burke Flight IIA 舰炮"
+        },
+        {
+          "id": "W_dcbe305ec8b3",
+          "name": "Zumwalt 舰炮"
+        },
+        {
+          "id": "W_4ba2ab05d8ef",
+          "name": "Constellation 舰炮"
+        },
+        {
+          "id": "W_dea1a47411c1",
+          "name": "LCS Freedom 舰炮"
+        },
+        {
+          "id": "W_5405c635e566",
+          "name": "LCS Independence 舰炮"
+        }
+      ]
+    },
+    {
+      "family": "YJ18_83",
+      "status": "found",
+      "sources": [
+        {
+          "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3775128499",
+          "title": "Sea Power Modern PLAN Systems",
+          "rights": "permission",
+          "note": "原创建模；评论明确转发须许可，不能将免费订阅等同可移植分发"
+        }
+      ],
+      "note": "复合条目应明确选YJ18还是YJ83，两个弹体不能混称",
+      "weapons": [
+        {
+          "id": "W_9fc856798c2f",
+          "name": "YJ-18/YJ-83（舰载方案）"
+        }
+      ]
+    },
+    {
+      "family": "HHQ9_16",
+      "status": "found",
+      "sources": [
+        {
+          "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3775128499",
+          "title": "Sea Power Modern PLAN Systems",
+          "rights": "permission",
+          "note": "原创建模；评论明确转发须许可，不能将免费订阅等同可移植分发"
+        }
+      ],
+      "note": "复合名称须拆清HHQ9和HHQ16，页面宣称包含原创建模弹药",
+      "weapons": [
+        {
+          "id": "W_c804bd406760",
+          "name": "Type 055 HHQ-9B/16方案"
+        },
+        {
+          "id": "W_285d6c313d3b",
+          "name": "Type 052D HHQ-9B/16方案"
+        },
+        {
+          "id": "W_4e47c9b9d681",
+          "name": "Type 052DL HHQ-9B/16方案"
+        },
+        {
+          "id": "W_239420433b48",
+          "name": "Type 052C HHQ-9B/16方案"
+        },
+        {
+          "id": "W_38da610354b2",
+          "name": "Type 054B HHQ-9B/16方案"
+        },
+        {
+          "id": "W_ceb6c939773c",
+          "name": "Type 054A HHQ-9B/16方案"
+        }
+      ]
+    },
+    {
+      "family": "TOW",
+      "status": "local",
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        }
+      ],
+      "note": "原版同类可见弹体/效果供体，挂载与引信变化不另算独立模型",
+      "weapons": [
+        {
+          "id": "W_23b7f29ced6a",
+          "name": "TOW-2A（直攻方案）"
+        }
+      ]
+    },
+    {
+      "family": "MORTAR",
+      "status": "integrated",
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        }
+      ],
+      "note": "复用原版弹道、粒子或平台武器几何；不是每条数值定义都新增一个弹体网格。现代单兵道具精确外形另核。",
+      "weapons": [
+        {
+          "id": "W_194557ec3e72",
+          "name": "M1129 MC 迫击炮榴弹"
+        },
+        {
+          "id": "W_a081360f4cb4",
+          "name": "PPZ-10 迫击炮榴弹"
+        },
+        {
+          "id": "W_7122025bd4ca",
+          "name": "PCP-001 迫击炮榴弹"
+        },
+        {
+          "id": "W_5e93c85065ed",
+          "name": "M1287 AMPV 迫击炮榴弹"
+        },
+        {
+          "id": "W_51b6483bd721",
+          "name": "M1064A3 迫击炮榴弹"
+        },
+        {
+          "id": "W_bad6aac7140e",
+          "name": "JLTV迫击炮型 迫击炮榴弹"
+        }
+      ]
+    },
+    {
+      "family": "Tomahawk_PrSM",
+      "status": "edit",
+      "sources": [
+        {
+          "url": "https://store.steampowered.com/app/1286220/Sea_Power__Naval_Combat_in_the_Missile_Age/",
+          "title": "Sea Power本体（本地配置核对）",
+          "rights": "permission",
+          "note": ""
+        },
+        {
+          "url": "https://sketchfab.com/3d-models/75065b2372e04c5a8c7266730c84e5be",
+          "title": "PrSM免费低模",
+          "rights": "conditional",
+          "note": "Sketchfab API确认可下载，CC BY"
+        }
+      ],
+      "note": "Tomahawk与PrSM需拆为两种可见弹体；已找到各自来源，不把此复合名称当一种武器",
+      "weapons": [
+        {
+          "id": "W_16bbcf307ce6",
+          "name": "Tomahawk/PrSM任务方案 / M270A2"
+        },
+        {
+          "id": "W_682caf36d8eb",
+          "name": "Tomahawk/PrSM任务方案 / M270A1"
+        },
+        {
+          "id": "W_479337620a8d",
+          "name": "Tomahawk/PrSM任务方案 / M142 HIMARS"
+        },
+        {
+          "id": "W_3fd8012991b8",
+          "name": "Tomahawk/PrSM任务方案 / B-21"
+        },
+        {
+          "id": "W_ac83b7f7c86a",
+          "name": "Tomahawk/PrSM任务方案 / B-2A"
+        },
+        {
+          "id": "W_b7ebc9367d34",
+          "name": "Tomahawk/PrSM任务方案 / B-1B"
+        },
+        {
+          "id": "W_bed19464f1f7",
+          "name": "Tomahawk/PrSM任务方案 / B-52H"
+        },
+        {
+          "id": "W_fd26bd41e9e0",
+          "name": "Tomahawk/PrSM任务方案 / MRC Typhon发射车"
+        }
+      ]
+    },
+    {
+      "family": "PAC3",
+      "status": "local",
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        }
+      ],
+      "note": "原版同类可见弹体/效果供体，挂载与引信变化不另算独立模型",
+      "weapons": [
+        {
+          "id": "W_28a6884a4ef9",
+          "name": "Patriot PAC-3 MSE 远程拦截弹"
+        },
+        {
+          "id": "W_5794dff6a77f",
+          "name": "Patriot PAC-3 远程拦截弹"
+        }
+      ]
+    },
+    {
+      "family": "Stinger",
+      "status": "local",
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        }
+      ],
+      "note": "原版同类可见弹体/效果供体，挂载与引信变化不另算独立模型",
+      "weapons": [
+        {
+          "id": "W_91fb6d7ac3bd",
+          "name": "Avenger 近程拦截弹"
+        },
+        {
+          "id": "W_bc985d91063c",
+          "name": "Sgt Stout 近程拦截弹"
+        },
+        {
+          "id": "W_41d8e9752a1f",
+          "name": "JLTV防空型 近程拦截弹"
+        },
+        {
+          "id": "W_a7fb343b66d4",
+          "name": "Stryker反无人机型 近程拦截弹"
+        },
+        {
+          "id": "W_2161baa525fd",
+          "name": "M-SHORAD增量改进型 近程拦截弹"
+        },
+        {
+          "id": "W_a5cf5fac0d85",
+          "name": "FIM-92 Stinger方案"
+        }
+      ]
+    },
+    {
+      "family": "UNDEFINED_CRAM",
+      "status": "undefined",
+      "sources": [],
+      "note": "C-RAM近程拦截弹为草案自动生成项；不能据此虚构一枚真实导弹",
+      "weapons": [
+        {
+          "id": "W_482c5a828ea3",
+          "name": "C-RAM 近程拦截弹"
+        }
+      ]
+    },
+    {
+      "family": "HARM",
+      "status": "local",
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        }
+      ],
+      "note": "原版同类可见弹体/效果供体，挂载与引信变化不另算独立模型",
+      "weapons": [
+        {
+          "id": "W_9a39d2fa2a65",
+          "name": "AGM-88 HARM/AARGM方案"
+        }
+      ]
+    },
+    {
+      "family": "SM2_6",
+      "status": "edit",
+      "sources": [
+        {
+          "url": "https://store.steampowered.com/app/1286220/Sea_Power__Naval_Combat_in_the_Missile_Age/",
+          "title": "Sea Power本体（本地配置核对）",
+          "rights": "permission",
+          "note": ""
+        },
+        {
+          "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3390330875",
+          "title": "Sea Power Euromod Modern US Navy",
+          "rights": "permission",
+          "note": "页面明禁未经许可的跨游戏使用与转发"
+        }
+      ],
+      "note": "SM2可得；SM6不同助推器及外形需核对，跨游戏转用须许可",
+      "weapons": [
+        {
+          "id": "W_c31ea0017018",
+          "name": "Arleigh Burke Flight III SM-2/6方案"
+        },
+        {
+          "id": "W_262a96d1e8c4",
+          "name": "Arleigh Burke Flight IIA SM-2/6方案"
+        },
+        {
+          "id": "W_94bea9382cde",
+          "name": "Zumwalt SM-2/6方案"
+        },
+        {
+          "id": "W_744f367ea55d",
+          "name": "Constellation SM-2/6方案"
+        }
+      ]
+    },
+    {
+      "family": "HJ10",
+      "status": "found",
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/d203b678424a43568703bf85ba680f47",
+          "title": "Missile & Bomb Collection - Fighter Jets - Free",
+          "rights": "conditional",
+          "license": "CC Attribution-NonCommercial-ShareAlike",
+          "downloadable": true,
+          "uid": "d203b678424a43568703bf85ba680f47",
+          "author": "",
+          "origin_flags": [],
+          "note": ""
+        }
+      ],
+      "note": "集合明确列有HJ10；BY-NC-SA需同许可分享改作部分",
+      "weapons": [
+        {
+          "id": "W_928b55516119",
+          "name": "HJ-10"
+        }
+      ]
+    },
+    {
+      "family": "HQ11",
+      "status": "lead",
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/4ed5556d3ea64463b9a8b4483e9a6059",
+          "title": "HQ-11",
+          "rights": "provenance",
+          "license": "CC Attribution",
+          "downloadable": true,
+          "uid": "4ed5556d3ea64463b9a8b4483e9a6059",
+          "author": "billsnavycareer",
+          "origin_flags": [
+            "War Thunder"
+          ],
+          "note": ""
+        }
+      ],
+      "note": "整车提取模型不自动证明含独立导弹，且有WarThunder权利链问题",
+      "weapons": [
+        {
+          "id": "W_5af053cbd4a4",
+          "name": "HQ-11 近程拦截弹"
+        }
+      ]
+    },
+    {
+      "family": "FN6",
+      "status": "lead",
+      "sources": [],
+      "note": "原版HN5/QW1仅作尺度参考；FN6发射筒/弹体独立网格未确认",
+      "weapons": [
+        {
+          "id": "W_08e143bc6630",
+          "name": "HN-6/FN-6便携防空方案"
+        }
+      ]
+    },
+    {
+      "family": "AIM9X_IFPC",
+      "status": "edit",
+      "sources": [
+        {
+          "url": "../development/baseline/131544/RedDragon_131544.sqlite",
+          "title": "红龙131544原版只读名录",
+          "rights": "base",
+          "note": ""
+        }
+      ],
+      "note": "弹体可由AIM9同族改，发射车单独统计",
+      "weapons": [
+        {
+          "id": "W_17b446ab9515",
+          "name": "IFPC Enduring Shield 中程拦截弹"
+        }
+      ]
+    },
+    {
+      "family": "DF17",
+      "status": "found",
+      "sources": [
+        {
+          "url": "https://sketchfab.com/3d-models/fd705f99e66d4c3993dbbe7045671ac6",
+          "title": "DF-17 Missile",
+          "rights": "conditional",
+          "license": "CC Attribution",
+          "downloadable": true,
+          "uid": "fd705f99e66d4c3993dbbe7045671ac6",
+          "author": "Chenzoss",
+          "origin_flags": [],
+          "note": ""
+        }
+      ],
+      "note": "仅弹体；不自动解决TEL",
+      "weapons": [
+        {
+          "id": "W_78ee743bd1d9",
+          "name": "DF-17 常规打击弹"
+        }
+      ]
+    },
+    {
+      "family": "CJ1000",
+      "status": "gap",
+      "sources": [],
+      "note": "TEL打印套件不等于已经有飞行中CJ1000导弹网格",
+      "weapons": [
+        {
+          "id": "W_85c067e1820c",
+          "name": "CJ-1000 常规打击弹"
+        }
+      ]
+    },
+    {
+      "family": "CJ100",
+      "status": "gap",
+      "sources": [],
+      "note": "CJ10模型不是DF/CJ100同型导弹",
+      "weapons": [
+        {
+          "id": "W_d518fead41c4",
+          "name": "CJ巡航弹 / CJ-100重型发射车"
+        }
+      ]
+    },
+    {
+      "family": "LRHW",
+      "status": "gap",
+      "sources": [],
+      "note": "目前无已确认免费AUR/C-HGB同型弹体；有牵引车不算弹体来源",
+      "weapons": [
+        {
+          "id": "W_2f5755e570bd",
+          "name": "LRHW Dark Eagle 常规打击弹"
+        }
+      ]
+    }
+  ]
+}

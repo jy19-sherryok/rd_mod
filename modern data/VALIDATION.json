@@ -1,0 +1,183 @@
+{
+  "valid": true,
+  "errors": [],
+  "warnings": [
+    "待精校：逐型挂载、航程换算，以及训练/士气/溅射对实战结果的影响。"
+  ],
+  "checks": [
+    {
+      "name": "顶级地对地攻顶弹：正甲",
+      "passed": true,
+      "detail": {
+        "damage": [
+          5.25
+        ],
+        "target_hp": 10,
+        "front_armor": 25,
+        "hits": [
+          2
+        ]
+      }
+    },
+    {
+      "name": "顶级固定翼非攻顶弹：正甲",
+      "passed": true,
+      "detail": {
+        "damage": [
+          5.25
+        ],
+        "target_hp": 10,
+        "front_armor": 25,
+        "hits": [
+          2
+        ]
+      }
+    },
+    {
+      "name": "攻顶私有弹药独立约束",
+      "passed": true,
+      "detail": {
+        "top_damage": [
+          7.7
+        ],
+        "top_armor": 4,
+        "note": "通过已有私有top-ammo结构设计物理倍率；未注入验证"
+      }
+    },
+    {
+      "name": "顶级防空对重/中/轻型固定翼命中阈值",
+      "passed": true,
+      "detail": [
+        {
+          "type": "heavy",
+          "hp": 10,
+          "armor": 2,
+          "damage": 5.6,
+          "hits": 2
+        },
+        {
+          "type": "medium",
+          "hp": 8,
+          "armor": 1,
+          "damage": 14.0,
+          "hits": 1
+        },
+        {
+          "type": "light",
+          "hp": 6,
+          "armor": 0,
+          "damage": 14.0,
+          "hits": 1
+        },
+        {
+          "type": "sixth",
+          "hp": 12,
+          "armor": 3,
+          "damage": 4.2,
+          "hits": 3
+        }
+      ]
+    },
+    {
+      "name": "双发重型战斗机10HP/全向2甲",
+      "passed": true,
+      "detail": {
+        "platforms": 30
+      }
+    },
+    {
+      "name": "伴随防空对直升机射程优势",
+      "passed": true,
+      "detail": {
+        "minimum_companion_sam_helo_range": 4550,
+        "maximum_helo_atgm_ground_range": 3150,
+        "ratio": 1.444
+      }
+    },
+    {
+      "name": "轻武器对2甲及以上无有效直伤",
+      "passed": true,
+      "detail": {
+        "armor1_max_damage": 0.5,
+        "armor2_damage": 0
+      }
+    },
+    {
+      "name": "六国均有完整平台与载荷",
+      "passed": true,
+      "detail": {
+        "CHI": 152,
+        "US": 187,
+        "URSS": 218,
+        "EUR": 198,
+        "JKR": 183,
+        "NK": 180
+      }
+    },
+    {
+      "name": "侦察图标与Very Good阈值同步",
+      "passed": true,
+      "detail": {
+        "threshold": 170,
+        "marked": 108
+      }
+    },
+    {
+      "name": "特种角色统一归栏",
+      "passed": true,
+      "detail": {
+        "required_units": 64
+      }
+    },
+    {
+      "name": "主动烟雾数量和标签同步",
+      "passed": true,
+      "detail": {
+        "equipped": 958
+      }
+    },
+    {
+      "name": "双向数据链覆盖炸弹/导弹/巡航弹",
+      "passed": true,
+      "detail": {
+        "modes": [
+          "cruise_missile",
+          "guided_bomb",
+          "missile"
+        ],
+        "mounted_options": 196
+      }
+    },
+    {
+      "name": "范围弹药半径与持续字段完整",
+      "passed": true,
+      "detail": {
+        "fields": [
+          "blast_radius_m",
+          "suppression_radius_m",
+          "pinned_radius_m",
+          "effect_radius_m",
+          "effect_duration_s",
+          "smoke_radius_m",
+          "smoke_duration_s",
+          "fire_radius_m",
+          "fire_duration_s"
+        ],
+        "weapons": 804
+      }
+    },
+    {
+      "name": "迫击炮不配置烟幕弹",
+      "passed": true,
+      "detail": {
+        "violations": []
+      }
+    }
+  ],
+  "counts": {
+    "units": 1118,
+    "weapons": 804,
+    "loadouts": 1601,
+    "mechanisms": 12
+  }
+}
