@@ -45,6 +45,7 @@
 #ifdef RD_WEAPON_TARGETS
 #include "../weapon_targets/native.h"
 #include "../weapon_targets/naval.h"
+#include "../weapon_targets/airdrop.h"
 #endif
 #ifdef RD_LOITERING
 #include "../loitering/native.h"
@@ -70,6 +71,8 @@ rd::loitering::native::Manager loitering;
 #ifdef RD_WEAPON_TARGETS
 rd::weapon_targets::native::Manager weapon_targets;
 constexpr unsigned kFullSalvo=kAction+4;
+constexpr unsigned kRelease=kAction+5;
+void* release_button=nullptr;
 std::map<unsigned,unsigned> published_salvo;
 void* salvo_button=nullptr;
 // A null callback sets the ID to ~0u (1169474), also used by empty slots.
@@ -85,6 +88,7 @@ void __cdecl salvo_order(const rd::salvo::Selection* sources,const rd::salvo::Se
                          unsigned owner,unsigned flags,unsigned extra){
     if(sources && sources->size){
         std::lock_guard<std::recursive_mutex> guard(state_lock);
+        if(rd::airdrop::order(*sources,position,order,mode,owner,flags))return;
         rd::salvo::interrupt(*sources,rd::engineer::native::stop_state,api->log);
     }
     at<decltype(&salvo_order)>(0xb31620)(sources,targets,position,direction,order,mode,owner,flags,extra);
@@ -222,6 +226,9 @@ bool __cdecl ew_emitter(const unsigned* target) {
 }
 float __cdecl ew_detection(const unsigned* target,unsigned kind,unsigned special,void* scanner) {
     std::lock_guard<std::recursive_mutex> guard(state_lock);
+#ifdef RD_WEAPON_TARGETS
+    if(scanner&&field<unsigned>(scanner)==0x19a1bb8&&rd::airdrop::suspended(field<unsigned>(scanner,8)))return 0;
+#endif
     float result=electronic_warfare.detection(target,kind,special,scanner);
 #ifdef RD_LOITERING
     result=loitering.detection(scanner,target,result);
@@ -248,6 +255,9 @@ void __fastcall company_target(void* turret,void*,void* proposed,bool flag) {
 #endif
 bool __cdecl ew_eligible(void* ammo,void* source,void* target,const Float3* origin,void* snapshot,bool forced,unsigned channel) {
     std::lock_guard<std::recursive_mutex> guard(state_lock);
+#ifdef RD_WEAPON_TARGETS
+    if(rd::airdrop::blocked(source)||rd::airdrop::blocked(target))return false;
+#endif
     const auto original=[&](void* unit,void* info){
         return electronic_warfare.eligible(ammo,source,unit,origin,info,forced,channel);
     };
@@ -439,6 +449,9 @@ void __fastcall fpv_position(void* position,void*,const Float3* requested,const 
     Float3 value{};
     {
         std::lock_guard<std::recursive_mutex> guard(state_lock);
+#ifdef RD_WEAPON_TARGETS
+        if(rd::airdrop::owns_position(position))return;
+#endif
         value=drones.constrain_position(position,*requested);
     }
     using Original=void (__thiscall*)(void*,const Float3*,const void*);
@@ -456,6 +469,15 @@ void __fastcall fpv_movement_event(void* writer,void*,const void* event) {
     using Original=void (__thiscall*)(void*,const void*);
     at<Original>(0x9782E0)(writer,event);
 }
+#ifdef RD_WEAPON_TARGETS
+void __fastcall ground_motion(void* writer,void*,const void* event) {
+    {
+        std::lock_guard<std::recursive_mutex> guard(state_lock);
+        if(rd::airdrop::owns_writer(writer))return;
+    }
+    at<void (__thiscall*)(void*,const void*)>(0x9782e0)(writer,event);
+}
+#endif
 #ifdef RD_WEAPON_TARGETS
 // The roll passes an entity reference in the target record. Its ECM getter
 // only sees a shared descriptor, so keep the entity local to this invocation.
@@ -670,6 +692,7 @@ void reset() {
 #endif
 #ifdef RD_WEAPON_TARGETS
     weapon_targets.reset();decks.reset();rd::salvo::bursts.clear();
+    rd::airdrop::reset();release_button=nullptr;
     published_salvo.clear();salvo_button=disabled_position_slot=nullptr;
     published_scv.clear();scv_smoke_button=nullptr;
 #endif
@@ -693,6 +716,7 @@ bool clock(std::uint64_t& ms) {
 #endif
 #ifdef RD_WEAPON_TARGETS
     decks.pump(tick,api->log);
+    rd::airdrop::pump(tick);
     weapon_targets.pump(tick,[](void* ammo,void* source,void* unit,const Float3* origin,void* info,unsigned channel){
         return electronic_warfare.eligible(ammo,source,unit,origin,info,false,channel);
     });
@@ -713,6 +737,9 @@ bool clock(std::uint64_t& ms) {
     electronic_warfare.pump(tick);
 #ifdef RD_AIR_EW
     std::vector<rd::air_ew::Circle> circles;
+#ifdef RD_WEAPON_TARGETS
+    rd::airdrop::sync_auras(electronic_warfare.airborne_trucks(),tick);
+#endif
     for(const auto& c:electronic_warfare.circles())circles.push_back({c.first.x,c.first.y,c.second});
     ew_circles.publish(std::move(circles));
 #endif
@@ -849,7 +876,7 @@ void __cdecl execute(unsigned action, PropertyList32* ids, unsigned queued) {
     }
     if (action == kQuery) published.clear();
 #ifdef RD_WEAPON_TARGETS
-    if(action==kQuery){published_salvo.clear();published_scv.clear();}
+    if(action==kQuery){published_salvo.clear();published_scv.clear();rd::airdrop::published.clear();}
 #endif
 #ifdef RD_ENGINEER
     if(action==kQuery)published_engineers.clear();
@@ -877,6 +904,8 @@ void __cdecl execute(unsigned action, PropertyList32* ids, unsigned queued) {
             published_scv.insert(id);
         if(action==kQuery && rd::salvo::matches(pose.descriptor,rd::salvo::wt::salvo_unit))
             published_salvo[id]=rd::fpv::live::stock(pose.unit,rd::salvo::wt::salvo_stock);
+        if(action==kQuery && rd::airdrop::carrier(pose.descriptor))
+            rd::airdrop::published[id]=pose.entity;
 #endif
 #ifdef RD_ENGINEER
         if(pose.unit&&rd::engineer::native::supported(pose.descriptor)){
@@ -1102,6 +1131,29 @@ void refresh(void* root) {
     auto* buttons = field<void**>(root, 0x11c);
     if (count > 16 || !buttons) return;
 #ifdef RD_WEAPON_TARGETS
+    const auto selected_aircraft=ids.size()==1?rd::airdrop::published.find(ids.front()):rd::airdrop::published.end();
+    if(release_button && (std::find(buttons,buttons+count,release_button)==buttons+count||
+       field<unsigned>(release_button,0xc0)!=kRelease))release_button=nullptr;
+    if(selected_aircraft==rd::airdrop::published.end()){
+        if(release_button){bind_smoke(root,release_button,false);release_button=nullptr;}
+    }else{
+        auto plane=rd::airdrop::planes.find(selected_aircraft->second);
+        const auto n=plane==rd::airdrop::planes.end()?0:plane->second.loads.size();
+        for(unsigned i=3;!release_button&&i<count;++i){
+            auto* b=buttons[i];
+            if(!b||b==disabled_position_slot||field<unsigned>(b)!=0x19fa75c||field<unsigned>(b,0xc0)!=~0u)continue;
+            bind_smoke(root,b);
+            if(field<unsigned>(b,0xc0)!=10)continue;
+            at<void (__thiscall*)(void*,void*,unsigned)>(0x1169460)(static_cast<unsigned char*>(b)+8,
+                static_cast<unsigned char*>(root)+0xb0,kRelease);
+            set_action_help(b,"RELEASE ","Select a ground point to fly over and drop cargo.");
+            release_button=b;
+        }
+        if(release_button){
+            set_label(release_button,("RELEASE "+std::to_string(n)).c_str());
+            at<void (__thiscall*)(void*,unsigned)>(0x1169360)(static_cast<unsigned char*>(release_button)+8,n?1u:0u);
+        }
+    }
     if(salvo_button && (std::find(buttons,buttons+count,salvo_button)==buttons+count ||
        field<unsigned>(salvo_button,0xc0)!=kFullSalvo))salvo_button=nullptr;
     if(!salvo && salvo_button){
@@ -1303,6 +1355,20 @@ void __fastcall update(void* root, void*, void* frame) {
 }
 void __fastcall click(void* self, void*, void* button, unsigned action) {
 #ifdef RD_WEAPON_TARGETS
+    if(action==kRelease){
+        std::lock_guard<std::recursive_mutex> guard(state_lock);
+        const auto ids=selected(static_cast<std::uint8_t*>(self)-0xb0);
+        if(ids.size()!=1||!rd::airdrop::published.count(ids.front()))return;
+        const auto id=rd::airdrop::published.at(ids.front());
+        rd::airdrop::selected_plane=id;
+        api->log("airdrop: selecting drop point aircraft=%08x",id);
+        // Fire Position supplies a point cursor. This unarmed plane has no
+        // eligible turret, so start the point picker directly (120917C).
+        auto* hud=field<void*>(self,0xc0);
+        auto* orders=at<void* (__thiscall*)(void*)>(0x51a500)(field<void*>(hud,0x10));
+        at<void (__thiscall*)(void*,unsigned)>(0x1358d50)(orders,2);
+        return;
+    }
     if(action==kAction){
         std::lock_guard<std::recursive_mutex> guard(state_lock);
         const auto ids=selected(static_cast<std::uint8_t*>(self)-0xb0);
@@ -1434,6 +1500,20 @@ int install() {
     call(0xCF96D0,0xCFA120,&fpv_damage);
 #ifdef RD_WEAPON_TARGETS
     rd::naval::logger=api->log;
+    rd::airdrop::log_event=api->log;
+    rd::ew::halo::landed_source=&rd::airdrop::landed_source;
+    pointer(0x19c9038,0xe0e530,&rd::airdrop::movement_fx);
+    for(unsigned site:{0xb50f3cu,0xb54487u,0xb54566u,0xb54632u})
+        call(site,0x9782e0,&ground_motion);
+    call(0x11db5a9,0x11dbff0,&rd::airdrop::choose);
+    call(0x11db65d,0x11dda40,&rd::airdrop::undo);
+    pointer(0x1a008d8,0x11dfc50,&rd::airdrop::refresh_wallet);
+    for(unsigned site:{0x11d7531u,0x11dc1fbu,0x11dfe15u})
+        call(site,0x1318d00,&rd::airdrop::spendable);
+    for(auto address:{0x11dbdf5,0x11dbe12,0x11e2c2b,0x11e2c93})
+        call(address,0x1330910,&rd::airdrop::display_count);
+    call(0x11dba1d,0x1200940,&rd::airdrop::make_card);
+    pointer(0x1a028d0,0x120fd60,&rd::airdrop::draw_card);
     call(0x11cee9b,0x11c9ee0,&bind_advanced);
     call(0x11cecf6,0x11c9ee0,&bind_advanced);
     call(0xcdf11c,0xce1830,&salvo_emit);

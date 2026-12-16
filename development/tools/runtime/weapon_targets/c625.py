@@ -407,7 +407,8 @@ def verify(old,d,r,c,stage):
     for oid,key,item in [(rec['serializer'],'PactUnitIds',[rec['serializer_id'],{'ref':uid}]),
                          (rec['catalog'],'PlayableUnits',{'ref':uid})]:
         extra = [[a['serializer_id'],{'ref':a['unit']}] if key=='PactUnitIds' else {'ref':a['unit']}
-                 for a in r['china']['cards']+r['naval']['cards'] if key!='PactUnitIds' or not a.get('armory_only')]
+                 for a in r['china']['cards']+r['naval']['cards']+r.get('airdrop',{}).get('cards',[])
+                 if key!='PactUnitIds' or not a.get('armory_only')]
         assert d.read(oid)==dict(old.read(oid),**{key:old.read(oid)[key]+[item]+extra})
     m = dict(u['Modules'])
     assert d.read(body(d,m['CompanyUnit']))['CompanyDescriptor']['ref']==rec['company']

@@ -22,7 +22,8 @@ def align_socket(spk, verify=False):
         # Toolkit moves the shared Z prefix into the directory tree when
         # additional Z-prefixed assets are present in the same LOD bucket.
         if suffix==b'zcm502_chi_low.' and suffix+b'ase2ndfbin' not in spk:
-            suffix=b'cm502_chi_low.'
+            # ZCHUTE shares both prefix characters in the compact trie.
+            suffix=b'cm502_chi_low.' if b'cm502_chi_low.ase2ndfbin' in spk else b'm502_chi_low.'
         entry=spk.index(suffix+b'ase2ndfbin')
         index,=struct.unpack_from('<H',spk,entry-2)
         assert index<count

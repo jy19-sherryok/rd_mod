@@ -1,0 +1,76 @@
+#include "airdrop_policy.h"
+#include <cassert>
+#include <cstdio>
+using namespace rd::airdrop;
+
+int main(){
+    Basket b;
+    const Load squad{4,3,1,5,20},tank{2,~0u,1,4,85};
+    assert(squad.vehicle()==3 && tank.vehicle()==2);
+    assert(contact(true,false,2,false)==Contact::Falling);
+    assert(contact(true,true,2,false)==Contact::Drowned);
+    assert(contact(true,true,2,true)==Contact::Landed);
+    assert(contact(false,true,2,false)==Contact::Destroyed);
+    for(unsigned surface:{1u,4u,~0u})assert(contact(true,true,surface,false)==Contact::Landed);
+    assert(b.add(squad,6,300));
+    assert(b.add(tank,2,300)&&b.add(tank,2,300));
+    assert(!b.add(tank,2,300));
+    assert(!b.add(squad,6,209));
+    assert(!b.refund(2,0)&&!b.refund(2,2)&&!b.refund(2,3));
+    assert(b.cost==190&&b.count(2)==2);
+    assert(b.spendable(200)==10&&b.spendable(30)==0);
+    assert(b.refund(2,1));
+    assert(b.cost==105&&b.count(2)==1);
+    for(unsigned i:{1u,3u,0u,2u})assert(b.add({i+10,~0u,0,i,15},1,200));
+    assert(b.take_ready().empty() && b.due()==165);
+    b.paid=b.cost;
+    assert(b.spendable(200)==200);
+    auto manifest=b.take_ready();
+    assert(b.take_ready().empty() && !b.due());
+    assert(manifest.size()==6&&manifest.back().ride==3);
+    for(unsigned i=0;i<6;++i)assert(manifest[i].priority==i);
+    assert(!b.cost && b.picks.empty()&&b.sold(2,1)==1);
+    assert(b.add(tank,2,85)&&!b.add(tank,2,500));
+    b.paid=b.cost;
+    assert(b.refund(2,1)&&!b.refund(2,1));
+    assert(b.due()==-85 && !b.pending());
+    b.paid=0;
+    assert(b.sold(2,1)==1&&b.cost==0);
+    assert(b.add({2,~0u,2,4,85},1,85));
+    assert(b.reserved(2,2)==1 && b.reserved(2,1)==0 && b.sold(2,2)==0);
+    b.undo(2);
+    assert(!b.reserved(2,2) && b.sold(2,1)==1);
+    assert(b.add(squad,6,20));
+    b.paid=b.cost;
+    assert(b.add(squad,6,20)&&!b.add(squad,6,19));
+    assert(b.due()==20 && b.take_ready().empty());
+    b.paid=b.cost;
+    assert(b.take_ready().size()==2 && b.sold(4,1)==3);
+    Run run;
+    run.order(500,0);
+    assert(!run.due(17,0,0,525,0));
+    assert(run.due(18,395,0,525,0));
+    assert(!run.due(18,395,0,525,0));
+    assert(run.due(19,500,0,525,0));
+    run.abort();
+    assert(!run.due(20,500,0,525,0));
+    Fall f{800,0};
+    assert(!f.advance()&&f.height>799.8&&f.speed>0);
+    assert(!f.advance(100)&&f.speed==32.);
+    assert(f.advance(100)&&f.height==0);
+    DebrisMotion land{800.,32.,false},water{0.,0.,true};
+    assert(!land.advance(10)&&land.speed>32 && land.height<736.);
+    assert(!land.advance(55)&&land.height==0 && land.speed==0);
+    assert(land.advance(230));
+    assert(!water.advance(5)&&water.height<0 && water.height>-1);
+    assert(water.advance(30)&&water.height<=-12.);
+    assert(vertical_descent(0,0,-1)&&!vertical_descent(1,0,-1)&&!vertical_descent(0,0,0));
+    assert(harness_height(0,300,40)==160);
+    assert(harness_height(-150,150,0)==50);
+    assert(near_source(15,10,2,1) && !near_source(0,0,800,1) && !near_source(30,0,0,1));
+    assert(surface_tilt(.2,.1,13).pitch==0);
+    const auto tilt=surface_tilt(.2,.1,0);
+    assert(tilt.pitch<0 && tilt.roll>0 && surface_tilt(.2,.1,6).pitch==tilt.pitch*.5);
+    assert(surface_tilt(0,0,0).roll==0 && std::abs(surface_tilt(-3,0,0).pitch)<=.52);
+    puts("PASS: cargo costs, inventory, order, paired rider, 200ms interval and descent");
+}

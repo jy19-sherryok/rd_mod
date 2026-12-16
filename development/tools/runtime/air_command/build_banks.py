@@ -26,7 +26,7 @@ stage=ROOT/'development/build/air-command/runtime'
 stage.mkdir(parents=True,exist_ok=True)
 rows=['#pragma once','#include <array>','#include <cstdint>',
       f'inline constexpr unsigned bank_count={len(banks)};',
-      'inline constexpr const wchar_t* bank_names[]={'+','.join(f'L"{s}"' for s in banks.values())+'};',
+      'inline constexpr const wchar_t* bank_names[]={'+','.join(f'L"{s.capitalize()}"' for s in banks.values())+'};',
       'struct DescriptorKey { std::array<std::uint8_t,16> guid; unsigned bank; };',
       f'inline const std::array<DescriptorKey,{len(keys)}> descriptor_keys{{{{']
 for guid,bank in keys:

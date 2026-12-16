@@ -9,10 +9,11 @@ RULES = {
 
 
 def check_units(db, cards):
-    expected = [c['unit'] for c in cards if c['role']=='TRANSPORT_PLANE']
+    expected = [c['unit'] for c in cards if c['role'] in ('TRANSPORT_PLANE','AIR_CARGO')]
+    planes = {c['unit'] for c in cards if c['role']=='TRANSPORT_PLANE'}
     actual = [i for i in range(len(db.o)) if db.cls(i)=='TUniteAuSolDescriptor'
               and db.read(i).get('Factory')==AIRBORNE]
-    if actual != expected or any('AttacheAeroport' not in dict(db.read(i)['Modules']) for i in actual):
+    if actual != expected or {i for i in actual if 'AttacheAeroport' in dict(db.read(i)['Modules'])}!=planes:
         raise ValueError(f'Unexpected Factory 15 assignment: {actual}, expected {expected}')
 
 

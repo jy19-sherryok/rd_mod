@@ -14,10 +14,29 @@ inline unsigned bank_of(const void* descriptor) {
     return ~0u;
 }
 struct Callback { const unsigned* vtable=nullptr; };
-struct Panel { Callback callback; void* root=nullptr; unsigned selected=0; bool dirty=false; std::array<void*,bank_count> buttons{}; };
+struct Panel;
+struct Receipt { const unsigned* vtable=nullptr; Panel* panel=nullptr; };
+struct Panel {
+    Callback callback;
+    void* root=nullptr;
+    unsigned selected=0;
+    bool dirty=false;
+    std::array<void*,bank_count> buttons{};
+    void* standby=nullptr;
+    void* rows[3]{};
+    bool expanded=false,refresh=false;
+    rd::standby::Snapshot snapshot{};
+    Receipt receipt;
+    void* views[9]{};
+};
 inline std::map<void*,Panel> panels;
 inline void __fastcall clicked(void* self,void*,void*,unsigned action) {
     auto& panel=*static_cast<Panel*>(self);
+    if(action==0xa110 && panel.standby){
+        panel.expanded=!panel.expanded;
+        panel.refresh=true;
+        return;
+    }
     if(action<0xa100 || action>=0xa100+bank_count || !panel.root) return;
     panel.selected=action-0xa100;
     for(unsigned i=0;i<bank_count;++i) {
@@ -30,7 +49,19 @@ inline void __fastcall clicked(void* self,void*,void*,unsigned action) {
     api->log("air-command: selected %ls",bank_names[panel.selected]);
 }
 inline const unsigned callback_vtable[]{reinterpret_cast<unsigned>(&clicked)};
-inline void label(void* button,const wchar_t* value) {
+// Match the airport's button event interface, but handle right-click only.
+// No command callback, aircraft index, hover launch or map picker is bound.
+inline void __fastcall receipt_click(Receipt* self,void*,void* view,unsigned,unsigned mouse,unsigned){
+    auto& panel=*self->panel;
+    const auto& data=panel.snapshot;
+    if(mouse!=2||!panel.expanded||!data.refund)return;
+    for(unsigned i=0;i<data.size&&i<9;++i)if(panel.views[i]==view){
+        data.refund(field<void*>(panel.root,0xc0),data.cards[i].pack.unit,data.revision);
+        break;
+    }
+}
+inline const unsigned receipt_vtable[]{0x5c5950,reinterpret_cast<unsigned>(&receipt_click),0x59d300};
+inline void label(void* button,const wchar_t* value,bool card=false) {
     const unsigned length=static_cast<unsigned>(wcslen(value));
     struct Wide { union { wchar_t small[8]; const wchar_t* pointer; }; unsigned size,capacity; };
     Wide source{}; source.size=length; source.capacity=length>7?length:7;
@@ -42,10 +73,55 @@ inline void label(void* button,const wchar_t* value) {
     using MakeText=void* (__thiscall*)(Text*,const unsigned*,unsigned);
     using SetText=void (__thiscall*)(void*,const Text*);
     at<MakeText>(0x731050)(&text,&shared,0);
-    at<SetText>(0x11737a0)(offset(button,8),&text);
+    if(card)at<SetText>(0x10e7370)(offset(button,0x2e4),&text);
+    else at<SetText>(0x11737a0)(offset(button,8),&text);
     using DestroyText=void (__thiscall*)(Text*);
     using DestroyString=void (__thiscall*)(unsigned*);
     at<DestroyText>(0x732230)(&text); at<DestroyString>(0x4f92a0)(&shared);
+}
+inline void* allocate(unsigned size){
+    using Allocate=void* (__cdecl*)(unsigned,unsigned,unsigned,unsigned);
+    return at<Allocate>(0x528c00)(1,size,1,field<unsigned>(reinterpret_cast<void*>(0x1d6b084)));
+}
+inline rd::standby::Read reader(){
+    static const auto read=[]()->rd::standby::Read{
+        const auto mod=GetModuleHandleW(L"smoke_capture.wrgp.dll");
+        if(!mod||bank_count!=4)return nullptr;
+        return reinterpret_cast<rd::standby::Read>(reinterpret_cast<void*>(GetProcAddress(mod,"RDReadStandby")));
+    }();
+    return read;
+}
+inline void refresh_standby(Panel& panel){
+    if(!panel.standby)return;
+    auto& data=panel.snapshot;
+    if(!reader()(&data,sizeof(data))&&!panel.refresh)return;
+    panel.refresh=false;
+    void* resources=field<void*>(panel.root,0xc8);
+    void* context=field<void*>(resources,0x48);
+    const auto title=std::wstring(panel.expanded?L"-  Standby  ":L"+  Standby  ")+
+        std::to_wstring(data.total)+L"   /   "+std::to_wstring(data.points)+L" PTS";
+    label(panel.standby,title.c_str());
+    at<void (__thiscall*)(void*,unsigned)>(0x1169490)(panel.standby,panel.expanded);
+    for(void* row:panel.rows)at<void (__thiscall*)(void*)>(0x10d0480)(row);
+    panel.receipt={receipt_vtable,&panel};
+    std::fill(std::begin(panel.views),std::end(panel.views),nullptr);
+    // These display-only rows never enter the airport's aircraft list.
+    for(unsigned i=0;panel.expanded && i<data.size && i<9;++i){
+        auto& c=data.cards[i];
+        void* mem=allocate(0x6b0);
+        if(!mem)break;
+        using Construct=void* (__thiscall*)(void*,void*,void*,void*,float);
+        void* card=at<Construct>(0x1200940)(mem,resources,context,&c.pack,.78504676f);
+        const auto name=L"x"+std::to_wstring(c.quantity)+L" "+c.name;
+        label(card,name.c_str(),true);
+        panel.views[i]=offset(card,8);
+        at<void (__thiscall*)(void*,unsigned)>(0x11693e0)(card,1);
+        at<void (__thiscall*)(void*,void*,unsigned)>(0x11693b0)(panel.views[i],&panel.receipt,3);
+        at<void (__thiscall*)(void*,void*)>(0x10cb4c0)(panel.rows[i/3],panel.views[i]);
+    }
+    at<void (__thiscall*)(void*,unsigned)>(0x10c11a0)(field<void*>(panel.root,0xcc),1);
+    at<void (__thiscall*)(void*)>(0x11d12f0)(panel.root);
+    api->log("air-command: standby open=%u cards=%u units=%u pts=%u",panel.expanded?1u:0u,data.size,data.total,data.points);
 }
 inline void ensure(void* root) {
     if(!field<std::uint8_t>(root,0xf4)) return;
@@ -56,10 +132,6 @@ inline void ensure(void* root) {
     void* resources=field<void*>(root,0xc8);
     void* style=field<void*>(root,0xc4);
     void* context=field<void*>(resources,0x48);
-    using Allocate=void* (__cdecl*)(unsigned,unsigned,unsigned,unsigned);
-    const auto allocate=[](unsigned size) {
-        return at<Allocate>(0x528c00)(1,size,1,field<unsigned>(reinterpret_cast<void*>(0x1d6b084)));
-    };
     using Row=void* (__thiscall*)(void*,void*);
     void* row=allocate(0xf4);
     if(!row) return;
@@ -76,7 +148,6 @@ inline void ensure(void* root) {
     using Enable=void (__thiscall*)(void*,unsigned);
     panel.root=root; panel.callback.vtable=callback_vtable;
     // Keep the original three aircraft rows and the same total tab width.
-    constexpr float widths[]{63.f,80.f,102.f,119.f};
     static_assert(bank_count==3 || bank_count==4);
     for(unsigned i=0;i<bank_count;++i) {
         void* button=allocate(0x2d0);
@@ -86,7 +157,7 @@ inline void ensure(void* root) {
         // Text buttons use the compact view's layout interface at +0x30;
         // +0x70 is a different interface and its +4 is the context pointer.
         void* bounds=at<Layout>(0x5cb300)(offset(button,0x30));
-        put(bounds,0x10,bank_count==4?widths[i]:123.0f); put(bounds,0x14,24.0f);
+        put(bounds,0x10,bank_count==4?91.0f:123.0f); put(bounds,0x14,24.0f);
         label(button,bank_names[i]);
         at<Bind>(0x1169380)(button,&panel.callback,0xa100+i);
         at<Enable>(0x1169360)(offset(button,8),1);
@@ -95,9 +166,32 @@ inline void ensure(void* root) {
         at<Add>(0x10cb4c0)(row,offset(button,8));
     }
     at<Add>(0x10cb2e0)(column,row);
+    if(reader()){
+        void* heading=allocate(0xf4);
+        void* button=allocate(0x2d0);
+        if(!heading||!button)return;
+        heading=at<Row>(0x10c8150)(heading,context);
+        at<Configure>(0x10d0f50)(heading,row_settings.data());
+        button=at<Construct>(0x116ef50)(button,style,context);
+        void* bounds=at<Layout>(0x5cb300)(offset(button,0x30));
+        put(bounds,0x10,379.f);put(bounds,0x14,24.f);
+        at<Bind>(0x1169380)(button,&panel.callback,0xa110);
+        at<Enable>(0x1169360)(offset(button,8),1);
+        at<Add>(0x10cb4c0)(heading,offset(button,8));
+        at<Add>(0x10cb2e0)(column,heading);
+        for(auto& line:panel.rows){
+            auto* mem=allocate(0xf4);
+            if(!mem)return;
+            line=at<Row>(0x10c8150)(mem,context);
+            at<Configure>(0x10d0f50)(line,row_settings.data());
+            at<Add>(0x10cb2e0)(column,line);
+        }
+        panel.standby=button;
+        panel.refresh=true;
+    }
     // Only rotate owned wrapper pointers. The engine keeps lifetime ownership.
     auto** children=field<void**>(column,0xc4);
-    std::rotate(children,children+3,children+4);
+    std::rotate(children,children+3,children+field<unsigned>(column,0xc8));
     using Invalidate=void (__thiscall*)(void*,unsigned);
     at<Invalidate>(0x10c11a0)(column,1); at<Invalidate>(0x10c11a0)(root,1);
     using Reflow=void (__thiscall*)(void*);
@@ -111,6 +205,7 @@ inline unsigned selected(void* root) {
 inline void __fastcall draw(void* root,void*,void* frame) {
     ensure(root);
     auto found=panels.find(root);
+    if(found!=panels.end())refresh_standby(found->second);
     if(found!=panels.end() && found->second.dirty) {
         found->second.dirty=false;
         using Refresh=void (__thiscall*)(void*);

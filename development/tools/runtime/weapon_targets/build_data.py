@@ -238,8 +238,10 @@ def main():
         from weapon_targets.type100 import add_reveal
         packed,after=add_reveal(packed,result)
     from special_category import airborne
+    from weapon_targets import airdrop
+    packed=airdrop.build(packed,result,config['airdrop'])
     editor=APSEditor(packed)
-    airborne.extend(editor,result['china']['cards'])
+    airborne.extend(editor,result['china']['cards']+result['airdrop']['cards'])
     packed,after=editor.finish()
     archive.write(STAGE/'NDF_Win.dat', {MEMBER:packed,FX_MEMBER:effects,link_fx.BANK:bank})
     result['c625']['resources'] = c625.resources(STAGE,after,result['china']['cards'])
@@ -253,6 +255,7 @@ def main():
              'namespace rd::weapon_targets::data {','using Guid=std::array<std::uint8_t,16>;']
     lines += header(tags)
     lines += full_salvo.header(result['full_salvo'],guid)
+    lines += airdrop.header(result['airdrop'],guid)
     lines.append('inline constexpr float deck_xyz[]={' + ','.join(f'{x}f' for x in naval.DECK) + '};')
     for kind in ('ship','heli','parked','main','option','solo'):
         lines.append(f'inline const Guid naval_{kind}{guid(result["naval"][kind])};')
@@ -311,6 +314,7 @@ def main():
                               'illumination','datalink-revision','engineer','fpv-variants',
                               'hj9-hj8-top-attack-retarget','weapon-targets','ztz99a-aps','vasilek-loitering','ammo-tags','c625e','artillery-fx','bomb-fx','link-fx','fpv-control-radius','sx250-ecm'],
                   status='offline-candidate',combat_tested=False)
+    result['components'].append('airdrop')
     result['components'].append('china-test-only' if c625.TEST_ONLY else 'china-cards')
     if c625.ROSTER=='wz8':
         result['components'].extend(['wz8','unman','tgs','native-blue-link-trail','native-blue-atgm','scv-reveal'])

@@ -21,6 +21,7 @@ SOURCE = ROOT/'model resources/CHI/WZ-8'
 SKINS = {'WZ8':SOURCE/'CN135_WZ-8wz-8_tex.png','LGWZ8':ART/'LGWZ8_paint.png'}
 SKINS.update({key:ART/(key+'_paint.png') for key in ('GJ11AT','GJ11LB','LGGJ11AT','LGGJ11LB','ZCM502','Y20','LGY20')})
 CM_MESH = 'GameData:/Assets/3D/Units/ZZ_XJU9_ZCM502_CHI/ZZ_XJU9_ZCM502_CHI.Ase2NdfBin'
+SKINS['ZCHUTE']=ART/'ZCHUTE_paint.png'
 AIR = r'\units\chi\avions\000000'
 INTERFACE = '116084/130278/ZZ_4.dat'
 ICONS = r'pc\texture\pack\commoninterface.ppk'
@@ -71,6 +72,7 @@ def plan():
 def sources():
     files = [DRAFT, SOURCE/'CN135_WZ-8.obj', SOURCE.parent/'GJ-11.3mf']
     files.append(SOURCE.parent/'运20.3mf')
+    files.extend([SOURCE.parent.parent/'parachute.zip',ROOT/'development/tools/model_probe/prepare_parachute.py'])
     files.extend(photo_path(c['photo']) for c in plan()[1])
     files += [ROOT/'development/tools/model_probe'/p for p in
               ('prepare_wz8.py','prepare_showroom.py','prepare_wings.py','prepare_gj11.py','gj11_finish.py',
@@ -316,7 +318,7 @@ def verify(d,report,stage,packed):
     changed=[*RESTORE,serial,catalog,link,uid,aid,report['naval']['main'],*report['fpv_control']['operators']]
     changed.append(report['full_salvo']['unit'])
     from special_category import airborne
-    changed.extend(airborne.verify(base,d,db['cards']))
+    changed.extend(airborne.verify(base,d,db['cards']+report['airdrop']['cards']))
     tgs_names={}
     for pair,name in [(report['missile'],'HJ-9'),(report['missile']['hj8'],'HJ-8B')]:
         t=token('weapon-targets/tgs/'+name)
@@ -326,7 +328,7 @@ def verify(d,report,stage,packed):
             assert d.read(aid)==dict(base.read(aid),Name=t.hex())
             changed.append(aid)
     assert [i for i,x in enumerate(base.o) if d.o[i]!=x]==sorted(changed)
-    combined=db['cards']+report['naval']['cards']
+    combined=db['cards']+report['naval']['cards']+report['airdrop']['cards']
     assert d.read(serial)['PactUnitIds']==base.read(serial)['PactUnitIds']+[
         [c['serializer_id'],{'ref':c['unit']}] for c in combined]
     assert d.read(catalog)['PlayableUnits']==base.read(catalog)['PlayableUnits']+[{'ref':c['unit']} for c in combined]

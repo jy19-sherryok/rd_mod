@@ -42,7 +42,7 @@ inline void publish_motion(void* p,const Float3& value,const std::array<float,4>
         std::memcpy(static_cast<unsigned char*>(p)+0xd0,&type,sizeof(type));
     }
 }
-inline bool play_attached_fx(void* u) {
+inline bool play_attached_fx(void* u,const char* action="fx_propulsion_on") {
     void* app=rd::fpv::native::module_by_vtable(u,0x199599c);if(!app||!field<void*>(app,0x14)||field<unsigned>(app,0x1c)==~0u)return false;
     // Same action dispatch as CEA755, using Hellfire's existing on action.
     // No TCosmeticLaunchActionDesc (which requires the absent dead property).
@@ -52,7 +52,7 @@ inline bool play_attached_fx(void* u) {
     // ActionId elements are registry-index names (4E8800), NOT shared
     // string pointers (4E6B00, used for map path styles). Mixing them
     // crashes the render-side ActionId comparison in 4FDEB0/4FE070.
-    at<Key>(0x4e8800)(&key,"fx_propulsion_on");
+    at<Key>(0x4e8800)(&key,action);
     const std::array<unsigned,5> names{key,0,0,0,1};
     alignas(4) std::array<unsigned char,0x18> args{};at<Init>(0x148aee0)(args.data());
     at<Play>(0xa73970)(app,names.data(),args.data());

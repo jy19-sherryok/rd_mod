@@ -12,6 +12,7 @@
 #include <vector>
 #include "wrg_patcher.h"
 #include "banks.h"
+#include "standby.h"
 
 namespace {
 const WrgApi* api=nullptr;

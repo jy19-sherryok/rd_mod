@@ -6,6 +6,9 @@
 #include "../awacs/native.h"
 #include <set>
 
+#ifdef RD_WEAPON_TARGETS
+namespace rd::airdrop { inline bool suspended(unsigned); }
+#endif
 namespace rd::ew::native {
 using namespace rd::smoke::native;
 using rd::awacs::native::team;
@@ -15,7 +18,7 @@ inline bool enemy(const void* a,const void* b) {
     return a && b && at<Enemy>(0xb7abf0)(a,b);
 }
 class Manager {
-    struct Source {unsigned entity;void* identity;const void* owner;Float3 position;bool sx250;float radius;};
+    struct Source {unsigned entity;void* identity;const void* owner;Float3 position;bool sx250;float radius;bool airborne;};
     std::vector<Source> sources_;
     void* world_=nullptr;
     unsigned tick_=~0u;
@@ -45,7 +48,13 @@ public:
                     drones.push_back(id);
                 if(!descriptor)continue;
                 const auto* key=static_cast<const unsigned char*>(descriptor)+0xc;
-                const bool sx250=!std::memcmp(key,data::jammer_guid.data(),16);
+                bool sx250=!std::memcmp(key,data::jammer_guid.data(),16);
+                bool airborne=false;
+#ifdef RD_WEAPON_TARGETS
+                if(rd::airdrop::suspended(id))continue;
+                for(const auto& c:rd::weapon_targets::data::cargo_catalog)
+                    if(c.original==128043 && rd::weapon_targets::data::matches(key,c.guid))airborne=sx250=true;
+#endif
                 bool jammer=sx250;
                 float radius=data::radius_units;
 #ifdef RD_WEAPON_TARGETS
@@ -56,7 +65,7 @@ public:
 #endif
                 if(!jammer)continue;
                 UnitPose pose;
-                if(resolve_entity(id,pose,false))sources_.push_back({id,unit,pose.team,pose.position,sx250,radius});
+                if(resolve_entity(id,pose,false))sources_.push_back({id,unit,pose.team,pose.position,sx250,radius,airborne});
             }
         }
         // Include enemy/external FPVs even if no local flight record exists.
@@ -94,6 +103,11 @@ public:
         return coverage(target,hostile,false)>0;
     }
 #ifdef RD_WEAPON_TARGETS
+    std::vector<unsigned> airborne_trucks() const {
+        std::vector<unsigned> result;
+        for(const auto& s:sources_)if(s.airborne)result.push_back(s.entity);
+        return result;
+    }
     float target_ecm(unsigned id,const void* descriptor,float original) const {
         if(sources_.empty() || world_!=global(0x201d31c) || id==~0u)return original;
         UnitPose target;

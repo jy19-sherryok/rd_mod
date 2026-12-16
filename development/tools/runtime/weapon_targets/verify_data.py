@@ -49,7 +49,9 @@ def verify():
     expected=set(config['fpv_units'])|{config['ztz99a_aps']['unit'],loit['entity']}
     from special_category import airborne
     assert 'airborne-category' in r['components']
-    expected.update(airborne.verify(old,d,r['china']['cards']))
+    expected.update(airborne.verify(old,d,r['china']['cards']+r['airdrop']['cards']))
+    from weapon_targets import airdrop
+    airdrop.verify(d,r,config['airdrop'])
     assert r['interception']==config['interception']
     assert r['interception']['land_radar']==['RADAR_AA','C625_AA']
     assert r['interception']['radar_gun_bomb_shell_mlrs_multiplier']==1.5

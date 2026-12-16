@@ -5,6 +5,10 @@ if errorlevel 1 exit /b 1
 set "WT_TEST_BUILD=%~dp0..\..\..\build\weapon-targets\tests"
 if not exist "%WT_TEST_BUILD%" mkdir "%WT_TEST_BUILD%"
 pushd "%WT_TEST_BUILD%"
+cl /nologo /W4 /WX /EHsc /std:c++17 /Od /RTC1 "%~dp0test_airdrop.cpp" /Fe:test_airdrop.exe
+if errorlevel 1 (popd & exit /b 1)
+test_airdrop.exe
+if errorlevel 1 (popd & exit /b 1)
 cl /nologo /W4 /WX /EHsc /std:c++17 /Od /RTC1 "%~dp0test_policy.cpp" /Fe:test_policy.exe
 if errorlevel 1 (popd & exit /b 1)
 test_policy.exe
