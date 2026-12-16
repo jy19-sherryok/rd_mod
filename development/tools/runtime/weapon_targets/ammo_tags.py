@@ -79,6 +79,8 @@ def catalog(db, report, spec):
         bindings[guid] = b
     by_id = {r['ammo']:r for r in report['ammunition']}
     additions = defaultdict(set)
+    if 'full_salvo' in report:
+        additions[report['full_salvo']['ammo']].update(('DATALINK','OWN_VISION','AUTO_ACQUIRE'))
     for mechanism in (report['missile'],report['missile']['hj8']):
         for key in ('ammo','top_ammo'):
             additions[mechanism[key]].update(('TOP_ATTACK','TGS'))

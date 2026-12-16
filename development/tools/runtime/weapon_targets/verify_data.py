@@ -61,6 +61,9 @@ def verify():
     from weapon_targets import naval
     naval.verify(d,r['naval'])
     expected.add(r['naval']['main'])
+    from weapon_targets import full_salvo
+    full_salvo.verify(old,d,r,config['full_salvo'])
+    expected.add(r['full_salvo']['unit'])
     from weapon_targets.type100 import RESTORE
     expected.update(RESTORE)
     from weapon_targets import unarmed_air
@@ -179,6 +182,13 @@ def verify():
     ew=(STAGE.parent/'electronic-warfare/ew_data.h').read_text()
     assert 'jammer_guid'+guid(aura['unit'])+';' in ew
     header_text=(STAGE/'weapon_targets_data.h').read_text()
+    assert '\n'.join(full_salvo.header(r['full_salvo'],lambda i:'{'+guid(i)+'}')) in header_text
+    # CE1830 uses a 12-word cdecl frame. The order's temporary class 5
+    # must resolve to HA range (+7c), independently of scanner channel 4.
+    assert im[0xcdf121-base:0xcdf124-base]==bytes.fromhex('83c430')
+    assert struct.unpack_from('<I',im,0xc2baa8+4*4-base)[0]==0xc2ba87
+    assert im[0xc2ba87-base:0xc2ba8d-base]==bytes.fromhex('d9417cc20400')
+    assert im[0xcedc2c-base:0xcedc38-base]==bytes.fromhex('f30f1086ac0100000f2f4744')
     assert 'limited_operators{{'+','.join('{'+guid(i)+'}' for i in control['operators'])+'}};' in header_text
     # Retail reads a target entity ID, then size and ECM separately. The
     # adapter replaces just the latter getter within the existing hit roll.
@@ -188,7 +198,9 @@ def verify():
     assert im[0xc8f85b-base:0xc8f861-base]==bytes.fromhex('8b88dc000000')
     assert im[0xb9c0d0-base:0xb9c0d4-base]==bytes.fromhex('d94144c3')
     checks=[]
-    for target,sites in ((0xb9c0d0,(0xc8f861,)),(0xcfa120,(0xcf96d0,)),(0xcf7fe0,(0xcdf2e3,0xce1b50)),(0xcf81f0,(0xc71ad5,0xc821d8)),
+    for target,sites in ((0xce1830,(0xcdf11c,)),(0xcd7580,(0xcdf148,)),(0xce3440,(0xd8df86,)),
+                         (0x11c9ee0,(0x11cee9b,0x11cecf6)),(0xb31620,(0xb3157e,)),
+                         (0xb9c0d0,(0xc8f861,)),(0xcfa120,(0xcf96d0,)),(0xcf7fe0,(0xcdf2e3,0xce1b50)),(0xcf81f0,(0xc71ad5,0xc821d8)),
                          (0xda2c70,(0xc44143,0xd87e24,0xd8bb6d,0xd8d8e4,0xdaee0b))):
         for site in sites:
             expected_bytes=b'\xe8'+struct.pack('<i',target-site-5)

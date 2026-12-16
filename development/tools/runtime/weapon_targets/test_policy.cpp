@@ -1,8 +1,52 @@
 #include "policy.h"
+#include "salvo_policy.h"
 #include <cassert>
 #include <iostream>
 using namespace rd::weapon_targets;
+static void test_salvo() {
+    using namespace rd::salvo;
+    struct Point {float x,y,z;};
+    const Point plane{50,100,1700},point{650,100,-35},far{1050,100,25};
+    assert(!valid_point(plane,point,600));
+    assert(!valid_point(plane,Point{50,100,99999},600));
+    assert(valid_point(plane,far,600));
+    assert(valid_point(plane,Point{1e7f,0,0},600));
+    assert(at_altitude(plane,far).z==1700 && at_altitude(Point{50,100,800},far).z==800);
+    auto initial=aim(plane,far,plane,200,5000);
+    assert(initial.x==far.x && initial.y==far.y && initial.z==plane.z);
+    for(float x:{850.f,1050.f,1600.f}){
+        auto extended=aim(plane,far,Point{x,100,1700},200,5000);
+        assert(extended.x>x+200 && extended.y==100 && extended.z==plane.z);
+    }
+    const Point origin{},east{1,0,0};
+    assert(inside(origin,east,Point{100,0,0}));
+    assert(!inside(origin,east,Point{-100,0,0}));
+    assert(!inside(origin,east,origin) && !inside(origin,origin,east));
+    assert(inside(origin,east,Point{100,57,0}) && !inside(origin,east,Point{100,58,0}));
+    assert(!inside(origin,east,Point{100,0,58}) && inside(origin,Point{1,0,1},Point{100,0,100}));
+    assert(inside(origin,Point{1,1,0},Point{1,2,1})); // exactly 30 degrees
+    for(unsigned n=1;n<=6;++n){
+        unsigned reserve=(n-1)*17,loaded=17;
+        for(unsigned left=n;left;--left){
+            assert(stage_next(reserve,loaded,17,left,6)==(left>1));
+            assert(reserve+loaded==left*17 && loaded>=17);
+            loaded-=17; // one native charge
+            assert(loaded==(left>1?17u:0u));
+        }
+        assert(!reserve);
+    }
+    unsigned reserve=5,loaded=1;
+    assert(!stage_next(reserve,loaded,0,6,6) && !stage_next(reserve,loaded,1,7,6));
+    assert(!stage_next(reserve,loaded,1,4,6) && reserve==5 && loaded==1);
+    State first,second;
+    assert(first.owns_point(4999,5000) && !first.owns_point(5000,5000));
+    assert(!first.acquire(~0u) && first.acquire(7) && !first.acquire(8));
+    assert(!first.owns_point(1000,5000) && first.lose() && !first.lose());
+    assert(!first.acquire(9) && second.acquire(7));
+    std::cout<<"PASS: Full Salvo altitude, radius, forward cone, extension, rack and native handover\n";
+}
 int main() {
+    test_salvo();
     constexpr unsigned aa=(1u<<4)|(1u<<11)|(1u<<12);
     constexpr unsigned land=(1u<<4)|(1u<<11)|(1u<<3);
     for(unsigned i=1;i<=14;++i)for(bool threat:{false,true}) {

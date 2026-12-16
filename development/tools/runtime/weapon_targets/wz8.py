@@ -311,6 +311,7 @@ def verify(d,report,stage,packed):
     from weapon_targets.type100 import RESTORE, verify as verify_ground
     verify_ground(d,report,stage,specs)
     changed=[*RESTORE,serial,catalog,link,uid,aid,report['naval']['main'],*report['fpv_control']['operators']]
+    changed.append(report['full_salvo']['unit'])
     tgs_names={}
     for pair,name in [(report['missile'],'HJ-9'),(report['missile']['hj8'],'HJ-8B')]:
         t=token('weapon-targets/tgs/'+name)

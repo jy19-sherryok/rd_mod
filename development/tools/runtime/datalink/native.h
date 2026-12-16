@@ -7,6 +7,7 @@
 #ifdef RD_WEAPON_TARGETS
 #include "../missile/native.h"
 #include "../weapon_targets/tag_index.h"
+#include "../weapon_targets/full_salvo.h"
 #endif
 #include <map>
 namespace rd::datalink::native {
@@ -16,7 +17,14 @@ inline Float3 floats(Vec p){return {static_cast<float>(p.x),static_cast<float>(p
 template<class T> inline void put(void* p,unsigned offset,const T& value){std::memcpy(static_cast<unsigned char*>(p)+offset,&value,sizeof(value));}
 inline void* module(void* u,unsigned vt){return rd::fpv::native::module_by_vtable(u,vt);}
 inline void* resolve(unsigned id){if(id==none)return nullptr;using Get=void* (__thiscall*)(const unsigned*);void* u=at<Get>(0xB00690)(&id);return u&&field<unsigned>(u,0x20)==id?u:nullptr;}
+#ifdef RD_WEAPON_TARGETS
+// A native, non-ballistic LINK round. Ground reservations never apply.
+inline const data::Profile salvo_profile{rd::weapon_targets::data::salvo_ammo,0,0,{},false,0,false};
+#endif
 inline const data::Profile* profile(const void* a){
+#ifdef RD_WEAPON_TARGETS
+    if(rd::salvo::matches(a,salvo_profile.ammunition))return &salvo_profile;
+#endif
     if(a&&field<unsigned>(a)==0x19b00ac)for(const auto& p:data::profiles)
         if(!std::memcmp(static_cast<const unsigned char*>(a)+0xc,p.ammunition.data(),16))return &p;
     return nullptr;
@@ -35,6 +43,7 @@ struct Record {
     bool reserved=false,sensor_logged=false,registered=false;Segment segment{};Vec start{};Acquisition acquisition;
 #ifdef RD_WEAPON_TARGETS
     rd::missile::RetargetState seeker{};
+    rd::salvo::Flight salvo{};
 #endif
 #ifndef RD_NATIVE_LINK_TRAIL
     std::vector<Vec> trail;unsigned trail_tick=none;
@@ -191,12 +200,20 @@ public:
             if(!r->registered){r->registered=true;if(log)log("datalink: observer registered munition=%08x team=%u tick=%u",r->entity,team_index,tick_);}
         }
     }
-    void sensor(void* scanner,const unsigned* target,float strength){
-        if(!scanner||!target||!std::isfinite(strength)||strength<=0)return;
+    float sensor(void* scanner,const unsigned* target,float strength){
+        if(!scanner||!target||!std::isfinite(strength)||strength<=0)return strength;
         const unsigned id=field<unsigned>(scanner,8);
-        for(auto& pair:records_){auto& r=pair.second;if(r.entity==id&&!r.sensor_logged){
-            r.sensor_logged=true;if(log)log("datalink: native sensor munition=%08x target=%08x strength=%.1f",id,*target,strength);
-        }}
+        for(auto& pair:records_){
+            auto& r=pair.second;
+            if(r.entity!=id)continue;
+#ifdef RD_WEAPON_TARGETS
+            if(r.config==&salvo_profile && !r.salvo.detects(r.guided,*target))return 0;
+#endif
+            if(!r.sensor_logged && log)log("datalink: native sensor munition=%08x target=%08x strength=%.1f",id,*target,strength);
+            r.sensor_logged=true;
+            break;
+        }
+        return strength;
     }
     void reset(){records_.clear();world_=nullptr;tick_=0;}
     void remember(void* guided){
@@ -210,6 +227,15 @@ public:
         r.seeker.enabled=item && rd::weapon_targets::tags::has(item->tags,rd::weapon_targets::data::Tag::T_TGS);
 #endif
         void* source=resolve(r.source);r.team=source?rd::awacs::native::team(source):nullptr;if(!r.team)return;
+#ifdef RD_WEAPON_TARGETS
+        if(r.config==&salvo_profile){
+            if(!r.salvo.start(guided))return;
+            r.identity=resolve(r.entity);
+            records_[movement]=r;
+            if(log)log("full salvo: launch entity=%08x source=%08x tick=%u budget=%.1f plane=%.1f,%.1f,%.1f",r.entity,r.source,tick_,field<float>(guided,0x44),r.salvo.plane.x,r.salvo.plane.y,r.salvo.plane.z);
+            return;
+        }
+#endif
         r.origin=vector(field<Float3>(position,0x30));r.last=vector(field<Float3>(guided,0x28));
         r.target=field<unsigned>(guided,0x1c);Target original;
         if(observe(r.target,r.team,original)){r.target_identity=original.identity;r.last=original.position;}else r.target=none;
@@ -258,17 +284,27 @@ public:
     Record* find(void* guided){if(!clock()||!guided)return nullptr;const auto it=records_.find(field<void*>(guided,0xa8));return it!=records_.end()&&it->second.guided==guided&&it->second.entity==field<unsigned>(guided,8)?&it->second:nullptr;}
     bool refresh(void* guided){
         auto* r=find(guided);if(!r)return false;
+#ifdef RD_WEAPON_TARGETS
+        if(r->config==&salvo_profile)return r->salvo.refresh(guided,r->team,log);
+#endif
         target(*r);
         // Returning false calls the game's original target refresh exactly once.
         if(!r->config->ballistic)return false;
         put(field<void*>(guided,0xa8),0x160,1u);return true;
     }
-    bool maintain(void* guided){auto* r=find(guided);if(!r||!r->config->ballistic)return false;
+    bool maintain(void* guided){auto* r=find(guided);if(!r)return false;
+#ifdef RD_WEAPON_TARGETS
+        if(r->config==&salvo_profile)return r->salvo.maintain(guided);
+#endif
+        if(!r->config->ballistic)return false;
         // Retail CED810 deliberately loses a coordinate-only target. The
         // datalink owns guidance, including its explicit last-position state.
         put(field<void*>(guided,0xa8),0x160,1u);return true;
     }
     bool collision(void* guided){using Original=bool (__thiscall*)(void*);auto* r=find(guided);if(!r)return at<Original>(0xCED210)(guided);
+#ifdef RD_WEAPON_TARGETS
+        if(r->config==&salvo_profile)return at<Original>(0xced210)(guided);
+#endif
         if(!r->config->ballistic){
             const unsigned id=r->entity,age=tick_-r->born,selected=r->target;
             const bool contact=at<Original>(0xCED210)(guided);

@@ -69,6 +69,40 @@ rd::loitering::native::Manager loitering;
 #endif
 #ifdef RD_WEAPON_TARGETS
 rd::weapon_targets::native::Manager weapon_targets;
+constexpr unsigned kFullSalvo=kAction+4;
+std::map<unsigned,unsigned> published_salvo;
+void* salvo_button=nullptr;
+// A null callback sets the ID to ~0u (1169474), also used by empty slots.
+// Remember the disabled slot so refresh can relabel it without enabling it.
+void* disabled_salvo_slot=nullptr;
+void __cdecl salvo_order(const rd::salvo::Selection* sources,const rd::salvo::Selection* targets,
+                         void* position,void* direction,void* order,unsigned mode,
+                         unsigned owner,unsigned flags,unsigned extra){
+    if(sources && sources->size){
+        std::lock_guard<std::recursive_mutex> guard(state_lock);
+        rd::salvo::interrupt(*sources,rd::engineer::native::stop_state,api->log);
+    }
+    at<decltype(&salvo_order)>(0xb31620)(sources,targets,position,direction,order,mode,owner,flags,extra);
+}
+unsigned __fastcall salvo_limit(void* cursor,void* edx){
+    std::lock_guard<std::recursive_mutex> guard(state_lock);
+    return rd::salvo::limit(cursor,edx);
+}
+void __fastcall bind_advanced(void* root,void*,const std::uint8_t* flags,void* descriptor,
+                              unsigned action,void* button){
+    using Bind=void (__thiscall*)(void*,const std::uint8_t*,void*,unsigned,void*);
+    at<Bind>(0x11c9ee0)(root,flags,descriptor,action,button);
+    std::lock_guard<std::recursive_mutex> guard(state_lock);
+    if(disabled_salvo_slot==button)disabled_salvo_slot=nullptr;
+    if(flags[0] && !flags[1] && descriptor && field<unsigned>(descriptor,0x30)==10)
+        disabled_salvo_slot=button;
+}
+void __cdecl salvo_emit(const unsigned* id,void* snapshot,void* cursor,void* ammo,void* pose,
+                        void* vector,const Float3* point,const Float3* velocity,float angle,void* rule,
+                        void* tracked,unsigned flags){
+    std::lock_guard<std::recursive_mutex> guard(state_lock);
+    rd::salvo::emit(api->log,id,snapshot,cursor,ammo,pose,vector,point,velocity,angle,rule,tracked,flags);
+}
 rd::naval::Manager decks;
 void __fastcall deck_release(void* position,void*,const Float3* shore){
     std::lock_guard<std::recursive_mutex> guard(state_lock);
@@ -163,7 +197,7 @@ rd::awacs::native::Manager awacs;
 #ifdef RD_EW
 rd::ew::native::Manager electronic_warfare;
 #ifdef RD_DATALINK
-void datalink_sensor(void*,const unsigned*,float);
+float datalink_sensor(void*,const unsigned*,float);
 #endif
 #ifdef RD_AIR_EW
 rd::air_ew::native::Manager airborne_ew;
@@ -184,7 +218,7 @@ float __cdecl ew_detection(const unsigned* target,unsigned kind,unsigned special
     result=loitering.detection(scanner,target,result);
 #endif
 #ifdef RD_DATALINK
-    datalink_sensor(scanner,target,result);
+    result=datalink_sensor(scanner,target,result);
 #endif
     return result;
 }
@@ -209,6 +243,10 @@ bool __cdecl ew_eligible(void* ammo,void* source,void* target,const Float3* orig
         return electronic_warfare.eligible(ammo,source,unit,origin,info,forced,channel);
     };
 #ifdef RD_WEAPON_TARGETS
+    if(rd::salvo::matches(ammo,rd::salvo::wt::salvo_command)){
+        Float3 point{};
+        if(!origin || !rd::salvo::order_point(target,*origin,point))return false;
+    }
     return weapon_targets.eligible(ammo,source,target,origin,snapshot,forced,channel,original);
 #else
     return original(target,snapshot);
@@ -217,7 +255,7 @@ bool __cdecl ew_eligible(void* ammo,void* source,void* target,const Float3* orig
 #endif
 #ifdef RD_DATALINK
 rd::datalink::native::Manager datalink;
-void datalink_sensor(void* scanner,const unsigned* target,float strength){datalink.sensor(scanner,target,strength);}
+float datalink_sensor(void* scanner,const unsigned* target,float strength){return datalink.sensor(scanner,target,strength);}
 void __cdecl datalink_observers(void* lists) {
     using Original=void (__cdecl*)(void*);at<Original>(0xD9F230)(lists);
     std::lock_guard<std::recursive_mutex> guard(state_lock);datalink.observers(lists);
@@ -622,7 +660,8 @@ void reset() {
     datalink.reset();
 #endif
 #ifdef RD_WEAPON_TARGETS
-    weapon_targets.reset();decks.reset();
+    weapon_targets.reset();decks.reset();rd::salvo::bursts.clear();
+    published_salvo.clear();salvo_button=disabled_salvo_slot=nullptr;
 #endif
 #ifdef RD_LOITERING
     loitering.reset();
@@ -799,6 +838,9 @@ void __cdecl execute(unsigned action, PropertyList32* ids, unsigned queued) {
         if (released) api->log("smoke self: spread released=%u tick=%u", released, last_tick);
     }
     if (action == kQuery) published.clear();
+#ifdef RD_WEAPON_TARGETS
+    if(action==kQuery)published_salvo.clear();
+#endif
 #ifdef RD_ENGINEER
     if(action==kQuery)published_engineers.clear();
 #endif
@@ -820,6 +862,10 @@ void __cdecl execute(unsigned action, PropertyList32* ids, unsigned queued) {
 #endif
         UnitPose pose;
         const Binding* binding = resolve_ui_unit(id, pose) ? binding_for(pose.descriptor) : nullptr;
+#ifdef RD_WEAPON_TARGETS
+        if(action==kQuery && rd::salvo::matches(pose.descriptor,rd::salvo::wt::salvo_unit))
+            published_salvo[id]=rd::fpv::live::stock(pose.unit,rd::salvo::wt::salvo_stock);
+#endif
 #ifdef RD_ENGINEER
         if(pose.unit&&rd::engineer::native::supported(pose.descriptor)){
             if(action==kEngineer)engineers.activate(pose,last_tick,engineer_enable);
@@ -932,10 +978,10 @@ void set_label(void* button, const char* label) {
     using DestroyString = void (__thiscall*)(unsigned*);
     at<DestroyString>(0x4F92A0)(&shared);
 }
-#ifdef RD_ENGINEER
-void set_engineer_help(void* button) {
+#if defined(RD_ENGINEER) || defined(RD_WEAPON_TARGETS)
+void set_action_help(void* button,const char* title,const char* help) {
     Text texts[3];
-    const char* captions[]{"ENGINEER", "Toggle automatic wreck clearance. Search 500 m; work within 25 m, aim 1 s, reload 10 s per squad. A new order cancels the task.", ""};
+    const char* captions[]{title,help,""};
     for(unsigned i=0;i<3;++i){
         wchar_t wide[256]{};
         const auto length=MultiByteToWideChar(CP_UTF8,0,captions[i],-1,wide,256)-1;
@@ -1021,7 +1067,11 @@ void refresh(void* root) {
 #ifdef RD_ILLUMINATION
     reveal=!ids.empty()&&std::all_of(ids.begin(),ids.end(),[](unsigned id){const auto p=published_reveal.find(id);return p!=published_reveal.end()&&p->second;});
 #endif
-    const bool use = supported(ids)&&!reveal;
+    bool salvo=false;
+#ifdef RD_WEAPON_TARGETS
+    salvo=!ids.empty() && std::all_of(ids.begin(),ids.end(),[](unsigned id){return published_salvo.count(id)!=0;});
+#endif
+    const bool use = supported(ids)&&!reveal&&!salvo;
     unsigned remaining = ~0u;
     unsigned capacity = 0;
     bool ready = false;
@@ -1035,6 +1085,40 @@ void refresh(void* root) {
     const auto count = field<unsigned>(root, 0x120);
     auto* buttons = field<void**>(root, 0x11c);
     if (count > 16 || !buttons) return;
+#ifdef RD_WEAPON_TARGETS
+    if(salvo_button && (std::find(buttons,buttons+count,salvo_button)==buttons+count ||
+       field<unsigned>(salvo_button,0xc0)!=kFullSalvo))salvo_button=nullptr;
+    if(!salvo && salvo_button){
+        bind_smoke(root,salvo_button,false);
+        salvo_button=nullptr;
+    }
+    if(salvo){
+        // Use the private order's native slot when present. Never commandeer Fire Pos.
+        for(unsigned i=0;i<count;++i){
+            auto* b=buttons[i];
+            if(!b || field<unsigned>(b)!=0x19fa75c)continue;
+            if(b==disabled_salvo_slot && field<unsigned>(b,0xc0)==~0u){
+                set_label(b,"Full Salvo");
+                continue;
+            }
+            if(field<unsigned>(b,0xc0)!=10)continue;
+            if(salvo_button)bind_smoke(root,salvo_button,false);
+            salvo_button=b;
+            break;
+        }
+        if(salvo_button){
+            auto* control=static_cast<std::uint8_t*>(salvo_button)+8;
+            if(field<unsigned>(salvo_button,0xc0)!=kFullSalvo){
+                using Callback=void (__thiscall*)(void*,void*,unsigned);
+                at<Callback>(0x1169460)(control,static_cast<std::uint8_t*>(root)+0xb0,kFullSalvo);
+                set_action_help(salvo_button,"Full Salvo","Select a point beyond twice the turn radius. Launch all remaining radar fire-and-forget missiles at flight altitude.");
+            }
+            set_label(salvo_button,"Full Salvo");
+            const bool loaded=std::any_of(ids.begin(),ids.end(),[](unsigned id){return published_salvo.at(id)>0;});
+            at<void (__thiscall*)(void*,unsigned)>(0x1169360)(control,loaded?1u:0u);
+        }
+    }
+#endif
 #ifdef RD_FPV
     // Callback argument one is an event-context pointer, NOT the button.
     // Give the drone its own callback action so it cannot alias Smoke Pos.
@@ -1105,7 +1189,7 @@ void refresh(void* root) {
             bind_smoke(root,b);if(field<unsigned>(b,0xc0)!=10)continue;
             using Callback=void (__thiscall*)(void*,void*,unsigned);
             at<Callback>(0x1169460)(static_cast<std::uint8_t*>(b)+8,static_cast<std::uint8_t*>(root)+0xb0,kEngineer);
-            set_engineer_help(b);
+            set_action_help(b,"ENGINEER","Toggle automatic wreck clearance. Search 500 m; work within 25 m, aim 1 s, reload 10 s per squad. A new order cancels the task.");
             engineer_button=b;api->log("engineer: HUD connected button=%p",b);
         }
         if(engineer_button){
@@ -1166,6 +1250,16 @@ void __fastcall update(void* root, void*, void* frame) {
     refresh(root);
 }
 void __fastcall click(void* self, void*, void* button, unsigned action) {
+#ifdef RD_WEAPON_TARGETS
+    if(action==kFullSalvo){
+        std::lock_guard<std::recursive_mutex> guard(state_lock);
+        const auto ids=selected(static_cast<std::uint8_t*>(self)-0xb0);
+        if(ids.empty() || !std::all_of(ids.begin(),ids.end(),[](unsigned id){return published_salvo.count(id)!=0;}))return;
+        api->log("full salvo: select point aircraft=%u",static_cast<unsigned>(ids.size()));
+        at<void (__thiscall*)(void*,void*,unsigned)>(0x11cb3b0)(self,button,10);
+        return;
+    }
+#endif
 #ifdef RD_ENGINEER
     if(action==kEngineer){
         std::lock_guard<std::recursive_mutex> guard(state_lock);
@@ -1282,6 +1376,12 @@ int install() {
     call(0xCF96D0,0xCFA120,&fpv_damage);
 #ifdef RD_WEAPON_TARGETS
     rd::naval::logger=api->log;
+    call(0x11cee9b,0x11c9ee0,&bind_advanced);
+    call(0x11cecf6,0x11c9ee0,&bind_advanced);
+    call(0xcdf11c,0xce1830,&salvo_emit);
+    call(0xcdf148,0xcd7580,&rd::salvo::charge);
+    call(0xd8df86,0xce3440,&salvo_limit);
+    call(0xb3157e,0xb31620,&salvo_order);
     call(0xc08cb7,0xc0a330,&rd::naval::deploy);
     call(0xd1cc23,0xc82720,&rd::naval::rendezvous);
     call(0xd8c724,0xb543d0,&deck_release);
