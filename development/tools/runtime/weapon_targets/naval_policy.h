@@ -1,5 +1,6 @@
 #pragma once
 #include <algorithm>
+#include <array>
 #include <cmath>
 
 namespace rd::naval {
@@ -28,6 +29,32 @@ inline void deck_floor(float deck,float& z,float& vz) {
     z=std::max(z,deck);
     vz=std::max(vz,(deck-z)*5.f);
 }
+using Rotation=std::array<float,4>;
+inline float dot_rotation(const Rotation& a,const Rotation& b) {
+    return a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3];
+}
+// Keep one approach attitude, so native hover oscillations cannot reverse
+// the turn halfway through a nearly head-on arrival.
+struct DeckTurn {
+    unsigned heli=~0u,start=0;
+    Rotation from{};
+    Rotation sample(unsigned id,unsigned tick,Rotation flight,Rotation deck,bool landed) {
+        if(heli!=id){
+            heli=id;start=tick;from=flight;
+        }
+        if(dot_rotation(from,deck)<0.f)for(float& x:deck)x=-x;
+        const unsigned elapsed=tick-start;
+        if(landed||elapsed>=15)return deck;
+        float t=elapsed/15.f; // Three seconds at five ticks per second.
+        t=t*t*(3.f-2.f*t);
+        Rotation q{};
+        for(unsigned i=0;i<4;++i)q[i]=from[i]+t*(deck[i]-from[i]);
+        const float norm=std::sqrt(dot_rotation(q,q));
+        if(!(norm>0.f))return flight;
+        for(float& x:q)x/=norm;
+        return q;
+    }
+};
 inline int replenish(int current,int capacity,int budget) {
     if(current<0||capacity<=current||budget<=0)return 0;
     return std::min(budget,capacity-current);

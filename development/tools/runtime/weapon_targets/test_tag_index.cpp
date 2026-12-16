@@ -54,7 +54,28 @@ static void test_squad_and_aura(){
     assert(!rd::ew::inside(52001,0,0,0,104000*scale(1)));
     std::cout<<"PASS: four squad FPV circles, boundary stop, moving centre and scaled SX250 ECM\n";
 }
+static void test_deck_turn(){
+    using namespace rd::naval;
+    const Rotation deck{1,0,0,0};
+    for(float angle:{0.f,.8f,-1.57f,3.14159f,3.14160f,5.5f,6.283185f}){
+        const Rotation entry{std::cos(angle/2),0,0,std::sin(angle/2)};
+        DeckTurn turn;
+        auto previous=turn.sample(42,200,entry,deck,false);
+        assert(dot_rotation(previous,entry)>.99999f);
+        for(unsigned i=1;i<=48;++i){
+            const auto q=turn.sample(42,200+i,Rotation{0,0,1,0},deck,i>=46);
+            assert(std::abs(dot_rotation(q,q)-1.f)<.00001f);
+            assert(dot_rotation(q,previous)>.97f);
+            assert(std::abs(q[0])+.00001f>=std::abs(previous[0]));
+            if(i>=15)assert(std::abs(q[0])==1.f);
+            previous=q;
+        }
+        assert(dot_rotation(turn.sample(43,260,entry,deck,false),entry)>.99999f);
+        assert(std::abs(turn.sample(43,261,entry,deck,true)[0])==1.f);
+    }
+}
 int main(){
+    test_deck_turn();
     using rd::smoke::native::Float3;
     const float right[]={0,1,0,0,-1,0,0,0,0,0,1,0};
     const auto stern=rd::naval::deck_point(Float3{500,300,25},right,data::deck_xyz);

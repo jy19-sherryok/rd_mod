@@ -109,7 +109,7 @@ void* __fastcall deck_motion(void* dest,void*,const Float3* pos,const void* rota
     using Motion=void* (__thiscall*)(void*,const Float3*,const void*,unsigned,bool,const Float3*,const void*);
     auto* result=at<Motion>(0x98da10)(dest,pos,rotation,mode,flag,velocity,angular);
     std::lock_guard<std::recursive_mutex> guard(state_lock);
-    decks.motion(pos,*static_cast<Float3*>(dest),*reinterpret_cast<Float3*>(static_cast<unsigned char*>(dest)+0x20));
+    decks.motion(pos,dest);
     return result;
 }
 bool __fastcall c625_turn(void* turret,void*,float dt,float goal,float hull) {

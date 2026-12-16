@@ -144,6 +144,7 @@ struct Deck {
     unsigned launch=~0u,release_tick=0,pending=~0u,wait_tick=0;
     Float3 last_offset{};
     unsigned last_tick=~0u;
+    DeckTurn turn;
     void start_rotors(unsigned tick,Log log){
         if(launch==~0u||tick-release_tick<2)return;
         void* heli=lookup(launch);
@@ -179,7 +180,7 @@ struct Deck {
         if(cargo!=id){
             if(log)log("naval: tick=%u ship=%08x cargo=%08x -> %08x velocity=%.2f,%.2f",tick,pose.entity,cargo,id,velocity.x,velocity.y);
             // The retail order owns removal, activation and any sinking damage.
-            hide();passenger=nullptr;cargo=id;service_tick=tick;
+            hide();passenger=nullptr;cargo=id;service_tick=tick;turn={};
         }
         if(launch!=~0u&&(tick-release_tick>15||launch==id))launch=~0u;
         start_rotors(tick,log);
@@ -279,27 +280,30 @@ public:
         }
         return false;
     }
-    bool landing_socket(const void* handler,Float3& point){
-        if(decks.empty()||field<unsigned>(handler)!=0x19ba3fc)return false;
+    Deck* landing_socket(const void* handler,Float3& point,Rotation* attitude=nullptr){
+        if(decks.empty()||field<unsigned>(handler)!=0x19ba3fc)return nullptr;
         const unsigned id=field<unsigned>(handler,8);
         auto* unit=lookup(id);
-        if(!is(unit,data::naval_heli)||module_by_vtable(unit,0x19ba3fc)!=handler)return false;
+        if(!is(unit,data::naval_heli)||module_by_vtable(unit,0x19ba3fc)!=handler)return nullptr;
         auto* state=module_by_vtable(unit,0x19a26b4);
         auto* order=state?field<void*>(state,0x18):nullptr;
-        if(!order||field<unsigned>(order)!=0x19bac04)return false;
+        if(!order||field<unsigned>(order)!=0x19bac04)return nullptr;
         const unsigned ship=field<unsigned>(order,0x10);
         const auto it=decks.find(ship);
-        if(it==decks.end()||lookup(ship)!=it->second.ship||it->second.cargo!=~0u)return false;
+        if(it==decks.end()||lookup(ship)!=it->second.ship||it->second.cargo!=~0u)return nullptr;
         void* base=module_by_vtable(it->second.ship,0x19a1184);
         void* slot=module_by_vtable(it->second.ship,0x19be770);
-        if(!slot||field<unsigned>(slot,0x10)!=~0u||!base||!stationary(field<Float3>(base,0x3c)))return false;
+        if(!slot||field<unsigned>(slot,0x10)!=~0u||!base||!stationary(field<Float3>(base,0x3c)))return nullptr;
         point=socket_position(base);
-        return true;
+        if(attitude)*attitude=field<Rotation>(base,0x60);
+        return &it->second;
     }
     bool landing(void* search,float* out){
         auto* handler=static_cast<unsigned char*>(search)-0x1e8;
         Float3 point{};
-        if(!landing_socket(handler,point))return false;
+        auto* deck=landing_socket(handler,point);
+        if(!deck)return false;
+        deck->turn={};
         out[0]=point.x;out[1]=point.y;
         if(logger)logger("naval: landing tick=%u heli=%08x deck=%.0f,%.0f,%.0f",last,
             field<unsigned>(handler,8),point.x,point.y,point.z);
@@ -312,13 +316,25 @@ public:
         if(logger)logger("naval: approach tick=%u heli=%08x terrain=%.1f deck=%.1f",last,*id,terrain,point.z);
         return point.z;
     }
-    void motion(const Float3* pos,Float3& view,Float3& velocity){
+    void motion(const Float3* pos,void* event){
         const auto* flight=reinterpret_cast<const unsigned char*>(pos)-0x174;
         Float3 point{};
-        if(!landing_socket(flight,point)||!above_socket(view,point,2500.f))return;
+        Rotation target{};
+        auto* deck=landing_socket(flight,point,&target);
+        if(!deck||!above_socket(*pos,point,2500.f))return;
+        auto* bytes=static_cast<unsigned char*>(event);
+        auto& view=*static_cast<Float3*>(event);
+        auto& velocity=*reinterpret_cast<Float3*>(bytes+0x20);
         deck_floor(point.z,view.z,velocity.z);
-        if(logger)logger("naval: descent tick=%u heli=%08x mode=%u dx=%.1f dy=%.1f z=%.1f view=%.1f vz=%.1f deck=%.1f",
-            last,field<unsigned>(flight,8),field<unsigned>(flight,0x160),view.x-point.x,view.y-point.y,pos->z,view.z,velocity.z,point.z);
+        const unsigned mode=field<unsigned>(flight,0x160),id=field<unsigned>(flight,8);
+        if(mode!=8&&mode!=2)return;
+        const auto aligned=deck->turn.sample(id,last,field<Rotation>(event,0x10),target,mode==2);
+        std::memcpy(bytes+0x10,aligned.data(),sizeof(aligned));
+        // As in the parked pose, discard the flying controller's angular
+        // derivative so extrapolation cannot turn the nose away again.
+        std::memset(bytes+0x40,0,sizeof(Rotation));
+        if(logger)logger("naval: descent tick=%u heli=%08x mode=%u dx=%.1f dy=%.1f z=%.1f view=%.1f vz=%.1f deck=%.1f alignment=%.7f",
+            last,id,mode,view.x-point.x,view.y-point.y,pos->z,view.z,velocity.z,point.z,std::abs(dot_rotation(aligned,target)));
     }
     // D8C480 clears the two links before publishing the initial position,
     // and activates the passenger afterwards. Use the last confirmed pair.
