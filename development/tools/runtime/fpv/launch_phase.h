@@ -4,6 +4,10 @@
 #include <stdexcept>
 
 namespace rd::fpv {
+inline bool operator_suspended(bool vehicle, bool moving, bool panicked) {
+    return panicked || (moving && !vehicle);
+}
+
 // Simulation-time clock shared by the native adapter and reference controller.
 // Completion remains locked until the caller publishes the final pose and
 // releases weapon availability; paused simulation and a suspended operator do not age it.

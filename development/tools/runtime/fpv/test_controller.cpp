@@ -260,6 +260,23 @@ void test_swept_collision() {
     assert(e.hits == 1 && e.consumes == 1); // End point misses; swept path crosses the target.
     assert(!c.has_flights());
 }
+void test_mobile_operator() {
+    Controller c(instant_config()); FakeEngine e; c.begin_battle(1);
+    auto& source=e.units.at(key(1));
+    source.moving=true;
+    assert(c.launch(key(1),0,e)==Result::InvalidSource);
+    source.vehicle=true;
+    const auto drone=launch(c,e);
+    assert(c.order(drone,Order::Move,{100,20,87},{},e)==Result::Accepted);
+    source.position.x-=2;
+    c.pump(200,e);
+    const auto here=e.units.at(drone).position;
+    assert(here.x>10);
+    source.panicked=true;
+    c.pump(400,e);
+    assert(distance(here,e.units.at(drone).position)==0);
+    assert(c.order(drone,Order::Move,{120,20,87},{},e)==Result::InvalidOrder);
+}
 void test_link_loss_and_miss() {
     for (unsigned reason=0; reason<4; ++reason) {
         Controller c(instant_config()); FakeEngine e; c.begin_battle(1);
@@ -342,6 +359,6 @@ int main() {
     for (bool armored : {false,true})
         for (auto terminal : {Config::Terminal::FixedHeight,Config::Terminal::Dive}) test_impact(armored,terminal);
     test_target_visibility_and_move(); test_range_and_failures(); test_identity_and_battle();
-    test_swept_collision(); test_link_loss_and_miss(); test_hover_endurance(); test_locked_ascent(); test_render_endpoints(); test_native_motion();
+    test_swept_collision(); test_mobile_operator(); test_link_loss_and_miss(); test_hover_endurance(); test_locked_ascent(); test_render_endpoints(); test_native_motion();
     std::cout << "FPV lifecycle, orders, collision, range and inventory tests passed\n";
 }

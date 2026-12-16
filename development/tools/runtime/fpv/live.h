@@ -215,6 +215,18 @@ inline bool target_position(unsigned entity,Float3& position,bool* point=nullptr
     position=field<Float3>(location,0x30);
     return std::isfinite(position.x) && std::isfinite(position.y) && std::isfinite(position.z);
 }
+inline bool operator_vehicle(const UnitPose& source) {
+#ifdef RD_WEAPON_TARGETS
+    if (source.descriptor) {
+        const auto* key=static_cast<const unsigned char*>(source.descriptor)+0xc;
+        for (const auto& guid:rd::weapon_targets::data::fpv_vehicle_units)
+            if (rd::weapon_targets::data::matches(key,guid)) return true;
+    }
+#else
+    (void)source;
+#endif
+    return false;
+}
 inline bool inventory_enabled(const UnitPose& source) {
     void* unit=source.unit;
     void* wm=module(unit,0x19bf3a8);
@@ -415,7 +427,8 @@ public:
         const auto active=std::count_if(flights_.begin(),flights_.end(),[&](const auto& item){
             return item.second.source==p.entity && item.second.source_identity==p.unit;
         });
-        return {rounds, rounds && inventory_enabled(p) && active<capacity && !blocked && !panicked(p.unit) && !moving(p.unit)
+        return {rounds, rounds && inventory_enabled(p) && active<capacity && !blocked
+            && !operator_suspended(operator_vehicle(p),moving(p.unit),panicked(p.unit))
             && !(electromagnetic_blocked && electromagnetic_blocked(p)), true,
             stock_capacity(p.unit,native::inventory_slot(p))};
     }
@@ -533,7 +546,7 @@ public:
                 stop_company(f.company);
                 f.control.stop_requested=false;
             }
-            const bool paused=panic || moving(source.unit);
+            const bool paused=operator_suspended(operator_vehicle(source),moving(source.unit),panic);
             const bool resumed=f.suspended && !paused;
             if (paused && !f.suspended) {
                 f.hover_position=drone.position;

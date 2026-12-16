@@ -15,10 +15,23 @@ def render(key):
     scene.world=bpy.data.worlds.new('Slate')
     scene.world.color=(.032,.043,.058)
     if key=='Z100FS':
+        # Exercise the actual hierarchy without saving a rotated source.
+        objects=bpy.data.objects
+        station=objects['Tourelle_02']
+        fixed=[objects['Canon_01_geometry']]+[objects[f'AA_1_{n}'] for n in range(1,5)]
+        rotating=[objects['Tourelle_02_geometry'],objects['Canon_02_geometry'],objects['Fx_Tourelle2_Tir_01']]
+        assert station.parent==objects['Tourelle_01'] and 'AA_1_5' not in objects
+        start={o:o.matrix_world.copy() for o in fixed+rotating}
+        station.rotation_euler.z+=1.57
+        bpy.context.view_layer.update()
+        assert all(o.matrix_world==start[o] for o in fixed)
+        assert all(o.matrix_world!=start[o] for o in rotating)
+        station.rotation_euler.z-=1.57
+        bpy.context.view_layer.update()
         with bpy.data.libraries.load(str(WORK/'wz8/ZHJ10.blend'),link=False) as (src,dst):
             dst.meshes=src.meshes
         model=max(dst.meshes,key=lambda m:len(m.polygons))
-        for index in range(1,9):
+        for index in range(1,5):
             obj=bpy.data.objects.new('Store'+str(index),model)
             scene.collection.objects.link(obj)
             obj.parent=bpy.data.objects['AA_1_'+str(index)]
@@ -44,9 +57,12 @@ def render(key):
     if not drone:
         scene.render.resolution_x,scene.render.resolution_y=960,560
         for angle,pos in [('side',(0,-40,4)),('rear',(-30,26,22)),('front',(36,0,5)),('top',(0,0,45))]:
-            camera.ortho_scale={'top':43,'front':17,'rear':27}.get(angle,25.7)
+            camera.ortho_scale={'front':17,'rear':27}.get(angle,25.7)
             view.location=pos
             view.rotation_euler=(target-view.location).to_track_quat('-Z','Y').to_euler()
+            if angle=='top':
+                view.location=(target.x,0,45)
+                view.rotation_euler=(0,0,0)
             scene.render.filepath=str(OUT/(key+'-'+angle+'.png'))
             bpy.ops.render.render(write_still=True)
 

@@ -242,6 +242,7 @@ int main(){
     } else {
         if(data::chi_land_units.size()==6) {
             assert(checked==2 && indirect==0 && data::c625_units.size()==1);
+            assert(data::fpv_vehicle_units.size()==1 && data::fpv_vehicle_units.front()==data::scv_unit);
             assert(data::chi_ew_units.size()==1 && data::chi_ew_units.front()==data::scv_unit);
         } else assert(checked==4 && indirect==2 && data::c625_units.size()==3 && data::chi_land_units.size()>=18);
     }

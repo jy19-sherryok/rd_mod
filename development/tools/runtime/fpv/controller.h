@@ -39,6 +39,8 @@ struct Unit {
     bool armored = false;
     bool moving = false;
     bool panicked = false;
+    bool vehicle = false;
+    bool suspended() const { return operator_suspended(vehicle,moving,panicked); }
 };
 enum class Warhead { HE5, HEAT10 };
 enum class End { Impact, Destroyed, RangeExhausted, LinkLost };
@@ -164,7 +166,7 @@ public:
         struct Reset { bool& busy; ~Reset() { busy = false; } } reset{stock.busy};
         const auto unit = engine.resolve(source);
         if (!unit || !same(unit->key, source) || !unit->hunter || !unit->alive || !unit->local
-            || unit->moving || unit->panicked)
+            || unit->suspended())
             return Result::InvalidSource;
         Vec3 position = unit->position;
         position.z += config_.launch_seconds==0 ? config_.spawn_height_m : config_.launch_height_m;
@@ -194,7 +196,7 @@ public:
         const auto unit = engine.resolve(drone);
         if (!unit || !same(unit->key, drone) || !unit->alive || !unit->local) return Result::InvalidOrder;
         const auto source=engine.resolve(it->second.source);
-        if (!source || !source->alive || source->moving || source->panicked) return Result::InvalidOrder;
+        if (!source || !source->alive || source->suspended()) return Result::InvalidOrder;
         if (order == Order::AttackTarget) {
             if (!target || !valid(*target)) return Result::InvalidOrder;
             const auto enemy_unit = engine.resolve(*target);
@@ -231,7 +233,7 @@ public:
             f.travelled += external;
             f.previous = drone->position;
             const double endurance_seconds=config_.range_m/(config_.speed_kmh/3.6);
-            const bool suspended=source->moving || source->panicked;
+            const bool suspended=source->suspended();
             if (suspended) {
                 f.order=Order::Stop; f.destination=drone->position;
                 f.target.reset(); f.hit.reset();

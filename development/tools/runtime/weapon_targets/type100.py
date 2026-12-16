@@ -14,6 +14,9 @@ VEHICLES=('Z100','Z100FS')
 PASSENGERS=('CHI_a49504d6e3','CHI_82e79bba01','CHI_2760d4ea44','CHI_4f0bbbfd9a')
 SCV='Type-100 SCV'
 DISTANCE=520/7
+RACK_SIZE=4
+# BMPT stock order -> SCV stock and interface order.
+SCV_SLOTS=(2,1,0)
 
 
 def plan(units,weapons):
@@ -43,6 +46,11 @@ def plan(units,weapons):
             f=w['fields']|s['overrides']
             if spec.get('gun') and f['damage_type']=='KE':
                 f.update(arme_code=27,ap_rung=23)
+            if spec.get('vehicle')=='Z100FS' and label=='HJ-10 [LINK]':
+                # Same two counters as the retail Chaparral. Supply stocks
+                # are expressed in complete salvos, not single rounds.
+                f.update(shots_per_salvo=RACK_SIZE,display_rounds=RACK_SIZE,salvo_interval_s=20)
+                assert load['magazines'][s['magazine']]==8
             spec['slots'].append(dict(anchor=w['retail_ammo_id'],label=label,ground_fields=f,
                                       stock=load['magazines'][s['magazine']],move=s['fire_on_move']))
         yield spec
@@ -85,6 +93,8 @@ def tune(e,src,path,slot,changes,aid,scv,idx,mount_changes):
         changes['Arme']=f['arme_code']
     if aid==82055:
         changes.update(Arme=4+f['ap_rung'],PhysicalDamages=1.)
+    if scv:
+        mount_changes.update(SalvoStockIndex=SCV_SLOTS[idx],SalvoStockIndex_ForInterface=SCV_SLOTS[idx])
     if scv and idx==0:
         assert f['ap_rung']==30 and f['damage_type']=='HEAT'
         changes.update(Arme=64,PhysicalDamages=1.,IsFireAndForget=True)
@@ -136,17 +146,17 @@ def missile(e,src,path,changes,fields):
 
 def stores(e,mods,high,own):
     d=e.db
-    info=own(68155,'info',WeaponIndex=1,Count=8)
+    info=own(68155,'info',WeaponIndex=3,Count=RACK_SIZE)
     con=own(52199,'con',MeshDescriptor=high,WeaponInfos=[info])
     mods['MissileCarriage']=e.ref(e.selector(26883,'scv/rack',Connoisseur=con)[0])
     show,hide=d.read(97980)['DepictionAlternatives']
     asset=own(d.read(show['ref'])['MeshDescriptor']['ref'],'payload',FileName=resource('ZHJ10'))
     visible=own(show['ref'],'visible',MeshDescriptor=asset)
     entries=[]
-    for n in range(1,9):
-        prop=own(105065,f'flag/{n}',PhysicalProperty=f'tourelle1_missile_{n}')
+    for n in range(1,RACK_SIZE+1):
+        prop=own(105065,f'flag/{n}',PhysicalProperty=f'tourelle3_missile_{n}')
         choice=own(97980,f'choice/{n}',DepictionAlternatives=[visible,hide],Selector=prop)
-        entries.append(own(86470,f'item/{n}',WeaponIndex=1,MissileIndex=n,Depiction=choice))
+        entries.append(own(86470,f'item/{n}',WeaponIndex=3,MissileIndex=n,Depiction=choice))
     return [own(68147,'display',Missiles=entries,MissileCarriageConnoisseur=con)]
 
 
@@ -166,6 +176,13 @@ def fpv(e,report,spec):
                 _ShortDatabaseName='Descriptor_Company_RD_SCV_FPV')
     mod(m,'CompanyUnit',CompanyDescriptor=company)
     mod(m,'TypeUnit',MotherCountry='CHI')
+    common=d.read(body(d,m['Damage']))['CommonDamageDescriptor']['ref']
+    armor=d.read(common)['BlindageProperties']['ref']
+    faces=d.read(armor)
+    assert len(faces)==4 and all(d.read(v['ref'])['BaseBlindage']==5 for v in faces.values())
+    assert d.read(81198)['BaseBlindage']==6
+    private=own(armor,'armor',**{k:e.ref(81198) for k in faces})
+    mod(m,'Damage',CommonDamageDescriptor=own(common,'health',BlindageProperties=private))
     f=spec['fpv']
     assert f['airborne_per_operator']==f['carried']==2 and f['speed_kmh']==200 and f['drone_hp']==5
     optics=float(f['strike_variant']['optical_strength'])
@@ -193,7 +210,7 @@ def fpv(e,report,spec):
 
 
 def dual(e,report,slot,primary,mount,path,changes):
-    # Native alternate ammunition. Both profiles point at slot zero, as on
+    # Native alternate ammunition. Both profiles share the third slot, as on
     # stock AP/HE turrets. Only the engine-selected profile fires.
     ref=e.ref
     he=e.patch(e.clone(89986,path+'he'),**dict(changes,Arme=3,
@@ -201,7 +218,34 @@ def dual(e,report,slot,primary,mount,path,changes):
     top=e.patch(e.clone(89986,path+'top'),**dict(changes,PhysicalDamages=float(slot['ground_fields']['top_physical'])))
     report['china']['hj10']=dict(primary=primary,he=he,top=top)
     report['china']['link_air'].append(dict(ammo=he,bomb=False))
-    return ref(e.patch(e.clone(mount,path+'he-mount'),Ammunition=ref(he),TirEnMouvement=slot['move']))
+    return ref(e.patch(e.clone(mount,path+'he-mount'),Ammunition=ref(he),TirEnMouvement=slot['move'],
+                       SalvoStockIndex=2,SalvoStockIndex_ForInterface=2))
+
+
+def arrange(e,card,mid,turrets,key):
+    # The showroom walks turret lists in order, even when the stock and
+    # interface indices are explicit. Use the third logical group for
+    # the rack (as on the retail Vidra). The sockets still ride the hull's
+    # main turret and only group 2 animates the roof station.
+    station,main=(t['ref'] for t in turrets)
+    agl,=e.changes[station]['MountedWeaponDescriptorList']
+    primary,ap,he,alternate=e.changes[main]['MountedWeaponDescriptorList']
+    # Keep the registered INVENTORY guid. Hide the mount locally like
+    # the fourth ZTZ-99A slot, without changing the infantry stock.
+    hidden=e.patch(e.clone(133668,key+'fpv-mount'),SalvoStockIndex_ForInterface=-1)
+    e.patch(main,MountedWeaponDescriptorList=[ap,he])
+    e.patch(station,MountedWeaponDescriptorList=[agl],AngleRotationMax=math.tau)
+    rack=e.patch(e.clone(e.sources[main],key+'rack-group'),Tag='tourelle3',TagIndex=3,
+                 TargetPositionPhysicalPropertyName='TargetPositionTurret3',
+                 FlyingTimeAndHitPhysicalPropertyName='FlyingTimeAndHit3',
+                 MountedWeaponDescriptorList=[primary,alternate,e.ref(hidden)])
+    stocks=card['stocks']
+    stocks[:3]=[stocks[i] for i in SCV_SLOTS]
+    for row in card['equipment']:
+        row['slot']=SCV_SLOTS[row['slot']]
+    card['equipment'].sort(key=lambda row:row['slot'])
+    e.patch(mid,TurretDescriptorList=[e.ref(main),e.ref(station),e.ref(rack)],Salves=stocks,
+            HasMainSalvo=True,SalvoIsMainSalvo=[True,False,False,False])
 
 
 def registry(result,guid):
@@ -294,22 +338,43 @@ def verify(d,report,stage,specs):
             assert wm['Salves'][:3]==[40,9,44]
         else:
             check_carriage(d,m,art,data)
-            assert 'Transporter' in m and wm['Salves'][:4]==[8,24,80,2]
+            assert 'Transporter' in m and wm['Salves'][:4]==[80,24,2,2]
+            assert wm['HasMainSalvo'] and wm['SalvoIsMainSalvo']==[True,False,False,False]
+            assert [t['Tag'] for t in turrets]==['tourelle1','tourelle2','tourelle3']
+            assert math.isclose(turrets[1]['AngleRotationMax'],math.tau,rel_tol=1e-6)
+            assert any(d.read(o['ref']).get('ZAxisNode')=='Tourelle_02' and
+                       d.read(o['ref']).get('ZAxisPhysicalPropertyName')=='tourelle2' for o in art['Operators'])
+            assert b'AA_1_5' not in data
+            assert len(d.read(art['SubDepictionGenerators'][0]['ref'])['Missiles'])==RACK_SIZE
             assert d.read(body(d,m['Transporter']))['Categories']==['infanterie']
             assert m['Halo']==dict(d.read(128043)['Modules'])['Halo']
             mounts=[d.read(v['ref']) for t in turrets for v in t['MountedWeaponDescriptorList']]
-            assert [a['Ammunition']['ref'] for a in mounts if not a.get('SalvoStockIndex')]==[
+            assert [a.get('SalvoStockIndex',0) for a in mounts]==[0,0,1,2,2,3]
+            assert [a.get('SalvoStockIndex_ForInterface',0) for a in mounts]==[0,0,1,2,2,-1]
+            assert [v['label'] for v in card['equipment']]==['30mm','30mm','AGL','HJ-10 [LINK]']
+            assert mounts[2]['Ammunition']['ref']==card['equipment'][2]['ammo']
+            assert all(d.read(a['Ammunition']['ref']).get('AffichageMenu') for a in mounts[:-1])
+            assert mounts[-1]['Ammunition']=={'ref':127476}
+            assert d.read(127476)['AffichageMenu']
+            assert [a['Ammunition']['ref'] for a in mounts if a.get('SalvoStockIndex')==2]==[
                 db['hj10']['primary'],db['hj10']['he']]
     for k,code,hp in [('primary',64,1),('he',3,10),('top',64,.35)]:
         a=d.read(db['hj10'][k])
+        for field in ('NbTirParSalves','AffichageMunitionParSalve','TempsEntreDeuxSalves'):
+            assert a[field]==retail.read(85487)[field]
+        assert a['AffichageMunitionParSalve']*scv['stocks'][2]==8
         assert a['Arme']==code and math.isclose(a['PhysicalDamages'],hp,rel_tol=1e-6)
         p=dict(d.read(a['MissileDescriptor']['ref'])['Modules'])
         assert d.read(mesh(d,d.read(appearance(d,p['ApparenceModel'])))['ref'])['FileName']==resource('ZHJ10')
     drone=db['drone']
     m=dict(d.read(drone['unit'])['Modules'])
     assert d.read(mesh(d,d.read(appearance(d,m['ApparenceModel'])))['ref'])['FileName']==resource('ZFPV100')
-    assert d.read(body(d,m['Damage']))['MaxDamages']==5
+    damage=d.read(body(d,m['Damage']))
+    assert damage['MaxDamages']==5
+    for common,tier in [(damage['CommonDamageDescriptor']['ref'],6),(133654,5)]:
+        faces=d.read(d.read(common)['BlindageProperties']['ref'])
+        assert len(faces)==4 and all(d.read(v['ref'])['BaseBlindage']==tier for v in faces.values())
     assert d.read(body(d,m['MouvementHandler']))['Maxspeed']==200*52
     assert d.read(body(d,m['ScannerConfiguration']))['OpticalStrength']==220
     assert d.read(drone['heat'])['Arme']==49 and d.read(drone['he'])['PhysicalDamages']==5
-    print('PASS: stock ZTZ-85-III, two dedicated tracked vehicles, eight independent stores, four SCV pairs and CN093')
+    print('PASS: stock ZTZ-85-III, two dedicated tracked vehicles, four visible stores, two salvos, hidden FPV, AGL station, four SCV pairs and CN093')

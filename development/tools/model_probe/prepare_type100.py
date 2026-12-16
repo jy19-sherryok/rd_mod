@@ -121,10 +121,18 @@ for s in sides:
         for i in range(6):
             plate(-8.12+i*.69,s*4.48,3.54,.054,.069,1.02,1)
     slats(-6.98,s*1.78,4.38 if scv else 4.29,2.27,1.74,9)
+    start=len(verts)
     panel(3.52,s*1.25,4.35,1.28,1.53,0)
     plate(3.99,s*1.25,4.52,.27,.73,.18,1,.04)
     plate(4.13,s*1.25,4.533,.025,.57,.095,7)
-    if not scv:
+    if scv:
+        # The forward deck on part 338 steps down at the rear of the
+        # hatches, then falls 1:8. Seat the whole assembly on that slope.
+        for i in range(start,len(verts)):
+            a,b,c=verts[i]
+            a+=.57
+            verts[i]=(a,b,c-4.35+3.77-.125*(a-4.09))
+    else:
         part(61,(5.7,s*3.13,3.91),(.078,s*.083,.068))
 # finish_chassis binds these faces directly to the Chassis root. Draining
 # the buffer to a child here leaves the showroom without root bounds.
@@ -136,45 +144,45 @@ z=4.6
 turn=pivot('Tourelle_01',(x,0,z),base)
 disk(x,0,z,1.84,.27,2,1,32)
 if scv:
+    station=(18,42,53,70,164)
     for k in parts.files:
         if k.startswith('n') and str(parts[k]).startswith('炮塔修改'):
             n=int(k[1:])
-            if n not in (22,10,122,204):
+            if n not in (22,10,122,204,*station):
                 part(n,(x+2.67,0,5.8),.059,1 if n in (26,164,53,42) else 0,offset=True)
     h=5.81
     top=7.03
 else:
     # The broad roof is surrounded by two different handed inner and
     # outer cheek panels. The small raised module belongs at the rear.
-    sidewall(0,3.72,[(x-5.46,4.99),(x+2.73,4.74),(x+3.7,5.25),
-                        (x+2.86,6.22),(x-4.99,6.63),(x-5.46,6.21)],0)
-    part(10,(x-1.28,0,6.44),(.077,.078,.072))
+    # Kit steps 13–15. Use the common XY origin preserved in the
+    # print files. Z is per print plate and must be set separately.
+    def shell(n,cx,cy,cz,mirror=1):
+        part(n,(x+(2534-cx)*.074,(5467.3-cy)*.071,cz),(.074,.071*mirror,.072))
+    shell(4,2559,5467.3,5.63)
+    shell(10,2559,5467.3,6.73)
     for s in sides:
-        part(6 if s<0 else 8,(x-.36,s*2.42,5.62),(.076,.069,.072))
-        part(29 if s<0 else 2,(x-.39,s*2.73,5.63),(.073,.068,.071))
-        part(41,(x-.58,s*3.15,5.43),(.076,-s*.069,.072))
-        plate(x+2.57,s*2.69,5.42,.32,.71,.52,1,.08)
-        for off in [-.15,.15]:
-            disk(x+2.744,s*2.69+off,5.46,.078,.086,0,7,8)
+        shell(29 if s<0 else 2,2547.1 if s<0 else 2546.8,5467.3-s*17.1,5.75)
+        shell(6 if s<0 else 8,2548.3,5467.3-s*33.2,5.63)
+        shell(41,2548.7,5467.3-s*42,5.53,s)
         plate(x-3.29,s*1.67,6.8,.59,.59,.65,0,.06)
         for j in [-1,1]:
             for m in [-1,1]:
                 disk(x-3.27,s*1.67+.14*j,7.15+m*.145,.117,.98,0,1,10)
                 disk(x-2.767,s*1.67+.14*j,7.15+m*.145,.096,.043,0,6,10)
-    part(43,(x-5.13,0,5.75),.078,1)
+    shell(43,2618.3,5467.1,5.73)
     h=5.47
     top=6.6
 if scv:
     for s in sides:
         for a in (-1.45,1.04):
             plate(x+a,s*2.91,6.04,.27,1.83,.29,1,.06)
-            plate(x+a,s*3.82,6.60,.17,.11,1.29,1,.035)
+            plate(x+a,s*3.82,6.18,.17,.11,.48,1,.035)
         plate(x-.22,s*3.16,6.16,3.84,.68,.21,1,.064)
         for j in range(2):
             y=s*(3.07+j*.62)
             plate(x-.22,y,6.23,3.85,.23,.21,3)
-            for level in range(2):
-                pivot('AA_1_'+str(1+2*j+(s>0)+4*level),(x-.22,y,6.56+.6*level),turn)
+            pivot('AA_1_'+str(1+2*j+(s>0)),(x-.22,y,6.56),turn)
 bind(turn)
 axis=pivot('Axe_Canon_01',(x,0,h),turn)
 geo=pivot('Canon_01',(x,0,h),axis)
@@ -190,10 +198,13 @@ else:
 for i in (1,2):
     pivot('Fx_Tourelle1_Tir_0'+str(i),(x+reach,0,h),geo)
 bind(geo)
-u,v,t=(x+1.31,-.85,6.08) if scv else (x-2.76,0,7.18)
+u,v,t=(-2.01,0,6.61) if scv else (x-2.76,0,7.18)
 secondary=pivot('Tourelle_02',(u,v,t),turn)
 disk(u,v,t-.18,.394,.51,2,1,18)
-if not scv:
+if scv:
+    for n in station:
+        part(n,(x+2.67,0,5.8),.059,1 if n in (42,53,164) else 0,offset=True)
+else:
     disk(u,v,t-.49,.58,.46,2,0,20)
     for side in sides:
         plate(u,v+.42*side,t+.36,.81,.17,1.12,0,.04)
@@ -203,11 +214,11 @@ if not scv:
     disk(u+.657,v-.16,t+.29,.175,.07,0,7)
     disk(u+.657,v+.19,t+.29,.096,.07,0,4)
 bind(secondary)
-lift=.21 if scv else .95
+lift=.46 if scv else .95
 tilt=pivot('Axe_Canon_02',(u,v,t+lift),secondary)
 tip=pivot('Canon_02',(u,v,t+lift),tilt)
 if scv:
-    part(404,(u+1.26,v,t+.21),.059,1)
+    part(404,(u+1.26,v,t+lift),.059,1)
 else:
     plate(u+.22,v,t+lift,1.78,.47,.36,1,.043)
     plate(u+1.32,v,t+lift,.76,.33,.29,0,.032)

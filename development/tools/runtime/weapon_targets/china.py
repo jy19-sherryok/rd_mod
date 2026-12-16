@@ -1188,13 +1188,14 @@ def arm_cards(packed, report, cards, labels):
                 mounts[mi] = e.ref(e.patch(e.clone(m['ref'],path+'mount'),Ammunition=e.ref(private),**mount_changes))
                 card['equipment'].append(dict(ammo=private,source=aid,slot=idx,stock=slot['stock'],
                                               label=slot.get('label')))
-            if spec.get('vehicle')=='Z100FS' and spec.get('ground') and ti==0:
-                mounts.append(e.ref(133668))
             if mounts!=old:
                 mounts = [m for m in mounts if m]
                 assert mounts
                 turrets[ti] = e.ref(e.patch(e.clone(tr['ref'],key+str(ti)),MountedWeaponDescriptorList=mounts))
-        e.patch(mid,TurretDescriptorList=turrets,Salves=card['stocks'])
+        if spec.get('vehicle')=='Z100FS' and spec.get('ground'):
+            type100.arrange(e,card,mid,turrets,key)
+        else:
+            e.patch(mid,TurretDescriptorList=turrets,Salves=card['stocks'])
     return e.finish()
 
 
@@ -1247,6 +1248,7 @@ def registry(d, report, guid):
                        ('chi_land',lambda c:c['smoke']==8),
                        ('chi_naval',lambda c:c['smoke']==16),
                        ('chi_ew',lambda c:c['role']=='EW_GROUND' or 'EW' in c['tags'] and c.get('vehicle')=='Z100FS'),
+                       ('fpv_vehicle',lambda c:c.get('vehicle') and 'FPV' in c['tags']),
                        ('chi_fpv',lambda c:c['role']=='FPV'),
                        ('chi_illum',lambda c:c['role']=='MORTAR' and 'ILLUM' in c['tags']),
                        ('chi_engineer',lambda c:c['donor']==133474)]:
