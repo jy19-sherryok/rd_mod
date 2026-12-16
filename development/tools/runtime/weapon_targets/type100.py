@@ -311,7 +311,7 @@ def verify(d,report,stage,specs):
         check_airframe_buffer(spk,name.lower().encode())
     del spk
     db=report['china']
-    cards=db['cards'][3:]
+    cards=[c for c in db['cards'] if not specs[c['id']].get('air')]
     assert len(cards)==6
     retail=APSEditor(Edat(STOCK/'131544/NDF_Win.dat').get(MEMBER)).db
     for i in RESTORE:

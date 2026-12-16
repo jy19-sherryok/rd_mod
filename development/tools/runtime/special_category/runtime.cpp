@@ -1,10 +1,12 @@
-// Independent tenth deck category experiment. Retail EXE stays unchanged on disk.
+// SPECIAL base layer and optional AIRBORNE extension for the unified build.
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <windows.h>
 #include <array>
 #include <cstdint>
 #include <cstring>
+#include <cwchar>
+#include <iterator>
 #include <vector>
 #include <algorithm>
 #include "wrg_patcher.h"
@@ -13,8 +15,27 @@ namespace {
 const WrgApi* api=nullptr;
 template<class T> T at(unsigned address) { return reinterpret_cast<T>(address); }
 struct Text { unsigned type,token,string,object; };
-Text* special(Text* output) {
-    struct Wide { wchar_t small[8]; unsigned size,capacity; } source{L"SPECIAL",7,7};
+struct Category { unsigned factory, purchase, queue; const wchar_t* name; };
+constexpr Category extra[]{
+    {14,11,10,L"SPECIAL"},
+#ifdef RD_AIRBORNE
+    {15,12,7,L"AIRBORNE"},
+#endif
+};
+const unsigned categories[]{3,6,13,9,10,14,
+#ifdef RD_AIRBORNE
+    15,
+#endif
+    8,11,7,12};
+static_assert(std::size(categories)==9+std::size(extra));
+Text* category_text(Text* output,const wchar_t* name) {
+    // Retail wide strings use inline storage only up to seven characters.
+    struct Wide { union { wchar_t small[8]; const wchar_t* pointer; }; unsigned size,capacity; };
+    Wide source{};
+    source.size=static_cast<unsigned>(std::wcslen(name));
+    source.capacity=std::max(7u,source.size);
+    if(source.size>7) source.pointer=name;
+    else std::memcpy(source.small,name,(source.size+1)*sizeof(wchar_t));
     unsigned shared=0;
     using String=void* (__thiscall*)(unsigned*,const void*);
     using Make=void* (__thiscall*)(Text*,const unsigned*,unsigned);
@@ -26,21 +47,24 @@ Text* special(Text* output) {
 }
 Text* __cdecl short_name(Text* output,unsigned factory) {
     using Original=Text* (__cdecl*)(Text*,unsigned);
-    return factory==14?special(output):at<Original>(0xc9f630)(output,factory);
+    for(const auto& c:extra) if(factory==c.factory) return category_text(output,c.name);
+    return at<Original>(0xc9f630)(output,factory);
 }
 Text* __cdecl long_name(Text* output,unsigned factory) {
     using Original=Text* (__cdecl*)(Text*,unsigned);
-    return factory==14?special(output):at<Original>(0xc95c60)(output,factory);
+    for(const auto& c:extra) if(factory==c.factory) return category_text(output,c.name);
+    return at<Original>(0xc95c60)(output,factory);
 }
-const unsigned categories[]{3,6,13,9,10,14,8,11,7,12};
 unsigned __cdecl production_category(unsigned factory) {
     using Original=unsigned (__cdecl*)(unsigned);
     // Production category 10 is the retail ALL sentinel; preserve it.
-    return factory==14?11:at<Original>(0xbcbff0)(factory);
+    for(const auto& c:extra) if(factory==c.factory) return c.purchase;
+    return at<Original>(0xbcbff0)(factory);
 }
 unsigned __cdecl production_factory(unsigned category) {
     using Original=unsigned (__cdecl*)(unsigned);
-    return category==11?14:at<Original>(0xbcc990)(category);
+    for(const auto& c:extra) if(category==c.purchase) return c.factory;
+    return at<Original>(0xbcc990)(category);
 }
 struct Availability {unsigned category;unsigned status;};
 static_assert(sizeof(Availability)==8);
@@ -62,22 +86,21 @@ void __fastcall ordered_availability(void* self,void*,void* output,bool multiple
 bool __fastcall seed_production_category(void* map,void*,const unsigned* key,unsigned** result) {
     using Insert=bool (__thiscall*)(void*,const unsigned*,unsigned**);
     // 132FFE0 looks up each pack before marking availability. Its initial map
-    // contains only 1..9, so insert SPECIAL before that first lookup. Category
+    // contains only 1..9, so insert extra rows before that first lookup. Category
     // 10 remains the ALL sentinel and must not become a purchase tab.
-    if(*key==1) {
-        const unsigned special_category=11;
+    if(*key==1) for(const auto& c:extra) {
         unsigned* entry=nullptr;
-        at<Insert>(0xd59850)(map,&special_category,&entry);
-        entry[0]=special_category;
+        at<Insert>(0xd59850)(map,&c.purchase,&entry);
+        entry[0]=c.purchase;
         reinterpret_cast<unsigned char*>(entry)[4]=0;
     }
     return at<Insert>(0xd59850)(map,key,result);
 }
 unsigned __fastcall spawn_queue(void* manager,void*,unsigned factory) {
     using Original=unsigned (__thiscall*)(void*,unsigned);
-    // Factory 14 has no retail spawn queue. Reuse the ground/recon spawning
-    // service while keeping descriptors, cards and purchase categories at 14.
-    return at<Original>(0xc17440)(manager,factory==14?10:factory);
+    // Keep card identities separate from the existing ground and air services.
+    for(const auto& c:extra) if(factory==c.factory) return at<Original>(0xc17440)(manager,c.queue);
+    return at<Original>(0xc17440)(manager,factory);
 }
 int install() {
     if(api->module_base("WarGame3.exe")!=0x400000) return WRG_ERR_VERSION;
@@ -89,7 +112,7 @@ int install() {
         patches.push_back(p);
     };
     word(0xc94f16,0x19b6414,reinterpret_cast<unsigned>(categories));
-    word(0xc94f1d,9,10);
+    word(0xc94f1d,9,static_cast<unsigned>(std::size(categories)));
     const auto call=[&](unsigned site,unsigned original,unsigned replacement) {
         Patch p{site,{0xe8,0,0,0,0},{0xe8,0,0,0,0}};
         const auto before=original-site-5, after=replacement-site-5;
@@ -127,11 +150,11 @@ int install() {
     FlushInstructionCache(GetCurrentProcess(),nullptr,0); return WRG_OK;
 }
 void event(WrgEvent ev,const void*,void*) {
-    if(ev==WRG_EV_GAME_LOADED) api->log("special-category: independent category install=%d",install());
+    if(ev==WRG_EV_GAME_LOADED) api->log("special-category: independent category install=%d rows=%u",install(),static_cast<unsigned>(std::size(categories)));
 }
 }
 extern "C" __declspec(dllexport) int WrgPluginInit(const WrgApi* host,WrgPlugin* self) {
     if(!host || !self || host->api_version!=0x10000) return WRG_ERR_VERSION;
     api=host; self->api_version=0x10000; self->name="Independent special category (offline experiment)";
-    self->version="0.2.0-purchase-order"; return api->on_event(event,nullptr);
+    self->version="0.3.0-category-rows"; return api->on_event(event,nullptr);
 }

@@ -31,7 +31,8 @@ def sources():
 def payloads(stage):
     paths=[stage/'NDF_Win.dat',stage/'ZZ_Win.dat',
             stage/'runtime/smoke_capture.wrgp.dll',stage/'controller/RDController.exe',stage/'verification.json',
-            ROOT/'development/build/air-command/runtime/air_command.wrgp.dll']
+            ROOT/'development/build/air-command/runtime/air_command.wrgp.dll',
+            ROOT/'development/build/air-command/runtime/build.json',stage/'runtime/special_category.wrgp.dll']
     paths += [stage/'missile_data.h',stage/'missile/report.json',stage/'missile/NDF_Win.dat']
     paths += [stage/'loitering_data.h',stage/'loitering/report.json',stage/'loitering/NDF_Win.dat']
     paths += [stage/'report.json',stage/'chi-plan.json']+list(stage.glob('*.h'))

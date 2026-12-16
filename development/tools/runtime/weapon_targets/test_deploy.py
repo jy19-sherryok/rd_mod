@@ -51,6 +51,10 @@ class Deployment(Base):
         self.lower.parent.mkdir();self.lower.write_bytes(data);self.original[self.lower]=data
         patch.object(layer,'LOWER',self.lower.parent).start();patch.object(common,'deploy',layer.deploy).start()
         r=json.loads((self.stage/'report.json').read_text())
+        r['components']=['airborne-category']
+        routing=self.stage.parent/'air-command/runtime/build.json'
+        routing.write_text(json.dumps(dict(json.loads(routing.read_text()),airborne=1)))
+        (self.stage/'runtime/special_category.wrgp.dll').write_bytes(b'eleven categories')
         r.update(version='test',categories={},aps={'unit':126813,'rounds':4},ndf_sha256=layer.deck.digest(self.stage/'NDF_Win.dat'),loc_sha256=layer.deck.digest(self.stage/'ZZ_Win.dat'))
         r['ammo_tags']={'schema':1,'ammo':[],'targets':[]}
         r['artillery_fx']={'effect':1}
@@ -65,11 +69,14 @@ class Deployment(Base):
         self.original[controller]=controller.read_bytes()
     def test_registered_catalog_roundtrip(self):
         layer.deploy('install')
+        plugin=self.active/'special_category.wrgp.dll'
+        self.assertEqual(plugin.read_bytes(),b'eleven categories')
         data=json.loads((self.active/'weapon_targets.json').read_text())
         report=json.loads((self.stage/'report.json').read_text())
         for key in ('ammo_tags','artillery_fx','bomb_fx','naval','fpv_control','sx250_aura','china','full_salvo'):
             self.assertEqual(data[key],report[key])
         layer.deploy('restore')
+        self.assertFalse(plugin.exists())
         self.assertFalse((self.active/'weapon_targets.json').exists())
     def test_stale_lower_layer_blocks_all_writes(self):
         (self.active/self.files[0]).write_bytes(b'unknown')

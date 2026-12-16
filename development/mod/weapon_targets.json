@@ -1,11 +1,26 @@
 {
   "schema": 1,
-  "version": "0.34.0-scv-reveal",
+  "version": "0.35.0-airborne",
   "full_salvo": {"unit": 20809, "air_optics": 170, "point_limit_units": 16777216.0},
   "naval": {"ship": 20285, "heli": 20393, "option_id": 1007},
   "fpv_control": {"operators": [18889, 127509, 20111, 19563], "radius_m": 3500},
   "sx250_aura": {"unit": 128043, "ecm_points": 20},
   "china_roster": "wz8",
+  "y20": {
+    "id": "Y20", "platform": "CHI_Y20", "name": "Y-20", "donor": 127538,
+    "mesh": "Y20", "air": "MISSION", "photo": "y20", "price": 150,
+    "fields": {
+      "year": 2016, "hp": 10, "speed": 750, "combat_speed": 750,
+      "altitude_m": 800, "spawn_altitude_m": 800, "ecm": 20,
+      "turn_radius_m": 1000, "fuel": 10000, "endurance_s": 300,
+      "packs": 1, "available_rookie": 0, "available_trained": 3,
+      "available_hardened": 2, "available_veteran": 0, "available_elite": 0,
+      "stealth": 1, "prototype": false, "optics": 40, "sea_optics": 40,
+      "air_optics": 40, "ground_vision_m": 3500, "sea_vision_m": 3500,
+      "air_vision_m": 7000, "size_modifier": 0, "deploy_time_s": 0,
+      "armor_front": 0, "armor_sides": 0, "armor_rear": 0, "armor_top": 0
+    }
+  },
   "wz8": {
     "id": "L_8e01945abff5", "platform": "CHI_a9f3e16306",
     "donor": 127538, "price": 100, "photo": "503_3",

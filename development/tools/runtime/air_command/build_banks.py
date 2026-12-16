@@ -5,19 +5,28 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from air_command_probe import GAME, ROOT, MEMBER, Editor, Edat
+from special_category.airborne import AIRBORNE
 
 ndf=Path(sys.argv[1]) if len(sys.argv)>1 else GAME/'mods/ztz85iia_model_probe/131544/NDF_Win.dat'
 db=Editor(Edat(ndf).get(MEMBER)).db
+# Older staged layers still build the original three-page adapter.
+manager,=(db.read(i) for i in range(len(db.o)) if db.cls(i)=='TShowRoomDeckRuleManager')
+banks={7:'air',12:'naval',14:'special'}
+if AIRBORNE in dict(manager['DefaultSlotMatrix']):
+    banks[AIRBORNE]='airborne'
+indices={factory:i for i,factory in enumerate(banks)}
 keys=[]
 for oid in range(len(db.o)):
     if db.cls(oid)!='TUniteAuSolDescriptor':continue
     row=db.read(oid)
-    if row.get('Factory') not in (7,12,14) or 'AttacheAeroport' not in dict(row.get('Modules',[])):continue
-    keys.append((row['DescriptorId'],{7:0,12:1,14:2}[row['Factory']]))
+    if row.get('Factory') not in indices or 'AttacheAeroport' not in dict(row.get('Modules',[])):continue
+    keys.append((row['DescriptorId'],indices[row['Factory']]))
 assert len(keys)==len({guid for guid,_ in keys}) and any(bank==1 for _,bank in keys)
 stage=ROOT/'development/build/air-command/runtime'
 stage.mkdir(parents=True,exist_ok=True)
 rows=['#pragma once','#include <array>','#include <cstdint>',
+      f'inline constexpr unsigned bank_count={len(banks)};',
+      'inline constexpr const wchar_t* bank_names[]={'+','.join(f'L"{s}"' for s in banks.values())+'};',
       'struct DescriptorKey { std::array<std::uint8_t,16> guid; unsigned bank; };',
       f'inline const std::array<DescriptorKey,{len(keys)}> descriptor_keys{{{{']
 for guid,bank in keys:
@@ -25,7 +34,7 @@ for guid,bank in keys:
     rows.append(f'    DescriptorKey{{{{{values}}},{bank}}},')
 rows.append('}};')
 (stage/'banks.h').write_text('\n'.join(rows)+'\n',encoding='utf8')
-counts={name:sum(bank==i for _,bank in keys) for i,name in enumerate(('air','naval','special'))}
+counts={name:sum(bank==i for _,bank in keys) for i,name in enumerate(banks.values())}
 print(json.dumps(counts))
 # Bind routing to the exact source archive. Build.cmd seals the DLL hash after link.
 (stage/'routing.json').write_text(json.dumps({'ndf_sha256':hashlib.sha256(ndf.read_bytes()).hexdigest(),

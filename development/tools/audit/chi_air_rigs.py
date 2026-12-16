@@ -44,6 +44,7 @@ def inspect(key, source_only, cn135=False):
     gear = key.startswith(('LG','GEAR'))
     folder = WORK/'imports/wz8' if cn135 else ART
     gj = cn135 and 'GJ11' in key
+    y20 = cn135 and key in ('Y20','LGY20')
     atlas = (Path(__file__).resolve().parents[3]/'model resources/CHI/WZ-8/CN135_WZ-8wz-8_tex.png'
              if cn135 and key=='WZ8' else folder/(key+'_paint.png'))
     master = (folder/(key+'.fbx')).read_bytes()
@@ -54,11 +55,13 @@ def inspect(key, source_only, cn135=False):
     assert not image.packed_file and Path(bpy.path.abspath(image.filepath)).samefile(atlas)
     geom = bpy.data.objects['Chassis_geometry']
     points = [geom.matrix_world @ v.co for v in geom.data.vertices]
-    floor = -2.38 if gj else .285-3.508432/3 if cn135 else -3.15514
+    floor = -4.46 if y20 else -2.38 if gj else .285-3.508432/3 if cn135 else -3.15514
     if gear:
         assert abs(min(p.z for p in points)-floor)<.002
         if gj:
             assert abs(max(p.z for p in points)-floor-1.68059)<.002
+        elif y20:
+            assert abs(max(p.z for p in points)+1.01)<.01
         elif cn135:
             assert abs(max(p.z for p in points)-floor-3.508432/3)<.002
     elif cn135:
@@ -94,7 +97,7 @@ def inspect(key, source_only, cn135=False):
         rig, = [o for o in bpy.data.objects if o.type=='ARMATURE']
         names = set(rig.data.bones.keys())
         assert not any('pilot' in name.lower() for name in names)
-        expected = {'Chassis','FrontAxle' if gear else 'Canon_01_geometry'}
+        expected = {'Chassis','FrontAxle' if gear else 'Airframe' if y20 else 'Canon_01_geometry'}
         if gear:
             for name,sign in [('Train_Avant',1),('Train_Arriere',-1)]:
                 contact=rig.data.bones[name].head_local
@@ -132,7 +135,7 @@ def inspect(key, source_only, cn135=False):
 
 if __name__=='__main__':
     cn135 = '--cn135' in sys.argv
-    for aircraft in (('WZ8','GJ11AT','GJ11LB') if cn135 else MODELS):
+    for aircraft in (('WZ8','GJ11AT','GJ11LB','Y20') if cn135 else MODELS):
         for key in (aircraft,'LG'+aircraft):
             inspect(key,'--source-only' in sys.argv,cn135)
     if not cn135:

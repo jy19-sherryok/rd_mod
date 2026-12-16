@@ -14,20 +14,20 @@ inline unsigned bank_of(const void* descriptor) {
     return ~0u;
 }
 struct Callback { const unsigned* vtable=nullptr; };
-struct Panel { Callback callback; void* root=nullptr; unsigned selected=0; bool dirty=false; std::array<void*,3> buttons{}; };
+struct Panel { Callback callback; void* root=nullptr; unsigned selected=0; bool dirty=false; std::array<void*,bank_count> buttons{}; };
 inline std::map<void*,Panel> panels;
 inline void __fastcall clicked(void* self,void*,void*,unsigned action) {
     auto& panel=*static_cast<Panel*>(self);
-    if(action<0xa100 || action>0xa102 || !panel.root) return;
+    if(action<0xa100 || action>=0xa100+bank_count || !panel.root) return;
     panel.selected=action-0xa100;
-    for(unsigned i=0;i<3;++i) {
+    for(unsigned i=0;i<bank_count;++i) {
         using Select=void (__thiscall*)(void*,unsigned);
         at<Select>(0x11693e0)(panel.buttons[i],0); // release the previous selection lock
         at<Select>(0x1169490)(panel.buttons[i],i==panel.selected);
         at<Select>(0x11693e0)(panel.buttons[i],i==panel.selected);
     }
     panel.dirty=true;
-    api->log("air-command: selected %s",panel.selected==0?"air":panel.selected==1?"naval":"special");
+    api->log("air-command: selected %ls",bank_names[panel.selected]);
 }
 inline const unsigned callback_vtable[]{reinterpret_cast<unsigned>(&clicked)};
 inline void label(void* button,const wchar_t* value) {
@@ -75,8 +75,10 @@ inline void ensure(void* root) {
     using Bind=void (__thiscall*)(void*,void*,unsigned);
     using Enable=void (__thiscall*)(void*,unsigned);
     panel.root=root; panel.callback.vtable=callback_vtable;
-    const wchar_t* names[]{L"air",L"naval",L"special"};
-    for(unsigned i=0;i<3;++i) {
+    // Keep the original three aircraft rows and the same total tab width.
+    constexpr float widths[]{63.f,80.f,102.f,119.f};
+    static_assert(bank_count==3 || bank_count==4);
+    for(unsigned i=0;i<bank_count;++i) {
         void* button=allocate(0x2d0);
         if(!button) return;
         button=at<Construct>(0x116ef50)(button,style,context);
@@ -84,8 +86,8 @@ inline void ensure(void* root) {
         // Text buttons use the compact view's layout interface at +0x30;
         // +0x70 is a different interface and its +4 is the context pointer.
         void* bounds=at<Layout>(0x5cb300)(offset(button,0x30));
-        put(bounds,0x10,123.0f); put(bounds,0x14,24.0f);
-        label(button,names[i]);
+        put(bounds,0x10,bank_count==4?widths[i]:123.0f); put(bounds,0x14,24.0f);
+        label(button,bank_names[i]);
         at<Bind>(0x1169380)(button,&panel.callback,0xa100+i);
         at<Enable>(0x1169360)(offset(button,8),1);
         at<Enable>(0x1169490)(button,i==0);
@@ -100,7 +102,7 @@ inline void ensure(void* root) {
     at<Invalidate>(0x10c11a0)(column,1); at<Invalidate>(0x10c11a0)(root,1);
     using Reflow=void (__thiscall*)(void*);
     at<Reflow>(0x11d12f0)(root);
-    api->log("air-command: attached air/naval/special tabs root=%p",root);
+    api->log("air-command: attached %u tabs root=%p",bank_count,root);
 }
 inline unsigned selected(void* root) {
     const auto found=panels.find(root);

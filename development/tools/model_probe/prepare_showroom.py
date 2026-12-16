@@ -273,7 +273,7 @@ def jet():
 
 
 def export(key, builder=None, aircraft=None, axle=None, *, props=(), stations=None, texture=None, displays=(),
-           smooth_angle=None):
+           smooth_angle=None, gun_anchors=True):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene=bpy.context.scene
     scene.unit_settings.system='METRIC'
@@ -290,9 +290,12 @@ def export(key, builder=None, aircraft=None, axle=None, *, props=(), stations=No
         (builder or jet)()
         tail,offset,tip,half=aircraft or (-16.42,1.26,-9.7,10.57)
         # Reuse only the names expected by the existing game effects.
-        mount=anchor('Canon_01',anchor('Axe_Canon_01',anchor('Tourelle_01',base)))
-        anchor('Fx_Tourelle1_Tir_01',mount,(5.5,0,1))
-        anchor('Fx_Tourelle2_Tir_01',base)
+        if gun_anchors:
+            mount=anchor('Canon_01',anchor('Axe_Canon_01',anchor('Tourelle_01',base)))
+            anchor('Fx_Tourelle1_Tir_01',mount,(5.5,0,1))
+            anchor('Fx_Tourelle2_Tir_01',base)
+        else:
+            mount=anchor('Airframe',base)
         anchor('Cockpit',base,(9.5,0,2.7))
         for name,pos in displays:
             anchor(name,base,pos)

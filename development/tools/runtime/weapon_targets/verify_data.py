@@ -47,6 +47,9 @@ def verify():
     attached.update(index[int(a)]['missile'] for a,src in r['link_fx']['splits'].items() if src in attached)
     interceptor_index={a['ammo']:a for a in r['interceptors']}
     expected=set(config['fpv_units'])|{config['ztz99a_aps']['unit'],loit['entity']}
+    from special_category import airborne
+    assert 'airborne-category' in r['components']
+    expected.update(airborne.verify(old,d,r['china']['cards']))
     assert r['interception']==config['interception']
     assert r['interception']['land_radar']==['RADAR_AA','C625_AA']
     assert r['interception']['radar_gun_bomb_shell_mlrs_multiplier']==1.5

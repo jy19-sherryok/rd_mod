@@ -1,5 +1,8 @@
 # 独立 SPECIAL 单位大类
 
+统一版 0.35.0 在此基础上增加了第十一类 [AIRBORNE](AIRBORNE.md)。
+以下内容记录单独构建 SPECIAL 时的十类布局。
+
 零售版 131544 的离线实验层，位于 FPV、装甲组卡、SAHOL 联盟和 air/naval 指挥层之上。
 保留原来的九类与 RECON，新增第十个组卡行和战场购买分类 SPECIAL。
 数据使用原有但未用于这九类的 `Factory=14 (Defense)`，不是把 RECON 改名。

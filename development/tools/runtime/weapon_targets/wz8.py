@@ -1,4 +1,4 @@
-"""Chinese unmanned aircraft above the frozen TEST graph."""
+"""Chinese aircraft above the frozen TEST graph."""
 from collections import Counter
 import hashlib
 import json
@@ -12,14 +12,14 @@ from fpv.build_data import ROOT, Edat, MEMBER
 from fpv.deploy import ACTIVE
 from weapon_targets.aps import APSEditor
 from weapon_targets.c625 import BASE, DIST, WORK, baseline, appearance, mesh, retain_proxies
-from weapon_targets.china import DRAFT, PHOTOS, TEST, portraits
+from weapon_targets.china import DRAFT, TEST, portraits, photo_path
 from weapon_targets import link_atgm_fx
 
 CONFIG = ROOT/'development/mod/weapon_targets.json'
 ART = WORK/'imports/wz8'
 SOURCE = ROOT/'model resources/CHI/WZ-8'
 SKINS = {'WZ8':SOURCE/'CN135_WZ-8wz-8_tex.png','LGWZ8':ART/'LGWZ8_paint.png'}
-SKINS.update({key:ART/(key+'_paint.png') for key in ('GJ11AT','GJ11LB','LGGJ11AT','LGGJ11LB','ZCM502')})
+SKINS.update({key:ART/(key+'_paint.png') for key in ('GJ11AT','GJ11LB','LGGJ11AT','LGGJ11LB','ZCM502','Y20','LGY20')})
 CM_MESH = 'GameData:/Assets/3D/Units/ZZ_XJU9_ZCM502_CHI/ZZ_XJU9_ZCM502_CHI.Ase2NdfBin'
 AIR = r'\units\chi\avions\000000'
 INTERFACE = '116084/130278/ZZ_4.dat'
@@ -63,15 +63,18 @@ def plan():
                              smoke=gj['active_smoke_count'],tags=['UNMAN','LINK'],slots=[slot]))
     from weapon_targets.type100 import plan as ground
     selected.extend(ground(units,weapons))
+    selected.append(dict(config['y20'],domain='air',branch='AIRBORNE',role='TRANSPORT_PLANE',
+                         tags=[],smoke=0,slots=[]))
     return {c['id']:c for c in selected},selected
 
 
 def sources():
     files = [DRAFT, SOURCE/'CN135_WZ-8.obj', SOURCE.parent/'GJ-11.3mf']
-    files.extend(PHOTOS/(c['photo']+'.jpg') for c in plan()[1])
+    files.append(SOURCE.parent/'运20.3mf')
+    files.extend(photo_path(c['photo']) for c in plan()[1])
     files += [ROOT/'development/tools/model_probe'/p for p in
               ('prepare_wz8.py','prepare_showroom.py','prepare_wings.py','prepare_gj11.py','gj11_finish.py',
-               'prepare_cm502_art.py')]
+               'prepare_cm502_art.py','prepare_y20.py','y20_livery.py')]
     for key,texture in SKINS.items():
         files.extend([texture, ART/(key+'.fbx'), DIST.parent/f'assets/meshes/xju9_{key.lower()}_chi.fbx',
                       DIST.parent/f'source/units/XJU9_{key}_CHI.unit.wsd'])
@@ -281,16 +284,16 @@ def verify(d,report,stage,packed):
     from equipment_polish.build_data import texture_entry
     from weapon_targets.shot_fx import paths
     db = report['china']
-    cards = db['cards'][:3]
     specs,selected = plan()
-    selected=selected[:3]
+    cards = [c for c in db['cards'] if specs[c['id']].get('air')]
+    selected=[c for c in selected if c.get('air')]
     assert json.loads((stage/'chi-plan.json').read_bytes())==specs
-    assert [c['name'] for c in cards]==['WZ-8','GJ-11 ATGM','GJ-11 LGB']
-    assert db['loadout_rows']==[[c['id'] for c in cards[1:]]]
+    assert [c['name'] for c in cards]==['WZ-8','GJ-11 ATGM','GJ-11 LGB','Y-20']
+    assert db['loadout_rows']==[[c['id'] for c in cards[1:3]]]
     assert len(db['link_air'])==4
     def guid(i):
         return '{{'+','.join(str(b) for b in bytes.fromhex(d.read(i)['DescriptorId']))+'}}'
-    guids = ','.join('Guid'+guid(c['unit']) for c in cards)
+    guids = ','.join('Guid'+guid(c['unit']) for c in cards[:3])
     assert 'std::array<Guid,3> unman_units{{\n'+guids+'\n}};' in (stage/'weapon_targets_data.h').read_text()
     base = APSEditor(Edat(BASE/'NDF_Win.dat').get(MEMBER)).db
     serial,catalog = (report['c625'][k] for k in ('serializer','catalog'))
@@ -312,6 +315,8 @@ def verify(d,report,stage,packed):
     verify_ground(d,report,stage,specs)
     changed=[*RESTORE,serial,catalog,link,uid,aid,report['naval']['main'],*report['fpv_control']['operators']]
     changed.append(report['full_salvo']['unit'])
+    from special_category import airborne
+    changed.extend(airborne.verify(base,d,db['cards']))
     tgs_names={}
     for pair,name in [(report['missile'],'HJ-9'),(report['missile']['hj8'],'HJ-8B')]:
         t=token('weapon-targets/tgs/'+name)
@@ -342,6 +347,9 @@ def verify(d,report,stage,packed):
     for key in (b'gj11at',b'gj11lb'):
         check_airframe_buffer(spk,key)
         assert math.isclose(bottom(b'zz_xju9_lg'+key+b'_chi.ase2ndfbin'),-238.,abs_tol=.01)
+    for key in (b'y20',b'lgy20'):
+        check_airframe_buffer(spk,key)
+    assert math.isclose(bottom(b'zz_xju9_lgy20_chi.ase2ndfbin'),-446.,abs_tol=.01)
     # Retail SPK stores the common "gbu" / "1" prefixes once.
     gbu=spk.index(b'0.ase2ndfbin',spk.index(b'gbu\x00',spk.index(b'bombes\\')))
     assert math.isclose(struct.unpack_from('<6f',spk,gbu-32)[2],-60.559,abs_tol=.01)
@@ -358,13 +366,14 @@ def verify(d,report,stage,packed):
         uid = card['unit']
         u = d.read(uid)
         assert u.get('UpgradeRequire')==({'ref':cards[1]['unit']} if n==2 else None)
-        assert card['id']==spec['id'] and card['serializer_id']==1004+n and card['tags']==spec['tags']
-        assert 'UNMAN' in card['tags'] and card['name']==spec['name']
+        y20 = spec['mesh']=='Y20'
+        assert card['id']==spec['id'] and card['serializer_id']==(1014 if y20 else 1004+n) and card['tags']==spec['tags']
+        assert ('UNMAN' in card['tags'])==(not y20) and card['name']==spec['name']
         assert 'Platform{'+guid(uid)[1:-1]+',1,false}' in (stage/'awacs_data.h').read_text()
         for kind in ('Unit','Company'):
             name = 'Descriptor_'+kind+'_RD_SPECIAL_'+card['source']
             assert exports[('$','GFX','Everything',name)]==card[kind.lower()]
-        assert u['Factory']==7 and u['MotherCountry']=='CHI'
+        assert u['Factory']==(15 if y20 else 7) and u['MotherCountry']=='CHI'
         f = spec['fields']
         assert u['ProductionYear']==f['year'] and set(u['ProductionPrice'])=={spec['price']}
         assert u['MaxPacks']==f['packs'] and u['MaxDeployableAmount']==[f['available_'+k] for k in
@@ -410,7 +419,7 @@ def verify(d,report,stage,packed):
                 assert mount['ammo']==report['atgm_fx']['ammo']
                 assert art['Actions'][2][0]==donor['Actions'][2][0]==['fx_fire']
         else:
-            assert not card['equipment'] and db['evac_reserve']['units']==[uid]
+            assert not card['equipment'] and db['evac_reserve']['units']==[cards[0]['unit'],cards[-1]['unit']]
         assert u['NameInMenuToken']==mod('TypeUnit')['NameInMenuToken']==card['name_token']
         assert mod('CompanyUnit')['CompanyDescriptor']=={'ref':card['company']}
         assert math.isclose(u['HitRollECMModifier'],-f['ecm']/100,rel_tol=1e-6)
@@ -440,9 +449,12 @@ def verify(d,report,stage,packed):
         assert dict(scan['SpecializedOpticalStrengths'])[6]==f['sea_optics']
         assert mod('Damage')['MaxDamages']==mod('Damage')['MaxHPForHUD']==f['hp']
         common = d.read(mod('Damage')['CommonDamageDescriptor']['ref'])
-        assert common['SuppressDamagesEffects']==[{'ref':59016}]*4
-        assert common['PaliersSuppressDamages']==[0.,2.,3.,4.] and common['StunDamagesToGetStunned']>1e19
-        assert common['TestMoralRollRule']=={'ref':73883}
+        if y20:
+            assert mod('Damage')['CommonDamageDescriptor']==d.read(body(d,donor['Damage']))['CommonDamageDescriptor']
+        else:
+            assert common['SuppressDamagesEffects']==[{'ref':59016}]*4
+            assert common['PaliersSuppressDamages']==[0.,2.,3.,4.] and common['StunDamagesToGetStunned']>1e19
+            assert common['TestMoralRollRule']=={'ref':73883}
         for ref in d.read(common['BlindageProperties']['ref']).values():
             assert d.read(ref['ref'])['BaseBlindage']==3
         art = d.read(appearance(d,m['ApparenceModel']))
@@ -457,7 +469,7 @@ def verify(d,report,stage,packed):
         donor_actions=d.read(appearance(d,donor_app))['Actions']
         assert art['Actions']==[[event,action] for event,action in donor_actions
                                 if not event[0].startswith('weapon_effet_')
-                                and not (spec['slots'] and event==['reactor'])]
+                                and not ((spec['slots'] or y20) and event==['reactor'])]
         part,*displays = [d.read(p['ref']) for p in art['SubDepictions']]
         assert part['IdName']=='Landing Gear'
         gear = d.read(part['Depiction']['ref'])
@@ -485,4 +497,4 @@ def verify(d,report,stage,packed):
     air = [k for k in tex.entries if AIR in k]
     assert sorted(Counter(tex.entries[k][1] for k in air).values())==[3]*(len(SKINS)+4)
     assert sorted(Counter(hashlib.sha256(tex.get(k)).digest() for k in air).values())==[3]*(len(SKINS)+4)
-    print('PASS: TEST graph + WZ-8 and both GJ-11 LINK cards, independent textures, showroom gear, UNMAN')
+    print('PASS: TEST graph + WZ-8, GJ-11 and Y-20, independent textures, showroom gear, UNMAN')

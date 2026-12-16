@@ -63,6 +63,7 @@ def deploy(action):
     validate(STAGE)
     air=STAGE.parent/'air-command/runtime';routing=json.loads((air/'build.json').read_text())
     assert routing['ndf_sha256']==report['ndf_sha256'] and routing['dll_sha256']==deck.digest(air/'air_command.wrgp.dll')
+    assert 'airborne-category' in report['components'] and routing['airborne']==1
     metadata=dict(schema=1,feature='weapon-targets',version=report['version'],record='missile.md',
                   categories=report['categories'],fpv_role=38,combat_tested=False,ammo_tags=report['ammo_tags'],
                   components=report.get('components',[]),top_attack=report.get('missile'),
@@ -81,6 +82,7 @@ def deploy(action):
     register_order(tree.getroot(),fpv.GAME,STAGE.parent/'unfinished-business')
     files={'131544/NDF_Win.dat':STAGE/'NDF_Win.dat','130278/131544/ZZ_Win.dat':STAGE/'ZZ_Win.dat',
            'smoke_capture.wrgp.dll':STAGE/'runtime/smoke_capture.wrgp.dll','air_command.wrgp.dll':air/'air_command.wrgp.dll',
+           'special_category.wrgp.dll':STAGE/'runtime/special_category.wrgp.dll',
            'weapon_targets.json':STAGE/'feature.json'}
     for rel,row in report.get('c625',{}).get('resources',{}).items():
         assert rel not in files and rel in json.loads((fpv.ACTIVE/'mod.json').read_text())['packs']

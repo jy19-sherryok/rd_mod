@@ -20,18 +20,22 @@ EFFECTS = {'cluster':'CLU', 'airburst':'AB', 'smoke':'SMK', 'illumination':'ILLU
 SPECIAL = {'预警':'AEW','电子战':'EW','打击FPV':'FPV','FPV':'FPV','灭火':'FIRE','工兵':'ENG'}
 C625 = 'CHI_533584e55c'
 DECK_TYPES = {'motorized':'5e767965e3000000','airborne':'0bb7685ed9380000'}
-AIR_FACTORY = {'AIR':7, 'NAV':12, 'SPECIAL':14}
+AIR_FACTORY = {'AIR':7, 'NAV':12, 'SPECIAL':14, 'AIRBORNE':15}
 DRONES = ('GJ11','WZ8','WZ7')
 SUPPORT_AIR = ('KJ2R','KJ500','KJ600','KJ3K','KQ200','Y9EW','Y9EL','AG600',
                'H6K','H6J','GJ2','BZK5','CH802','VTU')
 FIGHTERS = ('J11B','J16','J16D','J15D','J15T','J35A')
 PROPS = {'KJ500':4,'KJ600':2,'KQ200':4,'Y9EW':4,'Y9EL':4,'AG600':4,
          'GJ2':1,'BZK5':1,'CH802':1,'VTU':5}
-MISSION_MESHES = (*DRONES,*SUPPORT_AIR,'GJ11AT','GJ11LB')
+MISSION_MESHES = (*DRONES,*SUPPORT_AIR,'GJ11AT','GJ11LB','Y20')
 PYLON_MESHES = ('J36','JXDS',*FIGHTERS)
 WINGS = (*PYLON_MESHES,*DRONES,*SUPPORT_AIR)
 JET_MESHES = ('J10','J15','SU35','J35','J20R',*WINGS)
-SHOWROOM_GEAR = {'J10':'GEAR10','J20R':'GEAR20',**{k:'LG'+k for k in (*WINGS,'GJ11AT','GJ11LB')}}
+SHOWROOM_GEAR = {'J10':'GEAR10','J20R':'GEAR20',**{k:'LG'+k for k in (*WINGS,'GJ11AT','GJ11LB','Y20')}}
+
+
+def photo_path(key):
+    return PHOTOS/(key+('.png' if key=='y20' else '.jpg'))
 WHEEL_ART = ('HQ16B','HQ16A','HQ16FE','HQ12')
 OPEN_RACKS = {'HQ6A':2,'HQ12':4}
 ENCLOSED = ('HQ16A','HQ16B','HQ16FE','HQ17','PGZ04')
@@ -388,6 +392,8 @@ def build(packed, report, labels, stage):
         elif spec.get('air'):
             assert 'AttacheAeroport' in m and not spec['smoke']
             changes['Factory'] = AIR_FACTORY[spec['branch']]
+            if spec['branch']=='AIRBORNE':
+                changes.update(ProductionYear=fields['year'],AliasName=spec['name'])
             if spec['branch']=='NAV':
                 changes['UnitTypeTokens'] = d.read(20694)['UnitTypeTokens']
             mission = spec['air']=='MISSION'
@@ -803,8 +809,8 @@ def jet_models(packed, result, cards):
         if stable:
             extra['Actions'] = [[event,action] for event,action in d.read(tid)['Actions']
                                 if not event[0].startswith('weapon_effet_')
-                                and not (key in ('GJ11AT','GJ11LB') and event==['reactor'])]
-        if key in SUPPORT_AIR or key in FIGHTERS or key in ('GJ11AT','GJ11LB'):
+                                and not (key in ('GJ11AT','GJ11LB','Y20') and event==['reactor'])]
+        if key in SUPPORT_AIR or key in FIGHTERS or key in ('GJ11AT','GJ11LB','Y20'):
             operators = [v for v in d.read(tid)['Operators'] if d.cls(v['ref']) in
                          ('TCosmeticSetToPoseOperatorDesc','TCosmeticMovementSoundOperatorDesc')]
             for n in range(1,PROPS.get(key,0)+1):
@@ -1217,7 +1223,7 @@ def portraits(root, original, cards):
     from PIL import Image, ImageOps, ImageDraw, ImageFont
     added = {}
     for card in cards:
-        image = ImageOps.fit(Image.open(PHOTOS/(card['photo']+'.jpg')).convert('RGB'), (164,84),
+        image = ImageOps.fit(Image.open(photo_path(card['photo'])).convert('RGB'), (164,84),
                              method=Image.Resampling.LANCZOS,centering=(.5,.51))
         x = 0
         for badge in sorted(card['tags'],key=lambda t:t!='LINK'):
