@@ -8,7 +8,13 @@ using namespace rd::smoke::native;
 inline bool guid(const void* object,const data::Guid& id) {
     return object&&!std::memcmp(static_cast<const unsigned char*>(object)+0xc,id.data(),16);
 }
-inline bool command(const void* ammo){return ammo&&field<unsigned>(ammo)==0x19b00ac&&guid(ammo,data::command);}
+inline bool command(const void* ammo){
+    if(!ammo || field<unsigned>(ammo)!=0x19b00ac)return false;
+#ifdef RD_WEAPON_TARGETS
+    if(guid(ammo,rd::weapon_targets::data::scv_reveal))return true;
+#endif
+    return guid(ammo,data::command);
+}
 inline bool impact_ammo(const void* ammo){return ammo&&field<unsigned>(ammo)==0x19b00ac&&guid(ammo,data::impact);}
 inline void* find_ammo(const data::Guid& id) {
     if(!global(0x203a8d0))return nullptr;

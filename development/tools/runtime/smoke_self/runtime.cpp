@@ -74,7 +74,12 @@ std::map<unsigned,unsigned> published_salvo;
 void* salvo_button=nullptr;
 // A null callback sets the ID to ~0u (1169474), also used by empty slots.
 // Remember the disabled slot so refresh can relabel it without enabling it.
-void* disabled_salvo_slot=nullptr;
+void* disabled_position_slot=nullptr;
+void* scv_smoke_button=nullptr;
+std::set<unsigned> published_scv;
+bool scv_selection(const std::vector<unsigned>& ids){
+    return !ids.empty() && std::all_of(ids.begin(),ids.end(),[](unsigned id){return published_scv.count(id)!=0;});
+}
 void __cdecl salvo_order(const rd::salvo::Selection* sources,const rd::salvo::Selection* targets,
                          void* position,void* direction,void* order,unsigned mode,
                          unsigned owner,unsigned flags,unsigned extra){
@@ -86,6 +91,10 @@ void __cdecl salvo_order(const rd::salvo::Selection* sources,const rd::salvo::Se
 }
 unsigned __fastcall salvo_limit(void* cursor,void* edx){
     std::lock_guard<std::recursive_mutex> guard(state_lock);
+    // The shared AGL stock can advertise a longer burst than the order.
+    void* mount=cursor?field<void*>(cursor,0x14):nullptr;
+    if(mount && rd::illumination::native::guid(field<void*>(mount,0xc),rd::weapon_targets::data::scv_reveal))
+        return 1;
     return rd::salvo::limit(cursor,edx);
 }
 void __fastcall bind_advanced(void* root,void*,const std::uint8_t* flags,void* descriptor,
@@ -93,9 +102,9 @@ void __fastcall bind_advanced(void* root,void*,const std::uint8_t* flags,void* d
     using Bind=void (__thiscall*)(void*,const std::uint8_t*,void*,unsigned,void*);
     at<Bind>(0x11c9ee0)(root,flags,descriptor,action,button);
     std::lock_guard<std::recursive_mutex> guard(state_lock);
-    if(disabled_salvo_slot==button)disabled_salvo_slot=nullptr;
+    if(disabled_position_slot==button)disabled_position_slot=nullptr;
     if(flags[0] && !flags[1] && descriptor && field<unsigned>(descriptor,0x30)==10)
-        disabled_salvo_slot=button;
+        disabled_position_slot=button;
 }
 void __cdecl salvo_emit(const unsigned* id,void* snapshot,void* cursor,void* ammo,void* pose,
                         void* vector,const Float3* point,const Float3* velocity,float angle,void* rule,
@@ -661,7 +670,8 @@ void reset() {
 #endif
 #ifdef RD_WEAPON_TARGETS
     weapon_targets.reset();decks.reset();rd::salvo::bursts.clear();
-    published_salvo.clear();salvo_button=disabled_salvo_slot=nullptr;
+    published_salvo.clear();salvo_button=disabled_position_slot=nullptr;
+    published_scv.clear();scv_smoke_button=nullptr;
 #endif
 #ifdef RD_LOITERING
     loitering.reset();
@@ -839,7 +849,7 @@ void __cdecl execute(unsigned action, PropertyList32* ids, unsigned queued) {
     }
     if (action == kQuery) published.clear();
 #ifdef RD_WEAPON_TARGETS
-    if(action==kQuery)published_salvo.clear();
+    if(action==kQuery){published_salvo.clear();published_scv.clear();}
 #endif
 #ifdef RD_ENGINEER
     if(action==kQuery)published_engineers.clear();
@@ -863,6 +873,8 @@ void __cdecl execute(unsigned action, PropertyList32* ids, unsigned queued) {
         UnitPose pose;
         const Binding* binding = resolve_ui_unit(id, pose) ? binding_for(pose.descriptor) : nullptr;
 #ifdef RD_WEAPON_TARGETS
+        if(action==kQuery && binding && rd::illumination::native::guid(pose.descriptor,rd::weapon_targets::data::scv_unit))
+            published_scv.insert(id);
         if(action==kQuery && rd::salvo::matches(pose.descriptor,rd::salvo::wt::salvo_unit))
             published_salvo[id]=rd::fpv::live::stock(pose.unit,rd::salvo::wt::salvo_stock);
 #endif
@@ -1072,10 +1084,14 @@ void refresh(void* root) {
     salvo=!ids.empty() && std::all_of(ids.begin(),ids.end(),[](unsigned id){return published_salvo.count(id)!=0;});
 #endif
     const bool use = supported(ids)&&!reveal&&!salvo;
+    bool separate_smoke=false;
+#ifdef RD_WEAPON_TARGETS
+    separate_smoke=reveal && scv_selection(ids) && supported(ids);
+#endif
     unsigned remaining = ~0u;
     unsigned capacity = 0;
     bool ready = false;
-    if (use) {
+    if (use || separate_smoke) {
         for (auto id : ids) {
             const auto v = published.at(id);
             if (v.remaining < remaining) { remaining = v.remaining; capacity = v.capacity; }
@@ -1097,7 +1113,7 @@ void refresh(void* root) {
         for(unsigned i=0;i<count;++i){
             auto* b=buttons[i];
             if(!b || field<unsigned>(b)!=0x19fa75c)continue;
-            if(b==disabled_salvo_slot && field<unsigned>(b,0xc0)==~0u){
+            if(b==disabled_position_slot && field<unsigned>(b,0xc0)==~0u){
                 set_label(b,"Full Salvo");
                 continue;
             }
@@ -1125,10 +1141,43 @@ void refresh(void* root) {
     if (drone_button && std::find(buttons,buttons+count,drone_button)==buttons+count)
         drone_button=nullptr;
 #endif
+#ifdef RD_WEAPON_TARGETS
+    // The SCV keeps native order 10 for Reveal Pos. Self smoke has its
+    // own callback and may only claim a free upper slot.
+    if(scv_smoke_button && (std::find(buttons,buttons+count,scv_smoke_button)==buttons+count ||
+       field<unsigned>(scv_smoke_button,0xc0)!=kAction))scv_smoke_button=nullptr;
+    if(!separate_smoke && scv_smoke_button){
+        bind_smoke(root,scv_smoke_button,false);
+        scv_smoke_button=nullptr;
+    }
+    if(separate_smoke){
+        for(unsigned i=3;!scv_smoke_button && i<count;++i){
+            auto* b=buttons[i];
+            if(!b || b==disabled_position_slot || field<unsigned>(b)!=0x19fa75c ||
+               field<unsigned>(b,0xc0)!=~0u)continue;
+            bind_smoke(root,b);
+            if(field<unsigned>(b,0xc0)!=10)continue;
+            using Callback=void (__thiscall*)(void*,void*,unsigned);
+            at<Callback>(0x1169460)(static_cast<std::uint8_t*>(b)+8,static_cast<std::uint8_t*>(root)+0xb0,kAction);
+            set_action_help(b,"Smoke Self","Deploy the vehicle's own smoke screen.");
+            scv_smoke_button=b;
+        }
+        if(scv_smoke_button){
+            set_label(scv_smoke_button,View{Result::Ready,remaining,capacity,0}.label().c_str());
+            at<void (__thiscall*)(void*,unsigned)>(0x1169360)(static_cast<std::uint8_t*>(scv_smoke_button)+8,ready?1u:0u);
+        }
+    }
+#endif
     bool bound = false;
     for (unsigned i = 0; i < count; ++i) {
         void* button = buttons[i];
         if (!button || field<std::uintptr_t>(button) != 0x19fa75c) continue;
+#ifdef RD_WEAPON_TARGETS
+        if(reveal && button==disabled_position_slot && field<unsigned>(button,0xc0)==~0u){
+            set_label(button,"REVEAL POS");
+            continue;
+        }
+#endif
         // Reserve the bottom three slots for retail commands. Extra actions
         // use the upper row even when a retail slot is currently empty.
         if (use && !bound && (count != 6 || i >= 3) && field<unsigned>(button, 0xc0) == ~0u) bind_smoke(root, button);
@@ -1223,6 +1272,9 @@ void refresh(void* root) {
             if (!b || field<std::uintptr_t>(b)!=0x19fa75c) continue;
             // Keep the Smoke Self button and all original commands. Reuse
             // another genuinely empty native slot, or our previous slot.
+#ifdef RD_WEAPON_TARGETS
+            if(b==disabled_position_slot)continue;
+#endif
             if (field<unsigned>(b,0xc0)!=~0u) continue;
             bind_smoke(root,b);
             if (field<unsigned>(b,0xc0)!=10) continue;
@@ -1251,6 +1303,12 @@ void __fastcall update(void* root, void*, void* frame) {
 }
 void __fastcall click(void* self, void*, void* button, unsigned action) {
 #ifdef RD_WEAPON_TARGETS
+    if(action==kAction){
+        std::lock_guard<std::recursive_mutex> guard(state_lock);
+        const auto ids=selected(static_cast<std::uint8_t*>(self)-0xb0);
+        if(scv_selection(ids) && supported(ids))enqueue(ids,kAction);
+        return;
+    }
     if(action==kFullSalvo){
         std::lock_guard<std::recursive_mutex> guard(state_lock);
         const auto ids=selected(static_cast<std::uint8_t*>(self)-0xb0);

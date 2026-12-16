@@ -39,7 +39,7 @@ def plan(units,weapons):
             abilities={v['mechanism_id']:v['overrides'] for v in u['abilities'] if v['enabled']}
             spec.update(name=SCV,price=80,vehicle='Z100FS',frame=18767,donor=20195,
                         layout=['AC','AGL','HJ-10'],mapping={'0':2,'1':1,'2':0},link_slot=0,
-                        tags=['LINK','FPV','EW','TOP'],ew=abilities['ground_ew'],fpv=abilities['fpv'])
+                        tags=['LINK','FPV','EW','TOP','ILLUM'],ew=abilities['ground_ew'],fpv=abilities['fpv'])
             labels=['30mm','AGL','HJ-10 [LINK]']
         for s,label in zip(load['slots'],labels,strict=True):
             w=weapons[s['weapon_id']]
@@ -248,6 +248,38 @@ def arrange(e,card,mid,turrets,key):
             HasMainSalvo=True,SalvoIsMainSalvo=[True,False,False,False])
 
 
+def add_reveal(packed,report):
+    # Append after the rest of the graph so existing card and FX IDs stay stable.
+    e=APSEditor(packed)
+    d=e.db
+    scv,=[c for c in report['china']['cards'] if c['name']==SCV]
+    wm=d.read(body(d,dict(d.read(scv['unit'])['Modules'])['WeaponManager']))
+    station,=[t['ref'] for t in wm['TurretDescriptorList'] if d.read(t['ref']).get('Tag')=='tourelle2']
+    agl,=d.read(station)['MountedWeaponDescriptorList']
+    mount=d.read(agl['ref'])
+    assert mount['Ammunition']['ref']==scv['equipment'][2]['ammo']
+    assert mount['SalvoStockIndex']==mount['SalvoStockIndex_ForInterface']==1
+    source=133437  # YW-381 FLASH ILLUM command, not its impact descriptor
+    assert d.read(source)['DescriptorId']=='0002412b19278b51c3f214dbd7c8c237'
+    key='type100/scv/reveal/'
+    ammo=e.patch(e.clone(source,key+'ammo'),PorteeMaximale=4000*DISTANCE,
+                 PorteeMaximaleBateaux=4000*DISTANCE,NbTirParSalves=1,
+                 AffichageMunitionParSalve=1,NbrProjectilesSimultanes=1,
+                 TirReflexe=False,InterdireTirReflexe=True,AffichageMenu=False)
+    # Inherit the station's FX, stock and display index. Only the AGL
+    # represents the pool in the armory and retains continuous fire.
+    secondary=e.patch(e.clone(agl['ref'],key+'mount'),Ammunition=e.ref(ammo),
+                      TirContinu=False,TirEnMouvement=False)
+    e.patch(station,MountedWeaponDescriptorList=[agl,e.ref(secondary)])
+    row,=[a for a in report['ammunition'] if a['ammo']==source]
+    # The roof AGL has no FX_Tir_Artillerie launch event. Its extra mode
+    # uses the generic indirect proxy and the existing illumination impact.
+    report['ammunition'].append(dict(row,ammo=ammo,missile=report['proxies']['5']))
+    report['categories']['INDIRECT']+=1
+    report['china']['scv_reveal']=dict(ammo=ammo,source=source,mount=secondary,station=station)
+    return e.finish()
+
+
 def registry(result,guid):
     lines=[]
     for group in ('drone','hj10'):
@@ -255,6 +287,7 @@ def registry(result,guid):
             lines.append(f'inline const Guid scv_{group}_{key}{guid(i)};')
     scv,=[c for c in result['cards'] if c['name']==SCV]
     lines.append('inline const Guid scv_unit'+guid(scv['unit'])+';')
+    lines.append('inline const Guid scv_reveal'+guid(result['scv_reveal']['ammo'])+';')
     return lines
 
 
@@ -349,11 +382,27 @@ def verify(d,report,stage,specs):
             assert d.read(body(d,m['Transporter']))['Categories']==['infanterie']
             assert m['Halo']==dict(d.read(128043)['Modules'])['Halo']
             mounts=[d.read(v['ref']) for t in turrets for v in t['MountedWeaponDescriptorList']]
-            assert [a.get('SalvoStockIndex',0) for a in mounts]==[0,0,1,2,2,3]
-            assert [a.get('SalvoStockIndex_ForInterface',0) for a in mounts]==[0,0,1,2,2,-1]
+            assert [a.get('SalvoStockIndex',0) for a in mounts]==[0,0,1,1,2,2,3]
+            assert [a.get('SalvoStockIndex_ForInterface',0) for a in mounts]==[0,0,1,1,2,2,-1]
             assert [v['label'] for v in card['equipment']]==['30mm','30mm','AGL','HJ-10 [LINK]']
             assert mounts[2]['Ammunition']['ref']==card['equipment'][2]['ammo']
-            assert all(d.read(a['Ammunition']['ref']).get('AffichageMenu') for a in mounts[:-1])
+            assert all(d.read(a['Ammunition']['ref']).get('AffichageMenu') for a in mounts[:3]+mounts[4:-1])
+            reveal=db['scv_reveal']
+            assert 'ILLUM' in scv['tags'] and wm['TurretDescriptorList'][1]=={'ref':reveal['station']}
+            agl,command=turrets[1]['MountedWeaponDescriptorList']
+            assert command=={'ref':reveal['mount']} and d.read(agl['ref'])==mounts[2]
+            assert mounts[3]==dict(mounts[2],Ammunition={'ref':reveal['ammo']},TirContinu=False,TirEnMouvement=False)
+            a=d.read(reveal['ammo'])
+            src=d.read(reveal['source'])
+            assert a['DescriptorId']!=src['DescriptorId'] and a['SmokeDescriptor']==src['SmokeDescriptor']
+            assert a['TirIndirect'] and a['InterdireTirReflexe'] and not a.get('TirReflexe')
+            assert not a.get('AffichageMenu') and a['WeaponCursorType']==7
+            assert a['NbTirParSalves']==a['NbrProjectilesSimultanes']==a['AffichageMunitionParSalve']==1
+            assert src['NbTirParSalves']==6 and src['PorteeMaximale']==572000
+            assert all(math.isclose(a[k]/DISTANCE,4000,abs_tol=.001)
+                       for k in ('PorteeMaximale','PorteeMaximaleBateaux'))
+            assert wm['Salves'][1]*d.read(mounts[2]['Ammunition']['ref'])['AffichageMunitionParSalve']==360
+            print('PASS: SCV single 4000 m Reveal Pos shares AGL turret, stock and display group')
             assert mounts[-1]['Ammunition']=={'ref':127476}
             assert d.read(127476)['AffichageMenu']
             assert [a['Ammunition']['ref'] for a in mounts if a.get('SalvoStockIndex')==2]==[

@@ -1250,7 +1250,7 @@ def registry(d, report, guid):
                        ('chi_ew',lambda c:c['role']=='EW_GROUND' or 'EW' in c['tags'] and c.get('vehicle')=='Z100FS'),
                        ('fpv_vehicle',lambda c:c.get('vehicle') and 'FPV' in c['tags']),
                        ('chi_fpv',lambda c:c['role']=='FPV'),
-                       ('chi_illum',lambda c:c['role']=='MORTAR' and 'ILLUM' in c['tags']),
+                       ('chi_illum',lambda c:'ILLUM' in c['tags'] and (c['role']=='MORTAR' or c.get('vehicle')=='Z100FS')),
                        ('chi_engineer',lambda c:c['donor']==133474)]:
         ids = [c['unit'] for c in report['china']['cards'] if test(c)]
         if name=='chi_fpv' and 'drone' in report['china']:

@@ -247,6 +247,11 @@ int main(){
             assert(checked==2 && indirect==0 && data::c625_units.size()==1);
             assert(data::fpv_vehicle_units.size()==1 && data::fpv_vehicle_units.front()==data::scv_unit);
             assert(data::chi_ew_units.size()==1 && data::chi_ew_units.front()==data::scv_unit);
+            assert(data::chi_illum_units.size()==1 && data::chi_illum_units.front()==data::scv_unit);
+            const auto* reveal=find(data::ammo,data::scv_reveal);
+            assert(reveal && reveal->kind==unsigned(Kind::Indirect));
+            assert(matches(reveal->tags,bit(Tag::T_ILLUMINATION)|bit(Tag::T_EFFECT_ONLY)|bit(Tag::T_SHELL),
+                           bit(Tag::T_SMOKE)|bit(Tag::T_CLUSTER)|bit(Tag::T_HEAT)));
         } else assert(checked==4 && indirect==2 && data::c625_units.size()==3 && data::chi_land_units.size()>=18);
     }
     std::cout<<"PASS: compiled tag index "<<data::ammo.size()<<" ammo / "<<data::targets.size()<<" targets\n";

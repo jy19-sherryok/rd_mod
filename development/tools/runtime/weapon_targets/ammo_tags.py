@@ -98,6 +98,8 @@ def catalog(db, report, spec):
             mount, = card['equipment']
             additions[mount['ammo']].add('TGS')
     ground=report.get('china',{})
+    if 'scv_reveal' in ground:
+        additions[ground['scv_reveal']['ammo']].update(('ILLUMINATION','EFFECT_ONLY'))
     if 'hj10' in ground:
         additions[ground['hj10']['primary']].add('TOP_ATTACK')
         additions[ground['hj10']['top']].update(('TOP_ATTACK','TOP_VARIANT'))

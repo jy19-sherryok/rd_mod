@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "0.33.0-full-salvo",
+  "version": "0.34.0-scv-reveal",
   "full_salvo": {"unit": 20809, "air_optics": 170, "point_limit_units": 16777216.0},
   "naval": {"ship": 20285, "heli": 20393, "option_id": 1007},
   "fpv_control": {"operators": [18889, 127509, 20111, 19563], "radius_m": 3500},

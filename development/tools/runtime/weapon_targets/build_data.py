@@ -234,6 +234,9 @@ def main():
     packed,after=add_ring(packed,config['fpv_control'])
     from weapon_targets import naval
     packed,after=naval.build(packed,result,config['naval'],labels)
+    if c625.ROSTER=='wz8':
+        from weapon_targets.type100 import add_reveal
+        packed,after=add_reveal(packed,result)
     archive.write(STAGE/'NDF_Win.dat', {MEMBER:packed,FX_MEMBER:effects,link_fx.BANK:bank})
     result['c625']['resources'] = c625.resources(STAGE,after,result['china']['cards'])
     loc = Edat(ACTIVE/'130278/131544/ZZ_Win.dat')
@@ -306,7 +309,7 @@ def main():
                   status='offline-candidate',combat_tested=False)
     result['components'].append('china-test-only' if c625.TEST_ONLY else 'china-cards')
     if c625.ROSTER=='wz8':
-        result['components'].extend(['wz8','unman','tgs','native-blue-link-trail','native-blue-atgm'])
+        result['components'].extend(['wz8','unman','tgs','native-blue-link-trail','native-blue-atgm','scv-reveal'])
     (STAGE/'report.json').write_text(json.dumps(result,indent=2))
     print(json.dumps({k:result[k] for k in ('version','categories','original_objects','fpv_units')}))
 
