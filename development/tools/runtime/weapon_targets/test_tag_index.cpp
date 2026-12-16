@@ -69,6 +69,17 @@ int main(){
     auto v=rd::naval::deck_velocity(Float3{1,2,0},Float3{-10,0,0},Float3{-9,-2,0},.2f);
     assert(v.x==6&&v.y==-8&&v.z==0);
     assert(rd::naval::stationary(Float3{})&&!rd::naval::stationary(Float3{0,10,0}));
+    assert(rd::naval::above_socket(Float3{500,6700,0},stern,1));
+    assert(!rd::naval::above_socket(Float3{510,6700,2065},stern,1));
+    float z=2200,vz=-100;
+    rd::naval::deck_floor(stern.z,z,vz);
+    assert(z==2200&&vz==-100);
+    z=2070;
+    rd::naval::deck_floor(stern.z,z,vz);
+    assert(z==2070&&z+.2f*vz==stern.z);
+    z=25;
+    rd::naval::deck_floor(stern.z,z,vz);
+    assert(z==stern.z&&vz==0);
     assert(rd::naval::replenish(70,80,25)==10&&rd::naval::replenish(0,80,25)==25);
     assert(!rd::naval::replenish(0,-1,25)&&!rd::naval::replenish(80,80,25));
     test_squad_and_aura();

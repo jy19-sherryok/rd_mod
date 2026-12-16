@@ -98,6 +98,20 @@ float* __fastcall deck_landing(void* search,void*,float* out,const float* point,
     if(decks.landing(search,out))return out;
     return at<Search>(0xae2cc0)(search,out,point,angle,axis,size);
 }
+float __cdecl deck_altitude(const unsigned* id,unsigned layer,const Float3* goal){
+    using Sample=float (__cdecl*)(const unsigned*,unsigned,const Float3*);
+    const float terrain=at<Sample>(0xb9d000)(id,layer,goal);
+    std::lock_guard<std::recursive_mutex> guard(state_lock);
+    return decks.altitude(id,layer,goal,terrain);
+}
+void* __fastcall deck_motion(void* dest,void*,const Float3* pos,const void* rotation,unsigned mode,
+                             bool flag,const Float3* velocity,const void* angular){
+    using Motion=void* (__thiscall*)(void*,const Float3*,const void*,unsigned,bool,const Float3*,const void*);
+    auto* result=at<Motion>(0x98da10)(dest,pos,rotation,mode,flag,velocity,angular);
+    std::lock_guard<std::recursive_mutex> guard(state_lock);
+    decks.motion(pos,*static_cast<Float3*>(dest),*reinterpret_cast<Float3*>(static_cast<unsigned char*>(dest)+0x20));
+    return result;
+}
 bool __fastcall c625_turn(void* turret,void*,float dt,float goal,float hull) {
     return rd::weapon_targets::native::shared_yaw(turret,dt,goal,hull);
 }
@@ -1260,6 +1274,8 @@ int install() {
     call(0xd8c724,0xb543d0,&deck_release);
     call(0xd86b18,0xd84c10,&deck_register);
     call(0xcf0059,0xcd5190,&deck_flight);
+    call(0xcd5830,0xb9d000,&deck_altitude);
+    call(0xcf2b3e,0x98da10,&deck_motion);
     for(unsigned site:{0xcd5791u,0xce30ccu,0xcea2c5u})call(site,0xae2cc0,&deck_landing);
     call(0xc8f861,0xb9c0d0,&sx250_ecm);
     // CDE829/CDE8B4 are guided-contact calls owned by the signed extension.

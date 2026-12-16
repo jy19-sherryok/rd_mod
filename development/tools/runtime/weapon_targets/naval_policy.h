@@ -20,6 +20,14 @@ V deck_velocity(V linear,V previous,V current,float dt) {
 template<typename V> bool stationary(V speed) {
     return std::hypot(speed.x,speed.y)<1.f;
 }
+template<typename V> bool above_socket(V p,V socket,float radius) {
+    return std::hypot(p.x-socket.x,p.y-socket.y)<=radius;
+}
+// The renderer extrapolates the last sample until the next 5 Hz update.
+inline void deck_floor(float deck,float& z,float& vz) {
+    z=std::max(z,deck);
+    vz=std::max(vz,(deck-z)*5.f);
+}
 inline int replenish(int current,int capacity,int budget) {
     if(current<0||capacity<=current||budget<=0)return 0;
     return std::min(budget,capacity-current);

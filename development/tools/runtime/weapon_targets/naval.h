@@ -144,6 +144,22 @@ struct Deck {
     unsigned launch=~0u,release_tick=0,pending=~0u,wait_tick=0;
     Float3 last_offset{};
     unsigned last_tick=~0u;
+    void start_rotors(unsigned tick,Log log){
+        if(launch==~0u||tick-release_tick<2)return;
+        void* heli=lookup(launch);
+        if(!is(heli,data::naval_heli)||!field<unsigned char>(heli,0x40))return;
+        void* rider=module_by_vtable(heli,0x19be678);
+        void* flight=module_by_vtable(heli,0x19ba3fc);
+        void* app=module_by_vtable(heli,0x199599c);
+        if(!rider||field<unsigned>(rider,0x10)!=~0u||!flight||!app||
+           !field<void*>(app,0x14)||field<unsigned>(app,0x1c)==~0u)return;
+        // The initial hover event can precede activation of the passenger's
+        // appearance. Replay the native spin-up once the flying view exists.
+        const unsigned id=launch,mode=field<unsigned>(flight,0x160);
+        launch=~0u;
+        const float duration=at<float (__cdecl*)(const unsigned*,float)>(0xdafff0)(&id,1.f);
+        if(log)log("naval: rotors tick=%u heli=%08x mode=%u duration=%.2f",tick,id,mode,duration);
+    }
     void hide(){
         if(visual&&lookup(marker)==visual&&field<unsigned char>(visual,0x40)){
             const unsigned reason=~0u;
@@ -166,6 +182,7 @@ struct Deck {
             hide();passenger=nullptr;cargo=id;service_tick=tick;
         }
         if(launch!=~0u&&(tick-release_tick>15||launch==id))launch=~0u;
+        start_rotors(tick,log);
         void* u=lookup(id);
         if(!is(u,data::naval_heli)){hide();return;}
         void* rider=module_by_vtable(u,0x19be678);
@@ -262,10 +279,8 @@ public:
         }
         return false;
     }
-    bool landing(void* search,float* out){
-        if(decks.empty())return false;
-        auto* handler=static_cast<unsigned char*>(search)-0x1e8;
-        if(field<unsigned>(handler)!=0x19ba3fc)return false;
+    bool landing_socket(const void* handler,Float3& point){
+        if(decks.empty()||field<unsigned>(handler)!=0x19ba3fc)return false;
         const unsigned id=field<unsigned>(handler,8);
         auto* unit=lookup(id);
         if(!is(unit,data::naval_heli)||module_by_vtable(unit,0x19ba3fc)!=handler)return false;
@@ -276,11 +291,34 @@ public:
         const auto it=decks.find(ship);
         if(it==decks.end()||lookup(ship)!=it->second.ship||it->second.cargo!=~0u)return false;
         void* base=module_by_vtable(it->second.ship,0x19a1184);
-        if(!base||!stationary(field<Float3>(base,0x3c)))return false;
-        const auto point=socket_position(base);
-        out[0]=point.x;out[1]=point.y;
-        if(logger)logger("naval: landing at deck heli=%08x ship=%08x",id,ship);
+        void* slot=module_by_vtable(it->second.ship,0x19be770);
+        if(!slot||field<unsigned>(slot,0x10)!=~0u||!base||!stationary(field<Float3>(base,0x3c)))return false;
+        point=socket_position(base);
         return true;
+    }
+    bool landing(void* search,float* out){
+        auto* handler=static_cast<unsigned char*>(search)-0x1e8;
+        Float3 point{};
+        if(!landing_socket(handler,point))return false;
+        out[0]=point.x;out[1]=point.y;
+        if(logger)logger("naval: landing tick=%u heli=%08x deck=%.0f,%.0f,%.0f",last,
+            field<unsigned>(handler,8),point.x,point.y,point.z);
+        return true;
+    }
+    float altitude(const unsigned* id,unsigned layer,const Float3* goal,float terrain){
+        Float3 point{};
+        if(layer!=2||!id||!goal||!landing_socket(reinterpret_cast<const unsigned char*>(id)-8,point)
+            ||!above_socket(*goal,point,1.f))return terrain;
+        if(logger)logger("naval: approach tick=%u heli=%08x terrain=%.1f deck=%.1f",last,*id,terrain,point.z);
+        return point.z;
+    }
+    void motion(const Float3* pos,Float3& view,Float3& velocity){
+        const auto* flight=reinterpret_cast<const unsigned char*>(pos)-0x174;
+        Float3 point{};
+        if(!landing_socket(flight,point)||!above_socket(view,point,2500.f))return;
+        deck_floor(point.z,view.z,velocity.z);
+        if(logger)logger("naval: descent tick=%u heli=%08x mode=%u dx=%.1f dy=%.1f z=%.1f view=%.1f vz=%.1f deck=%.1f",
+            last,field<unsigned>(flight,8),field<unsigned>(flight,0x160),view.x-point.x,view.y-point.y,pos->z,view.z,velocity.z,point.z);
     }
     // D8C480 clears the two links before publishing the initial position,
     // and activates the passenger afterwards. Use the last confirmed pair.
