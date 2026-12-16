@@ -273,7 +273,7 @@ def jet():
 
 
 def export(key, builder=None, aircraft=None, axle=None, *, props=(), stations=None, texture=None, displays=(),
-           smooth_angle=None, gun_anchors=True):
+           smooth_angle=None, gun_anchors=True, model_scale=1.):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene=bpy.context.scene
     scene.unit_settings.system='METRIC'
@@ -367,6 +367,15 @@ def export(key, builder=None, aircraft=None, axle=None, *, props=(), stations=No
         spinner=bpy.data.objects.new(blade.name,blade)
         scene.collection.objects.link(spinner)
         spinner.parent=pivot
+    if model_scale!=1.:
+        # Bake scale after UV projection. Rigid child offsets and mesh
+        # coordinates must use the same units, including the second node.
+        from mathutils import Matrix
+        for node in scene.objects:
+            node.location*=model_scale
+            if node.type=='MESH':
+                node.data.transform(Matrix.Scale(model_scale,4))
+                node.data.update()
     publish(key,mesh,obj,image,atlas)
 
 

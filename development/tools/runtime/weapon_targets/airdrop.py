@@ -5,7 +5,7 @@ from special_category.airborne import AIRBORNE
 from weapon_targets.aps import APSEditor
 
 MESH='GameData:/Assets/3D/Units/ZZ_XJU9_ZCHUTE_CHI/ZZ_XJU9_ZCHUTE_CHI.Ase2NdfBin'
-ORDER=[3,13,14,8,9,6]
+ORDER=[3,13,14,8,9,6,11]
 
 
 def build(packed,report,config):
@@ -62,7 +62,8 @@ def build(packed,report,config):
         if i==128043:
             m['Halo']=ref(selector)
         movement=d.read(body(d,m['MouvementHandler']))['UnitMovingType']
-        assert movement in (1,2,5,8), 'Review water capability of the new cargo type'
+        assert movement in (1,2,5,6,8), 'Review water capability of the new cargo type'
+        assert (movement==6)==(u['Factory']==11)
         company=d.read(body(d,m['CompanyUnit']))['CompanyDescriptor']['ref']
         co=copy(company,key+'/company',ClassNameForDebug='Company_RD_SPECIAL_'+key,
                 _ShortDatabaseName='Descriptor_Company_RD_SPECIAL_'+key)
@@ -72,7 +73,10 @@ def build(packed,report,config):
         if transport:
             assert transport in [v['ref'] for v in d.read(m['Transportable']['ref'])['TransportListAvailableForSpawn']]
             options=[ref(next(row['unit'] for row in cards if row['donor']==transport))]
-        m['Transportable']=ref(copy(m['Transportable']['ref'],key+'/ride',TransportListAvailableForSpawn=options))
+        if 'Transportable' in m:
+            m['Transportable']=ref(copy(m['Transportable']['ref'],key+'/ride',TransportListAvailableForSpawn=options))
+        else:
+            assert movement==6 and not options and 'Transporter' in m
         uid=copy(i,key+'/unit',Factory=AIRBORNE,Modules=list(m.items()),ClassNameForDebug='Unit_RD_SPECIAL_'+key,
                  _ShortDatabaseName='Descriptor_Unit_RD_SPECIAL_'+key,MaxPacks=1,
                  MaxDeployableAmount=c.get('available',u['MaxDeployableAmount']))
@@ -86,7 +90,8 @@ def build(packed,report,config):
             water=copy(i,key+'/splash',Modules=list(water_modules.items()),ClassNameForDebug='Unit_RD_Water_'+key,
                        _ShortDatabaseName='Descriptor_Unit_RD_Water_'+key)
         cards.append(dict(c,source=key,unit=uid,company=co,serializer_id=1015+n,role='AIR_CARGO',wreck=wreck,water=water,
-                          amphibious=movement==8,priority=ORDER.index(u['Factory'])))
+                          amphibious=movement==8,priority=ORDER.index(u['Factory']),
+                          tank=u['Factory']==9,helicopter=movement==6))
     serial,catalog=(report['c625'][k] for k in ('serializer','catalog'))
     ids=d.read(serial)['PactUnitIds']
     assert not set(dict(ids)).intersection(c['serializer_id'] for c in cards)
@@ -102,11 +107,11 @@ def header(info,guid):
     cards=info['cards']
     rows=[f'inline const Guid airlift_plane{guid(info["plane"])};',
           f'inline const Guid airlift_canopy{guid(info["marker"])};',
-          'struct Cargo { Guid guid; unsigned original,priority,ride; bool amphibious; const char* label; Guid wreck,water; };',
+          'struct Cargo { Guid guid; unsigned original,priority,ride; bool amphibious,tank,helicopter; const char* label; Guid wreck,water; };',
           'inline const std::array<Cargo,'+str(len(cards))+'> cargo_catalog{{']
     for c in cards:
         rows.append('    Cargo{'+guid(c['unit'])+','+str(c['donor'])+','+str(c['priority'])+','+
-                    str(c.get('transport',0))+','+str(c['amphibious']).lower()+',"'+c['name']+'",'+
+                    str(c.get('transport',0))+','+','.join(str(c[k]).lower() for k in ('amphibious','tank','helicopter'))+',"'+c['name']+'",'+
                     (guid(c['wreck']) if c['wreck'] else '{}')+','+(guid(c['water']) if c['water'] else '{}')+'},')
     return rows+['}};']
 
@@ -125,6 +130,12 @@ def verify(d,r,config):
         u=d.read(row['unit'])
         m=dict(u['Modules'])
         assert row['amphibious']==(d.read(body(d,m['MouvementHandler']))['UnitMovingType']==8)
+        assert row['tank']==(old['Factory']==9)
+        assert row['helicopter']==(d.cls(body(d,m['MouvementHandler']))=='TMouvementHandlerHelicopterDescriptor')
+        if row['helicopter']:
+            assert not row['water'] and not row['amphibious']
+            for k in ('Transporter','MouvementHandler','Position','HeliApparence'):
+                assert m[k]==dict(old['Modules'])[k]
         if row['water']:
             water=d.read(row['water'])
             assert dict(water['Modules'])==dict(m,MouvementHandler=dict(d.read(20037)['Modules'])['MouvementHandler'])
@@ -156,6 +167,9 @@ def verify(d,r,config):
         assert u['DescriptorId']!=old['DescriptorId'] and old['Factory']!=AIRBORNE
         assert u['ProductionPrice']==old['ProductionPrice'] and 'Cadavre' not in m
         assert d.read(body(d,m['CompanyUnit']))['CompanyDescriptor']=={'ref':row['company']}
-        assert d.read(m['Transportable']['ref'])['TransportListAvailableForSpawn']==[
-            {'ref':v['unit']} for v in cards if v['donor']==c.get('transport')]
+        if 'Transportable' in m:
+            assert d.read(m['Transportable']['ref'])['TransportListAvailableForSpawn']==[
+                {'ref':v['unit']} for v in cards if v['donor']==c.get('transport')]
+        else:
+            assert row['helicopter'] and not c.get('transport')
     print('PASS: independent cargo cards, APC passengers, crash visuals, parachute and landed EW halo')

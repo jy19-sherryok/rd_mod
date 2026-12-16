@@ -105,7 +105,8 @@ inline bool __fastcall choose(void* menu,void*,int rank,unsigned* vet,unsigned* 
        (!c.ride&&ride!=~0u) || field<void*>(pack,8))return false;
     unsigned cost=price(pack);
     const auto points=balance(menu);
-    const bool add=basket.add({item,ride,*vet,c.priority,cost},*stock,points);
+    const auto& vehicle=wt::cargo_catalog[ride==~0u?item:ride];
+    const bool add=basket.add({item,ride,*vet,c.priority,cost,bay_for(vehicle.tank,vehicle.helicopter)},*stock,points);
     if(add)packs[item]={field<void*>(pack),field<void*>(pack,4),nullptr,*vet};
     refresh_rank(menu,item,*vet,*stock);
     ++revision;
@@ -266,16 +267,23 @@ inline void* create(const UnitPose& p,Float3 pos,void* desc,void* passenger,void
     // airborne pack is already on the map. D8CC50 hides the rider itself.
     return at<CreatePack>(0xaf8bd0)(&params.params,&props.list,desc,1,0,1);
 }
+// During synchronous creation the unit may not have entered descending
+// yet. Only this specific helicopter spawn should use parked initialization.
+inline thread_local bool creating_helicopter=false;
 inline void* deploy(const UnitPose& p,Float3 pos,const Load& l,bool splash){
     const auto& card=wt::cargo_catalog[l.item];
     void* main=factory::find_descriptor(splash?card.water:card.guid);
     void* ride=l.ride==~0u?nullptr:factory::find_descriptor(wt::cargo_catalog[l.ride].guid);
     if(!main || (l.ride!=~0u&&!ride))return nullptr;
+    creating_helicopter=card.helicopter;
     void* unit=create(p,pos,main,nullptr,ride,l.training);
+    creating_helicopter=false;
     if(!unit||!ride)return unit;
     const unsigned infantry=field<unsigned>(unit,0x20);
     const unsigned company=*at<unsigned* (__cdecl*)(const unsigned*)>(0xb9ca90)(&infantry);
+    creating_helicopter=wt::cargo_catalog[l.ride].helicopter;
     void* vehicle=create(p,pos,ride,main,nullptr,l.training);
+    creating_helicopter=false;
     if(!vehicle)return nullptr;
     unsigned car=field<unsigned>(vehicle,0x20),transport=~0u;
     at<unsigned* (__cdecl*)(unsigned*,unsigned)>(0xdafe20)(&transport,car);
@@ -310,6 +318,8 @@ struct Drop {
     bool drowning=false;
     float lift=0;
     bool attached=false;
+    unsigned suppressed=0;
+    Cover cover{};
 };
 struct Debris {
     unsigned id;
@@ -406,17 +416,36 @@ inline void reset(){
     publish_columns();
     selected_plane=last=~0u;++revision;
 }
+// BA94F0 updates both the stealth cache and the friendly concealment
+// indicator. Keep the native recalculation, including illumination.
+inline void set_cover(void* visibility,float value){
+    at<void (__thiscall*)(void*,float)>(0xba94f0)(visibility,value);
+}
+inline void terrain_cover(void* visibility,float value){
+    auto* unit=field<void*>(visibility,0x10);
+    const auto it=unit?descending.find(field<unsigned>(unit,0x20)):descending.end();
+    if(it!=descending.end()&&it->second.identity==unit){
+        auto& cover=it->second.cover;
+        if(log_event && value>1.f && cover.native!=value)
+            log_event("airdrop: cover deferred entity=%08x terrain=%.3f",it->first,value);
+        value=cover.airborne(value);
+    }
+    set_cover(visibility,value);
+}
 inline bool suspended(unsigned id){return descending.find(id)!=descending.end();}
 inline bool owns_position(void* loc){
     if(descending.empty())return false;
     const auto it=descending.find(field<unsigned>(loc,8));
     return it!=descending.end()&&loc==it->second.location;
 }
-inline bool owns_writer(void* writer){
-    for(const auto& pair:descending){
-        const auto& drop=pair.second;
+inline bool owns_writer(void* writer,bool handler=false){
+    for(auto& pair:descending){
+        auto& drop=pair.second;
         if(drop.location&&rd::naval::lookup(pair.first)==drop.identity&&
-           field<void*>(drop.location,0x80)==writer)return true;
+           field<void*>(drop.location,0x80)==writer){
+            if(handler)++drop.suppressed;
+            return true;
+        }
     }
     return false;
 }
@@ -428,6 +457,10 @@ inline void pose(void* u,Float3 pos,float speed,const UnitPose* vehicle=nullptr,
         const Float3 velocity{0,0,-speed};
         std::memcpy(static_cast<unsigned char*>(loc)+0x3c,&velocity,sizeof(velocity));
         auto rotation=field<std::array<float,4>>(loc,0x60);
+        if(vehicle){
+            const float agl=static_cast<float>(height*kUnitsPerMetre);
+            std::memcpy(static_cast<unsigned char*>(loc)+0x7c,&agl,sizeof(agl));
+        }
         if(vehicle && height<12.){
             const float yaw=std::atan2(vehicle->hull_forward.y,vehicle->hull_forward.x);
             const float x=std::cos(yaw),y=std::sin(yaw);
@@ -548,7 +581,22 @@ inline void advance(unsigned tick){
             }else pose_canopy(drop,point,static_cast<float>(drop.fall.speed*kUnitsPerMetre));
         }
         if(state==Contact::Falling){++it;continue;}
-        if(state==Contact::Landed&&surface==1)settle_slope.emplace(it->first,p.unit);
+        if(state==Contact::Landed){
+            if(surface==1)settle_slope.emplace(it->first,p.unit);
+            if(auto* visibility=factory::module_by_vtable(p.unit,0x19aabfc)){
+                const float value=drop.cover.native;
+                if(value!=field<float>(visibility,0x1c)){
+                    set_cover(visibility,value);
+                    if(log_event)log_event("airdrop: cover restored entity=%08x terrain=%.3f tick=%u",
+                                           it->first,value,tick);
+                }
+            }
+        }
+        if(log_event){
+            void* heli=alive&&wt::cargo_catalog[drop.vehicle].helicopter?factory::module_by_vtable(p.unit,0x19ba3fc):nullptr;
+            log_event("airdrop: movement entity=%08x blocked=%u heli_mode=%u",it->first,
+                      drop.suppressed,heli?field<unsigned>(heli,0x160):~0u);
+        }
         if(log_event)log_event("airdrop: %s entity=%08x tick=%u surface=%u amphibious=%u xy=%.1f,%.1f",
             state==Contact::Drowned?"drowned":alive?"landed":"destroyed",it->first,tick,surface,
             drop.amphibious?1u:0u,point.x,point.y);
@@ -610,7 +658,9 @@ inline void release(const UnitPose& p,Flight& plane,unsigned tick){
     const auto l=plane.loads.front();
     const auto& vehicle=wt::cargo_catalog[l.vehicle()];
     const bool splash=!vehicle.amphibious && surface_at(ground)==2 && vehicle.water!=wt::Guid{};
-    void* cargo_unit=deploy(p,p.position,l,splash);
+    // Anchor the helicopter's native landing search on the drop zone.
+    // Its visible pose follows the same canopy trajectory as ground cargo.
+    void* cargo_unit=deploy(p,vehicle.helicopter?ground:p.position,l,splash);
     if(!cargo_unit){plane.run.abort();if(log_event)log_event("airdrop: deployment unavailable");return;}
     plane.loads.pop_front();
     const auto id=field<unsigned>(cargo_unit,0x20);
@@ -619,6 +669,9 @@ inline void release(const UnitPose& p,Flight& plane,unsigned tick){
     descending[id]={cargo_unit,factory::module_by_vtable(cargo_unit,0x19a1184),visual,view,ground,
                     {(p.position.z-ground.z)/kUnitsPerMetre,0},tick,
                     vehicle.amphibious,l.vehicle(),p.team,p.hull_forward};
+    // Terrain can already have been registered during synchronous creation.
+    if(auto* visibility=factory::module_by_vtable(cargo_unit,0x19aabfc))
+        terrain_cover(visibility,field<float>(visibility,0x1c));
     pose(cargo_unit,p.position,0);
     if(view)pose_canopy(descending[id],p.position,0);
     if(log_event)log_event("airdrop: exit %s tick=%u entity=%08x canopy=%08x height=%.1f active=%u",
@@ -692,7 +745,13 @@ inline void pump(unsigned tick){
             std::lock_guard<std::recursive_mutex> lock(gate);
             plane.loads=basket.take_ready();
             ++revision;
-            if(log_event)log_event("airdrop: sortie=%08x cargo=%u",p.entity,static_cast<unsigned>(plane.loads.size()));
+            if(log_event){
+                std::array<unsigned,3> counts{};
+                for(const auto& load:plane.loads)++counts[static_cast<unsigned>(load.bay)];
+                log_event("airdrop: sortie=%08x cargo=%u vehicles=%u tanks=%u helicopters=%u standby=%u pts=%u",
+                          p.entity,static_cast<unsigned>(plane.loads.size()),counts[0],counts[1],counts[2],
+                          static_cast<unsigned>(basket.picks.size()),basket.cost);
+            }
         }
         release(p,plane,tick);
     }

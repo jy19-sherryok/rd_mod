@@ -351,7 +351,9 @@ def verify(d,report,stage,packed):
         assert math.isclose(bottom(b'zz_xju9_lg'+key+b'_chi.ase2ndfbin'),-238.,abs_tol=.01)
     for key in (b'y20',b'lgy20'):
         check_airframe_buffer(spk,key)
-    assert math.isclose(bottom(b'zz_xju9_lgy20_chi.ase2ndfbin'),-446.,abs_tol=.01)
+    assert math.isclose(bottom(b'zz_xju9_lgy20_chi.ase2ndfbin'),-535.2,abs_tol=.01)
+    hull=struct.unpack_from('<6f',spk,spk.index(b'zz_xju9_y20_chi.ase2ndfbin')-33)
+    assert abs(hull[3]-hull[0]-5444)<10 and abs(hull[4]-hull[1]-5726)<10
     # Retail SPK stores the common "gbu" / "1" prefixes once.
     gbu=spk.index(b'0.ase2ndfbin',spk.index(b'gbu\x00',spk.index(b'bombes\\')))
     assert math.isclose(struct.unpack_from('<6f',spk,gbu-32)[2],-60.559,abs_tol=.01)

@@ -19,6 +19,7 @@ scene.OUT=ROOT/'development/build/modeling/toolkit-workspace/imports/wz8'
 # Positive solid IDs only. The stand, spacers, pegs and cutter meshes are print aids.
 BUDGET={1:5400,5:2000,7:1050,9:1800,11:1050,13:850,18:1020,20:1020}
 FLOOR=-4.46
+SCALE=1.20
 
 
 def components():
@@ -48,6 +49,11 @@ def components():
                 xyz[:,0]-=.17
             if part==13:
                 xyz[:,0]+=.036*(xyz[:,0]+7)
+                # The forward saw cut sits 0.28 above the centre section
+                # on both the dorsal and ventral edges. Match it while
+                # keeping the tail joint and its tangent fixed.
+                t=np.clip((xyz[:,0]+9.56)/5.50,0.,1.)
+                xyz[:,2]-=.28*t*t*(3.-2.*t)
             yield part,xyz,faces
 
 
@@ -197,7 +203,7 @@ def preview():
     for label,angle,w,h,scale in [('side',(0,-85,3),1080,385,51),('front',(64,-42,22),1080,590,49)]:
         cam.location=angle
         cam.rotation_euler=(Vector((0,0,2.8))-cam.location).to_track_quat('-Z','Y').to_euler()
-        cam.data.ortho_scale=scale
+        cam.data.ortho_scale=scale*SCALE
         sc.render.resolution_x=w
         sc.render.resolution_y=h
         sc.render.filepath=str(scene.OUT/('Y20-'+label+'.png'))
@@ -205,9 +211,9 @@ def preview():
 
 
 if __name__=='__main__':
-    scene.floor=FLOOR
+    scene.floor=FLOOR*SCALE
     scene.export('Y20',build,(7.2,6.36,-4.6,23.85),stations=(),texture=scene.OUT/'Y20_paint.png',
-                 smooth_angle=.64,gun_anchors=False)
-    scene.export('LGY20',gear,axle=(16,0,FLOOR+.50),smooth_angle=.64)
+                 smooth_angle=.64,gun_anchors=False,model_scale=SCALE)
+    scene.export('LGY20',gear,axle=(16,0,FLOOR+.50),smooth_angle=.64,model_scale=SCALE)
     if '--preview' in sys.argv:
         preview()

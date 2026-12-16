@@ -55,17 +55,20 @@ def inspect(key, source_only, cn135=False):
     assert not image.packed_file and Path(bpy.path.abspath(image.filepath)).samefile(atlas)
     geom = bpy.data.objects['Chassis_geometry']
     points = [geom.matrix_world @ v.co for v in geom.data.vertices]
-    floor = -4.46 if y20 else -2.38 if gj else .285-3.508432/3 if cn135 else -3.15514
+    floor = -4.46*1.2 if y20 else -2.38 if gj else .285-3.508432/3 if cn135 else -3.15514
     if gear:
         assert abs(min(p.z for p in points)-floor)<.002
         if gj:
             assert abs(max(p.z for p in points)-floor-1.68059)<.002
         elif y20:
-            assert abs(max(p.z for p in points)+1.01)<.01
+            assert abs(max(p.z for p in points)+1.01*1.2)<.01
         elif cn135:
             assert abs(max(p.z for p in points)-floor-3.508432/3)<.002
     elif cn135:
         check_skin(geom.data)
+        if y20:
+            assert abs(max(p.x for p in points)-min(p.x for p in points)-54.44)<.1
+            assert abs(max(p.y for p in points)-min(p.y for p in points)-57.26)<.1
         assert min(p.z for p in points)>floor
     else:
         assert min(p.z for p in points)>-3

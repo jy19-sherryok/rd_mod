@@ -1,13 +1,15 @@
 {
   "schema": 1,
-  "version": "0.36.4-airdrop",
+  "version": "0.36.6-airdrop",
   "airdrop": [
     {"name":"SUPPLY", "donor":19832, "available":[0,4,0,0,0]},
     {"name":"EW SX250", "donor":128043, "available":[0,4,3,0,0]},
     {"name":"ZTQ-15", "donor":126643, "available":[0,2,2,0,0]},
     {"name":"ZSD-63A", "donor":20037},
     {"name":"ZHANSHI 85", "donor":18880, "transport":20037},
-    {"name":"ZHANSHI", "donor":18891, "transport":20037}
+    {"name":"ZHANSHI", "donor":18891, "transport":20037},
+    {"name":"MI-8", "donor":20470, "available":[0,12,8,0,0]},
+    {"name":"FANG HUA BING", "donor":18892, "transport":20470}
   ],
   "full_salvo": {"unit": 20809, "air_optics": 170, "point_limit_units": 16777216.0},
   "naval": {"ship": 20285, "heli": 20393, "option_id": 1007},

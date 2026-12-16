@@ -137,6 +137,12 @@ unsigned __cdecl deck_flight(void* pos,void* task){
     // A newly activated passenger normally enters mode 2, which searches
     // for dry ground. Mode 3 starts the native hover at the supplied pose.
     std::lock_guard<std::recursive_mutex> guard(state_lock);
+    // CF0061 turns mode 2 into a native ground search and parked state.
+    // Let the search finish behind the canopy before releasing movement.
+    if((rd::airdrop::creating_helicopter||rd::airdrop::owns_position(pos))&&(mode==2||mode==3)){
+        api->log("airdrop: helicopter ground init entity=%08x mode=%u",field<unsigned>(pos,8),mode);
+        return 2u;
+    }
     return mode==2&&decks.taking_off(pos)?3u:mode;
 }
 float* __fastcall deck_landing(void* search,void*,float* out,const float* point,float angle,const float* axis,float size){
@@ -464,12 +470,32 @@ void __fastcall fpv_position(void* position,void*,const Float3* requested,const 
 void __fastcall fpv_movement_event(void* writer,void*,const void* event) {
     {
         std::lock_guard<std::recursive_mutex> guard(state_lock);
+#ifdef RD_WEAPON_TARGETS
+        // The handler publishes a second movement queue independent of
+        // Position. It can contain terrain-snapped samples on sloped cells.
+        if(rd::airdrop::owns_writer(writer,true))return;
+#endif
         if (drones.managed_movement_event(writer)) return;
     }
     using Original=void (__thiscall*)(void*,const void*);
     at<Original>(0x9782E0)(writer,event);
 }
 #ifdef RD_WEAPON_TARGETS
+void __fastcall cargo_terrain_cover(void* visibility,void*,float value){
+    std::lock_guard<std::recursive_mutex> guard(state_lock);
+    rd::airdrop::terrain_cover(visibility,value);
+}
+// B50E90 also writes velocity and terrain state after the inner position
+// setter returns. Stop that full update while the parachute owns the pose.
+void __fastcall native_mobile_pose(void* loc,void*,const Float3* point,unsigned surface,const Float3* velocity,
+                                   float rate,const void* rotation,float ground,unsigned publish){
+    {
+        std::lock_guard<std::recursive_mutex> guard(state_lock);
+        if(rd::airdrop::owns_position(loc))return;
+    }
+    using Native=void (__thiscall*)(void*,const Float3*,unsigned,const Float3*,float,const void*,float,unsigned);
+    at<Native>(0xb50e90)(loc,point,surface,velocity,rate,rotation,ground,publish);
+}
 void __fastcall ground_motion(void* writer,void*,const void* event) {
     {
         std::lock_guard<std::recursive_mutex> guard(state_lock);
@@ -1502,7 +1528,9 @@ int install() {
     rd::naval::logger=api->log;
     rd::airdrop::log_event=api->log;
     rd::ew::halo::landed_source=&rd::airdrop::landed_source;
+    call(0xae52e9,0xba94f0,&cargo_terrain_cover);
     pointer(0x19c9038,0xe0e530,&rd::airdrop::movement_fx);
+    for(unsigned site:{0xb1d0a7u,0xce61b6u})call(site,0xb50e90,&native_mobile_pose);
     for(unsigned site:{0xb50f3cu,0xb54487u,0xb54566u,0xb54632u})
         call(site,0x9782e0,&ground_motion);
     call(0x11db5a9,0x11dbff0,&rd::airdrop::choose);

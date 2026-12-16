@@ -1,14 +1,30 @@
 #pragma once
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <deque>
 #include <map>
 #include <vector>
 
 namespace rd::airdrop {
+enum class Bay : unsigned { Vehicle, Tank, Helicopter };
+inline constexpr std::array<unsigned,3> capacity{6,2,4};
+inline Bay bay_for(bool tank,bool helicopter){
+    return helicopter?Bay::Helicopter:tank?Bay::Tank:Bay::Vehicle;
+}
 struct Load {
     unsigned item, ride, training, priority, cost;
+    Bay bay=Bay::Vehicle;
     unsigned vehicle() const {return ride==~0u?item:ride;}
+};
+// Keep the most recent native terrain sample, including changes as the
+// terrain updates. Only the positive terrain bonus is ineligible in flight.
+struct Cover {
+    float native=1.f;
+    float airborne(float terrain){
+        native=terrain;
+        return std::min(1.f,terrain);
+    }
 };
 enum class Contact { Falling, Landed, Drowned, Destroyed };
 inline Contact contact(bool alive,bool touched,unsigned surface,bool amphibious){
@@ -53,10 +69,27 @@ struct Basket {
     }
     std::deque<Load> take_ready() {
         if(due() || picks.empty())return {};
-        std::stable_sort(picks.begin(),picks.end(),[](auto& a,auto& b){return a.priority<b.priority;});
-        for(const auto& l:picks)++used[{l.item,l.training}];
-        std::deque<Load> result(picks.begin(),picks.end());
-        paid=cost=0;picks.clear();
+        // Price chooses who boards. Do not reorder the standby list: a
+        // right-click refund still refers to its most recent matching pick.
+        std::vector<std::size_t> order;
+        for(std::size_t i=0;i<picks.size();++i)order.push_back(i);
+        std::stable_sort(order.begin(),order.end(),[&](auto i,auto j){return picks[i].cost>picks[j].cost;});
+        auto free=capacity;
+        std::deque<Load> result;
+        for(auto i:order){
+            auto& l=picks[i];
+            auto& slots=free[static_cast<unsigned>(l.bay)];
+            if(!slots)continue;
+            --slots;
+            result.push_back(l);
+            ++used[{l.item,l.training}];
+            cost-=l.cost;
+            paid-=l.cost;
+            l.cost=0; // Only paid, nonzero picks can enter the basket.
+        }
+        picks.erase(std::remove_if(picks.begin(),picks.end(),[](const Load& l){return !l.cost;}),picks.end());
+        // RELEASE still works in branch order, independent of boarding.
+        std::stable_sort(result.begin(),result.end(),[](const Load& a,const Load& b){return a.priority<b.priority;});
         return result;
     }
 };

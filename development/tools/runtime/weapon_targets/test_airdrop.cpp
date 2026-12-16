@@ -4,8 +4,13 @@
 using namespace rd::airdrop;
 
 int main(){
+    Cover cover;
+    assert(cover.airborne(2.f)==1.f&&cover.native==2.f);
+    assert(cover.airborne(1.5f)==1.f&&cover.native==1.5f);
+    assert(cover.airborne(.8f)==.8f&&cover.native==.8f);
+    assert(cover.airborne(1.f)==1.f&&cover.native==1.f);
     Basket b;
-    const Load squad{4,3,1,5,20},tank{2,~0u,1,4,85};
+    const Load squad{4,3,1,5,20},tank{2,~0u,1,4,85,Bay::Tank};
     assert(squad.vehicle()==3 && tank.vehicle()==2);
     assert(contact(true,false,2,false)==Contact::Falling);
     assert(contact(true,true,2,false)==Contact::Drowned);
@@ -46,6 +51,37 @@ int main(){
     assert(b.due()==20 && b.take_ready().empty());
     b.paid=b.cost;
     assert(b.take_ready().size()==2 && b.sold(4,1)==3);
+    // Three independent limits. The ride, not the infantry branch,
+    // determines which bay a paired card uses. A full category cannot
+    // prevent an eligible cheaper card in another category from boarding.
+    assert(bay_for(false,true)==Bay::Helicopter&&bay_for(true,false)==Bay::Tank);
+    assert(bay_for(false,false)==Bay::Vehicle);
+    Basket queue;
+    for(unsigned i=0;i<4;++i)assert(queue.add({0,~0u,1,0,10},4,2000));
+    for(unsigned i=0;i<3;++i)assert(queue.add(tank,3,2000));
+    for(unsigned i=0;i<5;++i)assert(queue.add({7,6,1,5,40,Bay::Helicopter},5,2000));
+    for(unsigned i=0;i<4;++i)assert(queue.add({1,~0u,1,2,80},4,2000));
+    for(unsigned i=0;i<2;++i)assert(queue.add(squad,2,2000));
+    assert(queue.cost==855);
+    queue.paid=queue.cost;
+    auto first=queue.take_ready();
+    assert(first.size()==12&&first.front().item==1&&first.back().item==4);
+    assert(std::is_sorted(first.begin(),first.end(),[](auto a,auto b){return a.priority<b.priority;}));
+    assert(queue.sold(1,1)==4&&queue.sold(4,1)==2&&queue.sold(2,1)==2&&queue.sold(7,1)==4);
+    assert(queue.count(0)==4&&queue.count(2)==1&&queue.count(7)==1&&queue.count(4)==0);
+    assert(queue.cost==165&&queue.paid==165&&!queue.due()&&queue.spendable(13)==13);
+    assert(!queue.add(tank,3,2000)&&!queue.refund(7,2));
+    auto second=queue.take_ready();
+    assert(second.size()==6&&second.front().item==0&&second.back().item==7);
+    assert(queue.picks.empty()&&!queue.cost&&!queue.paid&&queue.sold(7,1)==5);
+    assert(queue.take_ready().empty());
+    Basket ties;
+    for(unsigned i=0;i<9;++i)assert(ties.add({i,~0u,1,3,20},1,1000));
+    ties.paid=ties.cost;
+    auto same=ties.take_ready();
+    assert(same.size()==6&&same.front().item==0&&same.back().item==5);
+    assert(ties.picks.size()==3&&ties.picks[0].item==6&&ties.picks[2].item==8);
+    assert(ties.refund(7,1)&&ties.due()==-20);
     Run run;
     run.order(500,0);
     assert(!run.due(17,0,0,525,0));
