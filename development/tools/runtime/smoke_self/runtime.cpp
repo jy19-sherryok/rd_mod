@@ -271,6 +271,9 @@ void* __fastcall hj9_destroy(void* guided,void*,unsigned flags) {
 bool __fastcall hj9_collision(void* guided,void*) {
     std::lock_guard<std::recursive_mutex> guard(state_lock);
 #ifdef RD_DATALINK
+#if defined(RD_WEAPON_TARGETS) && defined(RD_MISSILES)
+    if(rd::missile::native::scv_round(field<void*>(guided,0x14)))return hj9.collision(guided);
+#endif
     if(rd::datalink::native::ammunition(field<void*>(guided,0x14)))return datalink.collision(guided);
 #endif
 #ifdef RD_MISSILES
@@ -297,7 +300,14 @@ void __fastcall hj9_contact(void* guided,void*,const Float3* from,const Float3* 
 #ifdef RD_WEAPON_TARGETS
     weapon_targets.guided_event(guided,"contact");
 #endif
-    hj9.contact(guided,from,impact,fraction,target,radius,hit,flags);
+    unsigned category=3;
+#if defined(RD_WEAPON_TARGETS) && defined(RD_DATALINK)
+    if(rd::missile::native::scv_round(field<void*>(guided,0x14))) {
+        void* unit=rd::missile::targeting::resolve(target ? *target : field<unsigned>(guided,0x1c));
+        if(unit && field<unsigned>(unit)==0x199440c)category=rd::datalink::native::category(unit);
+    }
+#endif
+    hj9.contact(guided,from,impact,fraction,target,radius,hit,flags,category);
 }
 #endif
 #endif
@@ -866,6 +876,9 @@ void __fastcall fpv_card_row(void* self,void*,void** slot,const void* name,const
     const wchar_t* literal=nullptr;
     if (fpv) {
         if (offset==0xc0 || offset==0xc4) { literal=L"750 m"; value=33.3333f; }
+#ifdef RD_WEAPON_TARGETS
+        else if (offset==0xd0 && rd::fpv::live::scv_collision_ammo(ammo)) { literal=L"15"; value=50.0f; }
+#endif
         else if (offset==0xd0) { literal=L"10"; value=33.3333f; }
         else if (offset==0xd4) { literal=L"5"; value=50.0f; }
         else if (offset==0xd8) { literal=L"109"; value=36.3333f; }

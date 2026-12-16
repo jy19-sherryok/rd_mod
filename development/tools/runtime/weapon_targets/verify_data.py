@@ -61,6 +61,8 @@ def verify():
     from weapon_targets import naval
     naval.verify(d,r['naval'])
     expected.add(r['naval']['main'])
+    from weapon_targets.type100 import RESTORE
+    expected.update(RESTORE)
     from weapon_targets import unarmed_air
     unarmed_air.verify(d,r)
     from fpv.build_data import unpack_ndf
@@ -98,6 +100,10 @@ def verify():
              for key in ('ammo','top_ammo')} if 'tgs' in r['components'] else set()
     for i in range(len(old.o)):
         if old.cls(i)!='TAmmunition':continue
+        if i in RESTORE:
+            # These two gun entries are compared in full with the stock archive in type100.verify.
+            assert i in (88703,88704)
+            continue
         a=old.read(i);kind=Kind.LOITERING if i in config['loitering_ammunition'] else classify_in_db(old,a)
         maximum,rule=projectile_range(a,classify_in_db(old,a))
         if group(a,kind)=='RADAR_GUN':

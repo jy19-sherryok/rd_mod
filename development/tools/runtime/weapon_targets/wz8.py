@@ -61,6 +61,8 @@ def plan():
         selected.append(dict(card,platform=gj['id'],fields=gj['fields'],domain=gj['domain'],
                              branch=gj['branch'],role=gj['class'],donor=127538,air='MISSION',
                              smoke=gj['active_smoke_count'],tags=['UNMAN','LINK'],slots=[slot]))
+    from weapon_targets.type100 import plan as ground
+    selected.extend(ground(units,weapons))
     return {c['id']:c for c in selected},selected
 
 
@@ -73,6 +75,17 @@ def sources():
     for key,texture in SKINS.items():
         files.extend([texture, ART/(key+'.fbx'), DIST.parent/f'assets/meshes/xju9_{key.lower()}_chi.fbx',
                       DIST.parent/f'source/units/XJU9_{key}_CHI.unit.wsd'])
+    from weapon_targets.type100 import STOCK, VEHICLES
+    files += [STOCK/'131544/NDF_Win.dat',STOCK/INTERFACE,ROOT/'development/mod/china_cards.json',
+              SOURCE.parent/'ztz-100.3mf',SOURCE.parent/'Type-100 SCV.3mf',next(SOURCE.parent.glob('CN093*glb'))]
+    files.extend([ART/'ZFPV100_paint.png',ART/'ZFPV100.fbx',ART/'ZHJ10.fbx'])
+    for key in VEHICLES:
+        files.extend([WORK.parent/'type100'/(key+'.png'),WORK/'imports/chi-ground'/key/'cargo.fbx'])
+    for key in (*VEHICLES,'ZHJ10','ZFPV100'):
+        files.extend([DIST.parent/f'assets/meshes/xju9_{key.lower()}_chi.fbx',
+                      DIST.parent/f'source/units/XJU9_{key}_CHI.unit.wsd'])
+    files += [ROOT/'development/tools/model_probe'/p for p in
+              ('collect_type100.py','prepare_type100.py','prepare_hj10_art.py','prepare_scv_fpv.py','vehicle_art.py','prepare_carriers.py')]
     return files+[DIST/p for p in json.loads((DIST/'mod.json').read_bytes())['packs']]
 
 
@@ -167,6 +180,13 @@ def resources(root,d,cards):
             check = Edat(path)
             assert all(check.get(k)==v for k,v in images.items())
             assert all(inner.get(k)==check.get(k) for k in inner.entries)
+            from weapon_targets.type100 import STOCK
+            stock_icon=texture_entry(d.read(29446)['FileName'])
+            retail=root/'retail.ppk'
+            retail.write_bytes(Edat(STOCK/INTERFACE).get(ICONS))
+            image=Edat(retail).get(stock_icon)
+            if check.get(stock_icon)!=image:
+                check.write(path,{stock_icon:image})
             old.write(out,{ICONS:path.read_bytes()})
         else:
             new = Edat(DIST/rel)
@@ -179,8 +199,8 @@ def resources(root,d,cards):
                 current = Counter(hashlib.sha256(new.get(k)).digest() for k in new.entries if AIR in k)
                 assert prior <= current
             for k in changed:
-                if k not in old.entries or AIR in k:
-                    assert AIR in k and k.endswith(('.tgv','texobject_.ndfbin'))
+                if k not in old.entries or AIR in k or r'\units\chi\000000' in k:
+                    assert (AIR in k or r'\units\chi\000000' in k) and k.endswith(('.tgv','texobject_.ndfbin'))
                 elif k.endswith('mesh_all.ppk'):
                     preserve[k] = retain_proxies(old.get(k),new.get(k))
                 elif k.endswith('.spk'):
@@ -218,6 +238,8 @@ def sync_position_altitude(editor,cards,specs):
     # Allocate after all loadouts. Never change a donor or a sibling card.
     d=editor.db
     for card in cards:
+        if not specs[card['id']].get('air'):
+            continue
         modules=dict(d.read(card['unit'])['Modules'])
         flight=d.read(body(d,modules['MouvementHandler']))
         height=spawn_height(specs[card['id']]['fields'],flight)
@@ -259,12 +281,13 @@ def verify(d,report,stage,packed):
     from equipment_polish.build_data import texture_entry
     from weapon_targets.shot_fx import paths
     db = report['china']
-    cards = db['cards']
+    cards = db['cards'][:3]
     specs,selected = plan()
+    selected=selected[:3]
     assert json.loads((stage/'chi-plan.json').read_bytes())==specs
     assert [c['name'] for c in cards]==['WZ-8','GJ-11 ATGM','GJ-11 LGB']
     assert db['loadout_rows']==[[c['id'] for c in cards[1:]]]
-    assert len(db['link_air'])==2
+    assert len(db['link_air'])==4
     def guid(i):
         return '{{'+','.join(str(b) for b in bytes.fromhex(d.read(i)['DescriptorId']))+'}}'
     guids = ','.join('Guid'+guid(c['unit']) for c in cards)
@@ -285,7 +308,9 @@ def verify(d,report,stage,packed):
     assert d.read(aid)==dict(base.read(aid),MissileDescriptor=d.read(aid)['MissileDescriptor'])
     from weapon_targets.fpv_control import verify_ring
     verify_ring(base,d,report['fpv_control'])
-    changed=[serial,catalog,link,uid,aid,report['naval']['main'],*report['fpv_control']['operators']]
+    from weapon_targets.type100 import RESTORE, verify as verify_ground
+    verify_ground(d,report,stage,specs)
+    changed=[*RESTORE,serial,catalog,link,uid,aid,report['naval']['main'],*report['fpv_control']['operators']]
     tgs_names={}
     for pair,name in [(report['missile'],'HJ-9'),(report['missile']['hj8'],'HJ-8B')]:
         t=token('weapon-targets/tgs/'+name)
@@ -295,7 +320,7 @@ def verify(d,report,stage,packed):
             assert d.read(aid)==dict(base.read(aid),Name=t.hex())
             changed.append(aid)
     assert [i for i,x in enumerate(base.o) if d.o[i]!=x]==sorted(changed)
-    combined=cards+report['naval']['cards']
+    combined=db['cards']+report['naval']['cards']
     assert d.read(serial)['PactUnitIds']==base.read(serial)['PactUnitIds']+[
         [c['serializer_id'],{'ref':c['unit']}] for c in combined]
     assert d.read(catalog)['PlayableUnits']==base.read(catalog)['PlayableUnits']+[{'ref':c['unit']} for c in combined]
@@ -457,6 +482,6 @@ def verify(d,report,stage,packed):
         assert hashlib.sha256(icons.get(icon)).hexdigest()==card['texture_sha256']
     tex = Edat(stage/'c625/130278/131544/ZZ_3b.dat')
     air = [k for k in tex.entries if AIR in k]
-    assert sorted(Counter(tex.entries[k][1] for k in air).values())==[3]*(len(SKINS)+2)
-    assert sorted(Counter(hashlib.sha256(tex.get(k)).digest() for k in air).values())==[3]*(len(SKINS)+2)
+    assert sorted(Counter(tex.entries[k][1] for k in air).values())==[3]*(len(SKINS)+4)
+    assert sorted(Counter(hashlib.sha256(tex.get(k)).digest() for k in air).values())==[3]*(len(SKINS)+4)
     print('PASS: TEST graph + WZ-8 and both GJ-11 LINK cards, independent textures, showroom gear, UNMAN')

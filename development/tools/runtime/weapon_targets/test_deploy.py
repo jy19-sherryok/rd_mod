@@ -55,6 +55,8 @@ class Deployment(Base):
         r['ammo_tags']={'schema':1,'ammo':[],'targets':[]}
         r['artillery_fx']={'effect':1}
         r['bomb_fx']={'trail':2,'groups':{}}
+        r.update(naval={'cards':[]},fpv_control={'operators':[]},sx250_aura={'bonus':20},
+                 china={'cards':[{'name':'Type-100 SCV'}],'drone':{'unit':123}})
         (self.stage/'report.json').write_text(json.dumps(r))
         (self.stage/'verification.json').write_text(json.dumps({'status':'passed','ndf_sha256':r['ndf_sha256'],'loc_sha256':r['loc_sha256']}))
         controller=self.root/'release/RDController.exe';controller.parent.mkdir();controller.write_bytes(b'old controller')
@@ -65,7 +67,7 @@ class Deployment(Base):
         layer.deploy('install')
         data=json.loads((self.active/'weapon_targets.json').read_text())
         report=json.loads((self.stage/'report.json').read_text())
-        for key in ('ammo_tags','artillery_fx','bomb_fx'):
+        for key in ('ammo_tags','artillery_fx','bomb_fx','naval','fpv_control','sx250_aura','china'):
             self.assertEqual(data[key],report[key])
         layer.deploy('restore')
         self.assertFalse((self.active/'weapon_targets.json').exists())

@@ -15,11 +15,27 @@ inline Float3 units(Vec3 p) {
     return {static_cast<float>(p.x*kUnitsPerMetre),static_cast<float>(p.y*kUnitsPerMetre),
             static_cast<float>(p.z*kUnitsPerMetre)};
 }
+inline bool scv_round(const void* ammo) {
+#ifdef RD_WEAPON_TARGETS
+    if(!ammo)return false;
+    const auto* key=static_cast<const unsigned char*>(ammo)+0xc;
+    return rd::weapon_targets::data::matches(key,rd::weapon_targets::data::scv_hj10_primary) ||
+           rd::weapon_targets::data::matches(key,rd::weapon_targets::data::scv_hj10_he);
+#else
+    (void)ammo;
+    return false;
+#endif
+}
 inline bool ammunition(const void* ammo) {
+    if(scv_round(ammo))return true;
     return ammo && (!std::memcmp(static_cast<const std::uint8_t*>(ammo)+0xc,data::ammo_guid.data(),16)
         || !std::memcmp(static_cast<const std::uint8_t*>(ammo)+0xc,data::hj8_ammo_guid.data(),16));
 }
 inline bool top_ammunition(const void* ammo) {
+#ifdef RD_WEAPON_TARGETS
+    if(ammo && rd::weapon_targets::data::matches(static_cast<const unsigned char*>(ammo)+0xc,
+            rd::weapon_targets::data::scv_hj10_top))return true;
+#endif
     return ammo && (!std::memcmp(static_cast<const std::uint8_t*>(ammo)+0xc,data::top_ammo_guid.data(),16)
         || !std::memcmp(static_cast<const std::uint8_t*>(ammo)+0xc,data::hj8_top_ammo_guid.data(),16));
 }
@@ -86,7 +102,7 @@ public:
         r.viewer=targeting::team(missile);
         r.seeker.target=field<unsigned>(guided,0x1c);
         void* original_target=targeting::resolve(r.seeker.target);
-        r.seeker.enabled=r.viewer && original_target && field<unsigned>(original_target)==0x199440c;
+        r.seeker.enabled=!scv_round(field<void*>(guided,0x14)) && r.viewer && original_target && field<unsigned>(original_target)==0x199440c;
         r.seeker.identity=reinterpret_cast<std::uintptr_t>(original_target);
         r.seeker.last_seen=target;
         TargetCandidate first;
@@ -193,7 +209,7 @@ public:
         using Original=bool (__thiscall*)(void*);
         void* movement=field<void*>(guided,0xa8);
         Record* r=find(movement);
-        if(r && r->guided==guided) retarget(*r,movement);
+        if(r && r->guided==guided && !scv_round(field<void*>(guided,0x14))) retarget(*r,movement);
         if(!r || r->guided!=guided || field<unsigned>(movement,0x160)>1)
             return at<Original>(0xCED210)(guided);
         void* position=field<void*>(guided,0xb0);
@@ -214,7 +230,7 @@ public:
     // An otherwise identical ammo descriptor preserves eligibility in delayed
     // native damage records, even after the flying missile has been destroyed.
     void contact(void* guided,const Float3* from,const Float3* impact,float fraction,
-                 const unsigned* target,float radius,unsigned hit,unsigned flags) {
+                 const unsigned* target,float radius,unsigned hit,unsigned flags,unsigned category=3) {
         using Original=void (__thiscall*)(void*,const Float3*,const Float3*,float,
                                           const unsigned*,float,unsigned,unsigned);
         void* before=field<void*>(guided,0x14);
@@ -223,7 +239,22 @@ public:
             && completed_at_contact(r->flight,r->pending ? &r->segment : nullptr,
                                     .2*std::clamp(static_cast<double>(fraction),0.0,1.0));
         void* tagged=nullptr;
-        if(completed && global(0x203A8D0)) {
+#ifdef RD_WEAPON_TARGETS
+        // LINK can select a different unit after launch. Resolve the current
+        // game target before passing one, and only one, descriptor to damage.
+        if(scv_round(before) && category<3 && global(0x203A8D0)) {
+            const auto& key=category==2 ? rd::weapon_targets::data::scv_hj10_he :
+                completed ? rd::weapon_targets::data::scv_hj10_top : rd::weapon_targets::data::scv_hj10_primary;
+            using Find=void* (__cdecl*)(const void*,int);
+            tagged=at<Find>(0xB59D70)(key.data(),0);
+            if(!tagged || field<unsigned>(tagged)!=field<unsigned>(before) ||
+               !rd::weapon_targets::data::matches(static_cast<const unsigned char*>(tagged)+0xc,key))tagged=nullptr;
+            if(log)log("scv: contact category=%u completed=%u selected=%u",category,completed?1u:0u,tagged?1u:0u);
+        }else
+#else
+        (void)category;
+#endif
+        if(!scv_round(before) && completed && global(0x203A8D0)) {
             using Find=void* (__cdecl*)(const void*,int);
             alignas(4) const auto guid=r->hj8 ? data::hj8_top_ammo_guid : data::top_ammo_guid;
             tagged=at<Find>(0xB59D70)(guid.data(),0);

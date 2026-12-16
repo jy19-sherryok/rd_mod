@@ -167,7 +167,8 @@ int main(){
                 assert(!has(row.tags,Tag::T_OWN_VISION));
             }
             else if(row.kind==unsigned(Kind::ATGM))
-                assert(matches(row.tags,bit(Tag::T_OWN_VISION)|bit(Tag::T_MISSILE)|bit(Tag::T_HEAT)));
+                assert(matches(row.tags,bit(Tag::T_OWN_VISION)|bit(Tag::T_MISSILE)|
+                    bit(row.guid==data::scv_hj10_he ? Tag::T_HE : Tag::T_HEAT)));
             else if(has(row.tags,Tag::T_CLUSTER))
                 assert(matches(row.tags,bit(Tag::T_OWN_VISION)|bit(Tag::T_BOMB)|bit(Tag::T_HEAT),bit(Tag::T_HE)));
             else assert(matches(row.tags,bit(Tag::T_OWN_VISION)|bit(Tag::T_BOMB)|bit(Tag::T_HE)));
@@ -239,7 +240,10 @@ int main(){
         assert(data::chi_naval_units.empty() && data::chi_fpv_units.empty());
         assert(data::chi_ew_units.empty() && data::chi_illum_units.empty() && data::chi_engineer_units.empty());
     } else {
-        assert(checked==4 && indirect==2 && data::c625_units.size()==3 && data::chi_land_units.size()>=18);
+        if(data::chi_land_units.size()==6) {
+            assert(checked==2 && indirect==0 && data::c625_units.size()==1);
+            assert(data::chi_ew_units.size()==1 && data::chi_ew_units.front()==data::scv_unit);
+        } else assert(checked==4 && indirect==2 && data::c625_units.size()==3 && data::chi_land_units.size()>=18);
     }
     std::cout<<"PASS: compiled tag index "<<data::ammo.size()<<" ammo / "<<data::targets.size()<<" targets\n";
 }

@@ -19,6 +19,10 @@ def align_socket(spk, verify=False):
     assert size==8*count
     out=bytearray(spk)
     for suffix in (b'\\zz_xju9_zcm502_chi.', b'_mid\\zz_xju9_zcm502_chi_mid.', b'zcm502_chi_low.'):
+        # Toolkit moves the shared Z prefix into the directory tree when
+        # additional Z-prefixed assets are present in the same LOD bucket.
+        if suffix==b'zcm502_chi_low.' and suffix+b'ase2ndfbin' not in spk:
+            suffix=b'cm502_chi_low.'
         entry=spk.index(suffix+b'ase2ndfbin')
         index,=struct.unpack_from('<H',spk,entry-2)
         assert index<count
@@ -48,7 +52,7 @@ def align_socket(spk, verify=False):
 def build(packed,effects,report):
     e,f=APSEditor(packed),APSEditor(effects)
     db=e.db
-    card,=[c for c in report['china']['cards'] if c['mesh']=='GJ11AT']
+    card,=[c for c in report['china']['cards'] if c.get('mesh')=='GJ11AT']
     mount,=card['equipment']
     mid=db.read(mount['ammo'])['MissileDescriptor']['ref']
     art=appearance(db,dict(db.read(mid)['Modules'])['ApparenceModel'])

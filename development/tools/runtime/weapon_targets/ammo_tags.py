@@ -95,6 +95,12 @@ def catalog(db, report, spec):
         if card.get('mesh') in ('GJ11AT','GJ11LB'):
             mount, = card['equipment']
             additions[mount['ammo']].add('TGS')
+    ground=report.get('china',{})
+    if 'hj10' in ground:
+        additions[ground['hj10']['primary']].add('TOP_ATTACK')
+        additions[ground['hj10']['top']].update(('TOP_ATTACK','TOP_VARIANT'))
+        for key in ('he','heat'):
+            additions[ground['drone'][key]].add('FPV_PAYLOAD')
     aps = report['aps']['ammo']
     additions[aps].update(('APS','PROTECTED'))
     reserve = report.get('china',{}).get('evac_reserve')

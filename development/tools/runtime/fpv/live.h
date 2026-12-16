@@ -28,9 +28,20 @@ inline bool link_visible(const UnitPose& source) {
     using Visible=bool (__thiscall*)(void*,const void*);
     return at<Visible>(0xA737F0)(source.unit,viewer);
 }
+#ifdef RD_WEAPON_TARGETS
+inline bool scv_collision_ammo(const void* ammo) {
+    if (!ammo || field<std::uintptr_t>(ammo)!=0x19b00ac) return false;
+    const auto* guid=static_cast<const std::uint8_t*>(ammo)+0xc;
+    return rd::weapon_targets::data::matches(guid,rd::weapon_targets::data::scv_drone_he) ||
+           rd::weapon_targets::data::matches(guid,rd::weapon_targets::data::scv_drone_heat);
+}
+#endif
 inline bool collision_ammo(const void* ammo) {
     if (!ammo || field<std::uintptr_t>(ammo)!=0x19b00ac) return false;
     const auto* guid=static_cast<const std::uint8_t*>(ammo)+0xc;
+#ifdef RD_WEAPON_TARGETS
+    if (scv_collision_ammo(ammo)) return true;
+#endif
     return !std::memcmp(guid,data::he_guid.data(),16) || !std::memcmp(guid,data::heat_guid.data(),16);
 }
 struct View { unsigned remaining = 0; bool ready = false; bool supported = false; unsigned capacity = 0; };
@@ -325,7 +336,14 @@ public:
                 // A fake point has no armor classification. Explicitly choose
                 // our HE descriptor; both payloads share the same hit-roll rule.
                 // Preserve the original scatter, phase flags and impact record.
-                void* he=native::find_descriptor(data::he_guid,0x19b00ac);
+                auto guid=data::he_guid;
+#ifdef RD_WEAPON_TARGETS
+                if(drone.descriptor && rd::weapon_targets::data::matches(
+                       static_cast<const unsigned char*>(drone.descriptor)+0xc,
+                       rd::weapon_targets::data::scv_drone_unit))
+                    guid=rd::weapon_targets::data::scv_drone_he;
+#endif
+                void* he=native::find_descriptor(guid,0x19b00ac);
                 if (!he) return;
                 std::memcpy(impact.shot.data(),&he,sizeof(he));
             }
@@ -389,7 +407,15 @@ public:
         const unsigned rounds = stock(p.unit,native::inventory_slot(p));
         const auto failed=rejected_.find(p.entity);
         const bool blocked=failed!=rejected_.end() && failed->second==p.unit;
-        return {rounds, rounds && inventory_enabled(p) && !flights_.count(p.entity) && !blocked && !panicked(p.unit) && !moving(p.unit)
+        int capacity=1;
+#ifdef RD_WEAPON_TARGETS
+        if(rd::weapon_targets::data::matches(static_cast<const unsigned char*>(p.descriptor)+0xc,
+                rd::weapon_targets::data::scv_unit)) capacity=2;
+#endif
+        const auto active=std::count_if(flights_.begin(),flights_.end(),[&](const auto& item){
+            return item.second.source==p.entity && item.second.source_identity==p.unit;
+        });
+        return {rounds, rounds && inventory_enabled(p) && active<capacity && !blocked && !panicked(p.unit) && !moving(p.unit)
             && !(electromagnetic_blocked && electromagnetic_blocked(p)), true,
             stock_capacity(p.unit,native::inventory_slot(p))};
     }
@@ -407,32 +433,38 @@ public:
         }
         // All mutations run in the same simulation callback. Stock was checked
         // immediately before creation; retain the receipt even on debit failure.
-        flights_[source.entity] = {source.entity,receipt.entity,source.unit,receipt.unit,
+        flights_[receipt.entity] = {source.entity,receipt.entity,source.unit,receipt.unit,
                                   source.position,receipt.requested,0,tick};
 #ifdef RD_WEAPON_TARGETS
+        if(rd::weapon_targets::data::matches(static_cast<const unsigned char*>(source.descriptor)+0xc,
+                rd::weapon_targets::data::scv_unit)) {
+            auto& circle=flights_[receipt.entity].control;
+            circle.centre=source.position;
+            circle.radius=100000.*kUnitsPerMetre;
+        }
         for(const auto& guid:rd::weapon_targets::data::limited_operators) {
             if(!rd::weapon_targets::data::matches(static_cast<const unsigned char*>(source.descriptor)+0xc,guid))continue;
-            auto& circle=flights_[source.entity].control;
+            auto& circle=flights_[receipt.entity].control;
             circle.centre=source.position;
             circle.radius=rd::weapon_targets::data::control_radius_m*kUnitsPerMetre;
             break;
         }
 #endif
-        flights_[source.entity].company=receipt.company;
-        flights_[source.entity].position_identity=module(receipt.unit,0x19a1184);
+        flights_[receipt.entity].company=receipt.company;
+        flights_[receipt.entity].position_identity=module(receipt.unit,0x19a1184);
         shot_sources_[receipt.entity]={source.entity,source.unit,receipt.unit};
-        flights_[source.entity].flight_altitude=source.position.z+static_cast<float>(data::cruise_height_m*kUnitsPerMetre);
-        flights_[source.entity].launch_origin=receipt.requested;
-        flights_[source.entity].launch_position=receipt.requested;
+        flights_[receipt.entity].flight_altitude=source.position.z+static_cast<float>(data::cruise_height_m*kUnitsPerMetre);
+        flights_[receipt.entity].launch_origin=receipt.requested;
+        flights_[receipt.entity].launch_position=receipt.requested;
         if (log_) {
-            const auto velocity=field<Float3>(flights_[source.entity].position_identity,0x3c);
+            const auto velocity=field<Float3>(flights_[receipt.entity].position_identity,0x3c);
             log_("fpv: initial native velocity unit=%08x v=%.3f,%.3f,%.3f",receipt.entity,velocity.x,velocity.y,velocity.z);
         }
         // Keep the carrier's native salvo intact. Its availability query is
         // gated during ascent instead of simulating ammunition consumption.
         if (!debit(source)) {
             kill(receipt.entity);
-            flights_[source.entity].terminating=true;
+            flights_[receipt.entity].terminating=true;
             if (log_) log_("fpv: debit failed; removed entity=%08x",receipt.entity);
             return false;
         }

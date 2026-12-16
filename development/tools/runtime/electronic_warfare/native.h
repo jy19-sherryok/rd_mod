@@ -15,7 +15,7 @@ inline bool enemy(const void* a,const void* b) {
     return a && b && at<Enemy>(0xb7abf0)(a,b);
 }
 class Manager {
-    struct Source {unsigned entity;void* identity;const void* owner;Float3 position;bool sx250;};
+    struct Source {unsigned entity;void* identity;const void* owner;Float3 position;bool sx250;float radius;};
     std::vector<Source> sources_;
     void* world_=nullptr;
     unsigned tick_=~0u;
@@ -47,13 +47,16 @@ public:
                 const auto* key=static_cast<const unsigned char*>(descriptor)+0xc;
                 const bool sx250=!std::memcmp(key,data::jammer_guid.data(),16);
                 bool jammer=sx250;
+                float radius=data::radius_units;
 #ifdef RD_WEAPON_TARGETS
+                if(rd::weapon_targets::data::matches(key,rd::weapon_targets::data::scv_unit))
+                    radius=1500.f*static_cast<float>(kUnitsPerMetre);
                 for(const auto& source:rd::weapon_targets::data::chi_ew_units)
                     if(rd::weapon_targets::data::matches(key,source))jammer=true;
 #endif
                 if(!jammer)continue;
                 UnitPose pose;
-                if(resolve_entity(id,pose,false))sources_.push_back({id,unit,pose.team,pose.position,sx250});
+                if(resolve_entity(id,pose,false))sources_.push_back({id,unit,pose.team,pose.position,sx250,radius});
             }
         }
         // Include enemy/external FPVs even if no local flight record exists.
@@ -78,7 +81,7 @@ public:
             if(!related)continue;
             const float scale=radius_scale?radius_scale(source.owner):1.0f;
             if(scale<=best || !inside(target.position.x,target.position.y,source.position.x,source.position.y,
-                                      data::radius_units*scale))continue;
+                                      source.radius*scale))continue;
             UnitPose current;
             if(!resolve_entity(source.entity,current,false) || current.unit!=source.identity ||
                !field<unsigned char>(current.unit,0x40) || current.team!=source.owner)continue;
@@ -104,7 +107,7 @@ public:
         for(const auto& source:sources_) {
             UnitPose current;
             if(resolve_entity(source.entity,current,false) && current.unit==source.identity)
-                result.push_back({current.position,radius_scale?radius_scale(source.owner):1.0f});
+                result.push_back({current.position,(radius_scale?radius_scale(source.owner):1.0f)*source.radius/data::radius_units});
         }
         return result;
     }

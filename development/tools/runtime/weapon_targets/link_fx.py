@@ -142,7 +142,8 @@ def build(packed,effects,bank,report,tags):
         app=body(db,mods['ApparenceModel'])
         carrier=db.read(app)['Depiction']['ref']
         template=db.read(carrier)['DepictionTemplate']['ref']
-        actions=db.read(template).get('Actions',[])
+        # Two target profiles may share a projectile. Never mutate cached source events.
+        actions=[[key,dict(event)] for key,event in db.read(template).get('Actions',[])]
         changed=[]
         for key,event in actions:
             if bindings is None:
@@ -290,7 +291,8 @@ def verify(packed,effects,original,bank,report):
     for record in data['events']:
         owner=record['owner']
         owners.add(owner)
-        template=db.read(record['template'])
+        from copy import deepcopy
+        template=deepcopy(db.read(record['template']))
         actual=db.read(appearance(db,dict(db.read(owner)['Modules'])['ApparenceModel']))
         for key,start,end in record['changes']:
             action,=[pair for pair in template['Actions'] if pair[0]==key]
