@@ -38,7 +38,7 @@ WEAPON_FIELDS=[
  *[field(t+'_'+suffix+'_m',label+vlabel,'射程','m') for t,label in [('ground','地面'),('helo','直升机'),('air','固定翼'),('ship','舰船')] for suffix,vlabel in [('min','最小'),('max','最大')]],
  field('accuracy','静止命中','命中','%',maximum=100),field('moving_accuracy','移动命中','命中','%',maximum=100),
  field('aim_s','瞄准时间','循环','s'),field('shots_per_salvo','每轮射击事件','循环',minimum=1),field('display_rounds','每轮显示弹数','循环',minimum=1),
- field('simultaneous','同时弹体数','循环',minimum=1),field('shot_interval_s','轮内射击间隔','循环','s',minimum=0.001),field('salvo_interval_s','轮间装填间隔','循环','s',minimum=0.001),
+ field('simultaneous','同时弹体数','循环',minimum=1),field('shot_interval_s','短装填（轮内）','循环','s',minimum=0.001),field('salvo_interval_s','长装填（轮间）','循环','s',minimum=0.001),
  field('indirect','间接火力','身份',kind='boolean'),field('radar','雷达制导/受雷达机制影响','身份',kind='boolean'),field('fire_and_forget','射后不理','身份',kind='boolean'),
  field('radar_asm','雷达反舰弹资格（预警加成）','身份',kind='boolean'),
  field('initial_speed_raw','发射初速原始值','弹道',maximum=1000000000),field('max_speed_raw','导弹最高速度原始值','弹道',maximum=1000000000),field('acceleration_raw','导弹加速度原始值','弹道',maximum=1000000000),
@@ -58,3 +58,29 @@ WEAPON_FIELDS=[
 ]
 UNIT_BY_KEY={f['key']:f for f in UNIT_FIELDS}
 WEAPON_BY_KEY={f['key']:f for f in WEAPON_FIELDS}
+
+# Form keys are flat. Keep the original nested strike_variant on disk.
+FPV_FIELDS=[
+    field('speed_kmh','飞行速度','飞行','km/h',minimum=0.1),
+    field('endurance_s','续航时间','飞行','s',minimum=0.1),
+    field('launch_height_m','初始高度','飞行','m'),
+    field('cruise_height_m','巡航高度','飞行','m'),
+    field('launch_seconds','起飞耗时','飞行','s'),
+    field('range_m','控制半径','飞行','m'),
+    field('drone_hp','机体生命','防护','HP',minimum=0.1),
+    *[UNIT_BY_KEY[k] for k in ('ecm','armor_front','armor_sides','armor_rear','armor_top')],
+    *[UNIT_BY_KEY[k] for k in ('optics','ground_vision_m','air_optics','air_vision_m','sea_optics','sea_vision_m','stealth')],
+    field('carried','携带数量','操控','架',minimum=1),
+    field('airborne_per_operator','同时在空上限','操控','架',minimum=1),
+    field('move_breaks_control','移动时暂停控制','操控',kind='boolean'),
+    field('panic_breaks_control','恐慌时暂停控制','操控',kind='boolean'),
+    field('fiber_bypass_implemented','启用光纤链路豁免','操控',kind='boolean'),
+    field('strike_hp','打击型生命','打击型','HP',minimum=0.1),
+    field('strike_speed_kmh','打击型速度','打击型','km/h',minimum=0.1),
+    field('dive_start_m','俯冲起始距离','打击型','m'),
+    field('accuracy_pct','命中率','打击型','%',maximum=100),
+    field('he','高爆伤害','打击型'),field('heat_ap','破甲等级','打击型'),
+]
+FPV_COUNTS={'carried','airborne_per_operator','armor_front','armor_sides','armor_rear','armor_top'}
+FPV_FIELDS=[dict(s,step=1) if s['key'] in FPV_COUNTS else s for s in FPV_FIELDS]
+FPV_BY_KEY={f['key']:f for f in FPV_FIELDS}

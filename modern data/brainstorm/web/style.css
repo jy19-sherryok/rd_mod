@@ -21,3 +21,16 @@
 .stats-group .value{margin-left:auto}
 @media(max-width:1300px){.ratings{margin:8px 15px 0}}
 @media(max-width:950px){#gradeSummary{display:none}}
+
+.weapon-card .weapon-title{display:flex;justify-content:space-between;gap:8px;align-items:baseline;margin:0;padding:4px 0;border:0;background:transparent;color:inherit;text-align:left;font:inherit;overflow-wrap:anywhere}
+.weapon-title small{flex:none;font-size:11px;color:var(--cyan);border-bottom:1px dotted}
+.weapon-title:hover small,.weapon-title:focus-visible small{color:#fff}
+.reload-stats{padding:2px 8px;margin:0 -8px 7px;background:#18251b;border-left:2px solid #829e5d}
+.form-section,.fpv-list h4{grid-column:1/-1;color:var(--green);font-weight:500;font-size:13px;margin:6px 0 0;padding:6px 0;border-bottom:1px solid var(--line);letter-spacing:1px}
+.form-field .field-hint{float:right;color:var(--cyan);font-variant-numeric:tabular-nums}
+.form-field:has(input[type=checkbox]){flex-direction:row-reverse;align-items:center;justify-content:flex-end;gap:8px}
+.form-field input[type=checkbox]{accent-color:var(--green)}
+.form-field:has(:disabled){opacity:.72}
+.fpv-list b{font-variant-numeric:tabular-nums}
+#editForm{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:680px){#editForm,.fpv-list{grid-template-columns:1fr}}

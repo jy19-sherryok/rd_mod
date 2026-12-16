@@ -16,7 +16,7 @@ import threading
 import time
 from urllib.parse import urlsplit
 from model import ROOT,DATA,REFERENCE,evaluate,load_document
-from schema import UNIT_FIELDS,WEAPON_FIELDS
+from schema import UNIT_FIELDS,WEAPON_FIELDS,FPV_FIELDS
 
 WEB=Path(__file__).resolve().parent/'web'
 LOCK=threading.Lock()
@@ -84,7 +84,7 @@ class Handler(BaseHTTPRequestHandler):
         if path=='/api/bootstrap':
             doc=load_document()
             return self.respond(200,{'document':doc,'revision':revision(),'token':TOKEN,
-                'schema':{'unit':UNIT_FIELDS,'weapon':WEAPON_FIELDS},'report':evaluate(doc),
+                'schema':{'unit':UNIT_FIELDS,'weapon':WEAPON_FIELDS,'fpv':FPV_FIELDS},'report':evaluate(doc),
                 'reference':json.loads(REFERENCE.read_text(encoding='utf-8'))})
         if path=='/api/health':return self.respond(200,{'application':'modern-data-brainstorm','isolated':True,'schema':1,'instance':INSTANCE,'vision_fields':True,'spawn_altitude':True,'pid':os.getpid()})
         static={'/':'index.html','/app.js':'app.js','/ratings.js':'ratings.js','/style.css':'style.css'}

@@ -1,0 +1,177 @@
+"""浏览器回归测试。仅操作临时草案副本。需要 Python Playwright 和本机 Chrome。"""
+
+import sys
+import json
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def main():
+    sys.path.insert(0, str(ROOT / "brainstorm"))
+    import tempfile
+    import shutil
+    import threading
+    from playwright.sync_api import sync_playwright
+    import server
+    import model
+
+    with tempfile.TemporaryDirectory() as tmp, sync_playwright() as play:
+        server.ROOT = Path(tmp)
+        server.DATA = model.DATA = server.ROOT / "brainstorm.json"
+        shutil.copyfile(ROOT / "data/brainstorm.json", server.DATA)
+        host = server.ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
+        threading.Thread(target=host.serve_forever, daemon=True).start()
+        browser = play.chromium.launch(channel="chrome", headless=True)
+        p = browser.new_page(viewport={"width": 1450, "height": 960})
+        p.set_default_timeout(4200)
+        errors = []
+        p.on("pageerror", lambda e: errors.append(str(e)))
+        p.goto("http://127.0.0.1:" + str(host.server_port))
+        loc = p.locator
+
+        def click(sel):
+            loc(sel).first.click()
+
+        def field(k):
+            return loc('[data-field="' + k + '"]')
+
+        def apply():
+            click("#applyEdit")
+            if loc("#editDialog").is_visible():
+                raise Exception(
+                    loc("#editNote").inner_text(),
+                    p.eval_on_selector_all(
+                        "#editForm :invalid",
+                        "els=>els.map(el=>[el.dataset.field,el.value])",
+                    ),
+                )
+
+        def save():
+            with p.expect_response("**/api/save", timeout=12000) as response:
+                click("#save")
+            assert response.value.ok, response.value.text()[:200]
+            loc("#dirty").get_by_text("已保存").wait_for()
+
+        def ready():
+            loc(".weapon-title").first.wait_for(timeout=12000)
+            assert not errors, errors
+
+        ready()
+        loc("#alternatives").check()
+        click('[data-unit="CHI_80482d86e9"]')
+        click(".weapon-title")
+        field("alias").fill("新名称 & 甲")
+        field("library").fill("新共享名")
+        apply()
+        assert "新名称 & 甲" in loc(".weapon-title").first.inner_text()
+        for k, v in [("shot_interval_s", "1.25"), ("salvo_interval_s", "15.5")]:
+            loc('[data-key="' + k + '"]').first.dblclick()
+            loc(".inline-input").fill(v)
+            loc(".inline-input").press("Enter")
+        click('[data-tab="abilities"]')
+
+        def add():
+            loc("#abilityAdd").select_option("fpv")
+            click('[data-action="add-ability"]')
+
+        add()
+        assert not loc("#editForm textarea").count()
+        assert "分钟" in field("endurance_s").locator("..").inner_text()
+        click("#cancelEdit")
+        add()
+        for k, v in [
+            ("speed_kmh", "245"),
+            ("endurance_s", "900"),
+            ("armor_front", "3"),
+            ("optics", "220"),
+            ("air_optics", "301"),
+            ("sea_vision_m", "4600"),
+        ]:
+            field(k).fill(v)
+        assert "Exceptional" in field("optics").locator("..").inner_text()
+        assert field("move_breaks_control").is_disabled()
+        field("carried").fill("1")
+        field("airborne_per_operator").fill("2")
+        click("#applyEdit")
+        assert "同时在空" in loc("#editNote").inner_text()
+        field("airborne_per_operator").fill("1")
+        apply()
+        save()
+        p.reload()
+        ready()
+        loc("#alternatives").check()
+        click('[data-unit="CHI_80482d86e9"]')
+        assert "新名称 & 甲" in loc(".weapon-title").first.inner_text()
+        click('[data-tab="abilities"]')
+        click('.ability:has(.fpv-list) [data-action="edit-ability"]')
+        assert field("speed_kmh").input_value() == "245"
+        assert field("armor_front").input_value() == "3"
+        click("#cancelEdit")
+        click('[data-unit="CHI_4663457c10"]')
+        click('.ability:has(.fpv-list) [data-action="edit-ability"]')
+        assert field("optics").input_value() == "220"
+        assert field("armor_front").input_value() == "2"
+        field("endurance_s").fill("1000")
+        apply()
+        click("#mechanisms")
+        click('[data-mechanism="fpv"]')
+        field("armor_top").fill("1")
+        apply()
+        click("#closeMechanisms")
+        save()
+        result = json.loads(server.DATA.read_bytes())
+        z = next(u for u in result["units"] if u["base_name"] == "ZTZ-100")
+        s = z["loadouts"][0]["slots"][0]
+        assert (
+            s["overrides"]["shot_interval_s"] == 1.25
+            and s["overrides"]["salvo_interval_s"] == 15.5
+        )
+        assert (
+            next(w["name"] for w in result["weapons"] if w["id"] == s["weapon_id"])
+            == "新共享名"
+        )
+        assert (
+            next(a["overrides"] for a in z["abilities"] if a["mechanism_id"] == "fpv")[
+                "strike_variant"
+            ]["optical_strength"]
+            == 220
+        )
+        click('[data-tab="card"]')
+        loc("#alternatives").check()
+        click('[data-unit="CHI_80482d86e9"]')
+        click(".weapon-title")
+        field("alias").fill("")
+        apply()
+        assert "新共享名" in loc(".weapon-title").first.inner_text()
+        click('[data-tab="abilities"]')
+        click('[data-unit="CHI_d140f06214"]')
+        click('.ability:has(.fpv-list) [data-action="edit-ability"]')
+        assert not field("carried").count()
+        field("speed_kmh").fill("203")
+        field("endurance_s").fill("840")
+        apply()
+        save()
+        result = json.loads(server.DATA.read_bytes())
+        drone = next(u for u in result["units"] if u["id"] == "CHI_d140f06214")
+        assert drone["fields"]["speed"] == 203 and drone["fields"]["endurance_s"] == 840
+        assert drone["abilities"][0]["overrides"]["can_launch"] is False
+        assert not errors, errors
+        assert not next(u for u in result["units"] if u["id"] == "CHI_80482d86e9")[
+            "loadouts"
+        ][0]["slots"][0].get("display_name")
+        assert model.validate_fpv({}, {"armor_front": 0.5})
+        assert model.validate_fpv({}, {"endurance_s": -1})
+        checks = model.evaluate(result)["checks"]
+        for weapon in result["weapons"]:
+            weapon["name"] = "改名后"
+        assert model.evaluate(result)["checks"] == checks
+        print(
+            "PASS name, timings, FPV add/cancel, limits, defaults, old SCV, save and reload"
+        )
+        browser.close()
+        host.shutdown()
+
+
+if __name__ == "__main__":
+    main()

@@ -2,7 +2,7 @@ import copy
 import json
 import math
 from pathlib import Path
-from schema import UNIT_FIELDS, WEAPON_FIELDS, UNIT_BY_KEY, WEAPON_BY_KEY
+from schema import UNIT_FIELDS, WEAPON_FIELDS, UNIT_BY_KEY, WEAPON_BY_KEY, FPV_BY_KEY
 
 ROOT=Path(__file__).resolve().parents[1]
 COUNTRIES=['CHI','US','URSS','EUR','JKR','NK']
@@ -21,7 +21,10 @@ def validate_fields(fields,registry,partial=False):
     missing=set(registry)-set(fields)-{'spawn_altitude_m'}
     if not partial and missing:errors.append('缺少注册字段：'+','.join(sorted(missing)))
     for key,value in fields.items():
-        if value is None:continue  # N/A明确区别于零。
+        if value is None:
+            if registry is WEAPON_BY_KEY and key in {'shots_per_salvo','shot_interval_s','salvo_interval_s'}:
+                errors.append(registry[key]['label']+'不能为空')
+            continue  # 其他字段的 N/A 明确区别于零。
         spec=registry.get(key)
         if not spec:continue
         if spec['kind']=='boolean':
@@ -34,6 +37,32 @@ def validate_fields(fields,registry,partial=False):
             errors.append(key+'数值越界')
         elif key in {'year','packs','transport_capacity','squad_size','hardpoint_capacity','shots_per_salvo','display_rounds','simultaneous','arme_code','ap_rung'} or key.startswith('available_'):
             if type(value) not in (int,float) or not float(value).is_integer():errors.append(key+'必须为整数')
+    return errors
+
+
+def valid_name(value):
+    return isinstance(value,str) and bool(value.strip()) and len(value)<=500
+
+
+def validate_fpv(params,overrides):
+    if not isinstance(params,dict) or not isinstance(overrides,dict):
+        return ['FPV 参数必须为对象']
+    values={**params,**overrides}
+    base=params.get('strike_variant',{})
+    local=overrides.get('strike_variant',{})
+    if not isinstance(base,dict) or not isinstance(local,dict):return ['打击型参数必须为对象']
+    for key,target in [('health','strike_hp'),('speed_kmh','strike_speed_kmh'),('optical_strength','optics')]:
+        if key in local or key in base:values[target]=local.get(key,base.get(key))
+    errors=[]
+    for key,spec in FPV_BY_KEY.items():
+        if key not in values:continue
+        value=values[key]
+        if value is None or validate_fields({key:value},FPV_BY_KEY,True):
+            errors.append(spec['label']+'无效')
+        elif spec.get('step')==1 and not float(value).is_integer():
+            errors.append(spec['label']+'必须为整数')
+    if not errors and values.get('airborne_per_operator',0)>values.get('carried',math.inf):
+        errors.append('同时在空上限不能超过携带数量')
     return errors
 
 
@@ -60,7 +89,12 @@ def evaluate(document,reference=None):
     def damage(f,armor,top=False):
         physical=f.get('top_physical') if top and f.get('top_physical') is not None else f['physical']
         return matrix.get(f"{int(f['arme_code'])}:{int(armor)}",0)*physical
+    defaults=mi.get('fpv',{}).get('parameters',{})
+    for issue in validate_fpv(defaults,{}):error('FPV 默认值 · '+issue)
     for w in weapons:
+        if not valid_name(w.get('name')):
+            error('武器库名称不能为空或超过 500 字符')
+            continue
         for issue in validate_fields(w.get('fields'),WEAPON_BY_KEY):error(w.get('name','武器')+': '+issue)
         f=w.get('fields',{})
         for target in ['ground','helo','air','ship']:
@@ -84,19 +118,26 @@ def evaluate(document,reference=None):
             if len({s['id'] for s in load['slots']})!=len(load['slots']):error(u['name']+'套装内挂载ID重复')
             for slot in load.get('slots',[]):
                 if slot.get('weapon_id') not in wi:error(u['name']+'引用未知武器');continue
+                if slot.get('display_name') not in (None,'') and not valid_name(slot['display_name']):
+                    error(u['name']+'挂载名称无效')
                 if slot.get('magazine') not in pools:error(u['name']+'引用未知弹仓')
                 for issue in validate_fields(slot.get('overrides',{}),WEAPON_BY_KEY,True):error(u['name']+'挂载覆盖: '+issue)
                 ef=effective_weapon(slot,wi)['fields']
-                effective.append({'name':wi[slot['weapon_id']]['name'],'fields':ef,'owner':u['name']})
+                effective.append({'id':slot['weapon_id'],'fields':ef,'owner':u['name']})
                 for target in ['ground','helo','air','ship']:
                     if ef[target+'_max_m'] and ef[target+'_min_m']>ef[target+'_max_m']:error(u['name']+'挂载覆盖后射程倒置')
             budget=f.get('hardpoint_capacity')
             if budget is not None and sum(s.get('hardpoint_cost',0) for s in load['slots'])>budget:error(u['name']+'挂点预算超限')
         for ability in u.get('abilities',[]):
             if ability.get('mechanism_id') not in mi:error(u['name']+'引用未知新机制')
+            if ability.get('mechanism_id')=='fpv':
+                for issue in validate_fpv(defaults,ability.get('overrides',{})):error(u['name']+' · '+issue)
     # 与UI使用同一原版矩阵；不以社区分段公式覆盖高AP的原生特殊格。
     heat_top=[w for w in effective if w['fields']['attack_profile']=='conditional_top' and w['fields']['ap_rung']==30]
-    direct_top=[w for w in effective if '固定翼顶级直攻' in w['name']]
+    # The calibration set must survive library renames.
+    direct_ids={'W_2fc69410a689','W_a966caec7140','W_422b5762776f','W_1af21e4e0a9c',
+                'W_ebdd7f96da36','W_031a5d25ed33','W_bcbc95ad445a','W_a2ed99c5b0b0'}
+    direct_top=[w for w in effective if w['id'] in direct_ids]
     for group,label in [(heat_top,'顶级地对地攻顶弹：正甲'),(direct_top,'顶级固定翼非攻顶弹：正甲')]:
         values=sorted({round(damage(w['fields'],25),6) for w in group})
         passed=bool(values) and all(5<=v<10 for v in values)
