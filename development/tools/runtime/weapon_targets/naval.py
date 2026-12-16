@@ -112,7 +112,12 @@ def build(packed, report, cfg, labels):
     name = token(prefix+source)
     labels[name] = 'Ka-27PL-P [DECK]'.encode('utf-16le')
     side = modules(heli)
-    menu_co = copy(56061,'option-company',ClassNameForDebug='Company_RD_SPECIAL_'+source,
+    # The cursor label uses the outer transport's company even before
+    # deploy() swaps the pair. Keep the Ka-27 menu name and card artwork.
+    menu_modules = modules(56061)
+    menu_modules['Label'] = modules(co_id)['Label']
+    menu_co = copy(56061,'option-company',Modules=list(menu_modules.items()),
+                   ClassNameForDebug='Company_RD_SPECIAL_'+source,
                    _ShortDatabaseName='Descriptor_Company_RD_SPECIAL_'+source)
     side['CompanyUnit'] = selector(31396,'option-member',CompanyDescriptor=menu_co)
     side['Transporter'] = selector(30472,'choice',Categories=['rd_deck_option'])
@@ -126,7 +131,7 @@ def build(packed, report, cfg, labels):
                   UnitMovingType=9,MaxDeployableAmount=d.read(ship)['MaxDeployableAmount'])
     main = modules(ship)
     main['Transportable'] = copy(22559,'choice-list',Categories=['rd_deck_option'],
-                                 TransportListAvailableForSpawn=[option],TransportedTexture=ref(100016))
+                                 TransportListAvailableForSpawn=[option],TransportedTexture=ref(100284))
     bare = 'Sovremenny_Bare'
     bare_co = copy(co_id, 'bare-company', ClassNameForDebug='Company_RD_SPECIAL_'+bare,
                    _ShortDatabaseName='Descriptor_Company_RD_SPECIAL_'+bare)
@@ -180,6 +185,13 @@ def verify(d, rec):
         assert module(co,'ModernWarfareOrderable')[order]
         assert module(co,'UnitListCompany')['NbUniteInCompagnieMax'] == 1
     assert d.read(rec['option'])['MaxDeployableAmount'] == d.read(ship)['MaxDeployableAmount']
+    def label(unit):
+        return module(module(unit,'CompanyUnit')['CompanyDescriptor']['ref'],'Label')
+    assert label(rec['option']) == label(rec['main'])
+    assert label(heli) == module(56061,'Label')
+    assert label(heli)['CompanyName'] != label(rec['option'])['CompanyName']
+    assert module(rec['main'],'Transportable')['TransportedTexture'] == label(heli)['RTSTexture']
+    assert d.read(rec['option'])['NameInMenuToken'] != d.read(ship)['NameInMenuToken']
     assert set(dict(d.read(rec['parked'])['Modules'])) == {'Position','LinkTeam','TypeUnit','ApparenceModel'}
     for i in (heli,rec['parked']):
         a = module(i,'ApparenceModel')

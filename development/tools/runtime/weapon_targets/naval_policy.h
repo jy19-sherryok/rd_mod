@@ -21,6 +21,12 @@ V deck_velocity(V linear,V previous,V current,float dt) {
 template<typename V> bool stationary(V speed) {
     return std::hypot(speed.x,speed.y)<1.f;
 }
+// Rendezvous creates the native brake and approach orders together.
+// Only the later landing search requires a stationary deck.
+enum class ReturnStage { Approach, Landing };
+template<typename V> bool deck_available(unsigned cargo,V speed,ReturnStage stage) {
+    return cargo==~0u&&(stage==ReturnStage::Approach||stationary(speed));
+}
 template<typename V> bool above_socket(V p,V socket,float radius) {
     return std::hypot(p.x-socket.x,p.y-socket.y)<=radius;
 }

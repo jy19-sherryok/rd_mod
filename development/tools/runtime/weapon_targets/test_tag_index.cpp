@@ -90,6 +90,15 @@ int main(){
     auto v=rd::naval::deck_velocity(Float3{1,2,0},Float3{-10,0,0},Float3{-9,-2,0},.2f);
     assert(v.x==6&&v.y==-8&&v.z==0);
     assert(rd::naval::stationary(Float3{})&&!rd::naval::stationary(Float3{0,10,0}));
+    using rd::naval::ReturnStage;
+    using rd::naval::deck_available;
+    const Float3 sailing{3200,1200,0};
+    assert(deck_available(~0u,sailing,ReturnStage::Approach));
+    assert(!deck_available(~0u,sailing,ReturnStage::Landing));
+    for(auto stage:{ReturnStage::Approach,ReturnStage::Landing}){
+        assert(deck_available(~0u,Float3{},stage));
+        assert(!deck_available(123,sailing,stage)&&!deck_available(123,Float3{},stage));
+    }
     assert(rd::naval::above_socket(Float3{500,6700,0},stern,1));
     assert(!rd::naval::above_socket(Float3{510,6700,2065},stern,1));
     float z=2200,vz=-100;

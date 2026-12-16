@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "0.31.9-naval",
+  "version": "0.31.10-naval",
   "naval": {"ship": 20285, "heli": 20393, "option_id": 1007},
   "fpv_control": {"operators": [18889, 127509, 20111, 19563], "radius_m": 3500},
   "sx250_aura": {"unit": 128043, "ecm_points": 20},

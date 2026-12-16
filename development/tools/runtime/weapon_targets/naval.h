@@ -52,7 +52,7 @@ inline bool is(void* u,const data::Guid& id) {
     return d&&!std::memcmp(d+0xc,id.data(),id.size());
 }
 // The stock barge rendezvous searches for a beach on both sides of the
-// waterline. Only replace its two points for a single, idle, compatible deck.
+// waterline. Only replace its two points for a single compatible deck.
 inline void* single_member(unsigned company) {
     void* card=lookup(company);
     void* list=card?module_by_vtable(card,0x19bf314):nullptr;
@@ -75,13 +75,17 @@ inline bool __cdecl rendezvous(const unsigned* carrier,const unsigned* rider,Flo
     void* base=module_by_vtable(ship,0x19a1184);
     void* slot=module_by_vtable(ship,0x19be770);
     UnitPose pose{},flight{};
-    if(!base||!slot||field<unsigned>(slot,0x10)!=~0u||!is(heli,data::naval_heli)
-        ||!stationary(field<Float3>(base,0x3c))
+    if(!base||!slot||!is(heli,data::naval_heli)
+        ||!deck_available(field<unsigned>(slot,0x10),field<Float3>(base,0x3c),ReturnStage::Approach)
         ||!resolve_entity(field<unsigned>(ship,0x20),pose,false)
         ||!resolve_entity(field<unsigned>(heli,0x20),flight,false)||flight.team!=pose.team)return false;
+    // Holding the current ship position brakes it. The provisional stern
+    // point is resampled by landing_socket after the hull has stopped.
     *hold=pose.position;
     *land=socket_position(base);
-    if(logger)logger("naval: rendezvous ship=%08x heli=%08x",pose.entity,flight.entity);
+    const auto speed=field<Float3>(base,0x3c);
+    if(logger)logger("naval: rendezvous ship=%08x heli=%08x speed=%.1f stern=%.0f,%.0f",
+        pose.entity,flight.entity,std::hypot(speed.x,speed.y),land->x,land->y);
     return true;
 }
 
@@ -293,7 +297,8 @@ public:
         if(it==decks.end()||lookup(ship)!=it->second.ship||it->second.cargo!=~0u)return nullptr;
         void* base=module_by_vtable(it->second.ship,0x19a1184);
         void* slot=module_by_vtable(it->second.ship,0x19be770);
-        if(!slot||field<unsigned>(slot,0x10)!=~0u||!base||!stationary(field<Float3>(base,0x3c)))return nullptr;
+        if(!slot||!base||!deck_available(field<unsigned>(slot,0x10),field<Float3>(base,0x3c),ReturnStage::Landing))
+            return nullptr;
         point=socket_position(base);
         if(attitude)*attitude=field<Rotation>(base,0x60);
         return &it->second;
