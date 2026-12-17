@@ -40,13 +40,13 @@ def plan(units,weapons):
             spec.update(name=SCV,price=80,vehicle='Z100FS',frame=18767,donor=20195,
                         layout=['AC','AGL','HJ-10'],mapping={'0':2,'1':1,'2':0},link_slot=0,
                         tags=['LINK','FPV','EW','TOP','ILLUM'],ew=abilities['ground_ew'],fpv=abilities['fpv'])
-            labels=['30mm','AGL','HJ-10 [LINK]']
+            labels=['30mm','AGL','HJ-10']
         for s,label in zip(load['slots'],labels,strict=True):
             w=weapons[s['weapon_id']]
             f=w['fields']|s['overrides']
             if spec.get('gun') and f['damage_type']=='KE':
                 f.update(arme_code=27,ap_rung=23)
-            if spec.get('vehicle')=='Z100FS' and label=='HJ-10 [LINK]':
+            if spec.get('vehicle')=='Z100FS' and label=='HJ-10':
                 # Same two counters as the retail Chaparral. Supply stocks
                 # are expressed in complete salvos, not single rounds.
                 f.update(shots_per_salvo=RACK_SIZE,display_rounds=RACK_SIZE,salvo_interval_s=20)
@@ -387,7 +387,7 @@ def verify(d,report,stage,specs):
             mounts=[d.read(v['ref']) for t in turrets for v in t['MountedWeaponDescriptorList']]
             assert [a.get('SalvoStockIndex',0) for a in mounts]==[0,0,1,1,2,2,3]
             assert [a.get('SalvoStockIndex_ForInterface',0) for a in mounts]==[0,0,1,1,2,2,-1]
-            assert [v['label'] for v in card['equipment']]==['30mm','30mm','AGL','HJ-10 [LINK]']
+            assert [v['label'] for v in card['equipment']]==['30mm','30mm','AGL','HJ-10']
             assert mounts[2]['Ammunition']['ref']==card['equipment'][2]['ammo']
             assert all(d.read(a['Ammunition']['ref']).get('AffichageMenu') for a in mounts[:3]+mounts[4:-1])
             reveal=db['scv_reveal']

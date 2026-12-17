@@ -208,6 +208,7 @@ def verify():
     for target,sites in ((0xce1830,(0xcdf11c,)),(0xcd7580,(0xcdf148,)),(0xce3440,(0xd8df86,)),
                          (0x11c9ee0,(0x11cee9b,0x11cecf6)),(0xb31620,(0xb3157e,)),
                          (0xb9c0d0,(0xc8f861,)),(0xcfa120,(0xcf96d0,)),(0xcf7fe0,(0xcdf2e3,0xce1b50)),(0xcf81f0,(0xc71ad5,0xc821d8)),
+                         (0xcbe370,(0x11f0670,)),(0x731110,(0x11f0790,0x11f093f,0x11f0976)),
                          (0xda2c70,(0xc44143,0xd87e24,0xd8bb6d,0xd8d8e4,0xdaee0b))):
         for site in sites:
             expected_bytes=b'\xe8'+struct.pack('<i',target-site-5)
@@ -234,6 +235,17 @@ def verify_tags(d,r,spec):
     assert tags==r['ammo_tags'] and 'ammo-tags' in r['components']
     compiled=(STAGE/'weapon_targets_data.h').read_text()
     assert '\n'.join(header(tags)) in compiled
+    from weapon_targets import panel_tags
+    from formats import dictionary
+    assert '\n'.join(panel_tags.header()) in compiled
+    loc=Edat(STAGE/'ZZ_Win.dat')
+    languages=[dictionary(loc.get(n)) for n in loc.entries if n.endswith(r'\localisation\unites.dic')]
+    assert languages and len(panel_tags.labels())==6
+    for lang in languages:
+        assert all(lang[k]==v for k,v in panel_tags.labels().items())
+        for row in tags['ammo']:
+            name=lang.get(bytes.fromhex(d.read(row['id']).get('Name','')),b'').decode('utf-16le')
+            assert '[TGS]' not in name and '[LINK]' not in name,(row['id'],name)
     ammo={row['id']:row for row in tags['ammo']}
     targets={row['id']:row for row in tags['targets']}
     from weapon_targets.interception import FPV_ONLY_TYPES, ROTARY, ROTARY_MG_CALIBERS

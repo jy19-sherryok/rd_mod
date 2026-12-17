@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "0.37.8-deck-return",
+  "version": "0.37.9-weapon-panel",
   "landing": {
     "hull": 20290, "helicopter": 20544, "price": 300, "available": [0,2,1,0,0],
     "amphibious": 20040, "loads": ["ZTZ-100","Type-100 SCV","ZTS-63-I"]

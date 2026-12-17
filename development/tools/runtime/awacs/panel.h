@@ -67,12 +67,25 @@ inline void __fastcall weapons(void* panel,void*) {
     using Original=void (__thiscall*)(void*);
     auto** list=field<const void**>(panel,0xf0);
     const unsigned count=field<unsigned>(panel,0xf4);
-    if(!render_boost || !list || count>128) { at<Original>(0x11ee650)(panel);return; }
+    if(!list || !count || count>128) { at<Original>(0x11ee650)(panel);return; }
     std::vector<const void*> replacements;
-    for(unsigned i=0;i<count;++i)replacements.push_back(awacs.enhanced(list[i],render_kind,render_suppression));
+    for(unsigned i=0;i<count;++i){
+#ifdef RD_WEAPON_TARGETS
+        // The point picker shares the real R-77's rack. Exclude only the
+        // synthetic mount before calculating both ranges and traits.
+        if(count>1 && rd::weapon_targets::panel::point_order(list[i]))continue;
+#endif
+        replacements.push_back(render_boost?awacs.enhanced(list[i],render_kind,render_suppression):list[i]);
+    }
+    if(replacements.empty() || (!render_boost && replacements.size()==count)){
+        at<Original>(0x11ee650)(panel);return;
+    }
     const void* temporary=replacements.data();
+    const auto size=static_cast<unsigned>(replacements.size());
     std::memcpy(static_cast<unsigned char*>(panel)+0xf0,&temporary,4);
+    std::memcpy(static_cast<unsigned char*>(panel)+0xf4,&size,4);
     at<Original>(0x11ee650)(panel);
+    std::memcpy(static_cast<unsigned char*>(panel)+0xf4,&count,4);
     std::memcpy(static_cast<unsigned char*>(panel)+0xf0,&list,4);
 }
 inline void __fastcall draw(void* root,void*,void* frame) {

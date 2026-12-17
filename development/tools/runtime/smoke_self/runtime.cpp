@@ -44,6 +44,7 @@
 #endif
 #ifdef RD_WEAPON_TARGETS
 #include "../weapon_targets/native.h"
+#include "../weapon_targets/panel.h"
 #include "../weapon_targets/naval.h"
 #include "../weapon_targets/landing.h"
 #endif
@@ -1012,6 +1013,9 @@ void __fastcall fpv_card_row(void* self,void*,void** slot,const void* name,const
         !std::memcmp(static_cast<const std::uint8_t*>(ammo)+0xc,rd::fpv::data::inventory_guid.data(),16);
     const bool fpv=inventory || rd::fpv::live::collision_ammo(ammo);
     const auto offset=reinterpret_cast<std::uintptr_t>(slot)-reinterpret_cast<std::uintptr_t>(self);
+#ifdef RD_WEAPON_TARGETS
+    value=rd::weapon_targets::panel::range_bar(mount,offset,value,maximum);
+#endif
     const wchar_t* literal=nullptr;
     if (fpv) {
         if (offset==0xc0 || offset==0xc4) { literal=L"750 m"; value=33.3333f; }
@@ -1603,6 +1607,9 @@ int install() {
     call(0x11cecf6,0x11c9ee0,&bind_advanced);
     call(0xcdf11c,0xce1830,&salvo_emit);
     call(0xcdf148,0xcd7580,&rd::salvo::charge);
+    call(0x11f0670,0xcbe370,&rd::weapon_targets::panel::traits);
+    for(unsigned site:{0x11f0790u,0x11f093fu,0x11f0976u})
+        call(site,0x731110,&rd::weapon_targets::panel::text);
     call(0xd8df86,0xce3440,&salvo_limit);
     call(0xb3157e,0xb31620,&salvo_order);
     call(0x1037d50,0x103a780,&rd::naval::snapshot_order);

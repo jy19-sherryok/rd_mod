@@ -1,4 +1,5 @@
 #include "tag_index.h"
+#include "panel.h"
 #include "naval_policy.h"
 #include "unman.h"
 #include "datalink_data.h"
@@ -12,6 +13,44 @@
 #include <iostream>
 using namespace rd::weapon_targets;
 using data::Tag;
+static void test_panel_tags(){
+    struct Ammo {unsigned type,unused[2];data::Guid guid;unsigned padding[24];float range;};
+    static_assert(offsetof(Ammo,range)==0x7c);
+    struct Mount {unsigned unused[3];const Ammo* ammo;};
+    Ammo ammo{0x19b00ac,{},data::salvo_command,{},572000.f};
+    Mount mount{{},&ammo};
+    const void* mounts[]{&mount,&mount};
+    assert(panel::point_order(&mount));
+    assert(panel::range_bar(&mount,0xc8,50,100)==50);
+    ammo.guid=data::salvo_source;
+    assert(panel::range_bar(&mount,0xc8,50,100)==100);
+    assert(panel::range_bar(&mount,0xc4,50,100)==50);
+    assert(panel::range_bar(&mount,0xc8,0,100)==0);
+    ammo.range=520000.f;
+    assert(panel::range_bar(&mount,0xc8,50,100)==50);
+    ammo.range=572000.f;
+    unsigned dual=0;
+    for(const auto& row:data::ammo){
+        ammo.guid=row.guid;
+        assert(panel::range_bar(&mount,0xc8,50,100)==(row.guid==data::salvo_source?100:50));
+        assert(panel::point_order(&mount)==(row.guid==data::salvo_command));
+        std::uint64_t keys[3][3]={{1},{2},{3}};
+        panel::Tokens out[3]{};
+        for(unsigned i=0;i<3;++i)
+            out[i]={0,3,0,reinterpret_cast<unsigned char*>(keys[i]),1};
+        const bool link=tags::has(row.tags,Tag::T_DATALINK);
+        const bool tgs=tags::has(row.tags,Tag::T_TGS);
+        if(link&&tgs)++dual;
+        const unsigned size=panel::append_traits(mounts,2,out,out+1,out+2);
+        assert(size==1u+link+tgs);
+        for(unsigned i=0;i<3;++i){
+            assert(out[i].count==size && keys[i][0]==i+1);
+            if(link)assert(keys[i][1]==data::panel_link[i]);
+            if(tgs)assert(keys[i][size-1]==data::panel_tgs[i]);
+        }
+    }
+    assert(dual==2);
+}
 static void test_squad_and_aura(){
     using rd::smoke::native::Float3;
     assert(data::limited_operators.size()==4);
@@ -75,6 +114,7 @@ static void test_deck_turn(){
     }
 }
 int main(){
+    test_panel_tags();
     test_deck_turn();
     using rd::smoke::native::Float3;
     const float right[]={0,1,0,0,-1,0,0,0,0,0,1,0};

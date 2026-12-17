@@ -67,7 +67,8 @@ def recipe(packed, r, c, labels):
 
     def label(text):
         key = token('c625e/'+text)
-        labels[key] = text.encode('utf-16le')
+        # Preserve the existing NDF key, including for the shared visual baseline.
+        labels[key] = text.removesuffix(' [LINK]').encode('utf-16le')
         return key.hex()
 
     # Use the Chinese wheeled support card for country, crew and movement.

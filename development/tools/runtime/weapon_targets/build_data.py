@@ -224,7 +224,7 @@ def main():
         wz8.sync_position_altitude(e,result['china']['cards'],json.loads((STAGE/'chi-plan.json').read_bytes()))
         for pair,name in [(mechanism,'HJ-9'),(mechanism['hj8'],'HJ-8B')]:
             t=token('weapon-targets/tgs/'+name)
-            labels[t]=(name+' [TGS]').encode('utf-16le')
+            labels[t]=name.encode('utf-16le')
             for field in ('ammo','top_ammo'):
                 e.patch(pair[field],Name=t.hex())
         packed,after=e.finish()
@@ -247,6 +247,8 @@ def main():
     packed,after=editor.finish()
     archive.write(STAGE/'NDF_Win.dat', {MEMBER:packed,FX_MEMBER:effects,link_fx.BANK:bank})
     result['c625']['resources'] = c625.resources(STAGE,after,result['china']['cards'])
+    from weapon_targets import panel_tags
+    labels.update(panel_tags.labels())
     loc = Edat(ACTIVE/'130278/131544/ZZ_Win.dat')
     loc.write(STAGE/'ZZ_Win.dat', {n:china.localize(loc.get(n), labels, result['china']) for n in loc.entries
                                   if n.endswith(r'\localisation\unites.dic')})
@@ -256,6 +258,7 @@ def main():
     lines = ['#pragma once','#include <array>','#include <cstdint>',
              'namespace rd::weapon_targets::data {','using Guid=std::array<std::uint8_t,16>;']
     lines += header(tags)
+    lines += panel_tags.header()
     lines += full_salvo.header(result['full_salvo'],guid)
     lines += landing.header(result['landing'],guid)
     lines += airdrop.header(result['airdrop'],guid,result['landing']['tickets'])

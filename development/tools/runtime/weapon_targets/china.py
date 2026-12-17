@@ -180,7 +180,7 @@ def plan():
                     label = 'HE' if src==91432 else 'FIRE'
                     if src==133427:
                         main['stock']=14
-                main.update(source=src,label=label+(' [LINK]' if link else ''))
+                main.update(source=src,label=label)
             else:
                 assert 'LINK' not in card['tags']
         elif entry.get('air'):
@@ -193,7 +193,7 @@ def plan():
                           91867:(133466 if link else 91867,'LGB'),
                           91700:(91700,'YJ-91'),89612:(89612,'YJ-83K')}[main['anchor']]
             assert not link or src in (89986,133466)
-            main.update(source=src,label=label+(' [LINK]' if link else ''))
+            main.update(source=src,label=label)
             if entry.get('mesh')=='SU35':
                 short.update(source=93809,label='R-73M1')
                 if src==127438:
@@ -382,7 +382,7 @@ def build(packed, report, labels, stage):
             if 'AB' in spec['tags']:
                 gun = base['gun']
                 # A separate airburst loadout retains the existing LINK rules.
-                aid = clone(gun,'ab',Name=label('gun','625E AB [LINK]'),AffichageMunitionParSalve=600,
+                aid = clone(gun,'ab',Name=label('gun','625E AB'),AffichageMunitionParSalve=600,
                             RadiusSplashSuppressDamages=32.*520./7.)
                 result['link_guns'].append(aid)
                 row = next(a for a in report['interceptors'] if a['ammo']==gun)

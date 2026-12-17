@@ -57,7 +57,7 @@ def plan():
                                'guided_bomb':(91867,133466,'LGB')}[card['mode']]
         assert weapon['retail_ammo_id']==anchor and mount['fire_on_move']
         slot = dict(weapon=weapon['id'],group=mount['magazine'],anchor=anchor,source=source,
-                    label=label+' [LINK] [TGS]',stock=load['magazines'][mount['magazine']],
+                    label=label,stock=load['magazines'][mount['magazine']],
                     link=True,draft_fields=fields)
         selected.append(dict(card,platform=gj['id'],fields=gj['fields'],domain=gj['domain'],
                              branch=gj['branch'],role=gj['class'],donor=127538,air='MISSION',
@@ -330,7 +330,7 @@ def verify(d,report,stage,packed):
     tgs_names={}
     for pair,name in [(report['missile'],'HJ-9'),(report['missile']['hj8'],'HJ-8B')]:
         t=token('weapon-targets/tgs/'+name)
-        tgs_names[t]=name+' [TGS]'
+        tgs_names[t]=name
         for key in ('ammo','top_ammo'):
             aid=pair[key]
             assert d.read(aid)==dict(base.read(aid),Name=t.hex())

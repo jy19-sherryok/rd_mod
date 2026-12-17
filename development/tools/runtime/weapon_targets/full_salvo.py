@@ -78,7 +78,7 @@ def build(packed, report, config):
 
 
 def header(info,guid):
-    return [f'inline const Guid salvo_{k}{guid(info[k])};' for k in ('unit','ammo','command')]+[
+    return [f'inline const Guid salvo_{k}{guid(info[k])};' for k in ('unit','source','ammo','command')]+[
         f'inline constexpr unsigned salvo_{k}={info[k]};' for k in ('stock','capacity')]+[
         f'inline constexpr double salvo_minimum={info["minimum"]!r};']
 
