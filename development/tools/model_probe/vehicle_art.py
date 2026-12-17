@@ -15,6 +15,11 @@ OUT.mkdir(parents=True, exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 livery, texture_path = library(key)
+woodland_hd = '--woodland-hd' in sys.argv
+if woodland_hd:
+    assert livery['scheme'] == 'woodland'
+    texture_path = texture_path.with_name('woodland_hd.png')
+    livery = dict(livery, scheme='woodland_hd')
 source_paint = '--source-paint' in sys.argv
 if source_paint:
     texture_path = Path(__file__).resolve().parents[2]/'build/modeling/type100'/(key+'.png')
@@ -93,7 +98,7 @@ def bind(parent):
             angle = 2*pi*i/len(f.vertices)
             if isinstance(c,str):
                 uv.data[idx].uv = texcoords(c,livery['country'])[i]
-            elif (source_paint and c in (0,1,2,9,14,15)) or (not source_paint and c in (0,14,15) and f.area > .17):
+            elif (source_paint and c in (0,1,2,9,14,15)) or (not source_paint and c in (0,14,15) and (woodland_hd or f.area > .17)):
                 x,y,z = verts[mesh.loops[idx].vertex_index]
                 a = max(range(3),key=lambda axis: abs(f.normal[axis]))
                 u,v = ((y,z-4.5),(x,z-4.5),(x,y))[a]

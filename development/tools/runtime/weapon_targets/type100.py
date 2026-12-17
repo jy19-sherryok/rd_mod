@@ -312,7 +312,10 @@ def verify(d,report,stage,specs):
     del spk
     db=report['china']
     cards=[c for c in db['cards'] if not specs[c['id']].get('air')]
-    assert len(cards)==6
+    assert len(cards)==8
+    from weapon_targets.zbd04a import verify_pair
+    verify_pair(d,cards[-2:],specs,spk_path=stage/'c625/130278/131544/ZZ_1.dat')
+    cards=cards[:-2]
     retail=APSEditor(Edat(STOCK/'131544/NDF_Win.dat').get(MEMBER)).db
     for i in RESTORE:
         assert d.read(i)==retail.read(i),i

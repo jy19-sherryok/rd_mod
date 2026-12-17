@@ -1319,12 +1319,69 @@
               "fire_on_move": true,
               "hardpoint_cost": 0,
               "overrides": {}
+            },
+            {
+              "id": "gun100_HEAT",
+              "weapon_id": "W_233abbd1f10d",
+              "magazine": "gun100",
+              "display_name": "100mm HEAT",
+              "fire_on_move": true,
+              "hardpoint_cost": 0,
+              "overrides": {
+                "caliber": "100mm",
+                "damage_type": "HEAT",
+                "arme_code": 51,
+                "physical": 1,
+                "ap_rung": 17,
+                "ground_max_m": 2450,
+                "ship_max_m": 2450,
+                "accuracy": 70,
+                "moving_accuracy": 50,
+                "aim_s": 1.4,
+                "shot_interval_s": 6.666666666666667,
+                "salvo_interval_s": 6.666666666666667,
+                "shots_per_salvo": 1,
+                "display_rounds": 1,
+                "supply_cost": 20,
+                "suppression": 115
+              }
+            },
+            {
+              "id": "gun100_HE",
+              "weapon_id": "W_f363e2e1d47c",
+              "magazine": "gun100",
+              "display_name": "100mm HE",
+              "fire_on_move": true,
+              "hardpoint_cost": 0,
+              "overrides": {
+                "caliber": "100mm",
+                "damage_type": "HE",
+                "arme_code": 3,
+                "physical": 3,
+                "ap_rung": null,
+                "ground_max_m": 2450,
+                "ship_max_m": 2450,
+                "accuracy": 70,
+                "moving_accuracy": 50,
+                "aim_s": 1.4,
+                "shot_interval_s": 6.666666666666667,
+                "salvo_interval_s": 6.666666666666667,
+                "shots_per_salvo": 1,
+                "display_rounds": 1,
+                "supply_cost": 20,
+                "suppression": 115,
+                "blast_radius_m": 26.25,
+                "effect_radius_m": 26.25,
+                "suppression_radius_m": 87.5,
+                "pinned_radius_m": 105
+              }
             }
           ],
           "magazines": {
             "cannon": 500,
             "m2": 4,
-            "m3": 2000
+            "m3": 2000,
+            "gun100": 22
           },
           "status": "initial_design"
         }

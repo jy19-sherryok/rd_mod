@@ -247,7 +247,7 @@ int main(){
         assert(data::chi_naval_units.empty() && data::chi_fpv_units.empty());
         assert(data::chi_ew_units.empty() && data::chi_illum_units.empty() && data::chi_engineer_units.empty());
     } else {
-        if(data::chi_land_units.size()==6) {
+        if(data::chi_land_units.size()==8) { // ZTZ, SCV, four squads, ZBD-04A and JIXIEHUA
             assert(checked==2 && indirect==0 && data::c625_units.size()==1);
             assert(data::fpv_vehicle_units.size()==1 && data::fpv_vehicle_units.front()==data::scv_unit);
             assert(data::chi_ew_units.size()==1 && data::chi_ew_units.front()==data::scv_unit);

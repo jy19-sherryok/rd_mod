@@ -66,6 +66,8 @@ def plan():
     selected.extend(ground(units,weapons))
     selected.append(dict(config['y20'],domain='air',branch='AIRBORNE',role='TRANSPORT_PLANE',
                          tags=[],smoke=0,slots=[]))
+    from weapon_targets.zbd04a import pair
+    selected.extend(pair(units,weapons))
     return {c['id']:c for c in selected},selected
 
 
@@ -88,7 +90,11 @@ def sources():
     files.extend([ART/'ZFPV100_paint.png',ART/'ZFPV100.fbx',ART/'ZHJ10.fbx'])
     for key in VEHICLES:
         files.extend([WORK.parent/'type100'/(key+'.png'),WORK/'imports/chi-ground'/key/'cargo.fbx'])
-    for key in (*VEHICLES,'ZHJ10','ZFPV100'):
+    files.extend([SOURCE.parent/'ZBD-04A.SLDASM',WORK/'imports/chi-ground/ZBD04A/cargo.fbx',
+                  WORK/'imports/shared/CHI/woodland_hd.png',ROOT/'development/mod/shared_liveries.json'])
+    files.extend(ROOT/'development/tools/model_probe'/p for p in
+                 ('collect_zbd04a.py','prepare_zbd04a.py','woodland_hd.py','shared_liveries.py'))
+    for key in (*VEHICLES,'ZHJ10','ZFPV100','ZBD04A'):
         files.extend([DIST.parent/f'assets/meshes/xju9_{key.lower()}_chi.fbx',
                       DIST.parent/f'source/units/XJU9_{key}_CHI.unit.wsd'])
     files += [ROOT/'development/tools/model_probe'/p for p in

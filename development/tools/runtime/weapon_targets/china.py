@@ -300,7 +300,8 @@ def build(packed, report, labels, stage):
             style = d.read(symbol)
             sm = dict(style['Modules'])
             m['TypeUnit'] = sm['TypeUnit']
-        sid = next(free)
+        sid = spec['serializer_id'] if 'serializer_id' in spec else next(free)
+        assert sid not in dict(ids)
         tag = 'CHI_'+spec['id'].upper()
         fob = donor==20837
         type_fields = {} if fob else dict(GenerateName=False)
@@ -308,9 +309,10 @@ def build(packed, report, labels, stage):
             filters = dict(d.read(body(d,m['TypeUnit']))['Filters'])
             filters[3] = d.read(20694)['UnitTypeTokens']
             type_fields['Filters'] = list(filters.items())
-        if spec.get('ground') and spec.get('vehicle')=='Z100FS':
+        if spec.get('ground') and spec.get('vehicle') in ('Z100FS','ZBD04A'):
             filters=dict(d.read(body(d,m['TypeUnit']))['Filters'])
-            filters[3]=list(dict.fromkeys(t for uid in (18880,18881) for t in d.read(uid)['UnitTypeTokens']))
+            passengers = (18880,) if spec['vehicle']=='ZBD04A' else (18880,18881)
+            filters[3]=list(dict.fromkeys(t for uid in passengers for t in d.read(uid)['UnitTypeTokens']))
             type_fields['Filters']=list(filters.items())
         m['TypeUnit'] = module(m['TypeUnit']['ref'],'type',NameInMenuToken=name,**type_fields)
         cid = d.read(body(d,m['CompanyUnit']))['CompanyDescriptor']['ref']
@@ -582,6 +584,10 @@ def build(packed, report, labels, stage):
             type100.configure(spec,d,m,changes,module)
             if spec['name']==type100.SCV:
                 stocks[3]=spec['fpv']['carried']
+            elif spec.get('vehicle')=='ZBD04A':
+                from weapon_targets.zbd04a import station
+                changes['UnitTypeTokens']=filters[3]
+                turrets=station(d,turrets,clone,ref)
         if not fob and not cargo:
             empty = dict(HasMainSalvo=False,SalvoIsMainSalvo=[]) if ROSTER=='wz8' and not turrets else {}
             m['WeaponManager'] = module(m['WeaponManager']['ref'],'weapons',TurretDescriptorList=turrets,Salves=stocks,**empty)
@@ -740,7 +746,7 @@ def vehicle_models(packed, result, cards):
         if key=='Z100FS' and ROSTER=='wz8':
             from weapon_targets.type100 import stores
             extra['SubDepictionGenerators']=stores(e,mods,high,clone)
-        if key in FLEET:
+        if key in FLEET or key=='ZBD04A':
             extra['Operators'] = rolling_art(d,key,original)
             if 'TurretSkeleton' in mods:
                 mods['TurretSkeleton'] = clone(mods['TurretSkeleton']['ref'],'skeleton',MeshDescriptor=high)
@@ -764,7 +770,7 @@ def vehicle_models(packed, result, cards):
         installed[key] = (spec['platform'],app,mods['ApparenceModel'])
         e.patch(c['unit'],Modules=list(mods.items()))
         c[kind] = key
-    assert set(installed)==({'Z100','Z100FS'} if ROSTER=='wz8' else set(TRUCKS+CARRIERS))
+    assert set(installed)==({'Z100','Z100FS','ZBD04A'} if ROSTER=='wz8' else set(TRUCKS+CARRIERS))
     return e.finish()
 
 
@@ -1113,6 +1119,8 @@ def arm_cards(packed, report, cards, labels):
                 if idx not in mapping:
                     continue
                 slot = spec['slots'][1 if tank and idx==0 and d.read(aid)['Arme']==3 else mapping[idx]]
+                if 'mount_slots' in spec:
+                    slot=spec['slots'][spec['mount_slots'][mi]]
                 if air:
                     aid = slot['source']
                     if aid in (127437,127438,93496,91432,133427):
@@ -1173,6 +1181,10 @@ def arm_cards(packed, report, cards, labels):
                     card['stocks'][idx]=slot['stock']//changes['AffichageMunitionParSalve']
                     if scv and idx==0:
                         type100.missile(e,src,path,changes,slot['ground_fields'])
+                if spec.get('vehicle')=='ZBD04A' and idx==1:
+                    changes['TempsEntreDeuxFx']=changes['TempsEntreDeuxTirs']
+                    if slot['ground_fields']['damage_type']=='HEAT':
+                        changes['FireTriggeringProbability']=0.
                 private = e.patch(e.clone(aid,path+'ammo'),**changes)
                 if scv and idx==0:
                     mounts.append(type100.dual(e,report,slot,private,m['ref'],path,changes))

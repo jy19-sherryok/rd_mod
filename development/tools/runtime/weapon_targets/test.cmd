@@ -16,8 +16,7 @@ if errorlevel 1 (popd & exit /b 1)
 if /i "%~1"=="catalog" (
     cl /nologo /W4 /WX /EHsc /std:c++17 /Od /RTC1 /I ".." "%~dp0test_tag_index.cpp" /Fe:test_tag_index.exe
     if errorlevel 1 (popd & exit /b 1)
-    test_tag_index.exe
-    if errorlevel 1 (popd & exit /b 1)
+    test_tag_index.exe || (popd & exit /b 1)
     cl /nologo /W4 /WX /EHsc /std:c++17 /Od /RTC1 /I ".." /I "..\..\fpv\data" "%~dp0test_salvo.cpp" /Fe:test_salvo.exe
     if errorlevel 1 (popd & exit /b 1)
     test_salvo.exe

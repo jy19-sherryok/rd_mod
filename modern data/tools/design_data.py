@@ -16,6 +16,23 @@ import area_effects
 def identifier(prefix, text): return prefix+'_'+hashlib.sha256(text.encode()).hexdigest()[:12]
 
 
+def zbd04a_gun(load,bank):
+    """One low-pressure gun, one 22-round pool. Keep the other four mounts independent."""
+    load['magazines']['gun100']=22
+    for kind in ('HEAT','HE'):
+        heat=kind=='HEAT'
+        fields=dict(caliber='100mm',damage_type=kind,arme_code=51 if heat else 3,
+                    physical=1 if heat else 3,ap_rung=17 if heat else None,
+                    ground_max_m=2450,ship_max_m=2450,accuracy=70,moving_accuracy=50,
+                    aim_s=1.4,shot_interval_s=60/9,salvo_interval_s=60/9,
+                    shots_per_salvo=1,display_rounds=1,supply_cost=20,suppression=115)
+        if not heat:
+            fields.update(blast_radius_m=26.25,effect_radius_m=26.25,suppression_radius_m=87.5,pinned_radius_m=105)
+        load['slots'].append(dict(id='gun100_'+kind,weapon_id=bank['light_ap' if heat else 'CHI_gun_he'],
+                                  magazine='gun100',display_name='100mm '+kind,fire_on_move=True,
+                                  hardpoint_cost=0,overrides=fields))
+
+
 class Designer:
     def __init__(self):
         self.retail=Retail(); self.weapons={}
@@ -233,7 +250,10 @@ class Designer:
             gun='m256_ap' if n=='M1A2' or n in ('M1A1 SA','M1A2 SEPv2') else k+'_gun_top' if any(x in n for x in ('ZTZ-100','AbramsX','M1E3')) else k+'_gun_modern'
             option('主炮/高爆共享弹仓',[(gun,30 if n=='M1A2' else 40,'gun'),('m256_he' if n=='M1A2' else k+'_gun_he',30 if n=='M1A2' else 40,'gun'),('m2',900,'hmg'),('coax',4400,'coax')])
         elif c=='LT':option('突击炮', [('light_ap',38,'gun'),(k+'_gun_he',38,'gun'),('m2',600,None)])
-        elif c=='IFV':option('步战武装',[('autocannon_ap',500,'cannon'),('autocannon_he',500,'cannon'),(k+'_atgm',4,None),('coax',2000,None)])
+        elif c=='IFV':
+            option('步战武装',[('autocannon_ap',500,'cannon'),('autocannon_he',500,'cannon'),(k+'_atgm',4,None),('coax',2000,None)])
+            if p['id']=='CHI_155fc60704':
+                zbd04a_gun(p['loadouts'][0],b)
         elif c in ('APC','SCOUT_VEH','UGV'):option('自卫/支援',[('m2',600,None),('coax',2000,None)])
         elif c=='FIRE_SUPPORT':option('火力支援',[('autocannon_he',600,None),('agl',240,None)])
         elif c=='ATGM_VEH':option('反坦克',[(k+'_top_ground' if any(x in n for x in ('猛士','JLTV')) else k+'_atgm',8,None),('coax',1000,None)])
