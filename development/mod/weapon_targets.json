@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "0.37.9-weapon-panel",
+  "version": "0.37.10-gun-classes",
   "landing": {
     "hull": 20290, "helicopter": 20544, "price": 300, "available": [0,2,1,0,0],
     "amphibious": 20040, "loads": ["ZTZ-100","Type-100 SCV","ZTS-63-I"]
@@ -61,7 +61,8 @@
       "effects": {"SMOKE":16, "FIRE_EFFECT":17, "FIREFIGHTING":18, "ILLUMINATION":19, "ENGINEER":20},
       "mechanics": {"DATALINK":21, "OWN_VISION":22, "TOP_ATTACK":23, "TOP_VARIANT":24, "TGS":25, "AUTO_ACQUIRE":26, "PLAYER_CONTROL":27, "FIXED_WING_AAM":28},
       "representation": {"PROXY":29, "TARGETABLE":30, "APS":31, "PROTECTED":32, "INVENTORY":33, "EFFECT_ONLY":34, "VARIABLE_PAYLOAD":35, "FPV_PAYLOAD":36},
-      "interception": {"FPV_ONLY":37}
+      "interception": {"FPV_ONLY":37},
+      "gun_class": {"GUN_LMG":38, "GUN_MMG":39, "GUN_HMG":40, "GUN_AUTOCANNON":41}
     },
     "bindings": [
       {"name":"FPV HEAT","guid":"55362caffac47a406497810c75658b07","tags":["FPV_PAYLOAD","TOP_ATTACK"]},

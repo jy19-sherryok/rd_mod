@@ -3,6 +3,7 @@ from collections import Counter, defaultdict
 import re
 from weapon_targets.classification import Kind
 from weapon_targets.interception import fpv_only
+from weapon_targets.gun_classes import family, TAGS
 
 
 def registry(spec):
@@ -135,6 +136,9 @@ def catalog(db, report, spec):
         if binding:
             extra.update(binding['tags'])
         tags = describe(a,kind,extra)
+        gun = family(a)
+        if gun:
+            tags.add(TAGS[gun])
         if fpv_only(a):
             tags.add('FPV_ONLY')
         if len(tags & families) != 1:

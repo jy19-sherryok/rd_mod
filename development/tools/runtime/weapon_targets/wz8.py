@@ -325,6 +325,15 @@ def verify(d,report,stage,packed):
     verify_ground(d,report,stage,specs)
     changed=[*RESTORE,serial,catalog,link,uid,aid,report['naval']['main'],*report['fpv_control']['operators']]
     changed.append(report['full_salvo']['unit'])
+    from weapon_targets.gun_classes import reclassifications
+    for gun, native in reclassifications(base).items():
+        assert d.read(gun)==dict(base.read(gun),TypeArme=native),gun
+        changed.append(gun)
+    # The previous classified snapshot gave the 12.7 mm Yak-B the full
+    # autocannon interception radius solely because its damage row is HE.
+    yak=base.read(90546)
+    assert d.read(90546)==dict(yak,PorteeMaximaleProjectile=yak['PorteeMaximaleTBA']/2)
+    changed.append(90546)
     from special_category import airborne
     changed.extend(airborne.verify(base,d,db['cards']+report['airdrop']['cards']))
     tgs_names={}

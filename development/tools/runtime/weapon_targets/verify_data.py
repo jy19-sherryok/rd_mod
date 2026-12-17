@@ -10,6 +10,7 @@ from weapon_targets.build_data import STAGE, CONFIG, ROOT
 from weapon_targets.classification import Kind, ROLE_BASE, ROLE_FPV, classify_in_db
 from weapon_targets.interception import projectile_range, aa_mounts, group
 from weapon_targets.ammo_tags import catalog, header
+from weapon_targets import gun_classes as guns
 from airborne_ew.build_data import AircraftEditor, digest
 from fpv.build_data import Edat, MEMBER
 from fpv.deploy import GAME
@@ -108,6 +109,9 @@ def verify():
     assert index[133466]['kind']==int(Kind.GUIDED_BOMB)  # IL-102 LINK
     renamed={pair[key] for pair in (r['missile'],r['missile']['hj8'])
              for key in ('ammo','top_ammo')} if 'tgs' in r['components'] else set()
+    retyped=guns.reclassifications(old)
+    assert not guns.reclassifications(d)
+    expected.update(retyped)
     for i in range(len(old.o)):
         if old.cls(i)!='TAmmunition':continue
         if i in RESTORE:
@@ -128,6 +132,8 @@ def verify():
         range_changed=maximum!=a.get('PorteeMaximaleProjectile',0.)
         if range_changed:expected.add(i)
         if kind==Kind.OTHER:
+            if i in retyped:
+                a=dict(a,TypeArme=retyped[i])
             assert {k:v for k,v in after.items() if k!='PorteeMaximaleProjectile'}=={k:v for k,v in a.items() if k!='PorteeMaximaleProjectile'},i
             continue
         entry=index[i];assert entry['kind']==int(kind)
@@ -248,13 +254,21 @@ def verify_tags(d,r,spec):
             assert '[TGS]' not in name and '[LINK]' not in name,(row['id'],name)
     ammo={row['id']:row for row in tags['ammo']}
     targets={row['id']:row for row in tags['targets']}
-    from weapon_targets.interception import FPV_ONLY_TYPES, ROTARY, ROTARY_MG_CALIBERS
+    from weapon_targets.interception import SMALL_ARMS
     limited={i for i,a in ammo.items() if 'FPV_ONLY' in a['tags']}
-    assert {d.read(i)['TypeArme'] for i in limited}==FPV_ONLY_TYPES|{ROTARY}
-    assert {i for i in limited if d.read(i)['TypeArme']==ROTARY}=={84927,90392,90546}
-    assert all((i in limited)==(d.read(i).get('Caliber') in ROTARY_MG_CALIBERS)
-               for i in ammo if d.read(i).get('TypeArme')==ROTARY)
-    assert all(i in limited for i in ammo if d.read(i).get('TypeArme') in FPV_ONLY_TYPES)
+    gun_tags=set(guns.TAGS.values())
+    for i,row in ammo.items():
+        a=d.read(i)
+        types=gun_tags.intersection(row['tags'])
+        assert len(types)==int(a.get('TypeArme') in guns.GUN_TYPES and not a.get('ProjectileType')),i
+        assert (i in limited)==(a.get('TypeArme') in SMALL_ARMS or bool(types-{'GUN_AUTOCANNON'})),i
+        if types:
+            assert ('GUN_AUTOCANNON' in types)==(guns.CALIBER_MM[a['Caliber']]>=20),i
+            if 'GUN_AUTOCANNON' not in types and guns.is_ap(a):
+                assert a['TypeArme']==guns.HMG and 'GUN_HMG' in types,i
+    for i in (82239,82240,82316,82317):
+        assert d.read(i)['TypeArme']==guns.HMG and 'GUN_HMG' in ammo[i]['tags']
+    assert 'GUN_MMG' in ammo[90546]['tags'] and 'GUN_AUTOCANNON' in ammo[89859]['tags']
     assert all('DIRECT' in ammo[i]['tags'] for i in limited)
     print('PASS: FPV-only interception on',len(limited),'rifle and MG records')
     tgs={pair[key] for pair in (r['missile'],r['missile']['hj8']) for key in ('ammo','top_ammo')}

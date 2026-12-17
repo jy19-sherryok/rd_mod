@@ -193,6 +193,12 @@ int main(){
     for(const auto& row:data::ammo){
         assert(find(data::ammo,row.guid)==&row);
         assert(row.tags!=0);
+        const auto gun=row.tags & (bit(Tag::T_GUN_LMG)|bit(Tag::T_GUN_MMG)|
+                                   bit(Tag::T_GUN_HMG)|bit(Tag::T_GUN_AUTOCANNON));
+        if(gun){
+            assert((gun & (gun-1))==0);
+            assert(has(row.tags,Tag::T_FPV_ONLY)==(gun!=bit(Tag::T_GUN_AUTOCANNON)));
+        }
         if(has(row.tags,Tag::T_FPV_ONLY)){
             ++limited;
             assert(has(row.tags,Tag::T_DIRECT));

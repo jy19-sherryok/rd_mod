@@ -243,6 +243,9 @@ def main():
     from weapon_targets import landing
     packed=landing.build(packed,result,config['landing'],labels)
     editor=APSEditor(packed)
+    from weapon_targets.gun_classes import reclassifications
+    for aid, new_type in reclassifications(editor.db).items():
+        editor.patch(aid,TypeArme=new_type)
     airborne.extend(editor,result['china']['cards']+result['airdrop']['cards'])
     packed,after=editor.finish()
     archive.write(STAGE/'NDF_Win.dat', {MEMBER:packed,FX_MEMBER:effects,link_fx.BANK:bank})

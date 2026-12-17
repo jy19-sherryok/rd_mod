@@ -1,5 +1,6 @@
 """Global projectile ranges from retail AA ranges, preserving native DEF."""
 from weapon_targets.classification import Kind, classify_in_db, AA_KINDS
+from weapon_targets.gun_classes import family, AUTOCANNON, NAVAL_GUN, LMG, MMG, HMG
 from collections import defaultdict
 from awacs.build_data import body
 
@@ -70,33 +71,22 @@ def separate_air_targets(e, records, copies):
     return sorted({r['missile'] for r in records if r['native_missile'] in fixed and
                    r['kind'] in AA_KINDS} - {s['missile'] for s in splits}), splits
 
-CANNONS = {'74ae2fe5ecf21e00', '74ae2f656aea1b00', '74ae2fe56e620000',
-           '5d38350000000000', 'b31e95bb89010000', 'f46ca274ae2f0000'}
-ROTARY = 'ececc6b919010000'
-
-# TypeArme is stable across languages. The engine omits zero-valued Arme,
-# and some sniper and heavy MG variants use other damage families.
-FPV_ONLY_TYPES = {
+SMALL_ARMS = {
     '5c99c7ba89e30b00', '6abcba1c00000000', 'b75abb7307000000',  # rifles
     'd1d5010000000000', 'e1d2010000000000',                     # SMG, SAW
-    'd165010000000000', 'd175010000000000', 'd125010000000000',  # LMG, MMG, HMG
 }
-ROTARY_MG_CALIBERS = {'b23c1c2502000000', 'b28c948300000000'}
 
 
 def fpv_only(a):
-    family = a.get('TypeArme')
-    return family in FPV_ONLY_TYPES or (family == ROTARY and a.get('Caliber') in ROTARY_MG_CALIBERS)
+    return a.get('TypeArme') in SMALL_ARMS or family(a) in (LMG, MMG, HMG)
 
 
 def projectile_range(a, kind):
     previous=a.get('PorteeMaximaleProjectile',0.)
     if previous>0: return previous,'native-DEF'
     maximum=max(a.get('PorteeMaximaleTBA',0.),a.get('PorteeMaximaleHA',0.))
-    # Native rotary TypeArme includes miniguns: cannon damage Arme=3 excludes
-    # those MG records. This is a field decision, never a translated name test.
-    cannon=a.get('ProjectileType',0)==0 and (a.get('TypeArme') in CANNONS or
-            (a.get('TypeArme')==ROTARY and a.get('Arme',0)==3))
+    # Naval main guns retain their existing range without becoming autocannons.
+    cannon=family(a)==AUTOCANNON or (a.get('ProjectileType',0)==0 and a.get('TypeArme')==NAVAL_GUN)
     full=kind in AA_KINDS or cannon
     return maximum*(1. if full else .5),'full-AA' if full else 'half-AA'
 
