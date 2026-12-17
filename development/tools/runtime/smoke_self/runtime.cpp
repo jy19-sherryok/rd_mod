@@ -1605,6 +1605,7 @@ int install() {
     call(0xcdf148,0xcd7580,&rd::salvo::charge);
     call(0xd8df86,0xce3440,&salvo_limit);
     call(0xb3157e,0xb31620,&salvo_order);
+    call(0x1037d50,0x103a780,&rd::naval::snapshot_order);
     call(0xc08cb7,0xc0a330,&rd::naval::deploy);
     call(0xd1cc23,0xc82720,&rd::naval::rendezvous);
     call(0xd8c724,0xb543d0,&deck_release);

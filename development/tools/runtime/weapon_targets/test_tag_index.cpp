@@ -78,6 +78,15 @@ int main(){
     test_deck_turn();
     using rd::smoke::native::Float3;
     const float right[]={0,1,0,0,-1,0,0,0,0,0,1,0};
+    const unsigned other=6;
+    for(unsigned kind:{12u,13u}){
+        assert(rd::naval::tactic_order(kind,0,nullptr)==0x27);
+        assert(rd::naval::tactic_order(kind,0,&other)==0x27);
+        assert(rd::naval::tactic_order(kind,1,nullptr)==0x27);
+        assert(rd::naval::tactic_order(kind,1,&other)==kind);
+    }
+    for(unsigned kind=0;kind<=0x27;++kind)
+        if(kind!=12&&kind!=13)assert(rd::naval::tactic_order(kind,0,nullptr)==kind);
     const auto fore=rd::naval::deck_point(Float3{500,300,25},right,rd::naval::forward_pad);
     const auto aft=rd::naval::deck_point(Float3{500,300,25},right,rd::naval::aft_pad);
     assert(std::hypot(fore.x-aft.x,fore.y-aft.y)>6500.f && fore.z==aft.z);

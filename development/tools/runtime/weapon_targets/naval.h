@@ -12,11 +12,33 @@ namespace data=rd::weapon_targets::data;
 using rd::fpv::native::module_by_vtable;
 using Log=void (*)(const char*,...);
 
+inline Log logger=nullptr;
+
+// This runs on the tactical AI worker. Read only the snapshot built by the
+// original call, never the simulation's live deck or company registries.
+// The engine already falls back to 0x27 for <2 raw references. Apply the
+// same fallback after it has removed self and unmapped references. Both
+// transporter and rider passes subsequently assume targets[0] exists.
+inline void __fastcall snapshot_order(void* ai,void*,unsigned index,void* orders){
+    using Build=void (__thiscall*)(void*,unsigned,void*);
+    at<Build>(0x103a780)(ai,index,orders);
+    auto* kinds=field<unsigned*>(ai,0x220);
+    if(!kinds||(kinds[index]!=12&&kinds[index]!=13))return;
+    const auto* list=field<const unsigned char*>(ai,0x25c);
+    const auto* row=list?list+index*16:nullptr;
+    const auto* targets=row?field<const unsigned*>(row,8):nullptr;
+    const unsigned count=row?field<unsigned>(row,12):0;
+    const unsigned before=kinds[index];
+    kinds[index]=tactic_order(before,count,targets);
+    if(logger&&kinds[index]!=before)
+        logger("naval: incomplete transport snapshot entity=%08x index=%u kind=%u count=%u missing=%u",
+               orders?field<unsigned>(orders,8):~0u,index,before,count,targets?0u:1u);
+}
+
 // A retail purchase contains three descriptor pointers followed by training.
 // The deck UI reads the first as the principal card. The simulation instead
 // creates the first inactive, and the second active with a passenger link.
 // Scope this conversion to the exact ordered pair and one creation call.
-inline Log logger=nullptr;
 inline bool (*forward_available)(unsigned)=nullptr;
 inline void* __fastcall deploy(void* order,void*,unsigned owner,unsigned index,void* group,void* out) {
     using Spawn=void* (__thiscall*)(void*,unsigned,unsigned,void*,void*);
