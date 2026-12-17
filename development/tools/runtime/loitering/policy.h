@@ -62,6 +62,29 @@ inline bool acquire(Flight& f,const Config& c,const Target& target,double elapse
     f.phase=Phase::Turn;return true;
 }
 inline void lose(Flight& f){f.lost=true;f.target=none;}
+// Derive a replay-stable draw from the launch, without advancing the game's
+// RNG or depending on process addresses, render frames or container order.
+inline double sample(unsigned seed) {
+    seed^=seed>>16;seed*=0x7feb352du;seed^=seed>>15;seed*=0x846ca68bu;seed^=seed>>16;
+    return (double(seed)+.5)/4294967296.;
+}
+template<class Ground>
+bool deflect(Flight& f,float ecm,unsigned seed,double radius,Ground ground){
+    if(!f.locked || f.lost || !(ecm<0) || sample(seed)>=-ecm)return false;
+    const double angle=2*pi*sample(seed+1);
+    const double distance=radius*std::sqrt(sample(seed+2));
+    Vec miss=f.last+Vec{std::cos(angle)*distance,std::sin(angle)*distance,0};
+    // A round at the map boundary can scatter outside the terrain grid.
+    // Shorten the offset until the point can be projected onto the map.
+    for(unsigned i=0;i<12;++i){
+        double z=0;
+        if(ground(miss.x,miss.y,z) && std::isfinite(z)){
+            miss.z=z;f.last=miss;lose(f);return true;
+        }
+        miss=(miss+f.last)*.5;
+    }
+    return false;
+}
 inline Vec rotate_towards(Vec direction,Vec desired,double angle){
     direction=normal(direction);desired=normal(desired,direction);
     const double difference=std::acos(std::clamp(dot(direction,desired),-1.,1.));

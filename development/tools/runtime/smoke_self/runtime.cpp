@@ -524,20 +524,26 @@ void __fastcall ground_motion(void* writer,void*,const void* event) {
 }
 #endif
 #ifdef RD_WEAPON_TARGETS
-// The roll passes an entity reference in the target record. Its ECM getter
-// only sees a shared descriptor, so keep the entity local to this invocation.
-thread_local const void* roll_target=nullptr;
+// C8F861 only sees a shared target descriptor. Pass an entity ID through
+// nested hit rolls only for ammunition that uses the native ECM term.
+thread_local unsigned roll_target=~0u;
 struct RollTarget {
-    const void* previous=roll_target;
-    explicit RollTarget(const void* target) {roll_target=target;}
+    unsigned previous=roll_target;
+    RollTarget(const void* ammo,const void* target) {
+        using namespace rd::weapon_targets;
+        roll_target=target && tags::native_ecm(rd::weapon_targets::native::ammunition(ammo))
+            ?field<unsigned>(target,0x60):~0u;
+    }
     ~RollTarget(){roll_target=previous;}
 };
-float __fastcall sx250_ecm(const void* descriptor,void*) {
+float effective_ecm(unsigned victim,const void* descriptor) {
+    if(victim==~0u || !descriptor)return 0.f;
     using Original=float (__thiscall*)(const void*);
     const float base=at<Original>(0xb9c0d0)(descriptor);
-    if(!roll_target)return base;
-    // fpv_hit_roll holds state_lock for the entire retail calculation.
-    return electronic_warfare.target_ecm(field<unsigned>(roll_target,0x60),descriptor,base);
+    return electronic_warfare.target_ecm(victim,descriptor,base);
+}
+float __fastcall roll_ecm(const void* descriptor,void*) {
+    return effective_ecm(roll_target,descriptor);
 }
 #endif
 void __fastcall fpv_hit_roll(void* rule,void*,const void* ammo,const unsigned* shooter,
@@ -548,7 +554,7 @@ void __fastcall fpv_hit_roll(void* rule,void*,const void* ammo,const unsigned* s
     if (fpv) owner=drones.shot_source(owner);
     using Original=void (__thiscall*)(void*,const void*,const unsigned*,const void*,float,void*);
 #ifdef RD_WEAPON_TARGETS
-    RollTarget context(target);
+    RollTarget context(ammo,target);
 #endif
     // Let retail calculate all modifiers, including the effective target ECM.
     at<Original>(0xC8F700)(rule,ammo,fpv ? &owner : shooter,target,distance,result);
@@ -1635,7 +1641,8 @@ int install() {
     call(0xcd5830,0xb9d000,&deck_altitude);
     call(0xcf2b3e,0x98da10,&deck_motion);
     for(unsigned site:{0xcd5791u,0xce30ccu,0xcea2c5u})call(site,0xae2cc0,&deck_landing);
-    call(0xc8f861,0xb9c0d0,&sx250_ecm);
+    call(0xc8f861,0xb9c0d0,&roll_ecm);
+    loitering.target_ecm=&effective_ecm;
     // CDE829/CDE8B4 are guided-contact calls owned by the signed extension.
     // Ballistic proxies only need the independent shell/bomb emission paths.
     call(0xcdf2e3,0xcf7fe0,&ordnance_emit_a<true>);

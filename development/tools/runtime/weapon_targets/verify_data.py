@@ -257,9 +257,19 @@ def verify_tags(d,r,spec):
     light={x['ammo'] for x in r['interceptors'] if x['role']=='LIGHT_MG'}
     limited={i for i,a in ammo.items() if 'FPV_ONLY' in a['tags']}
     gun_tags=set(guns.TAGS.values())
+    fixed,_=platforms(d)
+    sensitive={i for i,row in ammo.items() if 'ECM_SENSITIVE' in row['tags']}
+    loiter={r['loitering']['ammo'],r['loitering']['heat_ammo']}
     for i,row in ammo.items():
         a=d.read(i)
         types=gun_tags.intersection(row['tags'])
+        guided=(a.get('ProjectileType')==5 and 'INVENTORY' not in row['tags']
+                and i!=r['full_salvo']['command'])
+        radar=a.get('Guidance')==1
+        aa_gun=(i not in fixed and (
+            ('GUN_AUTOCANNON' in types and (radar or a.get('PorteeMaximaleHA',0)>0))
+            or (radar and a.get('TypeArme')==guns.NAVAL_GUN)))
+        assert (i in sensitive)==(guided or aa_gun or i in loiter),(i,row)
         assert len(types)==int(a.get('TypeArme') in guns.GUN_TYPES and not a.get('ProjectileType')),i
         assert (i in limited)==(i in light),i
         if i in light:assert types & {'GUN_LMG','GUN_MMG'}
@@ -272,6 +282,7 @@ def verify_tags(d,r,spec):
     assert 'GUN_MMG' in ammo[90546]['tags'] and 'GUN_AUTOCANNON' in ammo[89859]['tags']
     assert all('DIRECT' in ammo[i]['tags'] for i in limited)
     print('PASS: FPV-only interception on',len(limited),'light/medium MG records')
+    print('PASS: ECM on',len(sensitive),'records, including both loitering payloads')
     tgs={pair[key] for pair in (r['missile'],r['missile']['hj8']) for key in ('ammo','top_ammo')}
     if 'tgs' in r['components']:
         gj={c['equipment'][0]['ammo'] for c in r['china']['cards'] if c['name'] in ('GJ-11 ATGM','GJ-11 LGB')}

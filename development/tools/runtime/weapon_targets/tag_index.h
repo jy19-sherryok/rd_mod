@@ -24,4 +24,9 @@ inline Kind target_kind(const data::Target* row) {
     if(kind==Kind::InfraredAA && has(row->tags,Tag::T_FIXED_WING_AAM))return Kind::FixedWingIR;
     return kind;
 }
+// Loitering payloads acquire their actual victim after launch. Only that
+// acquisition rolls ECM, never the mortar order that created the flight.
+inline bool native_ecm(const data::Ammo* ammo) {
+    return ammo && has(ammo->tags,Tag::T_ECM_SENSITIVE) && !has(ammo->tags,Tag::T_LOITERING);
+}
 }

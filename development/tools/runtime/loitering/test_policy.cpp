@@ -2,7 +2,25 @@
 #include <cassert>
 #include <iostream>
 using namespace rd::loitering;
+static void test_deflection(){
+    Flight f;f.locked=true;f.target=9;f.last={300,50,95};
+    auto ground=[](double x,double y,double& z){z=x+y;return true;};
+    assert(!deflect(f,0.f,123,105,ground) && f.target==9 && !f.lost);
+    unsigned misses=0;
+    for(unsigned i=0;i<10000;++i){
+        Flight a=f,b=f;
+        const unsigned seed=i*0x9e3779b9u;
+        if(deflect(a,-.2f,seed,105,ground))++misses;
+        assert(deflect(b,-1.f,seed,105,ground));
+        assert(b.lost && b.target==none && b.locked && b.last.z==b.last.x+b.last.y);
+        assert(horizontal(b.last-f.last)>0 && horizontal(b.last-f.last)<=105);
+        if(a.lost)assert(length(a.last-b.last)==0.);
+        assert(!deflect(b,-1.f,seed+1,105,ground));
+    }
+    assert(misses>1850 && misses<2150);
+}
 int main(){
+    test_deflection();
     Config c;Flight f;const Vec original{100,0,99.5};assert(launch(f,{0,0,10},{2000,0,0},original,10,0));
     assert(std::abs(length(f.v)/length(original)-.5)<1e-12);
     assert(std::abs(std::atan2(f.v.z,f.v.x)-std::atan2(original.z,original.x))<1e-12);

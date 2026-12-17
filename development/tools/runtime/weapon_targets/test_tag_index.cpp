@@ -113,7 +113,25 @@ static void test_deck_turn(){
         assert(std::abs(turn.sample(43,261,entry,deck,true)[0])==1.f);
     }
 }
+static void test_ecm(){
+    assert(!tags::native_ecm(nullptr));
+    unsigned native=0,guided=0,loiter=0,ciws=0;
+    for(const auto& a:data::ammo){
+        const auto* p=tags::find(data::permissions,a.guid);
+        const bool naval=p && !std::strcmp(p->group,"SHIP_DEF") && tags::has(a.tags,Tag::T_GUN_AUTOCANNON);
+        const bool gun=p && (p->gun || !std::strcmp(p->group,"IR_GUN") || naval);
+        const bool bomb=a.kind==unsigned(Kind::GuidedBomb);
+        const bool missile=tags::has(a.tags,Tag::T_MISSILE) && a.guid!=data::salvo_command;
+        const bool flight=a.kind==unsigned(Kind::Loitering);
+        assert(tags::native_ecm(&a)==(gun || bomb || missile));
+        assert(tags::has(a.tags,Tag::T_ECM_SENSITIVE)==(flight || gun || bomb || missile));
+        native+=tags::native_ecm(&a);guided+=bomb;loiter+=flight;ciws+=naval;
+    }
+    assert(native && guided && loiter==2 && ciws);
+    std::cout<<"PASS: ECM native="<<native<<" guided bombs="<<guided<<" CIWS="<<ciws<<" custom="<<loiter<<"\n";
+}
 int main(){
+    test_ecm();
     test_panel_tags();
     test_deck_turn();
     using rd::smoke::native::Float3;

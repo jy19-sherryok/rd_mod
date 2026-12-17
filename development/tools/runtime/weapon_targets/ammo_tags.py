@@ -2,7 +2,7 @@
 from collections import Counter, defaultdict
 import re
 from weapon_targets.classification import Kind
-from weapon_targets.gun_classes import family, TAGS
+from weapon_targets.gun_classes import family, TAGS, AUTOCANNON
 
 
 def registry(spec):
@@ -112,7 +112,7 @@ def catalog(db, report, spec):
         additions[reserve['ammo']].add('INVENTORY')
     fixed = set(report['fixed_wing'])
     ammo, targets = [], []
-    restricted={x["ammo"] for x in report.get("interceptors",[]) if x.get("role")=="LIGHT_MG"}
+    roles={x['ammo']:x['role'] for x in report.get('interceptors',[])}
     attached = defaultdict(list)
     seen = set()
 
@@ -142,8 +142,18 @@ def catalog(db, report, spec):
         gun = family(a)
         if gun:
             tags.add(TAGS[gun])
-        if i in restricted:
+        role=roles.get(i)
+        if role=='LIGHT_MG':
             tags.add('FPV_ONLY')
+        # DEF takes precedence in the interception matrix, so distinguish
+        # shipboard AA autocannons from large naval guns here. HJ-10's top
+        # variant carries MISSILE even though it has no separate target row.
+        if (kind in (Kind.GUIDED_BOMB,Kind.LOITERING)
+                or ('MISSILE' in tags and i!=report.get('full_salvo',{}).get('command'))
+                or role in ('RADAR_GUN','IR_GUN')
+                or (role=='SHIP_DEF' and gun==AUTOCANNON and
+                    (a.get('Guidance')==1 or a.get('PorteeMaximaleHA',0)>0))):
+            tags.add('ECM_SENSITIVE')
         if len(tags & families) != 1:
             raise ValueError(f'Expected one damage family on {i}')
         if record:

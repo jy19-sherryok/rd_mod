@@ -83,7 +83,15 @@ class Manager {
         if(best!=none){const auto it=std::find_if(options.begin(),options.end(),[&](const auto& t){return t.id==best;});
             const auto before=f.phase;
             if(!acquire(f,config(),*it,age(r)))return;
-            const auto* cls=target_class(resolve(best));r.infantry_payload=cls&&cls->infantry;
+            void* victim=resolve(best);
+            const auto* cls=target_class(victim);r.infantry_payload=cls&&cls->infantry;
+            if(target_ecm && cls){
+                const float ecm=target_ecm(best,field<const void*>(victim,0xdc));
+                const unsigned seed=r.sequence*0x9e3779b9u+r.born*0x85ebca6bu+r.source;
+                if(deflect(f,ecm,seed,data::dispersion_m,ground) && log)
+                    log("loitering: ECM deflected entity=%08x target=%08x ecm=%.3f offset_m=%.2f",
+                        r.entity,best,ecm,horizontal(f.last-it->p));
+            }
             if(log)log("loitering: acquire entity=%08x target=%08x goal_radius_m=%.2f distance_m=%.2f age_seconds=%.2f from_phase=%s vz_mps=%.2f",r.entity,best,horizontal(it->p-f.goal),length(it->p-f.p),age(r),name(before),f.v.z);}
     }
     void publish(Record& r){
@@ -126,6 +134,7 @@ class Manager {
     }
 public:
     using Log=void (__cdecl*)(const char*,...);Log log=nullptr;
+    float (*target_ecm)(unsigned,const void*)=nullptr;
     unsigned destination(void* unit) const {
         const auto it=flights_.find(field<unsigned>(unit,0x20));
         if(it==flights_.end() || it->second.identity!=unit)return none;
