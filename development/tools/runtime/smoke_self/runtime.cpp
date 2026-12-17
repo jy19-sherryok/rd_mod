@@ -45,7 +45,7 @@
 #ifdef RD_WEAPON_TARGETS
 #include "../weapon_targets/native.h"
 #include "../weapon_targets/naval.h"
-#include "../weapon_targets/airdrop.h"
+#include "../weapon_targets/landing.h"
 #endif
 #ifdef RD_LOITERING
 #include "../loitering/native.h"
@@ -88,6 +88,7 @@ void __cdecl salvo_order(const rd::salvo::Selection* sources,const rd::salvo::Se
                          unsigned owner,unsigned flags,unsigned extra){
     if(sources && sources->size){
         std::lock_guard<std::recursive_mutex> guard(state_lock);
+        rd::landing::order(*sources);
         if(rd::airdrop::order(*sources,position,order,mode,owner,flags))return;
         rd::salvo::interrupt(*sources,rd::engineer::native::stop_state,api->log);
     }
@@ -465,6 +466,7 @@ void __fastcall fpv_position(void* position,void*,const Float3* requested,const 
 #ifdef RD_WEAPON_TARGETS
     std::lock_guard<std::recursive_mutex> guard(state_lock);
     decks.moved(position);
+    rd::landing::moved(position);
 #endif
 }
 void __fastcall fpv_movement_event(void* writer,void*,const void* event) {
@@ -718,7 +720,7 @@ void reset() {
 #endif
 #ifdef RD_WEAPON_TARGETS
     weapon_targets.reset();decks.reset();rd::salvo::bursts.clear();
-    rd::airdrop::reset();release_button=nullptr;
+    rd::airdrop::reset();rd::landing::reset();release_button=nullptr;
     published_salvo.clear();salvo_button=disabled_position_slot=nullptr;
     published_scv.clear();scv_smoke_button=nullptr;
 #endif
@@ -743,6 +745,7 @@ bool clock(std::uint64_t& ms) {
 #ifdef RD_WEAPON_TARGETS
     decks.pump(tick,api->log);
     rd::airdrop::pump(tick);
+    rd::landing::pump(tick,decks);
     weapon_targets.pump(tick,[](void* ammo,void* source,void* unit,const Float3* origin,void* info,unsigned channel){
         return electronic_warfare.eligible(ammo,source,unit,origin,info,false,channel);
     });
@@ -767,7 +770,13 @@ bool clock(std::uint64_t& ms) {
     rd::airdrop::sync_auras(electronic_warfare.airborne_trucks(),tick);
 #endif
     for(const auto& c:electronic_warfare.circles())circles.push_back({c.first.x,c.first.y,c.second});
+#ifdef RD_WEAPON_TARGETS
+    // Transported vehicles can keep a live depiction even when absent
+    // from simulation. Allow interpolation around the nearest live source.
+    ew_circles.publish(std::move(circles),25.f*static_cast<float>(kUnitsPerMetre),0.f);
+#else
     ew_circles.publish(std::move(circles));
+#endif
 #endif
 #endif
 #ifdef RD_AWACS
@@ -861,6 +870,9 @@ bool enqueue(const std::vector<unsigned>& ids, unsigned action) {
 }
 void __cdecl execute(unsigned action, PropertyList32* ids, unsigned queued) {
     if (action != kAction && action != kQuery
+#ifdef RD_WEAPON_TARGETS
+        && action != kRelease
+#endif
 #ifdef RD_ENGINEER
         && action != kEngineer
 #endif
@@ -872,6 +884,16 @@ void __cdecl execute(unsigned action, PropertyList32* ids, unsigned queued) {
         // barrage keeps running even when the selection changes.
         {
             std::lock_guard<std::recursive_mutex> guard(state_lock);
+#ifdef RD_WEAPON_TARGETS
+            if(ids&&ids->count<=256&&ids->data&&(!rd::landing::ships.empty()||!rd::landing::departures.empty())){
+                for(unsigned j=0;j<ids->count;++j){
+                    UnitPose p{};
+                    if(!resolve_ui_unit(field<unsigned>(reinterpret_cast<void*>(ids->data),4*j),p))continue;
+                    rd::landing::manual(p.entity);
+                    if(action==0)rd::landing::interrupt(p.entity);
+                }
+            }
+#endif
             if (ability.has_pending()) {
                 std::uint64_t ms = 0;
                 if (clock(ms)) {
@@ -930,7 +952,8 @@ void __cdecl execute(unsigned action, PropertyList32* ids, unsigned queued) {
             published_scv.insert(id);
         if(action==kQuery && rd::salvo::matches(pose.descriptor,rd::salvo::wt::salvo_unit))
             published_salvo[id]=rd::fpv::live::stock(pose.unit,rd::salvo::wt::salvo_stock);
-        if(action==kQuery && rd::airdrop::carrier(pose.descriptor))
+        if(action==kRelease){if(pose.unit)rd::landing::start(pose);continue;}
+        if(action==kQuery && (rd::airdrop::carrier(pose.descriptor)||rd::naval::is(pose.unit,rd::weapon_targets::data::landing_ship)))
             rd::airdrop::published[id]=pose.entity;
 #endif
 #ifdef RD_ENGINEER
@@ -1164,7 +1187,9 @@ void refresh(void* root) {
         if(release_button){bind_smoke(root,release_button,false);release_button=nullptr;}
     }else{
         auto plane=rd::airdrop::planes.find(selected_aircraft->second);
-        const auto n=plane==rd::airdrop::planes.end()?0:plane->second.loads.size();
+        auto ship=rd::landing::ships.find(selected_aircraft->second);
+        const bool sea=ship!=rd::landing::ships.end();
+        const auto n=sea?ship->second.cargo.size():(plane==rd::airdrop::planes.end()?0:plane->second.loads.size());
         for(unsigned i=3;!release_button&&i<count;++i){
             auto* b=buttons[i];
             if(!b||b==disabled_position_slot||field<unsigned>(b)!=0x19fa75c||field<unsigned>(b,0xc0)!=~0u)continue;
@@ -1172,12 +1197,13 @@ void refresh(void* root) {
             if(field<unsigned>(b,0xc0)!=10)continue;
             at<void (__thiscall*)(void*,void*,unsigned)>(0x1169460)(static_cast<unsigned char*>(b)+8,
                 static_cast<unsigned char*>(root)+0xb0,kRelease);
-            set_action_help(b,"RELEASE ","Select a ground point to fly over and drop cargo.");
+
             release_button=b;
         }
         if(release_button){
+            set_action_help(release_button,"RELEASE ",sea?"Stop, open the stern gate and launch all landing units.":"Select a ground point to fly over and drop cargo.");
             set_label(release_button,("RELEASE "+std::to_string(n)).c_str());
-            at<void (__thiscall*)(void*,unsigned)>(0x1169360)(static_cast<unsigned char*>(release_button)+8,n?1u:0u);
+            at<void (__thiscall*)(void*,unsigned)>(0x1169360)(static_cast<unsigned char*>(release_button)+8,n&&(!sea||!ship->second.ramp.requested)?1u:0u);
         }
     }
     if(salvo_button && (std::find(buttons,buttons+count,salvo_button)==buttons+count ||
@@ -1386,6 +1412,7 @@ void __fastcall click(void* self, void*, void* button, unsigned action) {
         const auto ids=selected(static_cast<std::uint8_t*>(self)-0xb0);
         if(ids.size()!=1||!rd::airdrop::published.count(ids.front()))return;
         const auto id=rd::airdrop::published.at(ids.front());
+        if(rd::landing::ships.count(id)){enqueue(ids,kRelease);return;}
         rd::airdrop::selected_plane=id;
         api->log("airdrop: selecting drop point aircraft=%08x",id);
         // Fire Position supplies a point cursor. This unarmed plane has no

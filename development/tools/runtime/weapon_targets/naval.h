@@ -21,17 +21,19 @@ inline void* __fastcall deploy(void* order,void*,unsigned owner,unsigned index,v
     auto matches=[](const void* d,const data::Guid& id){
         return d&&field<unsigned>(d)==0x19a8858&&!std::memcmp(static_cast<const unsigned char*>(d)+0xc,id.data(),id.size());
     };
-    if(pair[2]||!matches(pair[0],data::naval_main)||(pair[1]&&!matches(pair[1],data::naval_option)))
+    const bool landing=matches(pair[0],data::landing_main);
+    if(pair[2]||(!landing&&!matches(pair[0],data::naval_main))||
+       (pair[1]&&!matches(pair[1],landing?data::landing_option:data::naval_option)))
         return spawn(order,owner,index,group,out);
     struct Restore {
         void** pair;void* first;void* second;
         ~Restore(){pair[0]=first;pair[1]=second;}
     } restore{pair,pair[0],pair[1]};
     if(!pair[1]){
-        if(void* bare=rd::fpv::native::find_descriptor(data::naval_solo))pair[0]=bare;
+        if(void* bare=rd::fpv::native::find_descriptor(landing?data::landing_ship:data::naval_solo))pair[0]=bare;
     }else{
-        void* ship=rd::fpv::native::find_descriptor(data::naval_ship);
-        void* heli=rd::fpv::native::find_descriptor(data::naval_heli);
+        void* ship=rd::fpv::native::find_descriptor(landing?data::landing_ship:data::naval_ship);
+        void* heli=rd::fpv::native::find_descriptor(landing?data::landing_heli:data::naval_heli);
         if(logger)logger("naval: deployment index=%u ship=%p heli=%p",index,ship,heli);
         if(!ship||!heli)return nullptr;
         pair[0]=heli;pair[1]=ship;
@@ -51,6 +53,11 @@ inline bool is(void* u,const data::Guid& id) {
     const auto* d=field<const unsigned char*>(u,0x28);
     return d&&!std::memcmp(d+0xc,id.data(),id.size());
 }
+inline bool carrier(void* ship){return is(ship,data::naval_ship)||is(ship,data::landing_ship);}
+inline bool helicopter(void* heli){return is(heli,data::naval_heli)||is(heli,data::landing_heli);}
+inline bool compatible(void* ship,void* heli){
+    return is(heli,is(ship,data::landing_ship)?data::landing_heli:data::naval_heli);
+}
 // The stock barge rendezvous searches for a beach on both sides of the
 // waterline. Only replace its two points for a single compatible deck.
 inline void* single_member(unsigned company) {
@@ -64,18 +71,20 @@ inline Float3 socket_position(void* base) {
     alignas(16) float matrix[16]{};
     using Transform=float* (__thiscall*)(void*,float*);
     at<Transform>(0xb50580)(base,matrix);
-    return deck_point(field<Float3>(base,0x30),matrix,data::deck_xyz);
+    constexpr float spot[]={-16284.73f,0.f,2350.85f};
+    const auto* socket=is(lookup(field<unsigned>(base,8)),data::landing_ship)?spot:data::deck_xyz;
+    return deck_point(field<Float3>(base,0x30),matrix,socket);
 }
 inline bool __cdecl rendezvous(const unsigned* carrier,const unsigned* rider,Float3* hold,Float3* land,float range){
     using Native=bool (__cdecl*)(const unsigned*,const unsigned*,Float3*,Float3*,float);
     void* ship=single_member(*carrier);
-    if(!is(ship,data::naval_ship))
+    if(!rd::naval::carrier(ship))
         return at<Native>(0xc82720)(carrier,rider,hold,land,range);
     void* heli=single_member(*rider);
     void* base=module_by_vtable(ship,0x19a1184);
     void* slot=module_by_vtable(ship,0x19be770);
     UnitPose pose{},flight{};
-    if(!base||!slot||!is(heli,data::naval_heli)
+    if(!base||!slot||!compatible(ship,heli)
         ||!deck_available(field<unsigned>(slot,0x10),field<Float3>(base,0x3c),ReturnStage::Approach)
         ||!resolve_entity(field<unsigned>(ship,0x20),pose,false)
         ||!resolve_entity(field<unsigned>(heli,0x20),flight,false)||flight.team!=pose.team)return false;
@@ -90,7 +99,7 @@ inline bool __cdecl rendezvous(const unsigned* carrier,const unsigned* rider,Flo
 }
 
 inline void* create_view(const UnitPose& parent,Float3 point) {
-    void* desc=rd::fpv::native::find_descriptor(data::naval_parked,kSmokeDescriptorVtable);
+    void* desc=rd::fpv::native::find_descriptor(is(parent.unit,data::landing_ship)?data::landing_parked:data::naval_parked,kSmokeDescriptorVtable);
     void* link=module_by_vtable(parent.unit,0x199cb64);
     if(!desc||!link||field<unsigned>(link,0x10)==~0u)return nullptr;
     detail::NativeProperties props(point);
@@ -152,7 +161,7 @@ struct Deck {
     void start_rotors(unsigned tick,Log log){
         if(launch==~0u||tick-release_tick<2)return;
         void* heli=lookup(launch);
-        if(!is(heli,data::naval_heli)||!field<unsigned char>(heli,0x40))return;
+        if(!compatible(ship,heli)||!field<unsigned char>(heli,0x40))return;
         void* rider=module_by_vtable(heli,0x19be678);
         void* flight=module_by_vtable(heli,0x19ba3fc);
         void* app=module_by_vtable(heli,0x199599c);
@@ -189,7 +198,7 @@ struct Deck {
         if(launch!=~0u&&(tick-release_tick>15||launch==id))launch=~0u;
         start_rotors(tick,log);
         void* u=lookup(id);
-        if(!is(u,data::naval_heli)){hide();return;}
+        if(!compatible(ship,u)){hide();return;}
         void* rider=module_by_vtable(u,0x19be678);
         if(!passenger&&log)log("naval: heli=%08x active=%u parent=%08x",id,field<unsigned char>(u,0x40),
             rider?field<unsigned>(rider,0x10):~0u);
@@ -224,6 +233,12 @@ class Manager {
     std::map<unsigned,Deck> decks;
     unsigned last=~0u;
 public:
+    template<class Fn> void visit_landing(Fn visit) const {
+        for(const auto& [id,deck]:decks){
+            UnitPose p{};
+            if(lookup(id)==deck.ship&&is(deck.ship,data::landing_ship)&&resolve_entity(id,p,false))visit(p);
+        }
+    }
     void reset(){decks.clear();last=~0u;}
     void moved(void* base){
         if(decks.empty())return;
@@ -278,7 +293,7 @@ public:
             auto& d=item.second;
             if(id==~0u||id!=d.launch)continue;
             auto* unit=lookup(id);
-            if(!is(unit,data::naval_heli)||module_by_vtable(unit,0x19a1184)!=pos)continue;
+            if(!helicopter(unit)||module_by_vtable(unit,0x19a1184)!=pos)continue;
             if(logger)logger("naval: airborne initialization heli=%08x",id);
             return true;
         }
@@ -288,13 +303,13 @@ public:
         if(decks.empty()||field<unsigned>(handler)!=0x19ba3fc)return nullptr;
         const unsigned id=field<unsigned>(handler,8);
         auto* unit=lookup(id);
-        if(!is(unit,data::naval_heli)||module_by_vtable(unit,0x19ba3fc)!=handler)return nullptr;
+        if(!helicopter(unit)||module_by_vtable(unit,0x19ba3fc)!=handler)return nullptr;
         auto* state=module_by_vtable(unit,0x19a26b4);
         auto* order=state?field<void*>(state,0x18):nullptr;
         if(!order||field<unsigned>(order)!=0x19bac04)return nullptr;
         const unsigned ship=field<unsigned>(order,0x10);
         const auto it=decks.find(ship);
-        if(it==decks.end()||lookup(ship)!=it->second.ship||it->second.cargo!=~0u)return nullptr;
+        if(it==decks.end()||lookup(ship)!=it->second.ship||it->second.cargo!=~0u||!compatible(it->second.ship,unit))return nullptr;
         void* base=module_by_vtable(it->second.ship,0x19a1184);
         void* slot=module_by_vtable(it->second.ship,0x19be770);
         if(!slot||!base||!deck_available(field<unsigned>(slot,0x10),field<Float3>(base,0x3c),ReturnStage::Landing))
@@ -377,7 +392,7 @@ public:
         auto** entries=field<void**>(table);
         const auto n=field<unsigned>(table,4);
         for(unsigned i=0;entries&&n<=65536&&i<n;++i)
-            if(is(entries[i],data::naval_ship)&&field<unsigned char>(entries[i],0x40))ships.push_back(i);
+            if(carrier(entries[i])&&field<unsigned char>(entries[i],0x40))ships.push_back(i);
         for(auto id:ships){
             UnitPose pose{};
             if(!resolve_entity(id,pose,false))continue;

@@ -22,7 +22,7 @@ struct Panel {
     unsigned selected=0;
     bool dirty=false;
     std::array<void*,bank_count> buttons{};
-    void* standby=nullptr;
+    void* standby[2]{};
     void* rows[3]{};
     bool expanded=false,refresh=false;
     rd::standby::Snapshot snapshot{};
@@ -32,8 +32,11 @@ struct Panel {
 inline std::map<void*,Panel> panels;
 inline void __fastcall clicked(void* self,void*,void*,unsigned action) {
     auto& panel=*static_cast<Panel*>(self);
-    if(action==0xa110 && panel.standby){
-        panel.expanded=!panel.expanded;
+    if((action==0xa110||action==0xa111) && panel.standby[action-0xa110]){
+        const bool sea=action==0xa111;
+        panel.expanded=!panel.expanded||panel.snapshot.landing!=sea;
+        panel.snapshot.landing=sea;
+        panel.snapshot.revision=0;
         panel.refresh=true;
         return;
     }
@@ -92,16 +95,20 @@ inline rd::standby::Read reader(){
     return read;
 }
 inline void refresh_standby(Panel& panel){
-    if(!panel.standby)return;
+    if(!panel.standby[0]||!panel.standby[1])return;
     auto& data=panel.snapshot;
     if(!reader()(&data,sizeof(data))&&!panel.refresh)return;
     panel.refresh=false;
     void* resources=field<void*>(panel.root,0xc8);
     void* context=field<void*>(resources,0x48);
-    const auto title=std::wstring(panel.expanded?L"-  Standby  ":L"+  Standby  ")+
-        std::to_wstring(data.total)+L"   /   "+std::to_wstring(data.points)+L" PTS";
-    label(panel.standby,title.c_str());
-    at<void (__thiscall*)(void*,unsigned)>(0x1169490)(panel.standby,panel.expanded);
+    for(unsigned i=0;i<2;++i){
+        const bool open=panel.expanded&&i==unsigned(data.landing);
+        const auto title=std::wstring(open?L"-  ":L"+  ")+(i?L"Landing Standby  ":L"Airborne Standby  ")+
+            std::to_wstring(i?data.landing_total:data.total)+L"   /   "+
+            std::to_wstring(i?data.landing_points:data.points)+L" PTS";
+        label(panel.standby[i],title.c_str());
+        at<void (__thiscall*)(void*,unsigned)>(0x1169490)(panel.standby[i],open);
+    }
     for(void* row:panel.rows)at<void (__thiscall*)(void*)>(0x10d0480)(row);
     panel.receipt={receipt_vtable,&panel};
     std::fill(std::begin(panel.views),std::end(panel.views),nullptr);
@@ -121,7 +128,7 @@ inline void refresh_standby(Panel& panel){
     }
     at<void (__thiscall*)(void*,unsigned)>(0x10c11a0)(field<void*>(panel.root,0xcc),1);
     at<void (__thiscall*)(void*)>(0x11d12f0)(panel.root);
-    api->log("air-command: standby open=%u cards=%u units=%u pts=%u",panel.expanded?1u:0u,data.size,data.total,data.points);
+    api->log("air-command: standby open=%u cards=%u units=%u pts=%u",panel.expanded?1u:0u,data.size,data.landing?data.landing_total:data.total,data.landing?data.landing_points:data.points);
 }
 inline void ensure(void* root) {
     if(!field<std::uint8_t>(root,0xf4)) return;
@@ -167,18 +174,21 @@ inline void ensure(void* root) {
     }
     at<Add>(0x10cb2e0)(column,row);
     if(reader()){
-        void* heading=allocate(0xf4);
-        void* button=allocate(0x2d0);
-        if(!heading||!button)return;
-        heading=at<Row>(0x10c8150)(heading,context);
-        at<Configure>(0x10d0f50)(heading,row_settings.data());
-        button=at<Construct>(0x116ef50)(button,style,context);
-        void* bounds=at<Layout>(0x5cb300)(offset(button,0x30));
-        put(bounds,0x10,379.f);put(bounds,0x14,24.f);
-        at<Bind>(0x1169380)(button,&panel.callback,0xa110);
-        at<Enable>(0x1169360)(offset(button,8),1);
-        at<Add>(0x10cb4c0)(heading,offset(button,8));
-        at<Add>(0x10cb2e0)(column,heading);
+        for(unsigned i=0;i<2;++i){
+            void* heading=allocate(0xf4);
+            void* button=allocate(0x2d0);
+            if(!heading||!button)return;
+            heading=at<Row>(0x10c8150)(heading,context);
+            at<Configure>(0x10d0f50)(heading,row_settings.data());
+            button=at<Construct>(0x116ef50)(button,style,context);
+            void* bounds=at<Layout>(0x5cb300)(offset(button,0x30));
+            put(bounds,0x10,379.f);put(bounds,0x14,24.f);
+            at<Bind>(0x1169380)(button,&panel.callback,0xa110+i);
+            at<Enable>(0x1169360)(offset(button,8),1);
+            at<Add>(0x10cb4c0)(heading,offset(button,8));
+            at<Add>(0x10cb2e0)(column,heading);
+            panel.standby[i]=button;
+        }
         for(auto& line:panel.rows){
             auto* mem=allocate(0xf4);
             if(!mem)return;
@@ -186,7 +196,6 @@ inline void ensure(void* root) {
             at<Configure>(0x10d0f50)(line,row_settings.data());
             at<Add>(0x10cb2e0)(column,line);
         }
-        panel.standby=button;
         panel.refresh=true;
     }
     // Only rotate owned wrapper pointers. The engine keeps lifetime ownership.

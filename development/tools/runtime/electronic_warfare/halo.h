@@ -30,7 +30,8 @@ inline void __fastcall evaluate(void* self,void*,void* a,void* properties,void* 
             continuous=previous;
             return;
         }
-        const float factor=p?circle_scale({p[0],p[1],p[2]}):1.0f;
+        const float factor=p?circle_scale({p[0],p[1],p[2]}):0.f;
+        if(factor<=0.f){continuous=previous;return;}
         std::memcpy(local.data(),descriptor,local.size());
         const float radius=data::radius_units*factor;std::memcpy(local.data()+0x18,&radius,4);
         const void* temporary=local.data();std::memcpy(static_cast<unsigned char*>(self)+0x10,&temporary,4);

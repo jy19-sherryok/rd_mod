@@ -103,8 +103,8 @@ def build(packed,report,config):
     return export_units(packed,cards)
 
 
-def header(info,guid):
-    cards=info['cards']
+def header(info,guid,tickets):
+    cards=info['cards']+tickets
     rows=[f'inline const Guid airlift_plane{guid(info["plane"])};',
           f'inline const Guid airlift_canopy{guid(info["marker"])};',
           'struct Cargo { Guid guid; unsigned original,priority,ride; bool amphibious,tank,helicopter; const char* label; Guid wreck,water; };',
@@ -113,7 +113,7 @@ def header(info,guid):
         rows.append('    Cargo{'+guid(c['unit'])+','+str(c['donor'])+','+str(c['priority'])+','+
                     str(c.get('transport',0))+','+','.join(str(c[k]).lower() for k in ('amphibious','tank','helicopter'))+',"'+c['name']+'",'+
                     (guid(c['wreck']) if c['wreck'] else '{}')+','+(guid(c['water']) if c['water'] else '{}')+'},')
-    return rows+['}};']
+    return rows+['}};',f'inline constexpr unsigned air_count={len(info["cards"])};']
 
 
 def verify(d,r,config):

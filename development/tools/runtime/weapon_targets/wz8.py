@@ -19,7 +19,7 @@ CONFIG = ROOT/'development/mod/weapon_targets.json'
 ART = WORK/'imports/wz8'
 SOURCE = ROOT/'model resources/CHI/WZ-8'
 SKINS = {'WZ8':SOURCE/'CN135_WZ-8wz-8_tex.png','LGWZ8':ART/'LGWZ8_paint.png'}
-SKINS.update({key:ART/(key+'_paint.png') for key in ('GJ11AT','GJ11LB','LGGJ11AT','LGGJ11LB','ZCM502','Y20','LGY20')})
+SKINS.update({key:ART/(key+'_paint.png') for key in ('GJ11AT','GJ11LB','LGGJ11AT','LGGJ11LB','ZCM502','Y20','LGY20','LPD071','GATE071')})
 CM_MESH = 'GameData:/Assets/3D/Units/ZZ_XJU9_ZCM502_CHI/ZZ_XJU9_ZCM502_CHI.Ase2NdfBin'
 SKINS['ZCHUTE']=ART/'ZCHUTE_paint.png'
 AIR = r'\units\chi\avions\000000'
@@ -72,6 +72,8 @@ def plan():
 def sources():
     files = [DRAFT, SOURCE/'CN135_WZ-8.obj', SOURCE.parent/'GJ-11.3mf']
     files.append(SOURCE.parent/'运20.3mf')
+    files.extend([SOURCE.parent/'071.zip',ROOT/'development/tools/model_probe/prepare_071.py',
+                  ROOT/'development/tools/model_probe/export_071.py'])
     files.extend([SOURCE.parent.parent/'parachute.zip',ROOT/'development/tools/model_probe/prepare_parachute.py'])
     files.extend(photo_path(c['photo']) for c in plan()[1])
     files += [ROOT/'development/tools/model_probe'/p for p in
@@ -328,7 +330,7 @@ def verify(d,report,stage,packed):
             assert d.read(aid)==dict(base.read(aid),Name=t.hex())
             changed.append(aid)
     assert [i for i,x in enumerate(base.o) if d.o[i]!=x]==sorted(changed)
-    combined=db['cards']+report['naval']['cards']+report['airdrop']['cards']
+    combined=db['cards']+report['naval']['cards']+report['airdrop']['cards']+report['landing']['cards']
     assert d.read(serial)['PactUnitIds']==base.read(serial)['PactUnitIds']+[
         [c['serializer_id'],{'ref':c['unit']}] for c in combined]
     assert d.read(catalog)['PlayableUnits']==base.read(catalog)['PlayableUnits']+[{'ref':c['unit']} for c in combined]
@@ -354,6 +356,10 @@ def verify(d,report,stage,packed):
     assert math.isclose(bottom(b'zz_xju9_lgy20_chi.ase2ndfbin'),-535.2,abs_tol=.01)
     hull=struct.unpack_from('<6f',spk,spk.index(b'zz_xju9_y20_chi.ase2ndfbin')-33)
     assert abs(hull[3]-hull[0]-5444)<10 and abs(hull[4]-hull[1]-5726)<10
+    def extent(key):
+        return struct.unpack_from('<6f',spk,spk.index(key+b'.ase2ndfbin')-33)
+    lpd,door,donor=map(extent,(b'zz_xju9_lpd071_chi',b'zz_xju9_gate071_chi',b'sovremenny'))
+    assert abs(lpd[3]-(door[0]-21128.4)-1.3*(donor[3]-donor[0]))<5
     # Retail SPK stores the common "gbu" / "1" prefixes once.
     gbu=spk.index(b'0.ase2ndfbin',spk.index(b'gbu\x00',spk.index(b'bombes\\')))
     assert math.isclose(struct.unpack_from('<6f',spk,gbu-32)[2],-60.559,abs_tol=.01)
@@ -499,6 +505,9 @@ def verify(d,report,stage,packed):
         assert hashlib.sha256(icons.get(icon)).hexdigest()==card['texture_sha256']
     tex = Edat(stage/'c625/130278/131544/ZZ_3b.dat')
     air = [k for k in tex.entries if AIR in k]
-    assert sorted(Counter(tex.entries[k][1] for k in air).values())==[3]*(len(SKINS)+4)
-    assert sorted(Counter(hashlib.sha256(tex.get(k)).digest() for k in air).values())==[3]*(len(SKINS)+4)
+    # Gate and hull share exactly one atlas. Existing aircraft stay isolated.
+    assert SKINS['LPD071'].read_bytes()==SKINS['GATE071'].read_bytes()
+    copies=[3]*(len(SKINS)+2)+[6]
+    assert sorted(Counter(tex.entries[k][1] for k in air).values())==copies
+    assert sorted(Counter(hashlib.sha256(tex.get(k)).digest() for k in air).values())==copies
     print('PASS: TEST graph + WZ-8, GJ-11 and Y-20, independent textures, showroom gear, UNMAN')

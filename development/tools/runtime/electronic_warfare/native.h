@@ -17,6 +17,10 @@ inline bool enemy(const void* a,const void* b) {
     using Enemy=bool (__thiscall*)(const void*,const void*);
     return a && b && at<Enemy>(0xb7abf0)(a,b);
 }
+inline bool embarked(void* unit){
+    auto* rider=rd::fpv::native::module_by_vtable(unit,0x19be678);
+    return rider&&field<unsigned>(rider,0x10)!=~0u;
+}
 class Manager {
     struct Source {unsigned entity;void* identity;const void* owner;Float3 position;bool sx250;float radius;bool airborne;};
     std::vector<Source> sources_;
@@ -63,7 +67,7 @@ public:
                 for(const auto& source:rd::weapon_targets::data::chi_ew_units)
                     if(rd::weapon_targets::data::matches(key,source))jammer=true;
 #endif
-                if(!jammer)continue;
+                if(!jammer||embarked(unit))continue;
                 UnitPose pose;
                 if(resolve_entity(id,pose,false))sources_.push_back({id,unit,pose.team,pose.position,sx250,radius,airborne});
             }
@@ -93,7 +97,7 @@ public:
                                       source.radius*scale))continue;
             UnitPose current;
             if(!resolve_entity(source.entity,current,false) || current.unit!=source.identity ||
-               !field<unsigned char>(current.unit,0x40) || current.team!=source.owner)continue;
+               !field<unsigned char>(current.unit,0x40) || current.team!=source.owner || embarked(current.unit))continue;
             best=scale;
             if(!sx250_only || best==1.0f)break;
         }
@@ -120,7 +124,8 @@ public:
         std::vector<std::pair<Float3,float>> result;
         for(const auto& source:sources_) {
             UnitPose current;
-            if(resolve_entity(source.entity,current,false) && current.unit==source.identity)
+            if(resolve_entity(source.entity,current,false) && current.unit==source.identity &&
+               field<unsigned char>(current.unit,0x40) && !embarked(current.unit))
                 result.push_back({current.position,(radius_scale?radius_scale(source.owner):1.0f)*source.radius/data::radius_units});
         }
         return result;

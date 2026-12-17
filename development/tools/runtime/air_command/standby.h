@@ -13,6 +13,8 @@ struct Card {Pack pack;unsigned quantity;wchar_t name[32];};
 struct Snapshot {
     unsigned revision,total,points,size;
     bool (__cdecl* refund)(void* context,void* descriptor,unsigned expected);
+    unsigned landing_total,landing_points;
+    bool landing;
     Card cards[9];
 };
 using Read=bool (__cdecl*)(Snapshot*,unsigned);

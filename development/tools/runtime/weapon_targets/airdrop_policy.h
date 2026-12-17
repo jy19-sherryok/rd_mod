@@ -7,7 +7,7 @@
 #include <vector>
 
 namespace rd::airdrop {
-enum class Bay : unsigned { Vehicle, Tank, Helicopter };
+enum class Bay : unsigned { Vehicle, Tank, Helicopter, Landing };
 inline constexpr std::array<unsigned,3> capacity{6,2,4};
 inline Bay bay_for(bool tank,bool helicopter){
     return helicopter?Bay::Helicopter:tank?Bay::Tank:Bay::Vehicle;
@@ -67,7 +67,13 @@ struct Basket {
         undo(item);
         return true;
     }
-    std::deque<Load> take_ready() {
+    struct Totals {unsigned units=0,points=0;};
+    Totals totals(bool sea) const {
+        Totals t;
+        for(const auto& l:picks)if((l.bay==Bay::Landing)==sea){++t.units;t.points+=l.cost;}
+        return t;
+    }
+    std::deque<Load> take_ready(bool sea=false) {
         if(due() || picks.empty())return {};
         // Price chooses who boards. Do not reorder the standby list: a
         // right-click refund still refers to its most recent matching pick.
@@ -78,9 +84,12 @@ struct Basket {
         std::deque<Load> result;
         for(auto i:order){
             auto& l=picks[i];
-            auto& slots=free[static_cast<unsigned>(l.bay)];
-            if(!slots)continue;
-            --slots;
+            if((l.bay==Bay::Landing)!=sea)continue;
+            if(!sea){
+                auto& slots=free[static_cast<unsigned>(l.bay)];
+                if(!slots)continue;
+                --slots;
+            }
             result.push_back(l);
             ++used[{l.item,l.training}];
             cost-=l.cost;

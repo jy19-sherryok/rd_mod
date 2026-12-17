@@ -1,9 +1,63 @@
 #include "airdrop_policy.h"
+#include "landing_policy.h"
 #include <cassert>
 #include <cstdio>
 using namespace rd::airdrop;
 
 int main(){
+    using namespace rd::landing;
+    Ramp ramp;
+    for(unsigned j=1;j<=Ramp::duration;++j){
+        Ramp r{};r.step=j-1;
+        const float a=r.angle();
+        ++r.step;
+        assert(r.angle()<a&&a-r.angle()<.16f);
+    }
+    ramp.start();
+    assert(!ramp.advance(false,false,true,10)&&!ramp.step);
+    assert(!ramp.advance(true,false,true,Ramp::duration-1)&&ramp.step==Ramp::duration-1);
+    assert(ramp.advance(true,false,true,1)&&ramp.angle()< -1.57f);
+    ramp.cancel();
+    assert(!ramp.advance(true,true,true,1)&&ramp.step==Ramp::duration);
+    assert(!ramp.advance(true,false,true,Ramp::duration)&&ramp.step==0);
+    ramp.start();
+    assert(ramp.advance(true,false,true,Ramp::duration));
+    assert(!ramp.advance(false,true,true,1)&&!ramp.requested);
+    assert(!ramp.advance(true,false,false,Ramp::duration)&&ramp.step==0);
+    assert(!clear_birth(barge.speed*.8f,barge,barge));
+    assert(!clear_birth(barge.speed*1.4f,barge,barge));
+    assert(clear_birth(barge.speed*1.6f,barge,barge));
+    assert(clear_birth(barge.speed*.8f,barge,amphibian));
+    assert(!clear_birth(amphibian.speed*.8f,amphibian,amphibian));
+    assert(clear_birth(amphibian.speed*1.f,amphibian,amphibian));
+    for(auto box:{barge,amphibian}){
+        assert(!clear_hull(stern+box.tail,box));
+        assert(clear_hull(stern+box.tail+gap,box));
+        assert(clear_hull(handoff(box),box));
+        assert(registration(box)>=handoff(box)+.5f*box.speed);
+        assert(registration(box)<handoff(box)+.7f*box.speed);
+        assert(!spread_due(100+extra_ticks,100));
+        assert(!clear_hull(handoff(box)-box.speed*.2f,box));
+    }
+    assert(!spread_due(804,800)&&spread_due(805,800)&&spread_due(807,800));
+    assert(spread_due(2,~0u-2));
+    bool port=false,starboard=false;
+    for(unsigned i=1;i<=512;++i){
+        const float angle=spread_angle(i,800,0);
+        assert(angle>=-60.f&&angle<=60.f&&angle==spread_angle(i,800,0));
+        port|=angle< -50.f;
+        starboard|=angle>50.f;
+    }
+    assert(port&&starboard);
+    Basket mixed;
+    assert(mixed.add({1,~0u,1,1,15},1,400));
+    for(int i=0;i<12;++i)assert(mixed.add({8,~0u,1,0,20,Bay::Landing},12,400));
+    assert(!mixed.add({9,~0u,1,0,230,Bay::Landing},2,400));
+    assert(mixed.totals(false).points==15&&mixed.totals(true).points==240);
+    mixed.paid=mixed.cost;
+    assert(mixed.take_ready().size()==1&&mixed.paid==240);
+    assert(mixed.take_ready(true).size()==12&&mixed.sold(8,1)==12);
+    assert(mixed.take_ready(true).empty()&&!mixed.cost);
     Cover cover;
     assert(cover.airborne(2.f)==1.f&&cover.native==2.f);
     assert(cover.airborne(1.5f)==1.f&&cover.native==1.5f);

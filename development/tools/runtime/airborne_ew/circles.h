@@ -9,17 +9,24 @@ struct Circle {float x,y,scale;};
 class CircleSnapshot {
     std::mutex lock_;
     std::vector<Circle> circles_;
+    float match_radius_=13.f;
+    float missing_=1.f;
 public:
-    void publish(std::vector<Circle> values) {
-        std::lock_guard<std::mutex> guard(lock_);circles_.swap(values);
+    void publish(std::vector<Circle> values,float match_radius=13.f,float missing=1.f) {
+        std::lock_guard<std::mutex> guard(lock_);
+        circles_.swap(values);
+        match_radius_=match_radius;
+        missing_=missing;
     }
     float at(float x,float y) {
         std::lock_guard<std::mutex> guard(lock_);
+        float best=match_radius_*match_radius_,value=missing_;
         for(const auto& c:circles_) {
             const float dx=x-c.x,dy=y-c.y;
-            if(dx*dx+dy*dy<=13.0f*13.0f)return c.scale;
+            const float distance=dx*dx+dy*dy;
+            if(distance<=best){best=distance;value=c.scale;}
         }
-        return 1.0f;
+        return value;
     }
 };
 }

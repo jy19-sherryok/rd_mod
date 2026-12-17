@@ -19,6 +19,11 @@ int main(){
     assert(near(attenuate(.8f,.9f,2),.8f+.1f/3));
     assert(near(2000*scale(2),2000.0f/3));
     CircleSnapshot circles;
+    circles.publish({},1300.f,0.f);
+    assert(circles.at(100,200)==0.f);
+    circles.publish({{100,200,.25f},{200,200,.75f}},1300.f,0.f);
+    assert(circles.at(180,200)==.75f&&circles.at(120,200)==.25f);
+    assert(circles.at(1500,200)==.75f&&circles.at(1501,200)==0.f);
     circles.publish({{100,200,.25f}});
     assert(near(circles.at(100,200),.25f) && near(circles.at(114,200),1));
     // Publication and concurrent render reads share only a short snapshot

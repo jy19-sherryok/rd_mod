@@ -42,6 +42,13 @@ int install() {
         return WRG_ERR_VERSION;
     struct Patch { unsigned address; std::vector<std::uint8_t> before,after; };
     std::vector<Patch> patches{{0xcc638c,{0x83,0x7b,0x20,9},{0x83,0x7b,0x20,9*bank_count}}};
+    // The HUD already has a valid airport widget here. The empty list
+    // branch clears BL even when the local team allows AIR COMM. Preserve
+    // the team flag on that path so the standby rows remain reachable.
+    // A disallowed team arrives here with BL already zero.
+    if(bank_count==4 && air_panel::reader())
+        patches.push_back({0x11cfff1,{0x32,0xdb,0x88,0x5c,0x24,0x10},
+                                     {0x84,0xdb,0x88,0x5c,0x24,0x10}});
     const auto call=[&](unsigned site,unsigned original,unsigned replacement) {
         Patch p{site,{0xe8,0,0,0,0},{0xe8,0,0,0,0}};
         const auto before=original-site-5;

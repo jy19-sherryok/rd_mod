@@ -52,6 +52,8 @@ def verify():
     expected.update(airborne.verify(old,d,r['china']['cards']+r['airdrop']['cards']))
     from weapon_targets import airdrop
     airdrop.verify(d,r,config['airdrop'])
+    from weapon_targets import landing
+    landing.verify(d,r,config['landing'])
     assert r['interception']==config['interception']
     assert r['interception']['land_radar']==['RADAR_AA','C625_AA']
     assert r['interception']['radar_gun_bomb_shell_mlrs_multiplier']==1.5

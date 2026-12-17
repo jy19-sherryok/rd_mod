@@ -17,10 +17,11 @@ inline Log log_event=nullptr;
 inline std::recursive_mutex gate;
 inline Basket basket;
 inline std::array<standby::Pack,wt::cargo_catalog.size()> packs{};
-static_assert(wt::cargo_catalog.size()<=9 && sizeof(standby::Pack)==16);
+static_assert(wt::air_count<=9 && wt::cargo_catalog.size()-wt::air_count<=9 && sizeof(standby::Pack)==16);
 inline unsigned revision=1;
 inline unsigned selected_plane=~0u;
 inline bool carrier(const void* desc){return rd::salvo::matches(desc,wt::airlift_plane);}
+inline bool ship_card(const void* desc){return rd::salvo::matches(desc,wt::landing_main);}
 inline unsigned cargo(const void* desc){
     if(desc)for(unsigned i=0;i<wt::cargo_catalog.size();++i)
         if(rd::salvo::matches(desc,wt::cargo_catalog[i].guid))return i;
@@ -87,7 +88,7 @@ inline bool __fastcall choose(void* menu,void*,int rank,unsigned* vet,unsigned* 
     const auto item=cargo(field<void*>(pack));
     const bool ok=original(menu,rank,vet,stock);
     if(item==~0u){
-        if(ok && carrier(field<void*>(pack))){
+        if(ok && (carrier(field<void*>(pack))||ship_card(field<void*>(pack)))){
             std::lock_guard<std::recursive_mutex> lock(gate);
             if(basket.pending()+price(pack)>balance(menu))return false;
             ++revision;
@@ -103,10 +104,17 @@ inline bool __fastcall choose(void* menu,void*,int rank,unsigned* vet,unsigned* 
     const auto ride=cargo(field<void*>(pack,4));
     if((c.ride && (ride==~0u||wt::cargo_catalog[ride].original!=c.ride)) ||
        (!c.ride&&ride!=~0u) || field<void*>(pack,8))return false;
+    // Landing craft are ordinary retail attachments, never a second
+    // standby pick. Reject unrelated attachments. A pre-0.37.1 deck may
+    // still serialize a lone vehicle, so include the missing fare once.
+    auto* attachment=field<void*>(pack,4);
+    const bool sea=item>=wt::air_count;
+    if(sea&&attachment&&(c.amphibious||!rd::salvo::matches(attachment,wt::landing_boat)))return false;
     unsigned cost=price(pack);
+    if(sea&&!attachment&&!c.amphibious)cost+=wt::landing_fare;
     const auto points=balance(menu);
     const auto& vehicle=wt::cargo_catalog[ride==~0u?item:ride];
-    const bool add=basket.add({item,ride,*vet,c.priority,cost,bay_for(vehicle.tank,vehicle.helicopter)},*stock,points);
+    const bool add=basket.add({item,ride,*vet,c.priority,cost,item>=wt::air_count?Bay::Landing:bay_for(vehicle.tank,vehicle.helicopter)},*stock,points);
     if(add)packs[item]={field<void*>(pack),field<void*>(pack,4),nullptr,*vet};
     refresh_rank(menu,item,*vet,*stock);
     ++revision;
@@ -165,7 +173,7 @@ inline void* __fastcall make_card(void* self,void*,void* style,void* context,voi
         std::lock_guard<std::recursive_mutex> lock(gate);
         void* desc=field<void*>(pack);
         void* view=static_cast<unsigned char*>(card)+8;
-        if(cargo(desc)!=~0u||carrier(desc))cards[view]={0,desc};
+        if(cargo(desc)!=~0u||carrier(desc)||ship_card(desc))cards[view]={0,desc};
         else cards.erase(view);
     }
     return card;
@@ -193,12 +201,17 @@ inline void __fastcall draw_card(void* view,void*,void* frame){
     info.version=revision;
     const unsigned i=cargo(info.descriptor);
     std::wstring name;
-    if(i==~0u)name=basket.picks.empty()?L"Y-20  150 PTS":
-        L"Y-20  +"+std::to_wstring(basket.picks.size())+L" / "+std::to_wstring(basket.cost)+L" PTS";
+    if(i==~0u){
+        const bool sea=ship_card(info.descriptor);
+        const auto t=basket.totals(sea);
+        name=sea?L"TYPE 071":L"Y-20";
+        if(t.units)name+=L"  +"+std::to_wstring(t.units)+L" / "+std::to_wstring(t.points)+L" PTS";
+    }
     else {
         const auto* label=wt::cargo_catalog[i].label;
         name=L"x"+std::to_wstring(basket.count(i))+L" ";
         while(*label)name.push_back(static_cast<wchar_t>(*label++));
+        if(i>=wt::air_count)name+=L" [Landing]";
     }
     caption(static_cast<unsigned char*>(view)+0x2e4-8,name);
 }
@@ -771,10 +784,12 @@ extern "C" __declspec(dllexport) bool __cdecl RDReadStandby(rd::standby::Snapsho
     if(out->revision==revision)return false;
     out->revision=revision;
     out->refund=&rd::airdrop::refund;
-    out->total=static_cast<unsigned>(basket.picks.size());
-    out->points=basket.cost;
+    const auto air=basket.totals(false),sea=basket.totals(true);
+    out->total=air.units;out->points=air.points;
+    out->landing_total=sea.units;out->landing_points=sea.points;
     out->size=0;
     for(unsigned i=0;i<packs.size();++i){
+        if((i>=wt::air_count)!=out->landing)continue;
         const unsigned n=basket.count(i);
         if(!n||!packs[i].unit)continue;
         auto& c=out->cards[out->size++];

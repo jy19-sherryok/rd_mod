@@ -42,6 +42,23 @@ def deck_socket(spk, verify=False):
     return bytes(out)
 
 
+def preview_route(option, hull):
+    # The arrival arrow follows the outer descriptor before the simulation
+    # swaps the purchase pair. Keep its card art but route it as the ship.
+    for key in ('Flags','Position','MouvementHandler'):
+        option[key]=hull[key]
+    option.pop('HeliApparence',None)
+
+
+def verify_route(d, rec):
+    def modules(key):
+        return dict(d.read(rec[key])['Modules'])
+    option,ship,heli=map(modules,('option','ship','heli'))
+    for key in ('Flags','Position','MouvementHandler'):
+        assert option[key]==ship[key] and option[key]!=heli[key]
+    assert 'HeliApparence' not in option and 'HeliApparence' in heli
+
+
 def build(packed, report, cfg, labels):
     e = APSEditor(packed)
     d, ref = e.db, e.ref
@@ -112,6 +129,7 @@ def build(packed, report, cfg, labels):
     name = token(prefix+source)
     labels[name] = 'Ka-27PL-P [DECK]'.encode('utf-16le')
     side = modules(heli)
+    preview_route(side,modules(ship))
     # The cursor label uses the outer transport's company even before
     # deploy() swaps the pair. Keep the Ka-27 menu name and card artwork.
     menu_modules = modules(56061)
@@ -163,6 +181,7 @@ def build(packed, report, cfg, labels):
 
 
 def verify(d, rec):
+    verify_route(d,rec)
     def module(i, k):
         return d.read(body(d, dict(d.read(i)['Modules'])[k]))
     ship, heli = rec['ship'], rec['heli']
