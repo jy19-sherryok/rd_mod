@@ -78,6 +78,10 @@ int main(){
     test_deck_turn();
     using rd::smoke::native::Float3;
     const float right[]={0,1,0,0,-1,0,0,0,0,0,1,0};
+    const auto fore=rd::naval::deck_point(Float3{500,300,25},right,rd::naval::forward_pad);
+    const auto aft=rd::naval::deck_point(Float3{500,300,25},right,rd::naval::aft_pad);
+    assert(std::hypot(fore.x-aft.x,fore.y-aft.y)>6500.f && fore.z==aft.z);
+    assert(rd::naval::free_forward(true,~0u)&&!rd::naval::free_forward(true,7)&&!rd::naval::free_forward(false,~0u));
     const auto stern=rd::naval::deck_point(Float3{500,300,25},right,data::deck_xyz);
     assert(stern.x==500&&stern.y==6700&&stern.z==2065);
     const float local[]={-10,5,2};

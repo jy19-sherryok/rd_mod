@@ -4,6 +4,12 @@
 #include <cmath>
 
 namespace rd::naval {
+// Model-local centres of the two removed aircraft, in game units.
+inline constexpr float forward_pad[]{-12395.f,758.f,2350.85f};
+inline constexpr float aft_pad[]{-19270.f,-495.f,2350.85f};
+inline constexpr bool free_forward(bool dual,unsigned parked){
+    return dual&&parked==~0u;
+}
 template<typename V>
 V deck_point(V origin,const float* matrix,const float* offset) {
     // Retail Position returns rows of a 3x4 local-to-world transform.

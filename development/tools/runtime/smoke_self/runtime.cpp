@@ -72,6 +72,8 @@ rd::loitering::native::Manager loitering;
 rd::weapon_targets::native::Manager weapon_targets;
 constexpr unsigned kFullSalvo=kAction+4;
 constexpr unsigned kRelease=kAction+5;
+constexpr unsigned kDeckLaunch=kAction+6;
+void* deck_button=nullptr;
 void* release_button=nullptr;
 std::map<unsigned,unsigned> published_salvo;
 void* salvo_button=nullptr;
@@ -720,7 +722,7 @@ void reset() {
 #endif
 #ifdef RD_WEAPON_TARGETS
     weapon_targets.reset();decks.reset();rd::salvo::bursts.clear();
-    rd::airdrop::reset();rd::landing::reset();release_button=nullptr;
+    rd::airdrop::reset();rd::landing::reset();release_button=deck_button=nullptr;
     published_salvo.clear();salvo_button=disabled_position_slot=nullptr;
     published_scv.clear();scv_smoke_button=nullptr;
 #endif
@@ -871,7 +873,7 @@ bool enqueue(const std::vector<unsigned>& ids, unsigned action) {
 void __cdecl execute(unsigned action, PropertyList32* ids, unsigned queued) {
     if (action != kAction && action != kQuery
 #ifdef RD_WEAPON_TARGETS
-        && action != kRelease
+        && action != kRelease && action != kDeckLaunch
 #endif
 #ifdef RD_ENGINEER
         && action != kEngineer
@@ -952,6 +954,7 @@ void __cdecl execute(unsigned action, PropertyList32* ids, unsigned queued) {
             published_scv.insert(id);
         if(action==kQuery && rd::salvo::matches(pose.descriptor,rd::salvo::wt::salvo_unit))
             published_salvo[id]=rd::fpv::live::stock(pose.unit,rd::salvo::wt::salvo_stock);
+        if(action==kDeckLaunch){if(pose.unit)decks.unload_single(pose);continue;}
         if(action==kRelease){if(pose.unit)rd::landing::start(pose);continue;}
         if(action==kQuery && (rd::airdrop::carrier(pose.descriptor)||rd::naval::is(pose.unit,rd::weapon_targets::data::landing_ship)))
             rd::airdrop::published[id]=pose.entity;
@@ -1206,6 +1209,28 @@ void refresh(void* root) {
             at<void (__thiscall*)(void*,unsigned)>(0x1169360)(static_cast<unsigned char*>(release_button)+8,n&&(!sea||!ship->second.ramp.requested)?1u:0u);
         }
     }
+    // With only the forward berth occupied the stock slot must stay
+    // free to accept a second helicopter. Supply UNLOAD for this case.
+    if(deck_button&&(std::find(buttons,buttons+count,deck_button)==buttons+count||
+       field<unsigned>(deck_button,0xc0)!=kDeckLaunch))deck_button=nullptr;
+    const bool single=selected_aircraft!=rd::airdrop::published.end()&&decks.single(selected_aircraft->second);
+    if(!single&&deck_button){bind_smoke(root,deck_button,false);deck_button=nullptr;}
+    if(single){
+        for(unsigned i=3;!deck_button&&i<count;++i){
+            auto* b=buttons[i];
+            if(!b||b==disabled_position_slot||field<unsigned>(b)!=0x19fa75c||field<unsigned>(b,0xc0)!=~0u)continue;
+            bind_smoke(root,b);
+            if(field<unsigned>(b,0xc0)!=10)continue;
+            at<void (__thiscall*)(void*,void*,unsigned)>(0x1169460)(static_cast<unsigned char*>(b)+8,
+                static_cast<unsigned char*>(root)+0xb0,kDeckLaunch);
+            deck_button=b;
+        }
+        if(deck_button){
+            set_action_help(deck_button,"UNLOAD  ","Stop and launch the helicopter on deck.");
+            set_label(deck_button,"UNLOAD  ");
+            at<void (__thiscall*)(void*,unsigned)>(0x1169360)(static_cast<unsigned char*>(deck_button)+8,1);
+        }
+    }
     if(salvo_button && (std::find(buttons,buttons+count,salvo_button)==buttons+count ||
        field<unsigned>(salvo_button,0xc0)!=kFullSalvo))salvo_button=nullptr;
     if(!salvo && salvo_button){
@@ -1407,6 +1432,10 @@ void __fastcall update(void* root, void*, void* frame) {
 }
 void __fastcall click(void* self, void*, void* button, unsigned action) {
 #ifdef RD_WEAPON_TARGETS
+    if(action==kDeckLaunch){
+        std::lock_guard<std::recursive_mutex> guard(state_lock);
+        enqueue(selected(static_cast<std::uint8_t*>(self)-0xb0),kDeckLaunch);return;
+    }
     if(action==kRelease){
         std::lock_guard<std::recursive_mutex> guard(state_lock);
         const auto ids=selected(static_cast<std::uint8_t*>(self)-0xb0);
@@ -1553,6 +1582,7 @@ int install() {
     call(0xCF96D0,0xCFA120,&fpv_damage);
 #ifdef RD_WEAPON_TARGETS
     rd::naval::logger=api->log;
+    rd::naval::forward_available=[](unsigned id){return decks.forward(id);};
     rd::airdrop::log_event=api->log;
     rd::ew::halo::landed_source=&rd::airdrop::landed_source;
     call(0xae52e9,0xba94f0,&cargo_terrain_cover);

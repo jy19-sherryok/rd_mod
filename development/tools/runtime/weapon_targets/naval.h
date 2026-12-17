@@ -3,6 +3,9 @@
 #include "native.h"
 #include "../fpv/live.h"
 
+namespace rd::airdrop {
+inline void* create(const rd::smoke::native::UnitPose&,rd::smoke::native::Float3,void*,void*,void*,unsigned);
+}
 namespace rd::naval {
 using namespace rd::smoke::native;
 namespace data=rd::weapon_targets::data;
@@ -14,6 +17,7 @@ using Log=void (*)(const char*,...);
 // creates the first inactive, and the second active with a passenger link.
 // Scope this conversion to the exact ordered pair and one creation call.
 inline Log logger=nullptr;
+inline bool (*forward_available)(unsigned)=nullptr;
 inline void* __fastcall deploy(void* order,void*,unsigned owner,unsigned index,void* group,void* out) {
     using Spawn=void* (__thiscall*)(void*,unsigned,unsigned,void*,void*);
     const auto spawn=at<Spawn>(0xc0a330);
@@ -67,12 +71,11 @@ inline void* single_member(unsigned company) {
     auto* ids=field<unsigned*>(list,0x30);
     return ids?lookup(*ids):nullptr;
 }
-inline Float3 socket_position(void* base) {
+inline Float3 socket_position(void* base,bool front=false) {
     alignas(16) float matrix[16]{};
     using Transform=float* (__thiscall*)(void*,float*);
     at<Transform>(0xb50580)(base,matrix);
-    constexpr float spot[]={-16284.73f,0.f,2350.85f};
-    const auto* socket=is(lookup(field<unsigned>(base,8)),data::landing_ship)?spot:data::deck_xyz;
+    const auto* socket=is(lookup(field<unsigned>(base,8)),data::landing_ship)?(front?forward_pad:aft_pad):data::deck_xyz;
     return deck_point(field<Float3>(base,0x30),matrix,socket);
 }
 inline bool __cdecl rendezvous(const unsigned* carrier,const unsigned* rider,Float3* hold,Float3* land,float range){
@@ -91,7 +94,7 @@ inline bool __cdecl rendezvous(const unsigned* carrier,const unsigned* rider,Flo
     // Holding the current ship position brakes it. The provisional stern
     // point is resampled by landing_socket after the hull has stopped.
     *hold=pose.position;
-    *land=socket_position(base);
+    *land=socket_position(base,forward_available&&forward_available(pose.entity));
     const auto speed=field<Float3>(base,0x3c);
     if(logger)logger("naval: rendezvous ship=%08x heli=%08x speed=%.1f stern=%.0f,%.0f",
         pose.entity,flight.entity,std::hypot(speed.x,speed.y),land->x,land->y);
@@ -182,13 +185,13 @@ struct Deck {
         }
         visual=nullptr;marker=~0u;
     }
-    void update(const UnitPose& pose,unsigned tick,Log log){
+    void update(const UnitPose& pose,unsigned tick,Log log,bool front=false){
         seen=true;
         void* slot=module_by_vtable(ship,0x19be770);
         void* base=module_by_vtable(ship,0x19a1184);
         if(!slot||!base){hide();return;}
-        const unsigned id=field<unsigned>(slot,0x10);
-        const Float3 point=socket_position(base);
+        const unsigned id=front?cargo:field<unsigned>(slot,0x10);
+        const Float3 point=socket_position(base,front);
         const auto velocity=field<Float3>(base,0x3c);
         if(cargo!=id){
             if(log)log("naval: tick=%u ship=%08x cargo=%08x -> %08x velocity=%.2f,%.2f",tick,pose.entity,cargo,id,velocity.x,velocity.y);
@@ -229,8 +232,122 @@ struct Deck {
         }
     }
 };
+// The first helicopter remains a real, inactive rider with its own
+// company, health, fuel and experience. Free only the carrier-side links
+// so the next single-aircraft return goes through the retail orders.
+inline void* transport_company(unsigned id){
+    if(id==~0u||!global(0x201e6a0))return nullptr;
+    const auto type=field<unsigned>(global(0x201e6a0),0x1f0);
+    if(type>=4096)return nullptr;
+    auto* registry=global(0x2026f10+type*4);
+    if(!registry)return nullptr;
+    struct Table{void** entries;unsigned size;} t{};
+    using Read=void (__thiscall*)(void*,Table*,Table*);
+    field<Read>(field<void*>(registry),0x40)(registry,&t,nullptr);
+    auto* m=t.entries&&(id&0xffff)<t.size?t.entries[id&0xffff]:nullptr;
+    return m&&field<unsigned>(m,8)==id?m:nullptr;
+}
+inline void slot_link(void* slot,unsigned id){
+    std::memcpy(static_cast<unsigned char*>(slot)+0x10,&id,4);
+    if(auto* view=field<void*>(slot,0xc)){
+        using Write=unsigned char* (__thiscall*)(void*);
+        auto* dst=field<Write>(field<void*>(view),0x20)(view);
+        auto* unit=lookup(id);
+        if(unit)std::memcpy(dst+0x18,static_cast<unsigned char*>(unit)+0x1c,4);
+        dst[0x1c]=unit?0:1;
+    }
+}
+struct Carrier:Deck {
+    Deck front;
+    bool send_front=false;
+    unsigned requested=0;
+    bool forward_free() const{return free_forward(is(ship,data::landing_ship),front.cargo);}
+    bool aboard() const{
+        if(!front.passenger||lookup(front.cargo)!=front.passenger||!is(front.passenger,data::landing_heli))return false;
+        auto* rider=module_by_vtable(front.passenger,0x19be678);
+        return rider&&field<unsigned>(rider,0x10)==field<unsigned>(ship,0x20)&&!field<unsigned char>(front.passenger,0x40);
+    }
+    void forget(){
+        front.hide();front.cargo=~0u;front.passenger=nullptr;front.turn={};send_front=false;
+    }
+    void retire(){
+        hide();
+        const auto id=front.cargo;
+        auto* heli=lookup(id);
+        if(heli&&heli==front.passenger&&!field<unsigned char>(heli,0x40)&&is(heli,data::landing_heli)){
+            const auto company=rd::fpv::native::company_id(heli);
+            const unsigned reason=~0u;
+            using Expire=void (__cdecl*)(const unsigned*,const unsigned*);
+            at<Expire>(0xafeb30)(&id,&reason);
+            if(lookup(company))at<Expire>(0xafeb30)(&company,&reason);
+        }
+        forget();
+    }
+    void park(const UnitPose& p,unsigned tick,bool first,Log log){
+        auto* slot=module_by_vtable(ship,0x19be770);
+        if(!slot)return;
+        if(front.cargo!=~0u&&!aboard())forget();
+        const unsigned id=field<unsigned>(slot,0x10);
+        auto* heli=lookup(id);
+        if(!is(heli,data::landing_heli)||!forward_free())return;
+        auto* rider=module_by_vtable(heli,0x19be678);
+        if(!rider||field<unsigned>(rider,0x10)!=p.entity||field<unsigned char>(heli,0x40))return;
+        const auto parent=rd::fpv::native::company_id(ship);
+        const auto passenger_id=rd::fpv::native::company_id(heli);
+        auto* company=transport_company(parent);
+        if(!company||field<unsigned>(company,0x10)!=passenger_id){
+            if(log)log("naval: company not linked ship=%08x co=%08x expected=%08x linked=%08x",p.entity,parent,passenger_id,company?field<unsigned>(company,0x10):~0u);
+            return;
+        }
+        // Only the paired purchase gets a second aircraft. A bare hull
+        // recovering its first visitor never produces a free helicopter.
+        if(first){
+            auto* desc=rd::fpv::native::find_descriptor(data::landing_heli);
+            auto* carrier_desc=field<void*>(ship,0x28);
+            auto* base=module_by_vtable(ship,0x19a1184);
+            if(!desc||!base)return;
+            auto training=rd::fpv::native::initial_training(heli);
+            auto* second=rd::airdrop::create(p,socket_position(base),desc,nullptr,carrier_desc,training.level);
+            if(!second)return;
+            const auto second_id=field<unsigned>(second,0x20);
+            const auto second_co=rd::fpv::native::company_id(second);
+            if(second_co!=~0u)at<void (__cdecl*)(const unsigned*,const unsigned*)>(0xd8cc50)(&second_co,&parent);
+            if(field<unsigned>(slot,0x10)!=second_id){
+                if(log)log("naval: pair failed ship=%08x second=%08x",p.entity,second_id);
+                return;
+            }
+        }else{
+            slot_link(slot,~0u);
+            at<void (__thiscall*)(void*)>(0xafed90)(static_cast<unsigned char*>(company)+0x10);
+        }
+        front.ship=ship;front.cargo=id;front.passenger=heli;front.service_tick=tick;
+        if(log)log("naval: pads ship=%08x front=%08x aft=%08x initial=%u tick=%u",p.entity,id,field<unsigned>(slot,0x10),first?1u:0u,tick);
+    }
+    void launch_front(unsigned id,unsigned tick,Log log){
+        if(!send_front||!aboard())return;
+        if(tick-requested>100){send_front=false;return;}
+        auto* base=module_by_vtable(ship,0x19a1184);
+        auto* slot=module_by_vtable(ship,0x19be770);
+        if(!base||!slot||field<unsigned>(slot,0x10)!=~0u||!stationary(field<Float3>(base,0x3c)))return;
+        const auto heli=front.cargo;
+        const auto company=rd::fpv::native::company_id(front.passenger);
+        if(company==~0u)return;
+        slot_link(slot,heli);
+        unsigned rider[]{0,0x2040c7c,heli},carrier[]{0,0x2040c7d,id};
+        unsigned* props[]{rider,carrier};
+        struct Event {unsigned char pad[0x7c];unsigned** list;unsigned count;};
+        const Event event{{},props,2};
+        at<void (__cdecl*)(const void*)>(0xd8c480)(&event);
+        if(field<unsigned>(slot,0x10)!=~0u){slot_link(slot,~0u);send_front=false;return;}
+        // Companion to the individual activation in the stock company
+        // unload. The native order has already handled the aft company.
+        at<void (__cdecl*)(const unsigned*,unsigned,unsigned)>(0xafe7f0)(&company,1,0);
+        if(log)log("naval: front airborne ship=%08x heli=%08x tick=%u",id,heli,tick);
+        forget();
+    }
+};
 class Manager {
-    std::map<unsigned,Deck> decks;
+    std::map<unsigned,Carrier> decks;
     unsigned last=~0u;
 public:
     template<class Fn> void visit_landing(Fn visit) const {
@@ -240,14 +357,32 @@ public:
         }
     }
     void reset(){decks.clear();last=~0u;}
+    bool single(unsigned id) const{
+        auto it=decks.find(id);
+        return it!=decks.end()&&it->second.front.cargo!=~0u&&it->second.cargo==~0u;
+    }
+    void unload_single(const UnitPose& p){
+        if(!single(p.entity))return;
+        auto& d=decks.at(p.entity);
+        if(d.ship!=p.unit||!d.aboard())return;
+        rd::engineer::native::stop(rd::fpv::native::company_id(p.unit));
+        d.send_front=true;d.requested=last;
+    }
+    bool forward(unsigned id)const{
+        auto it=decks.find(id);
+        return it!=decks.end()&&it->second.forward_free();
+    }
     void moved(void* base){
         if(decks.empty())return;
         const auto it=decks.find(field<unsigned>(base,8));
         if(it==decks.end())return;
-        Deck& d=it->second;
-        if(!d.visual||lookup(it->first)!=d.ship||module_by_vtable(d.ship,0x19a1184)!=base||
-           lookup(d.marker)!=d.visual)return;
-        if(auto* sim=global(0x201d31c))d.sync(base,socket_position(base),field<unsigned>(sim,0x2bc));
+        auto& d=it->second;
+        if(lookup(it->first)!=d.ship||module_by_vtable(d.ship,0x19a1184)!=base)return;
+        if(auto* sim=global(0x201d31c)){
+            const unsigned tick=field<unsigned>(sim,0x2bc);
+            if(d.visual&&lookup(d.marker)==d.visual)d.sync(base,socket_position(base),tick);
+            if(d.front.visual&&lookup(d.front.marker)==d.front.visual)d.front.sync(base,socket_position(base,true),tick);
+        }
     }
     // Retail sends the unload event as soon as braking starts. Keep the
     // original two references linked until the hull has actually stopped.
@@ -291,7 +426,7 @@ public:
         const unsigned id=field<unsigned>(pos,8);
         for(auto& item:decks){
             auto& d=item.second;
-            if(id==~0u||id!=d.launch)continue;
+            if(id==~0u||(id!=d.launch&&id!=d.front.launch))continue;
             auto* unit=lookup(id);
             if(!helicopter(unit)||module_by_vtable(unit,0x19a1184)!=pos)continue;
             if(logger)logger("naval: airborne initialization heli=%08x",id);
@@ -314,9 +449,10 @@ public:
         void* slot=module_by_vtable(it->second.ship,0x19be770);
         if(!slot||!base||!deck_available(field<unsigned>(slot,0x10),field<Float3>(base,0x3c),ReturnStage::Landing))
             return nullptr;
-        point=socket_position(base);
+        const bool front=it->second.forward_free();
+        point=socket_position(base,front);
         if(attitude)*attitude=field<Rotation>(base,0x60);
-        return &it->second;
+        return front?&it->second.front:&it->second;
     }
     bool landing(void* search,float* out){
         auto* handler=static_cast<unsigned char*>(search)-0x1e8;
@@ -363,14 +499,17 @@ public:
         const auto place=at<Place>(0xb543d0);
         const unsigned id=field<unsigned>(position,8);
         for(auto& item:decks){
-            Deck& deck=item.second;
+            auto& pair=item.second;
+            const bool front=pair.front.cargo==id;
+            Deck& deck=front?pair.front:static_cast<Deck&>(pair);
             if(deck.cargo!=id||!deck.passenger||lookup(id)!=deck.passenger||
                 module_by_vtable(deck.passenger,0x19a1184)!=position)continue;
             UnitPose pose{};
             if(!resolve_entity(item.first,pose,false)||pose.unit!=deck.ship)break;
             void* base=module_by_vtable(deck.ship,0x19a1184);
             if(!base)break;
-            const auto point=socket_position(base);
+            const auto point=socket_position(base,front);
+            if(!front&&pair.aboard()){pair.send_front=true;pair.requested=last;}
             deck.launch=id;
             deck.release_tick=last;
 
@@ -397,16 +536,22 @@ public:
             UnitPose pose{};
             if(!resolve_entity(id,pose,false))continue;
             auto& deck=decks[id];
-            if(deck.ship!=pose.unit){
-                deck.hide();deck=Deck{};deck.ship=pose.unit;
+            const bool first=deck.ship!=pose.unit;
+            if(first){
+                deck.retire();deck=Carrier{};deck.ship=pose.unit;deck.front.ship=pose.unit;
                 if(log)log("naval: carrier=%08x tick=%u",id,tick);
             }
             stopped(id,deck,tick);
+            if(is(pose.unit,data::landing_ship)){
+                deck.launch_front(id,tick,log);
+                deck.park(pose,tick,first,log);
+                deck.front.update(pose,tick,log,true);
+            }
             deck.update(pose,tick,log);
         }
         for(auto it=decks.begin();it!=decks.end();){
             if(it->second.seen){++it;continue;}
-            it->second.hide();it=decks.erase(it);
+            it->second.retire();it=decks.erase(it);
         }
     }
 };

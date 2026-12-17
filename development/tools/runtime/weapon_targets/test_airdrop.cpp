@@ -25,8 +25,9 @@ int main(){
     assert(!ramp.advance(false,true,true,1)&&!ramp.requested);
     assert(!ramp.advance(true,false,false,Ramp::duration)&&ramp.step==0);
     assert(!clear_birth(barge.speed*.8f,barge,barge));
-    assert(!clear_birth(barge.speed*1.4f,barge,barge));
-    assert(clear_birth(barge.speed*1.6f,barge,barge));
+    assert(clear_birth(barge.speed*1.f,barge,barge));
+    assert(!clear_birth(barge.tail+barge.bow+gap-1.f,barge,barge));
+    assert(clear_birth(barge.tail+barge.bow+gap,barge,barge));
     assert(clear_birth(barge.speed*.8f,barge,amphibian));
     assert(!clear_birth(amphibian.speed*.8f,amphibian,amphibian));
     assert(clear_birth(amphibian.speed*1.f,amphibian,amphibian));

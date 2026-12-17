@@ -8,14 +8,12 @@ namespace rd::landing {
 constexpr float hinge=21128.4f, hinge_z=75.16f, birth=15100.f;
 constexpr float stern=23700.f; // fully lowered gate included
 constexpr float gap=260.f;
-struct Envelope {float bow,tail,speed,braking_margin;};
-inline constexpr Envelope barge{2751.f,2751.f,19500.f*.30f,3000.f};
-inline constexpr Envelope amphibian{948.f,556.f,3640.f*.50f,0.f};
+struct Envelope {float bow,tail,speed;};
+inline constexpr Envelope barge{2751.f,2751.f,19500.f*.30f};
+inline constexpr Envelope amphibian{948.f,556.f,3640.f*.50f};
 inline Envelope dimensions(bool swims){return swims?amphibian:barge;}
 inline bool clear_birth(float ahead,Envelope lead,Envelope next){
-    // Native 068 deceleration (2210 units/s²) can cost 2829 units
-    // over the first 1.6 s. Keep that space between successive boats.
-    return ahead>=lead.tail+next.bow+gap+std::min(lead.braking_margin,next.braking_margin);
+    return ahead>=lead.tail+next.bow+gap;
 }
 inline bool clear_hull(float centre,Envelope load){
     return centre-load.tail>=stern+gap;

@@ -1,4 +1,4 @@
-"""Type 071, optional single deck spot and three one-way well-deck tickets."""
+"""Type 071, optional pair of deck helicopters and three one-way well-deck tickets."""
 from airborne_ew.build_data import token
 from awacs.build_data import body
 from special_category.build import export_units
@@ -63,7 +63,7 @@ def build(packed,r,cfg,labels):
     def art(key,sub):
         tpl=cp(55563,key+'/tpl',DepictionAlternatives=hullviews,Operators=[ref(58991)],SubDepictions=sub,Actions=[])
         return cp(30758,key+'/art',Depiction=cp(43659,key+'/dep',DepictionTemplate=tpl))
-    # The real landing ship has only a helicopter slot. No barge passenger
+    # The ship's native transport slot is helicopter-only. No barge passenger
     # can get into it. Well-deck cargo is owned by a separate manifest.
     title=name('hull/name','TYPE 071')
     m,cm=mods(ship),mods(company(ship))
@@ -92,13 +92,15 @@ def build(packed,r,cfg,labels):
                                TransportedTexture=badge))
     hc.update(UnitListCompany=cp(74508,'z9/single',NbUniteInCompagnieMax=1),
               ModernWarfareOrderable=sel(hc['ModernWarfareOrderable'],'z9/orders',CanLoadIntoTransport=True,CanMerge=False))
-    flyer=make(heli,'Z9_071',hm,hc)
+    helicopter_price=d.read(heli)['ProductionPrice'][0]
+    flyer=make(heli,'Z9_071',hm,hc,ProductionPrice=[helicopter_price]*5)
     menu=mods(heli)
     preview_route(menu,m)
     menu.update(Transporter=sel(mods(ship)['Transporter'],'z9/choice',Categories=['rd_071_choice']),
                 ApparenceModel=cp(34313,'z9/hidden',Selection=[ref(34410)],Default=hm['ApparenceModel']))
     option=make(heli,'Z9_071_Option',menu,dict(hc,Label=cm['Label']),1024,Factory=12,UnitMovingType=9,
-                NameInMenuToken=name('z9/option','Z-9 HJ-8 [DECK]'),ShowInMenu=[False,True,True,True,True],
+                ProductionPrice=[2*helicopter_price]*5,
+                NameInMenuToken=name('z9/option','2x Z-9 HJ-8 [DECK]'),ShowInMenu=[False,True,True,True,True],
                 TextureTransportForInterface=d.read(heli)['TextureForInterface'],MaxDeployableAmount=cfg['available'])
     # A naval primary with Transporter is filtered as an attachment by the
     # deck builder. Only the operational hull owns the actual flight deck.
@@ -193,6 +195,9 @@ def verify(d,r,cfg):
         assert tpl(view)['DepictionAlternatives']==tpl(uid)['DepictionAlternatives'][:3]+[{'ref':100742}]
         assert tpl(view)['Operators']==[{'ref':58991}]
         assert not d.read(body(d,mods(view)['ApparenceModel']))['PickableObject']
+    assert d.read(info['heli'])['ProductionPrice']==[60]*5
+    assert d.read(info['option'])['ProductionPrice']==[120]*5
+    assert cfg['price']+d.read(info['option'])['ProductionPrice'][0]==420
     assert not tpl(info['heli']).get('SubDepictions')
     assert not tpl(info['ship']).get('SubDepictions')
     for k in ('ship','main','gate'):
