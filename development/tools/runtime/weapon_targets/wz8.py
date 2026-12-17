@@ -318,7 +318,8 @@ def verify(d,report,stage,packed):
     original=dict(base.read(uid)['Modules'])
     original['ApparenceModel']=dict(d.read(uid)['Modules'])['ApparenceModel']
     assert d.read(uid)==dict(base.read(uid),Modules=[list(pair) for pair in original.items()])
-    assert d.read(aid)==dict(base.read(aid),MissileDescriptor=d.read(aid)['MissileDescriptor'])
+    assert d.read(aid)==dict(base.read(aid),MissileDescriptor=d.read(aid)['MissileDescriptor'],
+                            PorteeMaximaleProjectile=1.5*base.read(aid)['PorteeMaximaleHA'])
     from weapon_targets.fpv_control import verify_ring
     verify_ring(base,d,report['fpv_control'])
     from weapon_targets.type100 import RESTORE, verify as verify_ground
@@ -326,14 +327,22 @@ def verify(d,report,stage,packed):
     changed=[*RESTORE,serial,catalog,link,uid,aid,report['naval']['main'],*report['fpv_control']['operators']]
     changed.append(report['full_salvo']['unit'])
     from weapon_targets.gun_classes import reclassifications
-    for gun, native in reclassifications(base).items():
-        assert d.read(gun)==dict(base.read(gun),TypeArme=native),gun
-        changed.append(gun)
-    # The previous classified snapshot gave the 12.7 mm Yak-B the full
-    # autocannon interception radius solely because its damage row is HE.
-    yak=base.read(90546)
-    assert d.read(90546)==dict(yak,PorteeMaximaleProjectile=yak['PorteeMaximaleTBA']/2)
-    changed.append(90546)
+    # Compare the asset snapshot with the final range plan, independently
+    # checked against the unmodified DEF bindings in verify_data.
+    retyped=reclassifications(base)
+    ranges={x['ammo']:x['range'] for x in report['interceptors']}
+    for gun in range(len(base.o)):
+        if base.cls(gun)!='TAmmunition' or gun in RESTORE:continue
+        original=base.read(gun)
+        wanted=dict(original)
+        if gun in retyped:wanted['TypeArme']=retyped[gun]
+        radius=struct.unpack('<f',struct.pack('<f',ranges.get(gun,0.)))[0]
+        if radius!=original.get('PorteeMaximaleProjectile',0.):wanted['PorteeMaximaleProjectile']=radius
+        if not radius and 'PorteeMaximaleProjectile' not in d.read(gun):wanted.pop('PorteeMaximaleProjectile',None)
+        if wanted==original:continue
+        if gun==aid:wanted['MissileDescriptor']=d.read(aid)['MissileDescriptor']
+        assert d.read(gun)==wanted,gun
+        if gun not in changed:changed.append(gun)
     from special_category import airborne
     changed.extend(airborne.verify(base,d,db['cards']+report['airdrop']['cards']))
     tgs_names={}

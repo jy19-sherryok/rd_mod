@@ -1,4 +1,4 @@
-"""Global projectile ranges from retail AA ranges, preserving native DEF."""
+"""Explicit projectile permissions derived from weapon family, platform and retail DEF."""
 from weapon_targets.classification import Kind, classify_in_db, AA_KINDS
 from weapon_targets.gun_classes import family, AUTOCANNON, NAVAL_GUN, LMG, MMG, HMG
 from collections import defaultdict
@@ -7,15 +7,46 @@ from awacs.build_data import body
 SHIP_AA = 'd7d295bb89010000'
 
 
-def group(a, kind):
-    if kind in (Kind.IR_AA, Kind.RADAR_AA) and a.get('TypeArme') == SHIP_AA:
-        return 'SHIP_AA'
-    if kind in (Kind.RADAR_AA, Kind.RADAR_AAM):
-        return kind.name
-    if (a.get('ProjectileType', 0) == 0 and a.get('Guidance') == 1 and
-            a.get('Arme') == 3 and max(a.get('PorteeMaximaleHA', 0), a.get('PorteeMaximaleTBA', 0)) > 0):
-        return 'RADAR_GUN'
+def group(a,kind,*,fixed=False,ship_def=False,aps=False):
+    if aps:
+        return 'APS'
+    if kind==Kind.RADAR_AAM:
+        return 'RADAR_AAM'
+    if ship_def:
+        return 'SHIP_DEF'
+    if kind==Kind.RADAR_AA:
+        return 'RADAR_AA'
+    if fixed:
+        return None
+    gun=family(a)
+    if gun in (LMG,MMG):
+        return 'LIGHT_MG'
+    if gun==HMG:
+        return 'HEAVY_GUN'
+    # Ground-based Otomatic is catalogued as a naval gun by the game.
+    if gun==AUTOCANNON or (a.get('TypeArme')==NAVAL_GUN and a.get('Guidance')==1):
+        if a.get('Guidance')==1:
+            return 'RADAR_GUN'
+        return 'IR_GUN' if a.get('PorteeMaximaleHA',0)>0 else 'HEAVY_GUN'
     return None
+
+
+def platforms(db):
+    air,other,ships=set(),set(),set()
+    for i in range(len(db.o)):
+        if db.cls(i)!='TUniteAuSolDescriptor':continue
+        unit=db.read(i)
+        mods=dict(unit['Modules'])
+        if 'WeaponManager' not in mods:continue
+        wm=db.read(body(db,mods['WeaponManager']))
+        for t in wm.get('TurretDescriptorList',[]):
+            for m in db.read(t['ref']).get('MountedWeaponDescriptorList',[]):
+                aid=db.read(m['ref'])['Ammunition']['ref']
+                (air if 'AttacheAeroport' in mods else other).add(aid)
+                if unit.get('UnitMovingType')==9:ships.add(aid)
+    mixed=[i for i in air&other if family(db.read(i))]
+    if mixed:raise ValueError(f'Split mixed aircraft gun mounts before classification: {mixed}')
+    return air,ships
 
 
 def aa_mounts(d):
@@ -60,7 +91,7 @@ def separate_air_targets(e, records, copies):
         missile = e.clone(old, key+'projectile')
         e.patch(missile, **{k:v for k,v in e.changes[copies[old,kind]].items() if k != 'DescriptorId'})
         ammo = e.clone(aid, key+'ammo')
-        maximum, _ = projectile_range(original, kind)
+        maximum = 0.
         e.patch(ammo, MissileDescriptor=e.ref(missile), PorteeMaximaleProjectile=maximum)
         for mount in owners:
             e.patch(mount, Ammunition=e.ref(ammo))
@@ -71,39 +102,39 @@ def separate_air_targets(e, records, copies):
     return sorted({r['missile'] for r in records if r['native_missile'] in fixed and
                    r['kind'] in AA_KINDS} - {s['missile'] for s in splits}), splits
 
-SMALL_ARMS = {
-    '5c99c7ba89e30b00', '6abcba1c00000000', 'b75abb7307000000',  # rifles
-    'd1d5010000000000', 'e1d2010000000000',                     # SMG, SAW
-}
+RANGES=('PorteeMaximale','PorteeMaximaleTBA','PorteeMaximaleHA','PorteeMaximaleBateaux')
 
 
-def fpv_only(a):
-    return a.get('TypeArme') in SMALL_ARMS or family(a) in (LMG, MMG, HMG)
+def envelope(a,role,multiplier):
+    base=max(a.get(k,0.) for k in RANGES) if role else 0.
+    radar=a.get('Guidance')==1
+    return base,base*(multiplier if radar else 1.),'radar' if radar else 'standard'
 
 
-def projectile_range(a, kind):
-    previous=a.get('PorteeMaximaleProjectile',0.)
-    if previous>0: return previous,'native-DEF'
-    maximum=max(a.get('PorteeMaximaleTBA',0.),a.get('PorteeMaximaleHA',0.))
-    # Naval main guns retain their existing range without becoming autocannons.
-    cannon=family(a)==AUTOCANNON or (a.get('ProjectileType',0)==0 and a.get('TypeArme')==NAVAL_GUN)
-    full=kind in AA_KINDS or cannon
-    return maximum*(1. if full else .5),'full-AA' if full else 'half-AA'
-
-
-def envelope(a, kind, multiplier):
-    base, rule = projectile_range(a, kind)
-    maximum = base * multiplier if group(a, kind) == 'RADAR_GUN' else base
-    return base, maximum, rule
-
-
-def recipe(e, multiplier):
-    d=e.db;rows=[]
+def plan(d,original,report,multiplier):
+    air,ships=platforms(d)
+    kinds={row['ammo']:Kind(row['kind']) for row in report['ammunition']}
+    links={report['c625'][key]:'C625_'+key.upper() for key in ('gun','aa')} if 'c625' in report else {}
     for i in range(len(d.o)):
-        if d.cls(i)!='TAmmunition': continue
-        a=d.read(i);kind=classify_in_db(d,a)
-        base,maximum,rule=envelope(a,kind,multiplier)
-        previous=a.get('PorteeMaximaleProjectile',0.)
-        if maximum!=previous:e.patch(i,PorteeMaximaleProjectile=maximum)
-        if maximum>0:rows.append(dict(ammo=i,rule=rule,base_range=base,range=maximum,changed=maximum!=previous,group=group(a,kind)))
+        if d.cls(i)!='TAmmunition':continue
+        a=d.read(i)
+        retail=original.read(i) if i<len(original.o) and original.cls(i)=='TAmmunition' else {}
+        # Baseline AWACS copies also carry the unmodified naval DEF range.
+        naval=retail.get('PorteeMaximaleProjectile',0)>0 and (
+            i in ships or a.get('TypeArme')==SHIP_AA or a.get('TypeArme')=='5d38350000000000'
+            or a.get('TypeArme')=='74ae2fe56e620000')
+        role=group(a,kinds.get(i,Kind.OTHER),fixed=i in air,ship_def=naval,aps=i==report['aps']['ammo'])
+        if i==report.get('full_salvo',{}).get('command'):role=None
+        base,maximum,rule=envelope(a,role,multiplier)
+        yield dict(ammo=i,base_range=base,range=maximum,rule=rule,group=links.get(i,role),role=role,
+                   changed=maximum!=retail.get('PorteeMaximaleProjectile',0.))
+
+
+def recipe(e,original,report,multiplier):
+    rows=[]
+    for row in plan(e.db,original,report,multiplier):
+        aid=row['ammo']
+        if e.db.read(aid).get('PorteeMaximaleProjectile',0.)!=row['range']:
+            e.patch(aid,PorteeMaximaleProjectile=row['range'])
+        if row['range']>0:rows.append(row)
     return rows

@@ -249,6 +249,20 @@ float __cdecl ew_detection(const unsigned* target,unsigned kind,unsigned special
     return result;
 }
 #ifdef RD_WEAPON_TARGETS
+// FPV retains its helicopter movement and visibility. Only the weapon
+// range consumers need the native projectile channel (6, ammunition +84).
+unsigned __cdecl weapon_channel(const unsigned* id) {
+    using namespace rd::weapon_targets;
+    if(id && tags::target_kind(rd::weapon_targets::native::target_profile(rd::weapon_targets::native::resolve(*id)))==Kind::FPV)return 6;
+    return at<unsigned (__cdecl*)(const unsigned*)>(0xda5b90)(id);
+}
+unsigned* __fastcall automatic_choice(void* coordinator,void*,unsigned* out,const unsigned* owner,unsigned slot) {
+    using Get=unsigned* (__thiscall*)(void*,unsigned*,const unsigned*,unsigned);
+    auto* result=at<Get>(0xd7baf0)(coordinator,out,owner,slot);
+    std::lock_guard<std::recursive_mutex> guard(state_lock);
+    weapon_targets.prefer(coordinator,out,owner,slot);
+    return result;
+}
 void __fastcall company_target(void* turret,void*,void* proposed,bool flag) {
     using Original=void (__thiscall*)(void*,void*,bool);
     if(proposed && !flag) {
@@ -1630,6 +1644,13 @@ int install() {
     // Tracking, return-to-rest and the two native idle sweep paths.
     for(unsigned site:{0xdab81du,0xdb2f6au,0xdb3038u,0xdb3198u})call(site,0xdab9c0,&c625_turn);
     call(0xd89ccc,0xd8e060,&company_target);
+    call(0xd89b60,0xd7baf0,&automatic_choice);
+    for(unsigned site:{0xb54c13u,0xc2bacbu,0xd87d05u,0xd8cfc9u})
+        call(site,0xda5b90,&weapon_channel);
+    rd::weapon_targets::native::special_destination=[](void* unit){
+        const auto victim=loitering.destination(unit);
+        return victim!=~0u?victim:weapon_targets.proxy_target(unit);
+    };
 #endif
     call(0xBB3E56,0xB47330,&fpv_path_frame);
     call(0xB1D205,0x9782E0,&fpv_movement_event);

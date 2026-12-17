@@ -6,21 +6,13 @@ namespace rd::weapon_targets {
 // 12..14 are runtime-only target distinctions, not new NDF unit roles.
 enum class Kind:unsigned {Other=0,RadarAA=1,InfraredAA=2,ATGM=3,SEAD=4,Indirect=5,Bomb=6,GuidedBomb=7,Antiship=8,RPG=9,Loitering=10,
     RadarAAM=11,FixedWingIR=12,FPV=13,ProtectedAPS=14};
-inline bool permits_fpv(Kind kind){return kind!=Kind::RadarAA&&kind!=Kind::RadarAAM;}
-inline bool permits_aps(Kind kind,bool target_fpv) {
-    return target_fpv||kind==Kind::RPG||kind==Kind::Loitering||kind==Kind::SEAD||kind==Kind::ATGM;
-}
 struct Point {double x=0,y=0,z=0;};
 enum class Decision { Deny, NativePair, Legacy };
-inline bool blocked_for_small_arms(Kind target){
-    return target!=Kind::Other && target!=Kind::FPV;
-}
-inline bool covers(unsigned self,unsigned company,unsigned victim,unsigned victim_company) {
-    return self!=~0u && victim!=~0u && (self==victim ||
-        (company!=~0u && (victim==company || company==victim_company)));
-}
-inline bool extended(Kind k,bool direct) {
-    return k==Kind::Bomb || k==Kind::GuidedBomb || (k==Kind::Indirect && !direct);
+enum class Rank : unsigned {OwnSEAD,OwnProjectile,Helicopter,Aircraft,Unit,Projectile};
+inline Rank priority(Kind target,bool aimed,bool helicopter=false,bool plane=false) {
+    if(target!=Kind::Other)
+        return !aimed?Rank::Projectile:target==Kind::SEAD?Rank::OwnSEAD:Rank::OwnProjectile;
+    return helicopter?Rank::Helicopter:plane?Rank::Aircraft:Rank::Unit;
 }
 inline bool in_range(double dx,double dy,double minimum,double maximum) {
     const double d2=dx*dx+dy*dy;
@@ -39,20 +31,12 @@ struct Claim {
         return !committed || !other_link || slot<other.slot || (slot==other.slot && owner>other.owner);
     }
 };
-inline Decision decide(bool aps,Kind source,Kind target,unsigned mask,bool land=false,bool threatened=false,
-                       bool fpv_only=false) {
-    if(fpv_only)
-        return blocked_for_small_arms(target)?Decision::Deny:Decision::Legacy;
+inline Decision decide(bool aps,Kind target,unsigned mask,bool direct=false) {
     if(target==Kind::ProtectedAPS)return Decision::Deny;
-    if(aps)return permits_aps(target,target==Kind::FPV)?Decision::Legacy:Decision::Deny;
-    if(land && target!=Kind::Other) {
-        if(target!=Kind::SEAD && target!=Kind::RadarAAM && !(target==Kind::ATGM && threatened))
-            return Decision::Deny;
-        return (mask&(1u<<static_cast<unsigned>(target)))?Decision::NativePair:Decision::Deny;
-    }
-    if(target==Kind::FPV&&!permits_fpv(source))return Decision::Deny;
-    if(mask&(1u<<static_cast<unsigned>(target)))return Decision::NativePair;
-    return Decision::Legacy;
+    if(aps && target!=Kind::SEAD && target!=Kind::ATGM)return Decision::Deny;
+    if(target==Kind::Other)return Decision::Legacy;
+    if(target==Kind::Indirect && direct)return Decision::Deny; // rocket pods
+    return (mask&(1u<<static_cast<unsigned>(target)))?Decision::NativePair:Decision::Deny;
 }
 inline Point ballistic_position(Point start,Point end,double duration,double elapsed,double gravity) {
     const double t=std::clamp(elapsed,0.,duration),f=duration>0?t/duration:1.;

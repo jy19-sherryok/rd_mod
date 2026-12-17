@@ -47,20 +47,18 @@ static void test_salvo() {
 }
 int main() {
     test_salvo();
-    constexpr unsigned aa=(1u<<4)|(1u<<11)|(1u<<12);
-    constexpr unsigned land=(1u<<4)|(1u<<11)|(1u<<3);
-    for(unsigned i=1;i<=14;++i)for(bool threat:{false,true}) {
-        const auto k=static_cast<Kind>(i);
-        const bool allow=k==Kind::SEAD || k==Kind::RadarAAM || (threat && k==Kind::ATGM);
-        assert(decide(false,Kind::RadarAA,k,land,true,threat)==(allow?Decision::NativePair:Decision::Deny));
-        assert(decide(false,Kind::RadarAA,k,~0u,true,threat)==(allow?Decision::NativePair:Decision::Deny));
-        assert(decide(false,Kind::RadarAA,k,0,true,threat)==Decision::Deny);
-        assert(extended(k,false)==(i==5||i==6||i==7));
-        assert(extended(k,true)==(i==6||i==7));
+    const Rank order[]={priority(Kind::SEAD,true),priority(Kind::ATGM,true),
+        priority(Kind::Other,false,true),priority(Kind::Other,false,false,true),
+        priority(Kind::Other,false),priority(Kind::SEAD,false)};
+    for(unsigned i=1;i<6;++i)assert(order[i-1]<order[i]);
+    for(unsigned i=0;i<=14;++i){
+        const Kind k=static_cast<Kind>(i);
+        assert(decide(true,k,~0u)==((k==Kind::SEAD||k==Kind::ATGM)?Decision::NativePair:Decision::Deny));
+        assert(decide(false,k,0)==(i?Decision::Deny:Decision::Legacy));
     }
-    assert(decide(false,Kind::RadarAA,Kind::Other,land,true)==Decision::Legacy);
-    assert(covers(0,~0u,0,~0u) && covers(1,0,2,0) && covers(1,3,3,~0u));
-    assert(!covers(1,~0u,2,~0u) && !covers(1,2,~0u,2) && !covers(1,2,3,4));
+    assert(decide(false,Kind::Indirect,~0u,true)==Decision::Deny);
+    assert(decide(false,Kind::Indirect,~0u)==Decision::NativePair);
+    assert(decide(false,Kind::ProtectedAPS,~0u)==Decision::Deny);
     assert(in_range(3,4,0,5) && !in_range(3,4,0,4.99) && !in_range(3,4,6,8));
     const Claim first{1,0},second{1,1},third{2,0};
     assert(!first.yields_to(first,false,false));
@@ -73,30 +71,6 @@ int main() {
     assert(!preemptible(true,0,false,true) && !preemptible(false,1,false,true));
     assert(!preemptible(false,3,true,true));
     assert(first.yields_to(third,true,false));
-    constexpr unsigned gun=(1u<<13)|(1u<<4)|(1u<<6)|(1u<<7)|(1u<<3)|(1u<<10);
-    for(unsigned i=0;i<=14;++i){
-        const Kind source=static_cast<Kind>(i);
-        for(bool aps:{false,true})assert(decide(aps,source,Kind::ProtectedAPS,~0u)==Decision::Deny);
-    }
-    for(auto shooter:{Kind::RadarAA,Kind::RadarAAM,Kind::InfraredAA}){
-        for(auto target:{Kind::SEAD,Kind::RadarAAM,Kind::FixedWingIR})
-            assert(decide(false,shooter,target,aa)==Decision::NativePair);
-        for(auto target:{Kind::Antiship,Kind::InfraredAA,Kind::RadarAA,Kind::Other})
-            assert(decide(false,shooter,target,aa)==Decision::Legacy);
-    }
-    for(auto target:{Kind::FPV,Kind::SEAD,Kind::Bomb,Kind::GuidedBomb,Kind::ATGM,Kind::Loitering})
-        assert(decide(false,Kind::Other,target,gun)==Decision::NativePair);
-    assert(decide(false,Kind::RadarAA,Kind::FPV,aa)==Decision::Deny);
-    assert(decide(false,Kind::RadarAAM,Kind::FPV,aa)==Decision::Deny);
-    assert(decide(true,Kind::InfraredAA,Kind::RadarAAM,aa)==Decision::Deny);
-    assert(decide(true,Kind::InfraredAA,Kind::FPV,0)==Decision::Legacy);
-    assert(decide(false,Kind::Other,Kind::RPG,0)==Decision::Legacy);
-    assert(!permits_fpv(Kind::RadarAA));
-    for(auto k:{Kind::InfraredAA,Kind::Other,Kind::ATGM})assert(permits_fpv(k));
-    for(auto k:{Kind::RPG,Kind::ATGM,Kind::SEAD,Kind::Loitering})assert(permits_aps(k,false));
-    for(auto k:{Kind::Other,Kind::RadarAA,Kind::InfraredAA,Kind::Indirect,Kind::Bomb,Kind::GuidedBomb,Kind::Antiship})
-        assert(!permits_aps(k,false));
-    assert(permits_aps(Kind::Other,true)); // FPV units retain helicopter movement.
     assert(!proxy_damage(false,10,10,2) && !proxy_damage(true,10,11,2));
     assert(!proxy_damage(true,10,10,1) && !proxy_damage(true,~0u,~0u,2));
     assert(proxy_damage(true,10,10,2));
@@ -132,5 +106,5 @@ int main() {
     assert(tracer_velocity(a,b,10,0,20).z==90 && tracer_velocity(a,b,10,10,20).z==-110);
     const auto rpg=ballistic_position(a,b,10,5,0);
     assert(rpg.z==50); // Direct-shot RPG proxies must not use artillery gravity.
-    std::cout<<"PASS: land matrix, company coverage, range, LINK ties, FPV, proxies\n";
+    std::cout<<"PASS: allowlist, six priority levels, range, LINK ties, FPV, proxies\n";
 }

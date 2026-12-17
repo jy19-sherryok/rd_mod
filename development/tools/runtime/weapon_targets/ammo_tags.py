@@ -2,7 +2,6 @@
 from collections import Counter, defaultdict
 import re
 from weapon_targets.classification import Kind
-from weapon_targets.interception import fpv_only
 from weapon_targets.gun_classes import family, TAGS
 
 
@@ -113,6 +112,7 @@ def catalog(db, report, spec):
         additions[reserve['ammo']].add('INVENTORY')
     fixed = set(report['fixed_wing'])
     ammo, targets = [], []
+    restricted={x["ammo"] for x in report.get("interceptors",[]) if x.get("role")=="LIGHT_MG"}
     attached = defaultdict(list)
     seen = set()
 
@@ -136,10 +136,13 @@ def catalog(db, report, spec):
         if binding:
             extra.update(binding['tags'])
         tags = describe(a,kind,extra)
+        if record and record['missile']==report['proxies'].get('naval_shell'):
+            tags.discard('DIRECT')
+            tags.add('SHELL')
         gun = family(a)
         if gun:
             tags.add(TAGS[gun])
-        if fpv_only(a):
+        if i in restricted:
             tags.add('FPV_ONLY')
         if len(tags & families) != 1:
             raise ValueError(f'Expected one damage family on {i}')

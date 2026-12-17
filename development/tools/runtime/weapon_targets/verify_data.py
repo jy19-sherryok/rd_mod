@@ -8,7 +8,7 @@ import subprocess
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from weapon_targets.build_data import STAGE, CONFIG, ROOT
 from weapon_targets.classification import Kind, ROLE_BASE, ROLE_FPV, classify_in_db
-from weapon_targets.interception import projectile_range, aa_mounts, group
+from weapon_targets.interception import plan, aa_mounts, platforms
 from weapon_targets.ammo_tags import catalog, header
 from weapon_targets import gun_classes as guns
 from airborne_ew.build_data import AircraftEditor, digest
@@ -56,12 +56,19 @@ def verify():
     from weapon_targets import landing
     landing.verify(d,r,config['landing'])
     assert r['interception']==config['interception']
-    assert r['interception']['land_radar']==['RADAR_AA','C625_AA']
-    assert r['interception']['radar_gun_bomb_shell_mlrs_multiplier']==1.5
-    assert r['interception']['native_pairs']==dict(SHIP_AA=['SEAD','FIXED_WING_AAM'],RADAR_AAM=['SEAD','FIXED_WING_AAM'],
-        RADAR_AA=['SEAD','RADAR_AAM','ATGM'],RADAR_GUN=['FPV','SEAD','BOMB','GUIDED_BOMB','ATGM','LOITERING'],
-        C625_AA=['SEAD','RADAR_AAM','ATGM'],
-        C625_GUN=['FPV','SEAD','BOMB','GUIDED_BOMB','ATGM','LOITERING','FIXED_WING_AAM','RADAR_AA','IR_AA','ANTISHIP','RPG','INDIRECT'])
+    assert r['interception']['fallback']=='deny' and r['interception']['radar_multiplier']==1.5
+    air,ships=platforms(d)
+    planned=list(plan(d,baseline,r,1.5))
+    assert [row for row in planned if row['range']>0]==r['interceptors']
+    for row in planned:
+        i=row['ammo']
+        a=d.read(i)
+        assert a.get('PorteeMaximaleProjectile',0)==struct.unpack('<f',struct.pack('<f',row['range']))[0],i
+        if i in air and guns.family(a):assert not row['range']
+        if i in ships and i<len(baseline.o) and baseline.read(i).get('PorteeMaximaleProjectile'):
+            assert row['role']=='SHIP_DEF'
+    naval_shells={i for i in ships if d.read(i).get('TypeArme')==guns.NAVAL_GUN}
+    assert naval_shells and naval_shells=={i for i,x in index.items() if x['missile']==r['proxies']['naval_shell']}
     from weapon_targets.c625 import verify
     verify(old,d,r,config['c625'],STAGE)
     from weapon_targets import china
@@ -88,7 +95,7 @@ def verify():
     expected.update((r['c625']['serializer'],r['c625']['catalog']))
     for split in r['platform_splits']:
         a=d.read(split['source']);copy=d.read(split['ammo'])
-        assert copy==dict(a,DescriptorId=copy['DescriptorId'],MissileDescriptor={'ref':split['missile']})
+        assert copy==dict(a,DescriptorId=copy['DescriptorId'],MissileDescriptor={'ref':split['missile']},PorteeMaximaleProjectile=0.)
         assert copy['DescriptorId']!=a['DescriptorId']
         projectile=d.read(split['missile']);src=d.read(a['MissileDescriptor']['ref'])
         assert projectile==dict(src,DescriptorId=projectile['DescriptorId'])
@@ -104,8 +111,8 @@ def verify():
     for uid, mount, _, plane in aa_mounts(old):
         aid=d.read(mount)['Ammunition']['ref']
         assert (d.read(aid)['MissileDescriptor']['ref'] in fixed)==plane,(uid,mount,aid)
-        if old.read(uid).get('UnitMovingType')==9:
-            assert interceptor_index[aid]['group']=='SHIP_AA'
+        if old.read(uid).get('UnitMovingType')==9 and old.read(aid).get('PorteeMaximaleProjectile'):
+            assert interceptor_index[aid]['group']=='SHIP_DEF'
     assert index[133466]['kind']==int(Kind.GUIDED_BOMB)  # IL-102 LINK
     renamed={pair[key] for pair in (r['missile'],r['missile']['hj8'])
              for key in ('ammo','top_ammo')} if 'tgs' in r['components'] else set()
@@ -119,17 +126,9 @@ def verify():
             assert i in (88703,88704)
             continue
         a=old.read(i);kind=Kind.LOITERING if i in config['loitering_ammunition'] else classify_in_db(old,a)
-        maximum,rule=projectile_range(a,classify_in_db(old,a))
-        if group(a,kind)=='RADAR_GUN':
-            assert interceptor_index[i]['base_range']==maximum
-            maximum*=1.5
         after=d.read(i)
-        assert after.get('PorteeMaximaleProjectile',0.)==struct.unpack('<f',struct.pack('<f',maximum))[0], (i,after.get('PorteeMaximaleProjectile'),maximum)
-        if maximum>0:assert interceptor_index[i]['range']==maximum and interceptor_index[i]['rule']==rule
-        if group(a,kind):
-            assert maximum>0 and interceptor_index[i]['group']==group(a,kind)
-            assert after.get('TirReflexe') and not after.get('InterdireTirReflexe')
-        range_changed=maximum!=a.get('PorteeMaximaleProjectile',0.)
+        range_changed=after.get('PorteeMaximaleProjectile',0.)!=a.get('PorteeMaximaleProjectile',0.)
+        if i in naval_shells:kind=Kind.INDIRECT
         if range_changed:expected.add(i)
         if kind==Kind.OTHER:
             if i in retyped:
@@ -211,7 +210,8 @@ def verify():
     assert im[0xc8f85b-base:0xc8f861-base]==bytes.fromhex('8b88dc000000')
     assert im[0xb9c0d0-base:0xb9c0d4-base]==bytes.fromhex('d94144c3')
     checks=[]
-    for target,sites in ((0xce1830,(0xcdf11c,)),(0xcd7580,(0xcdf148,)),(0xce3440,(0xd8df86,)),
+    assert struct.unpack_from('<I',im,0xc2baa8+5*4-base)[0]==0xc2ba8d
+    for target,sites in ((0xd7baf0,(0xd89b60,)),(0xda5b90,(0xb54c13,0xc2bacb,0xd87d05,0xd8cfc9)),(0xce1830,(0xcdf11c,)),(0xcd7580,(0xcdf148,)),(0xce3440,(0xd8df86,)),
                          (0x11c9ee0,(0x11cee9b,0x11cecf6)),(0xb31620,(0xb3157e,)),
                          (0xb9c0d0,(0xc8f861,)),(0xcfa120,(0xcf96d0,)),(0xcf7fe0,(0xcdf2e3,0xce1b50)),(0xcf81f0,(0xc71ad5,0xc821d8)),
                          (0xcbe370,(0x11f0670,)),(0x731110,(0x11f0790,0x11f093f,0x11f0976)),
@@ -254,14 +254,15 @@ def verify_tags(d,r,spec):
             assert '[TGS]' not in name and '[LINK]' not in name,(row['id'],name)
     ammo={row['id']:row for row in tags['ammo']}
     targets={row['id']:row for row in tags['targets']}
-    from weapon_targets.interception import SMALL_ARMS
+    light={x['ammo'] for x in r['interceptors'] if x['role']=='LIGHT_MG'}
     limited={i for i,a in ammo.items() if 'FPV_ONLY' in a['tags']}
     gun_tags=set(guns.TAGS.values())
     for i,row in ammo.items():
         a=d.read(i)
         types=gun_tags.intersection(row['tags'])
         assert len(types)==int(a.get('TypeArme') in guns.GUN_TYPES and not a.get('ProjectileType')),i
-        assert (i in limited)==(a.get('TypeArme') in SMALL_ARMS or bool(types-{'GUN_AUTOCANNON'})),i
+        assert (i in limited)==(i in light),i
+        if i in light:assert types & {'GUN_LMG','GUN_MMG'}
         if types:
             assert ('GUN_AUTOCANNON' in types)==(guns.CALIBER_MM[a['Caliber']]>=20),i
             if 'GUN_AUTOCANNON' not in types and guns.is_ap(a):
@@ -270,7 +271,7 @@ def verify_tags(d,r,spec):
         assert d.read(i)['TypeArme']==guns.HMG and 'GUN_HMG' in ammo[i]['tags']
     assert 'GUN_MMG' in ammo[90546]['tags'] and 'GUN_AUTOCANNON' in ammo[89859]['tags']
     assert all('DIRECT' in ammo[i]['tags'] for i in limited)
-    print('PASS: FPV-only interception on',len(limited),'rifle and MG records')
+    print('PASS: FPV-only interception on',len(limited),'light/medium MG records')
     tgs={pair[key] for pair in (r['missile'],r['missile']['hj8']) for key in ('ammo','top_ammo')}
     if 'tgs' in r['components']:
         gj={c['equipment'][0]['ammo'] for c in r['china']['cards'] if c['name'] in ('GJ-11 ATGM','GJ-11 LGB')}
@@ -387,7 +388,7 @@ def verify_aps(old,d,r,c):
     old_seq=old.read(old_fx)['SubHappenings'][0]['ref']
     old_launch=old.read(old.read(old_seq)['ActionDescriptor']['ref'])
     assert d.read(r['fxcall'])['Action']==old.read(old_launch['EffetToLaunch']['ref'])['Action']
-    assert r['target_kinds']==['RPG','FPV','LOITERING','SEAD','ATGM']
+    assert r['target_kinds']==['SEAD','ATGM']
 
 
 if __name__=='__main__': verify()

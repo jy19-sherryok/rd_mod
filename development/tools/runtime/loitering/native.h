@@ -126,6 +126,12 @@ class Manager {
     }
 public:
     using Log=void (__cdecl*)(const char*,...);Log log=nullptr;
+    unsigned destination(void* unit) const {
+        const auto it=flights_.find(field<unsigned>(unit,0x20));
+        if(it==flights_.end() || it->second.identity!=unit)return none;
+        const auto& f=it->second.flight;
+        return f.locked && !f.lost && reinterpret_cast<std::uintptr_t>(resolve(f.target))==f.identity?f.target:none;
+    }
     void reset(){flights_.clear();world_=nullptr;tick_=0;pumped_=none;}
     bool suppress(void* shot){return shot&&ammunition(field<void*>(shot));}
     bool remember(void* engine,void* shot){

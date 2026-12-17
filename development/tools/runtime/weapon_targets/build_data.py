@@ -14,7 +14,7 @@ from fpv.deploy import ACTIVE
 from awacs.build_data import body
 from weapon_targets.classification import Kind, ROLE_FPV, ROLE_BASE, LABELS, classify_in_db, ROCKET_POD
 from weapon_targets.aps import APSEditor, recipe as aps_recipe
-from weapon_targets.interception import recipe as interception_recipe, separate_air_targets, projectile_range
+from weapon_targets.interception import recipe as interception_recipe, separate_air_targets
 
 STAGE = ROOT/'development/build/weapon-targets'
 LOWER = STAGE.parent/'fpv-variants'
@@ -140,10 +140,7 @@ def recipe(e, config):
         mods=dict(d.read(i)['Modules']);mods['TypeUnit']=e.ref(roles[Kind.LOITERING]);e.patch(i,Modules=list(mods.items()))
     fixed,splits=separate_air_targets(e,records,copies)
     counts=Counter(Kind(r['kind']).name for r in records)
-    interceptors=interception_recipe(e,config['interception']['radar_gun_bomb_shell_mlrs_multiplier'])
-    for s in splits:
-        maximum,rule=projectile_range(d.read(s['source']),Kind.IR_AA)
-        interceptors.append(dict(ammo=s['ammo'],rule=rule,range=maximum,changed=False,group=None))
+    interceptors=interception_recipe(e,d,dict(ammunition=records,aps=aps),config['interception']['radar_multiplier'])
     return dict(ammunition=records, fpv_units=fpvs, roles={str(int(k)):v for k,v in roles.items()},aps=aps,
                 interceptors=interceptors,interception=config['interception'],fixed_wing=fixed,
                 platform_splits=splits,interceptor_permissions=config['interceptor_permissions'],
@@ -246,6 +243,20 @@ def main():
     from weapon_targets.gun_classes import reclassifications
     for aid, new_type in reclassifications(editor.db).items():
         editor.patch(aid,TypeArme=new_type)
+    from weapon_targets.interception import platforms
+    from weapon_targets.gun_classes import NAVAL_GUN
+    # Append the naval shell proxy last to keep all existing descriptor IDs stable.
+    _,ships=platforms(editor.db)
+    naval_shells=sorted(i for i in ships if editor.db.read(i).get('TypeArme')==NAVAL_GUN)
+    proxy=editor.clone(result['proxies'][str(int(Kind.INDIRECT))],'weapon-targets/v2/naval-shell')
+    editor.patch(proxy,ClassNameForDebug='Projectile_RD_WT_NAVAL_SHELL',
+                 _ShortDatabaseName='Descriptor_Projectile_RD_WT_NAVAL_SHELL')
+    result['proxies']['naval_shell']=proxy
+    for aid in naval_shells:
+        result['ammunition'].append(dict(ammo=aid,kind=int(Kind.INDIRECT),missile=proxy,native_missile=None,
+                                         representation='native-shot-proxy'))
+    result['categories']['INDIRECT']+=len(naval_shells)
+    result['interceptors']=interception_recipe(editor,original,result,config['interception']['radar_multiplier'])
     airborne.extend(editor,result['china']['cards']+result['airdrop']['cards'])
     packed,after=editor.finish()
     archive.write(STAGE/'NDF_Win.dat', {MEMBER:packed,FX_MEMBER:effects,link_fx.BANK:bank})
@@ -288,27 +299,33 @@ def main():
     lines += [f'inline const Guid c625_unit{guid(result["c625"]["unit"])};',
               f'inline constexpr unsigned c625_smoke={result["c625"]["smoke"]};']
     policy=result['interception']
-    assert policy['fallback']=='native-0.22.3' and policy['protected']==['APS_PROJECTILE']
+    assert policy['fallback']=='deny' and policy['protected']==['APS_PROJECTILE']
     rows=[r for r in result['interceptors'] if r['group']]
     rows.sort(key=lambda r:after.read(r['ammo'])['DescriptorId'])
     assert len({after.read(r['ammo'])['DescriptorId'] for r in rows})==len(rows)
-    lines += ['struct Permission {Guid guid;unsigned mask;const char* group;bool land,gun,link;float base,maximum,minimum;};',
+    lines += ['struct Permission {Guid guid;unsigned mask;const char* group;bool radar,gun,link;float base,maximum,minimum;};',
               f'inline const std::array<Permission,{len(rows)}> permissions{{{{']
     bits={k.name:1<<int(k) for k in Kind if k!=Kind.OTHER}
     bits.update(FIXED_WING_AAM=bits['RADAR_AAM']|(1<<12),FPV=1<<13)
     for r in rows:
         group=r['group']
         mask=0
-        for k in policy['native_pairs'][group]:
+        for k in policy['native_pairs'][r['role']]:
             mask |= bits[k]
-        land=group in policy['land_radar']
+        radar=r['rule']=='radar'
         gun=group in ('C625_GUN','RADAR_GUN')
         link=group.startswith('C625_') and config['c625']['prefer_unassigned']
         minimum=after.read(r['ammo']).get('PorteeMinimaleProjectile',0.)
-        flags=','.join(str(x).lower() for x in (land,gun,link))
+        flags=','.join(str(x).lower() for x in (radar,gun,link))
         ranges=','.join(repr(float(x))+'f' for x in (r['base_range'],r['range'],minimum))
         lines.append(f'Permission{{{guid(r["ammo"])},{mask},"{group}",{flags},{ranges}}},')
-    lines += ['}};',f'inline constexpr char version[]="{config["version"]}";','}']
+    lines += ['}};',f'inline const Guid naval_shell{guid(result["proxies"]["naval_shell"])};']
+    for label,plane in [('planes',True),('helicopters',False)]:
+        units=[i for i in range(len(after.o)) if after.cls(i)=='TUniteAuSolDescriptor'
+               and after.read(i).get('UnitMovingType')==6 and ('AttacheAeroport' in dict(after.read(i)['Modules']))==plane]
+        units.sort(key=lambda i:after.read(i)['DescriptorId'])
+        lines.append(f'inline const std::array<Guid,{len(units)}> {label}{{{{'+','.join('Guid'+guid(i) for i in units)+'}};')
+    lines += [f'inline constexpr char version[]="{config["version"]}";','}']
     (STAGE/'weapon_targets_data.h').write_text('\n'.join(lines)+'\n')
     for header in LOWER.glob('*.h'): shutil.copy2(header, STAGE/header.name)
     china.operators(STAGE,after,result,guid)

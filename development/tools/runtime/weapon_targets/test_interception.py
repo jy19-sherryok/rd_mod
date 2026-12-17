@@ -3,44 +3,37 @@ import unittest
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from weapon_targets.classification import Kind
-from weapon_targets.interception import projectile_range,group,SHIP_AA,envelope,fpv_only
+from weapon_targets.interception import group,envelope
 from weapon_targets.gun_classes import family, LMG, MMG, HMG, ROTARY, AUTOCANNON, reclassifications
 
 
 class Ranges(unittest.TestCase):
-    def test_game_groups(self):
-        for kind in (Kind.RADAR_AA,Kind.IR_AA):
-            self.assertEqual(group(dict(TypeArme=SHIP_AA),kind),'SHIP_AA')
-        self.assertEqual(group({},Kind.RADAR_AA),'RADAR_AA')
-        self.assertEqual(group({},Kind.RADAR_AAM),'RADAR_AAM')
+    def test_explicit_permissions(self):
+        for kind in Kind:
+            self.assertEqual(group({},kind),kind.name if kind in (Kind.RADAR_AA,Kind.RADAR_AAM) else None)
+        self.assertEqual(group({},Kind.IR_AA,aps=True),'APS')
+        self.assertEqual(group({},Kind.IR_AA,ship_def=True),'SHIP_DEF')
         self.assertIsNone(group({},Kind.IR_AA))
-        gun=dict(Arme=3,Guidance=1,PorteeMaximaleHA=1)
+        for native,role in [(LMG,'LIGHT_MG'),(MMG,'LIGHT_MG'),(HMG,'HEAVY_GUN')]:
+            gun=dict(TypeArme=native,Caliber='b23c1c2502000000')
+            self.assertEqual(group(gun,Kind.OTHER),role)
+            self.assertIsNone(group(gun,Kind.OTHER,fixed=True))
+        gun=dict(TypeArme=ROTARY,Caliber='b21c0c0000000000',PorteeMaximaleTBA=120,Arme=3)
+        self.assertEqual(group(gun,Kind.OTHER),'HEAVY_GUN')
+        gun['PorteeMaximaleHA']=100
+        self.assertEqual(group(gun,Kind.OTHER),'IR_GUN')
+        gun['Guidance']=1
         self.assertEqual(group(gun,Kind.OTHER),'RADAR_GUN')
-        for change in (dict(Arme=7),dict(Guidance=0),dict(PorteeMaximaleHA=0)):
-            self.assertIsNone(group(dict(gun,**change),Kind.OTHER))
+        self.assertIsNone(group(gun,Kind.OTHER,fixed=True))
+        self.assertEqual(group(gun,Kind.OTHER,ship_def=True),'SHIP_DEF')
 
-    def test_expanded_candidate_radius(self):
-        gun = dict(Arme=3,Guidance=1,PorteeMaximaleHA=200,PorteeMaximaleProjectile=100)
-        self.assertEqual(envelope(gun,Kind.OTHER,1.5),(100,150,'native-DEF'))
-        self.assertEqual(envelope(dict(gun,Guidance=0),Kind.OTHER,1.5),(100,100,'native-DEF'))
-        for k in (Kind.RADAR_AA,Kind.RADAR_AAM,Kind.IR_AA):
-            self.assertEqual(envelope(dict(gun,ProjectileType=5),k,1.5),(100,100,'native-DEF'))
-
-    def test_native_def_preserved(self):
-        self.assertEqual(projectile_range(dict(PorteeMaximaleProjectile=42,PorteeMaximaleHA=100),Kind.RADAR_AA),(42,'native-DEF'))
-
-    def test_full_aa_maximum_including_heli_aam(self):
-        for kind in (Kind.RADAR_AA,Kind.IR_AA,Kind.RADAR_AAM):
-            self.assertEqual(projectile_range(dict(PorteeMaximaleTBA=120,PorteeMaximaleHA=200),kind),(200,'full-AA'))
-
-    def test_cannon_and_rotary_machine_gun_are_distinct(self):
-        for code in (3,6):
-            a=dict(TypeArme=ROTARY,Caliber='b21c0c0000000000',PorteeMaximaleTBA=120,Arme=code)
-            self.assertEqual(projectile_range(a,Kind.OTHER),(120,'full-AA'))
-            self.assertFalse(fpv_only(a))
-        a.update(Caliber='b28c948300000000',Arme=3)
-        self.assertEqual(projectile_range(a,Kind.OTHER),(60,'half-AA'))
-        self.assertTrue(fpv_only(a))
+    def test_maximum_all_unit_channels_only(self):
+        for field in ('PorteeMaximale','PorteeMaximaleTBA','PorteeMaximaleHA','PorteeMaximaleBateaux'):
+            a={field:200,'PorteeMaximaleProjectile':800}
+            self.assertEqual(envelope(a,'SHIP_DEF',1.5)[:2],(200,200))
+            self.assertEqual(envelope(dict(a,Guidance=1),'RADAR_AAM',1.5)[:2],(200,300))
+            self.assertEqual(envelope(a,None,1.5)[:2],(0,0))
+        self.assertEqual(envelope({},'HEAVY_GUN',1.5)[:2],(0,0))
 
     def test_caliber_before_damage(self):
         for native in (LMG,MMG,HMG,AUTOCANNON,ROTARY):
@@ -67,10 +60,6 @@ class Ranges(unittest.TestCase):
                     return dict(Ammunition={'ref':i-5},SalvoStockIndex=int(i==8))
                 return dict(MountedWeaponDescriptorList=[{'ref':j} for j in (range(5,9) if i==10 else [9])])
         self.assertEqual(reclassifications(DB()),{0:HMG,1:HMG})
-
-    def test_other_uses_half_max_and_zero_stays_zero(self):
-        self.assertEqual(projectile_range(dict(PorteeMaximaleTBA=200,PorteeMaximaleHA=300),Kind.OTHER),(150,'half-AA'))
-        self.assertEqual(projectile_range(dict(PorteeMaximale=1000),Kind.ATGM),(0,'half-AA'))
 
 
 if __name__=='__main__':unittest.main()

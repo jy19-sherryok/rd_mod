@@ -106,12 +106,7 @@ def recipe(packed, r, c, labels):
         assert row['group']==('RADAR_GUN' if key=='gun' else 'RADAR_AA')
         changes = dict(TempsDeVisee=c[key+'_aim_seconds'])
         if key=='gun':
-            # The 625E has one projectile envelope. Do not compound the
-            # global shell/bomb multiplier or change its air/ground ranges.
-            radius = c['gun_projectile_range_m'] * (520. / 7.)
-            changes.update(PorteeMaximaleProjectile=radius,
-                           RadiusSplashPhysicalDamages=c['gun_splash_radius_m']*(520./7.))
-            row = dict(row,base_range=radius,range=radius,rule='625E-uniform')
+            changes.update(RadiusSplashPhysicalDamages=c['gun_splash_radius_m']*(520./7.))
         if key=='aa':
             changes.update(NbTirParSalves=c['aa_per_salvo'], AffichageMunitionParSalve=c['aa_per_salvo'],
                            IsFireAndForget=c['aa_fire_and_forget'], TempsEntreDeuxTirs=c['aa_interval_seconds'],
@@ -213,7 +208,7 @@ def recipe(packed, r, c, labels):
                      livery=art_spec,atlas_sha256=digest(atlas),
                      template=tid,missile_mesh=missile_mesh['ref'],stock=stock[:4],smoke=c['smoke'],
                      ecm=c['ecm'],name_token=name,prefer_unassigned=c['prefer_unassigned'],
-                     gun_projectile_range_m=c['gun_projectile_range_m'],shared_yaw='tourelle1',
+                     gun_projectile_range_m=next(x['range'] for x in r['interceptors'] if x['ammo']==private['gun'])*7/520,shared_yaw='tourelle1',
                      gun_splash_radius_m=c['gun_splash_radius_m'],
                      rotation_deg_per_second=c['rotation_deg_per_second'],
                      accuracy=c['accuracy'],moving_accuracy=c['moving_accuracy'],**private)
@@ -457,8 +452,8 @@ def verify(old,d,r,c,stage):
         assert op['ZAxisNode']==f'Tourelle_{n:02}' and op['YAxisNode']==f'Axe_Canon_{n:02}'
         if key=='gun':
             row=next(x for x in r['interceptors'] if x['ammo']==rec[key])
-            assert rec['gun_projectile_range_m']==c['gun_projectile_range_m']==4000
-            assert row['base_range']==row['range']==4000*(520./7.)
+            assert rec['gun_projectile_range_m']==4200
+            assert 1.5*row['base_range']==row['range']==4200*(520./7.)
             assert math.isclose(ammo['PorteeMaximaleProjectile'],row['range'],rel_tol=1e-7)
             assert rec['gun_splash_radius_m']==c['gun_splash_radius_m']==25
             assert math.isclose(ammo['RadiusSplashPhysicalDamages'],25*(520./7.),rel_tol=1e-7)

@@ -197,19 +197,19 @@ int main(){
                                    bit(Tag::T_GUN_HMG)|bit(Tag::T_GUN_AUTOCANNON));
         if(gun){
             assert((gun & (gun-1))==0);
-            assert(has(row.tags,Tag::T_FPV_ONLY)==(gun!=bit(Tag::T_GUN_AUTOCANNON)));
+            if(has(row.tags,Tag::T_FPV_ONLY))assert(gun==bit(Tag::T_GUN_LMG)||gun==bit(Tag::T_GUN_MMG));
         }
         if(has(row.tags,Tag::T_FPV_ONLY)){
             ++limited;
             assert(has(row.tags,Tag::T_DIRECT));
             const auto check=[&](Kind kind){
-                return decide(false,static_cast<Kind>(row.kind),kind,~0u,false,true,true);
+                return decide(false,kind,1u<<13);
             };
             assert(check(Kind::Other)==Decision::Legacy);
             for(const auto& t:data::targets){
                 const Kind kind=target_kind(&t);
                 assert(kind!=Kind::Other);
-                assert(check(kind)==(kind==Kind::FPV?Decision::Legacy:Decision::Deny));
+                assert(check(kind)==(kind==Kind::FPV?Decision::NativePair:Decision::Deny));
             }
         }
         if(has(row.tags,Tag::T_APS)){
@@ -273,24 +273,29 @@ int main(){
         const bool gun=std::strcmp(p.group,"C625_GUN")==0;
         const bool aa=std::strcmp(p.group,"C625_AA")==0;
         assert(p.link==(gun || aa));
-        assert(p.land==(aa || std::strcmp(p.group,"RADAR_AA")==0));
-        assert(p.gun==(gun || std::strcmp(p.group,"RADAR_GUN")==0));
-        if(gun)assert(p.maximum==p.base && p.base==4000.f*520.f/7.f);
-        else assert(p.maximum==(p.gun?1.5f:1.f)*p.base);
-        if(p.gun)++radar;
-        if(p.land){++land;assert(p.mask==2072);}
-        if(!std::strcmp(p.group,"SHIP_AA")){++ship;assert(p.mask==6160);}
-        if(!std::strcmp(p.group,"RADAR_AAM")){++air;assert(p.mask==6160);}
-        if(!p.link)continue;
-        ++checked;
-        const auto* a=find(data::ammo,p.guid);
-        assert(a && (gun || a->kind==unsigned(Kind::RadarAA)));
-        assert(has(a->tags,Tag::T_DATALINK));
+        const auto is=[&](const char* name){return std::strcmp(p.group,name)==0;};
+        assert(p.gun==(gun || is("RADAR_GUN")));
+        assert(p.maximum==(p.radar?1.5f:1.f)*p.base);
+        unsigned expected=0;
+        if(gun || is("RADAR_GUN")){++radar;expected=16+1024+8192+32+64+128+8+256;}
+        else if(aa || is("RADAR_AA")){++land;expected=16+1024;}
+        else if(is("SHIP_DEF")){++ship;expected=16+8+256;}
+        else if(is("RADAR_AAM"))++air;
+        else if(is("APS"))expected=16+8;
+        else if(is("LIGHT_MG"))expected=8192;
+        else if(is("HEAVY_GUN"))expected=8192+1024+8;
+        else {assert(is("IR_GUN"));expected=8192+1024+8+256;}
+        assert(p.mask==expected);
         for(const auto& t:data::targets){
             const auto k=target_kind(&t);
-            const auto choice=decide(false,static_cast<Kind>(a->kind),k,p.mask,p.land);
-            const bool allowed=k!=Kind::ProtectedAPS && (gun || k==Kind::RadarAAM || k==Kind::SEAD);
-            assert(choice==(allowed?Decision::NativePair:Decision::Deny));
+            const bool pod=k==Kind::Indirect && has(t.tags,Tag::T_DIRECT);
+            const bool allowed=!pod && (expected&(1u<<unsigned(k)));
+            assert(decide(is("APS"),k,p.mask,pod)==(allowed?Decision::NativePair:Decision::Deny));
+        }
+        if(p.link){
+            ++checked;
+            const auto* a=find(data::ammo,p.guid);
+            assert(a && has(a->tags,Tag::T_DATALINK));
         }
     }
     assert(land && radar && ship && air);

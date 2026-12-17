@@ -113,4 +113,4 @@ def recipe(e, c, missile_modules):
         aim_seconds=c['aim_seconds'],name_token=name.hex(),anchor=c['anchor'],
         rotation_deg_per_second=c['rotation_deg_per_second'],pitch_min_deg=c['pitch_min_deg'],
         pitch_max_deg=c['pitch_max_deg'],turret_index=index,
-        target_kinds=['RPG','FPV','LOITERING','SEAD','ATGM'])
+        target_kinds=['SEAD','ATGM'])
