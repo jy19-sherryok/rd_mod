@@ -22,12 +22,12 @@ def pixel(lon, lat, size):
     return round((lon - w) / (e - w) * size), round((n - lat) / (n - s) * size)
 
 
-def land_mask(path, size, *, bounds=BOUNDS, project=pixel):
+def land_mask(path, size, *, bounds=BOUNDS, project=pixel, width=None):
     if hashlib.sha256(path.read_bytes()).hexdigest() != SOURCE_HASH:
         raise ValueError("Expected ne_10m_land.zip v5.1.1")
     with zipfile.ZipFile(path) as archive:
         shp = archive.read("ne_10m_land.shp")
-    mask = Image.new("L", (size, size))
+    mask = Image.new("L", (size if width is None else width, size))
     draw = ImageDraw.Draw(mask)
     pos = 100
     while pos < len(shp):
@@ -54,16 +54,24 @@ def land_mask(path, size, *, bounds=BOUNDS, project=pixel):
 
 def base_colors(mask):
     """Use the same terrain palette, texture and coastal shading for previews and tiles."""
-    size = len(mask)
+    size, columns = mask.shape
     rng = np.random.default_rng(1978)
+    east = np.random.default_rng(1979)
     grain = np.zeros(mask.shape, dtype="f")
     for width, scale in [(24, 4), (120, 4), (420, 3), (1536, 5), (3072, 3)]:
         layer = rng.normal(0, scale, (width, width)).astype("f")
-        grain += np.asarray(Image.fromarray(layer).resize(mask.shape, Image.Resampling.BICUBIC))
+        # Extend the original noise field at the same spacing for a wider preview.
+        if columns > size:
+            extra = (columns - size) * width // size + 1
+            layer = np.hstack((layer, east.normal(0, scale, (width, extra)).astype("f")))
+        resized = Image.fromarray(layer).resize(
+            (columns, size), Image.Resampling.BICUBIC, box=(0, 0, columns * width / size, width)
+        )
+        grain += np.asarray(resized)
     dist = ndimage.distance_transform_edt(mask == 0).astype("f")
     grain += 19 * np.exp(-dist / 65) * (mask == 0)
     grain += 13 * ((dist > 0) & (dist < 4))
-    grain += 7 * ((np.indices(mask.shape)[0] % 256 == 0) | (np.arange(size) % 256 == 0))
+    grain += 7 * ((np.indices(mask.shape)[0] % 256 == 0) | (np.arange(columns) % 256 == 0))
     colors = np.array([[44, 77, 99], [63, 127, 156], [155, 75, 63]], "f")
     return Image.fromarray(np.clip(colors[mask] + grain[:, :, None], 0, 255).astype("uint8"))
 

@@ -1,4 +1,5 @@
 """Offline candidate only. Draw the Ryukyu extension without building game assets."""
+import argparse
 from bisect import bisect_right
 from itertools import pairwise
 from pathlib import Path
@@ -86,7 +87,7 @@ def annotate(chart, project):
         (125.33, 24.80, "MIYAKO", "mb"),
         (127.77, 26.28, "OKINAWA", "rm"),
     ]:
-        x, y = project(lon, lat, chart.width)
+        x, y = project(lon, lat, chart.height)
         dx, dy = {"lm": (19, 0), "rm": (-116, 0), "mt": (0, 108), "mb": (0, -51)}[anchor]
         if anchor == "mt":
             draw.line([(x, y), (x, y + dy - 9)], fill="#f4efe3", width=2)
@@ -98,25 +99,53 @@ def annotate(chart, project):
     for lon, lat, name in [
         (118.15, 26.8, "F U J I A N"),
         (121.03, 23.75, "T A I W A N"),
-        (122.90, 22.5, "P H I L I P P I N E   S E A"),
+        ((122.90 if chart.width == chart.height else 124.66), 22.5, "P H I L I P P I N E   S E A"),
     ]:
-        draw.text(pixel(lon, lat, chart.width), name, font=normal, anchor="mm",
+        draw.text(pixel(lon, lat, chart.height), name, font=normal, anchor="mm",
                   fill="#ede7d7", stroke_width=2, stroke_fill="#354756")
 
 
+def compare(compact, wide):
+    """Use the same display scale for both charts, including the additional ocean."""
+    h, gap, top = 840, 24, 76
+    sizes = [round(h * c.width / c.height) for c in (compact, wide)]
+    sheet = Image.new("RGB", (sum(sizes) + 3 * gap, top + h + gap), "#101e29")
+    draw = ImageDraw.Draw(sheet)
+    title = ImageFont.truetype("msyhbd.ttc", 29)
+    x = gap
+    for label, chart, w in zip(("压缩版", "不压缩版"), (compact, wide), sizes):
+        draw.text((x, top // 2), label, font=title, fill="#f3eddd", anchor="lm")
+        sheet.paste(chart.resize((w, h), Image.Resampling.LANCZOS), (x, top))
+        x += w + gap
+    return sheet
+
+
 def main():
-    projection = Projection()
-    mask = land_mask(SOURCE, 3072, bounds=FRAME, project=projection)
-    assert mask[projection(127.77, 26.28, 3072)[::-1]] == 1
-    assert mask[projection(125.33, 24.80, 3072)[::-1]] == 1
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--wide", action="store_true", help="Extend the canvas at the original map scale")
+    args = parser.parse_args()
+    compressed = Projection()
+    project = pixel if args.wide else compressed
+    size = 3072
+    width = project(EAST, SOUTH, size)[0]
+    mask = land_mask(SOURCE, size, bounds=FRAME, project=project, width=width)
+    assert mask[project(127.77, 26.28, size)[::-1]] == 1
+    assert mask[project(125.33, 24.80, size)[::-1]] == 1
     chart = base_colors(mask)
-    OUTPUT.mkdir(parents=True, exist_ok=True)
-    chart.save(OUTPUT / "terrain.png")
-    annotate(chart, projection)
-    chart.save(OUTPUT / "overview.png")
-    chart.resize((1280, 1280), Image.Resampling.LANCZOS).save(OUTPUT / "preview.png")
-    chart.crop((1800, 588, 3072, 1680)).save(OUTPUT / "islands.png")
-    print(f"Okinawa visible {projection.fraction:.1%}. Preview only in {OUTPUT}")
+    out = OUTPUT / "wide" if args.wide else OUTPUT
+    out.mkdir(parents=True, exist_ok=True)
+    chart.save(out / "terrain.png")
+    annotate(chart, project)
+    chart.save(out / "overview.png")
+    chart.resize((round(width * 1280 / size), 1280), Image.Resampling.LANCZOS).save(out / "preview.png")
+    chart.crop((1800, 588, width, 1680)).save(out / "islands.png")
+    if args.wide:
+        reference = land_mask(SOURCE, size, bounds=FRAME, project=compressed)
+        assert (mask[:, :pixel(START, SOUTH, size)[0]] == reference[:, :pixel(START, SOUTH, size)[0]]).all()
+        compact = base_colors(reference)
+        annotate(compact, compressed)
+        compare(compact, chart).save(out / "comparison.png")
+    print(f"Okinawa visible {compressed.fraction:.1%}. Preview only in {out}")
 
 
 if __name__ == "__main__":

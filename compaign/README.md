@@ -19,6 +19,8 @@
 
 试稿把东界从东经 124.35° 移至 127.87°，显示约 39% 的冲绳本岛。东经 122.06° 以西保留原投影，东侧仅压缩较宽海域的横向距离。此图不能按统一比例量距。尚未将投影应用到游戏分区、通路、设施或空间索引。
 
+执行 `python compaign/tools/preview_east.py --wide` 可以在相同东界下预览不压缩的版本。画布沿原图经纬度比例向东延伸至 4375 × 3072，输出在 `compaign/build/preview-east/wide/`。同目录的 `comparison.png` 将两种方案按相同高度并排展示，左图压缩海面，右图保留原图比例。
+
 ## 本机工作文件
 
 - `projects/unfinished-business.json` 是当前设计稿，`projects/unfinished-business.bak.json` 是上一次保存的版本。
