@@ -12,7 +12,7 @@ from PIL import Image, ImageDraw, ImageFont
 from scenario_io import Scenario, read_areas
 from formats import dictionary, extend_dictionary
 from ndf_source import Builder
-from regions import main, preview, sh, SITES
+from regions import main, preview, routes, sh, SITES
 from project import template, shape
 
 
@@ -193,6 +193,16 @@ def opening(data, work, dev, extra_scenario, extra_dev):
         i = next(link_ids)
         raw = a.objects[i][:52] + a.objects[166][52:]
         records.append((i, raw, [*pos, 9100], rotation))
+    # Air-only retail links. The last leg into Taipei already accepts aircraft.
+    air = []
+    corridor = ["Fuzhou", "North", "East", "New Taipei City"]
+    assert a.read(164)[0]["Deplacement_Aerien"]
+    for left, right in zip(corridor, corridor[1:]):
+        (route,) = routes({k: zones[k] for k in (left, right)}, same_side=False)
+        air.append(route)
+        i = next(link_ids)
+        raw = a.objects[i][:52] + a.objects[164][52:]
+        records.append((i, raw, [*route[2], 6450], route[3]))
     for (oid, _, _), (_, _, pos) in zip(SITES, facilities):
         records.append((oid, a.objects[oid], [*pos, 9100], None))
     size = len(records)
@@ -214,7 +224,7 @@ def opening(data, work, dev, extra_scenario, extra_dev):
         check.ndf.read(i)
     preview(zones, paths, facilities, work, rows)
     (work / "layout.json").write_text(
-        json.dumps(dict(sectors=list(zones), paths=paths, sites=facilities), indent=2)
+        json.dumps(dict(sectors=list(zones), paths=paths, air=air, sites=facilities), indent=2)
     )
     return bytes(result), names
 

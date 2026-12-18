@@ -8,6 +8,7 @@
 | --- | --- |
 | 编辑 unfinished business | [编辑器操作与项目格式](docs/CAMPAIGN_EDITOR.md) · [编辑器源码](tools/campaign_editor.py) · [网页](tools/web/) |
 | 战略地图、战略区划、空间索引、开局和回滚 | [构建与实测记录](docs/UNFINISHED_BUSINESS.md) · [构建脚本](tools/business.py) |
+| 台北预备役旅、直‑20 空中突击旅和战役专用单位 | [实测路线与隐藏检查](docs/UNFINISHED_BUSINESS.md#台北空中突击测试) · [编制与旗帜](tools/taipei.py) |
 | 五张原版地图的资源调查、根纹理替换实验 | [美术调查](research/README.md) · [替换验证](research/verify_art_replacement.py) |
 | 第二次朝鲜战争的事件、对白、购买、运输与 AI | [事件与支线索引](docs/2nd-korean-war/README.md) · [事件提取](tools/korea_events.py) · [双语读本](tools/korea_guide.py) · [运输分析](tools/transport.py) |
 

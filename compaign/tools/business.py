@@ -35,6 +35,12 @@ TITLE = "unfinished business"
 GUID = bytes.fromhex("f2a15a2cf36346c89910012903544162")
 MAP = Path("Maps/WarGame/PC") / (NEW + "_v11.dat")
 MENU = r"pc\ndf\patchable\misc\globals.ndfbin"
+UNITS = BASE / "130278/131544/ZZ_Win.dat"
+ART = BASE / "116084/130278/ZZ_4.dat"
+OVERLAY_INPUTS = {
+    UNITS: "962ef5c30512e405fdadd1d7de1853c8fc19cad47cc2d052f419aa0050462cd0",
+    ART: "7f65783cd87921b93115d67ad0a095932c308ab5a87aa023403c2f723966eb97",
+}
 SOURCES = {
     BASE / "131544/NDF_Win.dat": "2661be866d58e1b2bc0c5e2632e4f328aa7a85d5b4170e4a28f6c7f5f434481a",
     PC / "48574/DataMap.dat": "2377b308e221db92d9b15ff55a9783904fbb874bd3fc1fa0de2e8803d61fb975",
@@ -111,7 +117,7 @@ def menu(member):
         GUID=integer(26) + GUID,
         NetworkName=b.encode(b.string(TITLE)),
         MainCountryByAllegiance=integer(18, 2, 2, 0, 29)
-        + bytes.fromhex("da42010000000000")
+        + bytes.fromhex("4dc6010000000000")  # ROC (six-bit token), for sector flags
         + integer(2, 1, 29)
         + bytes.fromhex("93d4000000000000"),
     )
@@ -204,10 +210,14 @@ def branch(member):
     if "TBattleGroupDescriptorManager" in a.classes:
         empty = integer(18, 2, 2, 0, 17, 0, 2, 1, 17, 0)
         start = integer(18, 2)
-        for side, group, zone in [(0, 95, "Iyo"), (1, 152, "Osaka")]:
-            params = a.read(group)[0]["InitialisationParameters"]["ref"]
-            assert a.read(params)[0]["DepartureZone"] == zone
-            start += integer(2, side, 17, 1) + b.encode(b.ref(group, a.cls(group)))
+        for side, groups in [(0, (95, 101)), (1, (152, 178))]:
+            start += integer(2, side, 17, len(groups))
+            for group in groups:
+                params = a.read(group)[0]["InitialisationParameters"]["ref"]
+                if group in (101, 178):
+                    zone = {101: "Karatsu", 178: "Thaechon"}[group]
+                    b.objects[params] = edit(b, params, {"DepartureZone": b.encode(b.string(zone))})
+                start += b.encode(b.ref(group, a.cls(group)))
         b.objects[92] = edit(
             b,
             92,
@@ -293,10 +303,15 @@ def launch_script(data):
     return data[:8] + struct.pack(">I", len(new)) + data[12:28] + zlib.compress(new, 9)
 
 
-def build():
-    for path, expected in SOURCES.items():
+def check_inputs():
+    for path, expected in (SOURCES | OVERLAY_INPUTS).items():
         if sha(path) != expected:
             raise ValueError(f"Unrecognized input: {path}")
+
+
+def build():
+    import taipei
+    check_inputs()
     ndf, data, scripts, loc, stock = [Edat(p) for p in SOURCES]
     tier = DIST / TIER
     tier.mkdir(parents=True, exist_ok=True)
@@ -308,6 +323,7 @@ def build():
         if OLD.lower() in key:
             files[rename(key)] = branch(ndf.get(key))
     assert len(files) == 24
+    taipei.inject(files, ndf)
     create(tier / "NDF_Win.dat", files, BASE / "131544/NDF_Win.dat")
     scenes = {rename(k): data.get(k) for k in data.entries if OLD.lower() in k}
     scene = next(k for k in scenes if k.endswith("leveldesign.scenario"))
@@ -355,6 +371,7 @@ def build():
         + hashlib.md5(rb"assets\videos\campagne\ub.wmv").digest()
         + integer(1280, 960, 0)
     )
+    taipei.add_labels(lang, stock, Edat(UNITS))
     create(tier / "ZZ_Win.dat", lang, BASE / "116084/130278/ZZ_Win.dat")
     terrain = Edat(WORK / MAP.name)
     if struct.unpack_from("<2f", terrain.get(r"output\highdef.tms"), 584) != (
@@ -366,7 +383,8 @@ def build():
     empty = PC / "130278/131544/Data.dat"
     assert not Edat(empty).entries
     create(tier / "Data.dat", briefing(WORK), empty)
-    for name in ["ZZ_1", "ZZ_2", "ZZ_3a", "ZZ_3b", "ZZ_4"]:
+    taipei.textures(tier / "ZZ_4.dat")
+    for name in ["ZZ_1", "ZZ_2", "ZZ_3a", "ZZ_3b"]:
         shutil.copyfile(empty, tier / (name + ".dat"))
     packs = [MAP.as_posix()] + [
         TIER + "/" + name + ".dat"
@@ -421,6 +439,7 @@ def deploy(restore):
         assert ORDER.read_bytes() == before.read_bytes()
         print("Restored previous load order, overlay inactive")
         return
+    check_inputs()
     previous = json.loads(record.read_text()) if record.exists() else {}
     state = json.loads((WORK / "build.json").read_text())
     for name, h in state.items():

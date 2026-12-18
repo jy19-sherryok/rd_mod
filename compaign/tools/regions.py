@@ -91,12 +91,12 @@ def sea_zones(ocean, bounds, world):
     return sea
 
 
-def routes(zones):
+def routes(zones, *, same_side=True):
     # The rotation of a retail SectorLink follows its shared border tangent.
     paths = []
     for name, a in zones.items():
         for other, b in zones.items():
-            if other <= name or (name in RED) != (other in RED):
+            if other <= name or (same_side and (name in RED) != (other in RED)):
                 continue
             edges = sh.line_merge(a.boundary.intersection(b.boundary))
             if edges.is_empty:
