@@ -10,7 +10,8 @@ from shapely.affinity import scale
 from shapely.geometry import mapping, shape
 from shapely.ops import split
 
-VERSION = "rd.campaign/1"
+VERSION = "rd.campaign/2"
+LEGACY = "rd.campaign/1"
 KINDS = ("zones", "links", "sites", "groups", "objectives", "events", "shop")
 SIDES = ("red", "blue")
 ZONE_SIDES = (*SIDES, "neutral")
@@ -111,10 +112,16 @@ def geometry(poly):
 
 
 def template():
+    from eastern import expand
+
+    return expand(legacy_template())
+
+
+def legacy_template():
     zones = geography()
     ids = {k: f"z{i:02}" for i, k in enumerate(zones, 1)}
     doc = dict(
-        format=VERSION,
+        format=LEGACY,
         title="unfinished business",
         world=WORLD,
         bounds=list(BOUNDS),
@@ -186,12 +193,30 @@ def resize_legacy_project(doc):
 
 
 def check(doc):
-    require(
-        doc["format"] == VERSION and doc["world"] in (WORLD, 7864320) and doc["bounds"] == list(BOUNDS),
-        "项目版本或地图尺寸不符",
-    )
-    if doc["world"] != WORLD:
-        resize_legacy_project(doc)
+    if doc["format"] == LEGACY:
+        require(
+            doc["world"] in (WORLD, 7864320) and doc["bounds"] == list(BOUNDS)
+            and "worldWidth" not in doc and "islandWater" not in doc,
+            "旧项目地图尺寸不符",
+        )
+        if doc["world"] != WORLD:
+            resize_legacy_project(doc)
+        width = WORLD
+    else:
+        from eastern import FRAME, WIDTH
+
+        require(
+            doc["format"] == VERSION and doc["world"] == WORLD
+            and doc.get("worldWidth") == WIDTH and doc["bounds"] == list(FRAME),
+            "项目版本或地图尺寸不符",
+        )
+        width = WIDTH
+        water = shape(doc["islandWater"])
+        require(
+            water.geom_type in ("Polygon", "MultiPolygon") and water.is_valid
+            and water.area > 0 and sh.box(0, 0, width, WORLD).covers(water),
+            "跨海战区水面轮廓无效",
+        )
     require(isinstance(doc["title"], str) and doc["title"].strip(), "请填写战役名称")
     fill_defaults(doc)
     used = set()
@@ -233,7 +258,7 @@ def check(doc):
         polys[i] = p
     total = sh.union_all(list(polys.values()))
     require(
-        total.symmetric_difference(sh.box(0, 0, WORLD, WORLD)).area < 1
+        total.symmetric_difference(sh.box(0, 0, width, WORLD)).area < 1
         and abs(sum(p.area for p in polys.values()) - total.area) < 1,
         "区块发生重叠或留下空隙",
     )

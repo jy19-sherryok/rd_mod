@@ -22,13 +22,11 @@ def pixel(lon, lat, size):
     return round((lon - w) / (e - w) * size), round((n - lat) / (n - s) * size)
 
 
-def land_mask(path, size, *, bounds=BOUNDS, project=pixel, width=None):
+def land_rings(path, bounds):
     if hashlib.sha256(path.read_bytes()).hexdigest() != SOURCE_HASH:
         raise ValueError("Expected ne_10m_land.zip v5.1.1")
     with zipfile.ZipFile(path) as archive:
         shp = archive.read("ne_10m_land.shp")
-    mask = Image.new("L", (size if width is None else width, size))
-    draw = ImageDraw.Draw(mask)
     pos = 100
     while pos < len(shp):
         length = struct.unpack_from(">I", shp, pos + 4)[0] * 2
@@ -43,8 +41,15 @@ def land_mask(path, size, *, bounds=BOUNDS, project=pixel, width=None):
             w, s, e, n = bounds
             if x.max() < w or y.max() < s or x.min() > e or y.min() > n:
                 continue
-            draw.polygon([project(a, b, size) for a, b in ring], 1)
+            yield ring
         pos += length
+
+
+def land_mask(path, size, *, bounds=BOUNDS, project=pixel, width=None, rings=None):
+    mask = Image.new("L", (size if width is None else width, size))
+    draw = ImageDraw.Draw(mask)
+    for ring in land_rings(path, bounds) if rings is None else rings:
+        draw.polygon([project(a, b, size) for a, b in ring], 1)
     labels, _ = ndimage.label(np.asarray(mask), np.ones((3, 3)))
     # Only the contiguous mainland is red. All islands and the sea start blue.
     mainland = labels[size // 10, size // 10]

@@ -46,8 +46,9 @@ const layers = {
   groups: "编制",
   scores: "分数",
   grid: "经纬网",
+  coasts: "岛屿海岸线",
 };
-let visible = new Set(["labels", "links", "sites", "groups", "grid"]);
+let visible = new Set(["labels", "links", "sites", "groups", "grid", "coasts"]);
 let doc,
   revision,
   saved,
@@ -136,9 +137,11 @@ function reset() {
 function screen() {
   const w = board.clientWidth,
     h = board.clientHeight,
-    base = Math.min(w - 50, h - 34),
-    size = base * zoom;
-  return { w, h, size, x: (w - size) / 2 + dx, y: (h - size) / 2 + dy, k: size / doc.world };
+    aspect = (doc.worldWidth ?? doc.world) / doc.world,
+    base = Math.min((w - 94) / aspect, h - 34),
+    size = base * zoom,
+    span = size * aspect;
+  return { w, h, size, span, x: (w - span) / 2 + dx, y: (h - size) / 2 + dy, k: size / doc.world };
 }
 function changeZoom(f, u = board.clientWidth / 2, v = board.clientHeight / 2) {
   const before = zoom;
@@ -166,9 +169,17 @@ function locate(id) {
   if (!r) return;
   zone = id;
   const { k } = screen();
-  dx = (doc.world / 2 - r.center[0]) * k;
+  dx = ((doc.worldWidth ?? doc.world) / 2 - r.center[0]) * k;
   dy = (doc.world / 2 - r.center[1]) * k;
 }
+const islandLabels = {
+  Kinmen: [1, 1],
+  Penghu: [-1, 1],
+  Okinawa: [-1, -1],
+  Miyako: [1, -1],
+  Yaeyama: [-1, 1],
+  Batanes: [1, -1],
+};
 const cache = new WeakMap();
 function outline(g) {
   if (!cache.has(g)) {
@@ -209,11 +220,11 @@ const stats = [
 const statKeys = [...stats.flatMap((a) => a.slice(0, 2)), "moveCost", "restCost"];
 function draw() {
   if (!doc) return;
-  const { w, h, x, y, k, size } = screen();
+  const { w, h, x, y, k, size, span } = screen();
   const pos = ([u, v]) => [x + u * k, y + v * k],
     move = (p) => `translate(${pos(p).join(" ")})`;
-  let out = `<defs><pattern id="graticule" width="${size / 10}" height="${size / 10}" x="${x}" y="${y}" patternUnits="userSpaceOnUse"><path d="M0 ${size / 10}V0H${size / 10}" fill="none" stroke="#b5d3da" opacity=".17"/></pattern></defs>
- <rect x="${x}" y="${y}" width="${size}" height="${size}" fill="#123448" stroke="#7595a6"/>
+  let out = `<defs><pattern id="graticule" width="${span / 10}" height="${size / 10}" x="${x}" y="${y}" patternUnits="userSpaceOnUse"><path d="M0 ${size / 10}V0H${span / 10}" fill="none" stroke="#b5d3da" opacity=".17"/></pattern></defs>
+ <rect x="${x}" y="${y}" width="${span}" height="${size}" fill="#123448" stroke="#7595a6"/>
  <g transform="translate(${x} ${y}) scale(${k})">`;
   const landColors = {
     red: ["#984d4c", "#904949", "#894548"],
@@ -234,12 +245,14 @@ function draw() {
       out += `<defs><pattern id="deny-${r.id}" patternUnits="userSpaceOnUse" width="${step}" height="${step}" patternTransform="rotate(45)"><rect width="${step * 0.22}" height="${step}" fill="${color}" opacity=".57"/></pattern></defs><path pointer-events="none" fill-rule="evenodd" fill="url(#deny-${r.id})" d="${outline(r.geometry)}"/>`;
     }
   });
+  if (doc.islandWater && visible.has("coasts"))
+    out += `<path id="island-water" d="${outline(doc.islandWater)}" pointer-events="none" fill-rule="evenodd" fill="#112f43" fill-opacity=".75" stroke="#91c8d4" stroke-width=".9" vector-effect="non-scaling-stroke"/>`;
   out += `<path d="${outline(selected().geometry)}" fill="#ffc05122" fill-rule="evenodd" stroke="#ffd182" stroke-width="2.3" vector-effect="non-scaling-stroke" pointer-events="none"/></g>`;
   if (visible.has("grid")) {
-    out += `<rect x="${x}" y="${y}" width="${size}" height="${size}" fill="url(#graticule)" pointer-events="none"/>`;
+    out += `<rect x="${x}" y="${y}" width="${span}" height="${size}" fill="url(#graticule)" pointer-events="none"/>`;
     const [l, b, r, t] = doc.bounds;
     for (let i = 0; i <= 10; i += 2) {
-      out += `<g fill="#7194a7" font-size="10" font-family="Consolas" pointer-events="none"><text x="${x + (size * i) / 10}" y="${y - 5}" text-anchor="middle">${(l + ((r - l) * i) / 10).toFixed(1)}°E</text><text x="${x + size + 6}" y="${y + (size * i) / 10 + 3}">${(t - ((t - b) * i) / 10).toFixed(1)}°N</text></g>`;
+      out += `<g fill="#7194a7" font-size="10" font-family="Consolas" pointer-events="none"><text x="${x + (span * i) / 10}" y="${y - 5}" text-anchor="middle">${(l + ((r - l) * i) / 10).toFixed(1)}°E</text><text x="${x + span + 6}" y="${y + (size * i) / 10 + 3}">${(t - ((t - b) * i) / 10).toFixed(1)}°N</text></g>`;
     }
   }
   const occupied = [];
@@ -292,7 +305,20 @@ function draw() {
       const name =
         (visible.has("labels") ? r.name.replace("海峡 ", "") : "") +
         (visible.has("scores") ? " " + r.score + "分" : "");
-      let half = [...name].length * 6.5 + 3;
+      const half = [...name].length * 6.5 + 3;
+      const island = doc.islandWater && Object.hasOwn(islandLabels, r.source) && islandLabels[r.source];
+      if (island && zoom < 4) {
+        const [sx, sy] = island;
+        const gap = 12 + 10 * zoom;
+        const a = u + sx * (gap + half);
+        const b = v + sy * gap;
+        if (a - half > 0 && a + half < w && b > 10 && b < h - 10 &&
+            !occupied.some(([x1,y1,x2,y2]) => a + half > x1 && a - half < x2 && b + 9 > y1 && b - 9 < y2)) {
+          reserve(a, b, half, 9);
+          out += `<path d="M${u} ${v}L${u + sx * gap} ${b}" stroke="#a6dce6" pointer-events="none"/><text class="maptext" x="${a}" y="${b + 4}">${esc(name)}</text>`;
+          continue;
+        }
+      }
       for (const offset of [0, -23, 23, -39, 39]) {
         const b = v + offset;
         if (occupied.some(([x1, y1, x2, y2]) => u + half > x1 && u - half < x2 && b + 9 > y1 && b - 9 < y2))
@@ -1118,7 +1144,7 @@ async function place(id, marker, xy) {
     mode = "pick";
     tab = "zones";
     visible.add("sites");
-    $("options [value=sites]").checked = true;
+    $("options").querySelector("[value=sites]").checked = true;
     render();
     return;
   }
@@ -1159,7 +1185,7 @@ board.onpointermove = (e) => {
     [wx, wy] = world(e),
     [l, b, r, t] = doc.bounds;
   $("pos").textContent =
-    `${(l + (wx / doc.world) * (r - l)).toFixed(3)}°E　${(t - (wy / doc.world) * (t - b)).toFixed(3)}°N`;
+    `${(l + (wx / (doc.worldWidth ?? doc.world)) * (r - l)).toFixed(3)}°E　${(t - (wy / doc.world) * (t - b)).toFixed(3)}°N`;
   const mark = e.target.closest("[data-marker]")?.dataset.marker;
   const z = find("zones", e.target.dataset.zone),
     s = find("sites", mark),
@@ -1244,7 +1270,7 @@ request("open")
       )
       .join("");
     document.body.append(dataList);
-    zone = doc.zones.find((z) => z.source === "Fujian")?.id || doc.zones[0].id;
+    zone = doc.zones.find((z) => z.source === "Fujian" || z.source === "350400")?.id || doc.zones[0].id;
     reset();
   })
   .catch((e) => {

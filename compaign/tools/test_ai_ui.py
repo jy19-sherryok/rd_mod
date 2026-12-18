@@ -33,6 +33,28 @@ def exercise(page, origin, path):
         }""")
         page.mouse.click(x, y)
 
+    page.locator("#island-water").wait_for()
+    assert page.locator(".zone").count() == 52
+    # The physical water drawn between Iriomote and Ishigaki passes clicks
+    # through to their continuous strategic area, even at the initial zoom.
+    page.locator('[data-zone="z51"]').click()
+    selector = page.locator('[data-key="zone"]')
+    assert selector.input_value() == "z51"
+    button("layers")
+    coasts = page.locator('[value="coasts"]')
+    coasts.uncheck()
+    assert page.locator("#island-water").count() == 0
+    coasts.check()
+    button("layers")
+    selector.select_option("z52")
+    board = page.locator("#board").bounding_box()
+    page.mouse.move(board["x"] + board["width"]/2, board["y"] + board["height"]/2)
+    assert "125.3" in page.locator("#pos").inner_text()
+    button("in")
+    click_zone("z52")
+    assert selector.input_value() == "z52"
+    selector.select_option("z02")
+    page.locator("#scale").click()
     page.locator('[data-key="side"]').select_option("neutral")
     button("paint", "neutral")
     click_zone("z29")

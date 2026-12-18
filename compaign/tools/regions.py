@@ -55,6 +55,15 @@ def geography():
     polygons = sh.coverage_simplify(list(land.values()), 1700 * SCALE)
     land = dict(zip(land, polygons))
     ocean = sh.box(0, 0, WORLD, WORLD) - sh.union_all(polygons)
+    sea = sea_zones(ocean, BOUNDS, world)
+    zones = {**land, **sea}
+    assert abs(sum(p.area for p in zones.values()) / WORLD**2 - 1) < 0.0001
+    assert all(p.is_valid and p.area for p in zones.values())
+    return zones
+
+
+def sea_zones(ocean, bounds, world):
+    west, south, east, north = bounds
     sea = {}
     # The three cross-sections track the coastal slope, with four cells across.
     levels = [
@@ -79,10 +88,7 @@ def geography():
         sh.Polygon([row(levels[0])[0]] + [row(v)[-1] for v in levels] + [row(levels[-1])[0]])
     )
     sea["East"] &= world(sh.box(west, levels[-1][0], east, levels[0][0]))
-    zones = {**land, **sea}
-    assert abs(sum(p.area for p in zones.values()) / WORLD**2 - 1) < 0.0001
-    assert all(p.is_valid and p.area for p in zones.values())
-    return zones
+    return sea
 
 
 def routes(zones):

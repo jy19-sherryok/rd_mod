@@ -10,7 +10,7 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 from campaign_editor import encode, save, server
-from project import check, cut, lookup, merge, sh, shape, template, add_link
+from project import check, cut, lookup, merge, sh, shape, template, legacy_template, add_link
 
 
 def rule(key):
@@ -33,7 +33,7 @@ def rule(key):
 class ProjectTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.base = json.loads(encode(template()))
+        cls.base = json.loads(encode(legacy_template()))
 
     def setUp(self):
         self.doc = copy.deepcopy(self.base)
@@ -233,6 +233,7 @@ class ProjectTests(unittest.TestCase):
             check(d)
 
     def test_http(self):
+        self.doc = json.loads(encode(template()))
         with (
             tempfile.TemporaryDirectory() as tmp,
             server(path=Path(tmp) / "plan.json") as http,
