@@ -209,7 +209,7 @@ def main():
     from weapon_targets import link_fx
     result.update(missile=mechanism,loitering=loitering)
     from weapon_targets import full_salvo
-    packed,after=full_salvo.build(packed,result,config['full_salvo'])
+    packed,after=full_salvo.build(packed,result,config['full_salvo'],labels)
     tags=catalog(after,result,config['ammo_tags'])
     if c625.ROSTER=='wz8':
         from weapon_targets import link_atgm_fx, wz8
@@ -259,7 +259,12 @@ def main():
     result['interceptors']=interception_recipe(editor,original,result,config['interception']['radar_multiplier'])
     airborne.extend(editor,result['china']['cards']+result['airdrop']['cards'])
     china.retire_tanks(editor,result)
+    from weapon_targets import smoke_stock
+    smoke_stock.prepare(editor,result)
     packed,after=editor.finish()
+    (STAGE/'before-smoke.ndfbin').write_bytes(packed)
+    (packed,after),smoke_units=smoke_stock.apply(packed,result)
+    result['smoke_stock']['units']=len(smoke_units)
     archive.write(STAGE/'NDF_Win.dat', {MEMBER:packed,FX_MEMBER:effects,link_fx.BANK:bank})
     result['c625']['resources'] = c625.resources(STAGE,after,result['china']['cards'])
     from weapon_targets import panel_tags
@@ -274,6 +279,7 @@ def main():
              'namespace rd::weapon_targets::data {','using Guid=std::array<std::uint8_t,16>;']
     lines += header(tags)
     lines += panel_tags.header()
+    lines.append(f'inline constexpr unsigned smoke_stock={smoke_stock.SLOT};')
     lines += full_salvo.header(result['full_salvo'],guid)
     lines += landing.header(result['landing'],guid)
     lines += airdrop.header(result['airdrop'],guid,result['landing']['tickets'])

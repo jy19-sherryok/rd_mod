@@ -244,6 +244,15 @@ public:
         }
     }
 
+    // Import whole charges from the simulation inventory without resetting cooldown or pending waves.
+    void sync_stock(const UnitSnapshot& unit, unsigned count) {
+        const auto c=configs_.find(unit.descriptor);
+        if(c==configs_.end() || !battle_active_ || unit.key.battle!=battle_ ||
+           !unit.alive || !unit.locally_owned || count>c->second.capacity)return;
+        State& state=states_.try_emplace(unit.key,State{count}).first->second;
+        if(!state.busy)state.remaining=count;
+    }
+
     View view(const UnitSnapshot& unit, std::uint64_t simulation_ms) {
         auto c = configs_.find(unit.descriptor);
         if (c == configs_.end()) return {};

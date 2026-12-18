@@ -23,7 +23,7 @@ inline const data::Profile salvo_profile{rd::weapon_targets::data::salvo_ammo,0,
 #endif
 inline const data::Profile* profile(const void* a){
 #ifdef RD_WEAPON_TARGETS
-    if(rd::salvo::matches(a,salvo_profile.ammunition))return &salvo_profile;
+    if(rd::salvo::linked(a))return &salvo_profile;
 #endif
     if(a&&field<unsigned>(a)==0x19b00ac)for(const auto& p:data::profiles)
         if(!std::memcmp(static_cast<const unsigned char*>(a)+0xc,p.ammunition.data(),16))return &p;
@@ -229,7 +229,11 @@ public:
         void* source=resolve(r.source);r.team=source?rd::awacs::native::team(source):nullptr;if(!r.team)return;
 #ifdef RD_WEAPON_TARGETS
         if(r.config==&salvo_profile){
-            if(!r.salvo.start(guided))return;
+            if(!r.salvo.start(guided)){
+                // Normal locked launches keep native tracking and distance.
+                // Register the missile as an airborne LINK observer only.
+                r.salvo.state.phase=rd::salvo::Phase::Native;
+            }
             r.identity=resolve(r.entity);
             records_[movement]=r;
             if(log)log("full salvo: launch entity=%08x source=%08x tick=%u budget=%.1f plane=%.1f,%.1f,%.1f",r.entity,r.source,tick_,field<float>(guided,0x44),r.salvo.plane.x,r.salvo.plane.y,r.salvo.plane.z);

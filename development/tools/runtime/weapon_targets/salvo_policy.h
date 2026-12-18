@@ -8,6 +8,10 @@ template<class V> bool valid_point(V plane,V point,double minimum) {
     const double distance=std::hypot(double(point.x)-plane.x,double(point.y)-plane.y);
     return std::isfinite(plane.z) && std::isfinite(distance) && distance>minimum;
 }
+template<class V> bool in_envelope(V plane,V point,double minimum,double live_range){
+    return valid_point(plane,point,minimum) && std::isfinite(live_range) && live_range>0 &&
+        std::hypot(double(point.x)-plane.x,double(point.y)-plane.y)<=1.5*live_range;
+}
 template<class V> V at_altitude(V plane,V point) {
     point.z=plane.z;
     return point;

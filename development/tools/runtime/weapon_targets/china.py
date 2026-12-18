@@ -105,6 +105,10 @@ def plan():
         return single()
     if TEST_ONLY:
         return {}, []
+    return catalog()
+
+
+def catalog():
     draft = json.loads(DRAFT.read_bytes())
     audit = json.loads(AUDIT.read_bytes())
     spec = json.loads(MOD.read_bytes())
@@ -463,12 +467,12 @@ def build(packed, report, labels, stage):
             optics = dict(OpticalStrengthAltitude=float(fields['air_optics']))
             if mission:
                 optics['SpecializedOpticalStrengths'] = [[6,float(fields['optics'])]]
-                m['Damage'] = module(m['Damage']['ref'],'health',MaxDamages=float(fields['hp']),MaxHPForHUD=fields['hp'])
                 if ROSTER=='wz8':
                     from weapon_targets.wz8 import configure
                     configure(d,m,fields,changes,optics,module,clone)
                     turrets,stocks=[],[-1]*len(stocks)
                 else:
+                    m['Damage'] = module(m['Damage']['ref'],'health',MaxDamages=float(fields['hp']),MaxHPForHUD=fields['hp'])
                     m['MouvementHandler'] = module(m['MouvementHandler']['ref'],'flight',Maxspeed=fields['speed']*52.)
                 if spec['role']=='EW_AIR':
                     # Keep one command slot and reuse the existing EW switch.
@@ -491,6 +495,9 @@ def build(packed, report, labels, stage):
                          for n,(i,slot) in enumerate(zip(infos,(short,main)))]
                 carriage = clone(cid_air,'pylons',WeaponInfos=pairs)
                 m['MissileCarriage'] = module(m['MissileCarriage']['ref'],'carriage',Connoisseur=ref(carriage))
+            if spec.get('flight') and not mission:
+                from weapon_targets.wz8 import configure
+                configure(d,m,fields,changes,optics,module,clone)
             m['ScannerConfiguration'] = module(m['ScannerConfiguration']['ref'],'scanner',**optics)
         elif 'ship' in spec:
             assert u['UnitMovingType']==9 and u['Factory']==12
@@ -850,7 +857,7 @@ def jet_models(packed, result, cards):
     d, ref = e.db, e.ref
     bind_transports(e,result,cards)
     models = {}
-    for key in (tuple(c['mesh'] for c in cards.values() if 'mesh' in c) if ROSTER=='wz8' else JET_MESHES):
+    for key in (tuple(c['mesh'] for c in cards.values() if 'mesh' in c and not c.get('flight')) if ROSTER=='wz8' else JET_MESHES):
         # Preserve the mission-specific action filter and internal stores.
         source = next(c['unit'] for c in result['cards'] if cards[c['id']].get('mesh')==key) if key in MISSION_MESHES else 126387
         app = dict(d.read(source)['Modules'])['ApparenceModel']
@@ -928,7 +935,7 @@ def jet_models(packed, result, cards):
     for c in result['cards']:
         spec = cards[c['id']]
         key = spec.get('mesh')
-        if not key:
+        if not key or spec.get('flight'):
             continue
         c['mesh'] = key
         mods = dict(d.read(c['unit'])['Modules'])
@@ -973,6 +980,8 @@ def jet_models(packed, result, cards):
     else:
         from weapon_targets import z20
         z20.visuals(e,compiled,units,result,cards)
+        from weapon_targets import flight
+        flight.visual(e,compiled,units,result,cards)
     return e.finish()
 
 
@@ -1439,6 +1448,8 @@ def aircraft_profiles(stage,d,report,guid):
     lines[start]='inline const std::array<Platform,'+str(end-start-1+len(added))+'> platforms{{'
     lines[end:end]=added
     path.write_text('\n'.join(lines)+'\n')
+    from weapon_targets.full_salvo import extend_awacs
+    extend_awacs(stage,report['full_salvo'],guid)
     path = stage/'datalink_data.h'
     lines = path.read_text().splitlines()
     if 'blue' in report['bomb_fx']:

@@ -288,7 +288,8 @@ bool __cdecl ew_eligible(void* ammo,void* source,void* target,const Float3* orig
 #ifdef RD_WEAPON_TARGETS
     if(rd::salvo::matches(ammo,rd::salvo::wt::salvo_command)){
         Float3 point{};
-        if(!origin || !rd::salvo::order_point(target,*origin,point))return false;
+        const auto* spec=source?rd::salvo::profile(field<void*>(source,0x28)):nullptr;
+        if(!spec || !origin || !rd::salvo::order_point(target,*origin,point,*spec,rd::salvo::find_round(source)))return false;
     }
     return weapon_targets.eligible(ammo,source,target,origin,snapshot,forced,channel,original);
 #else
@@ -976,8 +977,9 @@ void __cdecl execute(unsigned action, PropertyList32* ids, unsigned queued) {
 #ifdef RD_WEAPON_TARGETS
         if(action==kQuery && binding && rd::illumination::native::guid(pose.descriptor,rd::weapon_targets::data::scv_unit))
             published_scv.insert(id);
-        if(action==kQuery && rd::salvo::matches(pose.descriptor,rd::salvo::wt::salvo_unit))
-            published_salvo[id]=rd::fpv::live::stock(pose.unit,rd::salvo::wt::salvo_stock);
+        if(action==kQuery && pose.unit)
+            if(const auto* spec=rd::salvo::profile(pose.descriptor))
+                published_salvo[id]=rd::fpv::live::stock(pose.unit,spec->stock);
         if(action==kDeckLaunch){if(pose.unit)decks.unload_single(pose);continue;}
         if(action==kRelease){if(pose.unit)rd::landing::start(pose);continue;}
         if(action==kQuery && (rd::airdrop::carrier(pose.descriptor)||rd::naval::is(pose.unit,rd::weapon_targets::data::landing_ship)))
@@ -1006,9 +1008,22 @@ void __cdecl execute(unsigned action, PropertyList32* ids, unsigned queued) {
         }
         auto unit = snapshot(id, pose, *binding);
         Result result = Result::Ready;
+#ifdef RD_WEAPON_TARGETS
+        constexpr unsigned slot=rd::weapon_targets::data::smoke_stock;
+        const bool native_stock=pose.unit && rd::fpv::live::stock_capacity(pose.unit,slot)==binding->config.capacity;
+        if(native_stock)ability.sync_stock(unit,rd::fpv::live::stock(pose.unit,slot));
+#endif
         if (action == kAction) {
             Sink sink(pose.team);
             result = ability.activate(unit, ms, sink);
+#ifdef RD_WEAPON_TARGETS
+            if(native_stock && result==Result::Fired){
+                void* wm=rd::fpv::live::module(pose.unit,0x19bf3a8);
+                const unsigned cost=at<unsigned (__thiscall*)(void*,unsigned)>(0xda3570)(wm,slot);
+                at<void (__thiscall*)(void*,unsigned,float)>(0xdaf890)(wm,slot,-static_cast<float>(cost));
+                at<void (__thiscall*)(void*)>(0xdaf8f0)(wm);
+            }
+#endif
         }
         const auto view = ability.view(unit, ms);
         published[id] = view;
@@ -1283,7 +1298,7 @@ void refresh(void* root) {
             if(field<unsigned>(salvo_button,0xc0)!=kFullSalvo){
                 using Callback=void (__thiscall*)(void*,void*,unsigned);
                 at<Callback>(0x1169460)(control,static_cast<std::uint8_t*>(root)+0xb0,kFullSalvo);
-                set_action_help(salvo_button,"Full Salvo","Select a point beyond twice the turn radius. Launch all remaining radar fire-and-forget missiles at flight altitude.");
+                set_action_help(salvo_button,"Full Salvo","Launch remaining radar missiles toward a point beyond twice the turn radius, up to 1.5x current air range.");
             }
             set_label(salvo_button,"Full Salvo");
             const bool loaded=std::any_of(ids.begin(),ids.end(),[](unsigned id){return published_salvo.at(id)>0;});

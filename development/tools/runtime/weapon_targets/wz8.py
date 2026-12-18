@@ -15,13 +15,15 @@ from weapon_targets.c625 import BASE, DIST, WORK, baseline, appearance, mesh, re
 from weapon_targets.china import DRAFT, TEST, RETIRED_TANKS, portraits, photo_path
 from weapon_targets import link_atgm_fx, z20, road, armor
 
+from weapon_targets import flight as aviation
+
 CONFIG = ROOT/'development/mod/weapon_targets.json'
 ART = WORK/'imports/wz8'
 SOURCE = ROOT/'model resources/CHI/WZ-8'
 SKINS = {'WZ8':ART/'WZ8_paint.png','LGWZ8':ART/'LGWZ8_paint.png'}
 SKINS.update({key:ART/(key+'_paint.png') for key in ('GJ11AT','GJ11LB','LGGJ11AT','LGGJ11LB','ZCM502','Y20','LGY20','LPD071','GATE071')})
 CM_MESH = 'GameData:/Assets/3D/Units/ZZ_XJU9_ZCM502_CHI/ZZ_XJU9_ZCM502_CHI.Ase2NdfBin'
-SKINS.update({key:ART/(key+'_paint.png') for key in z20.KEYS+road.KEYS+armor.KEYS+armor.REFRESH})
+SKINS.update({key:ART/(key+'_paint.png') for key in z20.KEYS+road.KEYS+armor.KEYS+armor.REFRESH+aviation.KEYS})
 SKINS['ZCHUTE']=ART/'ZCHUTE_paint.png'
 AIR = r'\units\chi\avions\000000'
 INTERFACE = '116084/130278/ZZ_4.dat'
@@ -72,11 +74,12 @@ def plan():
     z20.extend(selected,units,weapons,config['z20'],config['z8l'])
     road.extend(selected,units,weapons,config['road'])
     armor.extend(selected,units,weapons,config['armor'])
+    aviation.extend(selected)
     return {c['id']:c for c in selected},selected
 
 
 def sources():
-    files = [DRAFT, SOURCE/'CN135_WZ-8.obj', SOURCE.parent/'GJ-11.3mf']
+    files = aviation.sources()+[DRAFT, SOURCE/'CN135_WZ-8.obj', SOURCE.parent/'GJ-11.3mf']
     files.append(SOURCE.parent/'运20.3mf')
     files.extend([SOURCE/'CN135_WZ-8wz-8_tex.png',SOURCE.parent/'ztq-15-armored-warfare.zip',
                   SOURCE.parent/'chinese-ztz-99a.zip',SOURCE.parent/'ztz96b.zip',
@@ -173,7 +176,14 @@ def configure(d,m,f,changes,optics,module,clone):
         raise ValueError('Complete the aircraft vision ranges and altitude in Brainstorm')
     ground,air,sea = (v*520./7. for v in ranges)
     optics.update(PorteeVision=ground,SpecializedDetections=[[4,air],[6,sea]])
-    assert not any(f['armor_'+side] for side in ('front','sides','rear','top'))
+    protection={}
+    if any(f['armor_'+side] for side in ('front','sides','rear','top')):
+        common=d.read(body(d,m['Damage']))['CommonDamageDescriptor']['ref']
+        armor=d.read(common)['BlindageProperties']['ref']
+        tiers=(81311,81199,81198,81262)
+        faces={'ArmorDescriptor'+side:{'ref':tiers[f['armor_'+side.lower()]]} for side in ('Front','Sides','Rear','Top')}
+        protection['CommonDamageDescriptor']={'ref':clone(common,'air-health',BlindageProperties={'ref':clone(armor,'air-armor',**faces)})}
+    m['Damage']=module(m['Damage']['ref'],'health',MaxDamages=float(f['hp']),MaxHPForHUD=f['hp'],**protection)
     assert f['size_modifier']==f['deploy_time_s']==0
     m['Fuel'] = module(m['Fuel']['ref'],'fuel',FuelCapacity=float(f['fuel']),FuelMoveDuration=float(f['endurance_s']))
     movement = m['MouvementHandler']['ref']
@@ -282,7 +292,7 @@ def sync_position_altitude(editor,cards,specs):
         position=d.read(body(d,modules['Position']))
         if math.isclose(position.get('LowAltitudeFlyingAltitude',0.),height,rel_tol=1e-7):
             continue
-        pos,_=editor.selector(modules['Position']['ref'],card['mesh'].lower()+'/position',
+        pos,_=editor.selector(modules['Position']['ref'],card['id']+'/position',
                               LowAltitudeFlyingAltitude=height)
         modules['Position']=editor.ref(pos)
         editor.patch(card['unit'],Modules=list(modules.items()))
@@ -307,8 +317,11 @@ def check_airframe_buffer(spk, key):
         offset,size,vertices,_=row(156,vertex,'<4I')
         base,length=struct.unpack_from('<II',spk,168)
         assert offset+size<=length and spk[base+offset:base+offset+4]==b'VBUF'
-        # Local regression budget for this model, not a general engine limit.
-        if not (0<vertices<=24000 and 0<size<=262144):
+        # Legacy UAV axles were previously checked only for contact height.
+        # Their pre-scale buffers contain 43,465 / 43,519 vertices, including
+        # hard wheel normals. Keep the smaller budget on every other asset.
+        legacy_gear=key in (b'lgwz8',b'lggj11at',b'lggj11lb')
+        if not (0<vertices<=(44000 if legacy_gear else 24000) and 0<size<=(204800 if legacy_gear else 262144)):
             raise ValueError(f'{key!r} invalid packed body: {vertices} vertices, {size} bytes')
 
 
@@ -318,16 +331,18 @@ def verify(d,report,stage,packed):
     from weapon_targets.shot_fx import paths
     db = report['china']
     specs,selected = plan()
-    cards = [c for c in db['cards'] if specs[c['id']].get('air')]
-    selected=[c for c in selected if c.get('air')]
+    from weapon_targets.china import loadout_rows
+    assert db['loadout_rows']==loadout_rows(selected)
+    selected=[c for c in selected if c.get('air') and not c.get('flight')]
+    cards = [c for c in db['cards'] if specs[c['id']].get('air') and not specs[c['id']].get('flight')]
     assert json.loads((stage/'chi-plan.json').read_bytes())==specs
     assert [c['name'] for c in cards]==['WZ-8','GJ-11 ATGM','GJ-11 LGB','Y-20']
-    assert db['loadout_rows']==[[c['id'] for c in cards[1:3]],['Z20_TY90','Z20_AKD10']]
-    assert len(db['link_air'])==4
+    assert len(db['link_air'])==4+sum('LINK' in s['tags'] for s in specs.values() if s.get('flight'))
     def guid(i):
         return '{{'+','.join(str(b) for b in bytes.fromhex(d.read(i)['DescriptorId']))+'}}'
-    guids = ','.join('Guid'+guid(c['unit']) for c in cards[:3])
-    assert 'std::array<Guid,3> unman_units{{\n'+guids+'\n}};' in (stage/'weapon_targets_data.h').read_text()
+    drones=[c for c in db['cards'] if 'UNMAN' in c['tags']]
+    guids = ','.join('Guid'+guid(c['unit']) for c in drones)
+    assert 'std::array<Guid,'+str(len(drones))+'> unman_units{{\n'+guids+'\n}};' in (stage/'weapon_targets_data.h').read_text()
     base = APSEditor(Edat(BASE/'NDF_Win.dat').get(MEMBER)).db
     serial,catalog = (report['c625'][k] for k in ('serializer','catalog'))
     from weapon_targets.bomb_fx import LINK
@@ -348,7 +363,7 @@ def verify(d,report,stage,packed):
     from weapon_targets.type100 import RESTORE, verify as verify_ground
     verify_ground(d,report,stage,specs)
     changed=[*RESTORE,*RETIRED_TANKS.values(),serial,catalog,link,uid,aid,report['naval']['main'],*report['fpv_control']['operators']]
-    changed.append(report['full_salvo']['unit'])
+    changed.extend(p['unit'] for p in report['full_salvo']['planes'] if p['unit']<len(base.o))
     from weapon_targets.gun_classes import reclassifications
     # Compare the asset snapshot with the final range plan, independently
     # checked against the unmodified DEF bindings in verify_data.
@@ -415,6 +430,7 @@ def verify(d,report,stage,packed):
     assert len(squads)==12
     road.verify(d,db,specs,spk,stage,guid)
     armor.verify(d,report,specs,spk)
+    aviation.verify(d,report,specs,spk,stage)
     print('PASS: LU ZHANDUI 90 models and animations',squads)
     recon=db['recon']
     scout=next(c for c in db['cards'] if c['unit']==recon['operator'])
@@ -425,20 +441,19 @@ def verify(d,report,stage,packed):
     assert d.read(body(d,modules['ScannerConfiguration']))['OpticalStrength']==220
     line='Operator{'+','.join(guid(recon[k])[1:-1] for k in ('operator','unit','company'))+',2},'
     assert line in (stage/'fpv_variants_data.h').read_text()
-    bounds = struct.unpack_from('<6f',spk,spk.index(b'zz_xju9_lgwz8_chi.ase2ndfbin')-33)
-    assert math.isclose(bounds[5]-bounds[2],350.8432/3,abs_tol=.01)
-    assert math.isclose(bounds[2],-88.4477,abs_tol=.01)
+    for key,length,span,clearance in [(b'wz8',13,4.5,.47),(b'gj11at',11.65,14,1.39),
+                                      (b'gj11lb',11.65,14,1.39),(b'y20',47,45,4.41)]:
+        scale=aviation.M*100
+        def air_bounds(name):
+            return struct.unpack_from('<6f',spk,spk.index(b'zz_xju9_'+name+b'_chi.ase2ndfbin')-33)
+        hull=air_bounds(key)
+        assert abs((hull[3]-hull[0])/scale-length)<.05 and abs((hull[4]-hull[1])/scale-span)<.05,(key,hull)
+        assert abs(air_bounds(b'lg'+key)[2]/scale+clearance)<.02,key
+        check_airframe_buffer(spk,key)
+        check_airframe_buffer(spk,b'lg'+key)
     def bottom(name):
         return struct.unpack_from('<6f',spk,spk.index(name)-33)[2]
     assert math.isclose(bottom(b'zz_xju9_zcm502_chi.ase2ndfbin'),-35.921,abs_tol=.01)
-    for key in (b'gj11at',b'gj11lb'):
-        check_airframe_buffer(spk,key)
-        assert math.isclose(bottom(b'zz_xju9_lg'+key+b'_chi.ase2ndfbin'),-238.,abs_tol=.01)
-    for key in (b'y20',b'lgy20'):
-        check_airframe_buffer(spk,key)
-    assert math.isclose(bottom(b'zz_xju9_lgy20_chi.ase2ndfbin'),-535.2,abs_tol=.01)
-    hull=struct.unpack_from('<6f',spk,spk.index(b'zz_xju9_y20_chi.ase2ndfbin')-33)
-    assert abs(hull[3]-hull[0]-5444)<10 and abs(hull[4]-hull[1]-5726)<10
     def extent(key):
         return struct.unpack_from('<6f',spk,spk.index(key+b'.ase2ndfbin')-33)
     lpd,door,donor=map(extent,(b'zz_xju9_lpd071_chi',b'zz_xju9_gate071_chi',b'sovremenny'))
@@ -512,7 +527,7 @@ def verify(d,report,stage,packed):
                 assert mount['ammo']==report['atgm_fx']['ammo']
                 assert art['Actions'][2][0]==donor['Actions'][2][0]==['fx_fire']
         else:
-            assert not card['equipment'] and db['evac_reserve']['units']==[cards[0]['unit'],cards[-1]['unit']]
+            assert not card['equipment'] and db['evac_reserve']['units']==[c['unit'] for c in db['cards'] if specs[c['id']].get('air') and not specs[c['id']]['slots']]
         assert u['NameInMenuToken']==mod('TypeUnit')['NameInMenuToken']==card['name_token']
         assert mod('CompanyUnit')['CompanyDescriptor']=={'ref':card['company']}
         assert math.isclose(u['HitRollECMModifier'],-f['ecm']/100,rel_tol=1e-6)

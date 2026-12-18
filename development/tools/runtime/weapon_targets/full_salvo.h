@@ -23,12 +23,41 @@ inline bool aircraft(unsigned id) {
     using Channel=unsigned (__cdecl*)(const unsigned*);
     return at<Channel>(0xda5b90)(&id)==high_air;
 }
-inline bool order_point(void* target,const Float3& plane,Float3& point) {
+inline const wt::SalvoPlane* profile(const void* descriptor) {
+    for(const auto& p:wt::salvo_planes)if(matches(descriptor,p.unit))return &p;
+    return nullptr;
+}
+inline bool linked(const void* ammo){
+    if(!ammo || field<unsigned>(ammo)!=0x19b00ac)return false;
+    for(const auto& key:wt::salvo_links)if(matches(ammo,key))return true;
+    return false;
+}
+// AWACS swaps mount pointers as suppression changes. Read the adjoining
+// live weapon each time, including while a multi-shot order is in progress.
+inline void* live_round(void* turret) {
+    if(!turret || field<unsigned>(turret,0x24)!=2)return nullptr;
+    auto* records=field<unsigned char*>(turret,0x20);
+    if(!records)return nullptr;
+    auto* order=field<void*>(records+0x70,0x14);
+    auto* normal=field<void*>(records,0x14);
+    if(!order || !normal || !matches(field<void*>(order,0xc),wt::salvo_command))return nullptr;
+    void* ammo=field<void*>(normal,0xc);
+    return linked(ammo)?ammo:nullptr;
+}
+inline void* find_round(void* unit){
+    auto* wm=targeting::module(unit,0x19bf3a8);
+    if(!wm)return nullptr;
+    auto** turrets=field<void**>(wm,0x20);
+    auto n=field<unsigned>(wm,0x24);
+    if(turrets && n<=64)for(unsigned i=0;i<n;++i)if(auto* a=live_round(turrets[i]))return a;
+    return nullptr;
+}
+inline bool order_point(void* target,const Float3& plane,Float3& point,const wt::SalvoPlane& spec,void* round) {
     if(!target || field<unsigned>(target)!=0x19a94e4)return false;
     void* location=targeting::module(target,0x19a1184);
     if(!location)return false;
     point=at_altitude(plane,field<Float3>(location,0x30));
-    return valid_point(plane,point,wt::salvo_minimum);
+    return round && in_envelope(plane,point,spec.minimum,field<float>(round,0x7c));
 }
 
 struct Launch {
@@ -87,7 +116,7 @@ template<class Stop> inline void interrupt(const Selection& selected,Stop stop,L
         const auto previous=it->second;
         void* unit=targeting::resolve(id);
         if(!unit || unit!=previous.unit || field<unsigned>(unit)!=0x199440c ||
-           !matches(field<void*>(unit,0x28),wt::salvo_unit) || !previous.same(current(unit))){
+           !profile(field<void*>(unit,0x28)) || !previous.same(current(unit))){
             it=bursts.erase(it);
             continue;
         }
@@ -115,7 +144,8 @@ inline unsigned __fastcall limit(void* cursor,void*) {
         const unsigned id=field<unsigned>(unit,0x20);
         if(!enabled(turret)){bursts.erase(id);return 0;}
         if(field<unsigned>(turret,0x1b0) && !continuing(id,current(unit)))return 0;
-        return wt::salvo_capacity;
+        const auto* spec=profile(field<void*>(unit,0x28));
+        return spec?spec->capacity:0;
     }
     return at<unsigned (__thiscall*)(void*)>(0xce3440)(cursor);
 }
@@ -143,11 +173,12 @@ inline void emit(Log log,const unsigned* id,void* snapshot,void* cursor,void* co
     }
     rejected_cursor=cursor;
     UnitPose plane{};
-    if(!id || !snapshot || !cursor || !resolve_entity(*id,plane,false) ||
-       !matches(plane.descriptor,wt::salvo_unit))return;
+    if(!id || !snapshot || !cursor || !resolve_entity(*id,plane,false))return;
+    const auto* spec=profile(plane.descriptor);
+    if(!spec)return;
     Launch launch{plane.position,{},*id};
-    if(!order_point(targeting::resolve(field<unsigned>(snapshot,0x60)),plane.position,launch.point))return;
-    void* round=rd::fpv::native::find_descriptor(wt::salvo_ammo,0x19b00ac);
+    void* round=live_round(field<void*>(cursor,0x18));
+    if(!order_point(targeting::resolve(field<unsigned>(snapshot,0x60)),plane.position,launch.point,*spec,round))return;
     void* wm=targeting::module(plane.unit,0x19bf3a8);
     void* rack=field<void*>(cursor,0x6c);
     void* turret=field<void*>(cursor,0x18);
@@ -155,9 +186,9 @@ inline void emit(Log log,const unsigned* id,void* snapshot,void* cursor,void* co
     const unsigned shots=field<unsigned>(turret,0x1b0);
     const auto order=current(plane.unit);
     if(!order.state || !shots || (shots>1 && !continuing(*id,order)))return;
-    const unsigned count=rd::fpv::live::stock(plane.unit,wt::salvo_stock);
-    if(!round || !wm || !rack || !count || count>wt::salvo_capacity ||
-       rack!=field<unsigned char*>(wm,0xc4)+wt::salvo_stock*0x50)return;
+    const unsigned count=rd::fpv::live::stock(plane.unit,spec->stock);
+    if(!round || !wm || !rack || !count || count>spec->capacity ||
+       rack!=field<unsigned char*>(wm,0xc4)+spec->stock*0x50)return;
     const unsigned cost=field<unsigned>(rack,0x10);
     if(!cost)return;
     if(shots==1)bursts[*id]=order;
@@ -177,7 +208,7 @@ inline void emit(Log log,const unsigned* id,void* snapshot,void* cursor,void* co
     // Do not retain any shot-local pointers between updates.
     unsigned reserve=field<unsigned>(rack),loaded=field<unsigned>(rack,8);
     if(launch.created && !field<unsigned>(rack,4) &&
-       stage_next(reserve,loaded,cost,count,wt::salvo_capacity)){
+       stage_next(reserve,loaded,cost,count,spec->capacity)){
         store(rack,0,reserve);
         store(rack,8,loaded);
     }else bursts.erase(*id);
@@ -199,6 +230,11 @@ struct Flight {
     }
     bool start(void* guided) {
         if(!pending || field<unsigned>(guided,0x18)!=pending->source)return false;
+        // Only this newly created point-order round receives the extended
+        // flight budget. Shared ammo, normal locks and later shots stay independent.
+        float native=field<float>(guided,0x44);
+        if(!std::isfinite(native) || native<=0)return false;
+        store(guided,0x44,1.5f*native);
         ++pending->created;
         plane=pending->plane;
         point=pending->point;

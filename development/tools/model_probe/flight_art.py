@@ -1,0 +1,395 @@
+"""Prepare isolated jet UV atlases, retaining original liveries wherever available."""
+
+from flight_defs import PLANES
+from flight_sources import art, out
+import sys, hashlib
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont, ImageEnhance, ImageFilter
+
+
+def orient(k):
+    s, length, span = PLANES[k]
+    d = np.load(out / (s + "-raw.npz"))
+    v, g, m, t = d["v"].astype(float), d["g"], d["m"], d["t"].astype(float)
+    keep = np.ones(len(v), bool)
+    prop = np.zeros(len(v), bool)
+    images = {}
+    if s in ("F11", "F15", "F16", "FWL"):
+        names = d["names"].tolist()
+        keep = ~np.isin(
+            g,
+            [
+                i
+                for i, n in enumerate(names)
+                if n.startswith(
+                    (
+                        "gear",
+                        "wheel",
+                        "pl_",
+                        "pylon",
+                        "akd_",
+                        "rocket_pylon",
+                        "j_11b_pylon",
+                        "pilot",
+                    )
+                )
+                or "#@root" in n
+                or (k.endswith("D") and n.startswith("optic"))
+            ],
+        )
+        if s == "FWL":
+            prop = g == names.index("prop01_1")
+        if s == "F15" and k == "F15D":
+            # Carrier EW has a second seat. Extend the aft transparency over the spine.
+            for i, n in enumerate(names):
+                if n.startswith("blister"):
+                    x = v[g == i, :, 2]
+                    v[g == i, :, 2] = x - np.clip((8.35 - x) * 0.56, 0, 1.27)
+        for i, mat in enumerate(d["mats"]):
+            if mat != "glass":
+                images[i] = out / (s + "_" + mat)
+        v = v[:, :, [2, 0, 1]]
+        if s == "F15":
+            v = v[:, ::-1]
+            t = t[:, ::-1]
+        if k.endswith("D"):
+            v[:, :, 0] -= np.maximum(0, v[:, :, 0] - 10) * 0.19
+    elif s == "F10":
+        from assault_art import islands
+
+        xyz, f = np.unique(v.reshape(-1, 3).round(5), axis=0, return_inverse=True)
+        ix = islands(xyz, f.reshape(-1, 3))
+        keep = ~(
+            np.isin(g, [2, 3, 4])
+            | np.isin(ix, [29, 34, 41, 42, 43, 44, 45, 46, 47, 66])
+            # Materials 1 and 21 include the fin and the fuselage brake doors.
+        )
+        v[:, :, 1] -= 0.701
+    elif s == "F35":
+        v[:, :, :2] *= -1
+        if k == "F35N":
+            v[:, :, 1] += (
+                np.sign(v[:, :, 1]) * np.maximum(abs(v[:, :, 1]) - 46, 0) * 0.17
+            )
+    elif s == "F36":
+        v = v[:, :, [2, 0, 1]]
+        x, y, z = v.mean(1).T
+        keep = ~(
+            ((z < 4.06) & (x > 4.7) & (abs(y) < 0.82))
+            | ((z < 4.03) & (x > -4.6) & (x < -0.34) & (abs(y) > 1.3) & (abs(y) < 3.28))
+        )
+        # Discard thousands of sub-pixel fasteners before simplification.
+        from assault_art import islands
+
+        xyz, idx = np.unique(v.reshape(-1, 3).round(5), axis=0, return_inverse=True)
+        group = islands(xyz, idx.reshape(-1, 3))
+        hi = np.full((group.max() + 1, 3), -1e6)
+        lo = -hi.copy()
+        np.maximum.at(hi, group, v.max(1))
+        np.minimum.at(lo, group, v.min(1))
+        keep &= np.max(hi - lo, 1)[group] > 0.043
+    elif s == "F50":
+        x, y, z = v.transpose(2, 0, 1)
+        v = np.stack((z * 0.8660254 - y * 0.5, x, y * 0.8660254 + z * 0.5), 2)
+    else:
+        v = v[:, :, [1, 0, 2]]
+        v[:, :, 0] *= -1
+        if s == "FKJ":
+            keep = g < 314
+            images = {i: out / f"FKJ_{i}_1.png" for i in range(1, 8)}
+        if s == "FH6":
+            keep = g == 0
+            v = v[:, ::-1]
+            t = t[:, ::-1]
+            images = {0: out / "h6k_0.png"}
+        if s == "F20":
+            images = {0: out / "J20-C_A.png"}
+    v, t, m, prop = v[keep], t[keep], m[keep], prop[keep]
+    lo, hi = v.min((0, 1)), v.max((0, 1))
+    mid = (lo + hi) / 2
+    mid[2] = {
+        "F11": 0,
+        "F15": 0,
+        "F16": 0,
+        "FWL": 0.08,
+        "F10": 0,
+        "F20": 0,
+        "F20A": 0,
+        "F35": -9,
+        "F36": 5.29,
+        "F50": -2,
+        "FKJ": 0.056,
+        "FH6": 4.72,
+    }[s]
+    scale = length / (hi[0] - lo[0])
+    v = (v - mid) * [scale, span / (hi[1] - lo[1]), scale]
+    if s == "F15" and k == "F15B":
+        v[:, :, 0] += np.clip((v[:, :, 0] - 9.7) * 0.3, 0, 0.24)
+        v[:, :, 0] = (v[:, :, 0] - 0.12) * length / (length + 0.24)
+    if s == "F50":
+        # Remove build plate sprues at the articulation slots and exhaust.
+        x, y, z = v.mean(1).T
+        trim = ((abs(y) > 2.72) & (x < -6.2) & (z < -0.11)) | (
+            (x < -8.67) & (abs(y) < 2.65) & (z < -0.49)
+        )
+        trim |= (abs(y) > 2.9) & (x < -8.1)
+        trim |= (x < -5.45) & (abs(y) > 2.87) & (v[:, :, 2].min(1) < -0.18)
+        trim |= (x < -6) & (abs(y) < 2.17) & (z < -0.98)
+        v, t, m, prop = v[~trim], t[~trim], m[~trim], prop[~trim]
+    if s == "F20A":
+        # Blend a raised spine into the rear canopy of the updated version.
+        v[:, :, 2] += (
+            0.14
+            * np.exp(-(((v[:, :, 0] - 2.7) / 2.55) ** 2) - (v[:, :, 1] / 0.77) ** 2)
+            * np.clip(v[:, :, 2], 0, 1)
+        )
+    a, b, c = v.transpose(1, 0, 2)
+    good = np.linalg.norm(np.cross(b - a, c - a), axis=1) > 1.0e-9
+    v, t, m, prop = v[good], t[good], m[good], prop[good]
+    return v, t, m, prop, images
+
+
+def star(draw, x, y, r):
+    for j, color in [(1.0, (175, 132, 62)), (0.83, (146, 50, 43))]:
+        draw.polygon(
+            [
+                (
+                    x + j * r * (0.42 if i % 2 else 1) * np.sin(i * np.pi / 5),
+                    y - j * r * (0.42 if i % 2 else 1) * np.cos(i * np.pi / 5),
+                )
+                for i in range(10)
+            ],
+            color,
+        )
+
+
+def project(k, img, v, m, rng):
+    s, length, span = PLANES[k]
+    # Reserve separate deck, ventral and side fields on the atlas.
+    draw = ImageDraw.Draw(img)
+    base = {
+        "F35A": (99, 111, 123),
+        "F35N": (120, 131, 139),
+        "F36": (91, 102, 109),
+        "F50": (106, 117, 126),
+        "F20A": (92, 104, 113),
+        "F10C": (138, 150, 159),
+    }[k]
+
+    def paint(shade):
+        return tuple(int(ch + shade) for ch in base)
+
+    for row in range(3):
+        y = row * 948
+        draw.rectangle((0, y, 3071, y + 947), fill=paint([0, 13, 6][row]))
+        # Faceted changes of finish between adjacent panels.
+        for j in range(40):
+            x0 = rng.integers(0, 3100)
+            y0 = rng.integers(y, y + 930)
+            w, h = rng.integers(63, 310, 2)
+            draw.polygon(
+                [
+                    (x0, y0),
+                    (x0 + w, y0),
+                    (x0 + w - h, min(y0 + h, y + 946)),
+                    (x0 - h, min(y0 + h, y + 946)),
+                ],
+                paint(rng.integers(-7, 8) + 5 * row),
+            )
+        for side in (-1, 1):
+
+            def line(points):
+                pts = [(x, y + 474 + side * z) for x, z in points]
+                draw.line(pts, paint(-26 + 4 * row), 3)
+                draw.line([(x, yy + 2) for x, yy in pts], paint(12 + 4 * row), 1)
+
+            for x in [
+                343,
+                502,
+                675,
+                869,
+                995,
+                1252,
+                1430,
+                1671,
+                1872,
+                2144,
+                2450,
+                2625,
+            ]:
+                line([(x, 0), (x, 57), (x - 54, 73), (x - 173, 73)])
+                for h in range(7, 52, 8):
+                    draw.ellipse(
+                        (x + 4, y + 474 + side * h, x + 6, y + 474 + side * h + 2),
+                        fill=paint(-33),
+                    )
+            if row != 2:
+                for x in [460, 720, 950, 1210, 1460, 1710, 1870, 2200]:
+                    line([(x, 79), (x - 568, 391), (x - 610, 391)])
+                for h in [90, 134, 215, 329, 411]:
+                    line([(561, h), (1810 - h * 2, h)])
+                for x in [476, 697, 1021, 1435]:
+                    for h in range(9):
+                        draw.line(
+                            (
+                                x + h * 6,
+                                y + 474 + side * 37,
+                                x + h * 6 - 14,
+                                y + 474 + side * 57,
+                            ),
+                            paint(-31),
+                            3,
+                        )
+        if row < 2:
+            for side in (-1, 1):
+                x = {
+                    "F10C": 905,
+                    "F35A": 1008,
+                    "F35N": 1008,
+                    "F36": 915,
+                    "F50": 717,
+                    "F20A": 1100,
+                }[k]
+                star(draw, x, y + 474 + side * 284, 32)
+                draw.text(
+                    (x + 52, y + 452 + side * 284),
+                    {
+                        "F35A": "3501",
+                        "F35N": "3503",
+                        "F36": "36012",
+                        "F50": "5001",
+                        "F20A": "62021",
+                        "F10C": "50655",
+                    }[k],
+                    font=ImageFont.truetype("C:/Windows/Fonts/arialbd.ttf", 30),
+                    fill=paint(-51),
+                )
+    a, b, c = v.transpose(1, 0, 2)
+    n = np.cross(b - a, c - a)
+    x, y, z = v.transpose(2, 0, 1)
+    top = abs(n[:, 2]) > np.linalg.norm(n, axis=1) * 0.41
+    u = 1536 + x * (2980 / length)
+    w = np.where(
+        top[:, None],
+        474 - y * (922 / span) + (n[:, 2:3] < 0) * 948,
+        2370 - z * min(170, 450 / np.max(abs(z))),
+    )
+    t = np.stack((u, 3072 - w), axis=2) / 3072
+    # Metals, exhaust, antiglare and windscreen use the bottom paint strip.
+    x, y, z = v.mean(1).T
+    if k == "F10C":
+        for mat, idx in [
+            (5, 0),
+            (13, 1),
+            (16, 2),
+            (7, 0),
+            (9, 3),
+            (18, 4),
+            (23, 5),
+            (11, 7),
+        ]:
+            t[m == mat] = swatch(idx)
+    else:
+        t[(x < -0.365 * length) & (abs(y) < 0.113 * span) & (z < 0.48)] = swatch(2)
+        xx, zz, rr = {
+            "F20A": (0.282, 0.63, 0.66),
+            "F35A": (0.285, 0.57, 0.59),
+            "F35N": (0.285, 0.57, 0.59),
+            "F36": (0.226, 0.77, 1.18),
+            "F50": (0.306, 0.44, 0.77),
+        }[k]
+        glass = ((x - xx * length) / (length * 0.082)) ** 2 + (y / rr) ** 2 < 1
+        t[glass & (z > zz)] = swatch(0)
+        t[x > 0.408 * length] = swatch(7)
+    return t
+
+
+def swatch(i):
+    return np.array(
+        [[(i + 0.4) / 12, 0.024], [(i + 0.6) / 12, 0.024], [(i + 0.5) / 12, 0.047]]
+    )
+
+
+def make(k):
+    v, t, m, prop, images = orient(k)
+    seed = int(hashlib.sha256(k.encode()).hexdigest()[:8], 16)
+    rng = np.random.default_rng(seed)
+    img = Image.new("RGB", (3072, 3072), (87, 99, 104))
+    if images:
+        cols = sorted(set(m), key=lambda i: -int(np.sum(m == i)))
+        if k == "FKJ2":
+            cols = [1, 2, 3, 4, 5, 6, 7, 0]
+        for j, i in enumerate(cols):
+            ix = m == i
+            if i not in images:
+                t[ix] = swatch(0)
+                continue
+            if k == "FKJ2" and j < 3:
+                x, y, w, h = [
+                    (0, 0, 1536, 1536),
+                    (1536, 0, 1536, 1536),
+                    (0, 1536, 1536, 1320),
+                ][j]
+            elif not j:
+                x, y, w, h = 0, 0, 2560, 2840
+            else:
+                x, y, w, h = 2560, (j - 1) * 240, 512, 240
+            part = (
+                Image.open(images[i])
+                .convert("RGB")
+                .resize((w - 8, h - 8), Image.Resampling.LANCZOS)
+            )
+            part = ImageEnhance.Color(part).enhance(0.87)
+            part = part.filter(
+                ImageFilter.UnsharpMask(radius=1.4, percent=52, threshold=3)
+            )
+            rgb = np.asarray(part, dtype="f")
+            tint = {
+                "F15D": (-9, -8, -5),
+                "F16D": (-9, -6, -3),
+                "FH6J": (-6, 1, 6),
+                "F15B": (5, 4, 1),
+                "F15T": (-4, 0, 2),
+            }.get(k, (1, 2, 3))
+            rgb = np.clip(rgb * 0.91 + tint + 6, 4, 247).astype("uint8")
+            img.paste(
+                Image.fromarray(np.pad(rgb, ((4, 4), (4, 4), (0, 0)), mode="edge")),
+                (x, y),
+            )
+            a = t[ix]
+            a -= np.floor(a.mean(1, keepdims=True))
+            t[ix] = (
+                np.clip(a, 0, 1) * (w - 8, h - 8) + (x + 4, 3072 - y - h + 4)
+            ) / 3072
+    else:
+        t = project(k, img, v, m, rng)
+    draw = ImageDraw.Draw(img)
+    for j, c in enumerate(
+        [
+            "344953",
+            "23323a",
+            "4b5256",
+            "796354",
+            "429582",
+            "923729",
+            "6f8089",
+            "64717b",
+            "92a0aa",
+            "b3b4ae",
+            "41494f",
+            "868c81",
+        ]
+    ):
+        draw.rectangle((j * 256, 2870, (j + 1) * 256, 3071), "#" + c)
+    a = np.array(img, "uint8")
+    a = np.clip(
+        a.astype("int16") + rng.normal(0, 1.35, (3072, 3072, 1)).astype("int16"), 0, 255
+    ).astype("uint8")
+    Image.fromarray(a).save(art / (k + "_paint.png"), compress_level=2)
+    np.savez(out / (k + "-air.npz"), v=v.astype("f"), t=t.astype("f"), prop=prop)
+    print(k, len(v), np.ptp(v, (0, 1)).round(2), flush=True)
+
+
+if __name__ == "__main__":
+    for k in sys.argv[1:] or PLANES:
+        make(k)

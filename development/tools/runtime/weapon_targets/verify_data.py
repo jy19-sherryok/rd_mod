@@ -25,7 +25,12 @@ def verify():
     assert digest(STAGE/'NDF_Win.dat')==r['ndf_sha256']
     assert digest(STAGE/'ZZ_Win.dat')==r['loc_sha256']
     original=Edat(STAGE/'source-NDF_Win.dat');candidate=Edat(STAGE/'NDF_Win.dat')
-    baseline=AircraftEditor(original.get(MEMBER)).db;d=AircraftEditor(candidate.get(MEMBER)).db
+    baseline=AircraftEditor(original.get(MEMBER)).db
+    from weapon_targets import smoke_stock
+    before_smoke=(STAGE/'before-smoke.ndfbin').read_bytes()
+    smoke_units=smoke_stock.verify(before_smoke,candidate.get(MEMBER),r)
+    assert len(smoke_units)==r['smoke_stock']['units']
+    d=AircraftEditor(before_smoke).db
     assert config['integrate_top_attack'] and r['missile']
     mechanics=STAGE/'missile'
     assert digest(mechanics/'NDF_Win.dat')==r['missile']['ndf_sha256']
@@ -72,7 +77,7 @@ def verify():
     from weapon_targets.c625 import verify
     verify(old,d,r,config['c625'],STAGE)
     from weapon_targets import china
-    china.verify(d,r,STAGE,candidate.get(MEMBER))
+    china.verify(d,r,STAGE,before_smoke)
     if 'pcl' in r['china']:
         for unit in (18882,18893):
             ride=body(d,dict(d.read(unit)['Modules'])['Transportable'])
@@ -82,7 +87,7 @@ def verify():
     expected.add(r['naval']['main'])
     from weapon_targets import full_salvo
     full_salvo.verify(old,d,r,config['full_salvo'])
-    expected.add(r['full_salvo']['unit'])
+    expected.update(p['unit'] for p in r['full_salvo']['planes'] if p['unit']<len(old.o))
     from weapon_targets.type100 import RESTORE
     expected.update(RESTORE)
     expected.update(china.RETIRED_TANKS.values())
@@ -180,7 +185,7 @@ def verify():
     assert changed==expected
     root_changed={i for i in range(len(baseline.o)) if baseline.o[i]!=d.o[i]}
     assert root_changed=={i for i in expected if i<len(baseline.o)}|{20194,20544,loit['unit']}
-    assert sorted(root_changed)==r['modified_original_objects']
+    assert sorted(root_changed|{i for i in smoke_units if i<len(baseline.o)})==r['modified_original_objects']
     verify_integrated_missiles(d,r,index)
     assert set(r['categories'])=={k.name for k in Kind if k!=Kind.OTHER}
     verify_aps(old,d,r['aps'],config['ztz99a_aps'])

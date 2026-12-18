@@ -258,7 +258,7 @@ int main(){
                 assert(!has(row.tags,Tag::T_OWN_VISION));
 #endif
             }
-            else if(row.guid==data::salvo_ammo)
+            else if(std::find(data::salvo_links.begin(),data::salvo_links.end(),row.guid)!=data::salvo_links.end())
                 assert(matches(row.tags,bit(Tag::T_OWN_VISION)|bit(Tag::T_MISSILE)|
                     bit(Tag::T_AUTO_ACQUIRE)|bit(Tag::T_FIXED_WING_AAM),bit(Tag::T_TGS)));
             else if(row.kind==unsigned(Kind::ATGM))
@@ -334,7 +334,7 @@ int main(){
     assert(land && radar && ship && air);
     std::cout<<"land "<<land<<" radar guns "<<radar<<" ship "<<ship<<" fixed "<<air<<"\n";
     assert(data::c625_smoke==4);
-    assert(find(data::ammo,data::salvo_ammo) && links==checked+indirect+rd::datalink::data::profiles.size()+1);
+    assert(find(data::ammo,data::salvo_ammo) && links==checked+indirect+rd::datalink::data::profiles.size()+data::salvo_links.size());
     if(data::chi_land_units.empty()){
         assert(checked==2 && indirect==0 && data::c625_units.size()==1);
         assert(data::chi_naval_units.empty() && data::chi_fpv_units.empty());

@@ -47,7 +47,12 @@ int main() {
     assert(ability.activate(a, 0, world) == Result::Fired);
     assert(world.last.position.x == 100 && world.last.position.y == 220 && world.last.position.z == 7);
     assert(ability.view(a, 0).label() == "smoke self(7/8)");
+    ability.sync_stock(a,8);
+    assert(ability.view(a,0).remaining==8);
     assert(ability.activate(a, 4999, world) == Result::CoolingDown);
+    ability.sync_stock(a,7);
+    ability.sync_stock(a,9);
+    assert(ability.view(a,4999).remaining==7);
     assert(ability.view(a, 4999).cooldown_left_ms == 1);
     assert(world.count == 1);
     assert(ability.activate(a, 5000, world) == Result::Fired);

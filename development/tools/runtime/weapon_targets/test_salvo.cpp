@@ -38,6 +38,13 @@ int main(){
     Launch launch{{100,200,65000},{300000,400000,65000},123};
     Flight flight;
     assert(!flight.start(g));
+    assert(field<float>(g,0x44)==572000.f);
+    Float3 a{0,0,1},b{150,0,1};
+    assert(in_envelope(a,b,20,100));
+    assert(!in_envelope(a,b,20,99));
+    assert(!in_envelope(a,b,150,120));
+    assert(in_envelope(a,b,20,125));
+    assert(!in_envelope(a,b,20,NAN));
     pending=&launch;
     store(g,0x18,124u);
     assert(!flight.start(g) && launch.created==0);
@@ -49,9 +56,9 @@ int main(){
     assert(flight.maintain(g) && field<unsigned>(m,0x160)==0);
     store(m,0x1ac,100.f);
     assert(flight.maintain(g) && field<unsigned>(m,0x160)==1);
-    store(m,0x1ac,571999.f);
+    store(m,0x1ac,857999.f);
     assert(flight.maintain(g));
-    store(m,0x1ac,572000.f);
+    store(m,0x1ac,858000.f);
     assert(!flight.maintain(g));
     store(m,0x1ac,200.f);
     assert(flight.state.acquire(42) && !flight.maintain(g));
@@ -61,7 +68,7 @@ int main(){
     assert(!flight.refresh(g,nullptr,nullptr) && !flight.state.acquire(43));
     assert(field<float>(m,0x130)==1040000 && field<float>(m,0x1c8)==78000);
     assert(field<float>(m,0x1d4)==30 && field<float>(m,0x1d8)==94400);
-    assert(field<float>(m,0x1ac)==200 && field<float>(g,0x44)==572000);
+    assert(field<float>(m,0x1ac)==200 && field<float>(g,0x44)==858000);
     rejected_cursor=g;
     charge(g,nullptr,1,0,0);
     assert(!rejected_cursor);
