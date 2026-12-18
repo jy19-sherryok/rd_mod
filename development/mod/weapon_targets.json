@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "0.39.1-z20",
+  "version": "0.40.0-z8l",
   "z20": {
     "supply": 1500,
     "airframes": [
@@ -14,6 +14,23 @@
       {"platform":"CHI_2760d4ea44","serializer_id":1012,"labels":["QBZ-192","QBU-191"]},
       {"platform":"CHI_4f0bbbfd9a","serializer_id":1013,"labels":["QBZ-191","QJB-201","PF-98A"]},
       {"platform":"CHI_f1eba530db","serializer_id":1035,"labels":["QBZ-192","QJB-201","PF-89A"]}
+    ]
+  },
+  "z8l": {
+    "supply": 3200,
+    "airframes": [
+      {"key":"Z8LSUP","serializer_id":1036,"platform":"CHI_1e4f27db6d","id":"L_17e28b24828e","name":"Z-8L LOG","photo":"356_0","price":65,"donor":20478,"frame":20553},
+      {"key":"Z8LTR","serializer_id":1037,"platform":"CHI_eeb912dcf4","id":"L_11f0b2fba2fa","name":"Z-8L","photo":"356_3","price":30,"donor":20549,"frame":20553}
+    ],
+    "pods": [
+      {"weapon":"W_2ad6a48bd972","tubes":7},
+      {"weapon":"W_68b810374e74","tubes":18}
+    ],
+    "squads": [
+      {"platform":"CHI_2760d4ea44","serializer_id":1012},
+      {"platform":"CHI_e4f0308df5","serializer_id":1038,"labels":["QBZ-191","AGL","QJC-89"]},
+      {"platform":"CHI_c3f7119a45","serializer_id":1039,"labels":["QBZ-191","HN-6"]},
+      {"platform":"CHI_26728f7051","serializer_id":1040,"labels":["QBZ-191","PF-89"]}
     ]
   },
   "landing": {

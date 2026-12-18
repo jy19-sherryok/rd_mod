@@ -1,4 +1,4 @@
-"""Blender 4.5. Run segment_chi.py 1 and z20_paint.py first."""
+"""Blender 4.5. Run segment_chi.py 1 2 and z20_paint.py first."""
 import hashlib
 import json
 import sys
@@ -15,11 +15,7 @@ from prepare_rotary import node
 
 DEV = Path(__file__).resolve().parents[2]
 sc.OUT = DEV/'build/modeling/toolkit-workspace/imports/wz8'
-source = next((DEV.parent/'model resources/CHI').glob('CN001_*.glb'))
-assert hashlib.sha256(source.read_bytes()).hexdigest()==json.loads((DEV/'mod/chi_models.json').read_bytes())['1']['hash']
-parts = np.load(DEV/'build/modeling/chi-parts/1.npz')
-meta = json.loads(str(parts['meta']))
-assert meta['original']==59533
+
 
 # At 24.8 the rotor span was smaller than the game's WZ-9. Keep retail
 # stores and launcher spacing at native size on the 31-unit airframe.
@@ -27,7 +23,7 @@ AIRFRAME=1.25
 FLOOR=-3.15514
 
 
-def geometry(parent, verts, faces, inks, mat):
+def geometry(parent, verts, faces, inks, mat, large=False):
     mesh=bpy.data.meshes.new(parent.name+'_geometry')
     mesh.from_pydata(verts,[],faces)
     mesh.update()
@@ -38,11 +34,15 @@ def geometry(parent, verts, faces, inks, mat):
         for loop in face.loop_indices:
             x,y,z=mesh.vertices[mesh.loops[loop].vertex_index].co
             if c<0:
-                u=(x+14)/21
+                u=(x+20)/32 if large else (x+14)/21
                 side=face.center.y>0
-                v=(768*side+max(32,min(735,192*(.75-z))))/2048
+                height=112*(3.7-z) if large else 144*(1.8-z)
+                v=(768*side+max(32,min(735,height)))/2048
                 if side:
                     u=1-u
+            elif c==3:
+                t=(1.65-z)/2.3 if large else (.12-z)/1.9
+                u,v=.4375,(1810+215*max(0,min(1,t)))/2048
             else:
                 u,v=(c+.5)/8,.94
             uv.data[loop].uv=(u,1-v)
@@ -133,13 +133,22 @@ def racks(root,mat,aa):
 
 
 def make(key):
+    large=key.startswith('Z8L')
+    index='2' if large else '1'
+    prefix='CN00'+index
+    source=next((DEV.parent/'model resources/CHI').glob(prefix+'_*.glb'))
+    expected=json.loads((DEV/'mod/chi_models.json').read_bytes())[index]['hash']
+    assert hashlib.sha256(source.read_bytes()).hexdigest()==expected
+    parts=np.load(DEV/f'build/modeling/chi-parts/{index}.npz')
+    meta=json.loads(str(parts['meta']))
+    assert meta['original']==(42846 if large else 59533)
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene=bpy.context.scene
     scene.unit_settings.system='METRIC'
     scene.unit_settings.scale_length=.01
     atlas=sc.OUT/(key+'_paint.png')
     image=bpy.data.images.load(str(atlas))
-    mat=bpy.data.materials.new('CN001_'+key)
+    mat=bpy.data.materials.new(prefix+'_'+key)
     mat.use_nodes=True
     tex=mat.node_tree.nodes.new('ShaderNodeTexImage')
     tex.image=image
@@ -147,7 +156,14 @@ def make(key):
     root=node('Chassis')
     for name in meta['parts']:
         v,f,m=[parts[name+'_'+suffix] for suffix in ('v','f','m')]
-        if name=='Chassis':
+        if large and not name.startswith('Helice'):
+            if name=='Rack' and key=='Z8LSUP':
+                continue
+            parent=root if name=='Chassis' else node(name,root)
+            obj=geometry(parent,v.tolist(),f.tolist(),m,mat,True)
+            if parent==root:
+                main=obj
+        elif name=='Chassis':
             ink=np.select([m==41,np.isin(m,[14,31,39]),np.isin(m,[22,23]),m==43],[3,0,1,2],default=-1)
             assert not np.any(m==17)
             if key=='Z20TR':
@@ -161,11 +177,22 @@ def make(key):
             bpy.context.view_layer.update()
             local=(v-np.array(hub.location))@np.array(hub.matrix_world.to_3x3())
             ink=np.where(np.linalg.norm(local[f].mean(1),axis=1)>(2.08 if name.endswith('2') else 9.74),4,5)
-            geometry(blade,local.tolist(),f.tolist(),ink,mat)
-    node('Cockpit',root,(4,0,-.66))
-    node('Fx_Leurre',root,(-4,0,-.95))
+            geometry(blade,local.tolist(),f.tolist(),m if large else ink,mat)
+    if large:
+        node('Cockpit',root,(8.3,0,.7))
+        node('Fx_Leurre',root,(-6,0,-.55))
+        for i,(x,y) in enumerate(((2.03,-1.48),(2.03,1.48),(-1.76,1.48)),1):
+            node(f'FX_Chaleur_{i:02}',root,(x,y,2.18))
+        if key=='Z8LTR':
+            for i,(x,y) in enumerate(((2.66,2.37),(2.35,4.48)),1):
+                for j,s in enumerate((-1,1),1):
+                    node(f'Fx_Tourelle{i}_Tir_{j:02}',root,(x,s*y,-2.35))
+    else:
+        node('Cockpit',root,(4,0,-.66))
+        node('Fx_Leurre',root,(-4,0,-.95))
     for i,s in enumerate((-1,1),1):
-        node(f'Fx_Chaleur_{i:02}',root,(-3.64,s*1.48,.73))
+        if not large:
+            node(f'FX_Chaleur_{i:02}',root,(-3.64,s*1.48,.73))
         node(f'Fx_Stress_{i:02}',root,(-1,s*1.54,.63))
         if key=='Z20TR':
             gun(root,mat,i,s)
@@ -188,8 +215,10 @@ def make(key):
                 obj.location.z+=FLOOR*(1-AIRFRAME)
     sc.publish(key,main.data,main,image,atlas)
     if '--preview' in sys.argv:
-        sc.preview(key,None,.36,backface_culling=True)
+        sc.preview(key,None,.52 if large else .36,backface_culling=True)
 
 
-for key in ('Z20SUP','Z20TR','Z20AA','Z20AT'):
-    make(key)
+if __name__=='__main__':
+    for key in ('Z20SUP','Z20TR','Z20AA','Z20AT','Z8LSUP','Z8LTR'):
+        if '--z8l-only' not in sys.argv or key.startswith('Z8L'):
+            make(key)

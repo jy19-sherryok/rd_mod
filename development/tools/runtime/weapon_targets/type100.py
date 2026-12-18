@@ -347,9 +347,9 @@ def verify(d,report,stage,specs):
                                               ('rookie','trained','hardened','veteran','elite')]
         if card in passengers:
             choices=d.read(body(d,m['Transportable']))['TransportListAvailableForSpawn']
-            transport=scv if card['serializer_id'] in (1010,1011) else next(
-                c for c in db['cards'] if c.get('rotary')=='Z20TR')
-            assert choices==[{'ref':transport['unit']}]
+            allowed={1010:[SCV],1011:[SCV],1012:['Z-20','Z-8L'],1013:['Z-20']}
+            by_name={c['name']:c['unit'] for c in db['cards']}
+            assert choices==[{'ref':by_name[name]} for name in allowed[card['serializer_id']]]
             continue
         wm=d.read(body(d,m['WeaponManager']))
         assert wm['Salves']==card['stocks']

@@ -69,14 +69,14 @@ def plan():
                          tags=[],smoke=0,slots=[]))
     from weapon_targets.zbd04a import pair
     selected.extend(pair(units,weapons))
-    z20.extend(selected,units,weapons,config['z20'])
+    z20.extend(selected,units,weapons,config['z20'],config['z8l'])
     return {c['id']:c for c in selected},selected
 
 
 def sources():
     files = [DRAFT, SOURCE/'CN135_WZ-8.obj', SOURCE.parent/'GJ-11.3mf']
     files.append(SOURCE.parent/'运20.3mf')
-    files += [next(SOURCE.parent.glob('CN001_*.glb')), ROOT/'development/mod/chi_models.json']
+    files += [next(SOURCE.parent.glob('CN001_*.glb')), next(SOURCE.parent.glob('CN002_*.glb')), ROOT/'development/mod/chi_models.json']
     files += [ROOT/'development/tools/model_probe'/p for p in
               ('prepare_z20.py','z20_paint.py','segment_chi.py','prepare_rotary.py')]
     files.extend([SOURCE.parent/'071.zip',ROOT/'development/tools/model_probe/prepare_071.py',
@@ -390,7 +390,7 @@ def verify(d,report,stage,packed):
         assert u['Factory']==6 and size==d.read(body(d,modules['Damage']))['MaxDamages']
         assert d.read(behavior['ref'])==dict(d.read(marines['BehaviourDescriptor']['ref']),NbSoldatInGroupeCombat=size)
         squads[c['name']]=size
-    assert len(squads)==7
+    assert len(squads)==10
     print('PASS: LU ZHANDUI 90 models and animations',squads)
     recon=db['recon']
     scout=next(c for c in db['cards'] if c['unit']==recon['operator'])

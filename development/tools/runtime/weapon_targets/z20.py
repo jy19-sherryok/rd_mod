@@ -1,11 +1,11 @@
-"""CN001 airframes, China infantry and private native helicopter controllers."""
+"""CN001 and CN002 airframes, China infantry and private native helicopter controllers."""
 import json
 import math
 
 from awacs.build_data import body
 from weapon_targets.c625 import DIST, appearance, mesh
 
-KEYS=('Z20SUP','Z20TR','Z20AA','Z20AT')
+KEYS=('Z20SUP','Z20TR','Z20AA','Z20AT','Z8LSUP','Z8LTR')
 
 
 def ammunition(load,weapons,labels):
@@ -18,23 +18,33 @@ def ammunition(load,weapons,labels):
                    stock=stock,move=mount['fire_on_move'])
 
 
-def extend(selected,units,weapons,config):
+def extend(selected,units,weapons,config,z8l):
     from weapon_targets.china import MOD
     records={r['platform']:r for r in json.loads(MOD.read_bytes())['cards']}
     attack=units['CHI_69407e8226']
     mixed,=[l for l in attack['loadouts'] if l['id']=='L_ebd1c105e1c1']
-    for row in config['airframes']:
+    for row in config['airframes']+z8l['airframes']:
         key=row['key']
         u=units[row['platform']]
         load,=u['loadouts']
         f=dict(u['fields'])
         spec=dict(row,fields=f,domain='heli',role=u['class'],branch=u['branch'],
                   slots=[],tags=[],smoke=2)
-        if key!='Z20TR':
+        if not key.endswith('TR'):
             f['transport_capacity']=0
-        if key=='Z20SUP':
+        if key.endswith('SUP'):
             assert not load['slots']
-            f['supply_capacity']=f['supply_capacity'] or config['supply']
+            reserve=z8l if key=='Z8LSUP' else config
+            f['supply_capacity']=f['supply_capacity'] or reserve['supply']
+        elif key=='Z8LTR':
+            # Replace the draft machine gun with the two modeled pairs.
+            for pod in z8l['pods']:
+                rocket=weapons[pod['weapon']]
+                n=pod['tubes']
+                assert rocket['retail_ammo_id']==89861
+                spec['slots'].append(dict(anchor=89861,stock=2*n,label=f'2x{n} Rockets',move=True,
+                    ground_fields=dict(rocket['fields'],shots_per_salvo=n,display_rounds=n)))
+            spec.update(sources={'0':89861,'1':89861},layout=[s['label'] for s in spec['slots']])
         elif key=='Z20TR':
             gun,=ammunition(load,weapons,['7.62mm'])
             assert gun['stock']%2==0
@@ -54,13 +64,17 @@ def extend(selected,units,weapons,config):
                 spec.update(slots=[dict(akd,stock=4),ap,rockets,he],sources={'0':89986},
                             layout=['AKD-10','30mm','Rockets'])
         selected.append(spec)
-    for squad in config['squads']:
+    for squad in config['squads']+z8l['squads']:
         platform=squad['platform']
         u=units[platform]
         load,=u['loadouts']
         existing=[s for s in selected if s['platform']==platform]
         if existing:
             spec,=existing
+            if 'labels' not in squad:
+                assert spec['serializer_id']==squad['serializer_id'] and spec['rides']==['Z-20']
+                spec['rides'].append('Z-8L')
+                continue
         else:
             spec={k:records[platform][k] for k in ('name','price','photo','platform','donor','id')}
             spec.update(ground=True,domain='ground',fields=u['fields'],role=u['class'],
@@ -69,7 +83,12 @@ def extend(selected,units,weapons,config):
         assert load['id']==spec['id']
         spec.update(serializer_id=squad['serializer_id'],branch='INF',passenger=True,
                     slots=list(ammunition(load,weapons,squad['labels'])))
-        spec['rides']=['Z-20']
+        if squad in z8l['squads']:
+            spec.update(rides=['Z-8L'],passenger=u['class']=='INF_SUPPORT')
+            if spec['passenger']:
+                spec.update(donor=18881,layout=squad['labels'],sources={'1':89965,'2':81464})
+        else:
+            spec['rides']=['Z-20']
         if platform=='CHI_f1eba530db':
             spec['deck_types']=['airborne']
         if platform=='CHI_2760d4ea44':
@@ -119,6 +138,14 @@ def configure(spec,d,m,changes,module,clone,ref):
 
 
 def stations(spec,d,turrets,clone,ref):
+    if spec['key']=='Z8LTR':
+        src,=turrets
+        tr=src['ref']
+        mount,=d.read(tr)['MountedWeaponDescriptorList']
+        other=clone(mount['ref'],'outer-pods',EffectTag='weapon_effet_tag2',
+                    SalvoStockIndex=1,SalvoStockIndex_ForInterface=1)
+        return [ref(clone(tr,'inner',NbFX=2)),
+                ref(clone(tr,'outer',NbFX=2,Tag='tourelle2',TagIndex=2,MountedWeaponDescriptorList=[ref(other)]))]
     if spec['key']=='Z20TR':
         src=turrets[0]['ref']
         mount,=d.read(src)['MountedWeaponDescriptorList']
@@ -178,10 +205,11 @@ def visuals(e,compiled,units,result,cards):
                 meshes[path]=own(a['MeshDescriptor']['ref'],'mesh/'+str(i),FileName=path)
             views.append(own(v['ref'],'view/'+str(i),MeshDescriptor=meshes[path]))
         high=meshes[filename]
-        rotors=[own(100172+i,'blade/'+str(i),NbBlade=n) for i,n in enumerate((5,4))]
+        counts=(6,5) if key.startswith('Z8L') else (5,4)
+        rotors=[own(100172+i,'blade/'+str(i),NbBlade=n) for i,n in enumerate(counts)]
         motion=own(74534,'motion',RotorPack=own(89837,'pack',ListeRotor=rotors))
         ops=[motion if d.cls(v['ref'])=='TCosmeticRotorPortingDesc' else v for v in art['Operators']
-             if key!='Z20SUP' or d.cls(v['ref'])!='TCosmeticTurretOperatorDesc']
+             if not key.endswith('SUP') or d.cls(v['ref'])!='TCosmeticTurretOperatorDesc']
         assert motion in ops
         changes=dict(Operators=ops,DepictionAlternatives=views,SubDepictions=[])
         if key=='Z20TR':
@@ -189,8 +217,25 @@ def visuals(e,compiled,units,result,cards):
                            YAxisNode='Axe_Canon_02',ZAxisPhysicalPropertyName='tourelle2',
                            YAxisPhysicalPropertyName='tourelle2axe'))
             changes['Actions']=door_actions(d,own,art)
-        if key=='Z20SUP':
+        if key=='Z8LTR':
+            # Retail Mi-8T fixed pods. Split its four events into two pairs.
+            assert all(a[1]['ref']==75368 for a in art['Actions'][:4])
+            changes['Actions']=[[[f'weapon_effet_tag{i}','tir',str(j)],{'ref':75368}]
+                                for i in (1,2) for j in (1,2)]+art['Actions'][4:]
+        if key.endswith('SUP'):
             changes['Actions']=[a for a in art['Actions'] if not a[0][0].startswith('weapon_')]
+        # Preserve the AH-64's original heat events once. The third engine
+        # on the Z-8L has a separate action and socket.
+        actions=list(changes.get('Actions',art['Actions']))
+        for i in range(1,4 if key.startswith('Z8L') else 3):
+            name=f'chaleur{i}'
+            if any(a[0]==[name] for a in actions):
+                assert any(d.read(op['ref']).get('OperatorId')==name for op in art['Operators'])
+                continue
+            ops.append(own(74535,name+'/launch',OperatorId=name,ActionId=[name]))
+            heat=own(89609,name+'/effect',SousMobile=f'FX_Chaleur_{i:02}')
+            actions.append([[name],own(73966,name,ActionDescriptor=heat)])
+        changes['Actions']=actions
         if 'MissileCarriage' in mods:
             old=mods['MissileCarriage']['ref']
             con=d.read(body(d,mods['MissileCarriage']))['Connoisseur']['ref']
@@ -243,7 +288,7 @@ def verify(d,cards,specs,spk,stage,guid):
     assert tuple(fleet)==KEYS
     ids={c['unit'] for c in fleet.values()}
     header=(stage/'weapon_targets_data.h').read_text()
-    assert 'std::array<Guid,4> chi_heli_units{{\n'+','.join(
+    assert 'std::array<Guid,6> chi_heli_units{{\n'+','.join(
         'Guid'+guid(c['unit']) for c in fleet.values())+'\n}};' in header
     loc=Edat(stage/'ZZ_Win.dat')
     languages=[dictionary(loc.get(k)) for k in loc.entries if k.endswith(r'\localisation\unites.dic')]
@@ -269,7 +314,11 @@ def verify(d,cards,specs,spk,stage,guid):
             links=mod('Transportable').get('TransportListAvailableForSpawn',[])
             aircraft=[x['ref'] for x in links if x['ref'] in ids]
             if aircraft:
-                assert links==[{'ref':fleet['Z20TR']['unit']}]
+                expected=['Z20TR'] if c['serializer_id'] in (1012,1013,1034,1035) else []
+                if c['serializer_id'] in (1012,1038,1039,1040):
+                    expected.append('Z8LTR')
+                assert links==[{'ref':fleet[k]['unit']} for k in expected]
+                assert mod('Transportable')['Categories']==['infanterie','barge']
                 riders.add(c['serializer_id'])
                 assert u['Factory']==6 and specs[c['id']]['branch']=='INF'
                 assert mod('Damage')['MaxDamages']==specs[c['id']]['fields']['squad_size']
@@ -280,8 +329,8 @@ def verify(d,cards,specs,spk,stage,guid):
         check_card(c)
         check_airframe_buffer(spk,key.lower().encode())
         f=specs[c['id']]['fields']
-        assert u['Factory']==(3 if key=='Z20SUP' else 11) and c['smoke']==2
-        assert ('Transporter' in m)==(key=='Z20TR')
+        assert u['Factory']==(3 if key.endswith('SUP') else 11) and c['smoke']==2
+        assert ('Transporter' in m)==key.endswith('TR')
         assert mod('Damage')['MaxDamages']==f['hp'] and mod('MouvementHandler')['Maxspeed']==f['speed']*52
         assert mod('ScannerConfiguration')['OpticalStrength']==f['optics']
         v=d.read(appearance(d,m['ApparenceModel']))
@@ -292,18 +341,30 @@ def verify(d,cards,specs,spk,stage,guid):
         assert b'Deformer' in data and b'woodland_hd.png' not in data
         rot,=[d.read(r['ref']) for r in v['Operators'] if d.cls(r['ref'])=='TCosmeticRotorPortingDesc']
         blades=d.read(rot['RotorPack']['ref'])['ListeRotor']
-        assert [d.read(b['ref']) for b in blades]==[dict(d.read(100172+i),NbBlade=n) for i,n in enumerate((5,4))]
+        large=key.startswith('Z8L')
+        counts=(6,5) if large else (5,4)
+        assert [d.read(b['ref']) for b in blades]==[dict(d.read(100172+i),NbBlade=n) for i,n in enumerate(counts)]
         for b in blades:
             for k in ('BladesBoneName','RotorBoneName'):
                 assert d.read(b['ref'])[k].encode() in data
+        for i in range(1,4 if large else 3):
+            name=f'chaleur{i}'
+            launch,=[d.read(r['ref']) for r in v['Operators'] if d.read(r['ref']).get('OperatorId')==name]
+            assert launch['ActionId']==[name]
+            fx,=[d.read(r['ref']) for event,r in v['Actions'] if event==[name]]
+            heat=d.read(fx['ActionDescriptor']['ref'])
+            assert heat==dict(d.read(89609),SousMobile=f'FX_Chaleur_{i:02}')
+            assert heat['SousMobile'].encode() in data
         ops=[d.read(r['ref']) for r in v['Operators'] if d.cls(r['ref'])=='TCosmeticTurretOperatorDesc']
-        assert len(ops)=={'Z20SUP':0,'Z20TR':2,'Z20AA':0,'Z20AT':1}[key]
+        assert len(ops)=={'Z8LSUP':0,'Z8LTR':0,'Z20SUP':0,'Z20TR':2,'Z20AA':0,'Z20AT':1}[key]
         for i,op in enumerate(ops,1):
             assert op['ZAxisPhysicalPropertyName']==f'tourelle{i}'
             assert op['YAxisPhysicalPropertyName']==f'tourelle{i}axe'
             assert all(op[k].encode() in data for k in ('ZAxisNode','YAxisNode'))
             assert f'Fx_Tourelle{i}_Tir_01'.encode() in data
-        if key=='Z20SUP':
+        if large:
+            assert (b'Rack' in data)==(key=='Z8LTR')
+        if key.endswith('SUP'):
             assert not {'WeaponManager','Fuel','MissileCarriage'}&m.keys()
             assert mod('Supply')['SupplyCapacity']==f['supply_capacity']>0
             continue
@@ -312,7 +373,18 @@ def verify(d,cards,specs,spk,stage,guid):
         mounts=[d.read(x['ref']) for t in turrets for x in t['MountedWeaponDescriptorList']]
         rounds=[wm['Salves'][x.get('SalvoStockIndex',0)]*d.read(x['Ammunition']['ref'])['AffichageMunitionParSalve']
                 for x in mounts]
-        assert rounds=={'Z20TR':[1000,1000],'Z20AA':[8],'Z20AT':[1200,1200,38,4]}[key]
+        assert rounds=={'Z8LTR':[14,36],'Z20TR':[1000,1000],'Z20AA':[8],'Z20AT':[1200,1200,38,4]}[key]
+        if key=='Z8LTR':
+            assert 'MissileCarriage' not in m and not v.get('SubDepictionGenerators')
+            assert mod('Transporter')['Categories']==['infanterie']
+            assert wm['Salves'][:2]==[2,2] and len(turrets)==len(mounts)==2
+            for i,(t,w,n) in enumerate(zip(turrets,mounts,(7,18),strict=True),1):
+                assert (t['TagIndex'],t['NbFX'])==(i,2)
+                assert d.read(w['Ammunition']['ref'])['NbTirParSalves']==n
+                for j in (1,2):
+                    assert f'Fx_Tourelle{i}_Tir_{j:02}'.encode() in data
+                    assert [[w['EffectTag'],'tir',str(j)],{'ref':75368}] in v['Actions']
+            continue
         if key=='Z20TR':
             assert mod('Transporter')['Categories']==['infanterie']
             assert [t['TagIndex'] for t in turrets]==[1,2]
@@ -353,5 +425,5 @@ def verify(d,cards,specs,spk,stage,guid):
             show,hide=[d.read(x['ref']) for x in choice['DepictionAlternatives']]
             assert 'MeshDescriptor' in show and 'MeshDescriptor' not in hide
             assert d.read(choice['Selector']['ref'])['PhysicalProperty']==f'tourelle{idx}_missile_{n}'
-    assert riders=={1012,1013,1034,1035}
-    print('PASS: CN001, four independent aircraft, dual door guns, 8 TY-90, 4 AKD-10 + two pods, four INF squads')
+    assert riders=={1012,1013,1034,1035,1038,1039,1040}
+    print('PASS: CN001/CN002, six aircraft, heat events, guns, missiles, 2x7 + 2x18 pods, seven riders')

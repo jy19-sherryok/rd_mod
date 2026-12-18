@@ -1,4 +1,4 @@
-"""Blender 4.5 offline checks for CN001 including Toolkit's skinned copies."""
+"""Blender 4.5 offline checks for CN001 and CN002 including Toolkit's skinned copies."""
 from pathlib import Path
 import json
 
@@ -46,6 +46,27 @@ def check_clearance():
                 raise ValueError(f'CN001 overlapping panel {i}/{j}: {distance}')
 
 
+def check_z8l():
+    parts=np.load(WORK.parent/'chi-parts/2.npz')
+    for name in json.loads(str(parts['meta']))['parts']:
+        v,f,ink=[parts[name+'_'+k] for k in 'vfm']
+        # Include duplicated vertices when testing for coincident surfaces.
+        _,idx=np.unique(v,axis=0,return_inverse=True)
+        faces=idx.reshape(-1)[f]
+        order=(faces.argmin(1)[:,None]+np.arange(3))%3
+        assert len(faces)==len(np.unique(np.take_along_axis(faces,order,axis=1),axis=0))
+        _,first,inv=np.unique(np.sort(faces),axis=0,return_index=True,return_inverse=True)
+        assert np.array_equal(ink,ink[first[inv.reshape(-1)]])
+        if name=='Rack':
+            for sign in (-1,1):
+                for x,y,rim,tubes,sides in ((2.105,2.37,27,7,12),(1.983,4.48,0,18,8)):
+                    # The inner pod has a shared rim and seven recessed
+                    # bores. The outer pod has eighteen octagonal end caps.
+                    section=v[(abs(v[:,0]-x)<.001)&(abs(v[:,1]-sign*y)<.36)]
+                    assert len(np.unique(section,axis=0))==rim+tubes*sides
+    print('PASS CN002 coincident triangles and four pod cross sections')
+
+
 def check(key):
     bpy.ops.wm.open_mainfile(filepath=str(ART/(key+'.blend')),load_ui=False)
     objs=bpy.data.objects
@@ -56,7 +77,11 @@ def check(key):
     assert len({o.active_material.name for o in objs if o.type=='MESH'})==1
     assert all(o.data.uv_layers.active for o in objs if o.type=='MESH')
     shell=objs['Chassis_geometry'].data
-    pts=[v.co for v in shell.vertices if abs(v.co.z+3.15514)<.0125]
+    large=key.startswith('Z8L')
+    wheels=objs['Wheels_geometry' if large else 'Chassis_geometry']
+    world=[wheels.matrix_world@v.co for v in wheels.data.vertices]
+    assert abs(min(p.z for p in world)+3.15514)<.0125
+    pts=[p for p in world if abs(p.z+3.15514)<.0125]
     assert min(v.co.z for v in shell.vertices)>-3.16
     assert max(v.co.x for v in shell.vertices)>8
     assert all(.01<uv.uv.y<.99 for uv in shell.uv_layers.active.data)
@@ -72,7 +97,19 @@ def check(key):
         b=bones[f'Helice_LS_{i}']
         assert b.parent.name==f'Bloc_Moteur_{i}' and b.parent.parent.name=='Chassis'
         assert abs((b.tail_local-b.head_local).normalized()[i])>.999
-    guns={'Z20SUP':0,'Z20TR':2,'Z20AA':0,'Z20AT':1}[key]
+    heat={b.name for b in bones if b.name.lower().startswith('fx_chaleur_')}
+    assert heat=={f'FX_Chaleur_{i:02}' for i in range(1,4 if large else 3)}
+    if large:
+        assert ('Rack' in bones)==(key=='Z8LTR')
+        for i in (1,2):
+            for j in (1,2):
+                name=f'Fx_Tourelle{i}_Tir_{j:02}'
+                assert (name in bones)==(key=='Z8LTR')
+                if name in bones:
+                    tip=bones[name].head_local
+                    assert abs(tip.x-1.25*(2.66 if i==1 else 2.35))<.01
+                    assert abs(abs(tip.z)-1.25*(2.37 if i==1 else 4.48))<.01
+    guns={'Z8LSUP':0,'Z8LTR':0,'Z20SUP':0,'Z20TR':2,'Z20AA':0,'Z20AT':1}[key]
     for n in range(1,guns+1):
         gun=bones[f'Fx_Tourelle{n}_Tir_01'].parent
         assert gun.name==f'Canon_{n:02}' and gun.parent.name==f'Axe_Canon_{n:02}'
@@ -97,7 +134,9 @@ def check(key):
             # Recheck after Toolkit axis conversion and skinning, in FBX units.
             shell=bmesh.new()
             shell.from_mesh(o.data)
-            assert shell.calc_volume(signed=True)>190 and o.matrix_world.determinant()>0
+            assert o.matrix_world.determinant()>0
+            if not large:
+                assert shell.calc_volume(signed=True)>190
             shell.free()
         assert o.find_armature()==rig and o.data.uv_layers.active
         assert all(len(v.groups)==1 and v.groups[0].weight>.999 for v in o.data.vertices)
@@ -107,5 +146,7 @@ def check(key):
 
 
 check_clearance()
-for row in json.loads((DEV/'mod/weapon_targets.json').read_bytes())['z20']['airframes']:
+check_z8l()
+config=json.loads((DEV/'mod/weapon_targets.json').read_bytes())
+for row in config['z20']['airframes']+config['z8l']['airframes']:
     check(row['key'])

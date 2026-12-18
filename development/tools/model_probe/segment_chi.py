@@ -85,8 +85,10 @@ def segment(i,v,f,g,m):
         else:
             hub=(-12.32,0,22.1)
             tail=(40.91,-2.74,20.7)
-            part[np.isin(g,[0,14,15,35,45,46,47])]='Helice_LS_1'
+            part[np.isin(g,[0,14,15,35,36,43,44,45,46,47,48,49,50])]='Helice_LS_1'
             part[np.isin(g,[65,66,68,69,70,71])]='Helice_LS_2'
+            part[np.isin(g,[16,17,*range(20,30),*range(31,35),*range(37,43)])]='Rack'
+            part[np.isin(g,[3,4,5,56,57,58,59])]='Wheels'
         pivots.update(Helice_LS_1=hub,Helice_LS_2=tail)
     if i==3:
         part[m==10]=YAW
@@ -199,6 +201,55 @@ def orient_z20(pts,faces,ids):
     return faces,np.append(ids,np.full(len(panels),44))
 
 
+def z8l_skin(pts,faces,groups,materials):
+    # The SketchUp export pairs two different material IDs on each triangle.
+    # Resolve the semantic material once, independent of source winding.
+    vs,fs,inks=[],[],[]
+    for group in np.unique(groups):
+        sel=groups==group
+        rows,inv=np.unique(np.sort(faces[sel]),axis=0,return_inverse=True)
+        bits=np.zeros(len(rows),dtype=np.int64)
+        np.bitwise_or.at(bits,inv.ravel(),1<<materials[sel])
+        def has(i):
+            return (bits & (1<<i))!=0
+        idx,local=np.unique(rows,return_inverse=True)
+        obj=trimesh.Trimesh(pts[idx],local.reshape(-1,3),process=False)
+        obj.fix_normals(multibody=True)
+        tri=obj.faces
+        x,y,z=obj.triangles_center.T
+        ink=np.full(len(rows),-1)
+        if group in (0,14,15,45,46,47,65,66,69,70,71):
+            ink[:]=np.select([has(13),has(4)],[4,7],default=5)
+        elif group in (35,36,43,44,48,49,50,68,3,5,58,59,63,64):
+            ink[:]=1
+        elif group in (4,56,57):
+            ink[:]=np.where(has(14),0,2)
+        elif group in (16,17,20,21):
+            ink[:]=np.where(has(12),2,0)
+        elif group in (18,19,53):
+            ink[:]=np.where(has(6),0,1)
+        elif group==2:
+            ink[:]=np.select([has(7),has(10)&(z<1.46),has(11)],[3,0,2],default=-1)
+        elif group not in (1,30,51,52,54,55,60,61,62,67):
+            ink[:]=1
+        elif group==1:
+            ink[:]=0
+        # Closed solids need only the exterior. On open/non-manifold
+        # shells give the back its own normals but identical UVs and ink.
+        for winding in ([tri] if obj.is_watertight else [tri,tri[:,::-1]]):
+            fs.append(winding+sum(map(len,vs)))
+            vs.append(pts[idx])
+            inks.append(ink)
+    if 2 in groups:
+        # Recess the back of the open tail-fold joint under the two lips.
+        a=np.array([[-15.21,.24,.76],[-14.78,.24,.65],[-14.05,.12,1.52],[-14.73,.12,1.65]])
+        for s in (1,-1):
+            fs.append(np.array([[0,1,2],[2,3,0]])[:,::-s]+sum(map(len,vs)))
+            vs.append(a*[1,s,1])
+            inks.append(np.full(2,1))
+    return np.vstack(vs),np.vstack(fs),np.concatenate(inks)
+
+
 def build(i,spec):
     v,f,g,m=read(i,spec['hash'])
     parts,pivots=segment(i,v,f,g,m)
@@ -219,8 +270,9 @@ def build(i,spec):
         faces=faces.reshape(-1,3)
         old=pts[faces].mean(1)
         limit=830 if name.startswith('Roue_') else 13000 if name==CH else 4200
-        if i==2 and name==CH:
-            limit=len(faces)  # preserve the double-sided cabin skin
+        if i==2:
+            pts,faces,inks=z8l_skin(pts,faces,g[sel],m[sel])
+            limit=len(faces)
         if len(faces)>limit:
             # Preserve fragile cab panels and closed faces before reducing fine detail.
             keep=np.zeros(len(faces),bool)
@@ -248,7 +300,7 @@ def build(i,spec):
         assert len(faces) and np.isfinite(pts).all()
         out[name+'_v']=pts
         out[name+'_f']=faces
-        out[name+'_m']=m[sel][cKDTree(old).query(pts[faces].mean(1))[1]]
+        out[name+'_m']=inks[ok] if i==2 else m[sel][cKDTree(old).query(pts[faces].mean(1))[1]]
         if i==1 and name==CH:
             # The frames are separate shells coincident with the fuselage.
             # Paint these seams into the airframe UV instead.
