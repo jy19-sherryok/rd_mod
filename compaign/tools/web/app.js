@@ -592,7 +592,7 @@ function inspector() {
       field(doc, "notes", "设计备注 / 特殊规则", "text") +
       "<hr><h3>本地工作区</h3>" +
       note("项目使用独立 JSON。保存时保留上一个磁盘版本。导入仅替换当前画布，可撤销。") +
-      '<div class="card">development/build/campaign-editor/unfinished-business.json</div>' +
+      '<div class="card">compaign/projects/unfinished-business.json</div>' +
       button("check", "检查区划和引用", "", "full") +
       button("template", "载入初始模板", "", "full") +
       note("本工具不会读取正在运行的游戏或写入游戏目录。保存后可交给 Codex 处理。") +

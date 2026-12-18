@@ -14,8 +14,8 @@ from tempfile import NamedTemporaryFile
 from project import KINDS, add_link, check, cut, merge, template, sh
 
 HERE = Path(__file__).resolve().parent
-DEV = HERE.parents[1]
-SAVE = DEV / "build/campaign-editor/unfinished-business.json"
+DEV = HERE.parents[1] / "development"
+SAVE = HERE.parent / "projects/unfinished-business.json"
 CATALOG = DEV / "baseline/131544/RedDragon_131544.sqlite"
 LIMIT = 16 * 1024 * 1024
 LOCK = threading.Lock()

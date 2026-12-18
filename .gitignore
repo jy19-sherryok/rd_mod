@@ -48,6 +48,9 @@ venv/
 *.sqlite-*
 *.db
 /development/build/
+/compaign/build/
+/compaign/projects/
+/compaign/backups/
 /development/baseline/*
 !/development/baseline/README.md
 /development/references/

@@ -9,7 +9,7 @@ from korea_events import extract, verify
 from scenario_io import Scenario
 import transport
 
-DOC = Path(__file__).resolve().parents[2] / "docs/2nd-korean-war/README.md"
+DOC = Path(__file__).resolve().parents[1] / "docs/2nd-korean-war/README.md"
 OUT = WORK.parent / "campaign-map-research/2nd-korean-war/README.md"
 CAMPAIGN = "2nd_korean_war"
 ROOT = "campdyn_" + CAMPAIGN + "\\"

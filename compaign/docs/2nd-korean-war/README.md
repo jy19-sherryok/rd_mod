@@ -4,7 +4,7 @@
 
 **本机完整读本**　[逐段对白](../../build/campaign-map-research/2nd-korean-war/README.md#逐段对白) · [地图地名](../../build/campaign-map-research/2nd-korean-war/README.md#地图地名) · [编制索引](../../build/campaign-map-research/2nd-korean-war/README.md#编制索引) · [蓝方购买池](../../build/campaign-map-research/2nd-korean-war/README.md#蓝方购买池) · [红方购买池](../../build/campaign-map-research/2nd-korean-war/README.md#红方购买池) · [蓝方开局编制](../../build/campaign-map-research/2nd-korean-war/README.md#蓝方开局编制) · [红方开局编制](../../build/campaign-map-research/2nd-korean-war/README.md#红方开局编制) · [预购表](../../build/campaign-map-research/2nd-korean-war/README.md#预购表) · [运输对照](../../build/campaign-map-research/2nd-korean-war/README.md#运输对照)
 
-原版文本仅在本机生成。若上方链接打不开，在仓库根目录运行 `python development/tools/campaign/korea_guide.py`。没有原版文件也可以直接阅读下文的全部 82 段提要。
+原版文本仅在本机生成。若上方链接打不开，在仓库根目录运行 `python compaign/tools/korea_guide.py`。没有原版文件也可以直接阅读下文的全部 82 段提要。
 
 ## 飞龙撤离与平壤易手
 
@@ -205,15 +205,15 @@
 
 ## 本地复核
 
-`python development/tools/campaign/korea_guide.py` 只读本机游戏数据，生成 `development/build/campaign-map-research/2nd-korean-war/README.md`。工具从 48574 的 ZZ_Win.dat 读取繁中与英文词典，用 DataMap.dat 的区块 GUID 对应地名，按 131544 的 NDF_Win.dat 编制名与购买池引用核对显示名。每次生成都会校验 82 个对白链接、103 个事件编制、41 个区块、113 条购买记录和 72 条开局记录。
+`python compaign/tools/korea_guide.py` 只读本机游戏数据，生成 `compaign/build/campaign-map-research/2nd-korean-war/README.md`。工具从 48574 的 ZZ_Win.dat 读取繁中与英文词典，用 DataMap.dat 的区块 GUID 对应地名，按 131544 的 NDF_Win.dat 编制名与购买池引用核对显示名。每次生成都会校验 82 个对白链接、103 个事件编制、41 个区块、113 条购买记录和 72 条开局记录。
 
-运行 `python development/tools/campaign/korea_events.py`。工具只读 `Data/WarGame/PC/49964/58710/ZZ_Win.dat` 的两个 EffetMap.xyz，静态解析构造指令，不执行游戏脚本。输出在 `development/build/campaign-map-research/korea-0110.json` 和 `korea-1000.json`，不纳入版本库。0110 带较完整的编辑器名称，优先查看这一份。
+运行 `python compaign/tools/korea_events.py`。工具只读 `Data/WarGame/PC/49964/58710/ZZ_Win.dat` 的两个 EffetMap.xyz，静态解析构造指令，不执行游戏脚本。输出在 `compaign/build/campaign-map-research/korea-0110.json` 和 `korea-1000.json`，不纳入版本库。0110 带较完整的编辑器名称，优先查看这一份。
 
 两份各 739 个记录，去掉 EditorName、GUID 后逐项一致，全部可由入口沿引用到达，包含 41 个区块标签和 109 个位置标签。节点数包含标签、条件和动作。购买参数另从原版 `131544/NDF_Win.dat` 的同名场景读取。本次只做静态核对，未逐一打通这些剧情，也未验证争夺区、购买排序或条件竞争的边界时序。
 
 ## 运输形态与装卸
 
-在本机运行 `python development/tools/campaign/transport.py` 会逐个检查五个原版战役的 `NdfScripting.ndfbin`，把设施、转换模块、双向引用、费用和清单引用写到 `development/build/campaign-map-research/transport.json`。本节依据这些对象及其引用，未执行底层控制器。
+在本机运行 `python compaign/tools/transport.py` 会逐个检查五个原版战役的 `NdfScripting.ndfbin`，把设施、转换模块、双向引用、费用和清单引用写到 `compaign/build/campaign-map-research/transport.json`。本节依据这些对象及其引用，未执行底层控制器。
 
 **在第二次朝鲜战争里，装卸是同一编制在两个战略棋子描述之间转换。** 18 组样本全部共用 Deck，运输形态全部指回原本体。购买开关和直接出场事件都可能直接引用带 `_TR` 后缀的运输形态。设计一支已经在途的编制时，出场形态应为已装载，单位清单只计一次。
 

@@ -11,7 +11,7 @@ import sys
 import zlib
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[3]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "development/tools/maps"))
 from edat_create import create
 from scenario_io import Ndf, Edat
@@ -23,7 +23,7 @@ from terrain import WORLD, SCALE
 GAME = Path("D:/SteamLibrary/steamapps/common/Wargame Red Dragon")
 PC = GAME / "Data/WarGame/PC"
 BASE = GAME / "mods/ztz85iia_model_probe"
-WORK = ROOT / "development/build/unfinished-business"
+WORK = ROOT / "compaign/build/unfinished-business"
 MOD = "unfinished_business"
 DIST = WORK / MOD
 TIER = "131547"

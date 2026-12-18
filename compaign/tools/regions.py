@@ -11,7 +11,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 from terrain import BOUNDS, WORLD, SCALE
 
-DATA = Path(__file__).resolve().parents[2] / "build/campaign-map-research"
+DATA = Path(__file__).resolve().parents[1] / "build/campaign-map-research"
 sys.path.insert(0, str(DATA / "deps"))
 import shapefile
 import shapely as sh

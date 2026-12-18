@@ -1,8 +1,8 @@
 # 战役编辑器
 
-在仓库根目录双击 [RDCampaignEditor.cmd](../../RDCampaignEditor.cmd)。浏览器会打开本机编辑器，使用时保留控制台窗口。关闭前先保存，然后在控制台按 Ctrl+C。它只监听 127.0.0.1。依赖和地图数据见[战役构建说明](UNFINISHED_BUSINESS.md)。单位目录只读本地 131544 基线数据库，缺失时可手填。
+双击 [compaign/RDCampaignEditor.cmd](../RDCampaignEditor.cmd)。浏览器会打开本机编辑器，使用时保留控制台窗口。关闭前先保存，然后在控制台按 Ctrl+C。它只监听 127.0.0.1。依赖和地图数据见[战役构建说明](UNFINISHED_BUSINESS.md)。单位目录只读本地 131544 基线数据库，缺失时可手填。
 
-首次进入会载入 unfinished business 的原尺寸地图。再次启动会优先打开保存在 `development/build/campaign-editor/unfinished-business.json` 的项目。保留上一版 `unfinished-business.bak.json`。此目录不进 Git，清理 build 前请用「导出 JSON」另存到持久位置。导入会替换当前画布，按保存才覆盖本地项目。多窗口保存遇到磁盘版本变化时，请先导出副本。
+首次进入会载入 unfinished business 的原尺寸地图。再次启动会优先打开保存在 `compaign/projects/unfinished-business.json` 的项目。保留上一版 `unfinished-business.bak.json`。此目录不进 Git，清理构建目录时不会移除项目。可用「导出 JSON」另存副本。导入会替换当前画布，按保存才覆盖本地项目。多窗口保存遇到磁盘版本变化时，请先导出副本。
 
 ## 编辑地图
 
@@ -59,9 +59,9 @@
 | `targets[]` | ObjectivesList | 依次保存 `{kind: "zone", ref: 区块ID}` 或 `{kind: "follow", ref: 编制ID}`，对应 Zone 与 BgToFollow |
 | `purchases[]` | PurchaseListWithAllegiance | 每条的 turn 和 zones 对应 Date 和 ZoneList，Descriptor 与阵营来自所属编制 |
 
-可选的浏览器测试为 `python -X utf8 development/tools/campaign/test_ai_ui.py`，使用 Playwright、Chrome 和临时项目。
+可选的浏览器测试为 `python -X utf8 compaign/tools/test_ai_ui.py`，使用 Playwright、Chrome 和临时项目。
 
-检查命令为 `python -X utf8 development/tools/campaign/campaign_editor.py --check development/build/campaign-editor/unfinished-business.json`。回归测试为 `python development/tools/campaign/test_project.py`，在临时目录运行。校验覆盖地图完整性、相邻通路、设施位置、数值和引用等，不判断战役是否一定可赢，也不验证每个自定义单位名是否已在游戏注册。
+检查命令为 `python -X utf8 compaign/tools/campaign_editor.py --check compaign/projects/unfinished-business.json`。回归测试为 `python compaign/tools/test_project.py`，在临时目录运行。校验覆盖地图完整性、相邻通路、设施位置、数值和引用等，不判断战役是否一定可赢，也不验证每个自定义单位名是否已在游戏注册。
 
 ## 禁入区和编制状态
 

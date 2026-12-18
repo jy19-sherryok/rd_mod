@@ -6,7 +6,7 @@ import subprocess
 import sys
 import xml.etree.ElementTree as ET
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from weapon_targets.build_data import STAGE, LOWER
+from weapon_targets.build_data import ROOT, STAGE, LOWER
 import deck_layout as deck
 import fpv.deploy as fpv
 from air_command_probe import executable_evidence
@@ -79,7 +79,7 @@ def deploy(action):
                   aps=report['aps'],loitering_role=48,radar_aam_role=49)
     (STAGE/'feature.json').write_text(json.dumps(metadata,indent=2))
     tree=ET.parse(fpv.PROFILE);mapping={}
-    register_order(tree.getroot(),fpv.GAME,STAGE.parent/'unfinished-business')
+    register_order(tree.getroot(),fpv.GAME,ROOT/'compaign/build/unfinished-business')
     files={'131544/NDF_Win.dat':STAGE/'NDF_Win.dat','130278/131544/ZZ_Win.dat':STAGE/'ZZ_Win.dat',
            'smoke_capture.wrgp.dll':STAGE/'runtime/smoke_capture.wrgp.dll','air_command.wrgp.dll':air/'air_command.wrgp.dll',
            'special_category.wrgp.dll':STAGE/'runtime/special_category.wrgp.dll',

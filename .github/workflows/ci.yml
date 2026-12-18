@@ -17,9 +17,11 @@ jobs:
         with:
           python-version: '3.11'
       - name: Python syntax
-        run: python -m compileall -q development/tools development/archive "modern data/tools"
+        run: python -m compileall -q development/tools development/archive compaign/tools compaign/research "modern data/tools"
       - name: JavaScript syntax
         run: |
+          node --check compaign/tools/web/app.js
+          node --check compaign/tools/web/ai.js
           node --check development/tools/editor/web/app.js
           node --check development/tools/editor/web/weapon_editor.js
       - name: Controller regressions without game assets
