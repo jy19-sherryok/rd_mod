@@ -108,9 +108,30 @@ def check_guards(k, v, names):
             print(k, side, "minimum clearance", round(clearance.min(), 4))
 
 
+def check_rotation(k, v):
+    """Measure same-winding duplicates and near layers at ten-degree intervals."""
+    _, ix = np.unique(v.reshape(-1, 3).round(5), axis=0, return_inverse=True)
+    faces = ix.reshape(-1, 3)
+    start = faces.argmin(1)[:, None]
+    oriented = np.take_along_axis(faces, (start + np.arange(3)) % 3, axis=1)
+    assert len(v) == len(np.unique(oriented, axis=0)), k
+    rows = []
+    for yaw in range(0, 360, 10):
+        z, z2, first, second = view(v, yaw, 12, 960, 534, 34)
+        covered = (first >= 0).sum()
+        ratios = [100 * ((z - z2 < t) & (second >= 0)).sum() / covered for t in (.018, .004)]
+        rows.append([yaw, *ratios])
+    folder = out / "three"
+    folder.mkdir(exist_ok=True)
+    np.savetxt(folder / (k + "-angles.csv"), rows, delimiter=",", fmt="%.4f")
+    print(k, "36-view mean", np.mean(rows, axis=0)[1:].round(4))
+
+
 def run(k):
     data = np.load(out / (k + "-tri.npz"))
     v = data["v"]
+    if k in ("Z96B", "ZTL11", "ZTD05"):
+        check_rotation(k, v)
     if k in ("Z100", "Z100FS", "Z99A", "Z99B", "Q15"):
         check_guards(k, v, data["o"])
     norm = np.cross(v[:, 1] - v[:, 0], v[:, 2] - v[:, 0])

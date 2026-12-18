@@ -44,6 +44,9 @@ def check_station_clearance(objects):
         bpy.context.view_layer.update()
 
 
+ASSAULT=('Z96B','ZTL11','ZTD05')
+
+
 def audit(key):
     bpy.ops.wm.open_mainfile(filepath=str(ART/(key+'.blend')),load_ui=False)
     objects=bpy.context.scene.objects
@@ -68,19 +71,32 @@ def audit(key):
         assert objects['Coax_geometry'].parent==objects['Canon_01']
         assert objects['Canon_02_geometry'].parent==objects['Canon_02']
         assert objects['Tourelle_02'].matrix_world.translation.z>objects['Tourelle_01'].matrix_world.translation.z+1.8
-    if key in ('Q15','Z99A','Z99B','Z100','Z100FS'):
+    if key in ('Q15','Z99A','Z99B','Z100','Z100FS')+ASSAULT:
         gun=objects['Canon_01_geometry']
         muzzle=objects['Fx_Tourelle1_Tir_01'].matrix_world.translation
         assert abs(max((gun.matrix_world@v.co).x for v in gun.data.vertices)-muzzle.x)<.01
     if key in ('Q15','Z99A','Z99B'):
         assert all('Roue_'+s+str(n) in objects for s in 'GD' for n in range(1,7))
+    if key in ASSAULT:
+        assert tuple(img.size)==(4096,4096)
+        for side in 'GD':
+            count=4 if key=='ZTL11' else 6
+            for n in range(1,count+1):
+                wheel=objects[f'Roue_{side}{n}']
+                assert wheel.parent.name==f'Roue_Elev_{side}{n}' and wheel.parent.parent==objects['Chassis']
+        assert objects['Tourelle_02'].parent==objects['Tourelle_01']
+        for n in (1,2):
+            gun=objects[f'Canon_0{n}_geometry']
+            assert gun.parent.parent.parent==objects[f'Tourelle_0{n}']
+            muzzle=objects[f'Fx_Tourelle{n}_Tir_01'].matrix_world.translation
+            assert abs(max((gun.matrix_world@v.co).x for v in gun.data.vertices)-muzzle.x)<.01
     if key=='Z99B':
         check_station_clearance(objects)
     if key in ('Z100FS','Z99A','Z99B'):
         return station(objects)
 
 
-parts={k:audit(k) for k in ('Z100FS','Z99A','Z99B','Q15','ZBD04A','Z100','GJ11AT','GJ11LB','WZ8')}
+parts={k:audit(k) for k in ('Z100FS','Z99A','Z99B','Q15','ZBD04A','Z100','GJ11AT','GJ11LB','WZ8')+ASSAULT}
 assert len(parts['Z99A'])!=len(parts['Z99B'])
 assert max(abs(a-b) for a,b in zip(parts['Z100FS'],parts['Z99B'],strict=True))<1e-4
-print('PASS: SCV and 99B share station geometry and firing point, all nine textures are external')
+print('PASS: SCV and 99B share station geometry and firing point, all twelve textures are external')

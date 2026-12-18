@@ -1,4 +1,27 @@
-# 地面装甲模型校准 0.42.3
+# 地面装甲模型校准 0.42.4
+
+## 0.42.4 装甲车增补
+
+三张卡均从 Brainstorm 载入，序列号 1051–1053。ZTZ-96B、ZTL-11、ZTD-05 分别用履带、轮式、两栖履带移动，售价 130、70、65。全部进入 TNK，均有 8 发主动烟雾。ZTD-05 仅有坦克版，未增加组卡搭乘关系。
+
+| 车型 | 校准尺寸与参考 | 保留和调整的部分 |
+| --- | --- | --- |
+| ZTZ-96B | 采用 [WEG 车型资料](https://www.scribd.com/document/730709731/WEG-Tanques-Chineses-2023) 的 96 系列炮向前 10.65 m、宽 3.45 m。[96B 独立条目](https://armsnet.app/equipment/286651ea-6b13-48d5-57d7-08ded044b36a) 宽度有差异，按带附件整车估算。 | `ztz96b.zip`。保留沙色数码迷彩、红旗、磨损和侧裙轮廓。调平主炮，单独校准炮管前伸量。 |
+| ZTL-11 | [Military Factory](https://www.militaryfactory.com/armor/detail.php?armor_id=1190) 列长 8 m、宽 3 m。结合侧视图，把 8 m 作为车体参考，炮口前伸后约 9.72 m，带附件宽约 3.02 m。 | `chinese-zlt-11.zip`。保留源林地迷彩、星徽和 TJ717。分离内层车体、炮塔壳体，内收底层，保留外部装甲与原 UV。四轴轮胎减面后按实际最低点重新接地。 |
+| ZTD-05 | 按 [Army Recognition](https://www.armyrecognition.com/military-products/army/main-battle-tanks/amphibious-tanks/ztd-05-china-uk) 的 9.50 × 3.37 m 校准带挡浪板状态，保留所给 AG 模型顶部布局。 | `odztd-05ag-aav-05.zip`。源文件以材质区分部件，重新投射海洋数码迷彩，区分车窗、灯、钢件、履带和橡胶。校正炮塔侧面零件绕序，清理车顶机枪退化面，按轮毂和轮胎拆出十二个轮组。 |
+
+三份 ZIP 及原图均由用户提供，保存在本地 `model resources/CHI`。下载的多角度实车和示意图仅供比对，网址与图片同名，保存在 `development/build/modeling/armor/three`。核对车首、履带和轮距、侧板坡度、炮塔、天线及挡浪板。底部缺少完整实车正投影依据，主要检查源几何和接地。
+
+### 复现与离线检查
+
+1. 用 Python 运行 `model_probe/assault_art.py`，每车生成独立 4096 × 4096 外链图集。使用 NumPy、Pillow、OpenCV 和 SciPy。
+2. 用 Blender 后台依次运行 `model_probe/prepare_armor_refresh.py`、`model_probe/armor_triangles.py`、`audit/armor_views.py`，分别追加 `-- Z96B ZTL11 ZTD05`。另运行 `audit/armor_rigs.py` 核对车轮、炮口、炮塔和材质。以上脚本路径相对 `development/tools`。
+3. 用 Python 运行 `audit/armor_depth.py Z96B ZTL11 ZTD05`。三车均无同向重复三角面。以 12° 仰角每 10° 采样，间距小于 0.004 场景单位的可见像素均值分别为 0.94%、0.39%、0.99%。ZTL-11 调整前为 5.59%。该指标包括接缝，不能直接判定实际闪烁。
+4. 导入后核对各自的 `@mesh` 和实际生成的 FBX。若 Toolkit 等待面向确认，先检查源模型和退化面。对各自的活动单位文件运行 `strip_pilots.py`，重载并重新打包。回读 SPK 检查 11 辆装甲车的外包尺寸及本批顶点缓冲区。与 0.42.3 相比新增三组网格，原有 38 组顶点数据未变。
+
+### 安装回读和军械库观察
+
+0.42.4 安装后核对了 13 个文件。原有 18 份非空出场搭乘清单逐项相同，ZTD-05 自身可由玉清级登陆艇运载。冷启动进入离线军械库，中国坦克栏显示 18 项。三辆车均能选中，96B 显示沙色涂装与红旗，ZTL-11 车号可见，05 显示海洋数码迷彩、星徽和挡浪板。未验证实战涉水、行驶、开火或全视距闪烁。
 
 ## 标尺和口径
 

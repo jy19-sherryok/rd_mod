@@ -1,10 +1,13 @@
 {
   "schema": 1,
-  "version": "0.42.3-assembled",
+  "version": "0.42.4-assault",
   "armor": [
     {"platform":"CHI_bc1a4bb217","serializer_id":1048,"vehicle":"Q15"},
     {"platform":"CHI_d740002efb","serializer_id":1049,"vehicle":"Z99A"},
-    {"platform":"CHI_0c17e3aaa7","serializer_id":1050,"vehicle":"Z99B"}
+    {"platform":"CHI_0c17e3aaa7","serializer_id":1050,"vehicle":"Z99B"},
+    {"platform":"CHI_c56861388d","serializer_id":1051,"vehicle":"Z96B"},
+    {"platform":"CHI_b186af6b91","serializer_id":1052,"vehicle":"ZTL11","frame":18736},
+    {"platform":"CHI_737c2c4718","serializer_id":1053,"vehicle":"ZTD05"}
   ],
   "z20": {
     "supply": 1500,

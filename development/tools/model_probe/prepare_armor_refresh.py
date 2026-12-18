@@ -13,7 +13,10 @@ keys=[a for a in args if not a.startswith('--')]
 
 
 def build(key):
-    if key.startswith('Z99'):
+    if key in ('Z96B','ZTL11','ZTD05'):
+        import assault_rigs
+        assault_rigs.build(key)
+    elif key.startswith('Z99'):
         import ztz99
         ztz99.build(key)
     else:

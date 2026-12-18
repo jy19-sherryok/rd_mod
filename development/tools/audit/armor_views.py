@@ -1,10 +1,12 @@
-"""Render the exported 99 pair in Blender. Use -b --factory-startup -P armor_views.py."""
+"""Render exported vehicles in Blender. Use -b --factory-startup -P armor_views.py."""
 
+import sys
 import bpy
 from mathutils import Vector
 from pathlib import Path
 
-d = Path(__file__).resolve().parents[2] / "build/modeling/armor/zip99"
+keys = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else ["Z99A", "Z99B"]
+d = Path(__file__).resolve().parents[2] / "build/modeling/armor" / ("zip99" if keys[0].startswith("Z99") else "three")
 d.mkdir(parents=True, exist_ok=True)
 art = d.parents[1] / "toolkit-workspace/imports/wz8"
 views = [
@@ -23,7 +25,7 @@ views = [
     (0.5, -1, 0.1),
     (-0.3, 1, 0.05),
 ]
-for k in ["Z99A", "Z99B"]:
+for k in keys:
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.fbx(filepath=str(art / (k + ".fbx")))
     scene = bpy.context.scene
