@@ -79,9 +79,9 @@ def sources():
     files = [DRAFT, SOURCE/'CN135_WZ-8.obj', SOURCE.parent/'GJ-11.3mf']
     files.append(SOURCE.parent/'运20.3mf')
     files.extend([SOURCE/'CN135_WZ-8wz-8_tex.png',SOURCE.parent/'ztq-15-armored-warfare.zip',
-                  SOURCE.parent/'ZTZ99A+Added+Detail.3mf'])
+                  SOURCE.parent/'chinese-ztz-99a.zip'])
     files.extend(ROOT/'development/tools/model_probe'/p for p in
-                 ('armor_source.py','armor_paint.py','prepare_armor_refresh.py','prepare_ztq15.py',
+                 ('ztz99.py','ztz99_art.py','armor_paint.py','prepare_armor_refresh.py','prepare_ztq15.py',
                   'ztq15_verified_pivots.json','armor_fit.py','armor_triangles.py','ztq_panels.py'))
     files.extend(ROOT/'development/tools/audit'/p for p in ('armor_rigs.py','armor_depth.py'))
     files.extend(next(SOURCE.parent.glob(f'CN{i:03}_*.glb')) for i in (3,13,34))

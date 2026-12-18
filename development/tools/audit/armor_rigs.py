@@ -18,6 +18,32 @@ def station(objects):
     return result
 
 
+def check_station_clearance(objects):
+    from math import radians
+    from mathutils import Matrix
+    from mathutils.bvhtree import BVHTree
+
+    def tree(name):
+        obj=objects[name+'_geometry']
+        return BVHTree.FromPolygons([obj.matrix_world@p.co for p in obj.data.vertices],
+                                    [list(p.vertices) for p in obj.data.polygons])
+
+    fixed=[tree(n) for n in ('Tourelle_01','TurretTrim','Basket')]
+    ring=objects['Tourelle_02']
+    original=ring.matrix_world.copy()
+    assert objects['StationBase_geometry'].parent==objects['Tourelle_01']
+    try:
+        for yaw in range(0,360,10):
+            ring.matrix_world=original@Matrix.Rotation(radians(yaw),4,'Z')
+            bpy.context.view_layer.update()
+            for name in ('Canon_02','Tourelle_02'):
+                part=tree(name)
+                assert not any(part.overlap(other) for other in fixed),(yaw,name)
+    finally:
+        ring.matrix_world=original
+        bpy.context.view_layer.update()
+
+
 def audit(key):
     bpy.ops.wm.open_mainfile(filepath=str(ART/(key+'.blend')),load_ui=False)
     objects=bpy.context.scene.objects
@@ -48,6 +74,8 @@ def audit(key):
         assert abs(max((gun.matrix_world@v.co).x for v in gun.data.vertices)-muzzle.x)<.01
     if key in ('Q15','Z99A','Z99B'):
         assert all('Roue_'+s+str(n) in objects for s in 'GD' for n in range(1,7))
+    if key=='Z99B':
+        check_station_clearance(objects)
     if key in ('Z100FS','Z99A','Z99B'):
         return station(objects)
 

@@ -70,8 +70,12 @@ def check_guards(k, v, names):
         rows = np.arange(h)
         y = (cols - w / 2 - 0.123) / scale
         height = 3.9 - (rows - h / 2 - 0.14) / scale
-        mask = (height[:, None] > 0.76) & (height[:, None] < 2.1) & (y > lower + 0.03) & (y < upper - 0.03)
-        assert mask.sum() > 5000
+        assembled = k in ("Z99A", "Z99B")
+        # The assembled 99 has curved fenders, with visible lower tread.
+        # Sample the front arc above the idler centre, not the lower run.
+        low, high = (2.10, 2.70) if assembled else (0.76, 2.10)
+        mask = (height[:, None] > low) & (height[:, None] < high) & (y > lower + 0.03) & (y < upper - 0.03)
+        assert mask.sum() > (4700 if assembled else 5000)
         assert np.all(f[mask] >= 0)
         assert np.all(names[f[mask]] == "Bow_geometry"), (
             k,
@@ -79,7 +83,18 @@ def check_guards(k, v, names):
             np.unique(names[f[mask]], return_counts=True),
         )
         print(k, side, "guard samples", mask.sum())
-        if k in ("Z99A", "Z99B", "Q15"):
+        if assembled:
+            deck = v[names == ("Deck_L_geometry" if side == "Gauche" else "Deck_R_geometry")]
+            points = deck.reshape(-1, 3) / 2.19561
+            outer = points[np.abs(points[:, 1]) > 1.45]
+            profile = [outer[np.abs(outer[:, 0]-x) < .22, 2].max() for x in (0, .5, 1.5, 2.5, 2.8)]
+            assert all(a > b for a, b in zip(profile, profile[1:])) and .10 < profile[0]-profile[-1] < .18
+            belt, _, _, _ = view(track, 0, 0, w, h, scale)
+            occupied = mask & (belt > 0)
+            assert occupied.sum() > .80 * mask.sum()
+            assert (z-belt)[occupied].min() > .20
+            print(k, side, "outer deck drop, metres", round(profile[0]-profile[-1], 3))
+        if k == "Q15":
             # Reverse winding to measure the inside of the guard against
             # the front of the moving tread on the same orthographic rays.
             inside, _, _, _ = view(v[names == "Bow_geometry"][:, ::-1], 0, 0, w, h, scale)

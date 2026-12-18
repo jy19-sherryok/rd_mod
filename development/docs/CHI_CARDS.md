@@ -15,9 +15,9 @@
 ### 美术输入与复现
 
 - ZTQ-15 使用本机 `model resources/CHI/ztq-15-armored-warfare.zip` 的 `source/ZTQ-15.zip`。来源为 KojfDiscord 的 Sketchfab “ZTQ-15 (Armored Warfare)”，原脚本注明 CC BY 4.0。本轮调整网格精度，以原 UV、法线和遮蔽制作 4096² 林地涂装，沿用已验证轮轴。
-- 99A、99B 使用本机 `ZTZ99A+Added+Detail.3mf` 的车体、炮塔、炮管、裙板、轮毂等零件，重建底盘、履带和活动挂点。车号 716 与 829 烘焙到各自的 2048² 贴图。04A、ZTZ-100 和 Type-100 SCV 也各自输出 2048² 贴图，保留原有标记。后两车保留沙色。
+- 0.42.3 起 99A、99B 使用用户提供的 `chinese-ztz-99a.zip` 中已装配的 OBJ 和原图，各自输出 4096² 贴图。99B 保留 Type-100 SCV 的遥控站。详见[装甲车辆比例尺和装配](armor-scale.md)。04A、ZTZ-100 和 Type-100 SCV 也各自输出 2048² 贴图，保留原有标记。后两车保留沙色。
 - WZ-8 沿用原始 UV 与源图，输出 2048 × 1024。GJ-11 两套机身由 `gj11_finish.py` 初稿分别加绘接缝、铆钉、检修口和尾部旧化，输出 2048 × 4096。固定翼仍为静态机身、独立起落架和外置挂载。源资产、贴图及生成包留在本机。
-- 先运行 `armor_source.py` 提取套件，Blender 运行 `prepare_ztq15.py -- <解压后的ZTQ-15.obj> development/build/modeling/armor --armor`。在首次绘制前准备原版 GJ-11 初稿，脚本会在工作目录缓存两张 primer。执行 `armor_paint.py`，再用 Blender 执行 `prepare_armor_refresh.py -- --preview` 和 `development/tools/audit/armor_rigs.py`。旧批次入口 `prepare_armor.py` 保留。
+- Blender 运行 `prepare_ztq15.py -- <解压后的ZTQ-15.obj> development/build/modeling/armor --armor`。在首次绘制前准备原版 GJ-11 初稿，脚本会在工作目录缓存两张 primer。执行 `armor_paint.py`，再用 Blender 执行 `prepare_armor_refresh.py -- --preview` 和 `development/tools/audit/armor_rigs.py`。旧批次入口 `prepare_armor.py` 保留。
 - 将 Q15、Z99A、Z99B、ZBD04A、Z100FS、Z100、WZ8、GJ11AT、GJ11LB 的 bridge FBX 导入各自模板，逐个执行 `strip_pilots.py`，重载 `wz8_chi` 后 Repack。Toolkit 对两款 100 的少量朝内面有提示，保留原网格方向。检查打包后的材质分组、纹理去重、飞行员绑定、炮口和弹仓。ECM 分流见[电子战说明](ELECTRONIC_WARFARE.md)。
 
 ### 本机验证记录

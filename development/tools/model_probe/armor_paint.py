@@ -11,7 +11,7 @@ BUILD=ROOT/'development/build/modeling'
 BASE=BUILD/'armor'
 ART=BUILD/'toolkit-workspace/imports/wz8'
 SOURCES=ROOT/'model resources/CHI'
-TANKS=('ZBD04A','Z100FS','Z100','Z99A','Z99B')
+TANKS=('ZBD04A','Z100FS','Z100')
 PALETTES=[
     ['#65714a','#454e37','#313d31','#948a62','#828758'],
     ['#b4a780','#8f896a','#625e49','#ddd0ae','#77795a'],
@@ -81,26 +81,6 @@ def tank(key):
     for _ in range(3100):
         x,y=map(int,rng.integers([0,0],[2048,1021]))
         d.line((x,y,x+int(rng.integers(1,6)),y+1),fill=rng.choice(['#8d866b','#544e3e','#aaa187']))
-    # A second region supplies weathered side armor, without wrapping the
-    # vehicle number over the top deck. Never overlay a second mesh.
-    if key.startswith('Z99'):
-        strip=img.crop((335,458,1715,634)).resize((2048,192))
-        img.paste(strip,(0,1600))
-        d=ImageDraw.Draw(img)
-        for x in range(62,2040,220):
-            d.line((x,1602,x,1790),fill='#212b23',width=3)
-            for y in (1621,1767):
-                d.ellipse((x+9,y-3,x+15,y+3),fill='#343725',outline='#8f9377')
-        # Use the mark library only for the existing stencils.
-        from shared_liveries import texcoords
-        marks=Image.open(src).convert('RGB')
-        for n,c in enumerate(['star',*('716' if key=='Z99A' else '829')]):
-            u,v=zip(*texcoords(c,'CHI'))
-            box=(round(min(u)*marks.width),round((1-max(v))*marks.height),
-                 round(max(u)*marks.width),round((1-min(v))*marks.height))
-            a=np.array(marks.crop(box).resize((148 if not n else 39,59)))
-            mask=(a.max(2)>170).astype('uint8')*255
-            img.paste(Image.fromarray(a),(1296 if not n else 472+n*41,1661),Image.fromarray(mask))
     a=np.array(img,dtype='f')
     for y in range(1024,1792,192):
         a[y:y+192]*=(.78+.23*np.sin(np.linspace(0,np.pi,192)))[:,None,None]
@@ -232,6 +212,8 @@ if __name__=='__main__':
     BASE.mkdir(exist_ok=True)
     for k in TANKS:
         tank(k)
+    from ztz99_art import paint
+    paint()
     light_tank()
     for k in ('WZ8','GJ11AT','GJ11LB'):
         aircraft(k)
