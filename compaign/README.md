@@ -13,6 +13,12 @@
 
 编辑器保存的是设计稿。保存不会更新已安装战役，构建脚本也不会自动把全部设计稿转换为游戏数据。战役工具继续共用仓库的 [地图格式工具](../development/tools/maps/) 与 [原版基线](../development/baseline/)。
 
+## 向东扩展的底图预览
+
+在仓库根目录执行 `python compaign/tools/preview_east.py`。结果放在 `compaign/build/preview-east/`，包括无标注底图、带标注全图、缩略预览和东侧局部。脚本使用本机 Natural Earth 陆地数据和现有战役调色，不写入编辑器工程、正式地形或游戏目录。
+
+试稿把东界从东经 124.35° 移至 127.87°，显示约 39% 的冲绳本岛。东经 122.06° 以西保留原投影，东侧仅压缩较宽海域的横向距离。此图不能按统一比例量距。尚未将投影应用到游戏分区、通路、设施或空间索引。
+
 ## 本机工作文件
 
 - `projects/unfinished-business.json` 是当前设计稿，`projects/unfinished-business.bak.json` 是上一次保存的版本。

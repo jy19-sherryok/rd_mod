@@ -22,7 +22,7 @@ def pixel(lon, lat, size):
     return round((lon - w) / (e - w) * size), round((n - lat) / (n - s) * size)
 
 
-def land_mask(path, size):
+def land_mask(path, size, *, bounds=BOUNDS, project=pixel):
     if hashlib.sha256(path.read_bytes()).hexdigest() != SOURCE_HASH:
         raise ValueError("Expected ne_10m_land.zip v5.1.1")
     with zipfile.ZipFile(path) as archive:
@@ -40,22 +40,21 @@ def land_mask(path, size):
         for i, j in zip(starts, starts[1:]):
             ring = points[i:j]
             x, y = ring.T
-            w, s, e, n = BOUNDS
+            w, s, e, n = bounds
             if x.max() < w or y.max() < s or x.min() > e or y.min() > n:
                 continue
-            draw.polygon([pixel(a, b, size) for a, b in ring], 1)
+            draw.polygon([project(a, b, size) for a, b in ring], 1)
         pos += length
     labels, _ = ndimage.label(np.asarray(mask), np.ones((3, 3)))
     # Only the contiguous mainland is red. All islands and the sea start blue.
     mainland = labels[size // 10, size // 10]
-    assert mainland and labels[pixel(121, 24, size)[::-1]] != mainland
+    assert mainland and labels[project(121, 24, size)[::-1]] != mainland
     return np.where(labels == mainland, 2, labels > 0).astype("uint8")
 
 
-def artwork(source, work):
-    size = 3072
-    mask = land_mask(source, size)
-    Image.fromarray(mask).save(work / "regions.png")
+def base_colors(mask):
+    """Use the same terrain palette, texture and coastal shading for previews and tiles."""
+    size = len(mask)
     rng = np.random.default_rng(1978)
     grain = np.zeros(mask.shape, dtype="f")
     for width, scale in [(24, 4), (120, 4), (420, 3), (1536, 5), (3072, 3)]:
@@ -66,7 +65,14 @@ def artwork(source, work):
     grain += 13 * ((dist > 0) & (dist < 4))
     grain += 7 * ((np.indices(mask.shape)[0] % 256 == 0) | (np.arange(size) % 256 == 0))
     colors = np.array([[44, 77, 99], [63, 127, 156], [155, 75, 63]], "f")
-    img = Image.fromarray(np.clip(colors[mask] + grain[:, :, None], 0, 255).astype("uint8"))
+    return Image.fromarray(np.clip(colors[mask] + grain[:, :, None], 0, 255).astype("uint8"))
+
+
+def artwork(source, work):
+    size = 3072
+    mask = land_mask(source, size)
+    Image.fromarray(mask).save(work / "regions.png")
+    img = base_colors(mask)
     draw = ImageDraw.Draw(img)
     for lon, lat, name in [
         (120.66, 28.0, "WENZHOU"),
