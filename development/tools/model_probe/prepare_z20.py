@@ -7,6 +7,7 @@ from pathlib import Path
 
 import bpy
 import numpy as np
+from mathutils import Matrix
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import prepare_showroom as sc
@@ -19,6 +20,11 @@ assert hashlib.sha256(source.read_bytes()).hexdigest()==json.loads((DEV/'mod/chi
 parts = np.load(DEV/'build/modeling/chi-parts/1.npz')
 meta = json.loads(str(parts['meta']))
 assert meta['original']==59533
+
+# At 24.8 the rotor span was smaller than the game's WZ-9. Keep retail
+# stores and launcher spacing at native size on the 31-unit airframe.
+AIRFRAME=1.25
+FLOOR=-3.15514
 
 
 def geometry(parent, verts, faces, inks, mat):
@@ -34,7 +40,7 @@ def geometry(parent, verts, faces, inks, mat):
             if c<0:
                 u=(x+14)/21
                 side=face.center.y>0
-                v=(768*side+max(2,min(765,192*(.75-z))))/2048
+                v=(768*side+max(32,min(735,192*(.75-z))))/2048
                 if side:
                     u=1-u
             else:
@@ -67,18 +73,18 @@ def gun(root,mat,n,side=0):
         sc.tube((.72,side*1.48,-1.45),(.72,side*1.96,-1.35),.07,2)
         sc.tube((.72,side*1.96,-1.35),at,.057,1)
     else:
-        sc.tube((5.56,0,-1.91),at,.36,6,18)
+        sc.tube((5.56,0,-1.91),at,.30,6,18)
     finish(node('Mount_'+str(n),root),mat)
     yaw=node(f'Tourelle_{n:02}',root,at)
-    drop=.1 if door else .33
-    r=.105 if door else .32
+    drop=.1 if door else .33/AIRFRAME
+    r=.105 if door else .32/AIRFRAME
     sc.tube((0,0,.04),(0,0,-drop*.6),r,1,16)
     for s in (-1,1):
         box(0,s*r*.74,-drop*.62,r*1.14,r*.34,drop*1.08,2)
     finish(yaw,mat)
     pitch=node(f'Axe_Canon_{n:02}',yaw,(0,0,-drop))
     barrel=node(f'Canon_{n:02}',pitch)
-    size=1 if door else 1.65
+    size=1 if door else 1.65/AIRFRAME
     box(0,0,0,.55*size,.135*size,.16*size,1)
     box(-.26*size,0,.068*size,.22*size,.15*size,.05*size,2)
     if door:
@@ -101,23 +107,28 @@ def racks(root,mat,aa):
     if aa:
         frame=node('Canon_01',node('Axe_Canon_01',node('Tourelle_01',frame)))
     for i,s in enumerate((-1,1),1):
-        box(-.36,2.61*s,-.31,1.05,2.36,.18,6)
-        sc.tube((-.33,s*1.48,-1.45),(-.33,s*2.88,-.40),.076,1)
+        box(-.36,2.42*s,-.31,.84,1.98,.144,6)
+        sc.tube((-.33,s*1.48,-1.45),(-.33,s*2.62,-.38),.061,1)
+        # Reduce the rack about its wing root, sockets included.
+        start=len(sc.v)
+        def point(x,y,z):
+            return (-.36+(x+.36)/AIRFRAME,s*(1.56+(abs(y)-1.56)/AIRFRAME),-.31+(z+.31)/AIRFRAME)
         box(-.36,s*3.49,-.55,.76,.19,.45,1)
         for j,y in enumerate((3.816,3.165)):
             box(-.36,s*y,-.72,1.4,.11,.085,2)
             if aa:
                 box(-.36,s*y,-1.252,1.4,.11,.085,2)
                 for level in (0,1):
-                    node(f'AA_1_{i+2*j+4*level}',frame,(-.36,s*y,-.88-.532*level))
+                    node(f'AA_1_{i+2*j+4*level}',frame,point(-.36,s*y,-.88-.532*level))
         box(-.36,s*3.49,-.72,.57,.84,.12,1)
         if aa:
             box(-.36,s*3.49,-1.25,.57,.84,.12,1)
             box(-.36,s*3.49,-.99,.45,.09,.55,1)
         else:
             box(-.36,s*2.47,-.5,.74,.17,.28,1)
-            node(f'AS_1_{i}',root,(-.36,s*2.47,-.64))
-            node(f'AS_2_{i}',root,(-.36,s*3.49,-.76))
+            node(f'AS_1_{i}',root,point(-.36,s*2.47,-.64))
+            node(f'AS_2_{i}',root,point(-.36,s*3.49,-.76))
+        sc.v[start:]=[point(*v) for v in sc.v[start:]]
     finish(frame,mat)
 
 
@@ -162,9 +173,22 @@ def make(key):
         racks(root,mat,key=='Z20AA')
     if key=='Z20AT':
         gun(root,mat,1)
+    # Bake uniform scale on the wheel plane. Keep bind scales at one so
+    # turret, rotor and store operators do not inherit a second transform.
+    for obj in scene.objects:
+        if obj==root:
+            continue
+        obj.location*=AIRFRAME
+        if obj.type=='MESH':
+            obj.data.transform(Matrix.Scale(AIRFRAME,4))
+        if obj.parent==root:
+            if obj.type=='MESH':
+                obj.data.transform(Matrix.Translation((0,0,FLOOR*(1-AIRFRAME))))
+            else:
+                obj.location.z+=FLOOR*(1-AIRFRAME)
     sc.publish(key,main.data,main,image,atlas)
     if '--preview' in sys.argv:
-        sc.preview(key,None,.30)
+        sc.preview(key,None,.36,backface_culling=True)
 
 
 for key in ('Z20SUP','Z20TR','Z20AA','Z20AT'):

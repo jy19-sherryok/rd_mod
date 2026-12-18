@@ -166,6 +166,39 @@ def segment(i,v,f,g,m):
     return part,pivots
 
 
+def orient_z20(pts,faces,ids):
+    # Mirrored source nodes have mixed handedness. Work per edge-connected
+    # shell, retaining opposite windings on zero-volume two-sided sheets.
+    mesh=trimesh.Trimesh(pts,faces,process=False)
+    assert mesh.is_winding_consistent
+    faces=faces.copy()
+    panels=[]
+    for rows in trimesh.graph.connected_components(mesh.face_adjacency,min_len=4):
+        tri=pts[faces[rows]]
+        a,b,c=(tri-tri.mean((0,1))).transpose(1,0,2)
+        volume6=np.einsum('ij,ij->',a,np.cross(b,c))
+        if volume6 < -1e-9:
+            faces[rows]=faces[rows,::-1]
+        if len(rows)<4000:
+            continue
+        assert volume6 < -500
+        # Two six-edge openings along the engine cowls. Use the authored
+        # rim vertices, without adding a second skin over neighbouring faces.
+        shell=trimesh.Trimesh(pts,faces[rows],process=False)
+        edges=shell.edges[trimesh.grouping.group_rows(shell.edges_sorted,require_count=1)]
+        rim=np.unique(edges)
+        x,y,z=pts[rim].T
+        for s in (-1,1):
+            lip=rim[(x>-4.1)&(x<-2.7)&(s*y>.9)&(z>1)]
+            a,b,c,d,e,f=lip[np.argsort(pts[lip,0])]
+            patch=np.array([[a,b,c],[b,d,c],[c,d,f],[d,e,f]])
+            panels.extend(patch if (edges==[b,a]).all(1).any() else patch[:,::-1])
+    assert len(panels)==8
+    faces=np.vstack((faces,panels))
+    assert trimesh.Trimesh(pts,faces,process=False).is_winding_consistent
+    return faces,np.append(ids,np.full(len(panels),44))
+
+
 def build(i,spec):
     v,f,g,m=read(i,spec['hash'])
     parts,pivots=segment(i,v,f,g,m)
@@ -226,8 +259,9 @@ def build(i,spec):
             root=np.unique(faces[ids==24])
             root=root[abs(pts[root,1])<.11]
             pts[root,1]*=.54
-            out[name+'_m']=ids[keep]
-            out[name+'_f']=faces=faces[keep]
+            faces,ids=orient_z20(pts,faces[keep],ids[keep])
+            out[name+'_m']=ids
+            out[name+'_f']=faces
         meta['parts'][name]=len(faces)
     print(i,len(f),'->',sum(meta['parts'].values()),meta['parts'],flush=True)
     np.savez(OUT/f'{i}.npz',meta=json.dumps(meta),**out)

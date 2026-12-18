@@ -35,9 +35,9 @@ def paint(key, number):
         for j in range(12):
             x=-3.85+j*.046
             pen.line((*xy(x,.41),*xy(x-.068,.06)),(10,14,15),5)
-        pen.text(xy(-6.36,-1.12),str(61020+number),font=ImageFont.truetype('arialbd.ttf',45),
+        pen.text(xy(-6.36,-1.04),str(61020+number),font=ImageFont.truetype('arialbd.ttf',45),
                  anchor='mm',fill=(188,182,145))
-        cx,cy=xy(-4.47,-1.35)
+        cx,cy=xy(-3.64,-1.14)
         pen.rectangle((cx-85,cy-13,cx+85,cy+13),(173,49,37),outline=(216,173,79),width=3)
         star=[(cx+math.sin(i*math.pi/5)*r,cy-math.cos(i*math.pi/5)*r)
               for i,r in enumerate([49,21]*5)]

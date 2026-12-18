@@ -520,7 +520,7 @@ def depth(obj):
     return 0 if obj.parent is None else 1+depth(obj.parent)
 
 
-def preview(key,leg,scale=.405):
+def preview(key,leg,scale=.405,*,backface_culling=False):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene=bpy.context.scene
     for name in ((key,leg) if leg else (key,)):
@@ -533,6 +533,7 @@ def preview(key,leg,scale=.405):
     cam.ortho_scale=scale
     scene.render.engine='BLENDER_WORKBENCH'
     scene.display.shading.color_type='TEXTURE'
+    scene.display.shading.show_backface_culling=backface_culling
     scene.display.shading.studio_light='paint.sl'
     scene.display.shading.show_cavity=True
     scene.display.shading.cavity_type='BOTH'

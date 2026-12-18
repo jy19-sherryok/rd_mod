@@ -69,7 +69,7 @@ def extend(selected,units,weapons,config):
         assert load['id']==spec['id']
         spec.update(serializer_id=squad['serializer_id'],branch='INF',passenger=True,
                     slots=list(ammunition(load,weapons,squad['labels'])))
-        spec['rides'].append('Z-20')
+        spec['rides']=['Z-20']
         if platform=='CHI_f1eba530db':
             spec['deck_types']=['airborne']
         if platform=='CHI_2760d4ea44':
@@ -124,11 +124,12 @@ def stations(spec,d,turrets,clone,ref):
         mount,=d.read(src)['MountedWeaponDescriptorList']
         other=clone(mount['ref'],'right-gun',EffectTag='weapon_effet_tag2',
                     SalvoStockIndex=1,SalvoStockIndex_ForInterface=1)
-        return [ref(clone(src,'left',NbFX=1,AngleRotationBase=-math.pi/2,AngleRotationMax=math.radians(150))),
+        # Positive game yaw points towards negative Blender Y (port socket).
+        return [ref(clone(src,'left',NbFX=1,AngleRotationBase=math.pi/2,AngleRotationMax=math.radians(150))),
                 ref(clone(src,'right',NbFX=1,Tag='tourelle2',TagIndex=2,MountedWeaponDescriptorList=[ref(other)],
                           TargetPositionPhysicalPropertyName='TargetPositionTurret2',
                           FlyingTimeAndHitPhysicalPropertyName='FlyingTimeAndHit2',
-                          AngleRotationBase=math.pi/2,AngleRotationMax=math.radians(150)))]
+                          AngleRotationBase=-math.pi/2,AngleRotationMax=math.radians(150)))]
     if spec['key']=='Z20AT':
         return [turrets[0],ref(clone(turrets[1]['ref'],'pods',NbFX=2)),
                 ref(clone(turrets[2]['ref'],'akd',NbFX=4))]
@@ -268,7 +269,7 @@ def verify(d,cards,specs,spk,stage,guid):
             links=mod('Transportable').get('TransportListAvailableForSpawn',[])
             aircraft=[x['ref'] for x in links if x['ref'] in ids]
             if aircraft:
-                assert aircraft==[fleet['Z20TR']['unit']]
+                assert links==[{'ref':fleet['Z20TR']['unit']}]
                 riders.add(c['serializer_id'])
                 assert u['Factory']==6 and specs[c['id']]['branch']=='INF'
                 assert mod('Damage')['MaxDamages']==specs[c['id']]['fields']['squad_size']
@@ -315,6 +316,8 @@ def verify(d,cards,specs,spk,stage,guid):
         if key=='Z20TR':
             assert mod('Transporter')['Categories']==['infanterie']
             assert [t['TagIndex'] for t in turrets]==[1,2]
+            for t,sign in zip(turrets,(1,-1),strict=True):
+                assert math.isclose(t['AngleRotationBase'],sign*math.pi/2,abs_tol=1e-6)
             assert [x.get('SalvoStockIndex',0) for x in mounts]==[0,1]
             for i,t in enumerate(turrets,1):
                 event,fx=v['Actions'][i-1]

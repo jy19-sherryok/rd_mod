@@ -1052,14 +1052,14 @@ def bind_transports(e,result,cards):
             e.patch(c['unit'],Modules=list(m.items()))
             e.patch(c['company'],Modules=list(cm.items()))
             continue
-        extra=cards[c['id']].get('rides',[])
-        if not extra:
-            continue
         u=c['unit']
         m=dict(d.read(u)['Modules'])
+        rides=cards[c['id']].get('rides')
+        if rides is None and not (ROSTER=='wz8' and 'GroupeCombat' in m):
+            continue
+        # Only deck purchases use the allowlist. Preserve field boarding categories.
         base=body(d,m['Transportable'])
-        options=d.read(base)['TransportListAvailableForSpawn']
-        choices=[fleet[k] for k in extra]+options
+        choices=[fleet[k] for k in rides or []]
         private=e.clone(base,'chi2030/'+c['id']+'/transport')
         m['Transportable']=e.ref(e.patch(private,TransportListAvailableForSpawn=choices))
         e.patch(u,Modules=list(m.items()))
@@ -1408,12 +1408,33 @@ def aircraft_profiles(stage,d,report,guid):
     path.write_text('\n'.join(lines)+'\n')
 
 
+def verify_transports(d,cards,specs):
+    names={c['unit']:c['name'] for c in cards}
+    for c in cards:
+        mods=dict(d.read(c['unit'])['Modules'])
+        spec=specs[c['id']]
+        if 'rides' not in spec and not (ROSTER=='wz8' and 'GroupeCombat' in mods):
+            continue
+        rider=d.read(body(d,mods['Transportable']))
+        donor=dict(d.read(c['donor'])['Modules'])
+        base=d.read(body(d,donor['Transportable']))
+        choices=rider['TransportListAvailableForSpawn']
+        assert [names[a['ref']] for a in choices]==spec.get('rides',[])
+        assert rider==dict(base,TransportListAvailableForSpawn=choices)
+        for option in choices:
+            vehicle=dict(d.read(option['ref'])['Modules'])
+            carrier=d.read(body(d,vehicle['Transporter']))
+            assert set(carrier['Categories']).intersection(rider['Categories'])
+
+
 def verify(d, report, stage, packed):
     from weapon_targets.shot_fx import paths
     from equipment_polish.build_data import texture_entry
     db = report['china']
     assert digest(stage/'chi-plan.json')==db['plan']
     cards = db['cards']
+    if cards:
+        verify_transports(d,cards,json.loads((stage/'chi-plan.json').read_bytes()))
     profiles = (stage/'datalink_data.h').read_text()
     assert ('#define RD_NATIVE_LINK_TRAIL 1' in profiles)==('blue' in report['bomb_fx'])
     if ROSTER=='wz8':
@@ -1483,12 +1504,6 @@ def verify(d, report, stage, packed):
         if 'ENG' in c['tags']:
             assert mounted=={133484} and c['stocks'][0]==5000
         spec = specs[c['id']]
-        if 'rides' in spec:
-            choices=d.read(body(d,mods['Transportable']))['TransportListAvailableForSpawn']
-            names={a['unit']:a['name'] for a in cards}
-            assert [names.get(a['ref']) for a in choices[:len(spec['rides'])]]==spec['rides']
-            for option in choices:
-                assert 'Transporter' in dict(d.read(option['ref'])['Modules'])
         if spec.get('vehicle'):
             key=spec['vehicle']
             art=d.read(appearance(d,mods['ApparenceModel']))
