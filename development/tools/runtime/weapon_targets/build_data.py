@@ -274,6 +274,15 @@ def main():
                                   if n.endswith(r'\localisation\unites.dic')})
     guid = lambda i: '{{'+','.join(str(x) for x in bytes.fromhex(after.read(i)['DescriptorId']))+'}}'
     tags=catalog(after,result,config['ammo_tags'])
+    # The showroom plugin is built only for this combined profile. Keep identities
+    # synchronized with every loadout, including LINK, without copying game IDs.
+    from weapon_targets.flight import PLANES, M
+    spans = {k:max(v[1:]) for k,v in PLANES.items() if max(v[1:]) >= 30}
+    spans['Y20'] = 47
+    apron = [c for c in result['china'].get('cards',[]) if c.get('mesh') in spans]
+    rows = ['{'+guid(c['unit'])+','+str(round(spans[c['mesh']]*M*100))+'}' for c in apron]
+    (STAGE/'showroom_units.h').write_text(
+        'constexpr std::array<DisplayUnit,'+str(len(rows))+'> apronUnits{{'+','.join(rows)+'}};\n')
     result['ammo_tags']=tags
     lines = ['#pragma once','#include <array>','#include <cstdint>',
              'namespace rd::weapon_targets::data {','using Guid=std::array<std::uint8_t,16>;']

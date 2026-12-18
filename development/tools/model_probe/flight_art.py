@@ -289,12 +289,19 @@ def project(k, img, v, m, rng):
             (11, 7),
         ]:
             t[m == mat] = swatch(idx)
+    elif k in ("F20A", "F35A", "F35N"):
+        t[(x < -0.365 * length) & (abs(y) < 0.113 * span) & (z < 0.48)] = swatch(2)
+        # A continuous longitudinal UV also removes the stepped radome seam.
+        nose = v[:, :, 0].min(1) > .374 * length
+        u = 2220 + 5600 * (v[nose, :, 0] / length - .374)
+        t[nose] = np.stack((u, 1280 + 8 * v[nose, :, 1]), axis=2) / 3072
+        draw.rectangle((2180, 1750, 3000, 1830), paint(0))
+        draw.rectangle((2410, 1750, 3000, 1830), "#64717b")
+        draw.line((2410, 1750, 2410, 1830), paint(-32), 3)
+        canopy(k, img, v, t, base)
     else:
         t[(x < -0.365 * length) & (abs(y) < 0.113 * span) & (z < 0.48)] = swatch(2)
         xx, zz, rr = {
-            "F20A": (0.282, 0.63, 0.66),
-            "F35A": (0.285, 0.57, 0.59),
-            "F35N": (0.285, 0.57, 0.59),
             "F36": (0.226, 0.77, 1.18),
             "F50": (0.306, 0.44, 0.77),
         }[k]
@@ -302,6 +309,52 @@ def project(k, img, v, m, rng):
         t[glass & (z > zz)] = swatch(0)
         t[x > 0.408 * length] = swatch(7)
     return t
+
+
+def canopy(k, img, v, t, base):
+    """Unroll the actual crown. Keep glazing and the gasket on one continuous UV island."""
+    j20 = k == "F20A"
+    start = 3.6 if j20 else 2.62
+    # The forward corners of the ventral projection are clear of the canards.
+    left, top, width, height = 2160, 961, 900, 310
+    atlas = t * (3072, -3072) + (0, 3072)
+    assert not np.any(
+        (atlas[:, :, 0].max(1) > left - 4)
+        & (atlas[:, :, 1].max(1) > top - 4)
+        & (atlas[:, :, 1].min(1) < top + height + 4)
+    )
+    x, y, z = v.transpose(2, 0, 1)
+    patch = ((x > start) & (x < start + 4.34) & (abs(y) < 0.97) & (z > 0.27)).all(1)
+    u = (x[patch] - start) * 200 + left + 16
+    w = top + height / 2 - 96 * np.arctan2(y[patch], z[patch] - 0.18)
+    t[patch] = np.stack((u, 3072 - w), axis=2) / 3072
+
+    # Sill sections in metres from the aircraft origin and radians from the crown.
+    # Interpolate the squared angle for a rounded end at each windscreen.
+    if j20:
+        profile = [(4.22, 0), (4.36, .51), (4.63, .71), (5.15, .84),
+                   (5.85, .94), (6.38, .98), (6.78, .93), (7.14, .67), (7.38, 0)]
+        bow, slope = 6.03, .38
+    else:
+        profile = [(3.06, 0), (3.24, .56), (3.64, .79), (4.26, .88),
+                   (4.95, .94), (5.48, .98), (5.92, .91), (6.24, .60), (6.43, 0)]
+        bow, slope = 5.32, .26
+    # Draw directly on the model's paint sheet. No overlapping transparent shell.
+    a, x = np.mgrid[:height, :width] + .5
+    x = start + (x - 16) / 200
+    a = abs(a - height / 2) / 96
+    xp, ap = np.array(profile).T
+    limit = np.interp(x, xp, ap**2) - 3 * np.maximum(0, np.maximum(xp[0] - x, x - xp[-1]))
+    edge = (limit - a**2) / (2 * np.sqrt(np.maximum(limit, 0) + .12))
+    rib = abs(x - bow - slope * a**2)
+    rgb = np.broadcast_to(np.array(base, float), (*x.shape, 3)).copy()
+    tint = np.array([53, 69, 79]) if j20 else np.array([51, 70, 83])
+    sheen = 19 * np.exp(-((a - .32) / .23) ** 2) - 19 * a + 4 * np.cos(5 * x)
+    rgb[edge > 0] = (tint + sheen[:, :, None])[edge > 0]
+    for bound, color in [(.071, (39, 48, 53)), (.049, np.array(base) + 18),
+                         (.029, np.array(base) - 4)]:
+        rgb[(abs(edge) < bound) | ((edge > 0) & (rib < bound * .64))] = color
+    img.paste(Image.fromarray(rgb.astype("uint8")), (left, top))
 
 
 def swatch(i):

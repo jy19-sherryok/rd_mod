@@ -3,6 +3,7 @@
 #define NOMINMAX
 #include <windows.h>
 #include <array>
+#include <cmath>
 #include <cstdint>
 #include <cstring>
 #include <cwchar>
@@ -102,6 +103,9 @@ unsigned __fastcall spawn_queue(void* manager,void*,unsigned factory) {
     for(const auto& c:extra) if(factory==c.factory) return at<Original>(0xc17440)(manager,c.queue);
     return at<Original>(0xc17440)(manager,factory);
 }
+#ifdef RD_SHOWROOM
+#include "showroom.h"
+#endif
 int install() {
     if(api->module_base("WarGame3.exe")!=0x400000) return WRG_ERR_VERSION;
     struct Patch { unsigned address; std::vector<std::uint8_t> before,after; };
@@ -119,6 +123,18 @@ int install() {
         std::memcpy(p.before.data()+1,&before,4); std::memcpy(p.after.data()+1,&after,4);
         patches.push_back(p);
     };
+#ifdef RD_SHOWROOM
+    call(0xd0b018,0xd06830,reinterpret_cast<unsigned>(&showroom::update));
+    call(0xd0693b,0xd07ea0,reinterpret_cast<unsigned>(&showroom::primary));
+    call(0xd069b3,0xd07ea0,reinterpret_cast<unsigned>(&showroom::comparison));
+    word(0x1980e88,0x9559d0,reinterpret_cast<unsigned>(&showroom::frame));
+    call(0x958495,0x9558d0,reinterpret_cast<unsigned>(&showroom::height));
+    Patch pose{0x9576db,{0xf3,0x0f,0x11,0x44,0x24,0x5c,0xff,0x50,0x04},
+                       {0xe8,0,0,0,0,0x90,0x90,0x90,0x90}};
+    const auto offset=reinterpret_cast<unsigned>(&showroom::targetBridge)-pose.address-5;
+    std::memcpy(pose.after.data()+1,&offset,4);
+    patches.push_back(pose);
+#endif
     for(unsigned site:{0x11da885u,0x12b5c77u})
         call(site,0xc9f630,reinterpret_cast<unsigned>(&short_name));
     for(unsigned site:{0x118ea02u,0x118ea8au,0x118eb1au,0x12be281u,0x12cf66du,0x12e073bu})
@@ -132,7 +148,7 @@ int install() {
                        0xba4c15u,0xbce1f0u,0xc0bf0eu,0xc0bfb8u,0x1349f03u})
         call(site,0xc17440,reinterpret_cast<unsigned>(&spawn_queue));
     for(const auto& p:patches) {
-        std::array<std::uint8_t,5> actual{};
+        std::array<std::uint8_t,9> actual{};
         if(api->read_mem(p.address,actual.data(),p.before.size())!=WRG_OK ||
            std::memcmp(actual.data(),p.before.data(),p.before.size())) {
             api->log("special-category: incompatible site=%08x",p.address); return WRG_ERR_VERSION;

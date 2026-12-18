@@ -24,6 +24,42 @@ def node(name, parent=None, pos=(0, 0, 0)):
     return o
 
 
+def repair_print(v, t):
+    """Cancel opposite STL facets and retriangulate the folded J-20A crown."""
+    from mathutils.geometry import delaunay_2d_cdt
+
+    xyz, first, inv = np.unique(v.reshape(-1, 3), axis=0, return_index=True, return_inverse=True)
+    f = inv.reshape(-1, 3)
+    # The STL includes coincident front/back pairs and triples. Removing just
+    # one triangle per pair leaves isolated, sometimes inward-facing shards.
+    _, index, count = np.unique(np.sort(f, axis=1), axis=0, return_inverse=True, return_counts=True)
+    index = index.ravel()
+    winding = (f > np.roll(f, -1, axis=1)).sum(1) * 2 - 3
+    balance = np.bincount(index, winding)
+    keep = np.flatnonzero((count[index] % 2 == 1) & (winding == balance[index]))
+    ids = np.sort(keep[np.unique(index[keep], return_index=True)[1]])
+    x, y, z = v[ids].mean(1).T
+    patch = (x > 4) & (x < 7.45) & (abs(y) < .59) & (z > .46)
+    nodes, local = np.unique(f[ids[patch]], return_inverse=True)
+    tri = local.reshape(-1, 3)
+    edges = np.vstack([tri[:, [i, (i + 1) % 3]] for i in range(3)])
+    edges, times = np.unique(np.sort(edges, axis=1), axis=0, return_counts=True)
+    rim = edges[times % 2 == 1]
+    assert np.all(np.unique(rim, return_counts=True)[1] == 2)
+    points = [Vector(p) for p in xyz[nodes, :2]]
+    _, _, faces, sources, _, _ = delaunay_2d_cdt(points, rim.tolist(), [], 1, 1e-7)
+    assert faces and all(len(a) == 1 for a in sources)
+    mapped = np.array(sources).ravel()[np.array(faces)]
+    check = np.vstack([mapped[:, [i, (i + 1) % 3]] for i in range(3)])
+    check, times = np.unique(np.sort(check, axis=1), axis=0, return_counts=True)
+    assert np.array_equal(check[times == 1], rim) and times.max() == 2
+    new = nodes[mapped]
+    a, b, c = xyz[new].transpose(1, 0, 2)
+    assert (np.cross(b - a, c - a)[:, 2] > 0).all()
+    other = ids[~patch]
+    return np.vstack((v[other], xyz[new])), np.vstack((t[other], t.reshape(-1, 2)[first[new]]))
+
+
 def split(parent, v, t, n=4600):
     # Simplify a connected surface before slicing the vertex buffers so
     # adjacent panels cannot drift apart at LOD boundaries.
@@ -129,15 +165,22 @@ def pieces(k, base):
     elif s == "FWL":
         stations(1, [(-0.5, 1.51, -0.65, 0.41), (-0.54, 2.55, -0.66, 0.41)])
     elif s == "FH6":
+        # Six native shoes are already in $body. Measure their lower edges
+        # in the exported frame. Only the middle shoe needs twin ejectors.
         stations(
             1,
             [
-                (-0.38, 2.75, -1.99, 0.53),
-                (-2.41, 6.86, -1.93, 0.53),
-                (-4.76, 9.94, -1.89, 0.42),
-                (-5.10, 10.87, -1.91, 0.43),
+                (3.026, 2.716, -2.272, 0),
+                (0.440, 6.483, -2.418, 0),
+                (-1.826, 9.934, -2.251, 0),
+                (0.440, 7.203, -2.418, 0),
             ],
         )
+        for sign in (-1, 1):
+            for x in (-0.16, 1.04):
+                box(x, sign * 6.843, -2.199, .18, .85, .125, 8)
+                for y in (6.483, 7.203):
+                    box(x, sign * y, -2.261, .21, .096, .072, 6)
         if k == "FH6J":
             fixed("XEL", -6.24, 16.49, -1.39)
             oval(-1.5, 0, 0.16, 1.35, 0.78, 0.43, 7)
@@ -210,6 +253,10 @@ def build(k):
     scene.unit_settings.scale_length = 0.01
     d = np.load(out / (k + "-air.npz"))
     v, t, prop = d["v"] * M, d["t"], d["prop"]
+    if k == "F20A":
+        v, t = repair_print(d["v"], t)
+        v *= M
+        prop = np.zeros(len(v), dtype=bool)
     s, length, span = PLANES[k]
     base = node("Chassis")
     x = -length * 0.38

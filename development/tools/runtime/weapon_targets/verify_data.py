@@ -31,6 +31,30 @@ def verify():
     smoke_units=smoke_stock.verify(before_smoke,candidate.get(MEMBER),r)
     assert len(smoke_units)==r['smoke_stock']['units']
     d=AircraftEditor(before_smoke).db
+    # Read the display registry back against actual deployment descriptors,
+    # including independently selectable LINK variants.
+    from weapon_targets.flight import M, PLANES
+    cards = r['china']['cards']
+    expected_apron = {}
+    for card in cards:
+        k = card.get('mesh')
+        if k == 'Y20':
+            span = 47
+        elif k in PLANES and max(PLANES[k][1:]) >= 30:
+            span = max(PLANES[k][1:])
+        else:
+            continue
+        key = bytes.fromhex(d.read(card['unit'])['DescriptorId'])
+        assert len(key)==16 and key not in expected_apron
+        expected_apron[key] = round(span * M * 100)
+    import re
+    text = (STAGE/'showroom_units.h').read_text()
+    entries = re.findall(r'\{\{([0-9,]+)\}\},(\d+)',text)
+    assert len(entries) == len(expected_apron)
+    assert {bytes(map(int,k.split(','))):int(v) for k,v in entries} == expected_apron
+    if expected_apron:
+        assert {'FH6J','FH6K','FKJ2','Y20'} <= {c.get('mesh') for c in cards}
+    print('PASS showroom GUID and span readback',len(entries))
     assert config['integrate_top_attack'] and r['missile']
     mechanics=STAGE/'missile'
     assert digest(mechanics/'NDF_Win.dat')==r['missile']['ndf_sha256']
