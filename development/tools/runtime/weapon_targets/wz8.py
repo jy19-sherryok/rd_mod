@@ -383,7 +383,7 @@ def verify(d,report,stage,packed):
     assert d.read(catalog)['PlayableUnits']==playable+[{'ref':c['unit']} for c in combined]
     assert not set(RETIRED_TANKS).intersection(dict(d.read(serial)['PactUnitIds']))
     for retired in RETIRED_TANKS.values():
-        assert d.read(retired)==dict(base.read(retired),ShowInMenu=[False]*5)
+        assert d.read(retired)==dict(base.read(retired),ShowInMenu=[False]*5,MaxPacks=0,MaxDeployableAmount=[0]*5)
     assets = Edat(stage/'c625/130278/131544/ZZ_1.dat')
     for path in assets.entries:
         if path.endswith(('skeleton_all.spk','skeleton_us.spk')):

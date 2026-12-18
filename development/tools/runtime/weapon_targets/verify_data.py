@@ -381,7 +381,7 @@ def verify_aps(old,d,r,c):
     uid=c['unit'];u=d.read(uid);before=old.read(uid);mods=dict(u['Modules']);om=dict(before['Modules'])
     from weapon_targets.china import RETIRED_TANKS
     if uid in RETIRED_TANKS.values():
-        before=dict(before,ShowInMenu=[False]*5)
+        before=dict(before,ShowInMenu=[False]*5,MaxPacks=0,MaxDeployableAmount=[0]*5)
     assert {k:v for k,v in u.items() if k!='Modules'}=={k:v for k,v in before.items() if k!='Modules'}
     assert {k:v for k,v in mods.items() if k not in ('WeaponManager','ApparenceModel')}=={
         k:v for k,v in om.items() if k not in ('WeaponManager','ApparenceModel')}

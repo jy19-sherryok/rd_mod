@@ -32,7 +32,7 @@ def retire_tanks(editor, report):
     cards=d.read(catalog)['PlayableUnits']
     for slot,uid in RETIRED_TANKS.items():
         assert dict(ids)[slot]=={'ref':uid} and cards.count({'ref':uid})==1
-        editor.patch(uid,ShowInMenu=[False]*5)
+        editor.patch(uid,ShowInMenu=[False]*5,MaxPacks=0,MaxDeployableAmount=[0]*5)
     editor.patch(serial,PactUnitIds=[row for row in ids if row[0] not in RETIRED_TANKS])
     editor.patch(catalog,PlayableUnits=[r for r in cards if r['ref'] not in RETIRED_TANKS.values()])
 

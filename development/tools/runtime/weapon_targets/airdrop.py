@@ -52,12 +52,18 @@ def build(packed,report,config):
                     _ShortDatabaseName='Descriptor_Marker_RD_Debris_'+key,
                     Modules=list(dict(mods(report['naval']['parked']),ApparenceModel=ref(app)).items()))
     cards=[]
-    for c in config:
+    # Old profiles import the AB_126643 unit and company by path and GUID.
+    # Preserve those identities without creating a slot, cargo or wreck.
+    legacy={'donor':126643}
+    for c in [*config,legacy]:
         i=c['donor']
         u=d.read(i)
         assert u['MotherCountry']=='CHI' and u['Factory'] in ORDER
         key='AB_'+str(i)
         m=mods(i)
+        if c is legacy:
+            tank,=[t['unit'] for t in report['china']['cards'] if t.get('vehicle')=='Q15']
+            m['ApparenceModel']=mods(tank)['ApparenceModel']
         m.pop('Cadavre',None)
         if i==128043:
             m['Halo']=ref(selector)
@@ -80,6 +86,10 @@ def build(packed,report,config):
         uid=copy(i,key+'/unit',Factory=AIRBORNE,Modules=list(m.items()),ClassNameForDebug='Unit_RD_SPECIAL_'+key,
                  _ShortDatabaseName='Descriptor_Unit_RD_SPECIAL_'+key,MaxPacks=1,
                  MaxDeployableAmount=c.get('available',u['MaxDeployableAmount']))
+        if c is legacy:
+            e.patch(uid,Factory=u['Factory'],ShowInMenu=[False]*5,MaxPacks=0,MaxDeployableAmount=[0]*5)
+            retired=dict(source=key,unit=uid,company=co)
+            continue
         wreck=debris(m,key) if not transport else None
         water=None
         if movement in (2,5):
@@ -98,9 +108,9 @@ def build(packed,report,config):
     e.patch(serial,PactUnitIds=ids+[[c['serializer_id'],ref(c['unit'])] for c in cards])
     e.patch(catalog,PlayableUnits=d.read(catalog)['PlayableUnits']+[ref(c['unit']) for c in cards])
     plane,=[c['unit'] for c in report['china']['cards'] if c['role']=='TRANSPORT_PLANE']
-    report['airdrop']=dict(cards=cards,plane=plane,marker=marker,mesh=model,halo=tagged)
+    report['airdrop']=dict(cards=cards,retired=retired,plane=plane,marker=marker,mesh=model,halo=tagged)
     packed,_=e.finish()
-    return export_units(packed,cards)
+    return export_units(packed,[*cards,retired])
 
 
 def header(info,guid,tickets):
@@ -125,6 +135,14 @@ def verify(d,r,config):
     assert [c['serializer_id'] for c in cards]==[1015,1016,1018,1019,1020,1021,1022]
     assert 1017 not in dict(d.read(r['c625']['serializer'])['PactUnitIds'])
     assert all(c['donor']!=126643 for c in cards)
+    retired=info['retired']
+    assert retired['source']=='AB_126643'
+    unit=d.read(retired['unit'])
+    assert unit['DescriptorId']=='793e66d979b8a475eed88ad946c577f8'
+    assert d.read(retired['company'])['DescriptorId']=='6e53d9db381343eb112194dcb2aa535f'
+    assert unit['Factory']==9 and not any(unit['ShowInMenu'])
+    assert not unit['MaxPacks'] and not any(unit['MaxDeployableAmount'])
+    assert {'ref':retired['unit']} not in d.read(r['c625']['catalog'])['PlayableUnits']
     def operators(module):
         view=d.read(module)['Depiction']['ref']
         return d.read(d.read(view)['DepictionTemplate']['ref'])['Operators']
