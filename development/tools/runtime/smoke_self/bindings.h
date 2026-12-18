@@ -93,6 +93,8 @@ inline const Binding* binding_for(const void* descriptor) {
         if(rd::weapon_targets::data::matches(guid,unit))return &kC625Binding;
     for(const auto& unit:rd::weapon_targets::data::chi_land_units)
         if(rd::weapon_targets::data::matches(guid,unit))return &kLandBinding;
+    for(const auto& unit:rd::weapon_targets::data::chi_heli_units)
+        if(rd::weapon_targets::data::matches(guid,unit))return &kHeliBinding;
     for(const auto& unit:rd::weapon_targets::data::chi_naval_units)
         if(rd::weapon_targets::data::matches(guid,unit))return &kNavalBinding;
 #endif

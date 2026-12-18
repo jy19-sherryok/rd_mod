@@ -180,7 +180,8 @@ def catalog(db, report, spec):
         tags = common_tags([t for _,t in sources],families)
         targets.append(entry(mid,kinds.pop(),tags))
     for uid in report['fpv_units']:
-        targets.append(entry(uid,Kind.OTHER,{'FPV','PLAYER_CONTROL','TARGETABLE','VARIABLE_PAYLOAD'}))
+        payload='NO_DIRECT_DAMAGE' if uid==report.get('china',{}).get('recon',{}).get('unit') else 'VARIABLE_PAYLOAD'
+        targets.append(entry(uid,Kind.OTHER,{'FPV','PLAYER_CONTROL','TARGETABLE',payload}))
     return dict(schema=spec['schema'],groups=spec['groups'],
                 counts=dict(Counter(t for row in ammo for t in row['tags'])),
                 ammo=ammo,targets=targets)

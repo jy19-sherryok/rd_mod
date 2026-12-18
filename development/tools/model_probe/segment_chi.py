@@ -191,6 +191,10 @@ def build(i,spec):
         if len(faces)>limit:
             # Preserve fragile cab panels and closed faces before reducing fine detail.
             keep=np.zeros(len(faces),bool)
+            if name==CH and i==1:
+                # CN001's glazing and metal skin share edges. Keep the authored
+                # boundary instead of sampling its material after simplification.
+                keep=(g[sel]==11)|(m[sel]==24)
             if name==CH and i==7:
                 keep=(g[sel]==31)|(m[sel]==11)
                 limit=20500
@@ -212,6 +216,18 @@ def build(i,spec):
         out[name+'_v']=pts
         out[name+'_f']=faces
         out[name+'_m']=m[sel][cKDTree(old).query(pts[faces].mean(1))[1]]
+        if i==1 and name==CH:
+            # The frames are separate shells coincident with the fuselage.
+            # Paint these seams into the airframe UV instead.
+            ids=out[name+'_m']
+            centers=pts[faces].mean(1)
+            keep=(ids!=17)&~((ids==15)&(centers[:,2]>-1.8))
+            # Sink only the stabilizer root caps into the tail boom.
+            root=np.unique(faces[ids==24])
+            root=root[abs(pts[root,1])<.11]
+            pts[root,1]*=.54
+            out[name+'_m']=ids[keep]
+            out[name+'_f']=faces=faces[keep]
         meta['parts'][name]=len(faces)
     print(i,len(f),'->',sum(meta['parts'].values()),meta['parts'],flush=True)
     np.savez(OUT/f'{i}.npz',meta=json.dumps(meta),**out)

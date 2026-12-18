@@ -31,7 +31,9 @@ def plan(units,weapons):
                     smoke=u['active_smoke_count'],tags=[],slots=[],ground=True)
         labels=['QBZ-191','GPMG','Light AT']
         if platform in PASSENGERS:
-            spec.update(rides=[SCV])
+            spec.update(rides=[SCV],branch='INF')
+            if len(load['slots'])==2:
+                labels=['QBZ-192','QBU-191']
         elif record['vehicle']=='Z100':
             spec.update(price=220,vehicle='Z100',gun='105mm ZTZ-100')
             labels=[spec['gun'],spec['gun'],'QJC-89','7.62mm GPMG']
@@ -311,7 +313,7 @@ def verify(d,report,stage,specs):
         check_airframe_buffer(spk,name.lower().encode())
     del spk
     db=report['china']
-    cards=[c for c in db['cards'] if not specs[c['id']].get('air')]
+    cards=[c for c in db['cards'] if specs[c['id']].get('ground') and c['serializer_id']<=1029]
     assert len(cards)==8
     from weapon_targets.zbd04a import verify_pair
     verify_pair(d,cards[-2:],specs,spk_path=stage/'c625/130278/131544/ZZ_1.dat')
@@ -346,7 +348,10 @@ def verify(d,report,stage,specs):
         if card in passengers:
             choices=d.read(body(d,m['Transportable']))['TransportListAvailableForSpawn']
             base=dict(d.read(card['donor'])['Modules'])
-            assert choices==[{'ref':scv['unit']}]+d.read(body(d,base['Transportable']))['TransportListAvailableForSpawn']
+            prefix=[{'ref':scv['unit']}]
+            if card['serializer_id'] in (1012,1013):
+                prefix.append({'ref':next(c['unit'] for c in db['cards'] if c['name']=='Z-20')})
+            assert choices==prefix+d.read(body(d,base['Transportable']))['TransportListAvailableForSpawn']
             continue
         wm=d.read(body(d,m['WeaponManager']))
         assert wm['Salves']==card['stocks']

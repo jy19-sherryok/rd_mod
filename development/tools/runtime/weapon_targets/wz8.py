@@ -13,7 +13,7 @@ from fpv.deploy import ACTIVE
 from weapon_targets.aps import APSEditor
 from weapon_targets.c625 import BASE, DIST, WORK, baseline, appearance, mesh, retain_proxies
 from weapon_targets.china import DRAFT, TEST, portraits, photo_path
-from weapon_targets import link_atgm_fx
+from weapon_targets import link_atgm_fx, z20
 
 CONFIG = ROOT/'development/mod/weapon_targets.json'
 ART = WORK/'imports/wz8'
@@ -21,6 +21,7 @@ SOURCE = ROOT/'model resources/CHI/WZ-8'
 SKINS = {'WZ8':SOURCE/'CN135_WZ-8wz-8_tex.png','LGWZ8':ART/'LGWZ8_paint.png'}
 SKINS.update({key:ART/(key+'_paint.png') for key in ('GJ11AT','GJ11LB','LGGJ11AT','LGGJ11LB','ZCM502','Y20','LGY20','LPD071','GATE071')})
 CM_MESH = 'GameData:/Assets/3D/Units/ZZ_XJU9_ZCM502_CHI/ZZ_XJU9_ZCM502_CHI.Ase2NdfBin'
+SKINS.update({key:ART/(key+'_paint.png') for key in z20.KEYS})
 SKINS['ZCHUTE']=ART/'ZCHUTE_paint.png'
 AIR = r'\units\chi\avions\000000'
 INTERFACE = '116084/130278/ZZ_4.dat'
@@ -68,12 +69,16 @@ def plan():
                          tags=[],smoke=0,slots=[]))
     from weapon_targets.zbd04a import pair
     selected.extend(pair(units,weapons))
+    z20.extend(selected,units,weapons,config['z20'])
     return {c['id']:c for c in selected},selected
 
 
 def sources():
     files = [DRAFT, SOURCE/'CN135_WZ-8.obj', SOURCE.parent/'GJ-11.3mf']
     files.append(SOURCE.parent/'运20.3mf')
+    files += [next(SOURCE.parent.glob('CN001_*.glb')), ROOT/'development/mod/chi_models.json']
+    files += [ROOT/'development/tools/model_probe'/p for p in
+              ('prepare_z20.py','z20_paint.py','segment_chi.py','prepare_rotary.py')]
     files.extend([SOURCE.parent/'071.zip',ROOT/'development/tools/model_probe/prepare_071.py',
                   ROOT/'development/tools/model_probe/export_071.py'])
     files.extend([SOURCE.parent.parent/'parachute.zip',ROOT/'development/tools/model_probe/prepare_parachute.py'])
@@ -299,7 +304,7 @@ def verify(d,report,stage,packed):
     selected=[c for c in selected if c.get('air')]
     assert json.loads((stage/'chi-plan.json').read_bytes())==specs
     assert [c['name'] for c in cards]==['WZ-8','GJ-11 ATGM','GJ-11 LGB','Y-20']
-    assert db['loadout_rows']==[[c['id'] for c in cards[1:3]]]
+    assert db['loadout_rows']==[[c['id'] for c in cards[1:3]],['Z20_TY90','Z20_AKD10']]
     assert len(db['link_air'])==4
     def guid(i):
         return '{{'+','.join(str(b) for b in bytes.fromhex(d.read(i)['DescriptorId']))+'}}'
@@ -366,6 +371,36 @@ def verify(d,report,stage,packed):
                 from weapon_targets.naval import deck_socket
                 deck_socket(assets.get(path),True)
     spk = assets.get(r'pc\mesh\pack\gfxdescriptor\mesh_all.spk')
+    z20.verify(d,db['cards'],specs,spk,stage,guid)
+    marines=d.read(body(d,dict(d.read(18881)['Modules'])['GroupeCombat']))
+    model=d.read(marines['GfxWeaponModels']['ref'])
+    for key in ('GfxWeaponModel','GfxSecondaryWeaponModel'):
+        template=d.read(d.read(model[key]['ref'])['DepictionTemplate']['ref'])
+        assert '/Lu_Zhandui/' in d.read(mesh(d,template)['ref'])['FileName']
+    squads={}
+    for c in db['cards']:
+        u=d.read(c['unit'])
+        modules=dict(u['Modules'])
+        if 'GroupeCombat' not in modules:
+            continue
+        group=d.read(body(d,modules['GroupeCombat']))
+        behavior=group['BehaviourDescriptor']
+        assert group==dict(marines,BehaviourDescriptor=behavior)
+        size=specs[c['id']]['fields']['squad_size']
+        assert u['Factory']==6 and size==d.read(body(d,modules['Damage']))['MaxDamages']
+        assert d.read(behavior['ref'])==dict(d.read(marines['BehaviourDescriptor']['ref']),NbSoldatInGroupeCombat=size)
+        squads[c['name']]=size
+    assert len(squads)==7
+    print('PASS: LU ZHANDUI 90 models and animations',squads)
+    recon=db['recon']
+    scout=next(c for c in db['cards'] if c['unit']==recon['operator'])
+    assert scout['serializer_id']==1012 and scout['stocks'][2]==3
+    modules=dict(d.read(recon['unit'])['Modules'])
+    assert not d.read(body(d,modules['WeaponManager']))['TurretDescriptorList']
+    assert d.read(body(d,modules['Damage']))['MaxDamages']==1
+    assert d.read(body(d,modules['ScannerConfiguration']))['OpticalStrength']==220
+    line='Operator{'+','.join(guid(recon[k])[1:-1] for k in ('operator','unit','company'))+',2},'
+    assert line in (stage/'fpv_variants_data.h').read_text()
     bounds = struct.unpack_from('<6f',spk,spk.index(b'zz_xju9_lgwz8_chi.ase2ndfbin')-33)
     assert math.isclose(bounds[5]-bounds[2],350.8432/3,abs_tol=.01)
     assert math.isclose(bounds[2],-88.4477,abs_tol=.01)

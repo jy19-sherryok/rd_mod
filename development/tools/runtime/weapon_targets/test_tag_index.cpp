@@ -53,7 +53,7 @@ static void test_panel_tags(){
 }
 static void test_squad_and_aura(){
     using rd::smoke::native::Float3;
-    assert(data::limited_operators.size()==4);
+    assert(data::limited_operators.size()==(data::chi_heli_units.empty()?4u:5u));
     for(const auto& id:data::limited_operators){
         unsigned n=0;
         for(const auto& op:rd::fpv::variants::operators)if(op.guid==id)++n;
@@ -91,7 +91,7 @@ static void test_squad_and_aura(){
     assert(std::fabs(aura_ecm(0,bonus,scale(2))+.2f/3)<1e-6f);
     assert(rd::ew::inside(52000,0,0,0,104000*scale(1)));
     assert(!rd::ew::inside(52001,0,0,0,104000*scale(1)));
-    std::cout<<"PASS: four squad FPV circles, boundary stop, moving centre and scaled SX250 ECM\n";
+    std::cout<<"PASS: squad FPV circles, boundary stop, moving centre and scaled SX250 ECM\n";
 }
 static void test_deck_turn(){
     using namespace rd::naval;
@@ -325,7 +325,8 @@ int main(){
         assert(data::chi_naval_units.empty() && data::chi_fpv_units.empty());
         assert(data::chi_ew_units.empty() && data::chi_illum_units.empty() && data::chi_engineer_units.empty());
     } else {
-        if(data::chi_land_units.size()==8) { // ZTZ, SCV, four squads, ZBD-04A and JIXIEHUA
+        if(data::chi_land_units.size()==10) {
+            assert(data::chi_heli_units.size()==4 && data::chi_fpv_units.size()==2);
             assert(checked==2 && indirect==0 && data::c625_units.size()==1);
             assert(data::fpv_vehicle_units.size()==1 && data::fpv_vehicle_units.front()==data::scv_unit);
             assert(data::chi_ew_units.size()==1 && data::chi_ew_units.front()==data::scv_unit);

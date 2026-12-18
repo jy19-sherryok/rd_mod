@@ -281,7 +281,9 @@ def main():
         lines.append(f'inline const Guid naval_{kind}{guid(result["naval"][kind])};')
     control, aura=config['fpv_control'],config['sx250_aura']
     result.update(fpv_control=control,sx250_aura=aura)
-    operators=control['operators']
+    operators=list(control['operators'])
+    if 'recon' in result['china']:
+        operators.append(result['china']['recon']['operator'])
     assert len(set(operators))==len(operators) and control['radius_m']>0
     assert 0<aura['ecm_points']<=100
     lines.append(f'inline const std::array<Guid,{len(operators)}> limited_operators{{{{'+
@@ -343,7 +345,7 @@ def main():
     result['components'].extend(['airdrop','landing'])
     result['components'].append('china-test-only' if c625.TEST_ONLY else 'china-cards')
     if c625.ROSTER=='wz8':
-        result['components'].extend(['wz8','unman','tgs','native-blue-link-trail','native-blue-atgm','scv-reveal'])
+        result['components'].extend(['wz8','unman','tgs','native-blue-link-trail','native-blue-atgm','scv-reveal','z20'])
     (STAGE/'report.json').write_text(json.dumps(result,indent=2))
     print(json.dumps({k:result[k] for k in ('version','categories','original_objects','fpv_units')}))
 

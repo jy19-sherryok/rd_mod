@@ -1,6 +1,21 @@
 {
   "schema": 1,
-  "version": "0.38.1-ecm",
+  "version": "0.39.0-z20",
+  "z20": {
+    "supply": 1500,
+    "airframes": [
+      {"key":"Z20SUP","serializer_id":1030,"platform":"CHI_0a13b29da7","id":"L_4600598251c8","name":"Z-20 LOG","photo":"351_0","price":35,"donor":20478,"frame":20540},
+      {"key":"Z20TR","serializer_id":1031,"platform":"CHI_5dbba701d8","id":"L_dd539c88ae02","name":"Z-20","photo":"351_3","price":25,"donor":20549,"frame":20540},
+      {"key":"Z20AA","serializer_id":1032,"platform":"CHI_5dbba701d8","id":"Z20_TY90","name":"Z-20 AA","photo":"351_1","price":90,"donor":20544,"frame":20545},
+      {"key":"Z20AT","serializer_id":1033,"platform":"CHI_5dbba701d8","id":"Z20_AKD10","name":"Z-20 AT","photo":"351_2","price":95,"donor":20544,"frame":20315}
+    ],
+    "squads": [
+      {"platform":"CHI_174b7fcd84","serializer_id":1034,"labels":["QBZ-191","QJY-201"]},
+      {"platform":"CHI_2760d4ea44","serializer_id":1012,"labels":["QBZ-192","QBU-191"]},
+      {"platform":"CHI_4f0bbbfd9a","serializer_id":1013,"labels":["QBZ-191","QJB-201","PF-98A"]},
+      {"platform":"CHI_f1eba530db","serializer_id":1035,"labels":["QBZ-192","QJB-201","PF-89A"]}
+    ]
+  },
   "landing": {
     "hull": 20290, "helicopter": 20544, "price": 300, "available": [0,2,1,0,0],
     "amphibious": 20040, "loads": ["ZTZ-100","Type-100 SCV","ZTS-63-I"]

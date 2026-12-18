@@ -248,7 +248,7 @@ def loadout_rows(selected):
     groups = {}
     for card in selected:
         if card['domain'] in ('air','heli') and card['role']!='FPV':
-            groups.setdefault((card['platform'],card['branch']),[]).append(card['id'])
+            groups.setdefault((card.get('group',card['platform']),card['branch']),[]).append(card['id'])
     return [row for row in groups.values() if len(row)>1]
 
 
@@ -309,6 +309,13 @@ def build(packed, report, labels, stage):
             filters = dict(d.read(body(d,m['TypeUnit']))['Filters'])
             filters[3] = d.read(20694)['UnitTypeTokens']
             type_fields['Filters'] = list(filters.items())
+        infantry=ROSTER=='wz8' and 'GroupeCombat' in m
+        if infantry:
+            filters=dict(d.read(body(d,m['TypeUnit']))['Filters'])
+            filters[1]=dict(d.read(body(d,dict(d.read(18880)['Modules'])['TypeUnit']))['Filters'])[1]
+            if 'deck_types' in spec:
+                filters[3]=[DECK_TYPES[v] for v in spec['deck_types']]
+            type_fields['Filters']=list(filters.items())
         if spec.get('ground') and spec.get('vehicle') in ('Z100FS','ZBD04A'):
             filters=dict(d.read(body(d,m['TypeUnit']))['Filters'])
             passengers = (18880,) if spec['vehicle']=='ZBD04A' else (18880,18881)
@@ -328,6 +335,15 @@ def build(packed, report, labels, stage):
         m['CompanyUnit'] = module(m['CompanyUnit']['ref'],'company-link',CompanyDescriptor=ref(company))
         is625 = spec['platform']==C625
         changes = {}
+        if infantry:
+            # LU ZHANDUI '90 owns both soldier LOD sets and their animation
+            # table. Keep weapon control, identity and damage on the new squad.
+            marines=dict(d.read(18881)['Modules'])['GroupeCombat']
+            visual=d.read(body(d,marines))
+            squad=clone(visual['BehaviourDescriptor']['ref'],'marine-formation',
+                        NbSoldatInGroupeCombat=fields['squad_size'])
+            m['GroupeCombat']=module(marines['ref'],'marine-model',BehaviourDescriptor=ref(squad))
+            changes['Factory']=6
         if symbol:
             changes.update({k:style[k] for k in ('IconeType','Category','AcknowUnitType')})
         frame = spec.get('frame')
@@ -483,9 +499,15 @@ def build(packed, report, labels, stage):
                                      NameInMenuToken=name,GenerateName=False)
                 changes['DeathExplosionAmmo']=donor_unit['DeathExplosionAmmo']
             changes.update(VitesseCombat=fields['speed']*52.,HitRollECMModifier=-fields['ecm']/100.)
-            m['MouvementHandler']=module(m['MouvementHandler']['ref'],'drive',Maxspeed=fields['speed']*52.)
-            m['Damage']=module(m['Damage']['ref'],'health',MaxDamages=float(fields['hp']),MaxHPForHUD=fields['hp'])
-            m['ScannerConfiguration']=module(m['ScannerConfiguration']['ref'],'scanner',
+            if spec.get('key'):
+                from weapon_targets import z20
+                z20.configure(spec,d,m,changes,module,clone,ref)
+                if not cargo:
+                    turrets=z20.stations(spec,d,turrets,clone,ref)
+            else:
+                m['MouvementHandler']=module(m['MouvementHandler']['ref'],'drive',Maxspeed=fields['speed']*52.)
+                m['Damage']=module(m['Damage']['ref'],'health',MaxDamages=float(fields['hp']),MaxHPForHUD=fields['hp'])
+                m['ScannerConfiguration']=module(m['ScannerConfiguration']['ref'],'scanner',
                     OpticalStrength=float(fields['optics']),OpticalStrengthAltitude=float(fields['air_optics']))
             dep=d.read(body(d,m['ApparenceModel']))['Depiction']['ref']
             tid=appearance(d,m['ApparenceModel'])
@@ -559,7 +581,10 @@ def build(packed, report, labels, stage):
             slots = spec['slots']
             if 'deck_types' in spec:
                 changes['UnitTypeTokens'] = [DECK_TYPES[v] for v in spec['deck_types']]
-            if donor==18883:
+            if spec.get('passenger'):
+                from weapon_targets import z20
+                turrets=z20.passengers(spec,d,turrets,stocks,clone,ref)
+            elif donor==18883:
                 turrets = turrets[:1]
                 stocks[2] = -1
             elif donor==133474:
@@ -629,6 +654,8 @@ def build(packed, report, labels, stage):
         from weapon_targets import type100
         packed,after=vehicle_models(packed,result,cards)
         editor=APSEditor(packed)
+        from weapon_targets import z20
+        z20.recon(editor,report,cards)
         type100.restore(editor)
         type100.fpv(editor,report,next(s for s in selected if s['name']==type100.SCV))
         packed,after=editor.finish()
@@ -904,6 +931,9 @@ def jet_models(packed, result, cards):
         e.patch(c['unit'],Modules=list(mods.items()))
     if ROSTER!='wz8':
         rotary_models(e,compiled,units,result,cards)
+    else:
+        from weapon_targets import z20
+        z20.visuals(e,compiled,units,result,cards)
     return e.finish()
 
 
@@ -1070,6 +1100,8 @@ def arm_cards(packed, report, cards, labels):
             mapping[1] = 2
             if 'FPV' not in spec['tags']:
                 mapping[2] = 1
+        if spec.get('passenger') and len(spec['slots'])==2:
+            mapping={0:0,1:1}
         mid = body(d,dict(d.read(card['unit'])['Modules'])['WeaponManager'])
         turrets = d.read(mid)['TurretDescriptorList'].copy()
         key = 'chi2030/'+card['id']+'/private/'
@@ -1119,6 +1151,8 @@ def arm_cards(packed, report, cards, labels):
                 if idx not in mapping:
                     continue
                 slot = spec['slots'][1 if tank and idx==0 and d.read(aid)['Arme']==3 else mapping[idx]]
+                if spec.get('key')=='Z20AT' and idx==1 and mi==1:
+                    slot=spec['slots'][3]
                 if 'mount_slots' in spec:
                     slot=spec['slots'][spec['mount_slots'][mi]]
                 if air:
@@ -1264,6 +1298,7 @@ def registry(d, report, guid):
     for name, test in [('c625',lambda c:c['donor']==134901),
                        ('unman',lambda c:'UNMAN' in c['tags']),
                        ('chi_land',lambda c:c['smoke']==8),
+                       ('chi_heli',lambda c:c['smoke']==2 and c.get('rotary')),
                        ('chi_naval',lambda c:c['smoke']==16),
                        ('chi_ew',lambda c:c['role']=='EW_GROUND' or 'EW' in c['tags'] and c.get('vehicle')=='Z100FS'),
                        ('fpv_vehicle',lambda c:c.get('vehicle') and 'FPV' in c['tags']),
@@ -1273,6 +1308,8 @@ def registry(d, report, guid):
         ids = [c['unit'] for c in report['china']['cards'] if test(c)]
         if name=='chi_fpv' and 'drone' in report['china']:
             ids.append(report['china']['drone']['unit'])
+        if name=='chi_fpv' and 'recon' in report['china']:
+            ids.append(report['china']['recon']['unit'])
         if name=='c625':
             ids.append(report['c625']['unit'])
         lines += [f'inline const std::array<Guid,{len(ids)}> {name}_units{{{{',
@@ -1306,6 +1343,9 @@ def operators(stage, d, report, guid):
         old = guid(card['donor'])[1:-1]
         row, = [s for s in rows if s.startswith('Operator{'+old+',')]
         additions.append(row.replace(old,guid(card['unit'])[1:-1],1))
+    if 'recon' in report['china']:
+        recon=report['china']['recon']
+        additions.append('Operator{'+','.join(guid(recon[k])[1:-1] for k in ('operator','unit','company'))+',2},')
     end = lines.index('}};')
     lines[end:end] = additions
     path.write_text(('\n'.join(lines)+'\n').replace(f'array<Operator,{len(rows)}>',

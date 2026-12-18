@@ -201,7 +201,10 @@ def verify():
     assert struct.unpack_from('<I',im,0xc2baa8+4*4-base)[0]==0xc2ba87
     assert im[0xc2ba87-base:0xc2ba8d-base]==bytes.fromhex('d9417cc20400')
     assert im[0xcedc2c-base:0xcedc38-base]==bytes.fromhex('f30f1086ac0100000f2f4744')
-    assert 'limited_operators{{'+','.join('{'+guid(i)+'}' for i in control['operators'])+'}};' in header_text
+    operators=list(control['operators'])
+    if 'recon' in r['china']:
+        operators.append(r['china']['recon']['operator'])
+    assert 'limited_operators{{'+','.join('{'+guid(i)+'}' for i in operators)+'}};' in header_text
     # Retail reads a target entity ID, then size and ECM separately. The
     # adapter replaces just the latter getter within the existing hit roll.
     assert struct.unpack_from('<I',im,0x19b4834-base)[0]==0xc8f700
