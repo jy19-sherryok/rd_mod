@@ -44,14 +44,31 @@ def valid_name(value):
     return isinstance(value,str) and bool(value.strip()) and len(value)<=500
 
 
+def ground_squads(unit):
+    """Positive seating denotes a transport. Squad size never consumes extra slots."""
+    seats=unit['fields'].get('transport_capacity')
+    return int(unit['domain']=='ground' and not unit['fields'].get('squad_size')
+               and type(seats) in (int,float) and seats>0)
+
+
+def can_embark(vehicle,squad,occupied=0):
+    return (occupied==0 and ground_squads(vehicle)==1 and squad['domain']=='ground'
+            and (squad['fields'].get('squad_size') or 0)>0)
+
+
 def validate_fpv(params,overrides):
     if not isinstance(params,dict) or not isinstance(overrides,dict):
         return ['FPV 参数必须为对象']
     values={**params,**overrides}
+    if 'variant' in overrides and overrides['variant'] not in ('recon','strike'):
+        return ['未知的 FPV 任务']
+    if overrides.get('variant')=='recon' and any(values.get(k) for k in ('he','heat_ap','accuracy_pct')):
+        return ['侦察 FPV 不能携带打击伤害或命中率']
     base=params.get('strike_variant',{})
     local=overrides.get('strike_variant',{})
     if not isinstance(base,dict) or not isinstance(local,dict):return ['打击型参数必须为对象']
     for key,target in [('health','strike_hp'),('speed_kmh','strike_speed_kmh'),('optical_strength','optics')]:
+        if target=='optics' and overrides.get('variant')=='recon':continue
         if key in local or key in base:values[target]=local.get(key,base.get(key))
     errors=[]
     for key,spec in FPV_BY_KEY.items():
@@ -103,10 +120,17 @@ def evaluate(document,reference=None):
             offset=4 if f['damage_type']=='KE' else 34
             if f['arme_code']!=f['ap_rung']+offset:error(w['name']+'Arme与AP等级不一致')
     effective=[]
+    roster={u['id']:u for u in units}
     for u in units:
         if u.get('country') not in COUNTRIES:error('未知国家')
         f=u.get('fields',{})
         for issue in validate_fields(f,UNIT_BY_KEY):error(u['name']+': '+issue)
+        if u.get('transport_squads',ground_squads(u))!=ground_squads(u):
+            error(u['name']+'地面运兵容量应按整班计算')
+        for tid in u.get('recommended_transports',[]):
+            vehicle=roster.get(tid)
+            if not vehicle or vehicle['country']!=u['country'] or not can_embark(vehicle,u):
+                error(u['name']+'的推荐搭配需要同国地面运兵载具')
         if u.get('domain')=='air':
             exceptional=any(s in u['name'] for s in ('J-36','J-XDS','F-47')) or u['class']=='AWACS'
             if not exceptional and (f.get('air_optics') or 0)>450:error(u['name']+'基础对空侦察超过草案上限 450')
@@ -194,6 +218,7 @@ def load_document():
     # Fill only missing keys in older drafts. Both zero and null can be intentional.
     units=json.loads(REFERENCE.read_text(encoding='utf-8'))['units']
     for u in doc['units']:
+        if ground_squads(u):u.setdefault('transport_squads',1)
         donor=units.get(str(u['retail_unit_id']),{}).get('fields',{})
         for key in ('ground_vision_m','air_vision_m','sea_vision_m'):
             value=7000 if u['id']=='CHI_a9f3e16306' and key=='ground_vision_m' else donor.get(key)

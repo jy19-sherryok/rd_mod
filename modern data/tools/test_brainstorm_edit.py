@@ -58,6 +58,23 @@ def main():
             assert not errors, errors
 
         ready()
+        click('[data-unit="CHI_41215edce1"]')
+        assert "ZBD-04A" in loc(".unit-summary").inner_text()
+        assert "受训 20 / 熟练 16" in loc(".unit-summary").inner_text()
+        click('.unit-option:has(.unit-name:text-is("ZBD-04A"))')
+        assert "1 班 · 不限班组人数" in loc(".unit-summary").inner_text()
+        click('[data-unit="CHI_820f78522f"]')
+        click('[data-tab="abilities"]')
+        assert "无打击载荷" in loc("#content").inner_text()
+        click('.ability:has(.fpv-list) [data-action="edit-ability"]')
+        assert not field("heat_ap").count() and field("optics").input_value() == "220"
+        field("optics").fill("210")
+        apply()
+        click('[data-unit="US_235bc3b8ba"]')
+        click('.ability:has(.fpv-list) [data-action="edit-ability"]')
+        assert field("heat_ap").count() and field("carried").input_value() == "12"
+        click("#cancelEdit")
+        click('[data-tab="card"]')
         loc("#alternatives").check()
         click('[data-unit="CHI_80482d86e9"]')
         click(".weapon-title")
@@ -121,6 +138,10 @@ def main():
         click("#closeMechanisms")
         save()
         result = json.loads(server.DATA.read_bytes())
+        scout = next(u for u in result["units"] if u["id"] == "CHI_820f78522f")
+        assert "侦察FPV" in scout["tags"] and "打击FPV" not in scout["tags"]
+        assert scout["abilities"][0]["overrides"]["optics"] == 210
+        assert sum(u.get("transport_squads", 0) for u in result["units"]) == 123
         z = next(u for u in result["units"] if u["base_name"] == "ZTZ-100")
         s = z["loadouts"][0]["slots"][0]
         assert (

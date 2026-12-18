@@ -23,6 +23,7 @@
 | 六国名录源 | [data/catalog_2030.json](data/catalog_2030.json) |
 | 国别强弱、归栏与prototype约定 | [DESIGN_2030.md](DESIGN_2030.md) |
 | 中美角色覆盖 | [BALANCE_CHI_US_2030.md](BALANCE_CHI_US_2030.md) |
+| 中美步兵编成与六国地面运兵 | [INFANTRY_CHI_US.md](INFANTRY_CHI_US.md) |
 | 名录事实来源与取舍 | [ROSTER_SOURCES.md](ROSTER_SOURCES.md) |
 | 当前分类 | [TAXONOMY.md](TAXONOMY.md) |
 | 决策记录 | [notes/decisions.md](notes/decisions.md) |

@@ -425,12 +425,21 @@ def main():
         for u in data['units']:
             if u['id'] not in old:continue
             before=copy.deepcopy(old[u['id']]);u['fields'].update(before['fields'])
+            if before.get('infantry_role'):
+                # 改编班组已有完整套装。按旧名称合并会重复添加同 ID 的通用武装，
+                # 还会把侦察 FPV 改回打击型、给蛙人补回已移除的 FPV。
+                u.update(before)
+                designer.retail.used_units.add(u['retail_unit_id'])
+                continue
             new_loads=[l for l in u['loadouts'] if l['name'] not in {l['name'] for l in before['loadouts']}]
             u['loadouts']=before['loadouts']+new_loads
             u['abilities']=before['abilities']+[a for a in u['abilities'] if a['mechanism_id'] not in {a['mechanism_id'] for a in before['abilities']}]
             u['base_name']=before.get('base_name',before['name'].removesuffix(' ⌖'));enrich(u,wi,mi)
         data['weapons']=list(wi.values())
     area_effects.complete(data,designer.retail)
+    for u in data['units']:
+        if u['domain']=='ground' and not u['fields']['squad_size'] and u['fields']['transport_capacity']:
+            u['transport_squads']=1
     by_id={u['id']:u for u in data['units']}
     for row in designer.catalog['units']:
         u=by_id[row['id']]

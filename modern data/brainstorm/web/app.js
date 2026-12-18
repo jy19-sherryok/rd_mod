@@ -9,14 +9,32 @@ let compareIds=[],compareLoads={};
 let doc,initial,meta,reference,revision,token,selected,category='ALL',country='',tab='card',dirty=false,loadoutIndex=0,editApply=null,preview=false,netEW=0;
 let weaponMap,mechanismMap;
 function maps(){weaponMap=Object.fromEntries(doc.weapons.map(w=>[w.id,w]));mechanismMap=Object.fromEntries(doc.mechanisms.map(m=>[m.id,m]));}
+function groundSquads(u){
+ return Number(u.domain==='ground'&&!u.fields.squad_size&&u.fields.transport_capacity>0);
+}
+function rides(u){
+ return (u.recommended_transports||[]).map(id=>doc.units.find(v=>v.id===id)?.base_name||id).join(' / ');
+}
+function squadInfo(u){
+ if(groundSquads(u))return '<p>地面运兵 · 1 班 · 不限班组人数</p>';
+ if(!u.fields.squad_size)return '';
+ const counts=['rookie','trained','hardened','veteran','elite'].map((k,i)=>{
+  const n=u.fields['available_'+k];
+  return n?['新兵','受训','熟练','老练','精英'][i]+' '+n:'';
+ }).filter(Boolean);
+ const vehicles=rides(u);
+ return '<p>每卡 · '+esc(counts.join(' / '))+(vehicles?'<br>推荐搭配 · '+esc(vehicles):'')+'</p>';
+}
 function syncUnit(u){
+ if(groundSquads(u))u.transport_squads=1;
+ else delete u.transport_squads;
  u.base_name=(u.base_name||u.name).replace(/\s*⌖$/u,'');u.recon=u.fields.optics>=170;u.name=u.base_name+(u.recon?' ⌖':'');
- const tags=[];u.active_smoke_count=0;
- for(const a of u.abilities.filter(a=>a.enabled)){const p={...mechanismMap[a.mechanism_id]?.parameters,...a.overrides},id=a.mechanism_id;if(id.startsWith('smoke_')){u.active_smoke_count=p.capacity;tags.push(`主动烟雾 ×${p.capacity}`);}else{const label={air_ew:'电子战',ground_ew:'电子战',awacs:'预警',fpv:u.class.startsWith('INF')?'打击FPV':'FPV',engineer:'工兵',illumination:'闪光照明',firefighter:'灭火'}[id];if(label)tags.push(label);}}
+ const tags=u.infantry_role?[u.infantry_role]:[];u.active_smoke_count=0;
+ for(const a of u.abilities.filter(a=>a.enabled)){const p={...mechanismMap[a.mechanism_id]?.parameters,...a.overrides},id=a.mechanism_id;if(id.startsWith('smoke_')){u.active_smoke_count=p.capacity;tags.push(`主动烟雾 ×${p.capacity}`);}else{const label={air_ew:'电子战',ground_ew:'电子战',awacs:'预警',fpv:u.class.startsWith('INF')?(p.variant==='recon'?'侦察FPV':'打击FPV'):'FPV',engineer:'工兵',illumination:'闪光照明',firefighter:'灭火'}[id];if(label)tags.push(label);}}
  for(const l of u.loadouts)for(const s of l.slots){const f={...weaponMap[s.weapon_id]?.fields,...s.overrides};if(f.datalink_enabled)tags.push('双向数据链');if(f.attack_profile?.includes('top'))tags.push('攻顶');const effect={smoke:'烟幕弹',incendiary:'燃烧',thermobaric:'温压',canister:'榴霰',airburst:'空爆',cluster:'集束',sensor_fuzed:'末敏'}[f.effect_kind];if(effect)tags.push(effect);}
  u.tags=[...new Set(tags)];
  const operator=u.class.startsWith('INF')&&u.abilities.some(a=>a.enabled&&a.mechanism_id==='fpv'&&a.overrides.actor_role==='operator');
- const special=['EW_GROUND','EW_AIR','FIREFIGHTER'].includes(u.class)||(u.class==='AWACS'&&(u.original_branch||u.branch)!=='NAV')||u.name.includes('工兵')||operator||u.class.startsWith('INF')&&['特战','特种','海豹','贝雷','三角洲','GRU','Spetsnaz','特殊作战','特殊任务','空降特战','渗透','狙击','游骑兵','轻步兵侦察'].some(t=>u.name.includes(t));
+ const special=['精英狙击','蛙人特种','反人员特种','侦察','专业飞手','特战','工兵'].includes(u.infantry_role)||['EW_GROUND','EW_AIR','FIREFIGHTER'].includes(u.class)||(u.class==='AWACS'&&(u.original_branch||u.branch)!=='NAV')||u.name.includes('工兵')||operator||u.class.startsWith('INF')&&['特战','特种','海豹','贝雷','三角洲','GRU','Spetsnaz','特殊作战','特殊任务','空降特战','渗透','狙击','游骑兵','轻步兵侦察'].some(t=>u.name.includes(t));
  if(special){u.original_branch??=u.branch;u.branch='SPECIAL';}else if(u.original_branch){u.branch=u.original_branch;}
 }
 function chips(tags){return tags.map(t=>`<span class="chip">${esc(t)}</span>`).join('');}
@@ -52,7 +70,8 @@ function unitField(u,key){
 }
 function unitStat(spec,u){
  const inherit=spec.key==='spawn_altitude_m'&&u.fields[spec.key]==null;
- return `<div class="stat"><label>${esc(spec.label)}${inherit?' · 随巡航':''}</label>${valueHTML('unit',spec.key,unitField(u,spec.key))}</div>`;}
+ const label=spec.key==='transport_capacity'&&groundSquads(u)?'标称载员':spec.label;
+ return `<div class="stat"><label>${esc(label)}${inherit?' · 随巡航':''}</label>${valueHTML('unit',spec.key,unitField(u,spec.key))}</div>`;}
 function setAlias(slot,name){
  const value=name.trim();
  if(value)slot.display_name=value;
@@ -74,7 +93,7 @@ function renameWeapon(slot){
 
 const strikeKeys={strike_hp:'health',strike_speed_kmh:'speed_kmh',optics:'optical_strength'};
 const airframeKeys={speed_kmh:'speed',drone_hp:'hp',cruise_height_m:'altitude_m'};
-function isVehicle(u){return u?.domain==='ground'&&!u.class.startsWith('INF');}
+function isVehicle(u){return u?.domain==='ground'&&!u.fields?.squad_size&&!u.class.startsWith('INF');}
 function fpvValues(u,overrides={}){
  const defaults=mechanismMap.fpv.parameters;
  const aircraft=u?.class==='FPV';
@@ -84,7 +103,7 @@ function fpvValues(u,overrides={}){
  const values={...defaults,...overrides};
  for(const spec of meta.fpv){
   const k=spec.key,unitKey=airframeKeys[k]||k;
-  if(strikeKeys[k])values[k]=strike[strikeKeys[k]];
+  if(strikeKeys[k]&&values.variant!=='recon')values[k]=strike[strikeKeys[k]];
   if((aircraft||values[k]==null)&&fields[unitKey]!=null)values[k]=fields[unitKey];
   // The SCV has a private CN093, unlike the standalone FPV cards.
   if(u?.id==='CHI_4663457c10'&&k.startsWith('armor_')&&overrides[k]==null)values[k]=2;
@@ -92,14 +111,15 @@ function fpvValues(u,overrides={}){
  if(isVehicle(u))values.move_breaks_control=false;
  return values;
 }
-function fpvSpecs(u){
- return meta.fpv.filter(s=>u?.class!=='FPV'||s.group!=='操控')
+function fpvSpecs(u,overrides){
+ return meta.fpv.filter(s=>(u?.class!=='FPV'||s.group!=='操控')&&(overrides.variant!=='recon'||s.group!=='打击型'))
   .map(s=>({...s,section:s.group,required:s.kind==='number',disabled:s.key==='move_breaks_control'&&isVehicle(u)}));
 }
 function fpvSummary(u,overrides){
  const p=fpvValues(u,overrides);
  let section='';
- return '<div class="param-list fpv-list">'+fpvSpecs(u).map(s=>{
+ const label=p.variant==='recon'?'侦察 FPV · 无打击载荷':p.variant==='strike'?'打击 FPV':'';
+ return '<strong>'+label+'</strong><div class="param-list fpv-list">'+fpvSpecs(u,overrides).map(s=>{
   const heading=section!==s.section?'<h4>'+esc(s.section)+'</h4>':'';
   section=s.section;
   const v=p[s.key],grade=ratings.grade(s.key,v);
@@ -110,9 +130,11 @@ function fpvSummary(u,overrides){
 function editFPV(u,ability){
  const m=mechanismMap.fpv,adding=u&&!ability,aircraft=u?.class==='FPV';
  const old=ability?.overrides||{};
- const values=fpvValues(u,old),specs=fpvSpecs(u);
+ if(adding&&u.infantry_role==='侦察')Object.assign(old,{variant:'recon',carried:2,optics:220,he:0,heat_ap:0,accuracy_pct:0});
+ if(adding&&u.infantry_role==='专业飞手')Object.assign(old,{variant:'strike',carried:12});
+ const values=fpvValues(u,old),specs=fpvSpecs(u,old);
  const title=!u?'FPV 默认参数':adding?'添加 FPV':aircraft?'FPV 机体参数':'编辑 FPV';
- const note=!u?'修改默认值会影响尚未单独设置的单位。':aircraft?'机体数据与本单位主要字段同步。':'只修改本单位携带的 FPV。缺失的机体数据优先参考同国 FPV 草案。打击型的生命和速度可单独设置。'+(isVehicle(u)?'车辆移动时仍可控制。':'');
+ const note=old.variant==='recon'?'本班携带侦察 FPV，只有侦察能力。':!u?'修改默认值会影响尚未单独设置的单位。':aircraft?'机体数据与本单位主要字段同步。':'只修改本单位携带的 FPV。缺失的机体数据优先参考同国 FPV 草案。打击型的生命和速度可单独设置。'+(isVehicle(u)?'车辆移动时仍可控制。':'');
  openEditor(title,specs,values,v=>{
   if(v.airborne_per_operator>v.carried)throw Error('同时在空上限不能超过携带数量');
   const target=u?clone(old):m.parameters;
@@ -124,7 +146,7 @@ function editFPV(u,ability){
     u.fields[unitKey]=value;
     continue;
    }
-   if(strikeKeys[k]){
+   if(strikeKeys[k]&&old.variant!=='recon'){
     (target.strike_variant??={})[strikeKeys[k]]=value;
    }else target[k]=value;
   }
@@ -140,7 +162,7 @@ function renderCategories(){$('#categories').innerHTML=Object.entries(cats).map(
 function renderList(){
  if(!doc)return;
  const search=$('#search').value.trim().toLocaleLowerCase();const all=$('#alternatives').checked;
- const list=doc.units.filter(u=>(category==='ALL'||u.branch===category)&&(!country||u.country===country)&&(all||u.planning_roster)&&(!search||[u.name,u.class,...u.tags].join(' ').toLocaleLowerCase().includes(search)));
+ const list=doc.units.filter(u=>(category==='ALL'||u.branch===category)&&(!country||u.country===country)&&(all||u.planning_roster)&&(!search||[u.name,u.class,...u.tags,rides(u)].join(' ').toLocaleLowerCase().includes(search)));
  $('#count').textContent=list.length;
  $('#unitList').innerHTML=list.map(u=>`<button class="unit-option ${selected===u.id?'active':''}" data-unit="${u.id}"><span class="country-label">${countryCodes[u.country]}</span><span><strong class="unit-name">${esc(u.name)}${compareIds.includes(u.id)?' <b class="compare-pin">＋</b>':''}</strong><small class="unit-caption">${esc(u.branch+' / '+u.class)} ${u.prototype?'<b class="prototype">PROTOTYPE</b>':''}${u.planning_roster?'':' · 备选'}</small><small class="list-tags">${esc(u.tags.join(' · '))}</small></span></button>`).join('')||'<div class="empty">没有匹配单位</div>';
  $('#totals').textContent=`${doc.units.length} 个条目 · ${doc.weapons.length} 条武器定义 · 无购买分数`;
@@ -151,10 +173,10 @@ function card(u){
  const groups=[
   ['防护与编成',['hp','armor_front','armor_sides','armor_rear','armor_top','ecm','stealth','size_class','size_modifier','training']],
   ['机动与续航',['speed','road_speed','combat_speed','fuel','endurance_s','autonomy_km','altitude_m',...(fixedWing(u)&&fields.spawn_altitude_m?['spawn_altitude_m']:[]),'agility','turn_radius_m','deploy_time_s']],
-  ['侦察与保障',['optics','ground_vision_m','air_optics','air_vision_m','sea_optics','sea_vision_m','year','packs','transport_capacity','supply_capacity']]
+  ['侦察与保障',['optics','ground_vision_m','air_optics','air_vision_m','sea_optics','sea_vision_m','year','packs',u.fields.squad_size?'squad_size':'transport_capacity','supply_capacity']]
  ];
  const load=u.loadouts[Math.min(loadoutIndex,u.loadouts.length-1)];loadoutIndex=u.loadouts.indexOf(load);
- return `<div class="sheet"><div class="sheet-head">${silhouette(u.domain)}<div class="unit-summary"><strong>${esc(u.name)}</strong><p>${esc((nations[u.country])+' / '+u.branch+' / '+u.class+' / '+u.domain)}<br>原版数值参考：${esc(u.retail_name)} #${u.retail_unit_id}</p><div class="chips"><span class="chip">${u.planning_roster?'规划主表':'备选池'}</span>${u.prototype?'<span class="chip prototype">prototype</span>':''}${chips(u.tags)}</div></div><div class="sheet-actions"><button data-action="compare-unit">${compareIds.includes(u.id)?'移出对比':'加入对比'}</button><button data-action="unit-fields">全部平台字段</button></div></div>
+ return `<div class="sheet"><div class="sheet-head">${silhouette(u.domain)}<div class="unit-summary"><strong>${esc(u.name)}</strong><p>${esc((nations[u.country])+' / '+u.branch+' / '+u.class+' / '+u.domain)}<br>原版数值参考：${esc(u.retail_name)} #${u.retail_unit_id}</p>${squadInfo(u)}<div class="chips"><span class="chip">${u.planning_roster?'规划主表':'备选池'}</span>${u.prototype?'<span class="chip prototype">prototype</span>':''}${chips(u.tags)}</div></div><div class="sheet-actions"><button data-action="compare-unit">${compareIds.includes(u.id)?'移出对比':'加入对比'}</button><button data-action="unit-fields">全部平台字段</button></div></div>
  <div class="stats-grid">${groups.map(([name,keys])=>`<section class="stats-group"><h3>${name}</h3>${keys.map(key=>unitStat(fields[key],u)).join('')}</section>`).join('')}</div>
  <div class="weapons-head"><h3>武器与载荷</h3><select id="loadoutSelect" aria-label="替代挂载套装">${u.loadouts.map((l,i)=>`<option value="${i}" ${i===loadoutIndex?'selected':''}>${esc(l.name)}</option>`).join('')}</select><button data-action="add-slot">添加武器</button><button data-action="copy-loadout">复制套装</button><span class="small-note">套装互斥 · 同弹仓库存共享</span></div>
  <div class="toolbar"><label><input id="awacsPreview" type="checkbox" ${preview?'checked':''}> 预览空警增强</label><label>敌方净电战系数 C <input id="netEW" type="number" min="0" max="10" step="0.1" value="${netEW}" aria-label="敌方净电战系数" size="4"></label></div>
@@ -258,6 +280,8 @@ function renderCompare(){
  const section=label=>`<tr class="compare-section"><th colspan="${units.length+1}">${esc(label)}</th></tr>`;
  let rows=section('平台数据')+row('国家',units.map(u=>nations[u.country]))+row('分类',units.map(u=>cats[u.branch]))+row('平台类型',units.map(u=>u.domain))+row('标签',units.map(u=>u.tags));
  rows+=meta.unit.map(s=>row(s.label+(s.unit?' · '+s.unit:''),units.map(u=>unitField(u,s.key)))).join('');
+ if(units.some(groundSquads))rows+=row('地面运兵 · 班',units.map(groundSquads));
+ if(units.some(u=>u.recommended_transports))rows+=row('推荐搭配',units.map(rides));
  rows+=section('新机制');
  const ids=[...new Set(units.flatMap(u=>u.abilities.filter(a=>a.enabled).map(a=>a.mechanism_id)))];
  for(const id of ids){
@@ -268,7 +292,7 @@ function renderCompare(){
   });
   if(id==='fpv'){
    for(const s of meta.fpv||[])rows+=row('FPV · '+s.label+(s.unit?' '+s.unit:''),params.map((p,i)=>
-    s.group==='操控'&&units[i].class==='FPV'?undefined:p?.[s.key]));
+    (s.group==='操控'&&units[i].class==='FPV'||s.group==='打击型'&&p?.variant==='recon')?undefined:p?.[s.key]));
   }else rows+=row(m.name,params);
  }
  const loads=units.map(u=>u.loadouts[Math.min(compareLoads[u.id]||0,u.loadouts.length-1)]);
