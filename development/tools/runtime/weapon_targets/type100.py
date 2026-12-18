@@ -9,7 +9,7 @@ from weapon_targets.aps import APSEditor
 from weapon_targets.c625 import WORK, DIST, mesh, appearance
 
 STOCK=ROOT/'development/build/source-game/Data/WarGame/PC'
-RESTORE=(20067,42407,72211,42405,72210,54394,88704,88703,54392,88699,42402,54391)
+RESTORE=(20066,54386,20067,42407,72211,42405,72210,54394,88704,88703,54392,88699,42402,54391)
 VEHICLES=('Z100','Z100FS')
 PASSENGERS=('CHI_a49504d6e3','CHI_82e79bba01','CHI_2760d4ea44','CHI_4f0bbbfd9a')
 SCV='Type-100 SCV'
@@ -320,13 +320,14 @@ def verify(d,report,stage,specs):
     retail=APSEditor(Edat(STOCK/'131544/NDF_Win.dat').get(MEMBER)).db
     for i in RESTORE:
         assert d.read(i)==retail.read(i),i
-    icon=texture_entry(d.read(29446)['FileName'])
-    assert Edat(stage/'c625/cards.ppk').get(icon)==Edat(stage/'c625/retail.ppk').get(icon)
+    for number in (29439,29446):
+        icon=texture_entry(d.read(number)['FileName'])
+        assert Edat(stage/'c625/cards.ppk').get(icon)==Edat(stage/'c625/retail.ppk').get(icon)
     loc=Edat(stage/'ZZ_Win.dat')
     for n in loc.entries:
         if n.endswith(r'\localisation\unites.dic'):
             lang=dictionary(loc.get(n))
-            for c in cards+[dict(name='ZTZ-85-III',name_token=d.read(20067)['NameInMenuToken'])]:
+            for c in cards+[dict(name='ZTZ-85-IIA',name_token=d.read(20066)['NameInMenuToken']),dict(name='ZTZ-85-III',name_token=d.read(20067)['NameInMenuToken'])]:
                 assert lang[bytes.fromhex(c['name_token'])].decode('utf-16le')==c['name']
     tank,scv,*passengers=cards
     assert [c['name'] for c in cards[:2]]==['ZTZ-100',SCV]

@@ -16,6 +16,27 @@ DRAFT = ROOT/'modern data/data/brainstorm.json'
 AUDIT = ROOT/'modern data/model_audit/platform_audit.json'
 PHOTOS = ROOT/'development/build/chi-source'
 TEST = (20189, 126387, 126643, 126813, 127538, 128043, 128060, 128077, 133418, 133452, 133474)
+
+# These private templates still supply APS/weapon data during the build.
+# Remove their public entries only after allocating all production slots.
+RETIRED_TANKS = {984:126643, 985:126813} if ROSTER=='wz8' else {}
+TEST = tuple(uid for uid in TEST if uid not in RETIRED_TANKS.values())
+
+
+def retire_tanks(editor, report):
+    if not RETIRED_TANKS:
+        return
+    d=editor.db
+    serial,catalog=(report['c625'][k] for k in ('serializer','catalog'))
+    ids=d.read(serial)['PactUnitIds']
+    cards=d.read(catalog)['PlayableUnits']
+    for slot,uid in RETIRED_TANKS.items():
+        assert dict(ids)[slot]=={'ref':uid} and cards.count({'ref':uid})==1
+        editor.patch(uid,ShowInMenu=[False]*5)
+    editor.patch(serial,PactUnitIds=[row for row in ids if row[0] not in RETIRED_TANKS])
+    editor.patch(catalog,PlayableUnits=[r for r in cards if r['ref'] not in RETIRED_TANKS.values()])
+
+
 EFFECTS = {'cluster':'CLU', 'airburst':'AB', 'smoke':'SMK', 'illumination':'ILLUM', 'firefighter':'FIRE'}
 SPECIAL = {'预警':'AEW','电子战':'EW','打击FPV':'FPV','FPV':'FPV','灭火':'FIRE','工兵':'ENG'}
 C625 = 'CHI_533584e55c'

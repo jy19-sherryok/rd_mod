@@ -12,7 +12,7 @@ from fpv.build_data import ROOT, Edat, MEMBER
 from fpv.deploy import ACTIVE
 from weapon_targets.aps import APSEditor
 from weapon_targets.c625 import BASE, DIST, WORK, baseline, appearance, mesh, retain_proxies
-from weapon_targets.china import DRAFT, TEST, portraits, photo_path
+from weapon_targets.china import DRAFT, TEST, RETIRED_TANKS, portraits, photo_path
 from weapon_targets import link_atgm_fx, z20, road, armor
 
 CONFIG = ROOT/'development/mod/weapon_targets.json'
@@ -208,12 +208,12 @@ def resources(root,d,cards):
             assert all(check.get(k)==v for k,v in images.items())
             assert all(inner.get(k)==check.get(k) for k in inner.entries)
             from weapon_targets.type100 import STOCK
-            stock_icon=texture_entry(d.read(29446)['FileName'])
             retail=root/'retail.ppk'
             retail.write_bytes(Edat(STOCK/INTERFACE).get(ICONS))
-            image=Edat(retail).get(stock_icon)
-            if check.get(stock_icon)!=image:
-                check.write(path,{stock_icon:image})
+            icons=[texture_entry(d.read(i)['FileName']) for i in (29439,29446)]
+            images={k:Edat(retail).get(k) for k in icons}
+            if any(check.get(k)!=v for k,v in images.items()):
+                check.write(path,images)
             old.write(out,{ICONS:path.read_bytes()})
         else:
             new = Edat(DIST/rel)
@@ -346,7 +346,7 @@ def verify(d,report,stage,packed):
     verify_ring(base,d,report['fpv_control'])
     from weapon_targets.type100 import RESTORE, verify as verify_ground
     verify_ground(d,report,stage,specs)
-    changed=[*RESTORE,serial,catalog,link,uid,aid,report['naval']['main'],*report['fpv_control']['operators']]
+    changed=[*RESTORE,*RETIRED_TANKS.values(),serial,catalog,link,uid,aid,report['naval']['main'],*report['fpv_control']['operators']]
     changed.append(report['full_salvo']['unit'])
     from weapon_targets.gun_classes import reclassifications
     # Compare the asset snapshot with the final range plan, independently
@@ -377,9 +377,13 @@ def verify(d,report,stage,packed):
             changed.append(aid)
     assert [i for i,x in enumerate(base.o) if d.o[i]!=x]==sorted(changed)
     combined=db['cards']+report['naval']['cards']+report['airdrop']['cards']+report['landing']['cards']
-    assert d.read(serial)['PactUnitIds']==base.read(serial)['PactUnitIds']+[
-        [c['serializer_id'],{'ref':c['unit']}] for c in combined]
-    assert d.read(catalog)['PlayableUnits']==base.read(catalog)['PlayableUnits']+[{'ref':c['unit']} for c in combined]
+    ids=[row for row in base.read(serial)['PactUnitIds'] if row[0] not in RETIRED_TANKS]
+    playable=[v for v in base.read(catalog)['PlayableUnits'] if v['ref'] not in RETIRED_TANKS.values()]
+    assert d.read(serial)['PactUnitIds']==ids+[[c['serializer_id'],{'ref':c['unit']}] for c in combined]
+    assert d.read(catalog)['PlayableUnits']==playable+[{'ref':c['unit']} for c in combined]
+    assert not set(RETIRED_TANKS).intersection(dict(d.read(serial)['PactUnitIds']))
+    for retired in RETIRED_TANKS.values():
+        assert d.read(retired)==dict(base.read(retired),ShowInMenu=[False]*5)
     assets = Edat(stage/'c625/130278/131544/ZZ_1.dat')
     for path in assets.entries:
         if path.endswith(('skeleton_all.spk','skeleton_us.spk')):

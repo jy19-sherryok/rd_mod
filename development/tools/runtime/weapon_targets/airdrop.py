@@ -52,16 +52,12 @@ def build(packed,report,config):
                     _ShortDatabaseName='Descriptor_Marker_RD_Debris_'+key,
                     Modules=list(dict(mods(report['naval']['parked']),ApparenceModel=ref(app)).items()))
     cards=[]
-    for n,c in enumerate(config):
+    for c in config:
         i=c['donor']
         u=d.read(i)
         assert u['MotherCountry']=='CHI' and u['Factory'] in ORDER
         key='AB_'+str(i)
         m=mods(i)
-        if i==126643:
-            for tank in report['china']['cards']:
-                if tank.get('vehicle')=='Q15':
-                    m['ApparenceModel']=mods(tank['unit'])['ApparenceModel']
         m.pop('Cadavre',None)
         if i==128043:
             m['Halo']=ref(selector)
@@ -93,7 +89,7 @@ def build(packed,report,config):
             water_modules=dict(m,MouvementHandler=mods(20037)['MouvementHandler'])
             water=copy(i,key+'/splash',Modules=list(water_modules.items()),ClassNameForDebug='Unit_RD_Water_'+key,
                        _ShortDatabaseName='Descriptor_Unit_RD_Water_'+key)
-        cards.append(dict(c,source=key,unit=uid,company=co,serializer_id=1015+n,role='AIR_CARGO',wreck=wreck,water=water,
+        cards.append(dict(c,source=key,unit=uid,company=co,role='AIR_CARGO',wreck=wreck,water=water,
                           amphibious=movement==8,priority=ORDER.index(u['Factory']),
                           tank=u['Factory']==9,helicopter=movement==6))
     serial,catalog=(report['c625'][k] for k in ('serializer','catalog'))
@@ -125,6 +121,10 @@ def verify(d,r,config):
     assert d.read(info['mesh'])['FileName']==MESH
     assert set(dict(d.read(info['marker'])['Modules']))=={'TypeUnit','Position','LinkTeam','ApparenceModel'}
     cards=info['cards']
+    # The old airborne tank slot stays vacant in existing decks.
+    assert [c['serializer_id'] for c in cards]==[1015,1016,1018,1019,1020,1021,1022]
+    assert 1017 not in dict(d.read(r['c625']['serializer'])['PactUnitIds'])
+    assert all(c['donor']!=126643 for c in cards)
     def operators(module):
         view=d.read(module)['Depiction']['ref']
         return d.read(d.read(view)['DepictionTemplate']['ref'])['Operators']
@@ -133,10 +133,6 @@ def verify(d,r,config):
         old=d.read(c['donor'])
         u=d.read(row['unit'])
         m=dict(u['Modules'])
-        if c['donor']==126643:
-            for tank in r['china']['cards']:
-                if tank.get('vehicle')=='Q15':
-                    assert m['ApparenceModel']==dict(d.read(tank['unit'])['Modules'])['ApparenceModel']
         assert row['amphibious']==(d.read(body(d,m['MouvementHandler']))['UnitMovingType']==8)
         assert row['tank']==(old['Factory']==9)
         assert row['helicopter']==(d.cls(body(d,m['MouvementHandler']))=='TMouvementHandlerHelicopterDescriptor')

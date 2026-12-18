@@ -53,13 +53,19 @@ class Parts:
             y, w, [(x + a * length / 2, z + b * h / 2) for a, b in [(-1, -1), (1, -1), (1, 1), (-1, 1)]], c
         )
 
-    def build(self, obj, tracked=False):
+    def build(self, obj, tracked=False, fender=False):
         uv = []
         for face, c in zip(self.polys, self.inks):
             p = np.asarray([self.verts[i] for i in face])
             a = np.argmax(abs(np.cross(p[1] - p[0], p[-1] - p[0])))
             for i, (x, y, z) in enumerate(p):
-                if tracked:
+                if fender:
+                    # Tile 14 on the private ZTQ atlas. Map the sheet across
+                    # the front, keeping the trim in its own swatches.
+                    u = 0.627 + (y - 2.846 * np.sign(y)) * 0.15 + 0.012 * (x - 4)
+                    v = 0.081 + 0.094 * (z - 1.153) if not c else 0.073 - c * 0.01953 + (i % 3) * 0.002
+                    uv.append((u, v))
+                elif tracked:
                     uv.append((0.327 + (i % 2) * 0.012, 0.407 + c * 0.023 + (i // 2) * 0.012))
                 elif c == 0:
                     u, v = ((y, z - 4.5), (x, z - 4.5), (x, y))[a]
@@ -97,6 +103,9 @@ def forebody(key):
     x0 = 5.55
     for o in list(scene.objects):
         if o.type != "MESH" or o.name.startswith(("Chenille", "Roue", "Skirt_")):
+            continue
+        if heavy and o.name == "Chassis_geometry":
+            # The front deck includes the moulded fender arches.
             continue
         if any(a.name.startswith(("Tourelle", "Roue", "Chenille")) for a in parents(o)):
             continue
@@ -146,21 +155,42 @@ def forebody(key):
                         )
     nose = Parts()
     if heavy:
-        # Sloped lower plate meets the angled upper deck above the tracks.
-        nose.section(
-            0, 5.29, [(5.45, 1.05), (6.39, 1.05), (8.47, 2.63), (8.45, 2.82), (5.55, 3.55), (5.45, 3.52)]
-        )
+        # Keep the arched mudguards of kit part 32. Continue them down
+        # past the idlers, with a folded outer edge and a short rubber flap.
+        nose.section(0, 5.27, [(5.44, 1.05), (6.20, 1.05), (8.36, 2.39), (8.33, 2.63), (5.44, 2.54)])
         for s in (-1, 1):
-            nose.section(
-                s * 3.29, 1.47, [(5.55, 2.46), (7.76, 2.46), (8.54, 2.76), (8.54, 3.01), (5.55, 3.66)]
-            )
+            # Close the recessed printing seat under the forward armour row.
             for j in range(3):
-                y = 0.438 + j * 0.865
-                nose.section(s * y, 0.841, [(5.56, 3.51), (8.25, 2.83), (8.25, 2.96), (5.56, 3.64)])
+                nose.section(
+                    s * (0.388 + j * 0.78),
+                    0.756,
+                    [(6.958, 2.48), (8.423, 2.413), (8.423, 2.923), (6.958, 3.374)],
+                )
+            y = s * 3.337
+            nose.section(
+                y,
+                1.450,
+                [(8.086, 1.22), (8.217, 1.22), (8.56, 2.68), (8.49, 2.836), (8.29, 2.876), (8.184, 2.02)],
+            )
+            nose.section(y, 1.436, [(7.973, 0.79), (8.094, 0.79), (8.185, 1.31), (8.09, 1.39)], 4)
+            nose.section(
+                s * 4.079,
+                0.05,
+                [(7.932, 1.26), (8.128, 1.26), (8.464, 2.714), (8.116, 2.937), (7.01, 2.441), (7.01, 2.198)],
+                1,
+            )
+            # Three pressed ribs meet the fastening strip at the lower fold.
+            for offset in (-0.393, 0, 0.393):
+                nose.section(
+                    y + s * offset, 0.056, [(8.228, 1.425), (8.294, 1.425), (8.536, 2.45), (8.473, 2.45)], 1
+                )
+            nose.box(8.244, y, 1.315, 0.09, 1.421, 0.115, 3)
+            for offset in (-0.57, -0.19, 0.19, 0.57):
+                nose.box(8.301, y + offset, 1.315, 0.045, 0.059, 0.059, 6)
             for j in range(2):
-                y = s * (3.02 + 0.56 * j)
-                nose.box(8.37, y, 3.02, 0.44, 0.483, 0.424, 3)
-                nose.box(8.604, y, 3.04, 0.048, 0.35, 0.267, 7 if not j else 8)
+                light_y = s * (2.983 + 0.575 * j)
+                nose.box(8.399, light_y, 2.858, 0.39, 0.472, 0.369, 3)
+                nose.box(8.612, light_y, 2.872, 0.066, 0.331, 0.201, 7 if not j else 9)
             nose.box(7.95, s * 2.02, 2.15, 0.26, 0.36, 0.26, 3)
             nose.box(8.10, s * 2.02, 2.15, 0.10, 0.19, 0.13, 5)
     else:
@@ -303,6 +333,43 @@ def light_tank():
         o.data.transform(o.matrix_world.inverted())
         o.data.shade_smooth()
         o.data.set_sharp_from_angle(angle=0.68)
+    # The leading edge of the original skirt stops above the idler.
+    # Keep the new aprons rigid on the hull, even when the turret turns.
+    guards = Parts()
+    for s in (-1, 1):
+        y = s * 2.846
+        guards.section(
+            y,
+            1.324,
+            [(4.506, 1.153), (4.611, 1.153), (4.753, 2.037), (4.654, 2.263), (4.555, 2.247), (4.553, 1.634)],
+        )
+        guards.section(y, 1.295, [(4.377, 0.694), (4.498, 0.694), (4.586, 1.243), (4.473, 1.235)], 3)
+        guards.section(
+            s * 3.419,
+            0.063,
+            [(4.154, 1.305), (4.54, 1.155), (4.657, 2.102), (4.383, 2.304), (3.451, 2.448), (3.32, 2.171)],
+            1,
+        )
+        for z in (1.436, 1.714, 1.954):
+            x = 4.611 + 0.161 * (z - 1.153)
+            guards.section(
+                y,
+                1.214,
+                [
+                    (x - 0.018, z - 0.036),
+                    (x + 0.029, z - 0.036),
+                    (x + 0.042, z + 0.036),
+                    (x - 0.012, z + 0.036),
+                ],
+                1,
+            )
+        guards.box(4.622, y, 1.207, 0.064, 1.271, 0.103, 2)
+        for off in (-0.488, -0.156, 0.156, 0.488):
+            guards.box(4.66, y + off, 1.211, 0.029, 0.047, 0.045, 1)
+    guard = rigid("Bow", objs["Chassis"])
+    guards.build(guard, fender=True)
+    bpy.context.view_layer.update()
+    guard.data.transform(guard.matrix_world.inverted())
     for s, k in [(1, "Gauche"), (-1, "Droite")]:
         o = scene.objects["Chenille_" + k + "_01"]
         running_belt(o, s)

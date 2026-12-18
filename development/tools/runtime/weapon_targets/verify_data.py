@@ -85,6 +85,7 @@ def verify():
     expected.add(r['full_salvo']['unit'])
     from weapon_targets.type100 import RESTORE
     expected.update(RESTORE)
+    expected.update(china.RETIRED_TANKS.values())
     from weapon_targets import unarmed_air
     unarmed_air.verify(d,r)
     from fpv.build_data import unpack_ndf
@@ -378,6 +379,9 @@ def verify_integrated_missiles(d,r,index):
 
 def verify_aps(old,d,r,c):
     uid=c['unit'];u=d.read(uid);before=old.read(uid);mods=dict(u['Modules']);om=dict(before['Modules'])
+    from weapon_targets.china import RETIRED_TANKS
+    if uid in RETIRED_TANKS.values():
+        before=dict(before,ShowInMenu=[False]*5)
     assert {k:v for k,v in u.items() if k!='Modules'}=={k:v for k,v in before.items() if k!='Modules'}
     assert {k:v for k,v in mods.items() if k not in ('WeaponManager','ApparenceModel')}=={
         k:v for k,v in om.items() if k not in ('WeaponManager','ApparenceModel')}

@@ -36,7 +36,7 @@ def audit(key):
     z=min((o.matrix_world@v.co).z for o in meshes for v in o.data.vertices)
     print('ground',key,z)
     assert abs(z-.01)<.001
-    if key in ('Z100','Z100FS'):
+    if key in ('Z100','Z100FS','Q15','Z99A','Z99B'):
         assert objects['Bow_geometry'].parent.parent==objects['Chassis']
     if key=='Q15':
         assert objects['Coax_geometry'].parent==objects['Canon_01']

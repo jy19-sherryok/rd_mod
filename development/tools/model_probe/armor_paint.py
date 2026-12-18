@@ -113,7 +113,8 @@ def light_tank():
     archive=zipfile.ZipFile(io.BytesIO(outer.read('source/ZTQ-15.zip')))
     layout=json.loads((BASE/'tiles.json').read_bytes())
     mtl=archive.read('ZTQ-15.mtl').decode()
-    out=Image.new('RGB',(4096,4096),'#4e5740')
+    out=Image.new('RGB',(4096,4096),'#b59b72')
+    sand=np.array([[190,164,122],[145,119,83],[94,84,67],[224,205,167]])
     rng=np.random.default_rng(1500)
     for name,(tile,du,dv) in layout.items():
         rec=next(r for r in mtl.split('newmtl') if 'map_Kd textures/'+name in r)
@@ -128,15 +129,23 @@ def light_tank():
             base=diffuse.mean(2)
             detail=(nx*.24-ny*.32)+np.clip((ao-cv2.GaussianBlur(ao,(0,0),5))*65,-30,21)
             if tile in (4,9):
-                rgb=np.array([66,63,54]) if tile==9 else np.array([82,84,65])
+                rgb=np.array([66,63,54]) if tile==9 else np.array([142,121,91])
             else:
                 patches=cv2.resize(rng.choice(4,(48,48),p=[.64,.16,.09,.11]).astype('uint8'),(1008,1008),interpolation=0)
-                rgb=np.array([[93,103,72],[67,82,62],[45,57,44],[126,127,92]])[patches]
+                rgb=sand[patches]
             lum=np.clip(base/max(20,np.percentile(base,76)),.25,1.24)*(.32+.79*ao)
             diffuse=rgb*lum[:,:,None]+detail[:,:,None]
         t=finish(diffuse,rng,.83)
         t=Image.fromarray(np.tile(np.array(t),(int(dv),int(du),1))).resize((1008,1008),Image.Resampling.LANCZOS)
         out.paste(Image.fromarray(np.pad(np.asarray(t),((8,8),(8,8),(0,0)),mode='edge')),(tile%4*1024,tile//4*1024))
+    # Free atlas tile 14 supplies the new fenders, their steel fittings and rubber.
+    assert all(tile!=14 for tile,_,_ in layout.values())
+    indices=rng.choice(4,(16,23),p=[.63,.19,.08,.10]).astype('uint8')
+    panel=sand[cv2.resize(indices,(1024,1024),interpolation=cv2.INTER_NEAREST)]
+    panel[768:848]=[133,111,78]
+    panel[848:928]=[67,60,49]
+    panel[928:]=[42,40,37]
+    out.paste(finish(panel,rng,1.1),(2048,3072))
     save('Q15',out)
 
 def aircraft(key):

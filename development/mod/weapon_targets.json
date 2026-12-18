@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "0.42.1-scale",
+  "version": "0.42.2-fenders",
   "armor": [
     {"platform":"CHI_bc1a4bb217","serializer_id":1048,"vehicle":"Q15"},
     {"platform":"CHI_d740002efb","serializer_id":1049,"vehicle":"Z99A"},
@@ -57,14 +57,13 @@
     "amphibious": 20040, "loads": ["ZTZ-100","Type-100 SCV","ZTS-63-I"]
   },
   "airdrop": [
-    {"name":"SUPPLY", "donor":19832, "available":[0,4,0,0,0]},
-    {"name":"EW SX250", "donor":128043, "available":[0,4,3,0,0]},
-    {"name":"ZTQ-15", "donor":126643, "available":[0,2,2,0,0]},
-    {"name":"ZSD-63A", "donor":20037},
-    {"name":"ZHANSHI 85", "donor":18880, "transport":20037},
-    {"name":"ZHANSHI", "donor":18891, "transport":20037},
-    {"name":"MI-8", "donor":20470, "available":[0,12,8,0,0]},
-    {"name":"FANG HUA BING", "donor":18892, "transport":20470}
+    {"serializer_id":1015, "name":"SUPPLY", "donor":19832, "available":[0,4,0,0,0]},
+    {"serializer_id":1016, "name":"EW SX250", "donor":128043, "available":[0,4,3,0,0]},
+    {"serializer_id":1018, "name":"ZSD-63A", "donor":20037},
+    {"serializer_id":1019, "name":"ZHANSHI 85", "donor":18880, "transport":20037},
+    {"serializer_id":1020, "name":"ZHANSHI", "donor":18891, "transport":20037},
+    {"serializer_id":1021, "name":"MI-8", "donor":20470, "available":[0,12,8,0,0]},
+    {"serializer_id":1022, "name":"FANG HUA BING", "donor":18892, "transport":20470}
   ],
   "full_salvo": {"unit": 20809, "air_optics": 170, "point_limit_units": 16777216.0},
   "naval": {"ship": 20285, "heli": 20393, "option_id": 1007},

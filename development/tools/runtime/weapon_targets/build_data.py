@@ -258,6 +258,7 @@ def main():
     result['categories']['INDIRECT']+=len(naval_shells)
     result['interceptors']=interception_recipe(editor,original,result,config['interception']['radar_multiplier'])
     airborne.extend(editor,result['china']['cards']+result['airdrop']['cards'])
+    china.retire_tanks(editor,result)
     packed,after=editor.finish()
     archive.write(STAGE/'NDF_Win.dat', {MEMBER:packed,FX_MEMBER:effects,link_fx.BANK:bank})
     result['c625']['resources'] = c625.resources(STAGE,after,result['china']['cards'])

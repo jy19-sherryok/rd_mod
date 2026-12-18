@@ -38,12 +38,13 @@ def collect():
     # cheeks, gun sections, smoke launchers and wheels are needed. The kit
     # also contains tooling, duplicate plates and exploded track links.
     limits={32:4900,36:4800,89:2600,100:5300,85:1800,2:2100,22:900,81:1350,
-            34:1250,40:1250,10:650,26:650,117:480,112:380,106:440,18:460}
+            34:1250,40:1250,91:328,97:328,10:650,26:650,117:480,112:380,106:440,18:460}
     data={}
     for n,v,f,t in read99():
         if n not in limits:
             continue
-        v,f=reduce.simplify(v,f,target_count=limits[n])
+        if len(f)>limits[n]:
+            v,f=reduce.simplify(v,f,target_count=limits[n])
         data['v'+str(n)]=v[:,[1,0,2]]*[-.082,.082,.082]
         data['f'+str(n)]=f
     assert len(data)==len(limits)*2

@@ -62,7 +62,9 @@ def check_guards(k, v, names):
     w, h, scale = 880, 720, 80
     z, _, f, _ = view(v, 0, 0, w, h, scale)
     for side in ("Gauche", "Droite"):
-        track = v[names == "Chenille_" + side + "_01_geometry"]
+        suffix = "_01" if k == "Q15" else "_01_geometry"
+        track = v[names == "Chenille_" + side + suffix]
+        assert len(track), (k, side)
         lower, upper = track[:, :, 1].min(), track[:, :, 1].max()
         cols = np.arange(w)
         rows = np.arange(h)
@@ -77,12 +79,24 @@ def check_guards(k, v, names):
             np.unique(names[f[mask]], return_counts=True),
         )
         print(k, side, "guard samples", mask.sum())
+        if k in ("Z99A", "Z99B", "Q15"):
+            # Reverse winding to measure the inside of the guard against
+            # the front of the moving tread on the same orthographic rays.
+            inside, _, _, _ = view(v[names == "Bow_geometry"][:, ::-1], 0, 0, w, h, scale)
+            belt, _, _, _ = view(track, 0, 0, w, h, scale)
+            # Some rays pass through gaps between links on the 99s.
+            tread = mask & (belt > 0)
+            assert tread.sum() > .99 * mask.sum()
+            assert np.all(z[mask] > inside[mask])
+            clearance = (inside - belt)[tread]
+            assert clearance.min() > 0.03, (k, side, clearance.min())
+            print(k, side, "minimum clearance", round(clearance.min(), 4))
 
 
 def run(k):
     data = np.load(out / (k + "-tri.npz"))
     v = data["v"]
-    if k in ("Z100", "Z100FS"):
+    if k in ("Z100", "Z100FS", "Z99A", "Z99B", "Q15"):
         check_guards(k, v, data["o"])
     norm = np.cross(v[:, 1] - v[:, 0], v[:, 2] - v[:, 0])
     n = norm / np.maximum(np.linalg.norm(norm, axis=1)[:, None], 1e-10)

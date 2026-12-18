@@ -80,18 +80,11 @@ def kit(key):
     part(100,(-.85,0,7.01))
     bind(pivot('TurretRoof',(.83,0,3.87),turn))
     part(85,(-2.53,0,5.20),1)
-    for s,n in [(1,26),(-1,10)]:
-        part(n,(-1.47,3.71*s,5.27),1)
-        for j in range(4):
-            x=-3.97+j*.75
-            plate(x,3.655*s,5.24,.687,.086,.994,0,.042)
-            plate(x,3.70*s,5.51,.226,.042,.085,3)
-        for z in (4.86,5.62):
-            rod((-4.51,s*3.77,z),(-1.31,s*3.77,z),.036,1)
-        for j in range(5):
-            plate(.76+j*.455,s*(3.10-.078*j),5.10,.45,.21,1.47,0,.048)
-        for j in range(3):
-            plate(-3.78+j*.64,s*3.24,5.49,.58,.56,.73,1,.09)
+    # 91/97 match the taper and full length of basket 85. The five-tube
+    # banks (26/10) sit just forward of it. Keep the sloped cheeks of 89 bare.
+    for s,n,panel in [(1,26,91),(-1,10,97)]:
+        part(panel,(-2.53,3.746*s,5.205))
+        part(n,(.65,3.39*s,5.23),1)
         rod((-3.49,2.45*s,5.68),(-3.67,2.45*s,8.96),.029,4)
         plate(-2.17,1.63*s,6.31,.59,.68,.55,0,.05)
         plate(-1.87,1.63*s,6.33,.048,.52,.26,7)

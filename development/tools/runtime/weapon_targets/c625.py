@@ -405,7 +405,10 @@ def verify(old,d,r,c,stage):
         extra = [[a['serializer_id'],{'ref':a['unit']}] if key=='PactUnitIds' else {'ref':a['unit']}
                  for a in r['china']['cards']+r['naval']['cards']+r.get('airdrop',{}).get('cards',[])+r.get('landing',{}).get('cards',[])
                  if key!='PactUnitIds' or not a.get('armory_only')]
-        assert d.read(oid)==dict(old.read(oid),**{key:old.read(oid)[key]+[item]+extra})
+        from weapon_targets.china import RETIRED_TANKS
+        prefix=[row for row in old.read(oid)[key]
+                if (row[1] if key=='PactUnitIds' else row)['ref'] not in RETIRED_TANKS.values()]
+        assert d.read(oid)==dict(old.read(oid),**{key:prefix+[item]+extra})
     m = dict(u['Modules'])
     assert d.read(body(d,m['CompanyUnit']))['CompanyDescriptor']['ref']==rec['company']
     label = d.read(body(d,dict(d.read(rec['company'])['Modules'])['Label']))

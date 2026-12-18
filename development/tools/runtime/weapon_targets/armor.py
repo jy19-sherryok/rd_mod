@@ -1,4 +1,4 @@
-"""Production tanks use separate models, leaving the original TEST units intact."""
+"""Production tanks use separate models, keeping the old templates private."""
 import json
 import math
 import struct
@@ -75,14 +75,15 @@ def verify_scale(spk):
     length,width=footprint('m1a2_abrams')
     scale=(length/(387*.0254)+width/(144*.0254))*.5
     assert abs(scale-219.561)<.1,scale
-    # Overall extent. The two 99 turrets have small fittings outside the 3.50 m hull.
+    # Overall extent. The 99 smoke banks are now inside the hull width.
     expected={'Z100':(9.485,3.675),'Z100FS':(7.39,3.675),
-              'Q15':(9.20,3.30),'Z99A':(11,3.534),'Z99B':(11,3.534),
+              'Q15':(9.20,3.30),'Z99A':(11,3.50),'Z99B':(11,3.50),
               'ZBD04A':(7.2,3.2),'ZBL09':(8,3.01),'Z09CMD':(8,3.01)}
     for key,target in expected.items():
         actual=footprint('zz_xju9_'+key.lower()+'_chi')
         assert all(abs(a/scale-b)<.012 for a,b in zip(actual,target)),(key,actual,target)
-    for key,part in [('z100',b'Bow'),('z100fs',b'Bow'),('q15',b'GunSleeve')]:
+    for key,part in [('z100',b'Bow'),('z100fs',b'Bow'),('q15',b'GunSleeve'),
+                     ('z99a',b'Bow'),('z99b',b'Bow'),('q15',b'Bow')]:
         assert part in (DIST.parent/f'assets/meshes/xju9_{key}_chi.fbx').read_bytes()
     print('PASS: eight packed armour models at %.3f units/m relative to M1A2'%scale)
 
