@@ -265,6 +265,14 @@ def main():
     (STAGE/'before-smoke.ndfbin').write_bytes(packed)
     (packed,after),smoke_units=smoke_stock.apply(packed,result)
     result['smoke_stock']['units']=len(smoke_units)
+    guid = lambda i: '{{'+','.join(str(x) for x in bytes.fromhex(after.read(i)['DescriptorId']))+'}}'
+    for inc in LOWER.glob('*.h'): shutil.copy2(inc, STAGE/inc.name)
+    china.operators(STAGE,after,result,guid)
+    from weapon_targets import elite_fire
+    (STAGE/'before-infantry.ndfbin').write_bytes(packed)
+    (packed,after),pairs=elite_fire.apply(packed,elite_fire.operators(STAGE))
+    result['infantry_fire']=pairs
+    (STAGE/'infantry_pairs.h').write_text(elite_fire.header(pairs,guid))
     archive.write(STAGE/'NDF_Win.dat', {MEMBER:packed,FX_MEMBER:effects,link_fx.BANK:bank})
     result['c625']['resources'] = c625.resources(STAGE,after,result['china']['cards'])
     from weapon_targets import panel_tags
@@ -272,7 +280,6 @@ def main():
     loc = Edat(ACTIVE/'130278/131544/ZZ_Win.dat')
     loc.write(STAGE/'ZZ_Win.dat', {n:china.localize(loc.get(n), labels, result['china']) for n in loc.entries
                                   if n.endswith(r'\localisation\unites.dic')})
-    guid = lambda i: '{{'+','.join(str(x) for x in bytes.fromhex(after.read(i)['DescriptorId']))+'}}'
     tags=catalog(after,result,config['ammo_tags'])
     # The showroom plugin is built only for this combined profile. Keep identities
     # synchronized with every loadout, including LINK, without copying game IDs.
@@ -345,8 +352,6 @@ def main():
         lines.append(f'inline const std::array<Guid,{len(units)}> {label}{{{{'+','.join('Guid'+guid(i) for i in units)+'}};')
     lines += [f'inline constexpr char version[]="{config["version"]}";','}']
     (STAGE/'weapon_targets_data.h').write_text('\n'.join(lines)+'\n')
-    for header in LOWER.glob('*.h'): shutil.copy2(header, STAGE/header.name)
-    china.operators(STAGE,after,result,guid)
     shutil.copy2(missile_stage/'missile_data.h',STAGE/'missile_data.h')
     shutil.copy2(loitering_stage/'loitering_data.h',STAGE/'loitering_data.h')
     result.update(version=config['version'],source_sha256=digest(source),ndf_sha256=digest(STAGE/'NDF_Win.dat'),
@@ -358,7 +363,7 @@ def main():
                               'illumination','datalink-revision','engineer','fpv-variants',
                               'hj9-hj8-top-attack-retarget','weapon-targets','ztz99a-aps','vasilek-loitering','ammo-tags','c625e','artillery-fx','bomb-fx','link-fx','fpv-control-radius','sx250-ecm'],
                   status='offline-candidate',combat_tested=False)
-    result['components'].extend(['airdrop','landing'])
+    result['components'].extend(['airdrop','landing','infantry-fire'])
     result['components'].append('china-test-only' if c625.TEST_ONLY else 'china-cards')
     if c625.ROSTER=='wz8':
         result['components'].extend(['wz8','unman','tgs','native-blue-link-trail','native-blue-atgm','scv-reveal','z20','z8l','zbl09','sx2300','pcl161','armor','ecm-guidance'])

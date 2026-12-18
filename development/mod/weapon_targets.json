@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "0.43.1-showroom",
+  "version": "0.43.2-elite-fire",
   "armor": [
     {"platform":"CHI_bc1a4bb217","serializer_id":1048,"vehicle":"Q15"},
     {"platform":"CHI_d740002efb","serializer_id":1049,"vehicle":"Z99A"},
@@ -49,7 +49,7 @@
       {"platform":"CHI_f56c1b890d","vehicle":"PCL161","serializer_id":1044,"frame":18862,"price":90,"name":"PCL-161","id":"L_f24147dc0d67"},
       {"platform":"CHI_f56c1b890d","vehicle":"PCL161L","serializer_id":1045,"frame":18862,"price":115,"name":"PCL-161 LINK","id":"PCL161_LINK"},
       {"platform":"CHI_820f78522f","serializer_id":1046,"price":30,"name":"WU ZHEN","donor":18881,"labels":["QBZ-191","GPMG","PF-89"]},
-      {"platform":"CHI_bc97400909","serializer_id":1047,"price":30,"name":"lijian 20","donor":18881,"labels":["QBZ-191","GPMG","AGL"]}
+      {"platform":"CHI_bc97400909","serializer_id":1047,"price":30,"name":"lijian 20","donor":18881,"symbol":18882,"labels":["QBZ-191","GPMG","AGL"]}
     ],
     "zbl_passengers":[1012,1013,1038,1039,1040,1046],
     "scv_passengers":[1010,1011,1047],

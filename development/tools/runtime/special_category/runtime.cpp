@@ -106,6 +106,9 @@ unsigned __fastcall spawn_queue(void* manager,void*,unsigned factory) {
 #ifdef RD_SHOWROOM
 #include "showroom.h"
 #endif
+#ifdef RD_INFANTRY_FIRE
+#include "infantry.h"
+#endif
 int install() {
     if(api->module_base("WarGame3.exe")!=0x400000) return WRG_ERR_VERSION;
     struct Patch { unsigned address; std::vector<std::uint8_t> before,after; };
@@ -115,6 +118,13 @@ int install() {
         std::memcpy(p.before.data(),&before,4); std::memcpy(p.after.data(),&after,4);
         patches.push_back(p);
     };
+#ifdef RD_INFANTRY_FIRE
+    Patch actor{0xc734b6,{0x4f,0x83,0xad,0x7c,0xff,0xff,0xff,0x04},
+                         {0xe8,0,0,0,0,0x90,0x90,0x90}};
+    const auto delta=reinterpret_cast<unsigned>(&infantry::assignPair)-actor.address-5;
+    std::memcpy(actor.after.data()+1,&delta,4);
+    patches.push_back(actor);
+#endif
     word(0xc94f16,0x19b6414,reinterpret_cast<unsigned>(categories));
     word(0xc94f1d,9,static_cast<unsigned>(std::size(categories)));
     const auto call=[&](unsigned site,unsigned original,unsigned replacement) {
@@ -163,7 +173,11 @@ int install() {
         }
         ++done;
     }
-    FlushInstructionCache(GetCurrentProcess(),nullptr,0); return WRG_OK;
+    FlushInstructionCache(GetCurrentProcess(),nullptr,0);
+#ifdef RD_INFANTRY_FIRE
+    api->log("infantry: shared shooter pairs=%u",static_cast<unsigned>(infantry::pairs.size()));
+#endif
+    return WRG_OK;
 }
 void event(WrgEvent ev,const void*,void*) {
     if(ev==WRG_EV_GAME_LOADED) api->log("special-category: independent category install=%d rows=%u",install(),static_cast<unsigned>(std::size(categories)));

@@ -338,6 +338,8 @@ def build(packed, report, labels, stage):
         if infantry:
             filters=dict(d.read(body(d,m['TypeUnit']))['Filters'])
             filters[1]=dict(d.read(body(d,dict(d.read(18880)['Modules'])['TypeUnit']))['Filters'])[1]
+            if symbol:
+                filters[3]=d.read(donor)['UnitTypeTokens']
             if 'deck_types' in spec:
                 filters[3]=[DECK_TYPES[v] for v in spec['deck_types']]
             type_fields['Filters']=list(filters.items())

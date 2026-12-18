@@ -1,5 +1,8 @@
 @echo off
 setlocal
+set "PYTHONPATH=%~dp0..;%PYTHONPATH%"
+python "%~dp0test_elite_fire.py"
+if errorlevel 1 exit /b 1
 call "C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvars32.bat" >nul
 if errorlevel 1 exit /b 1
 set "WT_TEST_BUILD=%~dp0..\..\..\build\weapon-targets\tests"
