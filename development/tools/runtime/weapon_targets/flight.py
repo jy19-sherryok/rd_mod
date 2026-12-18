@@ -44,6 +44,7 @@ LABELS = {
     "LGB": "XLGB",
     "CLU": "XLS6",
     "YJ-83K": "XYJ83",
+    "AKD-20": "XYJ83",  # Reuse the existing cruise-store mesh on rack and in flight.
     "YJ-91": "XYJ91",
     "HE": "XHE",
 }

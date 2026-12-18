@@ -1,0 +1,226 @@
+#pragma once
+#include "cruise_policy.h"
+#include "full_salvo.h"
+#include "../loitering/native.h"
+#include "../engineer/native.h"
+
+#ifdef RD_CRUISE
+namespace rd::cruise {
+using namespace rd::smoke::native;
+namespace wt=rd::weapon_targets::data;
+namespace native=rd::weapon_targets::native;
+namespace flight=rd::loitering::native;
+using flight::units;
+using flight::metres;
+using flight::put;
+using rd::salvo::matches;
+using Log=rd::salvo::Log;
+// Match the speed field of fixed wings (52 world units per displayed km/h).
+constexpr Config config{wt::cruise_minimum_m,wt::cruise_maximum_m,wt::cruise_speed_kmh*52./flight::scale,
+                        wt::cruise_radius_m,wt::cruise_clearance_m,wt::cruise_terminal_m,wt::cruise_interval_s*5};
+inline bool ammo(const void* a){return matches(a,wt::cruise_ammo);}
+inline bool mount(void* cursor){
+    void* m=cursor?field<void*>(cursor,0x14):nullptr;
+    return m && ammo(field<void*>(m,0xc));
+}
+inline bool enabled(void* cursor){
+    return mount(cursor) && !at<bool (__thiscall*)(void*)>(0xce1e80)(cursor);
+}
+inline bool point(void* target,Float3& p){
+    if(!target || field<unsigned>(target)!=0x19a94e4)return false;
+    void* location=flight::module(target,0x19a1184);
+    if(!location)return false;
+    p=field<Float3>(location,0x30);
+    return project_ground(p) && finite(metres(p));
+}
+inline bool eligible(void* source,void* target,const Float3* origin){
+    Float3 goal{};
+    return source && matches(field<void*>(source,0x28),wt::cruise_unit) && origin &&
+        point(target,goal) && within(config,metres(*origin),metres(goal));
+}
+struct Series {
+    rd::salvo::Order order;
+    Burst burst;
+};
+struct Record {
+    Flight path{};
+    bool propulsion=false;
+    void* unit=nullptr;
+    void* engine=nullptr;
+    unsigned id=~0u,born=0,last=0;
+    alignas(4) std::array<unsigned char,0x68> shot{};
+};
+struct Release {
+    UnitPose plane;
+    unsigned count=0;
+    Vec goal;
+    bool created=false;
+};
+inline thread_local Release* pending=nullptr;
+class Manager {
+    std::map<unsigned,Series> series_;
+    std::map<unsigned,Record> flying_;
+    void* world_=nullptr;
+    unsigned tick_=0;
+    bool clock(){
+        void* w=global(0x201d31c);
+        if(!w || !global(0x201d318)){reset();return false;}
+        unsigned now=field<unsigned>(w,0x2bc);
+        if(w!=world_ || now<tick_){reset();world_=w;}
+        tick_=now;
+        return true;
+    }
+    static void* cursor(void* u){
+        void* wm=flight::module(u,0x19bf3a8);
+        if(!wm || field<unsigned>(wm,0x24)!=1)return nullptr;
+        auto** list=field<void**>(wm,0x20);
+        if(!list || !list[0] || !field<unsigned>(list[0],0x24))return nullptr;
+        return field<void*>(list[0],0x20);
+    }
+    static void publish(const Record& r){
+        auto* p=flight::module(r.unit,0x19a1184);
+        if(!p)return;
+        const Vec v=r.path.v;
+        const Float3 angles{static_cast<float>(std::atan2(v.y,v.x)),
+                            static_cast<float>(-std::atan2(v.z,horizontal(v))),0};
+        std::array<float,4> rotation{};
+        at<void* (__cdecl*)(void*,const Float3*)>(0x540620)(rotation.data(),&angles);
+        const auto pos=units(r.path.p),velocity=units(v);
+        put(p,0x3c,velocity);
+        at<void (__thiscall*)(void*,const Float3*,const void*)>(0xb53e90)(p,&pos,rotation.data());
+        native::publish_motion(p,pos,rotation,velocity);
+    }
+    static void expire(const Record& r){
+        if(native::resolve(r.id)!=r.unit || !field<unsigned char>(r.unit,0x40))return;
+        if(r.propulsion)native::play_attached_fx(r.unit,"fx_propulsion_off");
+        const unsigned reason=~0u;
+        at<void (__cdecl*)(const unsigned*,const unsigned*)>(0xafeb30)(&r.id,&reason);
+    }
+    void impact(Record& r,Vec start){
+        // Copy of the game's own 0x68-byte impact. One contact, one damage pass.
+        auto* s=r.shot.data();
+        const auto hit=r.path.p;
+        put(s,4,~0u);put(s,0x14,units(start));put(s,0x20,units(hit));put(s,0x2c,units(hit));
+        put(s,0x38,units(hit-start));put(s,0x44,static_cast<float>(horizontal(hit-start)*flight::scale));
+        put(s,0x4c,tick_);put(s,0x60,.2f);put(s,0x64,7u);
+        at<void (__thiscall*)(void*,void*)>(0xcf8490)(r.engine,s);
+        if(log)log("cruise: contact id=%08x tick=%u terminal=%u remaining_m=%.2f",r.id,tick_,
+                   unsigned(r.path.diving),horizontal(r.path.goal-hit));
+    }
+public:
+    Log log=nullptr;
+    void reset(){series_.clear();flying_.clear();tick_=0;world_=nullptr;}
+    void interrupt(const rd::salvo::Selection* selection){
+        for(auto it=series_.begin();it!=series_.end();){
+            const unsigned id=it->first;
+            const auto saved=it->second;
+            UnitPose plane{};
+            if(!resolve_entity(id,plane,false) || !saved.order.same(rd::salvo::current(plane.unit))){
+                it=series_.erase(it);continue;
+            }
+            if(selection ? !selection->contains(id,rd::fpv::native::company_id(plane.unit)) :
+                enabled(cursor(plane.unit)) && within(config,metres(plane.position),saved.burst.goal)){
+                ++it;continue;
+            }
+            it=series_.erase(it);
+            if(log)log("cruise: interrupted source=%08x tick=%u",id,tick_);
+            rd::engineer::native::stop_state(saved.order.state);
+        }
+    }
+    // CE1830 creates the native shot synchronously via CE1B50. Only accept
+    // that primary record, never the extra cosmetic pass or a stale shot.
+    void remember(void* engine,void* shot){
+        if(!pending || pending->created || !shot || !engine || !ammo(field<void*>(shot)))return;
+        const auto& plane=pending->plane;
+        if(field<unsigned>(shot,8)!=plane.entity)return;
+        Record r;
+        r.last=r.born=tick_;r.engine=engine;
+        std::memcpy(r.shot.data(),shot,r.shot.size());
+        const Vec forward=normal({plane.hull_forward.x,plane.hull_forward.y,0});
+        const Vec left{-forward.y,forward.x,0};
+        const auto& rail=wt::cruise_rails[pending->count-1];
+        const Vec start=metres(plane.position)+forward*(rail[0]/flight::scale)+
+                        left*(rail[1]/flight::scale)+Vec{0,0,rail[2]/flight::scale};
+        r.path={start,forward*config.speed,pending->goal,false};
+        r.unit=native::spawn_owned(plane.team,wt::cruise_entity,units(start),plane.entity,plane.hull_forward);
+        if(!r.unit || field<unsigned>(r.unit)!=0x199440c)return;
+        r.id=field<unsigned>(r.unit,0x20);
+        pending->created=true;
+        publish(r);
+        r.propulsion=native::play_attached_fx(r.unit);
+        flying_[r.id]=r;
+        if(log)log("cruise: release source=%08x entity=%08x tick=%u distance_m=%.2f",
+                   plane.entity,r.id,tick_,horizontal(r.path.goal-start));
+    }
+    void emit(const unsigned* id,void* snapshot,void* weapon,void* a,void* pose,void* vector,
+              const Float3* velocity,float angle,void* rule,void* tracked,unsigned flags){
+        rd::salvo::rejected_cursor=weapon;
+        Release launch{};
+        auto& plane=launch.plane;
+        if(!id || !snapshot || !clock() || !resolve_entity(*id,plane,false) ||
+           !matches(plane.descriptor,wt::cruise_unit) || weapon!=cursor(plane.unit) || !enabled(weapon))return;
+        const auto order=rd::salvo::current(plane.unit);
+        void* rack=field<void*>(weapon,0x6c);
+        void* wm=flight::module(plane.unit,0x19bf3a8);
+        const unsigned count=rd::fpv::live::stock(plane.unit,wt::cruise_slot);
+        if(!order.state || !count || count>wt::cruise_count || !wm || !rack ||
+           rack!=field<unsigned char*>(wm,0xc4)+wt::cruise_slot*0x50)return;
+        auto it=series_.find(*id);
+        if(it!=series_.end() && it->second.order.same(order)){
+            if(!it->second.burst.next(config,tick_,metres(plane.position),true,true,count))return;
+            launch.goal=it->second.burst.goal;
+        }else{
+            Float3 goal{};
+            if(!point(native::resolve(field<unsigned>(snapshot,0x60)),goal))return;
+            launch.goal=metres(goal);
+        }
+        if(!within(config,metres(plane.position),launch.goal))return;
+        launch.count=count;
+        const auto goal=units(launch.goal);
+        Release* old=pending;pending=&launch;
+        at<rd::salvo::Emit>(0xce1830)(id,snapshot,weapon,a,pose,vector,&goal,velocity,angle,rule,tracked,flags);
+        pending=old;
+        if(!launch.created){
+            if(log)log("cruise: release failed, retaining stock source=%08x",*id);
+            return;
+        }
+        rd::salvo::rejected_cursor=nullptr;
+        const unsigned cost=field<unsigned>(rack,0x10);
+        unsigned reserve=field<unsigned>(rack),loaded=field<unsigned>(rack,8);
+        if(!field<unsigned>(rack,4) && rd::salvo::stage_next(reserve,loaded,cost,count,wt::cruise_count)){
+            put(rack,0,reserve);put(rack,8,loaded);
+        }
+        if(count>1)series_[*id]={order,{launch.goal,tick_}};
+        else series_.erase(*id);
+    }
+    void pump(){
+        if(!clock())return;
+        interrupt(nullptr);
+        for(auto it=flying_.begin();it!=flying_.end();){
+            auto& r=it->second;
+            if(native::resolve(r.id)!=r.unit || !field<unsigned char>(r.unit,0x40)){
+                if(log)log("cruise: intercepted id=%08x payload cancelled",r.id);
+                it=flying_.erase(it);continue;
+            }
+            if(!r.propulsion)r.propulsion=native::play_attached_fx(r.unit);
+            if(tick_==r.last){++it;continue;}
+            if(tick_-r.born>900){expire(r);it=flying_.erase(it);continue;}
+            Step state=Step::Airborne;
+            Vec start{};
+            while(r.last<tick_ && state==Step::Airborne){
+                ++r.last;
+                for(int j=0;j<20 && state==Step::Airborne;++j){
+                    start=r.path.p;state=advance(r.path,config,.01,flight::ground);
+                }
+            }
+            if(state!=Step::Invalid)publish(r);
+            if(state==Step::Airborne){++it;continue;}
+            Record done=r;
+            it=flying_.erase(it);
+            if(state==Step::Contact)impact(done,start);
+            expire(done);
+        }
+    }
+};
+}
+#endif

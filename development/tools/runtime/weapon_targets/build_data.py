@@ -60,7 +60,7 @@ def recipe(e, config):
         e.patch(typ, TypeUnitValue=value, TypeUnitHintToken=label.hex(), GenerateName=False)
         return typ
 
-    roles = {k: role(k) for k in Kind if k != Kind.OTHER}
+    roles = {k: role(k) for k in Kind if k not in (Kind.OTHER,Kind.CRUISE)}
     fpv_hint = token(prefix+'FPV'); labels[fpv_hint] = 'FPV / DRONE'.encode('utf-16le')
     for uid in config['fpv_units']:
         u = d.read(uid)
@@ -208,7 +208,8 @@ def main():
     from weapon_targets.ammo_tags import catalog, header
     from weapon_targets import link_fx
     result.update(missile=mechanism,loitering=loitering)
-    from weapon_targets import full_salvo
+    from weapon_targets import cruise, full_salvo
+    packed,after=cruise.build(packed,result,config['cruise'],labels)
     packed,after=full_salvo.build(packed,result,config['full_salvo'],labels)
     tags=catalog(after,result,config['ammo_tags'])
     if c625.ROSTER=='wz8':
@@ -227,6 +228,9 @@ def main():
         packed,after=e.finish()
     print('Chinese cards:',len(result['china']['cards']),flush=True)
     packed,after,effects,bank=link_fx.build(packed,effects,archive.get(link_fx.BANK),result,tags)
+    if 'cruise' in result:
+        from weapon_targets import cruise_fx
+        packed,after,effects=cruise_fx.build(packed,effects,result)
     from weapon_targets.fpv_control import add_ring
     packed,after=add_ring(packed,config['fpv_control'])
     from weapon_targets import naval
@@ -296,6 +300,7 @@ def main():
     lines += header(tags)
     lines += panel_tags.header()
     lines.append(f'inline constexpr unsigned smoke_stock={smoke_stock.SLOT};')
+    lines += cruise.header(result,guid)
     lines += full_salvo.header(result['full_salvo'],guid)
     lines += landing.header(result['landing'],guid)
     lines += airdrop.header(result['airdrop'],guid,result['landing']['tickets'])
@@ -363,7 +368,7 @@ def main():
                               'illumination','datalink-revision','engineer','fpv-variants',
                               'hj9-hj8-top-attack-retarget','weapon-targets','ztz99a-aps','vasilek-loitering','ammo-tags','c625e','artillery-fx','bomb-fx','link-fx','fpv-control-radius','sx250-ecm'],
                   status='offline-candidate',combat_tested=False)
-    result['components'].extend(['airdrop','landing','infantry-fire'])
+    result['components'].extend(['airdrop','landing','infantry-fire','cruise'])
     result['components'].append('china-test-only' if c625.TEST_ONLY else 'china-cards')
     if c625.ROSTER=='wz8':
         result['components'].extend(['wz8','unman','tgs','native-blue-link-trail','native-blue-atgm','scv-reveal','z20','z8l','zbl09','sx2300','pcl161','armor','ecm-guidance'])

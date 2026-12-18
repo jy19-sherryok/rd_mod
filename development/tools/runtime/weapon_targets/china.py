@@ -1293,7 +1293,7 @@ def arm_cards(packed, report, cards, labels):
                 if (air and idx==(2 if air=='MISSION' else 3) and 'LINK' in spec['tags']) or idx==spec.get('link_slot'):
                     report['china']['link_air'].append(dict(ammo=private,bomb=aid==133466))
                 for table,rows in tables.items():
-                    if aid in rows:
+                    if aid in rows and not spec.get('cruise'):
                         row=dict(rows[aid],ammo=private)
                         if table=='ammunition' and 'MissileDescriptor' in changes:
                             row['missile']=changes['MissileDescriptor']['ref']

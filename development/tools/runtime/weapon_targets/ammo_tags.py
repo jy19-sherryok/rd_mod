@@ -52,6 +52,8 @@ def describe(a, kind, extras):
     tags = set(extras)
     if 'INVENTORY' in tags:
         return tags | {'NO_DIRECT_DAMAGE'}
+    if kind == Kind.CRUISE:
+        return tags | {'CRUISE', 'MISSILE', damage(a)}
     if kind == Kind.LOITERING:
         return tags | {'LOITERING', 'AUTO_ACQUIRE', 'OWN_VISION', damage(a)}
     if 'FPV_PAYLOAD' not in tags:
@@ -176,7 +178,7 @@ def catalog(db, report, spec):
         # DEF takes precedence in the interception matrix, so distinguish
         # shipboard AA autocannons from large naval guns here. HJ-10's top
         # variant carries MISSILE even though it has no separate target row.
-        if 'MISSILE' in tags and i!=report.get('full_salvo',{}).get('command'):
+        if 'MISSILE' in tags and kind!=Kind.CRUISE and i!=report.get('full_salvo',{}).get('command'):
             tags.add(missile_accuracy(a,kind))
         elif kind==Kind.GUIDED_BOMB and (a.get('Caliber')==SALH or 'SALH' in tags):
             tags.add('SALH')

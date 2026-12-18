@@ -121,7 +121,7 @@ static void test_ecm(){
         const bool naval=p && !std::strcmp(p->group,"SHIP_DEF") && tags::has(a.tags,Tag::T_GUN_AUTOCANNON);
         const bool gun=p && (p->gun || !std::strcmp(p->group,"IR_GUN") || naval);
         const bool bomb=a.kind==unsigned(Kind::GuidedBomb);
-        const bool missile=tags::has(a.tags,Tag::T_MISSILE) && a.guid!=data::salvo_command;
+        const bool missile=tags::has(a.tags,Tag::T_MISSILE) && a.guid!=data::salvo_command && a.kind!=unsigned(Kind::Cruise);
         const bool flight=a.kind==unsigned(Kind::Loitering);
         const bool semi=tags::has(a.tags,Tag::T_SARH);
         const bool ir=tags::has(a.tags,Tag::T_ECM_EXEMPT_IR);
@@ -279,6 +279,10 @@ int main(){
         const Kind k=target_kind(&t);
         if(k==Kind::FPV)++fpv;
         if(k==Kind::ProtectedAPS)++protected_count;
+        if(k==Kind::Cruise){
+            assert(has(t.tags,Tag::T_CRUISE) && has(t.tags,Tag::T_HE));
+            assert(!has(t.tags,Tag::T_DATALINK) && !has(t.tags,Tag::T_OWN_VISION));
+        }
         if(k==Kind::Loitering){
             ++mixed;
             assert(matches(t.tags,bit(Tag::T_VARIABLE_PAYLOAD),bit(Tag::T_HE)|bit(Tag::T_HEAT)));
@@ -310,10 +314,10 @@ int main(){
         assert(p.gun==(gun || is("RADAR_GUN")));
         assert(p.maximum==(p.radar?1.5f:1.f)*p.base);
         unsigned expected=0;
-        if(gun || is("RADAR_GUN")){++radar;expected=16+1024+8192+32+64+128+8+256;}
-        else if(aa || is("RADAR_AA")){++land;expected=16+1024;}
+        if(gun || is("RADAR_GUN")){++radar;expected=32768+16+1024+8192+32+64+128+8+256;}
+        else if(aa || is("RADAR_AA")){++land;expected=32768+16+1024;}
         else if(is("SHIP_DEF")){++ship;expected=16+8+256;}
-        else if(is("RADAR_AAM"))++air;
+        else if(is("RADAR_AAM")){++air;expected=32768;}
         else if(is("APS"))expected=16+8;
         else if(is("LIGHT_MG"))expected=8192;
         else if(is("HEAVY_GUN"))expected=8192+1024+8;

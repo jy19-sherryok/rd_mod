@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "0.43.2-elite-fire",
+  "version": "0.44.0-cruise",
   "armor": [
     {"platform":"CHI_bc1a4bb217","serializer_id":1048,"vehicle":"Q15"},
     {"platform":"CHI_d740002efb","serializer_id":1049,"vehicle":"Z99A"},
@@ -106,11 +106,16 @@
     "accuracy": 0.85, "moving_accuracy": 0.85, "prefer_unassigned": true,
     "gun": 86483, "aa": 81370, "gun_splash_radius_m": 25
   },
+  "cruise": {
+    "name":"H-6N", "serializer_id":1132, "price":250, "round":"AKD-20", "count":6,
+    "minimum_m":5000, "maximum_m":30000, "he":30, "hp":3, "interval_s":1,
+    "speed_kmh":1000, "radius_m":400, "clearance_m":300, "terminal_m":1000
+  },
   "ammo_tags": {
     "schema": 1,
     "groups": {
       "damage": {"UNSPECIFIED":0, "NO_DIRECT_DAMAGE":1, "KE":2, "HEAT":3, "HE":4, "HMG":5, "SMALL_ARMS":6},
-      "form": {"DIRECT":7, "SHELL":8, "GRENADE":9, "BOMB":10, "MISSILE":11, "ROCKET":12, "FPV":13, "LOITERING":14, "CLUSTER":15},
+      "form": {"DIRECT":7, "SHELL":8, "GRENADE":9, "BOMB":10, "MISSILE":11, "ROCKET":12, "FPV":13, "LOITERING":14, "CLUSTER":15, "CRUISE":46},
       "effects": {"SMOKE":16, "FIRE_EFFECT":17, "FIREFIGHTING":18, "ILLUMINATION":19, "ENGINEER":20},
       "mechanics": {"DATALINK":21, "OWN_VISION":22, "TOP_ATTACK":23, "TOP_VARIANT":24, "TGS":25, "AUTO_ACQUIRE":26, "PLAYER_CONTROL":27, "FIXED_WING_AAM":28},
       "representation": {"PROXY":29, "TARGETABLE":30, "APS":31, "PROTECTED":32, "INVENTORY":33, "EFFECT_ONLY":34, "VARIABLE_PAYLOAD":35, "FPV_PAYLOAD":36},
@@ -147,9 +152,9 @@
     "radar_multiplier": 1.5,
     "native_pairs": {
       "SHIP_DEF": ["ANTISHIP", "SEAD", "ATGM"],
-      "RADAR_AA": ["SEAD", "LOITERING"],
-      "RADAR_AAM": [],
-      "RADAR_GUN": ["SEAD", "LOITERING", "FPV", "INDIRECT", "BOMB", "GUIDED_BOMB", "ATGM", "ANTISHIP"],
+      "RADAR_AA": ["SEAD", "LOITERING", "CRUISE"],
+      "RADAR_AAM": ["CRUISE"],
+      "RADAR_GUN": ["CRUISE", "SEAD", "LOITERING", "FPV", "INDIRECT", "BOMB", "GUIDED_BOMB", "ATGM", "ANTISHIP"],
       "IR_GUN": ["FPV", "LOITERING", "ATGM", "ANTISHIP"],
       "LIGHT_MG": ["FPV"],
       "HEAVY_GUN": ["FPV", "LOITERING", "ATGM"],

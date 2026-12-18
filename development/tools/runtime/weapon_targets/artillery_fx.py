@@ -123,6 +123,13 @@ def verify(packed, original, gamefx, report):
     assert len(baseline) == 129 and 85029 in baseline
     copies = {item['ammo'] for card in report.get('china', {}).get('cards', [])
               for item in card.get('equipment', []) if item['source'] in baseline}
+    # AKD-20 has a private Fire Pos cursor but no borrowed mortar tracer.
+    if 'cruise' in report:
+        managed = report['cruise']['ammo']
+        assert managed in copies and managed not in selected
+        copies.remove(managed)
+        from weapon_targets import cruise_fx
+        cruise_fx.verify(db,packed,fx,gamefx,report)
     assert selected == baseline | copies
     splits=report.get('link_fx',{}).get('splits',{})
     assert selected == {r['ammo'] for r in report['ammunition']

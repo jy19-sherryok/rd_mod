@@ -50,6 +50,9 @@
 #endif
 #ifdef RD_LOITERING
 #include "../loitering/native.h"
+#ifdef RD_WEAPON_TARGETS
+#include "../weapon_targets/cruise.h"
+#endif
 #endif
 
 namespace {
@@ -71,6 +74,9 @@ rd::loitering::native::Manager loitering;
 #endif
 #ifdef RD_WEAPON_TARGETS
 rd::weapon_targets::native::Manager weapon_targets;
+#ifdef RD_CRUISE
+rd::cruise::Manager cruise;
+#endif
 constexpr unsigned kFullSalvo=kAction+4;
 constexpr unsigned kRelease=kAction+5;
 constexpr unsigned kDeckLaunch=kAction+6;
@@ -91,6 +97,9 @@ void __cdecl salvo_order(const rd::salvo::Selection* sources,const rd::salvo::Se
                          unsigned owner,unsigned flags,unsigned extra){
     if(sources && sources->size){
         std::lock_guard<std::recursive_mutex> guard(state_lock);
+#ifdef RD_CRUISE
+        cruise.interrupt(sources);
+#endif
         rd::landing::order(*sources);
         if(rd::airdrop::order(*sources,position,order,mode,owner,flags))return;
         rd::salvo::interrupt(*sources,rd::engineer::native::stop_state,api->log);
@@ -103,6 +112,10 @@ unsigned __fastcall salvo_limit(void* cursor,void* edx){
     void* mount=cursor?field<void*>(cursor,0x14):nullptr;
     if(mount && rd::illumination::native::guid(field<void*>(mount,0xc),rd::weapon_targets::data::scv_reveal))
         return 1;
+#ifdef RD_CRUISE
+    if(rd::cruise::mount(cursor))
+        return rd::cruise::enabled(cursor)?rd::weapon_targets::data::cruise_count:0;
+#endif
     return rd::salvo::limit(cursor,edx);
 }
 void __fastcall bind_advanced(void* root,void*,const std::uint8_t* flags,void* descriptor,
@@ -118,6 +131,10 @@ void __cdecl salvo_emit(const unsigned* id,void* snapshot,void* cursor,void* amm
                         void* vector,const Float3* point,const Float3* velocity,float angle,void* rule,
                         void* tracked,unsigned flags){
     std::lock_guard<std::recursive_mutex> guard(state_lock);
+#ifdef RD_CRUISE
+    if(rd::cruise::ammo(ammo))
+        return cruise.emit(id,snapshot,cursor,ammo,pose,vector,velocity,angle,rule,tracked,flags);
+#endif
     rd::salvo::emit(api->log,id,snapshot,cursor,ammo,pose,vector,point,velocity,angle,rule,tracked,flags);
 }
 rd::naval::Manager decks;
@@ -178,6 +195,12 @@ template<bool Extra> void* __fastcall ordnance_emit_a(void* manager,void*,void* 
     std::lock_guard<std::recursive_mutex> guard(state_lock);
     void* result=at<Original>(0xcf7fe0)(manager,ammo,source,target,duration,next,start,end,angle,flags,extra,enabled);
 #ifdef RD_LOITERING
+#ifdef RD_CRUISE
+    if(rd::cruise::ammo(ammo)){
+        if constexpr(!Extra)cruise.remember(manager,result);
+        return result;
+    }
+#endif
     if(loitering.remember(manager,result))return result;
 #endif
     weapon_targets.remember(result,Extra);return result;
@@ -286,6 +309,9 @@ bool __cdecl ew_eligible(void* ammo,void* source,void* target,const Float3* orig
         return electronic_warfare.eligible(ammo,source,unit,origin,info,forced,channel);
     };
 #ifdef RD_WEAPON_TARGETS
+#ifdef RD_CRUISE
+    if(rd::cruise::ammo(ammo) && !rd::cruise::eligible(source,target,origin))return false;
+#endif
     if(rd::salvo::matches(ammo,rd::salvo::wt::salvo_command)){
         Float3 point{};
         const auto* spec=source?rd::salvo::profile(field<void*>(source,0x28)):nullptr;
@@ -596,6 +622,9 @@ bool __fastcall fpv_weapon_blocked(void* weapon,void*) {
 void __fastcall fpv_impact(void* engine,void*,void* shot) {
     std::lock_guard<std::recursive_mutex> guard(state_lock);
 #ifdef RD_LOITERING
+#ifdef RD_CRUISE
+    if(shot && rd::cruise::ammo(field<void*>(shot)))return;
+#endif
     if(loitering.suppress(shot))return;
 #endif
 #ifdef RD_WEAPON_TARGETS
@@ -753,6 +782,9 @@ void reset() {
 #endif
 #ifdef RD_LOITERING
     loitering.reset();
+#ifdef RD_CRUISE
+    cruise.reset();
+#endif
 #endif
 #ifdef RD_FPV
     drones.reset(); published_drones.clear(); drone_button=nullptr;
@@ -779,6 +811,9 @@ bool clock(std::uint64_t& ms) {
 #endif
 #ifdef RD_LOITERING
     loitering.pump(tick);
+#ifdef RD_CRUISE
+    cruise.pump();
+#endif
 #endif
 #ifdef RD_ENGINEER
     engineers.pump(tick);
@@ -1797,6 +1832,9 @@ extern "C" __declspec(dllexport) int WrgPluginInit(const WrgApi* host, WrgPlugin
 #endif
 #ifdef RD_LOITERING
     loitering.log=host->log;
+#ifdef RD_CRUISE
+    cruise.log=host->log;
+#endif
 #endif
 #ifdef RD_FPV
     drones.log(host->log);

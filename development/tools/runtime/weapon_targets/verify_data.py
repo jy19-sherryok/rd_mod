@@ -105,6 +105,8 @@ def verify():
     verify(old,d,r,config['c625'],STAGE)
     from weapon_targets import china
     china.verify(d,r,STAGE,before_smoke)
+    from weapon_targets import cruise
+    cruise.verify(d,r,config['cruise'])
     if 'pcl' in r['china']:
         for unit in (18882,18893):
             ride=body(d,dict(d.read(unit)['Modules'])['Transportable'])

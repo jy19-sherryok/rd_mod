@@ -15,12 +15,14 @@ class Kind(IntEnum):
     RPG = 9
     LOITERING = 10
     RADAR_AAM = 11
+    CRUISE = 15  # 12..14 are runtime target subtypes.
 
 
 ROLE_FPV = 38
 ROLE_BASE = 38  # ammunition roles 39..49; preserve all pre-0.23 identities.
 AA_KINDS = (Kind.RADAR_AA, Kind.IR_AA, Kind.RADAR_AAM)
 LABELS = {
+    Kind.CRUISE: 'CRUISE MISSILE',
     Kind.RADAR_AAM: 'RADAR AIR-TO-AIR MISSILE',
     Kind.RADAR_AA: 'RADAR AA MISSILE', Kind.IR_AA: 'IR AA MISSILE',
     Kind.ATGM: 'ATGM', Kind.SEAD: 'SEAD MISSILE',

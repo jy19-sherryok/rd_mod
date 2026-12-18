@@ -75,6 +75,8 @@ def plan():
     road.extend(selected,units,weapons,config['road'])
     armor.extend(selected,units,weapons,config['armor'])
     aviation.extend(selected)
+    from weapon_targets import cruise
+    cruise.extend(selected, config['cruise'])
     return {c['id']:c for c in selected},selected
 
 
@@ -254,7 +256,8 @@ def resources(root,d,cards):
                         preserve[k]=link_atgm_fx.align_socket(new.get(k))
                         if k.endswith('skeleton_all.spk'):
                             from weapon_targets.naval import deck_socket
-                            preserve[k]=deck_socket(preserve[k])
+                            from weapon_targets import cruise_fx
+                            preserve[k]=cruise_fx.align(deck_socket(preserve[k]))
                     data = new.get(k).lower()
                     assert all(('xju9_'+key.lower()+'_chi').encode() in data for key in SKINS)
                     del data
@@ -407,6 +410,8 @@ def verify(d,report,stage,packed):
             if path.endswith('skeleton_all.spk'):
                 from weapon_targets.naval import deck_socket
                 deck_socket(assets.get(path),True)
+                from weapon_targets import cruise_fx
+                cruise_fx.align(assets.get(path),True)
     spk = assets.get(r'pc\mesh\pack\gfxdescriptor\mesh_all.spk')
     z20.verify(d,db['cards'],specs,spk,stage,guid)
     marines=d.read(body(d,dict(d.read(18881)['Modules'])['GroupeCombat']))

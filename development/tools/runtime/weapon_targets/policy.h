@@ -5,7 +5,7 @@
 namespace rd::weapon_targets {
 // 12..14 are runtime-only target distinctions, not new NDF unit roles.
 enum class Kind:unsigned {Other=0,RadarAA=1,InfraredAA=2,ATGM=3,SEAD=4,Indirect=5,Bomb=6,GuidedBomb=7,Antiship=8,RPG=9,Loitering=10,
-    RadarAAM=11,FixedWingIR=12,FPV=13,ProtectedAPS=14};
+    RadarAAM=11,FixedWingIR=12,FPV=13,ProtectedAPS=14,Cruise=15};
 struct Point {double x=0,y=0,z=0;};
 enum class Decision { Deny, NativePair, Legacy };
 enum class Rank : unsigned {OwnSEAD,OwnProjectile,Helicopter,Aircraft,Unit,Projectile};
