@@ -276,7 +276,11 @@ def recon(e,report,specs):
     e.patch(unit,Modules=list(mods.items()),MotherCountry='CHI',ClassNameForDebug='Unit_RD_QING_FPV',
             _ShortDatabaseName='Descriptor_Unit_RD_QING_FPV')
     report['fpv_units'].append(unit)
-    report['china']['recon']=dict(operator=card['unit'],unit=unit,company=company)
+    armed,=[c for c in report['china']['cards'] if 'scout' in specs[c['id']]]
+    scout=specs[armed['id']]['scout']
+    assert all(f[k]==scout[k] for k in ('variant','optics','drone_hp','airborne_per_operator'))
+    assert armed['stocks'][3]==scout['carried']==2
+    report['china']['recon']=dict(operator=card['unit'],armed=armed['unit'],unit=unit,company=company)
 
 
 def verify(d,cards,specs,spk,stage,guid):
@@ -317,7 +321,10 @@ def verify(d,cards,specs,spk,stage,guid):
                 expected=['Z20TR'] if c['serializer_id'] in (1012,1013,1034,1035) else []
                 if c['serializer_id'] in (1012,1038,1039,1040):
                     expected.append('Z8LTR')
-                assert links==[{'ref':fleet[k]['unit']} for k in expected]
+                full=[{'ref':fleet[k]['unit']} for k in expected]
+                if c['serializer_id'] in (1012,1013,1038,1039,1040):
+                    full.append({'ref':next(r['unit'] for r in cards if r.get('vehicle')=='ZBL09')})
+                assert links==full
                 assert mod('Transportable')['Categories']==['infanterie','barge']
                 riders.add(c['serializer_id'])
                 assert u['Factory']==6 and specs[c['id']]['branch']=='INF'

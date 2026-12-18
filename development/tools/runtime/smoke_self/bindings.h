@@ -72,6 +72,14 @@ inline const Binding kLandBinding{{}, native::kSmokeGuid, make_land_config()};
 inline const Binding kHeliBinding{{}, native::kSmokeGuid, make_heli_config()};
 inline const Binding kNavalBinding{{}, native::kNavalSmokeGuid, make_naval_config()};
 #ifdef RD_WEAPON_TARGETS
+inline Binding zbl_binding(const char* name,int capacity) {
+    Config c=make_land_config();
+    c.descriptor=name;
+    c.capacity=capacity;
+    return Binding{{},native::kSmokeGuid,c};
+}
+inline const Binding kZblCommand=zbl_binding("zbl_command",6);
+inline const Binding kZblTransport=zbl_binding("zbl_transport",3);
 inline const Binding kC625Binding{rd::weapon_targets::data::c625_unit, native::kSmokeGuid, [] {
     Config c=make_land_config();
     c.descriptor="c625e";
@@ -81,7 +89,7 @@ inline const Binding kC625Binding{rd::weapon_targets::data::c625_unit, native::k
 #endif
 inline const Binding* const kBindings[]{&kLandBinding, &kHeliBinding, &kNavalBinding,
 #ifdef RD_WEAPON_TARGETS
-    &kC625Binding,
+    &kC625Binding, &kZblCommand, &kZblTransport,
 #endif
 };
 
@@ -91,6 +99,10 @@ inline const Binding* binding_for(const void* descriptor) {
 #ifdef RD_WEAPON_TARGETS
     for(const auto& unit:rd::weapon_targets::data::c625_units)
         if(rd::weapon_targets::data::matches(guid,unit))return &kC625Binding;
+    for(const auto& unit:rd::weapon_targets::data::zbl_command_units)
+        if(rd::weapon_targets::data::matches(guid,unit))return &kZblCommand;
+    for(const auto& unit:rd::weapon_targets::data::zbl_transport_units)
+        if(rd::weapon_targets::data::matches(guid,unit))return &kZblTransport;
     for(const auto& unit:rd::weapon_targets::data::chi_land_units)
         if(rd::weapon_targets::data::matches(guid,unit))return &kLandBinding;
     for(const auto& unit:rd::weapon_targets::data::chi_heli_units)

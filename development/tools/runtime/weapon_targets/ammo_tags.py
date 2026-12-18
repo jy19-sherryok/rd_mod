@@ -98,6 +98,10 @@ def catalog(db, report, spec):
             mount, = card['equipment']
             additions[mount['ammo']].add('TGS')
     ground=report.get('china',{})
+    for aid in ground.get('pcl',{}).get('flash',[]):
+        additions[aid].update(('ILLUMINATION','EFFECT_ONLY'))
+    for aid in ground.get('pcl',{}).get('link',[]):
+        additions[aid].add('OWN_VISION')
     if 'scv_reveal' in ground:
         additions[ground['scv_reveal']['ammo']].update(('ILLUMINATION','EFFECT_ONLY'))
     if 'hj10' in ground:

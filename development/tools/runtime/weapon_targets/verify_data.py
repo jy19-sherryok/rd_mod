@@ -73,6 +73,10 @@ def verify():
     verify(old,d,r,config['c625'],STAGE)
     from weapon_targets import china
     china.verify(d,r,STAGE,candidate.get(MEMBER))
+    if 'pcl' in r['china']:
+        for unit in (18882,18893):
+            ride=body(d,dict(d.read(unit)['Modules'])['Transportable'])
+            assert all(baseline.o[i]==d.o[i] for i in (unit,ride))
     from weapon_targets import naval
     naval.verify(d,r['naval'])
     expected.add(r['naval']['main'])
@@ -203,7 +207,7 @@ def verify():
     assert im[0xcedc2c-base:0xcedc38-base]==bytes.fromhex('f30f1086ac0100000f2f4744')
     operators=list(control['operators'])
     if 'recon' in r['china']:
-        operators.append(r['china']['recon']['operator'])
+        operators.extend(r['china']['recon'][k] for k in ('operator','armed'))
     assert 'limited_operators{{'+','.join('{'+guid(i)+'}' for i in operators)+'}};' in header_text
     # Retail reads a target entity ID, then size and ECM separately. The
     # adapter replaces just the latter getter within the existing hit roll.
@@ -257,6 +261,19 @@ def verify_tags(d,r,spec):
             assert '[TGS]' not in name and '[LINK]' not in name,(row['id'],name)
     ammo={row['id']:row for row in tags['ammo']}
     targets={row['id']:row for row in tags['targets']}
+    if 'pcl' in r['china']:
+        roster={c['serializer_id']:c for c in r['china']['cards']}
+        keys=[bytes.fromhex(d.read(i)['NameInMenuToken']) for i in (18882,18893,roster[1047]['unit'])]
+        for lang in languages:
+            assert [lang[k].decode('utf-16le') for k in keys]==["LÌ JIÀN '90",'LÌ JIÀN','lijian 20']
+        for sid in (1044,1045):
+            for index,weapon in enumerate(roster[sid]['equipment']):
+                key=bytes.fromhex(d.read(weapon['ammo'])['Name'])
+                assert all(lang[key].decode('utf-16le')==weapon['label'] for lang in languages)
+                flags=set(ammo[weapon['ammo']]['tags'])
+                assert 'PROXY' in flags and 'AUTO_ACQUIRE' not in flags
+                assert flags & {'DATALINK','OWN_VISION'}==({'DATALINK','OWN_VISION'} if sid==1045 else set())
+                assert flags & {'ILLUMINATION','EFFECT_ONLY'}==({'ILLUMINATION','EFFECT_ONLY'} if index else set())
     light={x['ammo'] for x in r['interceptors'] if x['role']=='LIGHT_MG'}
     limited={i for i,a in ammo.items() if 'FPV_ONLY' in a['tags']}
     gun_tags=set(guns.TAGS.values())

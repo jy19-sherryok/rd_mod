@@ -12,6 +12,9 @@ inline bool command(const void* ammo){
     if(!ammo || field<unsigned>(ammo)!=0x19b00ac)return false;
 #ifdef RD_WEAPON_TARGETS
     if(guid(ammo,rd::weapon_targets::data::scv_reveal))return true;
+#ifdef RD_PCL_IMPACT
+    for(const auto& id:rd::weapon_targets::data::pcl_flash)if(guid(ammo,id))return true;
+#endif
 #endif
     return guid(ammo,data::command);
 }
@@ -49,10 +52,43 @@ class Manager {
     std::vector<Area> areas_;
     std::vector<Marker> markers_;
     std::map<unsigned,void*> affected_;
+    static void* spawn(const void* owner,Float3 position,void* descriptor) {
+        void* created=nullptr;
+        if(owner&&field<unsigned>(owner)==kTeamVtable&&descriptor) {
+            detail::NativeProperties properties(position);detail::NativeParams params;
+            fill_smoke_params(params.params,reinterpret_cast<unsigned>(owner),position);
+            const unsigned team_id=team_entity(owner),mode=1;
+            if(team_id!=~0u) {
+                if(properties.list.count==properties.list.capacity){using Grow=void (__thiscall*)(PropertyList32*);at<Grow>(0x9d5c70)(&properties.list);}
+                auto* p=reinterpret_cast<Property*>(properties.list.data)+properties.list.count++;
+                p->tag=3;p->scope=-1;std::memcpy(p->value.data(),&team_id,4);
+                using Mode=void (__thiscall*)(PropertyList32*,const unsigned*,int);at<Mode>(0xaf4580)(&properties.list,&mode,-1);
+                params.params.bytes[4]=1;
+                created=at<Create>(kCreateUnit)(&params.params,&properties.list,descriptor,1,0);
+            }
+        }
+        return created;
+    }
+    static void expire(Marker marker) {
+        using Resolve=void* (__thiscall*)(const unsigned*);
+        void* unit=marker.id!=~0u?at<Resolve>(0xb006d0)(&marker.id):nullptr;
+        if(unit==marker.identity&&unit&&field<unsigned char>(unit,0x40)) {
+            const unsigned reason=~0u;using Expire=void (__cdecl*)(const unsigned*,const unsigned*);
+            at<Expire>(0xafeb30)(&marker.id,&reason);
+        }
+    }
+#ifdef RD_PCL_IMPACT
+    struct Contact { Marker marker; const void* owner; unsigned born; float x,y; };
+    std::vector<Contact> contacts_;
+#endif
 public:
     using Log=void (__cdecl*)(const char*,...);
     Log log=nullptr;
-    void reset(){world_=nullptr;tick_=~0u;areas_.clear();markers_.clear();affected_.clear();}
+    void reset(){world_=nullptr;tick_=~0u;areas_.clear();markers_.clear();affected_.clear();
+#ifdef RD_PCL_IMPACT
+        contacts_.clear();
+#endif
+    }
     bool supported(const void* descriptor)const{
 #ifdef RD_WEAPON_TARGETS
         for(const auto& unit:rd::weapon_targets::data::chi_illum_units)
@@ -83,15 +119,17 @@ public:
         if(!world||!global(0x201d318)){reset();return;}
         if(world_!=world||tick<tick_){reset();world_=world;}
         if(tick==tick_)return;tick_=tick;
+#ifdef RD_PCL_IMPACT
+        for(auto it=contacts_.begin();it!=contacts_.end();) {
+            if(active(tick,it->born,rd::weapon_targets::data::pcl_ticks)){++it;continue;}
+            expire(it->marker);
+            it=contacts_.erase(it);
+        }
+#endif
         for(std::size_t i=0;i<areas_.size();) {
             if(active(tick,areas_[i].born,data::duration_ticks)){++i;continue;}
             const auto marker=markers_[i];
-            using Resolve=void* (__thiscall*)(const unsigned*);
-            void* unit=marker.id!=~0u?at<Resolve>(0xb006d0)(&marker.id):nullptr;
-            if(unit==marker.identity&&unit&&field<unsigned char>(unit,0x40)) {
-                const unsigned reason=~0u;using Expire=void (__cdecl*)(const unsigned*,const unsigned*);
-                at<Expire>(0xafeb30)(&marker.id,&reason);
-            }
+            expire(marker);
             if(log)log("illumination: expired marker=%08x tick=%u born=%u",marker.id,tick,areas_[i].born);
             areas_.erase(areas_.begin()+i);markers_.erase(markers_.begin()+i);
         }
@@ -119,6 +157,33 @@ public:
             }
         }
     }
+#ifdef RD_PCL_IMPACT
+    // Called only after the native impact pass, including the temporary
+    // illumination substitution. An intercepted shell never reaches here.
+    void observe(void* shot) {
+        if(!shot)return;
+        const void* ammo=field<void*>(shot);
+        const auto& link=rd::weapon_targets::data::pcl_link;
+        if(!guid(ammo,link[0])&&!guid(ammo,link[1]))return;
+        void* world=global(0x201d31c);
+        if(!world||!global(0x201d318))return;
+        Float3 position=field<Float3>(shot,0x2c);
+        if(!project_ground(position))return;
+        const unsigned tick=field<unsigned>(world,0x2bc);
+        pump(tick);
+        const void* owner=field<const void*>(shot,0xc);
+        for(const auto& item:contacts_)
+            if(item.born==tick&&item.owner==owner&&item.x==position.x&&item.y==position.y)return;
+        const auto& id=rd::weapon_targets::data::pcl_observer;
+        using Find=void* (__cdecl*)(const void*,int);
+        void* desc=global(0x203a8d0)?at<Find>(0xb59d70)(id.data(),0):nullptr;
+        if(!desc||field<unsigned>(desc)!=kSmokeDescriptorVtable||!guid(desc,id))return;
+        void* created=spawn(owner,position,desc);
+        if(!created){if(log)log("PCL-161: observation marker creation failed");return;}
+        contacts_.push_back({{field<unsigned>(created,0x20),created},owner,tick,position.x,position.y});
+        if(log)log("PCL-161: observation tick=%u x=%.1f y=%.1f",tick,position.x,position.y);
+    }
+#endif
     void impact(void* engine,void* shot) {
         void* ammo=find_ammo(data::impact);if(!ammo){if(log)log("illumination: missing impact descriptor");return;}
         // Preserve native per-shot bookkeeping across the impact pass. A copy
@@ -127,26 +192,16 @@ public:
         using Original=void (__thiscall*)(void*,void*);
         at<Original>(0xcf8490)(engine,shot);
         std::memcpy(shot,&command_ammo,4);
+#ifdef RD_PCL_IMPACT
+        observe(shot);
+#endif
         Float3 position=field<Float3>(shot,0x2c);if(!project_ground(position))return;
         void* world=global(0x201d31c);if(!world)return;
         const unsigned tick=field<unsigned>(world,0x2bc);pump(tick);
         // Retail can dispatch both simulation and cosmetic impact passes for
         // the same shell. They share the exact scattered position and tick.
         for(const auto& area:areas_)if(area.born==tick&&area.x==position.x&&area.y==position.y)return;
-        const void* owner=field<const void*>(shot,0xc);void* descriptor=find_marker();void* created=nullptr;
-        if(owner&&field<unsigned>(owner)==kTeamVtable&&descriptor) {
-            detail::NativeProperties properties(position);detail::NativeParams params;
-            fill_smoke_params(params.params,reinterpret_cast<unsigned>(owner),position);
-            const unsigned team_id=team_entity(owner),mode=1;
-            if(team_id!=~0u) {
-                if(properties.list.count==properties.list.capacity){using Grow=void (__thiscall*)(PropertyList32*);at<Grow>(0x9d5c70)(&properties.list);}
-                auto* p=reinterpret_cast<Property*>(properties.list.data)+properties.list.count++;
-                p->tag=3;p->scope=-1;std::memcpy(p->value.data(),&team_id,4);
-                using Mode=void (__thiscall*)(PropertyList32*,const unsigned*,int);at<Mode>(0xaf4580)(&properties.list,&mode,-1);
-                params.params.bytes[4]=1;
-                created=at<Create>(kCreateUnit)(&params.params,&properties.list,descriptor,1,0);
-            }
-        }
+        void* created=spawn(field<const void*>(shot,0xc),position,find_marker());
         const unsigned id=created?field<unsigned>(created,0x20):~0u;
         areas_.push_back({position.x,position.y,tick});markers_.push_back({id,created});
         if(log)log("illumination: burst tick=%u marker=%08x radius=%.1f duration=%u xyz=%.2f,%.2f,%.2f",tick,id,data::radius,data::duration_ticks,position.x,position.y,position.z);

@@ -53,7 +53,7 @@ static void test_panel_tags(){
 }
 static void test_squad_and_aura(){
     using rd::smoke::native::Float3;
-    assert(data::limited_operators.size()==(data::chi_heli_units.empty()?4u:5u));
+    assert(data::limited_operators.size()==(data::chi_heli_units.empty()?4u:6u));
     for(const auto& id:data::limited_operators){
         unsigned n=0;
         for(const auto& op:rd::fpv::variants::operators)if(op.guid==id)++n;
@@ -241,7 +241,13 @@ int main(){
             if(p && p->link)assert(!has(row.tags,Tag::T_OWN_VISION));
             else if(has(row.tags,Tag::T_PROXY)){
                 ++indirect;
+#ifdef RD_PCL_IMPACT
+                assert(has(row.tags,Tag::T_OWN_VISION));
+                assert(row.guid==data::pcl_link[0] || row.guid==data::pcl_link[1]);
+                assert(!has(row.tags,Tag::T_AUTO_ACQUIRE));
+#else
                 assert(!has(row.tags,Tag::T_OWN_VISION));
+#endif
             }
             else if(row.guid==data::salvo_ammo)
                 assert(matches(row.tags,bit(Tag::T_OWN_VISION)|bit(Tag::T_MISSILE)|
@@ -325,12 +331,14 @@ int main(){
         assert(data::chi_naval_units.empty() && data::chi_fpv_units.empty());
         assert(data::chi_ew_units.empty() && data::chi_illum_units.empty() && data::chi_engineer_units.empty());
     } else {
-        if(data::chi_land_units.size()==13) {
+        if(!data::zbl_command_units.empty()) {
+            assert(data::chi_land_units.size()==18);
+            assert(data::zbl_command_units.size()==1 && data::zbl_transport_units.size()==1);
             assert(data::chi_heli_units.size()==6 && data::chi_fpv_units.size()==2);
-            assert(checked==2 && indirect==0 && data::c625_units.size()==1);
+            assert(checked==2 && indirect==2 && data::c625_units.size()==1);
             assert(data::fpv_vehicle_units.size()==1 && data::fpv_vehicle_units.front()==data::scv_unit);
             assert(data::chi_ew_units.size()==1 && data::chi_ew_units.front()==data::scv_unit);
-            assert(data::chi_illum_units.size()==1 && data::chi_illum_units.front()==data::scv_unit);
+            assert(data::chi_illum_units.size()==3 && data::chi_illum_units.front()==data::scv_unit);
             const auto* reveal=find(data::ammo,data::scv_reveal);
             assert(reveal && reveal->kind==unsigned(Kind::Indirect));
             assert(matches(reveal->tags,bit(Tag::T_ILLUMINATION)|bit(Tag::T_EFFECT_ONLY)|bit(Tag::T_SHELL),

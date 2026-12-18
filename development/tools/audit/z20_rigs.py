@@ -78,7 +78,8 @@ def check(key):
     assert all(o.data.uv_layers.active for o in objs if o.type=='MESH')
     shell=objs['Chassis_geometry'].data
     large=key.startswith('Z8L')
-    wheels=objs['Wheels_geometry' if large else 'Chassis_geometry']
+    wheels=objs['Chassis_geometry']
+    assert 'Wheels' not in objs
     world=[wheels.matrix_world@v.co for v in wheels.data.vertices]
     assert abs(min(p.z for p in world)+3.15514)<.0125
     pts=[p for p in world if abs(p.z+3.15514)<.0125]
@@ -93,6 +94,7 @@ def check(key):
     rig,=[o for o in bpy.data.objects if o.type=='ARMATURE']
     bones=rig.data.bones
     assert not any('pilot' in b.name.lower() for b in bones)
+    assert 'Wheels' not in bones
     for i in (1,2):
         b=bones[f'Helice_LS_{i}']
         assert b.parent.name==f'Bloc_Moteur_{i}' and b.parent.parent.name=='Chassis'

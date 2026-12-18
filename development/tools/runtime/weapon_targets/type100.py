@@ -31,7 +31,7 @@ def plan(units,weapons):
                     smoke=u['active_smoke_count'],tags=[],slots=[],ground=True)
         labels=['QBZ-191','GPMG','Light AT']
         if platform in PASSENGERS:
-            spec.update(rides=[SCV],branch='INF')
+            spec.update(rides=[SCV],branch='INF',serializer_id=1010+PASSENGERS.index(platform))
             if len(load['slots'])==2:
                 labels=['QBZ-192','QBU-191']
         elif record['vehicle']=='Z100':
@@ -347,7 +347,7 @@ def verify(d,report,stage,specs):
                                               ('rookie','trained','hardened','veteran','elite')]
         if card in passengers:
             choices=d.read(body(d,m['Transportable']))['TransportListAvailableForSpawn']
-            allowed={1010:[SCV],1011:[SCV],1012:['Z-20','Z-8L'],1013:['Z-20']}
+            allowed={1010:[SCV],1011:[SCV],1012:['Z-20','Z-8L','ZBL-09'],1013:['Z-20','ZBL-09']}
             by_name={c['name']:c['unit'] for c in db['cards']}
             assert choices==[{'ref':by_name[name]} for name in allowed[card['serializer_id']]]
             continue

@@ -316,9 +316,11 @@ def build(packed, report, labels, stage):
             if 'deck_types' in spec:
                 filters[3]=[DECK_TYPES[v] for v in spec['deck_types']]
             type_fields['Filters']=list(filters.items())
-        if spec.get('ground') and spec.get('vehicle') in ('Z100FS','ZBD04A'):
+        if spec.get('ground') and spec.get('vehicle') in ('Z100FS','ZBD04A','ZBL09'):
             filters=dict(d.read(body(d,m['TypeUnit']))['Filters'])
             passengers = (18880,) if spec['vehicle']=='ZBD04A' else (18880,18881)
+            if spec['vehicle']=='ZBL09':
+                passengers=(18880,18881,18888,18889,18894)
             filters[3]=list(dict.fromkeys(t for uid in passengers for t in d.read(uid)['UnitTypeTokens']))
             type_fields['Filters']=list(filters.items())
         m['TypeUnit'] = module(m['TypeUnit']['ref'],'type',NameInMenuToken=name,**type_fields)
@@ -607,6 +609,11 @@ def build(packed, report, labels, stage):
         if spec.get('ground'):
             from weapon_targets import type100
             type100.configure(spec,d,m,changes,module)
+            if spec.get('vehicle') in ('ZBL09','Z09CMD') or spec.get('pcl') or 'scout' in spec:
+                from weapon_targets.road import stations
+                turrets=stations(spec,d,turrets,stocks,clone,ref)
+                if spec.get('vehicle')=='ZBL09':
+                    changes['UnitTypeTokens']=filters[3]
             if spec['name']==type100.SCV:
                 stocks[3]=spec['fpv']['carried']
             elif spec.get('vehicle')=='ZBD04A':
@@ -656,6 +663,8 @@ def build(packed, report, labels, stage):
         editor=APSEditor(packed)
         from weapon_targets import z20
         z20.recon(editor,report,cards)
+        from weapon_targets.road import observer
+        observer(editor,report,cards)
         type100.restore(editor)
         type100.fpv(editor,report,next(s for s in selected if s['name']==type100.SCV))
         packed,after=editor.finish()
@@ -735,7 +744,7 @@ def vehicle_models(packed, result, cards):
         key = spec.get(kind)
         if not key:
             continue
-        assert key in (CARRIERS if kind=='vehicle' else TRUCKS)
+        assert key in (CARRIERS if kind=='vehicle' else TRUCKS) or (ROSTER=='wz8' and key=='PCL161L')
         mods = dict(d.read(c['unit'])['Modules'])
         app = (dict(d.read(19832)['Modules']) if kind=='truck' else mods)['ApparenceModel']
         if key in installed:
@@ -770,6 +779,10 @@ def vehicle_models(packed, result, cards):
         assert len(meshes)==3 and len(views)==6
         high = next(iter(meshes.values()))
         extra = {}
+        if ROSTER=='wz8':
+            from weapon_targets import road
+            if key in road.KEYS:
+                extra.update(road.visuals(e,mods,high,clone,original,key))
         if key=='Z100FS' and ROSTER=='wz8':
             from weapon_targets.type100 import stores
             extra['SubDepictionGenerators']=stores(e,mods,high,clone)
@@ -797,7 +810,7 @@ def vehicle_models(packed, result, cards):
         installed[key] = (spec['platform'],app,mods['ApparenceModel'])
         e.patch(c['unit'],Modules=list(mods.items()))
         c[kind] = key
-    assert set(installed)==({'Z100','Z100FS','ZBD04A'} if ROSTER=='wz8' else set(TRUCKS+CARRIERS))
+    assert set(installed)==({'Z100','Z100FS','ZBD04A',*road.KEYS} if ROSTER=='wz8' else set(TRUCKS+CARRIERS))
     return e.finish()
 
 
@@ -1125,7 +1138,11 @@ def arm_cards(packed, report, cards, labels):
                     if aid==85912:
                         mounts[mi]=None
                     continue
-                if indirect:
+                if spec.get('pcl'):
+                    assert ti==0 and idx==0
+                    if mi==1:
+                        aid=133437
+                elif indirect:
                     # Stock SPGs normally share salvos between HE and smoke.
                     # Keep the UI group, isolate the command reserve and omit
                     # the donor's optional direct-fire mount.
@@ -1174,7 +1191,8 @@ def arm_cards(packed, report, cards, labels):
                 src = d.read(aid)
                 changes = {}
                 if not vehicle:
-                    name = token(key+str(idx))
+                    # PCL uses the same stock index for two distinct commands.
+                    name = token(key+str(idx)+('/flash' if spec.get('pcl') and mi==1 else ''))
                     labels[name] = slot['label'].encode('utf-16le')
                     changes['Name'] = name.hex()
                 size = 600 if vehicle else gcd(slot['stock'],src['AffichageMunitionParSalve'])
@@ -1209,12 +1227,22 @@ def arm_cards(packed, report, cards, labels):
                     from weapon_targets.wz8 import tune_loadout
                     tune_loadout(e,src,path,slot,changes)
                     card['stocks'][idx] = slot['stock']//changes['AffichageMunitionParSalve']
-                if 'ground_fields' in slot:
+                if spec.get('pcl'):
+                    from weapon_targets.road import shell
+                    shell(spec,mi,changes)
+                    changes['Caliber']=d.read(82580)['Caliber']
+                    card['stocks'][idx]=slot['stock']//changes['AffichageMunitionParSalve']
+                elif spec.get('vehicle')=='Z09CMD' and idx==1:
+                    changes.update(AffichageMunitionParSalve=1,NbTirParSalves=1)
+                    card['stocks'][idx]=2
+                elif 'ground_fields' in slot:
                     from weapon_targets import type100
                     type100.tune(e,src,path,slot,changes,aid,scv,idx,mount_changes)
                     card['stocks'][idx]=slot['stock']//changes['AffichageMunitionParSalve']
                     if scv and idx==0:
                         type100.missile(e,src,path,changes,slot['ground_fields'])
+                if spec.get('vehicle') in ('Z09CMD','ZBL09') and idx==0:
+                    changes['Caliber']=d.read(slot['anchor'])['Caliber']
                 if spec.get('vehicle')=='ZBD04A' and idx==1:
                     changes['TempsEntreDeuxFx']=changes['TempsEntreDeuxTirs']
                     if slot['ground_fields']['damage_type']=='HEAT':
@@ -1222,7 +1250,7 @@ def arm_cards(packed, report, cards, labels):
                 private = e.patch(e.clone(aid,path+'ammo'),**changes)
                 if scv and idx==0:
                     mounts.append(type100.dual(e,report,slot,private,m['ref'],path,changes))
-                if spec['role'] in ('MLRS','HEAVY_MISSILE_TEL') and 'LINK' in spec['tags']:
+                if (spec.get('pcl') or spec['role'] in ('MLRS','HEAVY_MISSILE_TEL')) and 'LINK' in spec['tags']:
                     # Indirect fire has a shot proxy, no native seeker.
                     report['china'].setdefault('link_indirect',[]).append(private)
                 if (air and idx==(2 if air=='MISSION' else 3) and 'LINK' in spec['tags']) or idx==spec.get('link_slot'):
@@ -1297,13 +1325,15 @@ def registry(d, report, guid):
               ','.join('Guid'+guid(i) for i in ids),'}};']
     for name, test in [('c625',lambda c:c['donor']==134901),
                        ('unman',lambda c:'UNMAN' in c['tags']),
+                       ('zbl_command',lambda c:c['smoke']==6),
+                       ('zbl_transport',lambda c:c['smoke']==3),
                        ('chi_land',lambda c:c['smoke']==8),
                        ('chi_heli',lambda c:c['smoke']==2 and c.get('rotary')),
                        ('chi_naval',lambda c:c['smoke']==16),
                        ('chi_ew',lambda c:c['role']=='EW_GROUND' or 'EW' in c['tags'] and c.get('vehicle')=='Z100FS'),
                        ('fpv_vehicle',lambda c:c.get('vehicle') and 'FPV' in c['tags']),
                        ('chi_fpv',lambda c:c['role']=='FPV'),
-                       ('chi_illum',lambda c:'ILLUM' in c['tags'] and (c['role']=='MORTAR' or c.get('vehicle')=='Z100FS')),
+                       ('chi_illum',lambda c:'ILLUM' in c['tags'] and (c['role'] in ('MORTAR','SPG') or c.get('vehicle')=='Z100FS')),
                        ('chi_engineer',lambda c:c['donor']==133474)]:
         ids = [c['unit'] for c in report['china']['cards'] if test(c)]
         if name=='chi_fpv' and 'drone' in report['china']:
@@ -1317,6 +1347,8 @@ def registry(d, report, guid):
     if 'drone' in report['china']:
         from weapon_targets.type100 import registry as ground_registry
         lines += ground_registry(report['china'],guid)
+    from weapon_targets.road import registry as road_registry
+    road_registry(lines,report['china'],guid)
     lines += ['inline bool matches(const void* id,const Guid& key){',
               '    const auto* p=static_cast<const unsigned char*>(id);',
               '    for(auto b:key)if(*p++!=b)return false;',
@@ -1345,7 +1377,8 @@ def operators(stage, d, report, guid):
         additions.append(row.replace(old,guid(card['unit'])[1:-1],1))
     if 'recon' in report['china']:
         recon=report['china']['recon']
-        additions.append('Operator{'+','.join(guid(recon[k])[1:-1] for k in ('operator','unit','company'))+',2},')
+        for operator,index in [(recon['operator'],2),(recon['armed'],3)]:
+            additions.append('Operator{'+','.join(guid(i)[1:-1] for i in (operator,recon['unit'],recon['company']))+f',{index}}},')
     end = lines.index('}};')
     lines[end:end] = additions
     path.write_text(('\n'.join(lines)+'\n').replace(f'array<Operator,{len(rows)}>',

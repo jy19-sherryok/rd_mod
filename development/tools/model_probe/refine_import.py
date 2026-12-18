@@ -1,4 +1,5 @@
 """Import a prepared FBX through the Toolkit bridge and checkpoint its report."""
+from pathlib import Path
 import json
 import sys
 import time
@@ -30,6 +31,8 @@ context = payload(client.call('gui_context'))
 selected = payload(client.call('gui_unit_inspect'))
 assert selected['name'] == unit['name']
 unit['object_id'] = selected['object_id']
+mod = context['active_mod']
+assert mod and Path(mod).name == mod
 result = payload(client.call('gui_model_import_fbx', {k: unit[k] for k in ('unit_index', 'object_id')} | {'expected_revision': context['context_revision'], 'path': path, 'scope': 'whole_unit'}))
 assert not result.get('error'), result
 print('IMPORT', result.get('error') or result.get('status'), flush=True)
@@ -42,7 +45,7 @@ model = payload(client.call('gui_model_state'))
 assert not any(status.get(k) for k in ('busy', 'model_import_pending', 'definition_saves_pending')), status
 name = unit['name'].removeprefix('Descriptor_')
 names = {name, 'Unit_' + name}
-sources = [p for p in (WORKSPACE/'mods').glob('*/source/units/*.unit.wsd')
+sources = [p for p in (WORKSPACE/'mods'/mod/'source/units').glob('*.unit.wsd')
            if any(f"ClassNameForDebug : t07 = '{name}'" in p.read_text(encoding='utf8') for name in names)]
 assert len(sources) == 1, f'Cannot uniquely locate imported unit source: {sources}'
 removed = clean_file(sources[0])

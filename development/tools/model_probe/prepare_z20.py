@@ -157,8 +157,15 @@ def make(key):
     for name in meta['parts']:
         v,f,m=[parts[name+'_'+suffix] for suffix in ('v','f','m')]
         if large and not name.startswith('Helice'):
-            if name=='Rack' and key=='Z8LSUP':
+            if name=='Wheels' or (name=='Rack' and key=='Z8LSUP'):
                 continue
+            if name=='Chassis':
+                # The showroom uses Chassis for the grounded silhouette.
+                # Bake all three fixed wheel sets into that bone, including
+                # the scale correction that was previously on a parent node.
+                f=np.vstack((f,parts['Wheels_f']+len(v)))
+                v=np.vstack((v,parts['Wheels_v']))
+                m=np.r_[m,parts['Wheels_m']]
             parent=root if name=='Chassis' else node(name,root)
             obj=geometry(parent,v.tolist(),f.tolist(),m,mat,True)
             if parent==root:

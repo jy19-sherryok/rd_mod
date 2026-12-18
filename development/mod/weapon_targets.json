@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "0.40.0-z8l",
+  "version": "0.41.0-pcl161",
   "z20": {
     "supply": 1500,
     "airframes": [
@@ -32,6 +32,20 @@
       {"platform":"CHI_c3f7119a45","serializer_id":1039,"labels":["QBZ-191","HN-6"]},
       {"platform":"CHI_26728f7051","serializer_id":1040,"labels":["QBZ-191","PF-89"]}
     ]
+  },
+  "road": {
+    "cards": [
+      {"platform":"CHI_990b005e6a","vehicle":"Z09CMD","serializer_id":1041,"frame":18708,"price":130,"smoke":6},
+      {"platform":"CHI_23c16994b5","vehicle":"ZBL09","serializer_id":1042,"frame":18708,"price":25,"smoke":3},
+      {"platform":"CHI_f4f1243370","truck":"SX2300","serializer_id":1043,"chassis":19980,"price":45},
+      {"platform":"CHI_f56c1b890d","vehicle":"PCL161","serializer_id":1044,"frame":18862,"price":90,"name":"PCL-161","id":"L_f24147dc0d67"},
+      {"platform":"CHI_f56c1b890d","vehicle":"PCL161L","serializer_id":1045,"frame":18862,"price":115,"name":"PCL-161 LINK","id":"PCL161_LINK"},
+      {"platform":"CHI_820f78522f","serializer_id":1046,"price":30,"name":"WU ZHEN","donor":18881,"labels":["QBZ-191","GPMG","PF-89"]},
+      {"platform":"CHI_bc97400909","serializer_id":1047,"price":30,"name":"lijian 20","donor":18881,"labels":["QBZ-191","GPMG","AGL"]}
+    ],
+    "zbl_passengers":[1012,1013,1038,1039,1040,1046],
+    "scv_passengers":[1010,1011,1047],
+    "impact_vision":{"metres":1000,"optics":220,"seconds":15}
   },
   "landing": {
     "hull": 20290, "helicopter": 20544, "price": 300, "available": [0,2,1,0,0],

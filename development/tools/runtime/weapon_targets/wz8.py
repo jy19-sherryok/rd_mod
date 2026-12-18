@@ -13,7 +13,7 @@ from fpv.deploy import ACTIVE
 from weapon_targets.aps import APSEditor
 from weapon_targets.c625 import BASE, DIST, WORK, baseline, appearance, mesh, retain_proxies
 from weapon_targets.china import DRAFT, TEST, portraits, photo_path
-from weapon_targets import link_atgm_fx, z20
+from weapon_targets import link_atgm_fx, z20, road
 
 CONFIG = ROOT/'development/mod/weapon_targets.json'
 ART = WORK/'imports/wz8'
@@ -21,7 +21,7 @@ SOURCE = ROOT/'model resources/CHI/WZ-8'
 SKINS = {'WZ8':SOURCE/'CN135_WZ-8wz-8_tex.png','LGWZ8':ART/'LGWZ8_paint.png'}
 SKINS.update({key:ART/(key+'_paint.png') for key in ('GJ11AT','GJ11LB','LGGJ11AT','LGGJ11LB','ZCM502','Y20','LGY20','LPD071','GATE071')})
 CM_MESH = 'GameData:/Assets/3D/Units/ZZ_XJU9_ZCM502_CHI/ZZ_XJU9_ZCM502_CHI.Ase2NdfBin'
-SKINS.update({key:ART/(key+'_paint.png') for key in z20.KEYS})
+SKINS.update({key:ART/(key+'_paint.png') for key in z20.KEYS+road.KEYS})
 SKINS['ZCHUTE']=ART/'ZCHUTE_paint.png'
 AIR = r'\units\chi\avions\000000'
 INTERFACE = '116084/130278/ZZ_4.dat'
@@ -70,15 +70,17 @@ def plan():
     from weapon_targets.zbd04a import pair
     selected.extend(pair(units,weapons))
     z20.extend(selected,units,weapons,config['z20'],config['z8l'])
+    road.extend(selected,units,weapons,config['road'])
     return {c['id']:c for c in selected},selected
 
 
 def sources():
     files = [DRAFT, SOURCE/'CN135_WZ-8.obj', SOURCE.parent/'GJ-11.3mf']
     files.append(SOURCE.parent/'运20.3mf')
+    files.extend(next(SOURCE.parent.glob(f'CN{i:03}_*.glb')) for i in (3,13,34))
     files += [next(SOURCE.parent.glob('CN001_*.glb')), next(SOURCE.parent.glob('CN002_*.glb')), ROOT/'development/mod/chi_models.json']
     files += [ROOT/'development/tools/model_probe'/p for p in
-              ('prepare_z20.py','z20_paint.py','segment_chi.py','prepare_rotary.py')]
+              ('prepare_z20.py','z20_paint.py','road_art.py','prepare_road.py','segment_chi.py','prepare_rotary.py')]
     files.extend([SOURCE.parent/'071.zip',ROOT/'development/tools/model_probe/prepare_071.py',
                   ROOT/'development/tools/model_probe/export_071.py'])
     files.extend([SOURCE.parent.parent/'parachute.zip',ROOT/'development/tools/model_probe/prepare_parachute.py'])
@@ -390,7 +392,8 @@ def verify(d,report,stage,packed):
         assert u['Factory']==6 and size==d.read(body(d,modules['Damage']))['MaxDamages']
         assert d.read(behavior['ref'])==dict(d.read(marines['BehaviourDescriptor']['ref']),NbSoldatInGroupeCombat=size)
         squads[c['name']]=size
-    assert len(squads)==10
+    assert len(squads)==12
+    road.verify(d,db,specs,spk,stage,guid)
     print('PASS: LU ZHANDUI 90 models and animations',squads)
     recon=db['recon']
     scout=next(c for c in db['cards'] if c['unit']==recon['operator'])
@@ -566,7 +569,11 @@ def verify(d,report,stage,packed):
     air = [k for k in tex.entries if AIR in k]
     # Gate and hull share exactly one atlas. Existing aircraft stay isolated.
     assert SKINS['LPD071'].read_bytes()==SKINS['GATE071'].read_bytes()
-    copies=[3]*(len(SKINS)+2)+[6]
+    ground=[k for k in tex.entries if r'\units\chi\000000' in k]
+    copies=[3]*(len(SKINS)-len(road.KEYS)+2)+[6]
+    assert len(ground)==3*(9+len(road.KEYS))
+    assert set(Counter(tex.entries[k][1] for k in ground).values())=={3}
+    assert set(Counter(hashlib.sha256(tex.get(k)).digest() for k in ground).values())=={3}
     assert sorted(Counter(tex.entries[k][1] for k in air).values())==copies
     assert sorted(Counter(hashlib.sha256(tex.get(k)).digest() for k in air).values())==copies
     print('PASS: TEST graph + WZ-8, GJ-11 and Y-20, independent textures, showroom gear, UNMAN')

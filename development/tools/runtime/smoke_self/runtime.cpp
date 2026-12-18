@@ -611,6 +611,9 @@ void __fastcall fpv_impact(void* engine,void*,void* shot) {
     }
     using Original=void (__thiscall*)(void*,void*);
     at<Original>(0xCF8490)(engine,shot);
+#if defined(RD_ILLUMINATION) && defined(RD_PCL_IMPACT)
+    illumination.observe(shot);
+#endif
 #ifdef RD_FIREFIGHTER
     // CF8490 applies the unchanged native damage and computes the actual
     // scattered impact at shot+2C before our fire cleanup. +0C is the native
