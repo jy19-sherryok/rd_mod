@@ -301,12 +301,11 @@ def verify(d,report,stage,specs):
     paint=(WORK.parent/'type100/Z100FS.png').read_bytes()
     assert paint==(WORK/'imports/wz8/ZFPV100_paint.png').read_bytes()
     assert paint in (DIST.parent/'assets/meshes/xju9_zfpv100_chi.fbx').read_bytes()
-    # CN093 is the sole cross-branch match. Check packed textures too, since
-    # the toolkit can retain an older embedded image until the next repack.
+    # CN093 keeps its original independent sheet after the SCV repaint.
     tex=Edat(stage/'c625/130278/131544/ZZ_3b.dat')
     def paints(branch):
         return {hashlib.sha256(tex.get(k)).digest() for k in tex.entries if branch in k and k.endswith('.tgv')}
-    assert len(paints(AIR) & paints(r'\units\chi\000000'))==1, 'CN093 and SCV livery mismatch'
+    assert not paints(AIR) & paints(r'\units\chi\000000'), 'air/ground atlas collision'
     del tex
     spk=Edat(stage/'c625/130278/131544/ZZ_1.dat').get(r'pc\mesh\pack\gfxdescriptor\mesh_all.spk')
     for name in (*VEHICLES,'ZHJ10','ZFPV100'):
@@ -363,7 +362,7 @@ def verify(d,report,stage,specs):
         data=(DIST.parent/f'assets/meshes/xju9_{key.lower()}_chi.fbx').read_bytes()
         assert b'Chassis_geometry' in master.read_bytes()
         assert b'Deformer' in data and b'Deck_Trim' not in data
-        assert (WORK.parent/'type100'/(key+'.png')).read_bytes() in data
+        assert (WORK/'imports/wz8'/(key+'_paint.png')).read_bytes() in data
         turrets=[d.read(t['ref']) for t in wm['TurretDescriptorList']]
         if card==tank:
             hmg,=[t for t in turrets if t.get('Tag')=='tourelle2']

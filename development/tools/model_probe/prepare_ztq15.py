@@ -17,7 +17,8 @@ import bpy
 from bpy_extras.io_utils import axis_conversion
 from mathutils import Matrix, Vector
 
-SOURCE, OUT = (Path(path).resolve() for path in sys.argv[sys.argv.index('--') + 1:])
+private = '--armor' in sys.argv
+SOURCE, OUT = (Path(path).resolve() for path in sys.argv[sys.argv.index('--') + 1:] if path!='--armor')
 OUT.mkdir(parents=True, exist_ok=True)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -139,6 +140,8 @@ for image in list(bpy.data.images):
         image.reload()
     if image.size[0] == 0:
         raise RuntimeError('Missing texture ' + image.filepath)
+    if private:
+        continue
     image.pixels[0]  # Force lazy image loading before packing.
     image.pack()
     if not image.has_data or 'id_diffuse_' not in image.name or '23e59469' in image.name or '813a5c13' in image.name:
@@ -396,7 +399,8 @@ def consolidate_materials(obj):
 
 
 for obj in [o for o in bpy.data.objects if o.type == 'MESH']:
-    consolidate_materials(obj)
+    if not private:
+        consolidate_materials(obj)
 
 def decimate(obj, ratio):
     modifier = obj.modifiers.new('Reduce', 'DECIMATE')
@@ -405,8 +409,8 @@ def decimate(obj, ratio):
     bpy.ops.object.modifier_apply(modifier=modifier.name)
 
 
-decimate(hull_mesh, 0.09)
-decimate(turret_mesh, 0.09)
+decimate(hull_mesh, 0.135 if private else 0.09)
+decimate(turret_mesh, 0.15 if private else 0.09)
 decimate(gun_mesh, 0.60)
 decimate(track_left, 0.05)
 decimate(track_right, 0.05)
@@ -425,6 +429,29 @@ scene.unit_settings.system = 'METRIC'
 scene.unit_settings.scale_length = 0.01
 triangles = sum(len(face.vertices) - 2 for obj in bpy.data.objects if obj.type == 'MESH'
                 for face in obj.data.polygons)
+if private:
+    # Keep each original UV island and its repeat range. The atlas builder
+    # bakes the matching occlusion and normal detail for each source sheet.
+    groups = {}
+    for obj in (o for o in bpy.data.objects if o.type=='MESH'):
+        uv=obj.data.uv_layers.active.data
+        for f in obj.data.polygons:
+            mat=obj.data.materials[f.material_index]
+            shader=next(n for n in mat.node_tree.nodes if n.type=='BSDF_PRINCIPLED')
+            img=shader.inputs['Base Color'].links[0].from_node.image
+            groups.setdefault(Path(img.filepath).name,[]).extend(uv[i] for i in f.loop_indices)
+    layout={}
+    assert len(groups)<=16
+    for tile,(name,coords) in enumerate(sorted(groups.items())):
+        a=np.array([c.uv[:] for c in coords])
+        lo=np.floor(a.min(0))
+        span=np.maximum(np.ceil(a.max(0))-lo,1)
+        layout[name]=[tile,*span.tolist()]
+        for c,point in zip(coords,((a-lo)/span*(1008/1024)+8/1024+[tile%4,3-tile//4])/4):
+            c.uv=point
+    (OUT/'tiles.json').write_text(json.dumps(layout))
+    bpy.ops.wm.save_as_mainfile(filepath=str(OUT/'ZTQ.blend'))
+    sys.exit(0)
 bpy.ops.wm.save_as_mainfile(filepath=str(OUT / 'ztq15.blend'))
 
 to_fbx = axis_conversion(to_forward='-Z', to_up='Y').to_4x4()

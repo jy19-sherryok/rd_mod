@@ -609,6 +609,9 @@ def build(packed, report, labels, stage):
         if spec.get('ground'):
             from weapon_targets import type100
             type100.configure(spec,d,m,changes,module)
+            if spec.get('vehicle') in ('Z99A','Z99B'):
+                from weapon_targets.armor import mounts as tank_mounts
+                turrets=tank_mounts(d,turrets,clone,ref,spec['vehicle'])
             if spec.get('vehicle') in ('ZBL09','Z09CMD') or spec.get('pcl') or 'scout' in spec:
                 from weapon_targets.road import stations
                 turrets=stations(spec,d,turrets,stocks,clone,ref)
@@ -744,7 +747,7 @@ def vehicle_models(packed, result, cards):
         key = spec.get(kind)
         if not key:
             continue
-        assert key in (CARRIERS if kind=='vehicle' else TRUCKS) or (ROSTER=='wz8' and key=='PCL161L')
+        assert key in (CARRIERS if kind=='vehicle' else TRUCKS) or (ROSTER=='wz8' and key in ('PCL161L','Q15','Z99A'))
         mods = dict(d.read(c['unit'])['Modules'])
         app = (dict(d.read(19832)['Modules']) if kind=='truck' else mods)['ApparenceModel']
         if key in installed:
@@ -780,7 +783,9 @@ def vehicle_models(packed, result, cards):
         high = next(iter(meshes.values()))
         extra = {}
         if ROSTER=='wz8':
-            from weapon_targets import road
+            from weapon_targets import road,armor
+            if key in ('Z99A','Z99B'):
+                extra['Actions']=armor.actions(original,key)
             if key in road.KEYS:
                 extra.update(road.visuals(e,mods,high,clone,original,key))
         if key=='Z100FS' and ROSTER=='wz8':
@@ -810,7 +815,7 @@ def vehicle_models(packed, result, cards):
         installed[key] = (spec['platform'],app,mods['ApparenceModel'])
         e.patch(c['unit'],Modules=list(mods.items()))
         c[kind] = key
-    assert set(installed)==({'Z100','Z100FS','ZBD04A',*road.KEYS} if ROSTER=='wz8' else set(TRUCKS+CARRIERS))
+    assert set(installed)==({'Z100','Z100FS','ZBD04A',*road.KEYS,*armor.KEYS} if ROSTER=='wz8' else set(TRUCKS+CARRIERS))
     return e.finish()
 
 

@@ -115,7 +115,7 @@ static void test_deck_turn(){
 }
 static void test_ecm(){
     assert(!tags::native_ecm(nullptr));
-    unsigned native=0,guided=0,loiter=0,ciws=0;
+    unsigned native=0,guided=0,loiter=0,ciws=0,sarh=0,salh=0,ir_guns=0,ir_missiles=0;
     for(const auto& a:data::ammo){
         const auto* p=tags::find(data::permissions,a.guid);
         const bool naval=p && !std::strcmp(p->group,"SHIP_DEF") && tags::has(a.tags,Tag::T_GUN_AUTOCANNON);
@@ -123,11 +123,20 @@ static void test_ecm(){
         const bool bomb=a.kind==unsigned(Kind::GuidedBomb);
         const bool missile=tags::has(a.tags,Tag::T_MISSILE) && a.guid!=data::salvo_command;
         const bool flight=a.kind==unsigned(Kind::Loitering);
-        assert(tags::native_ecm(&a)==(gun || bomb || missile));
-        assert(tags::has(a.tags,Tag::T_ECM_SENSITIVE)==(flight || gun || bomb || missile));
+        const bool semi=tags::has(a.tags,Tag::T_SARH);
+        const bool ir=tags::has(a.tags,Tag::T_ECM_EXEMPT_IR);
+        const bool laser=tags::has(a.tags,Tag::T_SALH);
+        if(laser){assert((bomb || missile) && !ir && !semi);++salh;}
+        if(semi){assert(missile && !ir);++sarh;}
+        if(ir && missile){assert(a.kind==unsigned(Kind::InfraredAA));++ir_missiles;}
+        if(ir && !missile){assert(gun && !p->radar);++ir_guns;}
+        if(gun)assert(ir!=p->radar);
+        const bool affected=(gun || bomb || missile) && !semi && !ir && !laser;
+        assert(tags::native_ecm(&a)==affected);
+        assert(tags::has(a.tags,Tag::T_ECM_SENSITIVE)==(flight || affected));
         native+=tags::native_ecm(&a);guided+=bomb;loiter+=flight;ciws+=naval;
     }
-    assert(native && guided && loiter==2 && ciws);
+    assert(native && guided && loiter==2 && ciws && sarh && salh && ir_guns && ir_missiles);
     std::cout<<"PASS: ECM native="<<native<<" guided bombs="<<guided<<" CIWS="<<ciws<<" custom="<<loiter<<"\n";
 }
 int main(){
@@ -332,7 +341,7 @@ int main(){
         assert(data::chi_ew_units.empty() && data::chi_illum_units.empty() && data::chi_engineer_units.empty());
     } else {
         if(!data::zbl_command_units.empty()) {
-            assert(data::chi_land_units.size()==18);
+            assert(data::chi_land_units.size()==21);
             assert(data::zbl_command_units.size()==1 && data::zbl_transport_units.size()==1);
             assert(data::chi_heli_units.size()==6 && data::chi_fpv_units.size()==2);
             assert(checked==2 && indirect==2 && data::c625_units.size()==1);

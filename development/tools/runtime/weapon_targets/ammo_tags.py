@@ -5,6 +5,26 @@ from weapon_targets.classification import Kind
 from weapon_targets.gun_classes import family, TAGS, AUTOCANNON
 
 
+SEMIACTIVE_RADAR = 'b7999ab7d9010000'
+RADAR = 'b7999a1c00000000'
+SALH = '92b5740000000000'
+
+
+def missile_accuracy(a, kind):
+    # ADATS uses SALH even though its AA target class is non-radar.
+    caliber = a.get('Caliber')
+    if caliber == SALH:
+        return 'SALH'
+    # Some AA missiles requiring illumination have only the generic Radar token.
+    if caliber == SEMIACTIVE_RADAR or (
+            caliber == RADAR and kind in (Kind.RADAR_AA, Kind.RADAR_AAM, Kind.IR_AA)
+            and not a.get('IsFireAndForget')):
+        return 'SARH'
+    if kind == Kind.IR_AA:
+        return 'ECM_EXEMPT_IR'
+    return 'ECM_SENSITIVE'
+
+
 def registry(spec):
     if spec['schema'] != 1:
         raise ValueError('Unknown ammunition tag schema')
@@ -97,6 +117,9 @@ def catalog(db, report, spec):
         if card.get('mesh') in ('GJ11AT','GJ11LB'):
             mount, = card['equipment']
             additions[mount['ammo']].add('TGS')
+            if card['mesh']=='GJ11LB':
+                # LGB uses the 500 kg display caliber instead of its donor SALH token.
+                additions[mount['ammo']].add('SALH')
     ground=report.get('china',{})
     for aid in ground.get('pcl',{}).get('flash',[]):
         additions[aid].update(('ILLUMINATION','EFFECT_ONLY'))
@@ -152,12 +175,19 @@ def catalog(db, report, spec):
         # DEF takes precedence in the interception matrix, so distinguish
         # shipboard AA autocannons from large naval guns here. HJ-10's top
         # variant carries MISSILE even though it has no separate target row.
-        if (kind in (Kind.GUIDED_BOMB,Kind.LOITERING)
-                or ('MISSILE' in tags and i!=report.get('full_salvo',{}).get('command'))
-                or role in ('RADAR_GUN','IR_GUN')
-                or (role=='SHIP_DEF' and gun==AUTOCANNON and
-                    (a.get('Guidance')==1 or a.get('PorteeMaximaleHA',0)>0))):
+        if 'MISSILE' in tags and i!=report.get('full_salvo',{}).get('command'):
+            tags.add(missile_accuracy(a,kind))
+        elif kind==Kind.GUIDED_BOMB and (a.get('Caliber')==SALH or 'SALH' in tags):
+            tags.add('SALH')
+        elif kind in (Kind.GUIDED_BOMB,Kind.LOITERING) or role=='RADAR_GUN':
             tags.add('ECM_SENSITIVE')
+        elif role=='IR_GUN':
+            tags.add('ECM_EXEMPT_IR')
+        elif role=='SHIP_DEF' and gun==AUTOCANNON:
+            if a.get('Guidance')==1:
+                tags.add('ECM_SENSITIVE')
+            elif a.get('PorteeMaximaleHA',0)>0:
+                tags.add('ECM_EXEMPT_IR')
         if len(tags & families) != 1:
             raise ValueError(f'Expected one damage family on {i}')
         if record:

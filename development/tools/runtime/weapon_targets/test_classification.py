@@ -6,6 +6,18 @@ from weapon_targets.classification import classify, Kind, GUIDED_BOMB_TOKEN, RPG
 
 
 class Categories(unittest.TestCase):
+    def test_ecm_guidance(self):
+        from weapon_targets.ammo_tags import missile_accuracy, RADAR, SEMIACTIVE_RADAR, SALH
+        for kind in (Kind.RADAR_AA,Kind.RADAR_AAM):
+            self.assertEqual(missile_accuracy(dict(Caliber=RADAR),kind),'SARH')
+            self.assertEqual(missile_accuracy(dict(Caliber=RADAR,IsFireAndForget=True),kind),'ECM_SENSITIVE')
+        self.assertEqual(missile_accuracy(dict(Caliber=SEMIACTIVE_RADAR),Kind.ANTISHIP),'SARH')
+        for kind in (Kind.ATGM,Kind.IR_AA,Kind.OTHER):
+            self.assertEqual(missile_accuracy(dict(Caliber=SALH),kind),'SALH')
+        ir=dict(Caliber='a97a9bf73a4f0000',IsFireAndForget=True)
+        self.assertEqual(missile_accuracy(ir,Kind.IR_AA),'ECM_EXEMPT_IR')
+        self.assertEqual(missile_accuracy(ir,Kind.ATGM),'ECM_SENSITIVE')
+
     def test_pods_and_mlrs_have_distinct_paths(self):
         from weapon_targets.ammo_tags import describe
         for projectile,token in ((0,'295d975ec5010000'),(1,'e8ac9b56c95d0000')):

@@ -58,6 +58,10 @@ def build(packed,report,config):
         assert u['MotherCountry']=='CHI' and u['Factory'] in ORDER
         key='AB_'+str(i)
         m=mods(i)
+        if i==126643:
+            for tank in report['china']['cards']:
+                if tank.get('vehicle')=='Q15':
+                    m['ApparenceModel']=mods(tank['unit'])['ApparenceModel']
         m.pop('Cadavre',None)
         if i==128043:
             m['Halo']=ref(selector)
@@ -129,6 +133,10 @@ def verify(d,r,config):
         old=d.read(c['donor'])
         u=d.read(row['unit'])
         m=dict(u['Modules'])
+        if c['donor']==126643:
+            for tank in r['china']['cards']:
+                if tank.get('vehicle')=='Q15':
+                    assert m['ApparenceModel']==dict(d.read(tank['unit'])['Modules'])['ApparenceModel']
         assert row['amphibious']==(d.read(body(d,m['MouvementHandler']))['UnitMovingType']==8)
         assert row['tank']==(old['Factory']==9)
         assert row['helicopter']==(d.cls(body(d,m['MouvementHandler']))=='TMouvementHandlerHelicopterDescriptor')

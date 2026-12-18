@@ -1,6 +1,11 @@
 {
   "schema": 1,
-  "version": "0.41.0-pcl161",
+  "version": "0.42.0-armor",
+  "armor": [
+    {"platform":"CHI_bc1a4bb217","serializer_id":1048,"vehicle":"Q15"},
+    {"platform":"CHI_d740002efb","serializer_id":1049,"vehicle":"Z99A"},
+    {"platform":"CHI_0c17e3aaa7","serializer_id":1050,"vehicle":"Z99B"}
+  ],
   "z20": {
     "supply": 1500,
     "airframes": [
@@ -108,7 +113,7 @@
       "mechanics": {"DATALINK":21, "OWN_VISION":22, "TOP_ATTACK":23, "TOP_VARIANT":24, "TGS":25, "AUTO_ACQUIRE":26, "PLAYER_CONTROL":27, "FIXED_WING_AAM":28},
       "representation": {"PROXY":29, "TARGETABLE":30, "APS":31, "PROTECTED":32, "INVENTORY":33, "EFFECT_ONLY":34, "VARIABLE_PAYLOAD":35, "FPV_PAYLOAD":36},
       "interception": {"FPV_ONLY":37},
-      "accuracy": {"ECM_SENSITIVE":42},
+      "accuracy": {"ECM_SENSITIVE":42, "SARH":43, "ECM_EXEMPT_IR":44, "SALH":45},
       "gun_class": {"GUN_LMG":38, "GUN_MMG":39, "GUN_HMG":40, "GUN_AUTOCANNON":41}
     },
     "bindings": [

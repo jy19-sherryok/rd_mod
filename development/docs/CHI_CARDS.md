@@ -1,5 +1,30 @@
 # 中国独立兵牌
 
+## 0.42.0-armor　独立涂装与三辆坦克
+
+[装甲兵牌实现](../tools/runtime/weapon_targets/armor.py) 读取 Brainstorm 和现有兵牌价格。三车在 TNK 栏，均有 8 次主动烟雾。AP 与 HE 共用主炮弹仓。
+
+| 编号 | 兵牌 | 分数 | 主炮 | 车顶武器 |
+| --- | --- | ---: | --- | --- |
+| 1048 | ZTQ-15 | 85 | 105 mm × 38 | QJC-89 × 600 |
+| 1049 | ZTZ-99A | 180 | 125 mm × 40 | QJC-89 × 900 |
+| 1050 | ZTZ-99B | 195 | 125 mm × 40 | Type-100 SCV 自动榴弹发射器 × 360 |
+
+99A、99B 另有同轴机枪和 4 发 APS。99B 换下 99A 的 81 号机枪零件，复制 SCV 武器站的旋转座、俯仰组件及相对炮口位置。弹药为独立副本，未继承 SCV 的侦察弹和无人机。空降 ZTQ-15 同步外观，保留空降配方。原 TEST 兵牌独立保留。
+
+### 美术输入与复现
+
+- ZTQ-15 使用本机 `model resources/CHI/ztq-15-armored-warfare.zip` 的 `source/ZTQ-15.zip`。来源为 KojfDiscord 的 Sketchfab “ZTQ-15 (Armored Warfare)”，原脚本注明 CC BY 4.0。本轮调整网格精度，以原 UV、法线和遮蔽制作 4096² 林地涂装，沿用已验证轮轴。
+- 99A、99B 使用本机 `ZTZ99A+Added+Detail.3mf` 的车体、炮塔、炮管、裙板、轮毂等零件，重建底盘、履带和活动挂点。车号 716 与 829 烘焙到各自的 2048² 贴图。04A、ZTZ-100 和 Type-100 SCV 也各自输出 2048² 贴图，保留原有标记。后两车保留沙色。
+- WZ-8 沿用原始 UV 与源图，输出 2048 × 1024。GJ-11 两套机身由 `gj11_finish.py` 初稿分别加绘接缝、铆钉、检修口和尾部旧化，输出 2048 × 4096。固定翼仍为静态机身、独立起落架和外置挂载。源资产、贴图及生成包留在本机。
+- 先运行 `armor_source.py` 提取套件，Blender 运行 `prepare_ztq15.py -- <解压后的ZTQ-15.obj> development/build/modeling/armor --armor`。在首次绘制前准备原版 GJ-11 初稿，脚本会在工作目录缓存两张 primer。执行 `armor_paint.py`，再用 Blender 执行 `prepare_armor_refresh.py -- --preview` 和 `development/tools/audit/armor_rigs.py`。旧批次入口 `prepare_armor.py` 保留。
+- 将 Q15、Z99A、Z99B、ZBD04A、Z100FS、Z100、WZ8、GJ11AT、GJ11LB 的 bridge FBX 导入各自模板，逐个执行 `strip_pilots.py`，重载 `wz8_chi` 后 Repack。Toolkit 对两款 100 的少量朝内面有提示，保留原网格方向。检查打包后的材质分组、纹理去重、飞行员绑定、炮口和弹仓。ECM 分流见[电子战说明](ELECTRONIC_WARFARE.md)。
+
+### 本机验证记录
+
+- 离线检查通过。九套外观均无飞行员绑定，SCV 与 99B 的武器站局部顶点、俯仰轴及相对炮口位置相同。安装后核对 13 个文件的散列，重新读取实际 NDF、模型包与弹药分类。
+- 军械库观察到 ZTQ-15、ZTZ-99A、ZTZ-99B 新模型。99A 列出 QJC-89，99B 列出 AGL，车顶武器站可见。此轮没有对局射击、补给或 ECM 命中统计。
+
 ## 0.41.0-pcl161　直-8L 接地、轮式车辆与步兵出场
 
 [兵牌配方](../mod/weapon_targets.json) 和 [构建与回读](../tools/runtime/weapon_targets/road.py) 在原有中国卡组上追加七张卡。下表为本轮暂定价格。

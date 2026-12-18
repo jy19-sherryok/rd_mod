@@ -13,15 +13,15 @@ from fpv.deploy import ACTIVE
 from weapon_targets.aps import APSEditor
 from weapon_targets.c625 import BASE, DIST, WORK, baseline, appearance, mesh, retain_proxies
 from weapon_targets.china import DRAFT, TEST, portraits, photo_path
-from weapon_targets import link_atgm_fx, z20, road
+from weapon_targets import link_atgm_fx, z20, road, armor
 
 CONFIG = ROOT/'development/mod/weapon_targets.json'
 ART = WORK/'imports/wz8'
 SOURCE = ROOT/'model resources/CHI/WZ-8'
-SKINS = {'WZ8':SOURCE/'CN135_WZ-8wz-8_tex.png','LGWZ8':ART/'LGWZ8_paint.png'}
+SKINS = {'WZ8':ART/'WZ8_paint.png','LGWZ8':ART/'LGWZ8_paint.png'}
 SKINS.update({key:ART/(key+'_paint.png') for key in ('GJ11AT','GJ11LB','LGGJ11AT','LGGJ11LB','ZCM502','Y20','LGY20','LPD071','GATE071')})
 CM_MESH = 'GameData:/Assets/3D/Units/ZZ_XJU9_ZCM502_CHI/ZZ_XJU9_ZCM502_CHI.Ase2NdfBin'
-SKINS.update({key:ART/(key+'_paint.png') for key in z20.KEYS+road.KEYS})
+SKINS.update({key:ART/(key+'_paint.png') for key in z20.KEYS+road.KEYS+armor.KEYS+armor.REFRESH})
 SKINS['ZCHUTE']=ART/'ZCHUTE_paint.png'
 AIR = r'\units\chi\avions\000000'
 INTERFACE = '116084/130278/ZZ_4.dat'
@@ -71,12 +71,17 @@ def plan():
     selected.extend(pair(units,weapons))
     z20.extend(selected,units,weapons,config['z20'],config['z8l'])
     road.extend(selected,units,weapons,config['road'])
+    armor.extend(selected,units,weapons,config['armor'])
     return {c['id']:c for c in selected},selected
 
 
 def sources():
     files = [DRAFT, SOURCE/'CN135_WZ-8.obj', SOURCE.parent/'GJ-11.3mf']
     files.append(SOURCE.parent/'运20.3mf')
+    files.extend([SOURCE/'CN135_WZ-8wz-8_tex.png',SOURCE.parent/'ztq-15-armored-warfare.zip',
+                  SOURCE.parent/'ZTZ99A+Added+Detail.3mf'])
+    files.extend(ROOT/'development/tools/model_probe'/p for p in
+                 ('armor_source.py','armor_paint.py','prepare_armor_refresh.py','prepare_ztq15.py','ztq15_verified_pivots.json'))
     files.extend(next(SOURCE.parent.glob(f'CN{i:03}_*.glb')) for i in (3,13,34))
     files += [next(SOURCE.parent.glob('CN001_*.glb')), next(SOURCE.parent.glob('CN002_*.glb')), ROOT/'development/mod/chi_models.json']
     files += [ROOT/'development/tools/model_probe'/p for p in
@@ -220,7 +225,15 @@ def resources(root,d,cards):
                 assert prior <= current
             for k in changed:
                 if k not in old.entries or AIR in k or r'\units\chi\000000' in k:
-                    assert (AIR in k or r'\units\chi\000000' in k) and k.endswith(('.tgv','texobject_.ndfbin'))
+                    if rel=='48574/ZZ_1.dat' and k.startswith(r'pc\texturegroup\assets\3d\units\chi\000000'):
+                        # Each new tank adds three retail-style material groups.
+                        group=k.rsplit('\\',1)[0]
+                        names={'texobject_.ndfbin','tsccombdas_combineddastexture.ndfbin',
+                               'tsccombds_combineddstexture.ndfbin'}
+                        assert k.rsplit('\\',1)[1] in names
+                        assert all(group+'\\'+name in new.entries for name in names)
+                    else:
+                        assert (AIR in k or r'\units\chi\000000' in k) and k.endswith(('.tgv','texobject_.ndfbin')),k
                 elif k.endswith('mesh_all.ppk'):
                     preserve[k] = retain_proxies(old.get(k),new.get(k))
                 elif k.endswith('.spk'):
@@ -394,6 +407,7 @@ def verify(d,report,stage,packed):
         squads[c['name']]=size
     assert len(squads)==12
     road.verify(d,db,specs,spk,stage,guid)
+    armor.verify(d,report,specs,spk)
     print('PASS: LU ZHANDUI 90 models and animations',squads)
     recon=db['recon']
     scout=next(c for c in db['cards'] if c['unit']==recon['operator'])
@@ -570,8 +584,8 @@ def verify(d,report,stage,packed):
     # Gate and hull share exactly one atlas. Existing aircraft stay isolated.
     assert SKINS['LPD071'].read_bytes()==SKINS['GATE071'].read_bytes()
     ground=[k for k in tex.entries if r'\units\chi\000000' in k]
-    copies=[3]*(len(SKINS)-len(road.KEYS)+2)+[6]
-    assert len(ground)==3*(9+len(road.KEYS))
+    copies=[3]*(len(SKINS)-len(road.KEYS+armor.KEYS+armor.REFRESH)+2)+[6]
+    assert len(ground)==3*(9+len(road.KEYS+armor.KEYS))
     assert set(Counter(tex.entries[k][1] for k in ground).values())=={3}
     assert set(Counter(hashlib.sha256(tex.get(k)).digest() for k in ground).values())=={3}
     assert sorted(Counter(tex.entries[k][1] for k in air).values())==copies

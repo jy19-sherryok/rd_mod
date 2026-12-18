@@ -280,6 +280,7 @@ def verify_tags(d,r,spec):
     fixed,_=platforms(d)
     sensitive={i for i,row in ammo.items() if 'ECM_SENSITIVE' in row['tags']}
     loiter={r['loitering']['ammo'],r['loitering']['heat_ammo']}
+    laser_bombs={c['equipment'][0]['ammo'] for c in r['china']['cards'] if c['name']=='GJ-11 LGB'}
     for i,row in ammo.items():
         a=d.read(i)
         types=gun_tags.intersection(row['tags'])
@@ -289,7 +290,17 @@ def verify_tags(d,r,spec):
         aa_gun=(i not in fixed and (
             ('GUN_AUTOCANNON' in types and (radar or a.get('PorteeMaximaleHA',0)>0))
             or (radar and a.get('TypeArme')==guns.NAVAL_GUN)))
-        assert (i in sensitive)==(guided or aa_gun or i in loiter),(i,row)
+        # Independent NDF check, including the two SALH ADATS entries.
+        token=a.get('Caliber')
+        semi=guided and (token=='b7999ab7d9010000' or
+                         (token=='b7999a1c00000000' and not a.get('IsFireAndForget')
+                          and row['kind'] in ('IR_AA','RADAR_AA','RADAR_AAM')))
+        ir=(guided and row['kind']=='IR_AA' and not semi and token!='92b5740000000000') or (aa_gun and not radar)
+        laser=guided and (token=='92b5740000000000' or i in laser_bombs)
+        assert ('SALH' in row['tags'])==laser,(i,row)
+        assert ('SARH' in row['tags'])==semi,(i,row)
+        assert ('ECM_EXEMPT_IR' in row['tags'])==ir,(i,row)
+        assert (i in sensitive)==((guided or aa_gun or i in loiter) and not (semi or laser or ir)),(i,row)
         assert len(types)==int(a.get('TypeArme') in guns.GUN_TYPES and not a.get('ProjectileType')),i
         assert (i in limited)==(i in light),i
         if i in light:assert types & {'GUN_LMG','GUN_MMG'}
@@ -302,6 +313,8 @@ def verify_tags(d,r,spec):
     assert 'GUN_MMG' in ammo[90546]['tags'] and 'GUN_AUTOCANNON' in ammo[89859]['tags']
     assert all('DIRECT' in ammo[i]['tags'] for i in limited)
     print('PASS: FPV-only interception on',len(limited),'light/medium MG records')
+    assert {92265,r['full_salvo']['ammo'],r['c625']['aa'],r['c625']['gun']} <= sensitive
+    assert not ({81234,81375,83200,85634,85146,85147,91867,133466}|laser_bombs) & sensitive
     print('PASS: ECM on',len(sensitive),'records, including both loitering payloads')
     tgs={pair[key] for pair in (r['missile'],r['missile']['hj8']) for key in ('ammo','top_ammo')}
     if 'tgs' in r['components']:

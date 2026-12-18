@@ -1,0 +1,48 @@
+"""Run in background Blender after prepare_armor_refresh.py, before Toolkit import."""
+from pathlib import Path
+import bpy
+
+ART=Path(__file__).resolve().parents[2]/'build/modeling/toolkit-workspace/imports/wz8'
+
+
+def station(objects):
+    # Compare the entire assembly relative to the mounting ring.
+    base=objects['Tourelle_02'].matrix_world.inverted()
+    result=[]
+    for name in ('Tourelle_02_geometry','Axe_Canon_02','Canon_02_geometry','Fx_Tourelle2_Tir_01'):
+        node=objects[name]
+        mat=base@node.matrix_world
+        result.extend(v for row in mat for v in row)
+        if node.type=='MESH':
+            result.extend(x for v in node.data.vertices for x in v.co)
+    return result
+
+
+def audit(key):
+    bpy.ops.wm.open_mainfile(filepath=str(ART/(key+'.blend')),load_ui=False)
+    objects=bpy.context.scene.objects
+    meshes=[o for o in objects if o.type=='MESH']
+    assert meshes and all(o.data.uv_layers.active for o in meshes)
+    materials={o.active_material for o in meshes}
+    mat,=materials
+    assert mat.name.startswith('RD_Private_'+key)
+    img,=[n.image for n in mat.node_tree.nodes if n.type=='TEX_IMAGE']
+    assert not img.packed_file and Path(bpy.path.abspath(img.filepath)).resolve()==ART/(key+'_paint.png')
+    assert not any('pilot' in o.name.lower() for o in objects)
+    print(key,tuple(img.size),len(meshes),'parts')
+    if key.startswith(('GJ','WZ')):
+        assert not any(o.animation_data for o in objects)
+        return
+    z=min((o.matrix_world@v.co).z for o in meshes for v in o.data.vertices)
+    print('ground',key,z)
+    if key in ('Q15','Z99A','Z99B'):
+        assert abs(z)<.07
+        assert all('Roue_'+s+str(n) in objects for s in 'GD' for n in range(1,7))
+    if key in ('Z100FS','Z99A','Z99B'):
+        return station(objects)
+
+
+parts={k:audit(k) for k in ('Z100FS','Z99A','Z99B','Q15','ZBD04A','Z100','GJ11AT','GJ11LB','WZ8')}
+assert len(parts['Z99A'])!=len(parts['Z99B'])
+assert max(abs(a-b) for a,b in zip(parts['Z100FS'],parts['Z99B'],strict=True))<1e-4
+print('PASS: SCV and 99B share station geometry and firing point, all nine textures are external')

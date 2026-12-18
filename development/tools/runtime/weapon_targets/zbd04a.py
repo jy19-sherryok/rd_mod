@@ -81,7 +81,7 @@ def verify_pair(d,cards,specs,spk_path):
     assert len(art['DepictionAlternatives'])==6
     assert d.read(mesh(d,art)['ref'])['FileName']==resource('ZBD04A')
     data=(DIST.parent/'assets/meshes/xju9_zbd04a_chi.fbx').read_bytes()
-    assert (WORK/'imports/shared/CHI/woodland_hd.png').read_bytes() in data
+    assert (WORK/'imports/wz8/ZBD04A_paint.png').read_bytes() in data and b'woodland_hd.png' not in data
     assert b'\x89PNG' not in (WORK/'imports/chi-ground/ZBD04A/cargo.fbx').read_bytes()
     for key in (b'Deformer',b'Tourelle_01',b'Axe_Canon_01',b'Canon_01',b'Roue_G6',b'Roue_D6'):
         assert key in data,key
@@ -99,4 +99,4 @@ def verify_pair(d,cards,specs,spk_path):
     for a in ammo[1:3]:
         assert math.isclose(d.read(a['HitRollRule']['ref'])['HitProbability'],.7,abs_tol=1e-6)
         assert math.isclose(60/a['TempsEntreDeuxSalves'],9,abs_tol=1e-5)
-    print('PASS: JIXIEHUA + ZBD-04A, 40 points, shared 100 mm HEAT17 / HE3, 9 rpm, 70%, 4K livery')
+    print('PASS: JIXIEHUA + ZBD-04A, 40 points, shared 100 mm HEAT17 / HE3, 9 rpm, 70%, dedicated 2K livery')
