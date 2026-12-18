@@ -71,6 +71,9 @@ def make(index,key):
         obj.parent=parent
         if parent==root:
             main=obj
+    if index==3:
+        from armor_fit import fit
+        fit(key)
     sc.publish(key,main.data,main,image,atlas)
     if '--preview' in sys.argv:
         sc.preview(key,None,.37,backface_culling=True)
@@ -78,4 +81,5 @@ def make(index,key):
 
 if __name__=='__main__':
     for i,key in [(3,'Z09CMD'),(3,'ZBL09'),(13,'SX2300'),(34,'PCL161'),(34,'PCL161L')]:
-        make(i,key)
+        if '--ifv' not in sys.argv or i==3:
+            make(i,key)

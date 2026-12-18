@@ -35,8 +35,18 @@ def audit(key):
         return
     z=min((o.matrix_world@v.co).z for o in meshes for v in o.data.vertices)
     print('ground',key,z)
+    assert abs(z-.01)<.001
+    if key in ('Z100','Z100FS'):
+        assert objects['Bow_geometry'].parent.parent==objects['Chassis']
+    if key=='Q15':
+        assert objects['Coax_geometry'].parent==objects['Canon_01']
+        assert objects['Canon_02_geometry'].parent==objects['Canon_02']
+        assert objects['Tourelle_02'].matrix_world.translation.z>objects['Tourelle_01'].matrix_world.translation.z+1.8
+    if key in ('Q15','Z99A','Z99B','Z100','Z100FS'):
+        gun=objects['Canon_01_geometry']
+        muzzle=objects['Fx_Tourelle1_Tir_01'].matrix_world.translation
+        assert abs(max((gun.matrix_world@v.co).x for v in gun.data.vertices)-muzzle.x)<.01
     if key in ('Q15','Z99A','Z99B'):
-        assert abs(z)<.07
         assert all('Roue_'+s+str(n) in objects for s in 'GD' for n in range(1,7))
     if key in ('Z100FS','Z99A','Z99B'):
         return station(objects)

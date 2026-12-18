@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "0.42.0-armor",
+  "version": "0.42.1-scale",
   "armor": [
     {"platform":"CHI_bc1a4bb217","serializer_id":1048,"vehicle":"Q15"},
     {"platform":"CHI_d740002efb","serializer_id":1049,"vehicle":"Z99A"},

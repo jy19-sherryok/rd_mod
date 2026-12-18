@@ -1,6 +1,7 @@
 """Production tanks use separate models, leaving the original TEST units intact."""
 import json
 import math
+import struct
 from awacs.build_data import body
 from weapon_targets.c625 import DIST, appearance, mesh
 from weapon_targets.type100 import resource
@@ -63,7 +64,31 @@ def actions(original,key):
     return events
 
 
+def verify_scale(spk):
+    # Packed revision 7 stores the six AABB floats 33 bytes before the asset name.
+    def footprint(name):
+        address=spk.index(name.encode()+b'.ase2ndfbin')
+        bounds=struct.unpack_from('<6f',spk,address-33)
+        return tuple(bounds[i+3]-bounds[i] for i in (0,1))
+
+    assert spk[:8]==b'MESHPCPC' and struct.unpack_from('<I',spk,8)==(7,)
+    length,width=footprint('m1a2_abrams')
+    scale=(length/(387*.0254)+width/(144*.0254))*.5
+    assert abs(scale-219.561)<.1,scale
+    # Overall extent. The two 99 turrets have small fittings outside the 3.50 m hull.
+    expected={'Z100':(9.485,3.675),'Z100FS':(7.39,3.675),
+              'Q15':(9.20,3.30),'Z99A':(11,3.534),'Z99B':(11,3.534),
+              'ZBD04A':(7.2,3.2),'ZBL09':(8,3.01),'Z09CMD':(8,3.01)}
+    for key,target in expected.items():
+        actual=footprint('zz_xju9_'+key.lower()+'_chi')
+        assert all(abs(a/scale-b)<.012 for a,b in zip(actual,target)),(key,actual,target)
+    for key,part in [('z100',b'Bow'),('z100fs',b'Bow'),('q15',b'GunSleeve')]:
+        assert part in (DIST.parent/f'assets/meshes/xju9_{key}_chi.fbx').read_bytes()
+    print('PASS: eight packed armour models at %.3f units/m relative to M1A2'%scale)
+
+
 def verify(d,report,specs,spk):
+    verify_scale(spk)
     from weapon_targets.wz8 import check_airframe_buffer
     roster={c['serializer_id']:c for c in report['china']['cards']}
     scv=next(i for i in roster[1009]['equipment'] if i['label']=='AGL')

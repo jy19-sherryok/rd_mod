@@ -81,7 +81,9 @@ def sources():
     files.extend([SOURCE/'CN135_WZ-8wz-8_tex.png',SOURCE.parent/'ztq-15-armored-warfare.zip',
                   SOURCE.parent/'ZTZ99A+Added+Detail.3mf'])
     files.extend(ROOT/'development/tools/model_probe'/p for p in
-                 ('armor_source.py','armor_paint.py','prepare_armor_refresh.py','prepare_ztq15.py','ztq15_verified_pivots.json'))
+                 ('armor_source.py','armor_paint.py','prepare_armor_refresh.py','prepare_ztq15.py',
+                  'ztq15_verified_pivots.json','armor_fit.py','armor_triangles.py','ztq_panels.py'))
+    files.extend(ROOT/'development/tools/audit'/p for p in ('armor_rigs.py','armor_depth.py'))
     files.extend(next(SOURCE.parent.glob(f'CN{i:03}_*.glb')) for i in (3,13,34))
     files += [next(SOURCE.parent.glob('CN001_*.glb')), next(SOURCE.parent.glob('CN002_*.glb')), ROOT/'development/mod/chi_models.json']
     files += [ROOT/'development/tools/model_probe'/p for p in

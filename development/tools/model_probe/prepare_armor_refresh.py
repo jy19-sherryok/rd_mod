@@ -154,6 +154,9 @@ def build(key):
         else:
             file=sc.OUT/(key+'.blend')
         bpy.ops.wm.open_mainfile(filepath=str(file),load_ui=False)
+    if key in ('Q15','Z100','Z100FS','ZBD04A','Z99A','Z99B'):
+        from armor_fit import fit
+        fit(key)
     tex=sc.OUT/(key+'_paint.png')
     img=bpy.data.images.load(str(tex),check_existing=False)
     mat=bpy.data.materials.new('RD_Private_'+key)
@@ -171,7 +174,7 @@ def build(key):
     obj=bpy.data.objects['Chassis_geometry']
     sc.publish(key,obj.data,obj,img,tex)
     if '--preview' in args:
-        sc.preview(key,None,.34 if key.startswith(('WZ','GJ')) else .30,backface_culling=True)
+        sc.preview(key,None,.34 if key.startswith(('WZ','GJ')) else .355,backface_culling=True)
 
 
 for key in keys or ['Z99A','Z99B','Q15','Z100','Z100FS','ZBD04A','WZ8','GJ11AT','GJ11LB']:
