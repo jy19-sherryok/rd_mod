@@ -3,18 +3,17 @@
 from functools import lru_cache
 from pathlib import Path
 
-import numpy as np
 from PIL import Image, ImageDraw, ImageFont
-from eastern import CITIES, FRAME, SOURCE, WIDTH, WORLD, coastlines, sh, world
+from eastern import CITIES, WORLD, coastlines, sh, world
 from project import lookup, shape, template
-from terrain import base_colors, land_mask, pixel
+from terrain import base_colors, wide_mask, pixel
 
 OUT = Path(__file__).resolve().parents[1] / "build/preview-sectors"
 GOLD = "#ffd48a"
 ICE = "#9be4ee"
 WHITE = "#fff8e9"
 NAVY = "#102b3d"
-ISLANDS = ("z21", "z23", "z51", "z52", "z22")
+ISLANDS = ("z21", "z23", "z51", "z52", "z22", "z53")
 
 
 @lru_cache
@@ -42,13 +41,7 @@ def polygon(draw, geom, project, edge, width, fill=None):
 
 def overview(zones, physical, rings):
     h = 3072
-    w = round(h * WIDTH / WORLD)
-    rings = [*rings, *(p.exterior.coords for g in physical.values() for p in sh.get_parts(g))]
-    mask = land_mask(SOURCE, h, width=w, bounds=FRAME, rings=rings)
-    # Xiamen belongs to its mainland municipality even across the channel.
-    ownership = Image.fromarray(mask)
-    ImageDraw.Draw(ownership).polygon([pixel(x, y, h) for x, y in physical["z44"].exterior.coords], 2)
-    base = base_colors(np.asarray(ownership))
+    base = base_colors(wide_mask(physical, rings))
     base.save(OUT / "terrain.png")
     draw = ImageDraw.Draw(base, "RGBA")
 
@@ -80,7 +73,8 @@ def overview(zones, physical, rings):
         ("z23", -83, 79),
         ("z51", 158, 75),
         ("z52", 78, -80),
-        ("z22", 118, -112),
+        ("z22", 118, 32),
+        ("z53", 118, -32),
     ]:
         z = zones[key]
         x, y = pos(z["center"])
@@ -115,7 +109,8 @@ def detail(zones, physical):
         ("z23", 62, 942, 950, 720),
         ("z51", 1044, 190, 1220, 720),
         ("z52", 1044, 942, 1220, 720),
-        ("z22", 2296, 190, 842, 1472),
+        ("z53", 2296, 190, 842, 720),
+        ("z22", 2296, 942, 842, 720),
     ]:
         draw.rounded_rectangle((x, y, x + w, y + h), 25, fill="#193e54", outline="#385f73", width=2)
         z = zones[key]

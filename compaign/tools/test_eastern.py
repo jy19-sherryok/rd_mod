@@ -17,8 +17,8 @@ class EasternTests(unittest.TestCase):
         cls.old = legacy_template()
 
     def test_dimensions(self):
-        self.assertEqual(len(check(self.doc)["zones"]), 52)
-        self.assertEqual(sum(z["terrain"] == "land" for z in self.zones.values()), 37)
+        self.assertEqual(len(check(self.doc)["zones"]), 53)
+        self.assertEqual(sum(z["terrain"] == "land" for z in self.zones.values()), 38)
         self.assertAlmostEqual(WIDTH / WORLD, 11.82 / 8.3)
         self.assertAlmostEqual(world(sh.Point(124.35, 28.55)).x, WORLD)
         self.assertAlmostEqual(self.polys["z20"].bounds[2], WIDTH)
@@ -53,7 +53,7 @@ class EasternTests(unittest.TestCase):
     def test_islands(self):
         water = shape(self.doc["islandWater"])
         physical, rings = coastlines()
-        for k, count in {"z21": 1, "z22": 2, "z23": 1, "z51": 2, "z52": 1}.items():
+        for k, count in {"z21": 1, "z22": 1, "z53": 1, "z23": 1, "z51": 2, "z52": 1}.items():
             with self.subTest(key=k):
                 region = self.polys[k]
                 self.assertEqual(region.geom_type, "Polygon")
@@ -63,6 +63,8 @@ class EasternTests(unittest.TestCase):
                 self.assertLess((region - water).symmetric_difference(real).area, 1)
         self.assertTrue(self.polys["z51"].contains(world(sh.Point(124, 24.4))))
         self.assertTrue(water.contains(world(sh.Point(124, 24.4))))
+        self.assertTrue(self.polys["z22"].disjoint(self.polys["z53"]))
+        self.assertTrue(self.polys["z41"].contains(world(sh.Point(121.9, 20.59))))
         self.assertTrue(self.polys["z51"].disjoint(self.polys["z52"]))
         for ring in rings:
             x, y = ring[0]

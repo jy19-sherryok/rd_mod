@@ -34,7 +34,7 @@ def exercise(page, origin, path):
         page.mouse.click(x, y)
 
     page.locator("#island-water").wait_for()
-    assert page.locator(".zone").count() == 52
+    assert page.locator(".zone").count() == 53
     # The physical water drawn between Iriomote and Ishigaki passes clicks
     # through to their continuous strategic area, even at the initial zoom.
     page.locator('[data-zone="z51"]').click()

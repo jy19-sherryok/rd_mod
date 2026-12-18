@@ -179,6 +179,8 @@ const islandLabels = {
   Miyako: [1, -1],
   Yaeyama: [-1, 1],
   Batanes: [1, -1],
+  BatanesSouth: [1, 1],
+  BatanesNorth: [1, -1],
 };
 const cache = new WeakMap();
 function outline(g) {

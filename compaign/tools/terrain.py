@@ -13,6 +13,10 @@ from scipy import ndimage
 BOUNDS = 116.05, 19.95, 124.35, 28.55
 SCALE = 1
 WORLD = 1966080 * SCALE
+# Square terrain, rounded up to a multiple of 24 for the 6x6 and 3x3
+# geometry grids and the 24x24 spatial state database.
+GRID = 2799888
+GRID_SCALE = GRID / 1966080
 SOURCE_HASH = "e547d749445eaa0964aba76738090ec88f5e63c4585122170f98c67a7ea922dc"
 MAP_HASH = "fd9d993acc0e36b3ae9b4021b338810cc3bf66d4c642ed14cdee5f5104172cd4"
 
@@ -81,50 +85,53 @@ def base_colors(mask):
     return Image.fromarray(np.clip(colors[mask] + grain[:, :, None], 0, 255).astype("uint8"))
 
 
-def artwork(source, work):
-    size = 3072
-    mask = land_mask(source, size)
+def wide_mask(physical, rings):
+    from eastern import FRAME, SOURCE, WIDTH, sh
+
+    h = 3072
+    w = round(h * WIDTH / WORLD)
+    rings = [*rings, *(p.exterior.coords for g in physical.values() for p in sh.get_parts(g))]
+    mask = land_mask(SOURCE, h, width=w, bounds=FRAME, rings=rings)
+    ownership = Image.fromarray(mask)
+    ImageDraw.Draw(ownership).polygon([pixel(x, y, h) for x, y in physical["z44"].exterior.coords], 2)
+    return np.asarray(ownership)
+
+
+def artwork(work):
+    from eastern import coastlines
+
+    mask = wide_mask(*coastlines())
+    h, w = mask.shape
     Image.fromarray(mask).save(work / "regions.png")
     img = base_colors(mask)
     draw = ImageDraw.Draw(img)
-    for lon, lat, name in [
-        (120.66, 28.0, "WENZHOU"),
-        (116.68, 23.36, "SHANTOU"),
-        (119.30, 26.08, "FUZHOU"),
-        (118.09, 24.48, "XIAMEN"),
-        (121.56, 25.04, "TAIPEI"),
-        (120.30, 22.63, "KAOHSIUNG"),
-        (123.82, 24.32, "IRIOMOTE"),
-        (121.98, 20.45, "BATAN"),
+    for lon, lat, name, anchor in [
+        (120.66, 28.0, "WENZHOU", "lm"),
+        (116.68, 23.36, "SHANTOU", "lm"),
+        (119.30, 26.08, "FUZHOU", "lm"),
+        (118.09, 24.48, "XIAMEN", "rm"),
+        (121.56, 25.04, "TAIPEI", "lm"),
+        (120.30, 22.63, "KAOHSIUNG", "lm"),
+        (127.75, 26.28, "OKINAWA", "rm"),
     ]:
-        x, y = pixel(lon, lat, size)
+        x, y = pixel(lon, lat, h)
         draw.ellipse((x - 8, y - 8, x + 8, y + 8), fill="#f4efe3", outline="#192931", width=3)
-        left = lon > 123
         draw.text(
-            (x + (-18 if left else 18), y),
+            (x + (18 if anchor == "lm" else -18), y),
             name,
             font=ImageFont.truetype("arialbd.ttf", 32),
-            anchor="rm" if left else "lm",
+            anchor=anchor,
             fill="#f6f3e9",
             stroke_width=3,
             stroke_fill="#243544",
         )
-    for lon, lat, name in [
-        (118.15, 26.8, "F U J I A N"),
-        (121.03, 23.75, "T A I W A N"),
-        (122.9, 22.5, "P H I L I P P I N E   S E A"),
-    ]:
-        draw.text(
-            pixel(lon, lat, size),
-            name,
-            font=ImageFont.truetype("arial.ttf", 43),
-            anchor="mm",
-            fill="#ede7d7",
-            stroke_width=2,
-            stroke_fill="#354756",
-        )
-    img.resize((1024, 1024), Image.Resampling.LANCZOS).save(work / "preview.png")
-    return img, mask
+    img.resize((1458, 1024), Image.Resampling.LANCZOS).save(work / "preview.png")
+    # The terrain loaders use one scalar cell size for both axes. Pad outside
+    # the southern camera limit instead of stretching the artwork to a square.
+    side = 4380  # multiple of 12 for both tile hierarchies
+    padded = Image.new("RGB", (side, side), (44, 77, 99))
+    padded.paste(img.resize((side, round(h * side / w))))
+    return padded, np.pad(mask, ((0, w - h), (0, 0)))
 
 
 def bc1(image):
@@ -217,7 +224,7 @@ def scale_geometry(archive):
         data = bytearray(archive.get(key))
         for i in offsets:
             x = struct.unpack_from("<f", data, i)[0]
-            struct.pack_into("<f", data, i, x * SCALE)
+            struct.pack_into("<f", data, i, x * GRID_SCALE)
         changes[key] = bytes(data)
 
     # Quantized vertices follow tile size. Each border LOD has four XYZ boxes.
@@ -242,7 +249,7 @@ def scale_geometry(archive):
 def build_map(archive, target, work):
     if hashlib.sha256(archive.data).hexdigest() != MAP_HASH:
         raise ValueError("Wrong strategic terrain template")
-    img, mask = artwork(work.parent / "campaign-map-research/ne_10m_land.zip", work)
+    img, mask = artwork(work)
     changes, cache = scale_geometry(archive), {}
     for level in ["highdef", "lowdef"]:
         a, b = [f"output\\{level}.tmst{suffix}_pc" for suffix in ("", "_chunk")]

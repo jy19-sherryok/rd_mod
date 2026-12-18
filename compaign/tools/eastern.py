@@ -1,5 +1,6 @@
 """Build the wider offline editor template. Never write engine assets here."""
 
+import math
 import hashlib
 import json
 from itertools import combinations
@@ -113,7 +114,8 @@ def coastlines():
     physical = {
         "z20": okinawa & sh.box(*FRAME),
         "z21": found["Kinmen"][0],
-        "z22": north | merged,
+        "z22": merged,
+        "z53": north,
         "z23": found["Penghu"][0],
         "z51": west | east,
         "z52": miyako,
@@ -148,8 +150,31 @@ def municipal_links(doc, land):
         if shared.length < 1000:
             continue
         segment = max(sh.get_parts(shared), key=lambda p: p.length)
-        add_link(doc, a, b, segment.interpolate(0.5, normalized=True).coords[0])
-        doc["links"][-1]["id"] = f"l{a}_{b}"
+        # Both halves of the 24,000-unit crossing must stay in the two
+        # linked sectors, including the approach to a winding border.
+        sides = [land[k].buffer(1) for k in (a, b)]
+        for side in sides:
+            sh.prepare(side)
+        for ratio in (0.5, 0.3, 0.7, 0.15, 0.85, 0.4, 0.6):
+            add_link(doc, a, b, segment.interpolate(ratio, normalized=True).coords[0])
+            link = doc["links"].pop()
+            candidate = crossing_angle(link, sides)
+            if candidate is not None:
+                doc["links"].append(dict(link, angle=candidate, id=f"l{a}_{b}"))
+                break
+        else:
+            raise ValueError(f"无法连接 {a} 和 {b}")
+
+
+def crossing_angle(link, sides):
+    x, y = link["xy"]
+    for delta in [0, *(s * d for d in range(2, 80, 2) for s in (1, -1))]:
+        angle = link["angle"] + math.radians(delta)
+        dx, dy = 12000 * math.sin(angle), 12000 * math.cos(angle)
+        halves = [sh.LineString([(x, y), (x + s * dx, y - s * dy)]) for s in (1, -1)]
+        if any(a.covers(halves[0]) and b.covers(halves[1]) for a, b in (sides, sides[::-1])):
+            return angle
+    return None
 
 
 def expand(doc):
@@ -167,8 +192,10 @@ def expand(doc):
         shape(zones["z02"]["geometry"]).contains(sh.Point(original["center"])),
         "旧福建编制位置未落在三明",
     )
+    zones["z22"].update(name="巴丹南岛", source="BatanesSouth")
     zones["z51"] = dict(zones["z20"], id="z51", name="西表·石垣", source="Yaeyama")
     zones["z52"] = dict(zones["z20"], id="z52", name="宫古岛", source="Miyako")
+    zones["z53"] = dict(zones["z22"], id="z53", name="巴丹北岛", source="BatanesNorth")
     water = []
     for key, raw in physical.items():
         if key == "z44":

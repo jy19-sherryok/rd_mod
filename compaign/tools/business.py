@@ -18,7 +18,7 @@ from scenario_io import Ndf, Edat
 from formats import pack_ndf, unpack_ndf, dictionary, extend_dictionary, u32
 from ndf_source import Builder
 from opening import opening, localisation, briefing
-from terrain import WORLD, SCALE
+from terrain import GRID, GRID_SCALE, WORLD
 
 GAME = Path("D:/SteamLibrary/steamapps/common/Wargame Red Dragon")
 PC = GAME / "Data/WarGame/PC"
@@ -36,7 +36,7 @@ GUID = bytes.fromhex("f2a15a2cf36346c89910012903544162")
 MAP = Path("Maps/WarGame/PC") / (NEW + "_v11.dat")
 MENU = r"pc\ndf\patchable\misc\globals.ndfbin"
 SOURCES = {
-    BASE / "131544/NDF_Win.dat": "82d5ad4c8ca8a253de2c636b704be4da655cc69e4fdc94801cf313f916d2a66c",
+    BASE / "131544/NDF_Win.dat": "2661be866d58e1b2bc0c5e2632e4f328aa7a85d5b4170e4a28f6c7f5f434481a",
     PC / "48574/DataMap.dat": "2377b308e221db92d9b15ff55a9783904fbb874bd3fc1fa0de2e8803d61fb975",
     PC / "49964/58710/ZZ_Win.dat": "093d7f3ab105233559d90147403a8fc227cdee03894561cf927a9eb54e5c7573",
     BASE
@@ -46,8 +46,8 @@ SOURCES = {
 TEXT = {
     "Name": (TITLE, TITLE),
     "Description": (
-        "Taiwan Strait | Wenzhou to Batan, Shantou to Iriomote.",
-        "台灣海峽　北至溫州，南至巴丹島，西至汕頭，東至西表島。",
+        "Taiwan Strait | Wenzhou to Batan, Shantou to Okinawa.",
+        "台灣海峽　北至溫州，南至巴丹島，西至汕頭，東至沖繩本島。",
     ),
     "Balance": ("REDFOR / Player     BLUFOR / Computer", "紅方／玩家　藍方／電腦"),
     "Length": (
@@ -183,24 +183,24 @@ def branch(member):
 
     if "TMapInfoGeneratorInfo" in a.classes:
         for i in [14, 15]:
-            set_fields(i, Value=WORLD)
-        set_fields(17, Value=[WORLD, WORLD, 43000])
-        set_fields(19, Dimensions=[WORLD, WORLD, 0])
-        set_fields(25, Min=[-WORLD * 2, -WORLD * 2, 6450], Max=[WORLD * 2, WORLD * 2, 6450])
+            set_fields(i, Value=GRID)
+        set_fields(17, Value=[GRID, GRID, 43000])
+        set_fields(19, Dimensions=[GRID, GRID, 0])
+        set_fields(25, Min=[-GRID * 2, -GRID * 2, 6450], Max=[GRID * 2, GRID * 2, 6450])
         for i in [28, 29, 32]:
-            edge = WORLD + (800000 if i == 29 else 0)
+            edge = GRID + (800000 if i == 29 else 0)
             set_fields(i, Max=[edge, edge, 6450])
-        set_fields(34, MapSizeX=WORLD, MapSizeY=WORLD)
+        set_fields(34, MapSizeX=GRID, MapSizeY=WORLD)
         set_fields(
             35,
-            AreaMax=[WORLD + 34050, WORLD + 34050, 0],
-            VisibleAreaMax=[WORLD, WORLD, 0],
+            AreaMax=[GRID + 34050, GRID + 34050, 0],
+            VisibleAreaMax=[GRID, WORLD, 0],
         )
-        set_fields(36, AreaMaxX=WORLD, AreaMaxY=WORLD, AutoCompressCaseSize=81920 * SCALE)
-        set_fields(59, MapSize=[WORLD, WORLD])
+        set_fields(36, AreaMaxX=GRID, AreaMaxY=GRID, AutoCompressCaseSize=81920 * GRID_SCALE)
+        set_fields(59, MapSize=[GRID, GRID])
     if len(a.objects) > 16 and a.cls(14) == a.cls(16) == "TMultiMobileMesh":
         for i in [14, 16]:
-            set_fields(i, Position=[WORLD / 2, WORLD / 2, 0])
+            set_fields(i, Position=[GRID / 2, WORLD / 2, 0])
     if "TBattleGroupDescriptorManager" in a.classes:
         empty = integer(18, 2, 2, 0, 17, 0, 2, 1, 17, 0)
         start = integer(18, 2)
@@ -230,10 +230,10 @@ def branch(member):
     if "TStaticLevelBuildManager" in a.classes:
         for i in [16, 28, 31, 35]:
             values = a.read(i)[0]
-            extra = {"CaseSize": values["CaseSize"] * SCALE} if "CaseSize" in values else {}
+            extra = {"CaseSize": values["CaseSize"] * GRID_SCALE} if "CaseSize" in values else {}
             set_fields(i, Actif=False, **extra)
         for i in [60, 61]:
-            set_fields(i, CaseSize=a.read(i)[0]["CaseSize"] * SCALE)
+            set_fields(i, CaseSize=a.read(i)[0]["CaseSize"] * GRID_SCALE)
         b.objects[20] = edit(b, 20, {"Enabled": b.encode((0, False))})
         b.objects[24] = edit(b, 24, {"Enabled": b.encode((0, False))})
         b.objects[86] = edit(
@@ -316,7 +316,16 @@ def build():
         for k in stock.entries
         if OLD.lower() in k and "\\dev\\" in k and k.endswith("leveldesignlocalisation.dic")
     )
-    scenes[scene], names = opening(scenes[scene], WORK, stock.get(dev))
+    # Additional internal labels and valid land map references. Only read
+    # the donor. All new records and localisations live under CampDyn_UB.
+    donor = "campdyn_2nd_korean_war"
+    scenes[scene], names = opening(
+        scenes[scene],
+        WORK,
+        stock.get(dev),
+        data.get(scene.replace(NEW.lower(), donor)),
+        stock.get(dev.replace(OLD.lower(), donor)),
+    )
     from spatial import spatial_index
 
     index = next(k for k in scenes if "campagnedynamiquezone" in k)
@@ -328,7 +337,7 @@ def build():
         if key.endswith("effetmap.xyz"):
             lang[key] = launch_script(lang[key])
         if key.endswith("leveldesignlocalisation.dic") and "deprecated" not in key:
-            lang[key] = localisation(lang[key], names)
+            lang[key] = localisation(lang[key], names, "\\tc\\" in key)
     for key in loc.entries:
         if not key.endswith(r"localisation\maps.dic"):
             continue
@@ -349,8 +358,8 @@ def build():
     create(tier / "ZZ_Win.dat", lang, BASE / "116084/130278/ZZ_Win.dat")
     terrain = Edat(WORK / MAP.name)
     if struct.unpack_from("<2f", terrain.get(r"output\highdef.tms"), 584) != (
-        WORLD,
-        WORLD,
+        GRID,
+        GRID,
     ):
         raise ValueError("Rebuild terrain first")
     shutil.copyfile(WORK / MAP.name, DIST / MAP)

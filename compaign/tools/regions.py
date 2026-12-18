@@ -120,16 +120,26 @@ def routes(zones):
     return paths
 
 
-def preview(zones, paths, facilities, work):
+def preview(zones, paths, facilities, work, rows):
+    from eastern import WIDTH
+
     size = 1800
-    frame = Image.new("RGB", (size, size), "#19364a")
+    frame = Image.new("RGB", (round(size * WIDTH / WORLD), size), "#19364a")
     draw = ImageDraw.Draw(frame)
 
     def point(p):
         return tuple(round(z * size / WORLD) for z in p)
 
-    for i, (name, poly) in reversed(list(enumerate(zones.items()))):
-        base = (168, 78, 66) if name in RED else (50, 112, 163) if i < 27 else (27, 61, 82)
+    for i, (name, poly) in sorted(
+        enumerate(zones.items()), key=lambda r: rows[r[1][0]]["terrain"] != "sea"
+    ):
+        base = (
+            (168, 78, 66)
+            if rows[name]["side"] == "red"
+            else (50, 112, 163)
+            if rows[name]["terrain"] == "land"
+            else (27, 61, 82)
+        )
         color = tuple(c + (i % 3) * 7 for c in base)
         for part in sh.get_parts(poly):
             if part.area > 1:
@@ -145,7 +155,7 @@ def preview(zones, paths, facilities, work):
         delta = np.array([-math.sin(angle), math.cos(angle)]) * 10500
         draw.line([point(xy - delta), point(xy + delta)], fill="#ffd096", width=4)
     for name, poly in zones.items():
-        x, y = point(center(poly))
+        x, y = point(rows[name]["center"])
         label = name.replace("Strait ", "")
         if name in ("Chiayi", "Hsinchu"):
             label += " Co."

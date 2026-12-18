@@ -4,6 +4,7 @@ import hashlib
 import json
 import struct
 import subprocess
+from uuid import NAMESPACE_URL, uuid5
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
@@ -11,16 +12,23 @@ from PIL import Image, ImageDraw, ImageFont
 from scenario_io import Scenario, read_areas
 from formats import dictionary, extend_dictionary
 from ndf_source import Builder
-from regions import RED, geography, main, center, routes, preview, sh, SITES, sites
+from regions import main, preview, sh, SITES
+from project import template, shape
 
 
 def ints(*v):
     return struct.pack("<" + "I" * len(v), *v)
 
 
-def localisation(data, values):
-    assert values.keys() <= dictionary(data).keys()
-    return extend_dictionary(data, {}, values)
+def localisation(data, names, chinese):
+    existing = dictionary(data)
+    values = {k: labels[int(chinese)].encode("utf-16-le") for k, labels in names.items()}
+    added = {k: v for k, v in values.items() if k not in existing}
+    replaced = {k: v for k, v in values.items() if k in existing}
+    assert len(added) == 11 and len(replaced) == 42
+    result = extend_dictionary(data, added, replaced)
+    assert dictionary(result) == {**existing, **values}
+    return result
 
 
 def area_mesh(poly, height):
@@ -80,58 +88,111 @@ def area_mesh(poly, height):
     )
 
 
-def drawing(part, zones):
+def drawing(part, rows, zones):
     areas = read_areas(part)[3]
     end = part.index(b"AREAEND0") + 8
     out = bytearray(part[:end])
-    assert len(areas) == len(zones) + 1
-    for i, (area, poly) in enumerate(zip(areas[1:], zones.values()), 1):
-        name = area["name"].encode()
-        height = 9100 if i <= 27 else 6450
+    assert struct.unpack_from("<I", out, 28)[0] == len(areas)
+    struct.pack_into("<I", out, 28, len(zones) + 1)
+    for i, (title, poly) in enumerate(zones.items(), 1):
+        row = rows[title]
+        if i < len(areas):
+            name = areas[i]["name"].encode()
+        else:
+            name = ("zone_{" + str(uuid5(NAMESPACE_URL, "CampDyn_UB/" + row["id"])) + "}").encode()
+        height = 9100 if row["terrain"] == "land" else 6450
         out.extend(b"AREA" + ints(2, i, len(name)) + name + bytes(-len(name) % 4))
-        out.extend(b"AREA" + struct.pack("<3f", *center(poly), height))
+        out.extend(b"AREA" + struct.pack("<3f", *row["center"], height))
         out.extend(area_mesh(poly, height))
     struct.pack_into("<I", out, 8, len(out) - 12)
-    assert len(read_areas(out)[3]) == 43
+    assert len(read_areas(out)[3]) == len(zones) + 1
     return bytes(out)
 
 
-def opening(data, work, dev):
+ENGLISH = dict(
+    zip(
+        ("350100", "350200", "350300", "350400", "350500", "350600", "350700", "350800", "350900"),
+        "Fuzhou Xiamen Putian Sanming Quanzhou Zhangzhou Nanping Longyan Ningde".split(),
+    )
+)
+ENGLISH.update(BatanesSouth="Batan South", BatanesNorth="Batan North", Yaeyama="Iriomote-Ishigaki")
+
+
+def strategic_plan():
+    """Compile the checked 53-sector template, without consuming arbitrary editor changes."""
+    plan = template()
+    titles = {r["id"]: ENGLISH.get(r["source"], r["source"]) for r in plan["zones"]}
+    rows = {titles[r["id"]]: r for r in plan["zones"]}
+    assert len(rows) == len(plan["zones"]) == 53
+    zones = {name: shape(z["geometry"]) for name, z in rows.items()}
+    paths = [(titles[r["a"]], titles[r["b"]], r["xy"], r["angle"]) for r in plan["links"]]
+    facilities = [(s["kind"].title(), titles[s["zone"]], s["xy"]) for s in plan["sites"]]
+    return rows, zones, paths, facilities
+
+
+def opening(data, work, dev, extra_scenario, extra_dev):
     sc = Scenario(data)
     a = sc.ndf
     b = Builder(a)
-    zones = geography()
-    land = dict(list(zones.items())[:27])
-    paths = routes(land)
+    rows, zones, paths, facilities = strategic_plan()
     keys = {v.decode("utf-16-le"): k for k, v in dictionary(dev).items()}
     names = {}
     records = []
     slots = [i for i in range(146, 291) if a.cls(i) == a.cls(152)]
-    assert len(slots) == len(zones)
-    for title, oid in [("Fujian", 212), ("Hualien", 275)]:
+    assert len(slots) == 42
+    for title, oid in [("Sanming", 212), ("Hualien", 275)]:
         i, j = list(zones).index(title), slots.index(oid)
         slots[i], slots[j] = slots[j], slots[i]
-    for oid, (title, poly) in zip(slots, zones.items()):
-        fields, spans = a.read(oid)
+    # Preserve existing sector IDs and both starting keys. Use additional
+    # known localisation pairs with their own tactical references for new land.
+    other = Scenario(extra_scenario).ndf
+    extra = {v.decode("utf-16-le"): k for k, v in dictionary(extra_dev).items()}
+    donors = []
+    for i in range(len(other.objects)):
+        if other.cls(i) != a.cls(152):
+            continue
+        f = other.read(i)[0]
+        if f.get("IsTerre") and f.get("MapGUID") and f["SectorName"] not in keys:
+            donors.append(f)
+    for j, (title, row) in enumerate(rows.items()):
+        sea = row["terrain"] == "sea"
+        oid = slots[j] if j < len(slots) else 152
+        if j < len(slots):
+            fields, spans = a.read(oid)
+            token = keys[fields["SectorName"]]
+            raw = a.objects[oid][: spans["SectorName"][1] - a.object_offsets[oid]]
+        else:
+            assert not sea
+            fields = donors[j - len(slots)]
+            token = extra[fields["SectorName"]]
+            label = fields["SectorName"].encode("utf-16-le")
+            guid = uuid5(NAMESPACE_URL, "CampDyn_UB/sector/" + row["id"]).bytes_le
+            raw = (
+                ints(a.classes.index(a.cls(oid)), 5)
+                + b.encode(b.string(fields["Name"]))
+                + ints(6)
+                + b.encode(b.string("Sector"))
+                + ints(7)
+                + b.encode((26, guid))
+                + ints(12, 8, len(label))
+                + label
+            )
         label = title if title in ("Hsinchu City", "Chiayi City") else title.removesuffix(" City")
-        names[keys[fields["SectorName"]]] = label.encode("utf-16-le")
-        # Preserve GUID and localisation key, discard old ownership and objectives.
-        raw = a.objects[oid][: spans["SectorName"][1] - a.object_offsets[oid]]
-        idx = a.strings.index(fields["MapGUID"])
-        sea = title not in land
-        raw += ints(13, 7, idx, 14, 3, 2 if sea else 1, 18 if sea else 15, 0) + b"\1"
-        raw += ints(20 if title in RED else 16, 0) + b"\1"
+        assert token not in names
+        names[token] = (label, row["name"])
+        raw += ints(13) + b.encode(b.string(fields["MapGUID"]))
+        raw += ints(14, 3, 2 if sea else 1, 18 if sea else 15, 0) + b"\1"
+        raw += ints(20 if row["side"] == "red" else 16, 0) + b"\1"
         if sea:
             raw += ints(19, 3, 1)
         if oid == 212:
             raw += ints(29, 0) + b"\1"
-        records.append((oid, raw, [*center(poly), 6450 if sea else 9100], None))
+        records.append((oid, raw, [*row["center"], 6450 if sea else 9100], None))
     link_ids = iter(i for i in range(146, 291) if a.cls(i) == a.cls(166))
     for left, right, pos, rotation in paths:
         i = next(link_ids)
         raw = a.objects[i][:52] + a.objects[166][52:]
         records.append((i, raw, [*pos, 9100], rotation))
-    facilities = sites(zones)
     for (oid, _, _), (_, _, pos) in zip(SITES, facilities):
         records.append((oid, a.objects[oid], [*pos, 9100], None))
     size = len(records)
@@ -145,13 +206,13 @@ def opening(data, work, dev):
             item["Rotation"] = (5, rotation)
         b.add(a.cls(1), item)
     b.objects.extend(row[1] for row in records)
-    parts = [drawing(sc.parts[0], zones), b.emit(), sc.parts[2]]
+    parts = [drawing(sc.parts[0], rows, zones), b.emit(), sc.parts[2]]
     result = bytearray(data[:36] + b"".join(ints(len(p)) + p for p in parts))
     result[10:26] = hashlib.md5(result[:10] + result[28:]).digest()
     check = Scenario(bytes(result))
     for i in range(2 * size + 1):
         check.ndf.read(i)
-    preview(zones, paths, facilities, work)
+    preview(zones, paths, facilities, work, rows)
     (work / "layout.json").write_text(
         json.dumps(dict(sectors=list(zones), paths=paths, sites=facilities), indent=2)
     )
@@ -160,7 +221,7 @@ def opening(data, work, dev):
 
 def briefing(work):
     frame = Image.new("RGB", (1280, 960), "#0f202c")
-    preview = Image.open(work / "preview.png").resize((960, 960))
+    preview = Image.open(work / "preview.png").resize((1367, 960))
     frame.paste(preview, (500, 0))
     gradient = Image.linear_gradient("L").rotate(90).resize(frame.size)
     frame = Image.composite(

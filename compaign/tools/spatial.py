@@ -31,6 +31,9 @@ def spatial_index(template, scenario):
     lo = tris.min(axis=(0, 1))
     hi = tris.max(axis=(0, 1))
     q = np.rint((tris - lo) / (hi - lo) * 32767).astype(int)
+    # Very short coastal edges can collapse under 15-bit quantization.
+    # A zero-area triangle has no pickable surface.
+    q = q[np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0])[:, 2] != 0]
     tris = q / 32767 * (hi - lo) + lo
     lower, upper = tris.min(axis=1), tris.max(axis=1)
     buffers = [[], [], [], []]
