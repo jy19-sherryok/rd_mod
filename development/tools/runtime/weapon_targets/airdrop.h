@@ -1,5 +1,6 @@
 #pragma once
 #include "airdrop_policy.h"
+#include "../multiplayer/orders.h"
 #include "../air_command/standby.h"
 #include "naval.h"
 #include "full_salvo.h"
@@ -15,7 +16,21 @@ namespace factory=rd::fpv::native;
 using Log=void (__cdecl*)(const char*,...);
 inline Log log_event=nullptr;
 inline std::recursive_mutex gate;
+// basket is the local menu projection only. Receipts drive every wallet
+// and loadout, including the issuing player's, in native command order.
 inline Basket basket;
+inline std::map<const void*,Basket> manifests;
+inline bool apply_edit(Basket& b,const mp::Action& a){
+    if(a.item>=wt::cargo_catalog.size())return false;
+    if(a.op==mp::Op::Undo)return b.refund(a.item,1);
+    if(a.op!=mp::Op::Add)return false;
+    const auto& spec=wt::cargo_catalog[a.item];
+    const unsigned ride=a.ride?a.ride-1:~0u;
+    if(spec.ride ? (ride>=wt::air_count||wt::cargo_catalog[ride].original!=spec.ride) : ride!=~0u)return false;
+    const auto& vehicle=wt::cargo_catalog[spec.ride?ride:a.item];
+    const auto bay=a.item>=wt::air_count?Bay::Landing:bay_for(vehicle.tank,vehicle.helicopter);
+    return b.add({a.item,ride,a.rank,spec.priority,a.cost,bay},a.stock,~0u);
+}
 inline std::array<standby::Pack,wt::cargo_catalog.size()> packs{};
 static_assert(wt::air_count<=9 && wt::cargo_catalog.size()-wt::air_count<=9 && sizeof(standby::Pack)==16);
 inline unsigned revision=1;
@@ -115,6 +130,7 @@ inline bool __fastcall choose(void* menu,void*,int rank,unsigned* vet,unsigned* 
     const auto points=balance(menu);
     const auto& vehicle=wt::cargo_catalog[ride==~0u?item:ride];
     const bool add=basket.add({item,ride,*vet,c.priority,cost,item>=wt::air_count?Bay::Landing:bay_for(vehicle.tank,vehicle.helicopter)},*stock,points);
+    if(add)mp::outbox.push_back({{mp::Op::Add,mp::next(),item,ride+1,*vet,cost,*stock}});
     if(add)packs[item]={field<void*>(pack),field<void*>(pack,4),nullptr,*vet};
     refresh_rank(menu,item,*vet,*stock);
     ++revision;
@@ -135,7 +151,7 @@ inline bool __cdecl refund(void* context,void* descriptor,unsigned expected){
     if(!state)return false;
     const auto phase=field<unsigned>(state,4);
     const bool ok=basket.refund(item,phase);
-    if(ok)++revision;
+    if(ok){mp::outbox.push_back({{mp::Op::Undo,mp::next(),item}});++revision;}
     if(log_event)log_event("airdrop: refund %s phase=%u allowed=%u left=%u cost=%u",
         wt::cargo_catalog[item].label,phase,ok?1u:0u,basket.count(item),basket.cost);
     return ok;
@@ -219,9 +235,9 @@ inline void __fastcall draw_card(void* view,void*,void* frame){
 // Resolve the team's resource module as the normal recruitment transaction does.
 // Standby units are purchased without requiring an aircraft on the map.
 // Apply changes only in the simulation, never from a UI callback.
-inline void settle(const void* team){
+inline void settle(const void* team,Basket& ledger){
     std::lock_guard<std::recursive_mutex> lock(gate);
-    if(!basket.due()||!is_local_team(team))return;
+    if(!ledger.due()||!mp::valid_team(team))return;
     auto* types=global(0x201e6a0);
     auto* rules=global(0x203bfe8);
     if(!types||!rules)return;
@@ -242,19 +258,44 @@ inline void settle(const void* team){
     const int before=read(pool);
     // Retail purchases in the same step have priority. Roll back only the
     // latest unaffordable additions, preserving already funded standby units.
-    while(basket.due()>std::max(before,0)&&!basket.picks.empty()){
-        basket.undo(basket.picks.back().item);
+    while(ledger.due()>std::max(before,0)&&!ledger.picks.empty()){
+        ledger.undo(ledger.picks.back().item);
         ++revision;
     }
-    const int delta=basket.due();
+    const int delta=ledger.due();
     if(!delta)return;
     at<void (__thiscall*)(void*,unsigned,int,unsigned,unsigned)>(0xb77dd0)(wallet,currency,-delta,0,0);
     const int after=read(pool);
-    basket.paid=basket.cost;
+    ledger.paid=ledger.cost;
+    if(log_event)log_event("mp-event: tick=%u team=%u wallet=%d delta=%d after=%d standby=%u",
+        field<unsigned>(global(0x201d31c),0x2bc),owner,before,delta,after,ledger.paid);
     if(log_event)log_event("airdrop: team=%u standby=%u paid=%u delta=%d balance %d -> %d",
-        owner,static_cast<unsigned>(basket.picks.size()),basket.paid,delta,before,after);
+        owner,static_cast<unsigned>(ledger.picks.size()),ledger.paid,delta,before,after);
 }
 
+inline void refresh_projection(const void* team,unsigned serial){
+    if(!is_local_team(team))return;
+    auto& q=mp::outbox;
+    q.erase(std::remove_if(q.begin(),q.end(),[=](const auto& e){return e.a.serial==serial;}),q.end());
+    basket=manifests[team];
+    for(const auto& e:q)if(mp::edit(e.a.op))apply_edit(basket,e.a);
+    ++revision;
+}
+inline bool edit_manifest(const void* team,const mp::Action& a){
+    std::lock_guard<std::recursive_mutex> lock(gate);
+    auto& ledger=manifests[team];
+    const auto before=ledger;
+    bool accepted=apply_edit(ledger,a);
+    if(accepted){
+        const auto expected=ledger.cost;
+        settle(team,ledger);
+        accepted=!ledger.due()&&ledger.cost==expected;
+        if(!accepted)ledger=before;
+    }
+    refresh_projection(team,a.serial);
+    if(log_event)log_event("mp-cargo: serial=%u item=%u accepted=%u cost=%u",a.serial,a.item,accepted?1u:0u,ledger.cost);
+    return accepted;
+}
 // Use the normal recruitment factory, which creates the company, owner, score
 // and control modules. A paired rider is attached by the native boarding event.
 inline void* create(const UnitPose& p,Float3 pos,void* desc,void* passenger,void* ride,unsigned vet) {
@@ -352,6 +393,7 @@ struct Flight {
     unsigned source=~0u,owner=0,flags=0,next=0;
     std::array<unsigned,9> movement{};
     Float3 destination{},waypoint{};
+    bool boarded=false;
 };
 inline std::map<unsigned,Drop> descending;
 // Render workers can run concurrently with simulation. Only share a copy
@@ -427,7 +469,7 @@ inline void reset(){
     descending.clear();debris.clear();settle_slope.clear();planes.clear();published.clear();cards.clear();basket={};packs={};
     {std::lock_guard<std::mutex> fx(fx_gate);active_rings.clear();ring_status.store(0);}
     publish_columns();
-    selected_plane=last=~0u;++revision;
+    manifests.clear();mp::outbox.clear();mp::reset();selected_plane=last=~0u;++revision;
 }
 // BA94F0 updates both the stealth cache and the friendly concealment
 // indicator. Keep the native recalculation, including illumination.
@@ -610,6 +652,8 @@ inline void advance(unsigned tick){
             log_event("airdrop: movement entity=%08x blocked=%u heli_mode=%u",it->first,
                       drop.suppressed,heli?field<unsigned>(heli,0x160):~0u);
         }
+        if(log_event)log_event("mp-event: tick=%u airborne contact=%u vehicle=%u ground=%u pos=%08x",
+            tick,static_cast<unsigned>(state),drop.vehicle,surface,mp::location(point));
         if(log_event)log_event("airdrop: %s entity=%08x tick=%u surface=%u amphibious=%u xy=%.1f,%.1f",
             state==Contact::Drowned?"drowned":alive?"landed":"destroyed",it->first,tick,surface,
             drop.amphibious?1u:0u,point.x,point.y);
@@ -687,6 +731,7 @@ inline void release(const UnitPose& p,Flight& plane,unsigned tick){
         terrain_cover(visibility,field<float>(visibility,0x1c));
     pose(cargo_unit,p.position,0);
     if(view)pose_canopy(descending[id],p.position,0);
+    if(log_event)log_event("mp-event: tick=%u airborne exit=%u ride=%u pos=%08x",tick,l.item,l.ride,mp::location(p.position));
     if(log_event)log_event("airdrop: exit %s tick=%u entity=%08x canopy=%08x height=%.1f active=%u",
         wt::cargo_catalog[l.item].label,tick,id,visual,descending[id].fall.height,field<unsigned char>(cargo_unit,0x40));
     if(plane.loads.empty())evacuate(p,plane,tick);
@@ -701,12 +746,14 @@ inline bool order(const rd::salvo::Selection& selection,const void* position,voi
     for(auto& pair:planes){
         auto& plane=pair.second;
         UnitPose p{};
-        if(!resolve_entity(pair.first,p)||p.unit!=plane.identity||
+        if(!resolve_entity(pair.first,p,false)||p.unit!=plane.identity||
            !selection.contains(pair.first,factory::company_id(p.unit)))continue;
         if(log_event&&command)log_event("airdrop: command %08x/%08x type=%x token=%x mode=%u selected=%08x",
             field<unsigned>(command),field<unsigned>(command,4),field<unsigned>(command,16),field<unsigned>(command,20),mode,selected_plane);
         plane.run.abort();
-        if(selected_plane!=pair.first)continue;
+        // The unarmed Y-20 uses the native Fire Position opcode, including
+        // on peers and in replays with no local cursor or HUD state.
+        if(!command||field<unsigned>(command,16)!=0x13||field<unsigned>(command,20)!=9)continue;
         selected_plane=~0u;
         if(!position||!command||!field<unsigned char>(command,3)||selection.size!=1||plane.loads.empty())continue;
         auto pt=field<Float3>(position);
@@ -727,11 +774,11 @@ inline void pump(unsigned tick){
     advance(tick);
     std::set<unsigned> seen;
     std::vector<UnitPose> local;
-    const void* team=nullptr;
+    UnitPose anchor{};
     bool pending=false;
     {
         std::lock_guard<std::recursive_mutex> lock(gate);
-        pending=basket.due()!=0;
+        pending=!mp::outbox.empty();
     }
     for(unsigned w=0;w<32;++w){
         const auto* table=reinterpret_cast<const void*>(0x2037d34+w*0x50);
@@ -740,33 +787,29 @@ inline void pump(unsigned tick){
         for(unsigned j=0;j<n;++j){
             void* u=entries[j];
             if(!u||field<unsigned>(u)!=0x199440c||!field<unsigned char>(u,0x40))continue;
-            if(pending&&!team&&w==0){
-                const auto* owner=at<const void* (__cdecl*)(void*)>(0xb9c670)(u);
-                if(is_local_team(owner))team=owner;
+            if(pending&&!anchor.unit&&w==0&&field<unsigned>(u,0x1c)&&field<unsigned>(u,0x1c)!=~0u){
+                UnitPose a{};
+                if(resolve_entity(j,a)&&a.unit==u&&factory::company_id(u)!=~0u)anchor=a;
             }
             if(!carrier(field<void*>(u,0x28)))continue;
             UnitPose p{};
-            if(resolve_entity((w<<16)|j,p)&&p.unit==u)local.push_back(p);
+            if(resolve_entity((w<<16)|j,p,false)&&p.unit==u)local.push_back(p);
         }
     }
-    if(team)settle(team);
+
     for(const auto& p:local){
         seen.insert(p.entity);
         auto& plane=planes[p.entity];
         if(plane.identity!=p.unit){
             plane=Flight{};plane.identity=p.unit;
             std::lock_guard<std::recursive_mutex> lock(gate);
-            plane.loads=basket.take_ready();
-            ++revision;
-            if(log_event){
-                std::array<unsigned,3> counts{};
-                for(const auto& load:plane.loads)++counts[static_cast<unsigned>(load.bay)];
-                log_event("airdrop: sortie=%08x cargo=%u vehicles=%u tanks=%u helicopters=%u standby=%u pts=%u",
-                          p.entity,static_cast<unsigned>(plane.loads.size()),counts[0],counts[1],counts[2],
-                          static_cast<unsigned>(basket.picks.size()),basket.cost);
-            }
+            mp::board(p);
         }
         release(p,plane,tick);
+    }
+    {
+        std::lock_guard<std::recursive_mutex> lock(gate);
+        mp::flush(tick,anchor);
     }
     publish_columns();
     for(auto it=planes.begin();it!=planes.end();){

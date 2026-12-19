@@ -92,9 +92,52 @@ std::set<unsigned> published_scv;
 bool scv_selection(const std::vector<unsigned>& ids){
     return !ids.empty() && std::all_of(ids.begin(),ids.end(),[](unsigned id){return published_scv.count(id)!=0;});
 }
+unsigned order_tick(){
+    auto* sim=global(0x201d31c);
+    return sim?field<unsigned>(sim,0x2bc):0u;
+}
+// Resolve only the simulation-side selections. For non-unit records
+// (companies and point targets) hash their presence, never a pointer.
+unsigned selection_digest(const rd::salvo::Selection* list){
+    if(!list||!list->ids||!list->size||list->size>1024||!global(0x201d318))return 0;
+    unsigned hash=2166136261u;
+    for(unsigned i=0;i<list->size;++i){
+        const auto id=list->ids[i];
+        auto* u=rd::missile::targeting::resolve(id);
+        if(!u){hash=rd::mp::mix(hash,~0u);continue;}
+        if(field<unsigned>(u)!=0x199440c){hash=rd::mp::mix(hash,0u);continue;}
+        hash=rd::mp::mix(hash,field<unsigned>(u,0x3c));
+        if(auto* d=field<void*>(u,0x28))
+            for(unsigned off=12;off<28;off+=4)hash=rd::mp::mix(hash,field<unsigned>(d,off));
+        if(auto* pos=rd::fpv::live::module(u,0x19a1184))
+            hash=rd::mp::mix(hash,rd::mp::location(field<Float3>(pos,0x30)));
+    }
+    return hash;
+}
+void commit_action(const rd::salvo::Selection*,const rd::mp::Action&);
 void __cdecl salvo_order(const rd::salvo::Selection* sources,const rd::salvo::Selection* targets,
                          void* position,void* direction,void* order,unsigned mode,
                          unsigned owner,unsigned flags,unsigned extra){
+    if(order){
+        rd::mp::Wire wire{};
+        std::memcpy(wire.data(),order,sizeof(wire));
+        if(rd::mp::tagged(wire)){
+            std::lock_guard<std::recursive_mutex> guard(state_lock);
+            rd::mp::Action a{};
+            if(mode==1 && targets && !targets->size && rd::mp::decode(wire,a))
+                commit_action(sources,a);
+            else api->log("mp: invalid extension command");
+            return;
+        }
+        // Compact fingerprint of the native order actually delivered, before
+        // any custom handling. Ignore process-local indices and unused data.
+        const bool has_point=position&&field<unsigned char>(order,3);
+        const auto point=has_point?field<Float3>(position):Float3{};
+        api->log("mp-event: tick=%u native type=%x token=%x mode=%u src=%u/%08x dst=%u/%08x point=%08x",
+                 order_tick(),wire[4],wire[5],mode,sources?sources->size:0u,selection_digest(sources),
+                 targets?targets->size:0u,selection_digest(targets),
+                 has_point?rd::mp::mix(rd::mp::mix(2166136261u,rd::mp::quant(point.x)),rd::mp::quant(point.y)):0u);
+    }
     if(sources && sources->size){
         std::lock_guard<std::recursive_mutex> guard(state_lock);
 #ifdef RD_CRUISE
@@ -132,8 +175,14 @@ void __cdecl salvo_emit(const unsigned* id,void* snapshot,void* cursor,void* amm
                         void* tracked,unsigned flags){
     std::lock_guard<std::recursive_mutex> guard(state_lock);
 #ifdef RD_CRUISE
-    if(rd::cruise::ammo(ammo))
+    if(rd::cruise::ammo(ammo)){
+        api->log("mp-event: tick=%u emit akd20",order_tick());
         return cruise.emit(id,snapshot,cursor,ammo,pose,vector,velocity,angle,rule,tracked,flags);
+    }
+#ifdef RD_MISSILES
+    if(rd::missile::native::hj8_ammunition(ammo))
+        api->log("mp-event: tick=%u emit hj8",order_tick());
+#endif
 #endif
     rd::salvo::emit(api->log,id,snapshot,cursor,ammo,pose,vector,point,velocity,angle,rule,tracked,flags);
 }
@@ -790,7 +839,7 @@ void reset() {
     drones.reset(); published_drones.clear(); drone_button=nullptr;
 #endif
 }
-bool clock(std::uint64_t& ms) {
+bool clock(std::uint64_t& ms,bool advance=false) {
     void* world = global(0x201D31C);
     if (!world || !global(0x201D318)) { reset(); return false; }
     const auto tick = field<std::uint32_t>(world, 0x2bc);
@@ -798,6 +847,12 @@ bool clock(std::uint64_t& ms) {
         reset(); battle_world = world; ability.begin_battle(++battle);
     }
     last_tick = tick;
+#ifdef RD_WEAPON_TARGETS
+    // Query tasks may run repeatedly during a single step, or not at all.
+    if(!advance){ms=static_cast<std::uint64_t>(tick)*200;return true;}
+#else
+    (void)advance;
+#endif
 #ifdef RD_DATALINK
     datalink.prune();
 #endif
@@ -874,7 +929,7 @@ public:
     }
     bool unit_pose(std::uint32_t entity, Vec3& position, Vec3& forward) override {
         UnitPose pose;
-        if (!resolve_entity(entity, pose)) return false;
+        if (!resolve_entity(entity, pose,false)) return false;
         position = Vec3{pose.position.x / kUnitsPerMetre,
                         pose.position.y / kUnitsPerMetre,
                         pose.position.z / kUnitsPerMetre};
@@ -898,11 +953,132 @@ public:
                  static_cast<float>(request.position.y * kUnitsPerMetre),
                  static_cast<float>(request.position.z * kUnitsPerMetre)};
         void* created = rd::smoke::native::spawn(owner, selected_binding->smoke_guid, p);
+#ifdef RD_WEAPON_TARGETS
+        api->log("mp-event: tick=%u smoke=%u pos=%08x",order_tick(),created?1u:0u,rd::mp::location(p));
+#endif
         api->log("smoke self: spawn=%p position=(%.2f,%.2f,%.2f)", created, p.x, p.y, p.z);
         return created != nullptr;
     }
 };
 
+#ifdef RD_WEAPON_TARGETS
+// Only native replay/command delivery may mutate a selected unit. UI queries
+// remain local, even when an order from the same player comes back.
+void commit_action(const rd::salvo::Selection* selection,const rd::mp::Action& a){
+    using rd::mp::Op;
+    std::uint64_t ms=0;
+    UnitPose p{};
+    if(!clock(ms)||!selection||selection->size!=1||!selection->ids||
+       !resolve_entity(selection->ids[0],p,false)||!rd::mp::valid_team(p.team)||
+       !field<unsigned char>(p.unit,0x40)){
+        api->log("mp: missing actor tick=%u serial=%u op=%u",last_tick,a.serial,static_cast<unsigned>(a.op));
+        return;
+    }
+    const unsigned owner=field<unsigned>(p.unit,0x3c);
+    if(!rd::mp::receipts.first(owner,a.serial))return;
+    const auto actor=selection_digest(selection);
+    bool ok=false;
+    switch(a.op){
+        case Op::Add:case Op::Undo:ok=rd::airdrop::edit_manifest(p.team,a);break;
+        case Op::Board:ok=rd::landing::board(p,a.serial);break;
+        case Op::Deck:
+            ok=decks.unload_single(p);
+            break;
+        case Op::Release:{
+            rd::landing::start(p);
+            const auto it=rd::landing::ships.find(p.entity);
+            ok=it!=rd::landing::ships.end()&&it->second.ramp.requested;
+            break;
+        }
+        case Op::Engineer:case Op::EngineerOff:
+            ok=rd::engineer::native::supported(p.descriptor);
+            if(ok)engineers.activate(p,last_tick,a.op==Op::Engineer);
+            break;
+        case Op::Drone:ok=drones.launch(p,last_tick);break;
+        case Op::Smoke:{
+            const auto* binding=binding_for(p.descriptor);
+            if(!binding)break;
+            const auto u=snapshot(field<unsigned>(p.unit,0x1c),p,*binding);
+            constexpr unsigned slot=rd::weapon_targets::data::smoke_stock;
+            const bool native_stock=rd::fpv::live::stock_capacity(p.unit,slot)==binding->config.capacity;
+            if(native_stock)ability.sync_stock(u,rd::fpv::live::stock(p.unit,slot));
+            Sink sink(p.team);
+            const auto result=ability.activate(u,ms,sink);
+            ok=result==Result::Fired;
+            if(native_stock && ok){
+                void* wm=rd::fpv::live::module(p.unit,0x19bf3a8);
+                const unsigned cost=at<unsigned (__thiscall*)(void*,unsigned)>(0xda3570)(wm,slot);
+                at<void (__thiscall*)(void*,unsigned,float)>(0xdaf890)(wm,slot,-static_cast<float>(cost));
+                at<void (__thiscall*)(void*)>(0xdaf8f0)(wm);
+            }
+            api->log("smoke self: entity=%08x tick=%u result=%u remaining=%u",p.entity,last_tick,
+                     static_cast<unsigned>(result),ability.view(u,ms).remaining);
+            break;
+        }
+    }
+    const auto payload=rd::mp::encode(a);
+    api->log("mp: commit tick=%u owner=%u serial=%u op=%u accepted=%u args=%08x,%08x actor=%08x",last_tick,owner,a.serial,
+             static_cast<unsigned>(a.op),ok?1u:0u,payload[7],payload[8],actor);
+}
+
+// Order-independent diagnostics. Hash native gameplay modules, not render
+// children, pointers, selection IDs or their registry allocation order.
+void audit_step(){
+    using rd::mp::mix;
+    std::vector<unsigned> units,poses,values;
+    for(unsigned w=0;w<32;++w){
+        auto* table=reinterpret_cast<const void*>(0x2037d34+w*0x50);
+        auto** entries=field<void**>(table);
+        const unsigned n=field<unsigned>(table,4);
+        if(!entries||n>65536)continue;
+        for(unsigned j=0;j<n;++j){
+            void* u=entries[j];
+            if(!u||field<unsigned>(u)!=0x199440c||field<unsigned>(u,0x20)!=((w<<16)|j)||!field<unsigned char>(u,0x40))continue;
+            auto* desc=field<void*>(u,0x28);
+            auto* damage=rd::fpv::live::module(u,0x19b5b08);
+            auto* loc=rd::fpv::live::module(u,0x19a1184);
+            if(!damage||!loc||!desc)continue;
+            unsigned key=field<unsigned>(u,0x3c);
+            for(unsigned off=12;off<28;off+=4)key=mix(key,field<unsigned>(desc,off));
+            units.push_back(key);
+            const auto pos=field<Float3>(loc,0x30);
+            const unsigned placed=mix(key,rd::mp::location(pos));
+            poses.push_back(placed);
+            unsigned h=mix(placed,rd::mp::quant(field<float>(damage,0x19c)));
+            if(auto* wm=rd::fpv::live::module(u,0x19bf3a8)){
+                auto* stocks=field<unsigned char*>(wm,0xc4);
+                const unsigned count=field<unsigned>(wm,0xc8);
+                if(stocks&&count<=256)for(unsigned k=0;k<count;++k){
+                    h=mix(h,field<unsigned>(stocks,k*0x50));
+                    h=mix(h,field<unsigned>(stocks,k*0x50+8));
+                }
+            }
+            values.push_back(h);
+        }
+    }
+    auto digest=[](std::vector<unsigned>& v){
+        std::sort(v.begin(),v.end());
+        unsigned h=2166136261u;
+        for(unsigned x:v)h=rd::mp::mix(h,x);
+        return h;
+    };
+    api->log("mp-state: tick=%u count=%u units=%08x poses=%08x combat=%08x",last_tick,
+             static_cast<unsigned>(units.size()),digest(units),digest(poses),digest(values));
+}
+void __fastcall simulation_step(void* engine,void*){
+    at<void (__thiscall*)(void*)>(0xab4990)(engine);
+    std::lock_guard<std::recursive_mutex> guard(state_lock);
+    std::uint64_t ms=0;
+    if(!clock(ms,true))return;
+    drones.pump(last_tick);
+    if(ability.has_pending()){
+        Sink sink(nullptr);
+        const auto n=ability.pump(ms,sink);
+        if(n)api->log("smoke self: spread released=%u tick=%u",n,last_tick);
+    }
+    audit_step();
+}
+#endif
 // The same engine task and scheduler used by Stop. A private marker is consumed
 // at its simulation execute call, before it can become a native vehicle order.
 bool enqueue(const std::vector<unsigned>& ids, unsigned action) {
@@ -942,20 +1118,11 @@ void __cdecl execute(unsigned action, PropertyList32* ids, unsigned queued) {
         && action != kDrone
 #endif
        ) {
+#ifndef RD_WEAPON_TARGETS
         // Native tasks still service due barrage puffs, so a long naval
         // barrage keeps running even when the selection changes.
         {
             std::lock_guard<std::recursive_mutex> guard(state_lock);
-#ifdef RD_WEAPON_TARGETS
-            if(ids&&ids->count<=256&&ids->data&&(!rd::landing::ships.empty()||!rd::landing::departures.empty())){
-                for(unsigned j=0;j<ids->count;++j){
-                    UnitPose p{};
-                    if(!resolve_ui_unit(field<unsigned>(reinterpret_cast<void*>(ids->data),4*j),p))continue;
-                    rd::landing::manual(p.entity);
-                    if(action==0)rd::landing::interrupt(p.entity);
-                }
-            }
-#endif
             if (ability.has_pending()) {
                 std::uint64_t ms = 0;
                 if (clock(ms)) {
@@ -966,6 +1133,7 @@ void __cdecl execute(unsigned action, PropertyList32* ids, unsigned queued) {
                 }
             }
         }
+#endif
         using Original = void (__cdecl*)(unsigned, PropertyList32*, unsigned);
         at<Original>(0xCFE1D0)(action, ids, queued); return;
     }
@@ -976,14 +1144,38 @@ void __cdecl execute(unsigned action, PropertyList32* ids, unsigned queued) {
     if (action == kQuery) query_pending = false;
     if (!clock(ms)) return;
 #ifdef RD_FPV
+#ifndef RD_WEAPON_TARGETS
     drones.pump(last_tick);
+#endif
     if (action == kQuery) published_drones.clear();
 #endif
+#ifdef RD_WEAPON_TARGETS
+    if(action!=kQuery){
+        using rd::mp::Op;
+        const auto op=action==kAction?Op::Smoke:action==kEngineer?Op::Engineer:
+                      action==kDrone?Op::Drone:action==kRelease?Op::Release:Op::Deck;
+        bool enable=true;
+        std::vector<UnitPose> actors;
+        for(unsigned i=1;i<ids->count;++i){
+            UnitPose p{};
+            if(!resolve_ui_unit(field<unsigned>(reinterpret_cast<void*>(ids->data),i*4),p))continue;
+            if(op==Op::Engineer&&engineers.view(p).active)enable=false;
+            actors.push_back(p);
+        }
+        for(const auto& p:actors){
+            const auto intent=op==Op::Engineer&&!enable?Op::EngineerOff:op;
+            if(!rd::mp::submit(p,{intent,rd::mp::next()}))
+                api->log("mp-send: invalid actor op=%u",static_cast<unsigned>(intent));
+        }
+        return;
+    }
+#else
     if (ability.has_pending()) {
         Sink backlog(nullptr);
         const auto released = ability.pump(ms, backlog);
         if (released) api->log("smoke self: spread released=%u tick=%u", released, last_tick);
     }
+#endif
     if (action == kQuery) published.clear();
 #ifdef RD_WEAPON_TARGETS
     if(action==kQuery){published_salvo.clear();published_scv.clear();rd::airdrop::published.clear();}
@@ -1015,8 +1207,6 @@ void __cdecl execute(unsigned action, PropertyList32* ids, unsigned queued) {
         if(action==kQuery && pose.unit)
             if(const auto* spec=rd::salvo::profile(pose.descriptor))
                 published_salvo[id]=rd::fpv::live::stock(pose.unit,spec->stock);
-        if(action==kDeckLaunch){if(pose.unit)decks.unload_single(pose);continue;}
-        if(action==kRelease){if(pose.unit)rd::landing::start(pose);continue;}
         if(action==kQuery && (rd::airdrop::carrier(pose.descriptor)||rd::naval::is(pose.unit,rd::weapon_targets::data::landing_ship)))
             rd::airdrop::published[id]=pose.entity;
 #endif
@@ -1041,7 +1231,7 @@ void __cdecl execute(unsigned action, PropertyList32* ids, unsigned queued) {
             published[id] = {};
             continue;
         }
-        auto unit = snapshot(id, pose, *binding);
+        auto unit = snapshot(field<unsigned>(pose.unit,0x1c), pose, *binding);
         Result result = Result::Ready;
 #ifdef RD_WEAPON_TARGETS
         constexpr unsigned slot=rd::weapon_targets::data::smoke_stock;
@@ -1574,7 +1764,15 @@ void __fastcall click(void* self, void*, void* button, unsigned action) {
 void* destroy(void* self, unsigned flags, std::uintptr_t original) {
     {
         std::lock_guard<std::recursive_mutex> guard(state_lock);
-        clear_labels(); reset(); ++hud_epoch; last_query = 0;
+        clear_labels();
+#ifndef RD_WEAPON_TARGETS
+        reset();
+#else
+        // HUD teardown is not a synchronized end-of-battle signal.
+        query_pending=false;
+        if(!global(0x201D31C))reset();
+#endif
+        ++hud_epoch; last_query = 0;
 #ifdef RD_FPV
         rd::fpv::hud::forget();
 #endif
@@ -1658,6 +1856,9 @@ int install() {
 #endif
     call(0xCF96D0,0xCFA120,&fpv_damage);
 #ifdef RD_WEAPON_TARGETS
+    api->log("mp: MP045 wire=1 step-audit=1");
+    rd::mp::log=api->log;
+    call(0xbb3c7c,0xab4990,&simulation_step);
     rd::naval::logger=api->log;
     rd::naval::forward_available=[](unsigned id){return decks.forward(id);};
     rd::airdrop::log_event=api->log;

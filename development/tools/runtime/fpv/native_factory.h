@@ -217,9 +217,9 @@ inline void* create_card(const UnitPose& source,const Float3& position,void* uni
 // registration is still pending. Never treat delayed registration as permission
 // to spawn a second object or as a reason to free the first object's memory.
 inline SpawnReceipt spawn_for_probe(const UnitPose& source) {
-    if (!supported_executable() || !is_hunter(source) || !is_local_team(source.team)) return {};
+    if (!supported_executable() || !is_hunter(source) || !source.team || field<unsigned>(source.team)!=kTeamVtable) return {};
     UnitPose current;
-    if (!resolve_entity(source.entity, current) || current.unit != source.unit || !is_hunter(current)) return {};
+    if (!resolve_entity(source.entity, current,false) || current.unit != source.unit || current.team!=source.team || !is_hunter(current)) return {};
     const unsigned source_company=company_id(current.unit);
     if (source_company==~0u) return {};
     Float3 position = current.position;

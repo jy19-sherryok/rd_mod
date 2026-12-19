@@ -22,13 +22,13 @@ inline bool preemptible(bool manual,unsigned state,bool active,bool released=fal
     return !manual && ((active && state<3) || (released && state==0));
 }
 struct Claim {
-    unsigned owner,slot;
+    unsigned owner,slot,priority_key=0;
     bool same(Claim other) const {return owner==other.owner && slot==other.slot;}
     bool yields_to(Claim other,bool committed,bool other_link) const {
         if(same(other))return false;
         // If two LINK mounts are already committed, keep one on the original.
         // Preserve the more restricted missile when the gun can move to a shell.
-        return !committed || !other_link || slot<other.slot || (slot==other.slot && owner>other.owner);
+        return !committed || !other_link || slot<other.slot || (slot==other.slot && priority_key>other.priority_key);
     }
 };
 inline Decision decide(bool aps,Kind target,unsigned mask,bool direct=false) {

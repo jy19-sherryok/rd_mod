@@ -1,4 +1,5 @@
 #pragma once
+#include "../multiplayer/protocol.h"
 #include "salvo_policy.h"
 #include "weapon_targets_data.h"
 #include "../missile/native_targeting.h"
@@ -262,6 +263,9 @@ struct Flight {
         auto** entries=field<void**>(table);
         const unsigned count=field<unsigned>(table,4);
         if(!entries || count>65536)return false;
+        Float3 winner{};
+        rd::missile::TargetCandidate chosen{};
+        bool found=false,tied=false;
         for(unsigned i=0;i<count;++i){
             const unsigned id=(entity&0xffff0000u)|i;
             void* u=entries[i];
@@ -270,14 +274,18 @@ struct Flight {
             if(!targeting::observe(id,team,c) || !aircraft(id))continue;
             const auto p=field<Float3>(targeting::module(u,0x19a1184),0x30);
             if(!cone(guided,p) || !targeting::legal(field<void*>(guided,0x14),missile,u,origin))continue;
-            if(!state.acquire(id))return false;
-            identity=c.identity;
-            store(guided,0x1c,id);store(guided,0x24,~0u);
-            store(guided,0x58,at<float (__cdecl*)(unsigned)>(0xb9cbb0)(id));
-            store(guided,0x40,static_cast<unsigned char>(!at<bool (__cdecl*)(const unsigned*)>(0xb9daf0)(&id)));
-            return true;
+            const auto coords=mp::xyz(p);
+            if(found && coords==mp::xyz(winner)){tied=true;continue;}
+            if(found && coords>mp::xyz(winner))continue;
+            winner=p;chosen=c;found=true;tied=false;
         }
-        return false;
+        if(!found||tied||!state.acquire(chosen.id))return false;
+        const auto id=chosen.id;
+        identity=chosen.identity;
+        store(guided,0x1c,id);store(guided,0x24,~0u);
+        store(guided,0x58,at<float (__cdecl*)(unsigned)>(0xb9cbb0)(id));
+        store(guided,0x40,static_cast<unsigned char>(!at<bool (__cdecl*)(const unsigned*)>(0xb9daf0)(&id)));
+        return true;
     }
     bool owns(void* guided) const {
         void* m=field<void*>(guided,0xa8);

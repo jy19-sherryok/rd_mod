@@ -1,4 +1,5 @@
 #pragma once
+#include "../multiplayer/protocol.h"
 #include "cruise_policy.h"
 #include "full_salvo.h"
 #include "../loitering/native.h"
@@ -104,6 +105,7 @@ class Manager {
         put(s,0x38,units(hit-start));put(s,0x44,static_cast<float>(horizontal(hit-start)*flight::scale));
         put(s,0x4c,tick_);put(s,0x60,.2f);put(s,0x64,7u);
         at<void (__thiscall*)(void*,void*)>(0xcf8490)(r.engine,s);
+        if(log)log("mp-event: tick=%u akd20 contact=%08x terminal=%u",tick_,mp::location(units(hit)),unsigned(r.path.diving));
         if(log)log("cruise: contact id=%08x tick=%u terminal=%u remaining_m=%.2f",r.id,tick_,
                    unsigned(r.path.diving),horizontal(r.path.goal-hit));
     }
@@ -141,7 +143,7 @@ public:
         const auto& rail=wt::cruise_rails[pending->count-1];
         const Vec start=metres(plane.position)+forward*(rail[0]/flight::scale)+
                         left*(rail[1]/flight::scale)+Vec{0,0,rail[2]/flight::scale};
-        const auto error=azimuth_error(plane.entity,tick_,pending->count);
+        const auto error=azimuth_error(mp::path(metres(plane.position),pending->goal),tick_,pending->count);
         Vec initial{};
         if(!release_goal(metres(plane.position),pending->goal,error,flight::ground,initial))return;
         r.path={start,forward*config.speed,initial,false};
@@ -152,6 +154,7 @@ public:
         publish(r);
         r.propulsion=native::play_attached_fx(r.unit);
         flying_[r.id]=r;
+        if(log)log("mp-event: tick=%u akd20 release=%u goal=%08x",tick_,pending->count,mp::location(units(initial)));
         if(log)log("cruise: release source=%08x entity=%08x tick=%u distance_m=%.2f error_deg=%.4f",
                    plane.entity,r.id,tick_,horizontal(r.path.goal-metres(plane.position)),error*180./pi);
     }
@@ -160,24 +163,28 @@ public:
         rd::salvo::rejected_cursor=weapon;
         Release launch{};
         auto& plane=launch.plane;
-        if(!id || !snapshot || !clock() || !resolve_entity(*id,plane,false) ||
-           !matches(plane.descriptor,wt::cruise_unit) || weapon!=cursor(plane.unit) || !enabled(weapon))return;
+        const auto reject=[&](const char* reason){
+            if(log)log("mp-event: tick=%u akd20 rejected=%s",tick_,reason);
+        };
+        if(!id||!snapshot||!clock()||!resolve_entity(*id,plane,false))return reject("actor");
+        if(!matches(plane.descriptor,wt::cruise_unit))return reject("descriptor");
+        if(weapon!=cursor(plane.unit)||!enabled(weapon))return reject("mount-disabled");
         const auto order=rd::salvo::current(plane.unit);
         void* rack=field<void*>(weapon,0x6c);
         void* wm=flight::module(plane.unit,0x19bf3a8);
         const unsigned count=rd::fpv::live::stock(plane.unit,wt::cruise_slot);
         if(!order.state || !count || count>wt::cruise_count || !wm || !rack ||
-           rack!=field<unsigned char*>(wm,0xc4)+wt::cruise_slot*0x50)return;
+           rack!=field<unsigned char*>(wm,0xc4)+wt::cruise_slot*0x50)return reject("order-stock-rack");
         auto it=series_.find(*id);
         if(it!=series_.end() && it->second.order.same(order)){
             if(!it->second.burst.next(config,tick_,metres(plane.position),true,true,count))return;
             launch.goal=it->second.burst.goal;
         }else{
             Float3 goal{};
-            if(!point(native::resolve(field<unsigned>(snapshot,0x60)),goal))return;
+            if(!point(native::resolve(field<unsigned>(snapshot,0x60)),goal))return reject("point");
             launch.goal=metres(goal);
         }
-        if(!within(config,metres(plane.position),launch.goal))return;
+        if(!within(config,metres(plane.position),launch.goal))return reject("range");
         launch.count=count;
         const auto goal=units(launch.goal);
         Release* old=pending;pending=&launch;

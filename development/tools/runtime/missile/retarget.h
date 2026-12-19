@@ -1,4 +1,5 @@
 #pragma once
+#include "../multiplayer/protocol.h"
 #include "trajectory.h"
 #include <cstdint>
 #include <vector>
@@ -40,13 +41,13 @@ inline bool inside_search_window(Vec3 last_seen,Vec3 candidate,const SearchWindo
     return forward>=w.minimum_forward && forward/distance>=std::cos(w.cone_degrees*pi/180)-1e-12;
 }
 // One attempt, including a failed search. Rank by company, then 3D
-// distance to the LAST VISIBLE position, then UID for deterministic ties.
+// distance to the LAST VISIBLE position, then world coordinates, never an allocation index.
 inline RetargetChoice choose_replacement(RetargetState& s,const std::vector<TargetCandidate>& candidates,
                                         const SearchWindow& window) {
     if(!s.enabled || s.spent || !finite(s.last_seen)) return {};
     s.spent=true;
     RetargetChoice choice;
-    double best=0;
+    double best=0;Vec3 winner{};bool tied=false;
     for(const auto& c:candidates) {
         if(c.id==no_target || c.id==s.target || !c.identity || !c.alive || !c.visible
             || !c.enemy || !c.legal || !inside_search_window(s.last_seen,c.position,window)) continue;
@@ -54,10 +55,10 @@ inline RetargetChoice choose_replacement(RetargetState& s,const std::vector<Targ
             && c.company==s.company && c.company_identity==s.company_identity;
         const double distance=length(c.position-s.last_seen);
         if(choice.id==no_target || (group && !choice.same_company)
-            || (group==choice.same_company && (distance<best || (distance==best && c.id<choice.id)))) {
-            choice={c.id,group}; best=distance;
-        }
+            || (group==choice.same_company && (distance<best || (distance==best && mp::xyz(c.position)>mp::xyz(winner))))) {
+            choice={c.id,group}; best=distance;winner=c.position;tied=false;
+        }else if(group==choice.same_company&&distance==best&&mp::xyz(c.position)==mp::xyz(winner)&&c.id!=choice.id)tied=true;
     }
-    return choice;
+    return tied?RetargetChoice{}:choice;
 }
 } // namespace rd::missile

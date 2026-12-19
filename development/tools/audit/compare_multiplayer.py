@@ -50,6 +50,19 @@ def replay(data):
     return head, frames
 
 
+def mp045_command(raw):
+    """Decode only the exact single-source 07 extension layout."""
+    if len(raw) != 91 or raw[0] != 7 or raw[61:69] != b'RMD1RMP1':
+        return ''
+    serial, action, first, second = struct.unpack_from('<4I', raw, 69)
+    actions = ('', 'smoke', 'fpv', 'engineer-on', 'release', 'deck',
+               'engineer-off', 'add', 'refund', 'board')
+    if (not serial or not 0 < action < len(actions) or u32(raw, 1) != 1
+            or u32(raw, 25) or raw[49:58] != bytes(9) or raw[85] != 1):
+        return 'invalid extension'
+    return f'{actions[action]} #{serial} args={first:08x},{second:08x}'
+
+
 def commands(packet):
     body = packet[14:]
     for index in range(u32(packet, 8)):
@@ -196,10 +209,10 @@ def compare_replays(out, inputs, names):
                         return ' | '.join(f'{id_} {names.get(guid, guid)}'.strip() for id_, guid in items)
                     count[slot] += 1
                     records.append([match, tick, slot, j, f'{op:02x}', kind, token, describe(src), describe(tgt),
-                                    x, y, result, raw.hex()])
+                                    x, y, result, raw.hex(), mp045_command(raw)])
         totals.append(dict(match=match, map=header['game']['Map'], frames=len(frames), actions=dict(count),
                            different_frames=mismatches if other else None))
-    table(out, 'actions.csv', '局 帧 槽 帧内序号 主码HEX 子码HEX tokenHEX 来源或购买描述 目标描述 X Y 输入对照 动作原始HEX', records)
+    table(out, 'actions.csv', '局 帧 槽 帧内序号 主码HEX 子码HEX tokenHEX 来源或购买描述 目标描述 X Y 输入对照 动作原始HEX MP045', records)
     table(out, 'frames.csv', '局 帧 槽 动作数 包字节 输入对照 基准包SHA256 对照包SHA256', packets)
     return totals
 

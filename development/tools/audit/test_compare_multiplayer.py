@@ -24,6 +24,15 @@ def recording(p0, p1):
 
 
 class Comparison(unittest.TestCase):
+    def test_mp045(self):
+        raw = bytearray(91)
+        struct.pack_into('<BI', raw, 0, 7, 1)
+        struct.pack_into('<8s4IB', raw, 61, b'RMD1RMP1', 1, 7, 0x10304, 0x1a000f, 1)
+        self.assertEqual(mp.mp045_command(raw), 'add #1 args=00010304,001a000f')
+        raw[85] = 0
+        self.assertEqual(mp.mp045_command(raw), 'invalid extension')
+        self.assertEqual(mp.mp045_command(bytes(91)), '')
+
     def test_frames(self):
         body = struct.pack('<BII16sI', 7, 1, 123, bytes(16), 0)
         body += struct.pack('<ff28xII18x', 10.5, -5.75, 19, 9)

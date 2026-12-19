@@ -1,16 +1,20 @@
 #pragma once
 #include <cmath>
+#include <tuple>
 #include <vector>
 namespace rd::engineer {
 struct Point {double x=0,y=0;};
 struct Candidate {unsigned id=~0u;Point position{};};
 inline double distance2(Point a,Point b){const double x=a.x-b.x,y=a.y-b.y;return x*x+y*y;}
 inline unsigned nearest(Point from,double radius,const std::vector<Candidate>& candidates){
-    unsigned best=~0u;double closest=radius*radius;
+    unsigned best=~0u;double closest=radius*radius;Point winner{};bool tied=false;
     for(const auto& c:candidates){const double d=distance2(from,c.position);
         if(!std::isfinite(d)||c.id==~0u||d>closest)continue;
-        if(d<closest||c.id<best){closest=d;best=c.id;}}
-    return best;
+        if(best==~0u||d<closest||std::tie(c.position.x,c.position.y)>std::tie(winner.x,winner.y)){
+            closest=d;best=c.id;winner=c.position;tied=false;
+        }else if(c.position.x==winner.x&&c.position.y==winner.y&&c.id!=best)tied=true;
+    }
+    return tied?~0u:best;
 }
 struct Channel {
     bool active=false,aiming=false;unsigned due=0,aim_due=0,target=~0u;

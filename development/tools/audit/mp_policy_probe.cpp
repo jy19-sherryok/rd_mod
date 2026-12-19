@@ -1,4 +1,5 @@
-// Offline diagnostic for the 0.44 rules. No game process or game files required.
+// The numeric ID examples below deliberately emulate 0.44 inputs. The
+// decision probes use the current headers. For all old behavior use d9df2ad.
 // Print counterexamples rather than asserting that future fixes must diverge.
 #include <cmath>
 #include <cstdio>
@@ -22,12 +23,13 @@ static void scenario(unsigned a, unsigned b) {
     auto choice=missile::choose_replacement(s,{
         {a,1,1,1,{500,10,0},true,true,true,true},
         {b,2,2,2,{500,-10,0},true,true,true,true}},{{},{1,0,0}});
-    weapon_targets::Claim claimant{a,1};
+    weapon_targets::Claim claimant{a,1,42};
     std::printf("A=%u B=%u LINK=%c engineer=%c loiter=%c retarget=%c A_yields=%d\n",
-        a,b,name(link),name(ai),name(drone),name(choice.id),claimant.yields_to({b,1},true,true));
+        a,b,name(link),name(ai),name(drone),name(choice.id),claimant.yields_to({b,1,41},true,true));
 }
 
 int main(){
+    std::puts("0.44 legacy ID inputs");
     for(unsigned id:{0x41u,0x42u}){
         std::printf("AKD-20 source=%x",id);
         for(unsigned n=0;n<6;++n)
@@ -46,6 +48,7 @@ int main(){
         const unsigned seed=12u*0x9e3779b9u+1000u*0x85ebca6bu+id;
         std::printf("loiter source=%x sequence=12 tick=1000 ECM sample=%.6f\n",id,rd::loitering::sample(seed));
     }
+    std::puts("Current decisions with swapped IDs");
     scenario(21,29);
     scenario(29,21);
     return 0;

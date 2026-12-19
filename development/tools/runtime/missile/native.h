@@ -82,17 +82,22 @@ public:
         unsigned tick=0;
         if (!clock(tick) || !guided || field<unsigned>(guided)!=0x19b9e40
             || !ammunition(field<void*>(guided,0x14))) return;
+        const bool hj8=hj8_ammunition(field<void*>(guided,0x14));
+        const auto reject=[&](const char* reason){
+            if(log)log("mp-event: tick=%u guided %s reject=%s",tick,label(hj8),reason);
+        };
         void* movement=field<void*>(guided,0xa8);
         void* position=field<void*>(guided,0xb0);
         if (!movement || !position || field<unsigned>(movement)!=0x19b9da4
-            || field<unsigned>(position)!=0x19a1184) return;
+            || field<unsigned>(position)!=0x19a1184) return reject("module");
         const auto start=metres(field<Float3>(position,0x30));
         const auto target=metres(field<Float3>(guided,0x28));
         const auto maximum=field<float>(movement,0x130)/kUnitsPerMetre;
         const auto acceleration=field<float>(movement,0x1c8)/kUnitsPerMetre;
         const auto speed=field<float>(movement,0x1d8)/kUnitsPerMetre;
         if (!finite(start)||!finite(target)||!std::isfinite(maximum)||maximum<=0
-            ||!std::isfinite(acceleration)||acceleration<0||!std::isfinite(speed)||speed<0) return;
+            ||!std::isfinite(acceleration)||acceleration<0||!std::isfinite(speed)||speed<0) return reject("motion");
+        if(log)log("mp-event: tick=%u guided %s accepted=1",tick,label(hj8));
         Record r;
         r.guided=guided; r.entity=field<unsigned>(guided,8);
         r.active_mode=field<unsigned>(movement,0x160)<=1 ? field<unsigned>(movement,0x160) : 0;

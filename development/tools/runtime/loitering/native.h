@@ -1,4 +1,5 @@
 #pragma once
+#include "../multiplayer/protocol.h"
 #include "policy.h"
 #include "loitering_data.h"
 #include "../weapon_targets/native.h"
@@ -45,7 +46,7 @@ inline const data::TargetClass* target_class(void* unit){
     return it!=data::targets.end()&&it->guid==guid?&*it:nullptr;
 }
 struct Record {
-    unsigned entity=none,source=none,sequence=0,born=0,last_tick=0;void* identity=nullptr;void* engine=nullptr;
+    unsigned entity=none,source=none,sequence=0,seed=0,born=0,last_tick=0;void* identity=nullptr;void* engine=nullptr;
     const void* team=nullptr;Flight flight;bool registered=false,sensor_logged=false,infantry_payload=false,propulsion=false;
     std::map<unsigned,std::pair<unsigned,std::uintptr_t>> detections;
     alignas(4) std::array<unsigned char,0x68> shot{};
@@ -87,7 +88,7 @@ class Manager {
             const auto* cls=target_class(victim);r.infantry_payload=cls&&cls->infantry;
             if(target_ecm && cls){
                 const float ecm=target_ecm(best,field<const void*>(victim,0xdc));
-                const unsigned seed=r.sequence*0x9e3779b9u+r.born*0x85ebca6bu+r.source;
+                const unsigned seed=mp::mix(r.seed,r.born);
                 if(deflect(f,ecm,seed,data::dispersion_m,ground) && log)
                     log("loitering: ECM deflected entity=%08x target=%08x ecm=%.3f offset_m=%.2f",
                         r.entity,best,ecm,horizontal(f.last-it->p));
@@ -153,6 +154,7 @@ public:
         Vec release;Vec goal=metres(end);
         // Freeze the originally designated point, before mortar dispersion.
         if(void* target=resolve(field<unsigned>(shot,4)))if(void* position=module(target,0x19a1184))goal=metres(field<Float3>(position,0x30));
+        r.seed=mp::path(metres(start),goal);
         const double gravity=-data::native_gravity/scale;
         if(!native_release(start,end,release)||!launch(r.flight,metres(start),goal,release,gravity,data::native_friction,data::launch_speed_factor,data::native_elevation_factor)){
             if(log)log("loitering: invalid native release source=%08x sequence=%u duration=%.3f",r.source,r.sequence,duration);return true;}

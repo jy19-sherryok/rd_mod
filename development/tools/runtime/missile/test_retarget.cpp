@@ -43,9 +43,9 @@ int main() {
         picked=select({near,candidate(3,outside)});
         assert(picked.id==2 && !picked.same_company);
     }
-    // Fallback is closest to last seen, not closest to missile; UID breaks ties.
+    // Fallback is closest to last seen, not closest to missile; world coordinates break ties.
     assert(select({candidate(3,{310,0,0},30,300),near}).id==2);
-    assert(select({candidate(3,{649,0,0},30,300),near}).id==2);
+    assert(select({candidate(3,{649,0,0},30,300),near}).id==no_target);
     auto reused=group; reused.company_identity=201;
     assert(select({near,reused}).id==2);
     auto original=candidate(1,{650,0,0});

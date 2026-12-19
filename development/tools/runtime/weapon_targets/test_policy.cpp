@@ -60,7 +60,7 @@ int main() {
     assert(decide(false,Kind::Indirect,~0u)==Decision::NativePair);
     assert(decide(false,Kind::ProtectedAPS,~0u)==Decision::Deny);
     assert(in_range(3,4,0,5) && !in_range(3,4,0,4.99) && !in_range(3,4,6,8));
-    const Claim first{1,0},second{1,1},third{2,0};
+    const Claim first{1,0,15},second{1,1,15},third{2,0,25};
     assert(!first.yields_to(first,false,false));
     assert(second.yields_to(first,false,true) && !second.yields_to(first,true,true));
     assert(first.yields_to(second,true,true) && third.yields_to(second,true,true));

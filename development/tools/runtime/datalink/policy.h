@@ -1,4 +1,5 @@
 #pragma once
+#include "../multiplayer/protocol.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -32,14 +33,16 @@ inline bool in_sector(Vec origin,Vec forward,Vec position,double radius,double c
     return n>.001&&(x*forward.x+y*forward.y)>=d*n*cosine-1e-6;
 }
 inline unsigned choose(Vec origin,double radius,const std::array<unsigned,3>& limits,const std::vector<Target>& options,Vec forward={1,0,0},double cosine=-1){
-    unsigned best=none,kind=3;double distance=0;
+    unsigned best=none,kind=3;double distance=0;Vec winner{};bool tied=false;
     if(!finite(origin)||!std::isfinite(radius)||radius<0)return best;
     for(const auto& t:options){
         const double dx=t.position.x-origin.x,dy=t.position.y-origin.y,d=dx*dx+dy*dy;
         if(!in_sector(origin,forward,t.position,radius,cosine)||t.id==none||t.kind>=3||t.reserved>=limits[t.kind])continue;
-        if(t.kind<kind||(t.kind==kind&&(d<distance||(d==distance&&t.id<best)))){best=t.id;kind=t.kind;distance=d;}
+        if(t.kind<kind||(t.kind==kind&&(d<distance||(d==distance&&mp::xyz(t.position)<mp::xyz(winner))))){
+            best=t.id;kind=t.kind;distance=d;winner=t.position;tied=false;
+        }else if(t.kind==kind&&d==distance&&mp::xyz(t.position)==mp::xyz(winner)&&t.id!=best)tied=true;
     }
-    return best;
+    return tied?none:best;
 }
 struct Segment {Vec position{},velocity{};};
 // All arguments use native world units. Gravity is read from the same retail

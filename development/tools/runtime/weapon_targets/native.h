@@ -1,4 +1,5 @@
 #pragma once
+#include "../multiplayer/protocol.h"
 #include "tag_index.h"
 #include "../fpv/native_factory.h"
 #include "../awacs/native.h"
@@ -166,6 +167,7 @@ class Assignments {
     struct Handle {
         unsigned id;
         void* identity;
+        unsigned key=order_key(identity);
         void* get() const {
             void* u=resolve(id);
             return u==identity && live(u)?u:nullptr;
@@ -173,6 +175,13 @@ class Assignments {
     };
     unsigned sampled_=~0u;
     std::vector<Handle> incoming_,owners_,air_,surface_;
+    static unsigned order_key(void* u){
+        auto* base=rd::awacs::native::module(u,0x19a1184);
+        const auto* desc=field<void*>(u,0x28);
+        unsigned key=base?mp::location(field<Float3>(base,0x30)):0;
+        if(desc)for(unsigned off=12;off<28;off+=4)key=mp::mix(key,field<unsigned>(desc,off));
+        return key;
+    }
     void collect(unsigned tick) {
         if(sampled_==tick)return;
         sampled_=tick;
@@ -194,6 +203,8 @@ class Assignments {
                     owners_.push_back({id,u});
             }
         }
+        for(auto* list:{&incoming_,&owners_,&air_,&surface_})
+            std::sort(list->begin(),list->end(),[](const Handle& a,const Handle& b){return a.key<b.key;});
     }
     struct Order {unsigned target;Claim mount;bool link;};
     std::vector<Order> orders_;
@@ -216,7 +227,7 @@ class Assignments {
                 if(!turret || field<void*>(turret,0xb8)!=u)continue;
                 // The turret owns a native target snapshot at +C0, ID at +60.
                 const unsigned id=field<unsigned>(turret,0x120);
-                if(id!=~0u)orders_.push_back({id,{h.id,j},link && j<2});
+                if(id!=~0u)orders_.push_back({id,{h.id,j,order_key(u)},link && j<2});
             }
         }
     }
@@ -295,7 +306,7 @@ public:
         const void* viewer=rd::awacs::native::team(source);
         if(!viewer)return ~0u;
         observe(viewer);
-        const Claim me{field<unsigned>(source,0x20),p.gun?0u:1u};
+        const Claim me{field<unsigned>(source,0x20),p.gun?0u:1u,order_key(source)};
         const unsigned id=field<unsigned>(current,0x20);
         const bool committed=std::any_of(orders_.begin(),orders_.end(),[&](const Order& o){
             return o.target==id && me.same(o.mount);

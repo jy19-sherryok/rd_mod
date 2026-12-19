@@ -90,7 +90,7 @@ inline bool project_ground(Float3& position) {
 
 inline void* spawn(const void* team, const std::array<std::uint8_t, 16>& guid, const Float3& position) {
     if (!std::isfinite(position.x) || !std::isfinite(position.y) || !std::isfinite(position.z)
-        || !is_local_team(team)) return nullptr;
+        || !team || field<unsigned>(team)!=kTeamVtable) return nullptr;
     void* descriptor = find_smoke(guid);
     if (!descriptor) return nullptr;
     detail::NativeProperties properties(position);

@@ -18,7 +18,7 @@ struct Hold {
     unsigned gate=~0u;
     void* view=nullptr;
     unsigned tick=0;
-    bool seen=false;
+    bool seen=false,boarded=false;
 };
 struct Exit {
     void* identity;
@@ -42,6 +42,33 @@ struct Departure {
 inline std::map<unsigned,Departure> departures;
 inline unsigned last=~0u;
 inline void reset(){ships.clear();exits.clear();departures.clear();last=~0u;}
+inline bool board(const UnitPose& p,unsigned serial){
+    std::lock_guard<std::recursive_mutex> lock(air::gate);
+    auto& ledger=air::manifests[p.team];
+    auto ship=ships.find(p.entity);
+    auto plane=air::planes.find(p.entity);
+    std::deque<air::Load>* loads=nullptr;
+    bool sea=false;
+    bool* boarded=nullptr;
+    if(ship!=ships.end()&&ship->second.hull==p.unit){
+        loads=&ship->second.cargo;sea=true;boarded=&ship->second.boarded;
+    }else if(plane!=air::planes.end()&&plane->second.identity==p.unit){
+        loads=&plane->second.loads;boarded=&plane->second.boarded;
+    }
+    const bool ok=loads&&boarded&&!*boarded&&loads->empty()&&!ledger.due();
+    if(ok){*loads=ledger.take_ready(sea);*boarded=true;}
+    air::refresh_projection(p.team,serial);
+    if(log_event&&ok){
+        unsigned hash=2166136261u;
+        for(auto& l:*loads)hash=mp::mix(mp::mix(mp::mix(hash,l.item),l.ride),l.training);
+        log_event("mp-event: tick=%u board serial=%u sea=%u count=%u cargo=%08x standby=%u",
+            field<unsigned>(global(0x201d31c),0x2bc),serial,sea?1u:0u,static_cast<unsigned>(loads->size()),hash,ledger.cost);
+    }
+    if(log_event)log_event("mp-board: serial=%u sea=%u accepted=%u loads=%u standby=%u pts=%u",
+        serial,sea?1u:0u,ok?1u:0u,loads?static_cast<unsigned>(loads->size()):0u,
+        static_cast<unsigned>(ledger.picks.size()),ledger.cost);
+    return ok;
+}
 inline void interrupt(unsigned id){
     auto it=ships.find(id);
     if(it==ships.end()||!it->second.ramp.requested)return;
@@ -133,7 +160,7 @@ inline void spread(unsigned tick){
         if(!resolve_entity(id,u,false)||u.unit!=d.identity||!field<unsigned char>(u.unit,0x40))continue;
         bool sent=false;
         for(unsigned n=0;n<18&&!sent;++n){
-            const float degrees=spread_angle(id,d.freed,n);
+            const float degrees=spread_angle(mp::path(u.position,d.direction),d.freed,n);
             const float a=degrees*.01745329252f,c=std::cos(a),s=std::sin(a);
             const Float3 dir{c*d.direction.x-s*d.direction.y,s*d.direction.x+c*d.direction.y,0.f};
             const float distance=n<12?40000.f:16000.f;
@@ -215,6 +242,7 @@ inline void advance(unsigned tick){
             if(longitudinal(e.destination,e.point,e.direction)>0.f)
                 rd::engineer::native::move(unit,e.destination);
             departures[id]={unit,e.direction,e.cleared};
+            if(log_event)log_event("mp-event: tick=%u landing control=%u pos=%08x",tick,e.load.item,mp::location(e.point));
             if(log_event)log_event("landing: control entity=%08x tick=%u view=%08x clear=%u x=%.1f y=%.1f vx=%.1f vy=%.1f",
                 id,tick,i->first,e.cleared,e.point.x,e.point.y,e.direction.x*e.box.speed,e.direction.y*e.box.speed);
         }else{
@@ -231,12 +259,8 @@ inline void update(const UnitPose& p,unsigned tick){
     auto& h=ships[p.entity];
     if(h.hull!=p.unit){
         hide(h);h=Hold{};h.hull=p.unit;h.tick=tick;
-        if(is_local_team(p.team)){
-            std::lock_guard<std::recursive_mutex> lock(air::gate);
-            h.cargo=air::basket.take_ready(true);
-            ++air::revision;
-            if(log_event)log_event("landing: acquired ship=%08x loads=%u tick=%u",p.entity,static_cast<unsigned>(h.cargo.size()),tick);
-        }
+        std::lock_guard<std::recursive_mutex> lock(air::gate);
+        mp::board(p);
     }
     h.seen=true;
     auto* base=factory::module_by_vtable(p.unit,0x19a1184);
@@ -288,6 +312,7 @@ inline void update(const UnitPose& p,unsigned tick){
     // Native water offset sampled on the 63-I. Preserve it across the switch.
     if(swims)e.point.z-=195.416f;
     pose(location,e);
+    if(log_event)log_event("mp-event: tick=%u landing exit=%u pos=%08x",tick,load.item,mp::location(e.point));
     if(log_event)log_event("landing: exit ship=%08x view=%08x tick=%u cargo=%s remaining=%u",
         p.entity,id,tick,wt::cargo_catalog[load.item].label,static_cast<unsigned>(h.cargo.size()));
 }

@@ -383,12 +383,13 @@ public:
         auto it=decks.find(id);
         return it!=decks.end()&&it->second.front.cargo!=~0u&&it->second.cargo==~0u;
     }
-    void unload_single(const UnitPose& p){
-        if(!single(p.entity))return;
+    bool unload_single(const UnitPose& p){
+        if(!single(p.entity))return false;
         auto& d=decks.at(p.entity);
-        if(d.ship!=p.unit||!d.aboard())return;
+        if(d.ship!=p.unit||!d.aboard()||d.send_front)return false;
         rd::engineer::native::stop(rd::fpv::native::company_id(p.unit));
         d.send_front=true;d.requested=last;
+        return true;
     }
     bool forward(unsigned id)const{
         auto it=decks.find(id);

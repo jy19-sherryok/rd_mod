@@ -1,4 +1,5 @@
 #pragma once
+#include "../multiplayer/protocol.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -48,13 +49,16 @@ inline bool sector(Vec p,Vec forward,Vec target,double half_angle){
 struct Target {unsigned id=none;std::uintptr_t identity=0;Vec p{};};
 inline bool sensor_ready(double elapsed,const Config& c){return std::isfinite(elapsed)&&elapsed>=c.sensor_delay;}
 inline unsigned choose(const Flight& f,const Config& c,const std::vector<Target>& options,double elapsed){
-    unsigned best=none;double best_distance=0;
+    unsigned best=none;double best_distance=0;Vec winner{};bool tied=false;
     if(!sensor_ready(elapsed,c)||f.locked||f.lost)return best;
     for(const auto& t:options){const double d=horizontal(t.p-f.goal);
         if(t.id==none||!finite(t.p)||d>c.search_radius||!sector(f.p,f.forward,t.p,c.half_angle))continue;
         const double distance=length(t.p-f.p);
-        if(best==none||distance<best_distance||(distance==best_distance&&t.id<best)){best=t.id;best_distance=distance;}}
-    return best;
+        if(best==none||distance<best_distance||(distance==best_distance&&mp::xyz(t.p)<mp::xyz(winner))){
+            best=t.id;best_distance=distance;winner=t.p;tied=false;
+        }else if(distance==best_distance&&mp::xyz(t.p)==mp::xyz(winner)&&t.id!=best)tied=true;
+    }
+    return tied?none:best;
 }
 inline bool acquire(Flight& f,const Config& c,const Target& target,double elapsed){
     if(!sensor_ready(elapsed,c)||f.locked||f.lost||target.id==none)return false;

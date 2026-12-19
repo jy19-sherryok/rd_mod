@@ -195,7 +195,7 @@ inline unsigned attack_target(void* unit) {
     const auto type=field<std::uintptr_t>(order);
     return type==0x19baba4 || type==0x19babd4 ? field<unsigned>(order,4) : ~0u;
 }
-inline bool target_position(unsigned entity,Float3& position,bool* point=nullptr) {
+inline bool target_position(unsigned entity,Float3& position,const void* owner,bool* point=nullptr) {
     if (entity==~0u || !global(0x201D318) || !global(0x201D31C)) return false;
     using Resolve=void* (__thiscall*)(const unsigned*);
     void* unit=at<Resolve>(0xB00690)(&entity);
@@ -208,7 +208,8 @@ inline bool target_position(unsigned entity,Float3& position,bool* point=nullptr
         if (type!=0x199440c) return false;
         using Team=const void* (__cdecl*)(void*);
         const void* team=at<Team>(0xB9C670)(unit);
-        if (!team || is_local_team(team)) return false;
+        using Enemy=bool (__thiscall*)(const void*,const void*);
+        if (!team || !owner || !at<Enemy>(0xb7abf0)(team,owner)) return false;
     }
     void* location=module(unit,0x19a1184);
     if (!location) return false;
@@ -307,7 +308,7 @@ public:
             if (!locked) {
                 Float3 goal{};
                 if (!f.control.outside(drone.position) &&
-                    (!target_position(attack_target(drone.unit),goal) || !f.control.outside(goal)))continue;
+                    (!target_position(attack_target(drone.unit),goal,drone.team) || !f.control.outside(goal)))continue;
             }
             void* wm=module(drone.unit,0x19bf3a8);
             if (!wm || field<unsigned>(wm,0x24)>32) continue;
@@ -333,9 +334,9 @@ public:
             unsigned target=field<unsigned>(shot,4);
             Float3 goal{};
             bool point=false;
-            if (!target_position(target,goal,&point)) target=f.target;
-            if (!target_position(target,goal,&point)) target=attack_target(drone.unit);
-            bool valid=target_position(target,goal,&point);
+            if (!target_position(target,goal,drone.team,&point)) target=f.target;
+            if (!target_position(target,goal,drone.team,&point)) target=attack_target(drone.unit);
+            bool valid=target_position(target,goal,drone.team,&point);
             if (!valid && f.point_target) {
                 target=f.target; goal=f.point_position; point=true; valid=true;
             }
@@ -627,7 +628,7 @@ public:
                 if (f.payload_committed || (target==~0u && f.diving && state && !field<void*>(state,0x18))) target=f.target;
                 Float3 goal{};
                 bool point=false;
-                bool valid=target_position(target,goal,&point);
+                bool valid=target_position(target,goal,drone.team,&point);
                 // The stock Shoot order destroys its fake target when firing.
                 // Retain the already acquired point through the terminal dive.
                 if (!valid && f.point_target && (f.payload_committed || f.diving)) {
