@@ -100,3 +100,9 @@
 - J-16D：摄影中华民国国防部，[Shenyang J-16D](https://commons.wikimedia.org/wiki/File:Shenyang_J-16D.jpg)，Government Website Open Information Announcement，需署名。裁切、缩放、EW角标和BC1编码。
 - J-15D：摄影 Z3144228，[Two J-15Ts and a J-15D in Zhuhai airshow 2024](https://commons.wikimedia.org/wiki/File:Two_J-15Ts_and_a_J-15D_in_Zhuhai_airshow_2024.jpg)，CC0 1.0。裁切图中双座、带电子战吊舱的93号机，缩放、EW角标和BC1编码。
 - J-20、ZTQ-15、ZTZ-99A和ZTZ-100沿用上文照片及各自许可；增加独立的兵牌资源引用。M1、SX250 EW、YW-381及两架IL-102机制改装的立绘来自玩家已安装的零售游戏，仅在Mod补丁内引用／适配，不提供独立原始美术资源。
+
+## 0.44.0 私人测试补充
+
+- 新增的装备、单兵、武器和机场场景使用项目提供的模型素材及自制部件进行转换、重绘、拆分和适配。单兵武器参考素材包括 Suffuse-GunSmoke-Pack 1.0.7。武器栏使用独立绘制的扁平剪影。
+- 战役预览基于玩家本机游戏资源重建，包含项目制作的区域、地图和预览内容。原作及工具的权利归各自权利人。
+- 早期条目保留用于记录素材沿革。部分后续模型和兵牌照片的原始作者或再分发授权仍待确认，限私人测试，请勿公开转载、另行发布或用于商业用途。

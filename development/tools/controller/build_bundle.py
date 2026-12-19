@@ -13,8 +13,8 @@ import xml.etree.ElementTree as ET
 ROOT=Path(__file__).resolve().parents[3]
 GAME=Path('D:/SteamLibrary/steamapps/common/Wargame Red Dragon')
 WORK=ROOT/'development/build/friend-package'
-VERSION='0.22.3-integrated-test'
-PACKAGE=WORK/'RD_Mod_0.22.3_Integrated_Test'
+VERSION='0.44.0-integrated-test'
+PACKAGE=WORK/'RD_Mod_0.44.0_Integrated_Test'
 RELEASE=PACKAGE/'release'
 PROFILE=ROOT/'controller-data/installs/870c605eb220e9160cd187b9/model-loader.xml'
 CACHE=PROFILE.parent/'objects'
@@ -61,10 +61,24 @@ def copy_delta(source,target,out):
                     offset,length=struct.unpack_from('<QQ',data,pos+8);spans.append((base+offset,base+offset+length))
                 pos=stop
         walk(start,start+size);result=[];cursor=0
-        for a,b in sorted(spans):
+        # Shared LOD textures have identical EDAT ranges. Each physical range
+        # belongs to the reconstructed byte stream exactly once.
+        for a,b in sorted(set(spans)):
             assert cursor<=a<=b<=len(data)
             if cursor<a:result.append((cursor,a))
-            if a<b:result.append((a,b))
+            if data[a:a+8]==b'MESHPCPC':
+                # Toolkit shifts the inner mesh/skeleton table as units are added.
+                offsets={a,b}
+                for pos,fmt in ((136,'<II8x'),(156,'<II8x'),(176,'<II')):
+                    table,size,count,base,total=struct.unpack_from('<5I',data,a+pos)
+                    if not count:continue
+                    assert size==struct.calcsize(fmt)*count and table+size<=base and a+base+total<=b
+                    for off,length in struct.iter_unpack(fmt,data[a+table:a+table+size]):
+                        assert off+length<=total
+                        offsets.add(a+base+off)
+                ordered=sorted(offsets)
+                result.extend(zip(ordered,ordered[1:]))
+            elif a<b:result.append((a,b))
             cursor=b
         if cursor<len(data):result.append((cursor,len(data)))
         return result
@@ -108,6 +122,43 @@ def copy_delta(source,target,out):
                     data=old.read(min(size,1024*1024));assert data;check.update(data);size-=len(data)
     assert check.hexdigest()==digest(target)
 
+CAMPAIGN = "mods/unfinished_business/"
+PC = "Data/WarGame/PC/"
+CAMPAIGN_BASES = {
+    "Maps/WarGame/PC/CampDyn_UB_v11.dat": "Maps/WarGame/PC/CampDyn_ClimbNarodnaia_v11.dat",
+    "131547/DataMap.dat": PC+"48574/DataMap.dat",
+    "131547/ZZ_Win.dat": PC+"49964/58710/ZZ_Win.dat",
+    "131547/NDF_Win.dat": PC+"131544/NDF_Win.dat",
+    "131547/ZZ_4.dat": PC+"116084/130278/ZZ_4.dat",
+    **{"131547/"+name+".dat": PC+"130278/131544/Data.dat"
+       for name in ("Data","ZZ_1","ZZ_2","ZZ_3a","ZZ_3b")},
+}
+
+
+def campaign_files():
+    root=GAME/CAMPAIGN
+    work=ROOT/"compaign/build/unfinished-business"
+    record=json.loads((work/"installed.json").read_bytes())
+    assert record==json.loads((work/"build.json").read_bytes())
+    info=json.loads((root/"mod.json").read_bytes())
+    assert set(record)=={"mod.json",*info["packs"]}=={"mod.json",*CAMPAIGN_BASES}
+    assert {p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()}==set(record)
+    for path,sha in record.items():
+        assert digest(root/path)==sha,path
+    return {CAMPAIGN+k for k in record}
+
+
+def portable_metadata(source):
+    # Runtime settings and data hashes stay intact. Local developer paths do not ship.
+    def prune(obj):
+        return {k:v for k,v in obj.items() if k not in ("source_path","runtime_source_path")}
+    data=json.loads(source.read_bytes(),object_hook=prune)
+    out=WORK/"portable-weapon_targets.json"
+    out.write_text(json.dumps(data,indent=2),encoding="ascii",newline="\n")
+    assert not any(s in out.read_bytes().lower() for s in [b"d:",b"c:",b"xnovo"])
+    return out
+
+
 def main():
     global VERSION,PACKAGE,RELEASE
     parser=argparse.ArgumentParser(description=__doc__)
@@ -117,7 +168,7 @@ def main():
     assert args.name and Path(args.name).name==args.name and '/' not in args.name and '\\' not in args.name
     VERSION=args.version;PACKAGE=WORK/args.name;RELEASE=PACKAGE/'release'
     RELEASE.mkdir(parents=True,exist_ok=True);(RELEASE/'payload').mkdir(exist_ok=True)
-    assert (GAME/'mods/load_order.txt').read_text().splitlines()==['ztz85iia_model_probe'],'Retire map/other mod entries first'
+    assert (GAME/'mods/load_order.txt').read_text().splitlines()==['ztz85iia_model_probe','unfinished_business'],'Expected the verified integration and campaign'
     state=json.loads((ROOT/'development/build/weapon-targets/deployment.json').read_text())
     assert state['status']=='installed'
     for path,r in state['files'].items():assert digest(Path(path))==r['installed'],path
@@ -151,6 +202,9 @@ def main():
     files.update('mods/ztz85iia_model_probe/'+p for p in json.loads((mod/'mod.json').read_text())['packs'])
     files.update(p.relative_to(GAME).as_posix() for p in mod.glob('*.dll'))
     assert {p.relative_to(GAME).as_posix() for p in mod.rglob('*') if p.is_file()}=={p for p in files if p.startswith('mods/ztz85iia_model_probe/')},'Unregistered installed mod contents'
+    files.update(campaign_files())
+    metadata="mods/ztz85iia_model_probe/weapon_targets.json"
+    portable=portable_metadata(GAME/metadata)
     bundle=ET.Element('modelBundle',schema='1',version=VERSION,executable=digest(GAME/'WarGame3.exe'),
                       runtimeFeature=profile.get('runtimeFeature'),runtimeVersion=profile.get('runtimeVersion'))
     baselines={e.get('path'):e.get('original') for e in legacy}
@@ -164,9 +218,10 @@ def main():
                 published_bases[key]=value
     for rel in sorted(files):
         assert 'shoreline' not in rel.lower() and 'version_real' not in rel.lower()
-        target=GAME/rel;final=digest(target);base_rel=None;original=None
-        if rel.startswith('mods/ztz85iia_model_probe/') and target.suffix=='.dat':
-            base_rel='Data/WarGame/PC/'+rel.split('mods/ztz85iia_model_probe/',1)[1]
+        target=portable if rel==metadata else GAME/rel;final=digest(target);base_rel=None;original=None
+        if target.suffix=='.dat':
+            base_rel=(CAMPAIGN_BASES[rel[len(CAMPAIGN):]] if rel.startswith(CAMPAIGN)
+                      else PC+rel.split('mods/ztz85iia_model_probe/',1)[1])
             source=GAME/base_rel
             if base_rel in baselines:
                 source=ROOT/'controller-data/installs/870c605eb220e9160cd187b9/objects'/baselines[base_rel]
@@ -195,6 +250,7 @@ def main():
     original_entries.update({(e.get('path'),e.get('modified')):dict(e.attrib) for e in legacy})
     for (rel,modified),entry in sorted(original_entries.items()):
         source=CACHE/modified;target=CACHE/entry['original']
+        if not source.exists():source=WORK/'historic'/modified
         assert digest(source)==modified and digest(target)==entry['original'],rel
         payload=RELEASE/'payload'/f'restore-{modified}-{entry["original"]}.delta'
         if not reuse_payload(payload):
@@ -222,8 +278,9 @@ def main():
         'ndf_sha256':report['ndf_sha256'],'localisation_sha256':report['loc_sha256'],
         'built_utc':datetime.now(timezone.utc).isoformat(),
         'source_commit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
-        'upgrade_policy':'restore verified retail files and remove all catalogued old Mod resources before installing; unknown remnants block',
-        'gameplay_acceptance':'See README; latest loitering sensor rule has offline verification only.'}
+        'upgrade_policy':'separate automatic uninstall and local enable; unknown remnants block',
+        'campaign':'unfinished_business','old_versions':compatibility['versions'],
+        'gameplay_acceptance':'Private test. See included README for limits.'}
     (PACKAGE/'build-info.json').write_text(json.dumps(build_info,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
     (PACKAGE/'打开Mod控制器.cmd').write_text('@echo off\r\nstart "" "%~dp0release\\RDController.exe"\r\n',encoding='ascii')
     shutil.copy2(Path(__file__).with_name('Collect-Logs.ps1'),PACKAGE/'Collect-Logs.ps1')
@@ -245,8 +302,12 @@ def main():
     with zipfile.ZipFile(temporary,'w',zipfile.ZIP_DEFLATED,compresslevel=6) as z:
         for name in sorted(shipping|{'files.sha256.json'}):z.write(PACKAGE/name,Path(PACKAGE.name)/name)
     assert digest(PROFILE)==profile_digest,'Installation registration changed during packaging'
-    for entry in bundle:assert digest(GAME/entry.get('path'))==entry.get('sha256'),'Installed resources changed during packaging'
+    for entry in bundle:
+        rel=entry.get('path')
+        assert digest(portable if rel==metadata else GAME/rel)==entry.get('sha256'),rel
+    for item in profile:assert digest(GAME/item.get('path'))==item.get('sha256')
     temporary.replace(out)
+    out.with_suffix('.zip.sha256').write_text(digest(out)+'  '+out.name+'\n',encoding='ascii')
     (WORK/'package.json').write_text(json.dumps({'zip':str(out),'sha256':digest(out),'bytes':out.stat().st_size,
         'package':str(PACKAGE),'version':VERSION,'runtime_version':profile.get('runtimeVersion'),
         'runtime_files':len(files),'gameplay_ndf_sha256':digest(mod/'131544/NDF_Win.dat')},indent=2))

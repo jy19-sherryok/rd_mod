@@ -16,7 +16,7 @@ import zipfile
 ROOT=Path(__file__).resolve().parents[3]
 GAME=Path('D:/SteamLibrary/steamapps/common/Wargame Red Dragon')
 CACHE=ROOT/'controller-data/installs/870c605eb220e9160cd187b9/objects'
-PACKAGE=ROOT/'development/build/friend-package/RD_Mod_0.22.3_Integrated_Test'
+PACKAGE=ROOT/'development/build/friend-package/RD_Mod_0.44.0_Integrated_Test'
 
 
 def digest(path):
@@ -38,6 +38,7 @@ def main():
     parser.add_argument('--package',type=Path,default=PACKAGE)
     parser.add_argument('--upgrade-from',type=Path,action='append',default=[])
     parser.add_argument('--zip',type=Path)
+    parser.add_argument('--historic',action='store_true')
     args=parser.parse_args()
     fixture=args.fixture.resolve();package=args.package.resolve()
     assert fixture.is_relative_to((ROOT/'development/build').resolve()) and not fixture.exists(),'Use a new isolated fixture under development/build'
@@ -46,6 +47,8 @@ def main():
         with zipfile.ZipFile(args.zip) as archive:
             expected={package.name+'/'+name for name in records}|{package.name+'/files.sha256.json'}
             assert set(archive.namelist())==expected,'Unexpected ZIP contents'
+            assert len(archive.namelist())==len(expected)
+            assert archive.read(package.name+'/files.sha256.json')==(package/'files.sha256.json').read_bytes()
             for name,sha in records.items():
                 with archive.open(package.name+'/'+name) as stream:
                     assert hashlib.file_digest(stream,'sha256').hexdigest()==sha,name
@@ -100,6 +103,43 @@ def main():
         assert run('runtime-status',state)==f'mod runtime={expected_runtime}'
     # Even the current version must restore when its portable state is gone.
     run('restore',fixture/'current-state-lost',label='restore-current-without-backups');check('restore')
+    if args.historic:
+        root=ROOT/'development'
+        early=[*(root/'logs/2026-12-05').rglob('manifest.xml'),
+               *(root/'build').glob('previous-release-*/manifest.xml'),
+               *(CACHE.parent).glob('releases/*/manifest.xml'),
+               root/'build/smoke-self/release-0.5.0/manifest.xml',ROOT/'release/manifest.xml']
+        seen=set()
+        for path in early:
+            past=ET.parse(path).getroot()
+            version=past.get('version')
+            if version in seen:continue
+            seen.add(version)
+            for item in past:
+                h=item.get('modified')
+                src=CACHE/h
+                if not src.is_file():src=root/'build/friend-package/historic'/h
+                assert digest(src)==h
+                shutil.copyfile(src,game/item.get('path'))
+            fresh=fixture/('legacy-'+version)
+            assert run('status',fresh)=='previous'
+            run('restore',fresh,label='uninstall-'+version)
+            check('restore')
+        assert seen=={'0.1','0.1.1','0.2.0','0.3.0','0.4.0','0.4.1','0.4.2','0.5.0'},seen
+        report['legacy_data']=sorted(seen)
+        leftover=next(x for x in bundle if x.get('path').endswith('/mod.json'))
+        residual=game/leftover.get('path')
+        shutil.copyfile(release/leftover.get('payload'),residual)
+        assert run('status',state)=='previous'
+        run('restore',state,label='clean-leftover-on-vanilla')
+        check('restore')
+        foreign=residual.parent/'personal.txt'
+        foreign.write_bytes(b'private')
+        failure=subprocess.run([str(release/'RDController.exe'),'--game',str(game),'--state',str(state),'--enable'],capture_output=True)
+        assert failure.returncode!=0 and foreign.read_bytes()==b'private'
+        check('restore')
+        foreign.unlink()
+        report['unknown_blocked']=True
     for index,old_source in enumerate(args.upgrade_from):
         old_source=old_source.resolve();old_records=package_inventory(old_source)
         old=fixture/f'old-package-{index}';old.mkdir()
@@ -114,7 +154,10 @@ def main():
         old_state.rename(fixture/f'unavailable-old-state-{index}')
         assert not old.exists() and not old_state.exists()
         fresh=fixture/f'fresh-upgrade-state-{index}'
-        run('enable',fresh,label=f'upgrade-with-old-package-and-state-missing-{old_source.name}');check('enable')
+        assert run('status',fresh)=='previous'
+        run('restore',fresh,label=f'uninstall-without-old-backups-{old_source.name}');check('restore')
+        assert run('status',fresh)=='vanilla'
+        run('enable',fresh,label=f'install-after-uninstall-{old_source.name}');check('enable')
         history=next(fresh.glob('*/history.xmls')).read_text(encoding='utf-8-sig')
         assert history.index('cleanup-complete')<history.rindex('begin-mod'),'Cleanup must precede new injection'
         if expected_runtime:assert run('runtime-status',fresh)==f'mod runtime={expected_runtime}'

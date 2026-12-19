@@ -2,11 +2,7 @@
 
 当前 master 稳定基线为 **[v1.1.0](development/versioning/v1.1.0/RELEASE.md)**，对应本机运行时 **0.30.0-test-only**。保留原有 TEST 单位和编号，移除后续批量登记的 245 张中国兵牌及其专用资源。后续新增单位逐项实装、逐项验收。
 
-已分发的私人测试包仍为 **0.22.3-integrated-test**，本地路径 `dist/RD_Mod_0.22.3_Integrated_Test.zip`。该包不含 0.23 和 0.24 的修改。安装步骤与分项验收边界见[分发包说明](development/docs/FRIEND_TEST_PACKAGE.md)。
-
-整合模型与现代单位、主动烟雾、五架FPV及HUD修复、装甲九槽/SAHOL/SPECIAL、AIR/NAVAL/SPECIAL各九架航空指挥、空警-2000光环、地面及空中电子战、消防机、照明弹、LINK数据链、清障工兵、装备整理、HJ-9/HJ-8攻顶与重选、弹药目标体系、99A APS和VASILEK巡飞弹。Shoreline Lab已撤下；未实装的 modern data 设计草案不属于此包。
-
-分发控制器先恢复已发布旧版的原版数据并清理全部已登记旧资源，再注入新版。旧包和旧备份删除后仍可恢复，未知残留会阻止混装。联机和回放未完整验收。详见[弹药开发记录](missile.md)。
+当前完整私人测试包为 `dist/RD_Mod_0.44.0_Integrated_Test.zip`，附同名 SHA-256 校验文件，包含 0.44.0-cruise 主包及 unfinished business 战役预览。新控制器支持自动卸载已登记的旧版，恢复后再启用本版，无需逐级安装。参见[安装与修改清单](development/docs/FRIEND_TEST_PACKAGE.md)。
 
 ## 战役开发
 

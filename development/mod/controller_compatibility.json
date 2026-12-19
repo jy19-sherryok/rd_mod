@@ -2,6 +2,14 @@
   "schema": 1,
   "build": "15652829",
   "versions": [
+    "0.1",
+    "0.1.1",
+    "0.2.0",
+    "0.3.0",
+    "0.4.0",
+    "0.4.1",
+    "0.4.2",
+    "0.5.0",
     "0.11.0-ew-test",
     "0.18.0-integrated-test",
     "0.22.3-integrated-test"
@@ -27,6 +35,55 @@
       "modified": "7bcce13dd531b578e5231b2d9a2bf50e6fa852e02fbe1cd49c03672b8ad32dc0",
       "patch": "NDF_Win.delta",
       "sha256": "b962fcf4823bc376bda652441ed3807801781de0bbe7b5eb517414cd33573cae"
+    },
+    {
+      "path": "Data/WarGame/PC/131544/NDF_Win.dat",
+      "original": "172e481d80b4e07c057b43b758191e389e5f79b34d0e566357f768a1e2be151b",
+      "modified": "716512af22381ef2294557cf9b2fd5c5071f1b717d3e6e36b0ecbdf1eb1ee788",
+      "patch": "NDF_Win.delta",
+      "sha256": "efbf414ec9dc3b297308d5d5b16494b29c65eb7841fb8ae910ab8f1120e34a76"
+    },
+    {
+      "path": "Data/WarGame/PC/130278/131544/ZZ_Win.dat",
+      "original": "1adcc75bb803761a9e1cb48eb4fd157899a3cde42222f4c62f0afff272280b7b",
+      "modified": "6c604c607dae81dfe596f4c7fa6ac5c8d6aaa5363db7a430409614083c856856",
+      "patch": "ZZ_Win.delta",
+      "sha256": "aad6d8dec7dd0aad062be2ba8d8dd0912a37f544eafab74bb62b49680d09474c"
+    },
+    {
+      "path": "Data/WarGame/PC/131544/NDF_Win.dat",
+      "original": "172e481d80b4e07c057b43b758191e389e5f79b34d0e566357f768a1e2be151b",
+      "modified": "f19d1d989006f0e8916966fc91ac9fbf55f074fdcda207e7b08d7611114ad05a",
+      "patch": "NDF_Win.delta",
+      "sha256": "ab1e520683b727b0d08a536252bb3badac88cb2268b770e9f4ea2aac02f794fa"
+    },
+    {
+      "path": "Data/WarGame/PC/130278/131544/ZZ_Win.dat",
+      "original": "1adcc75bb803761a9e1cb48eb4fd157899a3cde42222f4c62f0afff272280b7b",
+      "modified": "61da5950533337f64747b48f7be827a7ff23898fd59b88756c0b25fb977f61e8",
+      "patch": "ZZ_Win.delta",
+      "sha256": "5744f8307582bf82bb2f272d7899c8e912969163cd8040c5b638f7cb0199ecb1"
+    },
+    {
+      "path": "Data/WarGame/PC/131544/NDF_Win.dat",
+      "original": "172e481d80b4e07c057b43b758191e389e5f79b34d0e566357f768a1e2be151b",
+      "modified": "ca1e6e165b66b90b5e71eaef5d9d113f42a4b49354a6416f2bdb84ea8d09f35c",
+      "patch": "NDF_Win.delta",
+      "sha256": "4743a71a40b79f11863dcff641e636a900a8b9c879ec91b56400dd539c9876f5"
+    },
+    {
+      "path": "Data/WarGame/PC/130278/131544/ZZ_Win.dat",
+      "original": "1adcc75bb803761a9e1cb48eb4fd157899a3cde42222f4c62f0afff272280b7b",
+      "modified": "1eac41959e42c3db3a1125a2a60eff54dd5b7e8f7226dd1452aad95088599ce5",
+      "patch": "ZZ_Win.delta",
+      "sha256": "07f032c27f7e5c5bbf334e93454b59593bdee83c4311cc1174e06834f00c4c74"
+    },
+    {
+      "path": "Data/WarGame/PC/131544/NDF_Win.dat",
+      "original": "172e481d80b4e07c057b43b758191e389e5f79b34d0e566357f768a1e2be151b",
+      "modified": "18955d2921d5bd6bbdd5bde371c1cfb2df67cab6bfdf597d705c578e3757e63a",
+      "patch": "NDF_Win.delta",
+      "sha256": "b0dd2b4f26ed105d5aed2dc35a197b2ed663a895e8437c5a348103ee34fc5e82"
     }
   ],
   "files": [

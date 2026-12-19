@@ -88,7 +88,6 @@ internal sealed class PanelWindow : Form {
     readonly TextBox path = new TextBox { Dock=DockStyle.Fill, ReadOnly=true };
     readonly Label status = new Label { AutoSize=true, Margin=new Padding(0,16,0,12) };
     readonly Button toggle = new Button { AutoSize=true, MinimumSize=new Size(175,42) };
-    readonly Button restore = new Button { Text="恢复原版", AutoSize=true, Visible=false };
     readonly Button browse = new Button { Text="选择目录…", AutoSize=true };
     readonly Button details = new Button { Text="修改清单", AutoSize=true };
     readonly Button log = new Button { Text="切换记录", AutoSize=true };
@@ -109,7 +108,7 @@ internal sealed class PanelWindow : Form {
         layout.Controls.Add(title,0,0); layout.Controls.Add(path,0,1); layout.Controls.Add(browse,1,1);
         layout.Controls.Add(status,0,2); layout.SetColumnSpan(status,2);
         var actions=new FlowLayoutPanel {AutoSize=true,Dock=DockStyle.Fill,WrapContents=false};
-        actions.Controls.AddRange(new Control[]{toggle,restore,repair,details,log,diagnostics}); layout.Controls.Add(actions,0,3);
+        actions.Controls.AddRange(new Control[]{toggle,repair,details,log,diagnostics}); layout.Controls.Add(actions,0,3);
         layout.SetColumnSpan(actions,2); Controls.Add(layout);
         var backupTitle=new Label {Text="备份与状态目录（双击和后台共用）",AutoSize=true,Margin=new Padding(0,14,0,6)};
         layout.Controls.Add(backupTitle,0,4); layout.SetColumnSpan(backupTitle,2);
@@ -137,8 +136,7 @@ internal sealed class PanelWindow : Form {
                 if(engine!=null) { Directory.CreateDirectory(App.Home); File.WriteAllText(Path.Combine(App.Home,"game.txt"),game); }
             }
         };
-        toggle.Click+=(s,e)=>SwitchTo(mode=="vanilla" || mode=="previous");
-        restore.Click+=(s,e)=>SwitchTo(false);
+        toggle.Click+=(s,e)=>SwitchTo(mode=="vanilla");
         Shown+=(s,e)=>RefreshState();
         FormClosing+=(s,e)=> {if(switching)e.Cancel=true;};
     }
@@ -160,7 +158,7 @@ internal sealed class PanelWindow : Form {
         catch (Exception e) { MessageBox.Show(e.Message,Text); }
     }
     void RefreshState() {
-        path.Text=game??""; toggle.Enabled=false; log.Enabled=false; repair.Enabled=false; diagnostics.Enabled=false; restore.Visible=false; engine=null;
+        path.Text=game??""; toggle.Enabled=false; log.Enabled=false; repair.Enabled=false; diagnostics.Enabled=false; engine=null;
         if(game==null) { status.Text="请选择游戏安装目录。"; toggle.Text="启用 Mod"; return; }
         try {
             engine=new Controller(game,store); mode=engine.Status();
@@ -168,8 +166,8 @@ internal sealed class PanelWindow : Form {
             repair.Enabled=mode!="unknown"; diagnostics.Enabled=true;
             status.Text="当前状态　" + Controller.Label(mode) + "       发布版本　" + engine.Version;
             if(!String.IsNullOrEmpty(engine.RuntimeVersion))status.Text+="\r\n运行扩展　"+engine.RuntimeVersion;
-            toggle.Text=mode=="vanilla"?"启用 Mod":mode=="mod"?"恢复原版":mode=="previous"?"更新 Mod":mode=="unknown"?"无法切换":"修复并恢复原版";
-            restore.Visible=mode=="previous";
+            toggle.Text=mode=="vanilla"?"启用 Mod":mode=="mod"?"恢复原版":mode=="previous"?"自动卸载旧版":mode=="unknown"?"无法切换":"修复并恢复原版";
+            if(mode=="previous")status.Text+="\r\n卸载后将返回原版。请再点击“启用 Mod”安装本版。";
             toggle.Enabled=mode!="unknown"; log.Enabled=Directory.Exists(engine.State);
         } catch(Exception e) { engine=null; status.Text=e.Message; }
     }
@@ -298,6 +296,11 @@ internal sealed class Controller {
         RuntimeVersion=null;
         if(Pending)return "pending";
         string mode=Mode(Scan());
+        if(recovery!=null && (mode=="mixed" || mode=="previous"))return "previous";
+        // Older controllers could restore the three retail archives while leaving
+        // the loader or disabled assets behind. Check these before offering Enable.
+        if(mode=="vanilla" && recovery!=null && (File.Exists(Path.Combine(Game,"version_real.dll")) ||
+            recovery.Elements("file").Any(e=>File.Exists(Child(Game,Attr(e,"path"))))))return "previous";
         string runtimeProfile=Path.Combine(State,"model-loader.xml");
         if(mode!="vanilla" && mode!="unknown" && File.Exists(runtimeProfile) && File.Exists(Path.Combine(Game,"version.dll"))) {
             XElement runtime;
@@ -328,7 +331,7 @@ internal sealed class Controller {
     internal static string Label(string mode) {
         switch (mode) {
             case "vanilla": return "原版"; case "mod": return "Mod 已启用";
-            case "previous": return "旧版 Mod 已启用";
+            case "previous": return "检测到旧版 Mod 或残留文件";
             case "pending": return "上次切换中断"; case "mixed": return "部分文件已切换";
             default: return "文件版本不匹配";
         }
@@ -652,7 +655,7 @@ internal sealed class Controller {
                 if(kind=="copy") SaveCopy(payload,Cache(hash),hash);
                 else if(kind=="delta") {
                     string baseRel=Attr(item,"base"), baseHash=Digest(item,"original");
-                    if(!baseRel.StartsWith("Data/",StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("补丁源必须是原版数据。");
+                    if(!baseRel.StartsWith("Data/",StringComparison.OrdinalIgnoreCase) && baseRel!="Maps/WarGame/PC/CampDyn_ClimbNarodnaia_v11.dat") throw new InvalidDataException("补丁源必须是原版数据。");
                     if(!File.Exists(Cache(baseHash))) {
                         string original=Child(Game,baseRel); Verify(original,baseHash); SaveCopy(original,Cache(baseHash),baseHash);
                     }
