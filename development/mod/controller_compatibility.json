@@ -13,7 +13,8 @@
     "0.11.0-ew-test",
     "0.18.0-integrated-test",
     "0.22.3-integrated-test",
-    "0.44.0-integrated-test"
+    "0.44.0-integrated-test",
+    "0.45.0-integrated-test"
   ],
   "originals": [
     {
@@ -270,6 +271,10 @@
     },
     {
       "path": "mods/ztz85iia_model_probe/smoke_capture.wrgp.dll",
+      "sha256": "bed2eb1c15b50590dece0a6b998af34b3940b2cc47c826911b50784c27de1a7c"
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/smoke_capture.wrgp.dll",
       "sha256": "f99d050defab426020e9ee9e429606a78afb04aecac3acd78f6769cf080451ce"
     },
     {
@@ -287,6 +292,10 @@
     {
       "path": "mods/ztz85iia_model_probe/special_category.wrgp.dll",
       "sha256": "9ffbd607b271456eb3a014d526ce0da937ff3d6d534a0723b8ad8983be54f7df"
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/weapon_targets.json",
+      "sha256": "00bfca5c4f3f48b664ea46445773fa6d45e9e660ab35ad7b04aeaab14e8b3df2"
     },
     {
       "path": "mods/ztz85iia_model_probe/weapon_targets.json",
