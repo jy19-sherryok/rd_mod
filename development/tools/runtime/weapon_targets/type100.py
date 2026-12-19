@@ -349,7 +349,7 @@ def verify(d,report,stage,specs):
             choices=d.read(body(d,m['Transportable']))['TransportListAvailableForSpawn']
             allowed={1010:[SCV],1011:[SCV],1012:['Z-20','Z-8L','ZBL-09'],1013:['Z-20','ZBL-09']}
             by_name={c['name']:c['unit'] for c in db['cards']}
-            assert choices==[{'ref':by_name[name]} for name in allowed[card['serializer_id']]]
+            assert choices==[{'ref':by_name[name]} for name in allowed[card['serializer_id']]+['MENGSHI APC']]
             continue
         wm=d.read(body(d,m['WeaponManager']))
         assert wm['Salves']==card['stocks']

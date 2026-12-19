@@ -87,10 +87,10 @@ class CampaignTests(unittest.TestCase):
                 params = db.read(instance["InitialisationParameters"]["ref"])[0]
                 zones.append((side, params["DepartureZone"]))
         self.assertEqual(
-            zones, [(0, "Iyo"), (0, "Karatsu"), (1, "Osaka"), (1, "Thaechon")]
+            zones, [(0, "Iyo"), (1, "Osaka")]
         )
 
-    def test_story_decks(self):
+    def test_hidden_units_without_test_decks(self):
         import taipei as t
 
         arc = ub.Edat(ub.DIST / ub.TIER / "NDF_Win.dat")
@@ -104,7 +104,11 @@ class CampaignTests(unittest.TestCase):
             next(k for k in arc.entries if k.endswith("\\ndfscripting.ndfbin"))
         )
         imports = t.symbols(campaign, "IMPR")
-        groups = ub.editor(campaign).template
+        for name in ("Deck_UB_Taipei", "Deck_UB_AirAssault"):
+            self.assertNotIn(name, imports)
+            self.assertNotIn(name, exports)
+        self.assertEqual(imports["Deck_CN_JAP_INF_40"], 276)
+        self.assertEqual(imports["Deck_CN_URSS_HELI_12"], 182)
 
         def read(i):
             return db.read(i)[0]
@@ -136,26 +140,12 @@ class CampaignTests(unittest.TestCase):
             self.assertEqual(len(contexts), 2)
             for link in contexts:
                 self.assertEqual(read(link["ref"])["MotherCountry"], "SA")
-        for group, roster in zip(t.GROUPS, (t.TW, t.CN)):
-            self.assertEqual(imports[group[5]], group[3])
-            self.assertEqual(groups.read(group[1])[0]["MotherCountry"], group[6])
-            limits = read(exports[group[5]])["UnitLimitations"]
-            self.assertEqual(len(limits), len(roster))
-            for item, (inf, veh, lvl, count) in zip(limits, roster):
-                row = read(item["ref"])
-                self.assertEqual(row["Descriptor"]["ref"], ids.get(inf, inf))
-                self.assertEqual(row["Transporter"]["ref"], ids.get(veh, veh))
-                self.assertEqual(
-                    row["NbUnitByLevel"], [count if j == lvl else 0 for j in range(5)]
-                )
-                if inf in ids:
-                    m = dict(read(ids[inf])["Modules"])
-                    self.assertEqual(
-                        read(m["Transportable"]["ref"])[
-                            "TransportListAvailableForSpawn"
-                        ],
-                        [row["Transporter"]],
-                    )
+        for inf, veh in t.TRANSPORTS.items():
+            m = dict(read(ids[inf])["Modules"])
+            self.assertEqual(
+                read(m["Transportable"]["ref"])["TransportListAvailableForSpawn"],
+                [{"ref": ids[veh]}],
+            )
 
     def test_story_flags(self):
         import taipei as t

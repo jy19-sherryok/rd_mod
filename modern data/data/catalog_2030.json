@@ -8085,34 +8085,6 @@
     },
     {
       "country": "CHI",
-      "name": "重型反坦克组",
-      "class": "INF_AT",
-      "branch": "INF",
-      "origin": "中国",
-      "selection": "主选候选",
-      "prototype": false,
-      "evidence": "名录候选；不是逐台完成服役核验",
-      "source": "design",
-      "role_card": true,
-      "planning_roster": true,
-      "tags": [],
-      "reality_status": "待逐项核实；规划状态不等于服役状态",
-      "aliases": [],
-      "role_options": [],
-      "airframe_notes": "",
-      "source_refs": [],
-      "domain": "ground",
-      "service": "其他/尚未细分",
-      "naval_aviation": false,
-      "uav_group": "",
-      "id": "CHI_b169e5945e",
-      "display_name": "重型反坦克组",
-      "mechanism_tags": [
-        "主动烟雾 ×8"
-      ]
-    },
-    {
-      "country": "CHI",
       "name": "攻顶反坦克组",
       "class": "INF_AT",
       "branch": "INF",
@@ -32603,6 +32575,11 @@
       "country": "NK",
       "name": "MiG-23（对地任务卡）",
       "reason": "并入MiG-23ML的用途选项，不按挂载重复计数"
+    },
+    {
+      "country": "CHI",
+      "name": "重型反坦克组",
+      "reason": "步兵架设型 HJ-9 缺少依据，移除步兵编制，保留车载型"
     }
   ]
 }

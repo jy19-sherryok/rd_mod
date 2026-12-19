@@ -38,11 +38,11 @@ MENU = r"pc\ndf\patchable\misc\globals.ndfbin"
 UNITS = BASE / "130278/131544/ZZ_Win.dat"
 ART = BASE / "116084/130278/ZZ_4.dat"
 OVERLAY_INPUTS = {
-    UNITS: "738b883f5d094227e324cd6c5198f22b87780bcb957774eb13f5371d33a08083",
-    ART: "7f65783cd87921b93115d67ad0a095932c308ab5a87aa023403c2f723966eb97",
+    UNITS: "c167e89a38c8ddf9551f816138ba2d6dc391eab550eaddd4589007ccebb21146",
+    ART: "37c3475bf23cc643b629bbca42bd0763e337cf521ea300d5f427b5296e2bd9be",
 }
 SOURCES = {
-    BASE / "131544/NDF_Win.dat": "9588fdb3fbf85fd1ffdb261113fbd2332f36b1dbe88bbd9542ff93f0a6d51f16",
+    BASE / "131544/NDF_Win.dat": "74f158f0b1a52495c389016e381fbd274e7f71581579529be483ef72031fab02",
     PC / "48574/DataMap.dat": "2377b308e221db92d9b15ff55a9783904fbb874bd3fc1fa0de2e8803d61fb975",
     PC / "49964/58710/ZZ_Win.dat": "093d7f3ab105233559d90147403a8fc227cdee03894561cf927a9eb54e5c7573",
     BASE
@@ -210,14 +210,10 @@ def branch(member):
     if "TBattleGroupDescriptorManager" in a.classes:
         empty = integer(18, 2, 2, 0, 17, 0, 2, 1, 17, 0)
         start = integer(18, 2)
-        for side, groups in [(0, (95, 101)), (1, (152, 178))]:
-            start += integer(2, side, 17, len(groups))
-            for group in groups:
-                params = a.read(group)[0]["InitialisationParameters"]["ref"]
-                if group in (101, 178):
-                    zone = {101: "Karatsu", 178: "Thaechon"}[group]
-                    b.objects[params] = edit(b, params, {"DepartureZone": b.encode(b.string(zone))})
-                start += b.encode(b.ref(group, a.cls(group)))
+        for side, group, zone in [(0, 95, "Iyo"), (1, 152, "Osaka")]:
+            params = a.read(group)[0]["InitialisationParameters"]["ref"]
+            assert a.read(params)[0]["DepartureZone"] == zone
+            start += integer(2, side, 17, 1) + b.encode(b.ref(group, a.cls(group)))
         b.objects[92] = edit(
             b,
             92,
@@ -371,7 +367,7 @@ def build():
         + hashlib.md5(rb"assets\videos\campagne\ub.wmv").digest()
         + integer(1280, 960, 0)
     )
-    taipei.add_labels(lang, stock, Edat(UNITS))
+    taipei.add_labels(lang, Edat(UNITS))
     create(tier / "ZZ_Win.dat", lang, BASE / "116084/130278/ZZ_Win.dat")
     terrain = Edat(WORK / MAP.name)
     if struct.unpack_from("<2f", terrain.get(r"output\highdef.tms"), 584) != (

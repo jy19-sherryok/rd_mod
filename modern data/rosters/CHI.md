@@ -1,6 +1,6 @@
 # 中国：2030装备名录
 
-规划主表140，完整候选152。数值初稿已进入brainstorm。
+规划主表139，完整候选151。数值初稿已进入brainstorm。
 
 ⌖ 为对地侦察≥Very Good；特种优先归栏，其他海军航空归NAV并保留air/heli类型。
 
@@ -37,7 +37,6 @@
 | 轻装突击队 | INFANTRY | ground | 主表 | false | 主动烟雾 ×8 |
 | 预备役步兵 | INFANTRY | ground | 主表 | false | 主动烟雾 ×8 |
 | 轻型反坦克组 | INF_AT | ground | 主表 | false | 主动烟雾 ×8 |
-| 重型反坦克组 | INF_AT | ground | 主表 | false | 主动烟雾 ×8 |
 | 攻顶反坦克组 | INF_AT | ground | 主表 | false | 主动烟雾 ×8；攻顶；双向数据链 |
 | 便携防空组 | INF_AA | ground | 主表 | false | 主动烟雾 ×8 |
 | 火力支援组 | INF_SUPPORT | ground | 主表 | false | 主动烟雾 ×8 |

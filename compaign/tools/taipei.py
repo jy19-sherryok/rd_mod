@@ -1,4 +1,4 @@
-"""Two isolated campaign decks. Only the CampDyn_UB overlay is written."""
+"""Hidden campaign-only units and flag assets. Only the CampDyn_UB overlay is written."""
 
 import hashlib
 import math
@@ -36,61 +36,24 @@ LABELS = {
     20109: ("ROC TACOM", "ROC 指揮班"),
     20107: ("ROC RIFLEMEN '90", "ROC 步兵班 '90"),
 }
-TW = ((20109, 19487, 1, 1), (20107, 19352, 1, 30))
-CN = (
-    (135444, 135322, 1, 2),
-    (135178, 135322, 2, 6),
-    (135200, 135322, 2, 10),
-    (135466, 135322, 2, 12),
-)
-# Strategic labels and simulation country codes are separate. Never remap SA globally.
-GROUPS = [
-    (
-        3881,
-        3884,
-        3889,
-        276,
-        "Deck_CN_JAP_INF_40",
-        "Deck_UB_Taipei",
-        "ROC",
-        "SA",
-        "TAIPEI RESERVE BDE.",
-        "台北預備役旅",
-    ),
-    (
-        2312,
-        2327,
-        2333,
-        182,
-        "Deck_CN_URSS_HELI_12",
-        "Deck_UB_AirAssault",
-        "CHI",
-        "CHI",
-        "Z-20 AIR ASSAULT BDE.",
-        "直-20 空中突擊旅",
-    ),
-]
+TRANSPORTS = {20109: 19487, 20107: 19352}
 
 
 def token(s):
     return hashlib.sha256(("UB/taipei/" + str(s)).encode()).digest()[:7] + b"\x03"
 
 
-def add_labels(lang, stock, units):
-    for arc, suffix, labels in [
-        (stock, "battlegroup.dic", {token(g[5]): g[-2:] for g in GROUPS}),
-        (units, "unites.dic", {token(i): pair for i, pair in LABELS.items()}),
-    ]:
-        count = 0
-        for k in arc.entries:
-            if k.endswith("\\" + suffix) and "deprecated" not in k:
-                texts = {
-                    key: pair[int("\\tc\\" in k)].encode("utf-16le")
-                    for key, pair in labels.items()
-                }
-                lang[k] = extend_dictionary(arc.get(k), texts, {})
-                count += 1
-        assert count >= 2, (suffix, count)
+def add_labels(lang, units):
+    count = 0
+    for k in units.entries:
+        if k.endswith("\\unites.dic") and "deprecated" not in k:
+            texts = {
+                token(i): pair[int("\\tc\\" in k)].encode("utf-16le")
+                for i, pair in LABELS.items()
+            }
+            lang[k] = extend_dictionary(units.get(k), texts, {})
+            count += 1
+    assert count >= 2, count
 
 
 def flag_tgv(raw):
@@ -191,7 +154,7 @@ def patch_ui(member):
     return symbols(emit(b), "EXPR", additions=exports, namespace=("UI", "Components"))
 
 
-def symbols(member, section, additions=None, renames=None, namespace=("GFX", "Everything")):
+def symbols(member, section, additions=None, namespace=("GFX", "Everything")):
     """Extend Everything exports or retarget imports in the new campaign only."""
     raw, sections = unpack_ndf(member)
 
@@ -215,14 +178,8 @@ def symbols(member, section, additions=None, renames=None, namespace=("GFX", "Ev
     for name in namespace:
         parent = next(x for x in parent[2] if tokens[x[0]] == name)
     before = {tokens[x[0]]: x[1] for x in parent[2]}
-    if additions is None and renames is None:
+    if additions is None:
         return before
-    for old, (new, index) in (renames or {}).items():
-        assert before.pop(old) == index
-        node = next(x for x in parent[2] if tokens[x[0]] == old)
-        node[0] = len(tokens)
-        tokens.append(new)
-        before[new] = index
     for name, index in (additions or {}).items():
         assert name not in before
         parent[2].append([len(tokens), index, []])
@@ -297,7 +254,7 @@ def clone_unit(b, source, flag, units, exports):
             Selection=integer(17, len(selection)) + b"".join(selection),
         )
         modules[k] = {"ref": new}
-    for infantry, transport, _, _ in TW:
+    for infantry, transport in TRANSPORTS.items():
         if source != infantry:
             continue
         item = modules["Transportable"]["ref"]
@@ -333,68 +290,9 @@ def gameplay(member):
     units = {}
     for i in DONORS:
         units[i] = clone_unit(b, i, flag, units, exports)
-    for g, roster in zip(GROUPS, (TW, CN)):
-        limits = []
-        for inf, vehicle, level, count in roster:
-            numbers = [0] * 5
-            numbers[level] = count
-            assert {"ref": vehicle} in b.template.read(
-                dict(b.template.read(inf)[0]["Modules"])["Transportable"]["ref"]
-            )[0]["TransportListAvailableForSpawn"]
-            limitation = copy(
-                b,
-                119230,
-                Descriptor=ref(b, units.get(inf, inf)),
-                Transporter=ref(b, units.get(vehicle, vehicle)),
-                NbUnitByLevel=b.encode((17, [(2, n) for n in numbers])),
-            )
-            limits.append(ref(b, limitation))
-        exports[g[5]] = copy(
-            b, 119226, UnitLimitations=integer(17, len(limits)) + b"".join(limits)
-        )
     return symbols(emit(b), "EXPR", additions=exports)
-
-
-def pawns(member):
-    b = editor(member)
-    imports = {}
-    for pawn, bg, typ, slot, old, new, country, internal, *_ in GROUPS:
-        mods = dict(b.template.read(pawn)[0]["Modules"])
-        assert mods["BattleGroup"]["ref"] == bg and mods["TypeUnit"]["ref"] == typ
-        assert b.template.read(mods["BattleGroupUnitList"]["ref"])[0]["Deck"] == {
-            "import": slot
-        }
-        name = integer(29) + token(new)
-        fields = dict(
-            BattleGroupName=name,
-            BattleGroupShortName=name,
-            TitleHint=name,
-            MotherCountry=string(b, country),
-        )
-        if country == "ROC":
-            crest = copy(b, 25, FileName=string(b, FLAGS["Normal"], 28))
-            fields["TextureEscutcheon"] = ref(b, crest)
-        b.objects[bg] = edit(b, bg, fields)
-        b.objects[typ] = edit(b, typ, dict(MotherCountry=string(b, internal)))
-        imports[old] = (new, slot)
-    b.objects[2332] = edit(
-        b,
-        2332,
-        dict(
-            DivisionNationality=string(b, "CHI"),
-            DivisionName=integer(29) + token(GROUPS[1][5]),
-        ),
-    )
-    # Lower the borrowed destruction threshold for the smaller reserve formation.
-    battle = copy(b, 3081, MinimalUnitPointsForDestruction=integer(3, 1))
-    original = ref(b, 3081)
-    assert b.objects[3881].count(original) == 1
-    b.objects[3881] = b.objects[3881].replace(original, ref(b, battle))
-    return symbols(emit(b), "IMPR", renames=imports)
 
 
 def inject(files, ndf):
     files[GFX] = gameplay(ndf.get(GFX))
     files[UI] = patch_ui(ndf.get(UI))
-    key = next(k for k in files if k.endswith("\\ndfscripting.ndfbin"))
-    files[key] = pawns(files[key])

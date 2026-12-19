@@ -13,7 +13,7 @@ from fpv.deploy import ACTIVE
 from weapon_targets.aps import APSEditor
 from weapon_targets.c625 import BASE, DIST, WORK, baseline, appearance, mesh, retain_proxies
 from weapon_targets.china import DRAFT, TEST, RETIRED_TANKS, portraits, photo_path
-from weapon_targets import link_atgm_fx, z20, road, armor
+from weapon_targets import link_atgm_fx, z20, road, armor, riflemen
 
 from weapon_targets import flight as aviation
 
@@ -24,6 +24,7 @@ SKINS = {'WZ8':ART/'WZ8_paint.png','LGWZ8':ART/'LGWZ8_paint.png'}
 SKINS.update({key:ART/(key+'_paint.png') for key in ('GJ11AT','GJ11LB','LGGJ11AT','LGGJ11LB','ZCM502','Y20','LGY20','LPD071','GATE071')})
 CM_MESH = 'GameData:/Assets/3D/Units/ZZ_XJU9_ZCM502_CHI/ZZ_XJU9_ZCM502_CHI.Ase2NdfBin'
 SKINS.update({key:ART/(key+'_paint.png') for key in z20.KEYS+road.KEYS+armor.KEYS+armor.REFRESH+aviation.KEYS})
+SKINS.update({k:ART/(k+'_paint.png') for k in [*riflemen.MESHES,*riflemen.TRUCKS]})
 SKINS['APRON']=ART/'APRON_paint.png'
 SKINS['ZCHUTE']=ART/'ZCHUTE_paint.png'
 AIR = r'\units\chi\avions\000000'
@@ -78,6 +79,7 @@ def plan():
     aviation.extend(selected)
     from weapon_targets import cruise
     cruise.extend(selected, config['cruise'])
+    riflemen.extend(selected,units,weapons)
     return {c['id']:c for c in selected},selected
 
 
@@ -93,7 +95,14 @@ def sources():
                  ('assault_art.py','assault_rigs.py','ztz99.py','ztz99_art.py','armor_paint.py','prepare_armor_refresh.py','prepare_ztq15.py',
                   'ztq15_verified_pivots.json','armor_fit.py','armor_triangles.py','ztq_panels.py'))
     files.extend(ROOT/'development/tools/audit'/p for p in ('armor_rigs.py','armor_depth.py'))
-    files.extend(next(SOURCE.parent.glob(f'CN{i:03}_*.glb')) for i in (3,13,34))
+    files.extend(next(SOURCE.parent.glob(f'CN{i:03}_*.glb')) for i in (3,8,13,34))
+    files.extend((ROOT/'development/tools/model_probe').glob('squad_*.py'))
+    infantry=SOURCE.parent/'soldier'
+    files.extend(next((infantry/'Open3D').glob(f'01*/S{n:02}*.glb')) for n in {m[0] for m in riflemen.ROWS.values()})
+    files.append(next((infantry/'Open3D').glob('02*/W08*.glb')))
+    files.extend(next((infantry/'out source weapons').glob(pattern)) for pattern in
+                 ('Suffuse*.zip','pf-89*.zip','qbu191*.zip','qbu202*.zip','qbz-191*.zip','qbz-192*.zip',
+                  'qcq-171*.zip','qjz-89*.zip','qlz-87*.zip','QBZ95*.3mf','QJB201*.3mf'))
     files += [next(SOURCE.parent.glob('CN001_*.glb')), next(SOURCE.parent.glob('CN002_*.glb')), ROOT/'development/mod/chi_models.json']
     files += [ROOT/'development/tools/model_probe'/p for p in
               ('prepare_z20.py','z20_paint.py','road_art.py','prepare_road.py','segment_chi.py','prepare_rotary.py')]
@@ -306,7 +315,7 @@ def sync_position_altitude(editor,cards,specs):
         editor.patch(card['unit'],Modules=list(modules.items()))
 
 
-def check_airframe_buffer(spk, key):
+def check_airframe_buffer(spk, key, directory_offset=None):
     """Check the actual packed shell. FBX triangles alone miss split normals."""
     assert spk[:8]==b'MESHPCPC' and struct.unpack_from('<I',spk,8)==(7,)
     def row(table,index,fmt):
@@ -315,8 +324,8 @@ def check_airframe_buffer(spk, key):
         assert index<count and size==count*stride
         return struct.unpack_from(fmt,spk,start+index*stride)
     name=b'zz_xju9_'+key+b'_chi.ase2ndfbin'
-    entry=spk.index(name)
-    model,=struct.unpack_from('<H',spk,entry-5)
+    offset=spk.index(name)-5 if directory_offset is None else directory_offset+36
+    model,=struct.unpack_from('<H',spk,offset)
     first,count=row(112,model,'<HH')
     assert count
     for part in range(first,first+count):
@@ -345,7 +354,7 @@ def verify(d,report,stage,packed):
     cards = [c for c in db['cards'] if specs[c['id']].get('air') and not specs[c['id']].get('flight')]
     assert json.loads((stage/'chi-plan.json').read_bytes())==specs
     assert [c['name'] for c in cards]==['WZ-8','GJ-11 ATGM','GJ-11 LGB','Y-20']
-    assert len(db['link_air'])==4+sum('LINK' in s['tags'] for s in specs.values() if s.get('flight'))
+    assert len(db['link_air'])==5+sum('LINK' in s['tags'] for s in specs.values() if s.get('flight'))
     def guid(i):
         return '{{'+','.join(str(b) for b in bytes.fromhex(d.read(i)['DescriptorId']))+'}}'
     drones=[c for c in db['cards'] if 'UNMAN' in c['tags']]
@@ -417,7 +426,9 @@ def verify(d,report,stage,packed):
                 deck_socket(assets.get(path),True)
                 from weapon_targets import cruise_fx
                 cruise_fx.align(assets.get(path),True)
+                riflemen.verify_skeletons(assets.get(path))
     spk = assets.get(r'pc\mesh\pack\gfxdescriptor\mesh_all.spk')
+    riflemen.verify_meshes(spk,check_airframe_buffer)
     z20.verify(d,db['cards'],specs,spk,stage,guid)
     marines=d.read(body(d,dict(d.read(18881)['Modules'])['GroupeCombat']))
     model=d.read(marines['GfxWeaponModels']['ref'])
@@ -432,16 +443,17 @@ def verify(d,report,stage,packed):
             continue
         group=d.read(body(d,modules['GroupeCombat']))
         behavior=group['BehaviourDescriptor']
-        assert group==dict(marines,BehaviourDescriptor=behavior)
+        assert group==dict(marines,BehaviourDescriptor=behavior,GfxWeaponModels=group['GfxWeaponModels'])
+        riflemen.verify(d,group,c,specs[c['id']],db['cards'])
         size=specs[c['id']]['fields']['squad_size']
         assert u['Factory']==6 and size==d.read(body(d,modules['Damage']))['MaxDamages']
         assert d.read(behavior['ref'])==dict(d.read(marines['BehaviourDescriptor']['ref']),NbSoldatInGroupeCombat=size)
         squads[c['name']]=size
-    assert len(squads)==12
+    assert len(squads)==22
     road.verify(d,db,specs,spk,stage,guid)
     armor.verify(d,report,specs,spk)
     aviation.verify(d,report,specs,spk,stage)
-    print('PASS: LU ZHANDUI 90 models and animations',squads)
+    print('PASS: custom infantry meshes with LU ZHANDUI 90 animations',squads)
     recon=db['recon']
     scout=next(c for c in db['cards'] if c['unit']==recon['operator'])
     assert scout['serializer_id']==1012 and scout['stocks'][2]==3
@@ -616,8 +628,8 @@ def verify(d,report,stage,packed):
     # Gate and hull share exactly one atlas. Existing aircraft stay isolated.
     assert SKINS['LPD071'].read_bytes()==SKINS['GATE071'].read_bytes()
     ground=[k for k in tex.entries if r'\units\chi\000000' in k]
-    copies=[3]*(len(SKINS)-len(road.KEYS+armor.KEYS+armor.REFRESH)+2)+[6]
-    assert len(ground)==3*(9+len(road.KEYS+armor.KEYS))
+    copies=[3]*(len(SKINS)-len(road.KEYS+armor.KEYS+armor.REFRESH+riflemen.TRUCKS)+2)+[6]
+    assert len(ground)==3*(9+len(road.KEYS+armor.KEYS+riflemen.TRUCKS))
     assert set(Counter(tex.entries[k][1] for k in ground).values())=={3}
     assert set(Counter(hashlib.sha256(tex.get(k)).digest() for k in ground).values())=={3}
     assert sorted(Counter(tex.entries[k][1] for k in air).values())==copies

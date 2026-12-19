@@ -38755,125 +38755,6 @@
       ]
     },
     {
-      "id": "CHI_b169e5945e",
-      "name": "重型反坦克组",
-      "country": "CHI",
-      "branch": "INF",
-      "class": "INF_AT",
-      "domain": "ground",
-      "planning_roster": true,
-      "prototype": false,
-      "fields": {
-        "year": 2020,
-        "hp": 5,
-        "armor_front": 0,
-        "armor_sides": 0,
-        "armor_rear": 0,
-        "armor_top": 0,
-        "speed": 15,
-        "road_speed": null,
-        "combat_speed": 15,
-        "fuel": null,
-        "endurance_s": null,
-        "autonomy_km": null,
-        "ecm": 0,
-        "optics": 80,
-        "air_optics": 40,
-        "sea_optics": 80,
-        "stealth": 2.5,
-        "size_modifier": -0.15000000596046448,
-        "packs": 1,
-        "deploy_time_s": 10,
-        "available_rookie": 0,
-        "available_trained": 8,
-        "available_hardened": 6,
-        "available_veteran": 0,
-        "available_elite": 0,
-        "transport_capacity": 0,
-        "supply_capacity": 0,
-        "squad_size": 5,
-        "turn_time_s": 0.10000000149011612,
-        "acceleration_raw": 4030,
-        "deceleration_raw": 4030,
-        "altitude_m": null,
-        "prototype": false,
-        "training": "regular",
-        "size_class": "very_small",
-        "speed_unit": "km/h",
-        "command": false,
-        "amphibious": false,
-        "hardpoint_capacity": null,
-        "agility": "N/A",
-        "turn_radius_m": null,
-        "ground_vision_m": 3500,
-        "air_vision_m": 5600,
-        "sea_vision_m": 14000
-      },
-      "retail_unit_id": 18894,
-      "retail_name": "TÁNKÈ SHĀSHǑU",
-      "status": "initial_design",
-      "notes": [],
-      "abilities": [
-        {
-          "mechanism_id": "smoke_land",
-          "enabled": true,
-          "overrides": {},
-          "status": "draft_attachment"
-        }
-      ],
-      "loadouts": [
-        {
-          "id": "L_e1a22fd78334",
-          "name": "反坦克 · QBZ-191 / HJ-9",
-          "slots": [
-            {
-              "id": "s0",
-              "weapon_id": "W_c79bbac3c783",
-              "magazine": "m0",
-              "fire_on_move": true,
-              "hardpoint_cost": 0,
-              "overrides": {
-                "arme_code": 0
-              },
-              "display_name": "QBZ-191"
-            },
-            {
-              "id": "s1",
-              "weapon_id": "W_bfd71d337179",
-              "magazine": "m1",
-              "fire_on_move": false,
-              "hardpoint_cost": 0,
-              "overrides": {
-                "moving_accuracy": 0,
-                "shots_per_salvo": 1,
-                "display_rounds": 1,
-                "salvo_interval_s": 8
-              },
-              "display_name": "HJ-9"
-            }
-          ],
-          "magazines": {
-            "m0": 800,
-            "m1": 6
-          },
-          "status": "initial_design"
-        }
-      ],
-      "base_name": "重型反坦克组",
-      "tags": [
-        "反坦克",
-        "主动烟雾 ×8"
-      ],
-      "active_smoke_count": 8,
-      "recon": false,
-      "infantry_role": "反坦克",
-      "recommended_transports": [
-        "CHI_23c16994b5",
-        "CHI_5ab462333b",
-        "CHI_98d465cf90"
-      ]
-    },
-    {
       "id": "CHI_51f9219638",
       "name": "攻顶反坦克组",
       "country": "CHI",
@@ -39347,7 +39228,7 @@
       "loadouts": [
         {
           "id": "L_747daf4223c6",
-          "name": "火力支援 · QBZ-191 / QLZ-04 / QJZ-89",
+          "name": "火力支援 · QBZ-191 / QLU-11 / QJZ-89",
           "slots": [
             {
               "id": "s0",
@@ -39368,15 +39249,17 @@
               "hardpoint_cost": 0,
               "overrides": {
                 "caliber": "35mm",
-                "ground_max_m": 1575,
+                "ground_max_m": 1975,
                 "accuracy": 40,
-                "shots_per_salvo": 3,
-                "display_rounds": 3,
-                "shot_interval_s": 0.8,
-                "salvo_interval_s": 4,
-                "moving_accuracy": 0
+                "shots_per_salvo": 1,
+                "display_rounds": 1,
+                "shot_interval_s": 1,
+                "salvo_interval_s": 1.5,
+                "moving_accuracy": 0,
+                "physical": 5,
+                "simultaneous": 1
               },
-              "display_name": "QLZ-04"
+              "display_name": "QLU-11"
             },
             {
               "id": "s2",

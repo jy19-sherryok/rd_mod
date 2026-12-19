@@ -162,7 +162,7 @@ def catalog():
                             role=u['class'], tags=sorted(tags), fields=fields, slots=slots,
                             smoke=4 if u['id']==C625 else u.get('active_smoke_count',0),
                             model=model.get('family'), availability=model.get('status','unreviewed'))
-    assert len({c['platform'] for c in cards.values()})==152 and len(cards)==244
+    assert len({c['platform'] for c in cards.values()})==151 and len(cards)==243
     # The pre-existing KJ-2000 demonstrator has no entry in the draft. Add the
     # production appearance at the end of the catalog, leaving TEST intact.
     support = cards['L_93c329208525']
@@ -343,11 +343,13 @@ def build(packed, report, labels, stage):
             if 'deck_types' in spec:
                 filters[3]=[DECK_TYPES[v] for v in spec['deck_types']]
             type_fields['Filters']=list(filters.items())
-        if spec.get('ground') and spec.get('vehicle') in ('Z100FS','ZBD04A','ZBL09'):
+        if spec.get('ground') and spec.get('vehicle') in ('Z100FS','ZBD04A','ZBL09','MSAPC'):
             filters=dict(d.read(body(d,m['TypeUnit']))['Filters'])
             passengers = (18880,) if spec['vehicle']=='ZBD04A' else (18880,18881)
             if spec['vehicle']=='ZBL09':
                 passengers=(18880,18881,18888,18889,18894)
+            if spec['vehicle']=='MSAPC':
+                passengers=(18880,18881,18883,18888,18889,18890,18894,133474,127509)
             filters[3]=list(dict.fromkeys(t for uid in passengers for t in d.read(uid)['UnitTypeTokens']))
             type_fields['Filters']=list(filters.items())
         m['TypeUnit'] = module(m['TypeUnit']['ref'],'type',NameInMenuToken=name,**type_fields)
@@ -371,7 +373,9 @@ def build(packed, report, labels, stage):
             visual=d.read(body(d,marines))
             squad=clone(visual['BehaviourDescriptor']['ref'],'marine-formation',
                         NbSoldatInGroupeCombat=fields['squad_size'])
-            m['GroupeCombat']=module(marines['ref'],'marine-model',BehaviourDescriptor=ref(squad))
+            from weapon_targets import riflemen
+            pair=riflemen.visual(d,visual,spec,clone,ref)
+            m['GroupeCombat']=module(marines['ref'],'marine-model',BehaviourDescriptor=ref(squad),GfxWeaponModels=pair)
             changes['Factory']=6
         if symbol:
             changes.update({k:style[k] for k in ('IconeType','Category','AcknowUnitType')})
@@ -613,7 +617,9 @@ def build(packed, report, labels, stage):
             slots = spec['slots']
             if 'deck_types' in spec:
                 changes['UnitTypeTokens'] = [DECK_TYPES[v] for v in spec['deck_types']]
-            if spec.get('passenger'):
+            if 'strike' in spec or donor==133474 and 'soldiers' in spec:
+                turrets=riflemen.stations(spec,d,turrets,stocks,clone,ref)
+            elif spec.get('passenger'):
                 from weapon_targets import z20
                 turrets=z20.passengers(spec,d,turrets,stocks,clone,ref)
             elif donor==18883:
@@ -639,6 +645,8 @@ def build(packed, report, labels, stage):
         if spec.get('ground'):
             from weapon_targets import type100
             type100.configure(spec,d,m,changes,module)
+            if spec.get('vehicle')=='MSAPC':
+                changes['UnitTypeTokens']=filters[3]
             if spec.get('vehicle') in ('Z99A','Z99B'):
                 from weapon_targets.armor import mounts as tank_mounts
                 turrets=tank_mounts(d,turrets,clone,ref,spec['vehicle'])
@@ -845,7 +853,7 @@ def vehicle_models(packed, result, cards):
         installed[key] = (spec['platform'],app,mods['ApparenceModel'])
         e.patch(c['unit'],Modules=list(mods.items()))
         c[kind] = key
-    assert set(installed)==({'Z100','Z100FS','ZBD04A',*road.KEYS,*armor.KEYS} if ROSTER=='wz8' else set(TRUCKS+CARRIERS))
+    assert set(installed)==({'Z100','Z100FS','ZBD04A',*road.KEYS,*armor.KEYS,'MSLOG','MSAPC'} if ROSTER=='wz8' else set(TRUCKS+CARRIERS))
     return e.finish()
 
 
@@ -1126,7 +1134,7 @@ def arm_cards(packed, report, cards, labels):
         vehicle = spec['platform']==C625
         if vehicle and 'AB' in spec['tags']:
             continue
-        if card['donor'] in (19832,20837,133474,20478):
+        if card['donor'] in (19832,20837,133474,20478) and 'soldiers' not in spec:
             continue
         if spec['role']=='EW_GROUND' or 'ship' in spec:
             continue

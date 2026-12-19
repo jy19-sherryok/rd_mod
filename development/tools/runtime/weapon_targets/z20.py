@@ -324,6 +324,7 @@ def verify(d,cards,specs,spk,stage,guid):
                 full=[{'ref':fleet[k]['unit']} for k in expected]
                 if c['serializer_id'] in (1012,1013,1038,1039,1040):
                     full.append({'ref':next(r['unit'] for r in cards if r.get('vehicle')=='ZBL09')})
+                full.append({'ref':next(r['unit'] for r in cards if r.get('vehicle')=='MSAPC')})
                 assert links==full
                 assert mod('Transportable')['Categories']==['infanterie','barge']
                 riders.add(c['serializer_id'])

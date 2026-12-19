@@ -28,6 +28,8 @@ python compaign/tools/test_business.py
 
 ## 台北空中突击测试
 
+以下为历史记录。当前包已删除台北预备役旅和直-20 空中突击旅的战役编制、开局部署和旅名，恢复双方各一枚模板棋子。保留地图通路和未编入任何旅的隐藏单位、旗帜资源。旧存档可能保留旧部署。
+
 从 Solo 新开 unfinished business。第 0 回合选中福州的 Z-20 AIR ASSAULT BDE.，右键宜兰以东的 EAST 海区。行动点从 5 变为 1。结束回合，第 1 回合右键台北，选择 PLANNED ATTACK，再点 Launch Battle。
 
 | 驻地 | 旅 | 开局编制 |

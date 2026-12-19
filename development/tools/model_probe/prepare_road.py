@@ -33,7 +33,7 @@ def make(index,key):
     for name,pos in p.items():
         if name.startswith('Roue_'):
             piv[name]=node(name,node(name.replace('Roue_','Roue_Elev_'),root,pos))
-    if index!=13:
+    if index not in (13,'13M'):
         turn=node('Tourelle_01',root,p['Tourelle_01'])
         tilt=node('Axe_Canon_01',turn,Vector(p['Canon_01'])-Vector(p['Tourelle_01']))
         gun=node('Canon_01',tilt)
@@ -80,6 +80,10 @@ def make(index,key):
 
 
 if __name__=='__main__':
+    if '--mengshi' in sys.argv:
+        make(8,'MSAPC')
+        make('13M','MSLOG')
+        sys.exit(0)
     for i,key in [(3,'Z09CMD'),(3,'ZBL09'),(13,'SX2300'),(34,'PCL161'),(34,'PCL161L')]:
         if '--ifv' not in sys.argv or i==3:
             make(i,key)
