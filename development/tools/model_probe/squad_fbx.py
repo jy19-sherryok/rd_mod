@@ -70,7 +70,28 @@ def export(k, v, f, uv, weights):
     bmesh.ops.delete(
         bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS"
     )
+    # A face is an open surface with eye sockets and a neck opening. Blender's
+    # volume heuristic can invert it after decimation, depending on weapon budget.
+    # Keep authored winding for the face atlas tile, including the eyeballs.
+    layer = bm.loops.layers.uv.active
+    face = [
+        p
+        for p in bm.faces
+        if all(l[layer].uv.x < 0.25 and l[layer].uv.y > 0.5 for l in p.loops)
+    ]
+    original = {p: p.normal.copy() for p in face}
     bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
+    bm.normal_update()
+    for p, normal in original.items():
+        if p.normal.dot(normal) < 0:
+            p.normal_flip()
+    bm.normal_update()
+    center = sum((p.calc_center_median() for p in face), face[0].normal * 0) / len(face)
+    volume = sum(
+        p.normal.dot(p.calc_center_median() - center) * p.calc_area() for p in face
+    )
+    assert volume > 0.01, (k, len(face), volume)
+    print("FACE", k, len(face), round(volume, 5))
     bm.to_mesh(mesh)
     bm.free()
     mesh.update()

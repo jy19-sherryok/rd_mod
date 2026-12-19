@@ -156,26 +156,53 @@ def facepaint(pix):
     mask = Image.new("L", (512, 512))
     draw = ImageDraw.Draw(mask)
     for pts in [
-        [(117, 175), (135, 180), (184, 223), (167, 219), (152, 210), (125, 199)],
-        [(108, 201), (132, 210), (154, 232), (130, 224)],
-        [(320, 218), (354, 180), (395, 165), (388, 184), (367, 192), (340, 216)],
-        [(348, 224), (372, 201), (399, 193), (380, 211)],
-        [(176, 79), (198, 78), (221, 117), (198, 108)],
+        [(111, 200), (147, 220), (205, 255), (223, 277), (182, 273), (118, 242)],
+        [(121, 258), (155, 267), (192, 292), (164, 304), (128, 286)],
+        [(288, 271), (326, 235), (393, 196), (387, 239), (341, 265), (299, 283)],
+        [(314, 295), (351, 264), (387, 249), (383, 281), (336, 305)],
+        [(147, 77), (196, 78), (241, 146), (201, 136)],
+        [(227, 78), (264, 80), (290, 130), (260, 124)],
     ]:
-        if pts[0][1] > 150:
-            pts = [(x + (20 if x < 256 else -20), y + 47) for x, y in pts]
-        draw.polygon(pts, fill=215)
+        draw.polygon(pts, fill=255)
     rng = np.random.default_rng(15)
-    a = np.array(mask.filter(ImageFilter.GaussianBlur(1.6))) / 255
-    a = np.clip(a * rng.normal(0.94, 0.12, a.shape), 0, 1)[:, :, None]
-    return pix * (1 - a) + a * (
-        np.array([157, 163, 161]) + pix.mean(2, keepdims=True) * 0.13
-    )
+    a = np.array(mask.filter(ImageFilter.GaussianBlur(1.8))) / 255
+    a = np.clip(a * rng.normal(0.99, 0.07, a.shape), 0, 1)[:, :, None]
+    pigment = np.array([202, 210, 213]) + (pix.mean(2, keepdims=True) - 90) * 0.32
+    return pix * (1 - a) * 0.83 + a * pigment
+
+
+def level_marine(raw):
+    """Use the same helmet's upright fit on S15 to undo S08's baked firing pose."""
+    from scipy.spatial.transform import Rotation
+
+    def helmet(items):
+        return next((v, uv) for k, v, _, uv, _ in items if k == 5 and len(v) > 300)
+
+    a, uv = helmet(raw)
+    b, target = helmet(parts(15))
+    distance, index = cKDTree(target).query(uv)
+    use = (distance < 1e-5) & (a[:, 1] > 1.61)
+    x, y = a[use], b[index[use]]
+    rot, residual = Rotation.align_vectors(y - y.mean(0), x - x.mean(0))
+    assert len(x) > 300 and residual / np.sqrt(len(x)) < 0.001
+    scalp = next(v for k, v, *_ in raw if k == 0)
+    anchor = (scalp.min(0) + scalp.max(0)) / 2
+    top = x.mean(0)
+    for k, v, *_ in raw:
+        if k == 0 or (k == 5 and len(v) > 300):
+            aligned = rot.apply(v - top) + top
+            # Blend only the neck into the original collar. The chin and straps
+            # must follow the rigid helmet, including the lower edge of the jaw.
+            t = np.clip((v[:, 1] - 1.475) / 0.075, 0, 1)[:, None] if k == 0 else 1
+            aligned[:, [0, 2]] += anchor[[0, 2]] - top[[0, 2]]
+            v[:] += (aligned - v) * t
 
 
 @lru_cache(None)
 def model(n):
     raw = list(parts(n))
+    if n == 8:
+        level_marine(raw)
 
     def main(idx):
         return next(x[1] for x in raw if x[0] == idx)
