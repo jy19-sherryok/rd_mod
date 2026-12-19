@@ -1,6 +1,6 @@
 # 中国：2030装备名录
 
-规划主表139，完整候选151。数值初稿已进入brainstorm。
+规划主表138，完整候选150。数值初稿已进入brainstorm。
 
 ⌖ 为对地侦察≥Very Good；特种优先归栏，其他海军航空归NAV并保留air/heli类型。
 
@@ -195,7 +195,6 @@
 |---|---|---|---|---|---|
 | J-16D | EW_AIR | air | 主表 | false | 电子战 |
 | 武装侦察组 ⌖ | INFANTRY | ground | 主表 | false | 打击FPV；主动烟雾 ×8 |
-| 特战分队 ⌖ | INFANTRY | ground | 主表 | false | 打击FPV；主动烟雾 ×8 |
 | 战斗工兵 | INF_SUPPORT | ground | 主表 | false | 工兵；主动烟雾 ×8 |
 | KJ-500 | AWACS | air | 主表 | false | 预警 |
 | KJ-3000（前瞻候选） | AWACS | air | 主表 | true | 预警 |

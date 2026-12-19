@@ -22,14 +22,17 @@ def add_ring(packed,spec):
     return editor.finish()
 
 
-def verify_ring(old,db,spec):
+def verify_ring(old,db,spec,private_names):
     selectors=set()
     for uid in spec['operators']:
         modules=dict(old.read(uid)['Modules'])
         assert modules['Halo']=={'ref':20998}
         modules['Halo']=dict(db.read(uid)['Modules'])['Halo']
         selectors.add(modules['Halo']['ref'])
-        assert db.read(uid)==dict(old.read(uid),Modules=[list(pair) for pair in modules.items()])
+        expected=dict(old.read(uid),Modules=[list(pair) for pair in modules.items()])
+        if uid in private_names:
+            expected['NameInMenuToken']=private_names[uid]
+        assert db.read(uid)==expected
     outer,=selectors
     for original,field in [(20998,'Default'),(34544,'Depiction'),(47435,'DepictionTemplate')]:
         row=db.read(outer)

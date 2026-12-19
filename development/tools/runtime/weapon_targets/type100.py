@@ -328,7 +328,7 @@ def verify(d,report,stage,specs):
         if n.endswith(r'\localisation\unites.dic'):
             lang=dictionary(loc.get(n))
             for c in cards+[dict(name='ZTZ-85-IIA',name_token=d.read(20066)['NameInMenuToken']),dict(name='ZTZ-85-III',name_token=d.read(20067)['NameInMenuToken'])]:
-                assert lang[bytes.fromhex(c['name_token'])].decode('utf-16le')==c['name']
+                assert lang[bytes.fromhex(c['name_token'])].decode('utf-16le')==(' ' if c in cards else '')+c['name']
     tank,scv,*passengers=cards
     assert [c['name'] for c in cards[:2]]==['ZTZ-100',SCV]
     assert [c['price'] for c in cards[:2]]==[220,80]
@@ -347,9 +347,9 @@ def verify(d,report,stage,specs):
                                               ('rookie','trained','hardened','veteran','elite')]
         if card in passengers:
             choices=d.read(body(d,m['Transportable']))['TransportListAvailableForSpawn']
-            allowed={1010:[SCV],1011:[SCV],1012:['Z-20','Z-8L','ZBL-09'],1013:['Z-20','ZBL-09']}
+            allowed={1010:[SCV],1011:[SCV],1012:['ZBL-09','Z-20','Z-8L'],1013:['ZBL-09','Z-20']}
             by_name={c['name']:c['unit'] for c in db['cards']}
-            assert choices==[{'ref':by_name[name]} for name in allowed[card['serializer_id']]+['MENGSHI APC']]
+            assert choices==[{'ref':by_name[name]} for name in ['MENGSHI APC']+allowed[card['serializer_id']]]
             continue
         wm=d.read(body(d,m['WeaponManager']))
         assert wm['Salves']==card['stocks']

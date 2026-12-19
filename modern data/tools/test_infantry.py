@@ -26,13 +26,14 @@ def main():
             assert model.can_embark(vehicle, squad) == eligible
             assert not model.can_embark(vehicle, squad, occupied=1)
 
-    for country, count in [("CHI", 22), ("US", 32)]:
+    for country, count in [("CHI", 20), ("US", 32)]:
         group = [u for u in passengers if u["country"] == country]
         assert len(group) == count
         roles = Counter(u["infantry_role"] for u in group)
         assert all(roles[r] >= 2 for r in ("机械化", "摩托化", "侦察", "反坦克"))
         assert all(roles[r] == 1 for r in ("预备役", "冲击大班", "反人员特种", "专业飞手",
-                                            "精英狙击", "火力支援", "蛙人特种", "空降", "指挥"))
+                                            "精英狙击", "火力支援", "空降", "指挥"))
+        assert roles["蛙人特种"] == (1 if country=="US" else 0)
         assert roles["防空"] >= 1
         for u in group:
             role, f = u["infantry_role"], u["fields"]

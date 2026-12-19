@@ -345,7 +345,7 @@ int main(){
         assert(data::chi_ew_units.empty() && data::chi_illum_units.empty() && data::chi_engineer_units.empty());
     } else {
         if(!data::zbl_command_units.empty()) {
-            assert(data::chi_land_units.size()==36);
+            assert(data::chi_land_units.size()==35);
             assert(data::chi_engineer_units.size()==1);
             assert(data::zbl_command_units.size()==1 && data::zbl_transport_units.size()==1);
             assert(data::chi_heli_units.size()==6 && data::chi_fpv_units.size()==2);

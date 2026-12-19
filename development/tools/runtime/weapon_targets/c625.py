@@ -408,7 +408,11 @@ def verify(old,d,r,c,stage):
         from weapon_targets.china import RETIRED_TANKS
         prefix=[row for row in old.read(oid)[key]
                 if (row[1] if key=='PactUnitIds' else row)['ref'] not in RETIRED_TANKS.values()]
-        assert d.read(oid)==dict(old.read(oid),**{key:prefix+[item]+extra})
+        expected=prefix+[item]+extra
+        if key=='PlayableUnits' and RETIRED_TANKS:
+            from weapon_targets.china import menu_order
+            expected=menu_order(d,expected,r)
+        assert d.read(oid)==dict(old.read(oid),**{key:expected})
     m = dict(u['Modules'])
     assert d.read(body(d,m['CompanyUnit']))['CompanyDescriptor']['ref']==rec['company']
     label = d.read(body(d,dict(d.read(rec['company'])['Modules'])['Label']))

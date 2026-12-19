@@ -198,8 +198,10 @@ def verify():
         assert d.read(body(d,mods['TypeUnit']))['TypeUnitValue']==ROLE_FPV
         assert d.cls(body(d,mods['MouvementHandler']))=='TMouvementHandlerHelicopterDescriptor'
     from weapon_targets.fpv_control import verify_ring
-    verify_ring(old,d,r['fpv_control'])
+    private_names = china.private_menu_names(old,d,r)
+    verify_ring(old,d,r['fpv_control'],private_names)
     expected.update(r['fpv_control']['operators'])
+    expected.update(private_names)
     changed={i for i in range(len(old.o)) if old.o[i]!=d.o[i]}
     assert changed==expected
     root_changed={i for i in range(len(baseline.o)) if baseline.o[i]!=d.o[i]}
@@ -278,8 +280,11 @@ def verify_tags(d,r,spec):
     assert '\n'.join(panel_tags.header()) in compiled
     loc=Edat(STAGE/'ZZ_Win.dat')
     languages=[dictionary(loc.get(n)) for n in loc.entries if n.endswith(r'\localisation\unites.dic')]
+    from weapon_targets import china
+    priority = china.menu_tokens(d,r)
     assert languages and len(panel_tags.labels())==6
     for lang in languages:
+        assert all(lang[bytes.fromhex(t)].decode('utf-16le').startswith(' ') for t,_ in priority.values())
         assert all(lang[k]==v for k,v in panel_tags.labels().items())
         for row in tags['ammo']:
             name=lang.get(bytes.fromhex(d.read(row['id']).get('Name','')),b'').decode('utf-16le')
@@ -290,7 +295,7 @@ def verify_tags(d,r,spec):
         roster={c['serializer_id']:c for c in r['china']['cards']}
         keys=[bytes.fromhex(d.read(i)['NameInMenuToken']) for i in (18882,18893,roster[1047]['unit'])]
         for lang in languages:
-            assert [lang[k].decode('utf-16le') for k in keys]==["LÌ JIÀN '90",'LÌ JIÀN','lijian 20']
+            assert [lang[k].decode('utf-16le') for k in keys]==["LÌ JIÀN '90",'LÌ JIÀN',' lijian 20']
         for sid in (1044,1045):
             for index,weapon in enumerate(roster[sid]['equipment']):
                 key=bytes.fromhex(d.read(weapon['ammo'])['Name'])

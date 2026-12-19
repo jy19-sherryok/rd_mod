@@ -17,7 +17,7 @@ RAW = {
     "192": (0, 1, 0.79, 0.38),
     "191U": (1, -1, 1.04, 0.32),
     "202": (1, 1, 1.28, 0.32),
-    "171": (1, -1, 0.65, 0.43),
+    "171": (1, 1, 0.65, 0.40),
     "89J": (0, 1, 1.64, 0.13),
     "87": (1, -1, 1.04, 0.39),
     "69": (0, -1, 1.40, 0.46),
@@ -228,6 +228,47 @@ def original(k):
     return p, t, c
 
 
+def exterior(v, f, c, pitch):
+    """Fuse the launch tube, end caps, optic and mounts before simplifying."""
+    from scipy import ndimage as ndi
+    from skimage.measure import marching_cubes
+
+    left = v.min(0) - 4 * pitch
+    q = (v - left) / pitch
+    field = np.zeros(np.ceil(q.max(0) + 5).astype(int), bool)
+    samples = []
+    sources = []
+    # Rasterize each triangle on rows along its shortest side.
+    for number, tri in enumerate(q[f]):
+        i = np.argmin(np.linalg.norm(tri - np.roll(tri, 1, axis=0), axis=1))
+        a, b, d = tri[(i + 1) % 3], tri[i - 1], tri[i]
+        nu = 2 + int(1.8 * max(np.linalg.norm(b - a), np.linalg.norm(d - a)))
+        nv = 2 + int(1.8 * np.linalg.norm(d - b))
+        edge = np.linspace(b - a, d - a, nv)
+        pts = a + np.linspace(0, 1, nu)[:, None, None] * edge
+        subset = pts[::3, ::3].reshape(-1, 3)
+        samples.append(subset)
+        sources.extend([number] * len(subset))
+        field[tuple(np.rint(pts.reshape(-1, 3)).astype(int).T)] = True
+    filled = ndi.binary_fill_holes(ndi.binary_closing(field, iterations=2))
+    # Fill enclosed tube sections even when the source has open barrel ends.
+    for i in range(len(filled)):
+        filled[i] = ndi.binary_fill_holes(filled[i])
+    labels, num = ndi.label(filled)
+    keep = np.bincount(labels.ravel()) >= 48
+    keep[0] = False
+    density = ndi.gaussian_filter(keep[labels].astype("f"), 0.88)
+    pts, tris, _, _ = marching_cubes(
+        density, 0.49, gradient_direction="ascent", allow_degenerate=False
+    )
+    p, t = decimate(pts.astype(float) * pitch + left, tris, 2600)
+    # Transfer material from samples over the whole triangle, including
+    # the long olive tube faces whose centres are far from their ends.
+    origins = np.vstack(samples) * pitch + left
+    near = np.asarray(sources)[cKDTree(origins).query(p[t].mean(1))[1]]
+    return p, t, c[near]
+
+
 def build(k):
     verts = []
     faces = []
@@ -260,7 +301,7 @@ def build(k):
         if k in ("191U", "202"):
             box((0.04, 0, 0.020), (0.104, 0.029, 0.075))
         if k == "171":
-            cylinder(0.103, 0.31, 0.012, STEEL, -0.010, 0.002)
+            cylinder(-0.21, -0.008, 0.013, STEEL, -0.010, -0.002)
         if k == "201Y":
             v[:, 0] *= 1.08
             box((0.01, 0.076, -0.05), (0.19, 0.115, 0.14), OLIVE)
@@ -272,7 +313,7 @@ def build(k):
             v *= 0.82
             box((-0.08, 0, 0), (0.28, 0.10, 0.112))
             pipe((0, 0.05, -0.06), (0, 0.161, -0.06), 0.109, STEEL)
-            legs(0, -0.08, 0.32)
+            # The infantry pose carries the launcher without its ground tripod.
         if k in ("98", "98T"):
             box((0.08, 0.112, 0.043), (0.18, 0.084, 0.11), OLIVE)
             cylinder(-0.055, 0.196, 0.043, DARK, 0.069, 0.124)
@@ -308,7 +349,10 @@ def build(k):
         box((-0.37, 0, 0), (0.043, 0.035, 0.12))
     else:
         raise ValueError(k)
-    return np.vstack(verts), np.vstack(faces), np.vstack(colors)
+    mesh = np.vstack(verts), np.vstack(faces), np.vstack(colors)
+    if k in ("6", "12", "69", "89", "89A", "98", "98T", "87", "04", "11"):
+        return exterior(*mesh, 0.004 if k in ("12", "98", "98T") else 0.003)
+    return mesh
 
 
 if __name__ == "__main__":

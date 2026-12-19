@@ -304,7 +304,7 @@ def verify(d,cards,specs,spk,stage,guid):
         image=texture_entry(d.read(unit['TextureForInterface']['ref'])['FileName'])
         assert hashlib.sha256(icons.get(image)).hexdigest()==c['texture_sha256']
         for lang in languages:
-            assert lang[bytes.fromhex(unit['NameInMenuToken'])].decode('utf-16le')==c['name']
+            assert lang[bytes.fromhex(unit['NameInMenuToken'])].decode('utf-16le')==' '+c['name']
             for item in c.get('equipment',[]):
                 token=d.read(item['ammo'])['Name']
                 assert lang[bytes.fromhex(token)].decode('utf-16le')==item['label']
@@ -321,10 +321,10 @@ def verify(d,cards,specs,spk,stage,guid):
                 expected=['Z20TR'] if c['serializer_id'] in (1012,1013,1034,1035) else []
                 if c['serializer_id'] in (1012,1038,1039,1040):
                     expected.append('Z8LTR')
-                full=[{'ref':fleet[k]['unit']} for k in expected]
+                full=[{'ref':next(r['unit'] for r in cards if r.get('vehicle')=='MSAPC')}]
                 if c['serializer_id'] in (1012,1013,1038,1039,1040):
                     full.append({'ref':next(r['unit'] for r in cards if r.get('vehicle')=='ZBL09')})
-                full.append({'ref':next(r['unit'] for r in cards if r.get('vehicle')=='MSAPC')})
+                full.extend({'ref':fleet[k]['unit']} for k in expected)
                 assert links==full
                 assert mod('Transportable')['Categories']==['infanterie','barge']
                 riders.add(c['serializer_id'])

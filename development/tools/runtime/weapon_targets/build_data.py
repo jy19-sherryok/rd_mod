@@ -263,6 +263,10 @@ def main():
     result['interceptors']=interception_recipe(editor,original,result,config['interception']['radar_multiplier'])
     airborne.extend(editor,result['china']['cards']+result['airdrop']['cards'])
     china.retire_tanks(editor,result)
+    names = china.menu_tokens(editor.db, result)
+    for uid, (source_name, private_name) in names.items():
+        if private_name != source_name:
+            editor.patch(uid,NameInMenuToken=private_name)
     from weapon_targets import smoke_stock
     smoke_stock.prepare(editor,result)
     packed,after=editor.finish()
@@ -285,7 +289,7 @@ def main():
     from weapon_targets import panel_tags
     labels.update(panel_tags.labels())
     loc = Edat(ACTIVE/'130278/131544/ZZ_Win.dat')
-    loc.write(STAGE/'ZZ_Win.dat', {n:china.localize(loc.get(n), labels, result['china']) for n in loc.entries
+    loc.write(STAGE/'ZZ_Win.dat', {n:china.menu_labels(china.localize(loc.get(n), labels, result['china']), names) for n in loc.entries
                                   if n.endswith(r'\localisation\unites.dic')})
     tags=catalog(after,result,config['ammo_tags'])
     # Use the final airframe bounds for every fixed wing regardless of country or deck tab.

@@ -372,14 +372,17 @@ def verify(d,report,stage,packed):
     uid,aid=(report['c625'][key] for key in ('unit','aa'))
     original=dict(base.read(uid)['Modules'])
     original['ApparenceModel']=dict(d.read(uid)['Modules'])['ApparenceModel']
-    assert d.read(uid)==dict(base.read(uid),Modules=[list(pair) for pair in original.items()])
+    assert d.read(uid)==dict(base.read(uid),PositionInMenu=-1,Modules=[list(pair) for pair in original.items()])
     assert d.read(aid)==dict(base.read(aid),MissileDescriptor=d.read(aid)['MissileDescriptor'],
                             PorteeMaximaleProjectile=1.5*base.read(aid)['PorteeMaximaleHA'])
     from weapon_targets.fpv_control import verify_ring
-    verify_ring(base,d,report['fpv_control'])
+    from weapon_targets.china import private_menu_names
+    private = private_menu_names(base,d,report)
+    verify_ring(base,d,report['fpv_control'],private)
     from weapon_targets.type100 import RESTORE, verify as verify_ground
     verify_ground(d,report,stage,specs)
     changed=[*RESTORE,*RETIRED_TANKS.values(),serial,catalog,link,uid,aid,report['naval']['main'],*report['fpv_control']['operators']]
+    changed.extend(i for i in private if i not in changed)
     changed.extend(p['unit'] for p in report['full_salvo']['planes'] if p['unit']<len(base.o))
     from weapon_targets.gun_classes import reclassifications
     # Compare the asset snapshot with the final range plan, independently
@@ -413,7 +416,11 @@ def verify(d,report,stage,packed):
     ids=[row for row in base.read(serial)['PactUnitIds'] if row[0] not in RETIRED_TANKS]
     playable=[v for v in base.read(catalog)['PlayableUnits'] if v['ref'] not in RETIRED_TANKS.values()]
     assert d.read(serial)['PactUnitIds']==ids+[[c['serializer_id'],{'ref':c['unit']}] for c in combined]
-    assert d.read(catalog)['PlayableUnits']==playable+[{'ref':c['unit']} for c in combined]
+    from weapon_targets.china import menu_order
+    actual=d.read(catalog)['PlayableUnits']
+    assert actual==menu_order(d,playable+[{'ref':c['unit']} for c in combined],report)
+    assert all(d.read(c['unit'])['PositionInMenu']==-1 for c in combined)
+    assert all(d.read(c['unit']).get('AliasName')!='TE ZHAN' for c in combined)
     assert not set(RETIRED_TANKS).intersection(dict(d.read(serial)['PactUnitIds']))
     for retired in RETIRED_TANKS.values():
         assert d.read(retired)==dict(base.read(retired),ShowInMenu=[False]*5,MaxPacks=0,MaxDeployableAmount=[0]*5)
@@ -449,7 +456,7 @@ def verify(d,report,stage,packed):
         assert u['Factory']==6 and size==d.read(body(d,modules['Damage']))['MaxDamages']
         assert d.read(behavior['ref'])==dict(d.read(marines['BehaviourDescriptor']['ref']),NbSoldatInGroupeCombat=size)
         squads[c['name']]=size
-    assert len(squads)==22
+    assert len(squads)==21
     road.verify(d,db,specs,spk,stage,guid)
     armor.verify(d,report,specs,spk)
     aviation.verify(d,report,specs,spk,stage)
@@ -618,7 +625,7 @@ def verify(d,report,stage,packed):
         for lang in languages:
             if spec['slots']:
                 assert lang[bytes.fromhex(ammo['Name'])].decode('utf-16le')==slot['label']
-            assert lang[bytes.fromhex(card['name_token'])].decode('utf-16le')==card['name']
+            assert lang[bytes.fromhex(card['name_token'])].decode('utf-16le')==' '+card['name']
             assert all('TEST' in lang[bytes.fromhex(t)].decode('utf-16le').upper()
                        for t in [*db['tests'].values(),report['c625']['name_token']])
         icon = texture_entry(d.read(u['TextureForInterface']['ref'])['FileName'])

@@ -23,6 +23,65 @@ RETIRED_TANKS = {984:126643, 985:126813} if ROSTER=='wz8' else {}
 TEST = tuple(uid for uid in TEST if uid not in RETIRED_TANKS.values())
 
 
+def menu_groups(d, cards, report):
+    """Rank production and legacy additions ahead of retail without changing deck IDs."""
+    fresh = {report["c625"]["unit"]}
+    for section in ("china", "naval", "airdrop", "landing"):
+        fresh.update(row["unit"] for row in report.get(section, {}).get("cards", []))
+    ranks = {}
+    for row in cards:
+        uid = row["ref"]
+        name = d.read(uid).get("ClassNameForDebug", "")
+        ranks[uid] = 0 if uid in fresh else 1 if name.startswith(("Unit_RD_", "Unit_XJU9_")) else 2
+    return ranks
+
+
+def menu_order(d, cards, report):
+    ranks = menu_groups(d, cards, report)
+    return sorted(cards, key=lambda row: ranks[row["ref"]])
+
+
+def menu_tokens(d, report):
+    """The armory re-sorts by translated label. Give shared retail labels a private copy."""
+    rows = d.read(report['c625']['catalog'])['PlayableUnits']
+    ranks = menu_groups(d, rows, report)
+    names = {i: d.read(i)['NameInMenuToken'] for i in ranks}
+    retail = {name for i, name in names.items() if ranks[i] == 2}
+    return {i: (name, token('weapon-targets/menu/'+name).hex() if name in retail else name)
+            for i, name in names.items() if ranks[i] < 2}
+
+
+def private_menu_names(old, d, report):
+    priority = menu_tokens(d, report)
+    assert all(src == dst for src, dst in priority.values())
+    retail = {d.read(row['ref'])['NameInMenuToken']
+              for row in d.read(report['c625']['catalog'])['PlayableUnits']
+              if row['ref'] not in priority}
+    renamed = {}
+    for uid, (_, dst) in priority.items():
+        if uid >= len(old.o):
+            continue
+        src = old.read(uid)['NameInMenuToken']
+        if src == dst:
+            continue
+        assert src in retail and token('weapon-targets/menu/'+src).hex() == dst
+        if uid not in report['fpv_control']['operators']:
+            assert {**old.read(uid), 'NameInMenuToken': dst} == d.read(uid)
+        renamed[uid] = dst
+    return renamed
+
+
+def menu_labels(data, names):
+    from formats import extend_dictionary
+    lang = dictionary(data)
+    add, replace = {}, {}
+    for src, dst in sorted(set(names.values())):
+        key = bytes.fromhex(dst)
+        value = lang[bytes.fromhex(src)].decode('utf-16le')
+        (replace if src == dst else add)[key] = (' '+value.lstrip(' ')).encode('utf-16le')
+    return extend_dictionary(data, add, replace)
+
+
 def retire_tanks(editor, report):
     if not RETIRED_TANKS:
         return
@@ -34,7 +93,13 @@ def retire_tanks(editor, report):
         assert dict(ids)[slot]=={'ref':uid} and cards.count({'ref':uid})==1
         editor.patch(uid,ShowInMenu=[False]*5,MaxPacks=0,MaxDeployableAmount=[0]*5)
     editor.patch(serial,PactUnitIds=[row for row in ids if row[0] not in RETIRED_TANKS])
-    editor.patch(catalog,PlayableUnits=[r for r in cards if r['ref'] not in RETIRED_TANKS.values()])
+    rows=[r for r in cards if r['ref'] not in RETIRED_TANKS.values()]
+    editor.patch(catalog,PlayableUnits=menu_order(d,rows,report))
+    # Earlier categories retain their identifiers and per-airframe upgrade links.
+    for section in ('china','naval','airdrop','landing'):
+        for row in report[section]['cards']:
+            editor.patch(row['unit'],PositionInMenu=-1)
+    editor.patch(report['c625']['unit'],PositionInMenu=-1)
 
 
 EFFECTS = {'cluster':'CLU', 'airburst':'AB', 'smoke':'SMK', 'illumination':'ILLUM', 'firefighter':'FIRE'}
@@ -62,7 +127,7 @@ OPEN_RACKS = {'HQ6A':2,'HQ12':4}
 ENCLOSED = ('HQ16A','HQ16B','HQ16FE','HQ17','PGZ04')
 FLEET = ('HQ9B','HQ9','HQ16B','HQ16A','HQ17','S400C','S300C','HQ16FE','HQ6A',
          'HQ7B','PGZ04','HQ12','DF17','CJ1K','EWV')
-FPV_OPERATORS = frozenset(('WU ZHEN', 'TE ZHAN', 'FPV ZU'))
+FPV_OPERATORS = frozenset(('WU ZHEN', 'FPV ZU'))
 TRUCKS = ('EQ2102','MSLOG','MV3','SX2190','SX2300')
 CARRIERS = ('Z89LOG','ZSD89','ZBD04A','ZBD86A','ZBL09','Z09REC','Z09CMD',
             'ZSL10','Z10CMD','ZSL92','ZSL92B','MSREC','MSAPC','MSCMD',
@@ -162,7 +227,7 @@ def catalog():
                             role=u['class'], tags=sorted(tags), fields=fields, slots=slots,
                             smoke=4 if u['id']==C625 else u.get('active_smoke_count',0),
                             model=model.get('family'), availability=model.get('status','unreviewed'))
-    assert len({c['platform'] for c in cards.values()})==151 and len(cards)==243
+    assert len({c['platform'] for c in cards.values()})==150 and len(cards)==242
     # The pre-existing KJ-2000 demonstrator has no entry in the draft. Add the
     # production appearance at the end of the catalog, leaving TEST intact.
     support = cards['L_93c329208525']
@@ -1569,7 +1634,7 @@ def verify(d, report, stage, packed):
         mods = dict(unit['Modules'])
         assert unit['MotherCountry']=='CHI' and unit['ProductionPrice'][0]==c['price']
         assert unit['NameInMenuToken']==d.read(body(d,mods['TypeUnit']))['NameInMenuToken']==c['name_token']
-        assert all(lang[bytes.fromhex(c['name_token'])].decode('utf-16le')==c['name'] for lang in languages)
+        assert all(lang[bytes.fromhex(c['name_token'])].decode('utf-16le')==' '+c['name'] for lang in languages)
         assert d.read(body(d,mods['CompanyUnit']))['CompanyDescriptor']=={'ref':c['company']}
         if c['donor']==20837:
             assert 'Building' in mods and 'WeaponManager' not in mods and not c['smoke']

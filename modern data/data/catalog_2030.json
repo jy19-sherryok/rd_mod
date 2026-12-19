@@ -7999,36 +7999,6 @@
     },
     {
       "country": "CHI",
-      "name": "特战分队",
-      "class": "INFANTRY",
-      "branch": "SPECIAL",
-      "origin": "中国",
-      "selection": "主选候选",
-      "prototype": false,
-      "evidence": "名录候选；不是逐台完成服役核验",
-      "source": "design",
-      "role_card": true,
-      "planning_roster": true,
-      "tags": [],
-      "reality_status": "待逐项核实；规划状态不等于服役状态",
-      "aliases": [],
-      "role_options": [],
-      "airframe_notes": "",
-      "source_refs": [],
-      "domain": "ground",
-      "service": "其他/尚未细分",
-      "naval_aviation": false,
-      "uav_group": "",
-      "id": "CHI_e34879ac5f",
-      "original_branch": "SPECIAL",
-      "display_name": "特战分队 ⌖",
-      "mechanism_tags": [
-        "打击FPV",
-        "主动烟雾 ×8"
-      ]
-    },
-    {
-      "country": "CHI",
       "name": "预备役步兵",
       "class": "INFANTRY",
       "branch": "INF",
@@ -32580,6 +32550,11 @@
       "country": "CHI",
       "name": "重型反坦克组",
       "reason": "步兵架设型 HJ-9 缺少依据，移除步兵编制，保留车载型"
+    },
+    {
+      "country": "CHI",
+      "name": "蛟龙蛙人特战分队",
+      "reason": "移除蛙人编制"
     }
   ]
 }

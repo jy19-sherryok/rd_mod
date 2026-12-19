@@ -64,7 +64,7 @@ def verify_pair(d,cards,specs,spk_path):
         return dict(d.read(i)['Modules'])
     def rides(i):
         return d.read(body(d,modules(i)['Transportable']))['TransportListAvailableForSpawn']
-    assert rides(inf['unit'])[0]=={'ref':vehicle['unit']} and len(rides(inf['unit']))==2
+    assert rides(inf['unit'])[1]=={'ref':vehicle['unit']} and len(rides(inf['unit']))==2
     u=d.read(vehicle['unit'])
     mods=modules(vehicle['unit'])
     assert 'Transporter' in mods and set(u['ProductionPrice'])=={40}

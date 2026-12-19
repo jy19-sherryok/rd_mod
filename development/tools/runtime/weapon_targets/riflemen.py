@@ -16,7 +16,6 @@ ROWS = {
     "CHI_f1eba530db": (17, "192", "201B", "89A", None),
     "CHI_bc97400909": (15, "171", "201B", "87", None),
     "CHI_820f78522f": (31, "191", "201B", "89", None),
-    "CHI_e34879ac5f": (6, "192", "201B", "89", 1137),
     "CHI_5829dd99a4": (3, "95", "95", "69", 1138),
     "CHI_26728f7051": (12, "191", "191", "98T", None),
     "CHI_51f9219638": (12, "192", "192", "12", 1139),
@@ -142,8 +141,6 @@ def extend(selected, units, weapons):
                 spec.update(
                     donor=18890, passenger=True, sources={"1": 81782}, symbol=18889
                 )
-            elif sid == 1137:
-                spec.update(donor=18881, symbol=18882)
             elif sid == 1138:
                 spec.update(passenger=True)
             elif sid == 1139:
@@ -199,7 +196,13 @@ def extend(selected, units, weapons):
             spec.update(ground=True, slots=[hmg], layout=["QJC-89"])
             spec["fields"]["transport_capacity"] = 15
         selected.append(spec)
-    assert sum("soldiers" in s for s in selected) == 22
+    fleet = {s["name"]: s for s in selected}
+    for spec in selected:
+        if "rides" in spec and ("soldiers" in spec or spec["role"].startswith("INF")):
+            spec["rides"].sort(
+                key=lambda name: (fleet[name]["domain"] == "heli", fleet[name]["price"])
+            )
+    assert sum("soldiers" in s for s in selected) == 21
 
 
 def visual(d, visual, spec, clone, ref):
@@ -274,6 +277,9 @@ def verify(d, group, card, spec, cards):
     names = {c["unit"]: c["name"] for c in cards}
     actual = [names[r["ref"]] for r in purchase["TransportListAvailableForSpawn"]]
     assert actual == spec["rides"] and actual.count("MENGSHI APC") == 1
+    vehicles = [d.read(r["ref"]) for r in purchase["TransportListAvailableForSpawn"]]
+    keys = [(t["UnitMovingType"] == 6, t["ProductionPrice"][0]) for t in vehicles]
+    assert keys == sorted(keys), (card["name"], keys)
     model = d.read(group["GfxWeaponModels"]["ref"])
     assert spec["soldiers"] == list(models(ROWS[spec["platform"]]))
     for field, k in zip(

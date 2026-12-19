@@ -88,13 +88,89 @@ def skin(v, allowed):
 def channels(k, im, n):
     pix = np.array(im.resize((512, 512), Image.Resampling.LANCZOS), float)
     mid = pix.mean(2, keepdims=True)
-    if n == 6 and k != 0:
-        pix = mid * np.array([0.083, 0.092, 0.098]) + 9
-    elif n == 15 and k != 0:
+    if n == 15 and k == 0:
+        pix = facepaint(pix)
+    elif n == 15:
         pix = mid * np.array([0.36, 0.39, 0.417]) + 10
     else:
         pix = pix * 0.77 + mid * 0.11 + 6
     return Image.fromarray(np.clip(pix, 0, 242).astype("uint8"))
+
+
+def legs(src, f, v):
+    # Separate the two boot/calf islands below the crotch before reposing.
+    # The original poses include a long stride and one boot crosses X=0.
+    lower = f[(src[f, 1] < 0.64).all(1)]
+    parts = shells(src, lower)
+    feet = sorted(
+        [ix for ix in parts if len(ix) > 120 and src[ix, 1].min() < 0.05],
+        key=lambda ix: src[ix, 0].mean(),
+    )
+    assert len(feet) == 2
+    side = np.zeros(len(src), int)
+    for sign, ix in zip((1, -1), feet):
+        side[ix] = sign
+    other = side == 0
+    ix = np.flatnonzero(~other)
+    side[other] = side[ix[cKDTree(src[ix]).query(src[other])[1]]]
+    # Use the same side for the separate knee pads, straps and boot shells.
+    for part in parts:
+        if len(part) > 1:
+            side[part] = 1 if side[part].sum() > 0 else -1
+    weights = skin(v, [2, 32, 33, 34, 35, 36, 37, 38, 39])
+    for sign, ix in zip((1, -1), feet):
+        mask = side == sign
+        sole = v[ix][v[ix, 1] < 0.24][:, [0, 2]]
+        center = (sole.max(0) + sole.min(0)) / 2
+        direction = np.linalg.eigh(np.cov(sole.T))[1][:, -1]
+        if direction[0] < 0:
+            direction = -direction
+        angle = np.arctan2(direction[1], direction[0])
+        x, h, z = v[mask].T
+        fade = np.clip((1.78 - h) / 1.15, 0, 1)
+        turn = angle * np.clip((1.23 - h) / 0.87, 0, 1)
+        a, b = x - center[0], z - center[1]
+        v[mask, 0] = a * np.cos(turn) + b * np.sin(turn) + center[0] * (1 - fade)
+        v[mask, 2] = (
+            -a * np.sin(turn)
+            + b * np.cos(turn)
+            + center[1] * (1 - fade)
+            + sign * 0.362 * fade
+        )
+        bones = [36, 37, 38, 39] if sign == 1 else [32, 33, 34, 35]
+        w = skin(v[mask], bones)
+        # Nearest donor vertices may still have blended weights around the toes.
+        # Keep the pelvis blend only above the knee, never across the two shins.
+        blend = np.clip((h - 1.39) / 0.36, 0, 1)[:, None]
+        weights[mask] = weights[mask] * blend + w * (1 - blend)
+        assert not weights[mask][h < 1.39][
+            :, [j for j in range(41) if j not in bones]
+        ].any()
+    return weights
+
+
+def facepaint(pix):
+    # Brush strokes on the cheek UV islands. Keep eyes and lips clear.
+    from PIL import ImageDraw, ImageFilter
+
+    mask = Image.new("L", (512, 512))
+    draw = ImageDraw.Draw(mask)
+    for pts in [
+        [(117, 175), (135, 180), (184, 223), (167, 219), (152, 210), (125, 199)],
+        [(108, 201), (132, 210), (154, 232), (130, 224)],
+        [(320, 218), (354, 180), (395, 165), (388, 184), (367, 192), (340, 216)],
+        [(348, 224), (372, 201), (399, 193), (380, 211)],
+        [(176, 79), (198, 78), (221, 117), (198, 108)],
+    ]:
+        if pts[0][1] > 150:
+            pts = [(x + (20 if x < 256 else -20), y + 47) for x, y in pts]
+        draw.polygon(pts, fill=215)
+    rng = np.random.default_rng(15)
+    a = np.array(mask.filter(ImageFilter.GaussianBlur(1.6))) / 255
+    a = np.clip(a * rng.normal(0.94, 0.12, a.shape), 0, 1)[:, :, None]
+    return pix * (1 - a) + a * (
+        np.array([157, 163, 161]) + pix.mean(2, keepdims=True) * 0.13
+    )
 
 
 @lru_cache(None)
@@ -135,56 +211,17 @@ def model(n):
     pieces = []
     pic = Image.new("RGB", (2048, 1024), (44, 49, 44))
     for k, src, f, uv, im in raw:
-        if k == 5 and (len(src) < 300 or n == 6):
-            continue
-        if k == 4 and n == 6:
+        if k == 5 and len(src) < 300:
             continue
         if k == (3 if n >= 31 else 2):
-            continue
-        if n == 6 and k == 1:
             continue
         if k == 1 and n >= 31:
             # Sleeves are fused to the undershirt in this pair. The second
             # closed shell is the vest. Use the native shoulder skin below it.
             f = f[~np.isin(f[:, 0], shells(src, f)[0])]
-        if k == pants and n == 6:
-            f = f[np.isin(f[:, 0], shells(src, f)[0])]
         v = place(src)
         if k == pants:
-            # Centre each ankle under the native leg while preserving the
-            # original boot, trouser width and knee pads.
-            for sign in [-1, 1]:
-                mask = v[:, 2] * sign > 0
-                bottom = v[(v[:, 1] < 0.40) & mask]
-                if len(bottom):
-                    mid = (bottom.min(0) + bottom.max(0)) / 2
-                    a = np.clip((1.62 - v[mask, 1]) / 1.28, 0, 1) * np.clip(
-                        np.abs(v[mask, 2]) / 0.15, 0, 1
-                    )
-                    v[mask, 2] += a * (sign * 0.335 - mid[2])
-                    v[mask, 0] -= a * mid[0]
-            if n == 6:
-                # The thigh pockets and belt are part of the trouser shell.
-                # Smooth the welded positions, then taper into the wetsuit.
-                idx, rev = np.unique(v.round(5), axis=0, return_inverse=True)
-                rev = rev.ravel()
-                tri = rev[f]
-                graph = coo_matrix(
-                    (np.ones(tri.size), (tri.ravel(), tri[:, [1, 2, 0]].ravel())),
-                    shape=(len(idx),) * 2,
-                ).tocsr()
-                graph = graph + graph.T
-                degree = np.maximum(1, graph.sum(1).A)
-                smooth = idx.copy()
-                for _ in range(10):
-                    smooth = 0.35 * smooth + 0.65 * (graph @ smooth) / degree
-                strength = np.clip((idx[:, 1] - 0.27) * 6, 0, 1)[:, None]
-                v = (idx + (smooth - idx) * strength)[rev]
-                x, h, z = v.T
-                r = np.hypot(x / 0.225, z / 0.304)
-                taper = np.clip((h - 1.57) / 0.37, 0, 1)
-                v[:, [0, 2]] *= ((1 - taper) + taper / np.maximum(1, r))[:, None]
-            weights = skin(v, [2, 32, 33, 34, 35, 36, 37, 38, 39])
+            weights = legs(src, f, v)
         elif k == 1:
             weights = skin(v, [2, 3, 4, 5])
         else:
@@ -202,66 +239,17 @@ def model(n):
     # original game's elbow, wrists, closed fingers and shoulder weights.
     base = np.isin(np.arange(len(dv)), shells(dv, df)[0])
     arm = (np.abs(dv[:, 2]) > 0.285) & (dv[:, 1] > 2.63) & (dv[:, 1] < 3.29)
-    if n in (6, 31, 32):
+    if n in (31, 32):
         arm |= (dv[:, 1] > 1.90) & (dv[:, 1] < 3.37)
     v = dv.copy()
     f = df[(base & arm)[df].any(1)]
-    if n == 6:
-        # Smooth wetsuit torso with no webbing, packs, holsters or pouches.
-        arm = (np.abs(dv[:, 2]) > 0.395) & (dv[:, 1] > 2.76) & (dv[:, 1] < 3.26)
-        f = df[(base & arm)[df].any(1)]
-        body = []
-        idx = []
-        for a, (height, width, thick) in enumerate(
-            [
-                (1.82, 0.315, 0.24),
-                (2.14, 0.31, 0.22),
-                (2.52, 0.30, 0.205),
-                (2.90, 0.55, 0.246),
-                (3.08, 0.57, 0.257),
-                (3.16, 0.51, 0.226),
-                (3.24, 0.21, 0.18),
-                (3.4, 0.13, 0.12),
-            ]
-        ):
-            for j in range(20):
-                theta = j * np.pi / 10
-                body.append([thick * np.cos(theta), height, width * np.sin(theta)])
-                if a:
-                    i = (a - 1) * 20 + j
-                    p = (a - 1) * 20 + (j + 1) % 20
-                    idx.extend([[i, i + 20, p], [p, i + 20, p + 20]])
-        for sign in (-1, 1):
-            pivot = len(body)
-            for j in range(9):
-                a = (j + 0.1) * np.pi / 8.2
-                for k in range(16):
-                    t = k * np.pi / 8
-                    body.append(
-                        [
-                            -0.03 + 0.215 * np.sin(a) * np.cos(t),
-                            3.018 + 0.217 * np.sin(a) * np.sin(t),
-                            sign * 0.448 + 0.25 * np.cos(a),
-                        ]
-                    )
-                    if j:
-                        i = pivot + (j - 1) * 16 + k
-                        p = pivot + (j - 1) * 16 + (k + 1) % 16
-                        idx.extend([[i, i + 16, p], [p, i + 16, p + 16]])
-        b = np.array(body)
-        tri = np.array(idx)
-        pieces.append(
-            (b, tri, np.tile([0.765, 0.16], (len(tri), 3, 1)), skin(b, [2, 3, 4, 5]))
-        )
     colour = channels(1, next(o[-1] for o in raw if o[0] == 1), n)
     pic.paste(colour, (1536, 512))
     u = np.stack((np.abs(v[:, 2]) * 0.52, (v[:, 1] + v[:, 0] * 0.4) * 0.98), 1)
     u = (0.31 + np.mod(u, 0.38) + [3, 0]) / [4, 2]
     u = u[f]
     u[np.abs(v[f][:, :, 2]).mean(1) > 1.54] = [0.77, 0.02]
-    pic.paste((17, 18, 18) if n == 6 else (40, 43, 38), (1540, 950, 1630, 1024))
-    if n == 6:
-        pic.paste((20, 22, 23), (1540, 817, 1580, 900))
+    pic.paste((40, 43, 38), (1540, 950, 1630, 1024))
     pieces.append((v, f, u, dw))
     return pieces, pic
 
@@ -278,37 +266,41 @@ def save(key, n, hand, back):
         # Map each weapon's length onto its donor's muzzle vector.
         x, y, h = a.T * 2.10
         if not idx:
+            # Roll around the bore, preserving forward direction and winding.
+            y, h = -y, -h
             v = np.column_stack(
                 (0.39 + 0.395 * x - 0.919 * h, 3.011 + y, 1.77 + 0.919 * x + 0.395 * h)
             )
         else:
             v = np.column_stack(
                 (
-                    -(0.35 if n == 6 else 0.61) - y,
+                    -0.61 - y,
                     (2.97 if k == "89J" else 2.62) - 0.89 * x + 0.456 * h,
                     0.075 - 0.456 * x - 0.89 * h,
                 )
             )
-        color = z["c"]
-        tile = np.zeros((256, 256, 3), np.uint8)
-        assert len(color) <= 4096
-        tile[:] = [33, 36, 35]
-        ids = np.arange(len(color))
-        tile[:] = (
-            np.pad(color, ((0, 4096 - len(color)), (0, 0)))
-            .reshape(64, 64, 3)
-            .repeat(4, 0)
-            .repeat(4, 1)
+        # 32 px swatches survive BC compression and lower mip levels.
+        # Similar values share a tile rather than interpolating across tiny islands.
+        rgb = np.clip(z["c"], 0, 255).astype(np.uint8)
+        q = Image.fromarray(rgb[None, :, :]).quantize(
+            colors=48, method=Image.Quantize.MEDIANCUT
         )
+        ids = np.asarray(q, dtype=int).ravel()
+        palette = np.zeros((64, 3), np.uint8)
+        palette[:] = np.median(rgb, axis=0)
+        raw = np.array(q.getpalette(), np.uint8).reshape(-1, 3)
+        palette[: min(64, len(raw))] = raw[:64]
+        tile = palette.reshape(8, 8, 3).repeat(32, 0).repeat(32, 1)
         pic.paste(Image.fromarray(tile), (1024 + idx * 256, 512))
-        uv = (np.stack([ids % 64, ids // 64], 1) * 4 + 2 + [1024 + idx * 256, 512]) / [
+        uv = (np.stack([ids % 8, ids // 8], 1) * 32 + 16 + [1024 + idx * 256, 512]) / [
             2048,
             1024,
         ]
         uv[:, 1] = 1 - uv[:, 1]
-        coords = (
-            uv[:, None, :] + np.array([[0, 0], [0.0003, 0], [0, 0.0006]])[None, :, :]
-        )
+        coords = uv[:, None, :] + np.array([[-1, -1], [1, -1], [0, 1]])[None, :, :] / [
+            2048,
+            1024,
+        ]
         parts.append((v, z["f"], coords, bone(v, 21 + 2 * idx)))
     vs, fs, uv, ws = zip(*parts)
     v = np.vstack(vs)
