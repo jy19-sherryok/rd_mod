@@ -47,6 +47,16 @@ function Add-Text([string]$entryName, [string]$content) {
     $writer = [IO.StreamWriter]::new($entry.Open(), [Text.UTF8Encoding]::new($false))
     try { $writer.Write($content) } finally { $writer.Dispose() }
 }
+function Get-ResourceDigest([string]$File) {
+    # A launcher can pass a newer PSModulePath to Windows PowerShell 5.1.
+    # Use the framework directly so hashing never relies on module loading.
+    $source = [IO.File]::Open($File, 'Open', 'Read', 'ReadWrite')
+    try {
+        $sha = [Security.Cryptography.SHA256]::Create()
+        try { return [BitConverter]::ToString($sha.ComputeHash($source)).Replace('-', '').ToLowerInvariant() }
+        finally { $sha.Dispose() }
+    } finally { $source.Dispose() }
+}
 try {
     foreach ($name in @('patcher.log','load_order.txt','patcher_version.txt')) {
         Add-LogFile (Join-Path $Game ('mods/' + $name)) ('game/mods/' + $name)
@@ -91,7 +101,7 @@ try {
     $wanted['WarGame3.exe'] = [string]$bundle.modelBundle.executable
     foreach ($rel in @($wanted.Keys | Sort-Object)) {
         $path = Join-Path $Game $rel; $actual = 'missing'
-        try { if (Test-Path -LiteralPath $path -PathType Leaf) { $actual = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant() } }
+        try { if (Test-Path -LiteralPath $path -PathType Leaf) { $actual = Get-ResourceDigest $path } }
         catch { $actual = 'unreadable'; $errors.Add($rel + ': unreadable') }
         $checks.Add([pscustomobject]@{path=$rel;expected=$wanted[$rel];actual=$actual;matchesMod=($actual -eq $wanted[$rel])})
     }

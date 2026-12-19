@@ -11,9 +11,9 @@ foreach ($dir in @($package,(Join-Path $package 'release'),$game,$tempRoot)) { [
 $script = Join-Path $package 'Collect-Logs.ps1'
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot '../Collect-Logs.ps1') -Destination $script
 [IO.File]::WriteAllText((Join-Path $game 'WarGame3.exe'),'not an executable')
-$hash = (Get-FileHash -LiteralPath (Join-Path $game 'WarGame3.exe') -Algorithm SHA256).Hash.ToLowerInvariant()
+$hash = '110a2dfc6452c9ca98122f9eb2ff9db94b51b127f537432baf82f2744fbb90d6'
 [IO.File]::WriteAllText((Join-Path $package 'release/manifest.xml'),'<release />')
-[IO.File]::WriteAllText((Join-Path $package 'release/bundle.xml'),('<modelBundle version="test" executable="' + $hash + '" />'))
+[IO.File]::WriteAllText((Join-Path $package 'release/bundle.xml'),('<modelBundle version="test" runtimeVersion="test" executable="' + $hash + '" />'))
 [IO.File]::WriteAllText((Join-Path $game 'wargame3_test_crash_1.mdmp'),'game dump')
 [IO.File]::WriteAllText((Join-Path $tempRoot '131544_Wargame Final_123.dmp'),'temp dump')
 [IO.File]::WriteAllText((Join-Path $tempRoot 'other.dmp'),'unrelated')
@@ -40,3 +40,22 @@ try {
     if (@($report.errors).Count -or @($report.files | Where-Object {!$_.matchesMod}).Count) { throw 'Resource checks failed' }
 } finally { $zip.Dispose();$inputStream.Dispose() }
 Write-Host 'PASS: Windows PowerShell collector includes game/temp dumps and excludes unrelated/expired dumps'
+
+[void][IO.Directory]::CreateDirectory((Join-Path $game 'mods'))
+[IO.File]::WriteAllText((Join-Path $game 'mods/patcher.log'),'PLUGIN mp-state: tick=1 count=1')
+[IO.File]::WriteAllText((Join-Path $package 'build-info.json'),'{"runtime_version":"test"}')
+& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $script -Game $game -MultiplayerOnly
+if ($LASTEXITCODE -ne 0) { throw 'Multiplayer collector failed' }
+$next = @(Get-ChildItem -LiteralPath $package -Filter 'Multiplayer-Logs-*.zip' | Where-Object { $_.Name -ne $output[0].Name })
+if ($next.Count -ne 1) { throw 'Expected one new multiplayer ZIP' }
+$inputStream=[IO.File]::OpenRead($next[0].FullName)
+$zip=[IO.Compression.ZipArchive]::new($inputStream,[IO.Compression.ZipArchiveMode]::Read)
+try {
+    $names=@($zip.Entries | ForEach-Object {$_.FullName})
+    $expected=@('game/mods/patcher.log','resource-checks.json','Test-Notes.txt','build-info.json')
+    if (Compare-Object $names $expected) { throw 'Unexpected multiplayer ZIP contents' }
+    $reader=[IO.StreamReader]::new($zip.GetEntry('resource-checks.json').Open())
+    try { $report=$reader.ReadToEnd() | ConvertFrom-Json } finally { $reader.Dispose() }
+    if ($report.PSObject.Properties['game'] -or !$report.files[0].matchesMod) { throw 'Bad multiplayer report' }
+} finally { $zip.Dispose();$inputStream.Dispose() }
+Write-Host 'PASS: Multiplayer logs exclude dumps, game directory metadata and controller files'

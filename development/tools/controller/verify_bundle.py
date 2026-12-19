@@ -16,7 +16,7 @@ import zipfile
 ROOT=Path(__file__).resolve().parents[3]
 GAME=Path('D:/SteamLibrary/steamapps/common/Wargame Red Dragon')
 CACHE=ROOT/'controller-data/installs/870c605eb220e9160cd187b9/objects'
-PACKAGE=ROOT/'development/build/friend-package/RD044'
+PACKAGE=ROOT/'development/build/friend-package/RD045'
 
 
 def digest(path):
@@ -32,6 +32,26 @@ def package_inventory(package):
     return records
 
 
+def verify_metadata(package):
+    release=package/'release'
+    bundle=ET.parse(release/'bundle.xml').getroot()
+    info=json.loads((package/'build-info.json').read_bytes())
+    assert info['package_version']==bundle.get('version')==ET.parse(release/'manifest.xml').getroot().get('version')
+    assert info['runtime_version']==bundle.get('runtimeVersion')
+    if 'multiplayer' not in info:
+        assert bundle.get('runtimeVersion')!='0.45.0-MP045'
+        return
+    files={e.get('path'):e for e in bundle}
+    plugin=files['mods/ztz85iia_model_probe/smoke_capture.wrgp.dll']
+    meta=files['mods/ztz85iia_model_probe/weapon_targets.json']
+    data=json.loads((release/meta.get('payload')).read_bytes())
+    assert data['version']==info['runtime_version']
+    assert data['components']==info['components']
+    assert data['multiplayer']==info['multiplayer']
+    assert digest(release/plugin.get('payload'))==plugin.get('sha256')==info['multiplayer']['plugin_sha256']
+    assert b'mp: MP045 wire=1' in (release/plugin.get('payload')).read_bytes()
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--fixture',type=Path,required=True)
@@ -43,7 +63,9 @@ def main():
     fixture=args.fixture.resolve();package=args.package.resolve()
     assert fixture.is_relative_to((ROOT/'development/build').resolve()) and not fixture.exists(),'Use a new isolated fixture under development/build'
     records=package_inventory(package)
+    verify_metadata(package)
     if args.zip:
+        assert args.zip.with_suffix('.zip.sha256').read_text(encoding='ascii').split()==[digest(args.zip),args.zip.name]
         with zipfile.ZipFile(args.zip) as archive:
             expected={package.name+'/'+name for name in records}|{package.name+'/files.sha256.json'}
             assert set(archive.namelist())==expected,'Unexpected ZIP contents'
