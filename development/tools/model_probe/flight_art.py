@@ -166,22 +166,86 @@ def star(draw, x, y, r):
         )
 
 
-def project(k, img, v, m, rng):
-    s, length, span = PLANES[k]
-    # Reserve separate deck, ventral and side fields on the atlas.
-    draw = ImageDraw.Draw(img)
-    base = {
-        "F35A": (99, 111, 123),
-        "F35N": (120, 131, 139),
-        "F36": (91, 102, 109),
-        "F50": (106, 117, 126),
-        "F20A": (92, 104, 113),
-        "F10C": (138, 150, 159),
+def stealth_skin(k, img, base, rng):
+    """Paint in airframe metres, lettering upright when seen nose-up."""
+    # Station, spanwise location, marking width, leading and trailing edge
+    # endpoints measured on the main wing (excludes fins and foreplanes).
+    cx, cy, width, front, rear, code = {
+        "F20A": (-5.10, 4.26, 2.04, (-.86, 2.12, -5.82, 6.73), (-7.93, 2.12, -7.20, 6.73), "62021"),
+        "F35A": (-2.11, 3.81, 1.75, (.92, 1.28, -1.68, 5.68), (-4.68, 1.28, -3.14, 5.68), "3501"),
+        "F36": (-5.31, 7.21, 2.92, (4.83, 2.99, -7.37, 11.94), (-10.67, 2.99, -7.41, 11.94), "36012"),
+        "F50": (-4.89, 5.06, 2.21, (1.67, 1.66, -6.59, 8.29), (-7.91, 1.66, -6.27, 6.04), "5001"),
     }[k]
+    _, length, span = PLANES[k]
+    sx, sy = 2980 / length, 922 / span
+    draw = ImageDraw.Draw(img)
+    for row, offset in enumerate((0, 10, 4)):
+        mid = 474 + row * 948
 
-    def paint(shade):
-        return tuple(int(ch + shade) for ch in base)
+        def ink(value):
+            return tuple(int(c + value + offset) for c in base)
 
+        def uv(x, y):
+            return (round(1536 + x * sx), round(mid - y * sy))
+
+        def seam(points, strength=16):
+            p = [uv(x, y) for x, y in points]
+            draw.line([(a, b + 1) for a, b in p], ink(8), 2)
+            draw.line(p, ink(-strength-4), 2)
+
+        draw.rectangle((0, mid - 474, 3071, mid + 473), fill=ink(0))
+        for s in (-1, 1):
+            if row < 2:
+                for edge, sign in [(front, -1), (rear, 1)]:
+                    x0, y0, x1, y1 = edge
+                    for cut in (.13, .24, .77 if sign == 1 else .44):
+                        seam([(x0 + sign*cut, s*y0), (x1 + sign*cut, s*y1)])
+                for n in range(7):
+                    t = n / 7
+                    y = (1-t)*front[1] + t*front[3]
+                    a = (1-t)*front[0] + t*front[2] - .25
+                    b = (1-t)*rear[0] + t*rear[2] + .25
+                    if a <= b:
+                        continue
+                    seam([(b, s*y), (b+.15, s*(y-.12)), (a-.13, s*(y-.12)), (a, s*y)], 12)
+                for x in np.linspace(-.31*length, .12*length, 8):
+                    y = .047*span
+                    seam([(x, s*.12), (x, s*(y-.16)), (x-.19, s*y), (x-.46, s*y)])
+                    for j in range(4):
+                        draw.point(uv(x+.04, s*(y-.22-.05*j)), ink(-31))
+                for y in (.031*span, .06*span):
+                    seam([(-.38*length, s*y), (.09*length, s*y), (.15*length, s*y*.55)])
+                # Spanwise insignia on one panel and a separate serial on
+                # the other. Reverse the sheet across the belly, not the UVs.
+                emblem = Image.new("RGBA", (512, 186))
+                pen = ImageDraw.Draw(emblem)
+                shade = ink(-40)
+                if s == (1 if row == 0 else -1):
+                    for a, b in ((10, 164), (348, 502)):
+                        pen.polygon([(a,61),(b,61),(b-12,125),(a+12,125)], outline=shade, width=9)
+                    star_points = [(256 + (91 if j%2==0 else 40)*np.sin(j*np.pi/5),
+                                    95 - (91 if j%2==0 else 40)*np.cos(j*np.pi/5)) for j in range(10)]
+                    pen.line(star_points + [star_points[0]], shade, 9, joint="curve")
+                else:
+                    pen.text((256,93), code, font=ImageFont.truetype("C:/Windows/Fonts/arialbd.ttf", 133),
+                             fill=shade, anchor="mm")
+                if row:
+                    emblem = emblem.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+                emblem = emblem.transpose(Image.Transpose.ROTATE_270).resize(
+                    (round(width*.36*sx), round(width*sy)), Image.Resampling.LANCZOS)
+                u, w = uv(cx, s*cy)
+                img.paste(emblem, (u-emblem.width//2, w-emblem.height//2), emblem)
+            else:
+                for x in (-.36, -.23, -.07, .04, .16, .30):
+                    u = 1536 + x*2980
+                    draw.line([(u, mid), (u-32, mid+s*53), (u-89, mid+s*53)], ink(-13), 2)
+        for j in range(26):
+            x = int(rng.integers(130, 2840))
+            y = int(rng.integers(mid-416, mid+400))
+            draw.line((x, y, x+int(rng.integers(31, 120)), y), ink(-6), 1)
+
+
+def legacy_skin(k, draw, paint, rng):
     for row in range(3):
         y = row * 948
         draw.rectangle((0, y, 3071, y + 947), fill=paint([0, 13, 6][row]))
@@ -245,28 +309,37 @@ def project(k, img, v, m, rng):
                         )
         if row < 2:
             for side in (-1, 1):
-                x = {
-                    "F10C": 905,
-                    "F35A": 1008,
-                    "F35N": 1008,
-                    "F36": 915,
-                    "F50": 717,
-                    "F20A": 1100,
-                }[k]
+                x = 905 if k == "F10C" else 1008
                 star(draw, x, y + 474 + side * 284, 32)
                 draw.text(
                     (x + 52, y + 452 + side * 284),
-                    {
-                        "F35A": "3501",
-                        "F35N": "3503",
-                        "F36": "36012",
-                        "F50": "5001",
-                        "F20A": "62021",
-                        "F10C": "50655",
-                    }[k],
+                    "50655" if k == "F10C" else "3503",
                     font=ImageFont.truetype("C:/Windows/Fonts/arialbd.ttf", 30),
                     fill=paint(-51),
                 )
+
+
+def project(k, img, v, m, rng):
+    s, length, span = PLANES[k]
+    # Reserve separate deck, ventral and side fields on the atlas.
+    draw = ImageDraw.Draw(img)
+    base = {
+        "F35A": (99, 111, 123),
+        "F35N": (120, 131, 139),
+        "F36": (91, 102, 109),
+        "F50": (106, 117, 126),
+        "F20A": (92, 104, 113),
+        "F10C": (138, 150, 159),
+    }[k]
+
+    def paint(shade):
+        return tuple(int(ch + shade) for ch in base)
+
+    if k in ("F20A", "F35A", "F36", "F50"):
+        stealth_skin(k, img, base, rng)
+    else:
+        assert k in ("F10C", "F35N")
+        legacy_skin(k, draw, paint, rng)
     a, b, c = v.transpose(1, 0, 2)
     n = np.cross(b - a, c - a)
     x, y, z = v.transpose(2, 0, 1)

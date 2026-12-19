@@ -4,7 +4,7 @@
 namespace showroom {
 struct DisplayUnit { std::array<unsigned char,16> id; unsigned extent; };
 #include "showroom_units.h"
-struct Point { float x,y,z; };
+static Orbit orbit;
 struct Selection { unsigned primary,comparison; bool paired; };
 static Selection selected{};
 static unsigned extent(const void* unit) {
@@ -17,6 +17,7 @@ static bool outdoor(const Selection& p) { return p.primary || p.comparison; }
 // Lift the whole display, keeping tyre-to-runway clearance independent of
 // terrain depth precision. The camera uses one fixed aim height for all spans.
 static constexpr Point flat{2210000,1659500,50542.921875f+160.f};
+static constexpr Point aim{flat.x,flat.y,flat.z+585.f};
 static bool onMap(const Point& p) {
     return std::abs(p.x-2500948.25f)<4 && std::abs(p.y-1840820.125f)<4;
 }
@@ -47,6 +48,7 @@ static void __fastcall update(unsigned* state,void*,void* fake,void* unit,void* 
         if(unit)state[4]=0;
         if(pin)state[5]=0;
     }
+    if(!outdoor(next))orbit.reset();
     selected=next;
     using Update=void (__thiscall*)(void*,void*,void*,void*);
     at<Update>(0xd06830)(state,fake,unit,pin);
@@ -67,9 +69,9 @@ static void __fastcall target(void* object,const unsigned char* mover,float* pos
     (*reinterpret_cast<Read**>(object))[1](object,pose,bounds,a,b);
     if(!hangar(mover))return;
     if(outdoor(selected) && onMap({pose[3],pose[7],pose[11]})) {
-        pose[3]=flat.x;
-        pose[7]=flat.y;
-        pose[11]=flat.z+585.f;
+        pose[3]=aim.x;
+        pose[7]=aim.y;
+        pose[11]=aim.z;
     }
 }
 __declspec(naked) static void targetBridge() {
@@ -96,9 +98,18 @@ static void __fastcall frame(unsigned char* mover,void*,float* view,const float*
     const float x=(outside?flat.x:pose[3])-view[7], y=(outside?flat.y:pose[7])-view[8];
     const float current=x*view[11]+y*view[12];
     const float horizontal=view[11]*view[11]+view[12]*view[12];
-    const float delta=correction(radius,current,horizontal);
-    if(delta==0.f)return;
-    Point shift{view[11]*delta,view[12]*delta,view[13]*delta};
+    Point shift{};
+    if(outside) {
+        if(!(horizontal>.1f && current>0.f))return;
+        const float distance=current>radius+1.f ? current : radius;
+        Point targetPos=orbit.position(aim,{view[11],view[12],view[13]},distance);
+        shift={targetPos.x-view[7],targetPos.y-view[8],targetPos.z-view[9]};
+        if(shift.x==0 && shift.y==0 && shift.z==0)return;
+    } else {
+        const float delta=correction(radius,current,horizontal);
+        if(delta==0.f)return;
+        shift={view[11]*delta,view[12]*delta,view[13]*delta};
+    }
     using Get=void* (__thiscall*)(void*);
     using Move=void (__thiscall*)(void*,void*,const Point*);
     at<Move>(0x6f0360)(view,at<Get>(0x6e9d70)(mover),&shift);

@@ -120,64 +120,61 @@ def paving(rng, w, h, color):
 
 
 def runway(rng):
-    road = paving(rng, 1920, 1440, (78, 80, 81))
+    """One 16 px/m strip from x=-60 through 180. Repeat the last 120 m."""
+    road = paving(rng, 3968, 960, (78, 80, 81))
     d = ImageDraw.Draw(road)
-    for y in range(0, 1440, 144):
-        d.line((0, y, 1920, y), (61, 63, 65), 2)
-        for x in range(96 if y % 288 else 0, 1920, 384):
-            d.line((x, y, x, y + 144), (66, 66, 65), 1)
-    for _ in range(160):
-        x, y = rng.integers([0, 0], [1920, 1440])
-        d.line(
-            [(int(x + 6 * i), int(y + rng.normal(0, 2) + i * 1.2)) for i in range(14)],
-            (55, 56, 55),
-            1,
-        )
+    for y in range(0, 960, 96):
+        d.line((0, y, road.width, y), (61, 63, 65), 2)
+        for x in range(64 if y % 192 else 0, road.width, 240):
+            d.line((x, y, x, y + 96), (66, 66, 65), 1)
+    for _ in range(180):
+        x, y = rng.integers([0, 0], road.size)
+        d.line([(int(x + 5*i), int(y + rng.normal(0, 1.5) + i)) for i in range(11)],
+               (55, 56, 55), 1)
     white = (198, 197, 184)
-    for y in [70, 1370]:
-        d.line((0, y, 1920, y), white, 13)
-    # +X is the nose. Paint runway 09 viewed from behind the aircraft.
-    d.rectangle((152, 85, 199, 1355), white)
+    for y in (46, 914):
+        d.rectangle((0, y-4, road.width, y+3), white)
+    # Original threshold artwork in runway metres, not normalised UVs.
+    def xy(x, y):
+        return round(320 + x*2/3), round(y*2/3)
+
+    d.rectangle([xy(152, 85), xy(199, 1355)], white)
     for i in range(8):
-        for sign in [-1, 1]:
+        for sign in (-1, 1):
             y = 720 + sign * (66 + i * 76)
-            d.rectangle((235, y - 21, 815, y + 21), white)
-    for y in [607, 833]:
-        d.line(
-            [
-                (1310 if y == 833 else 1190, y - 63),
-                (1398, y - 63),
-                (1428, y - 33),
-                (1428, y + 33),
-                (1398, y + 63),
-                (1310 if y == 833 else 1190, y + 63),
-                (1310 if y == 833 else 1160, y + 33),
-                (1310 if y == 833 else 1160, y - 33),
-                (1310 if y == 833 else 1190, y - 63),
-            ],
-            white,
-            27,
-            joint="curve",
-        )
-    d.line([(1310, 770), (1310, 896)], white, 27)
-    d.line([(1310, 896), (1188, 896), (1160, 865), (1160, 770)], white, 27)
-    d.line((866, 720, 1068, 720), white, 16)
-    d.line((1560, 720, 1920, 720), white, 16)
+            d.rectangle([xy(235, y-21), xy(815, y+21)], white)
+    for y in (607, 833):
+        left = 1310 if y == 833 else 1160
+        d.line([xy(x, y+h) for x, h in [
+            (left+30, -63), (1398, -63), (1428, -33), (1428, 33),
+            (1398, 63), (left+30, 63), (left, 33), (left, -33), (left+30, -63)
+        ]], white, 18, joint="curve")
+    d.line([xy(x, y) for x, y in [(1310, 770), (1310, 896), (1188, 896),
+                                   (1160, 865), (1160, 770)]], white, 18)
+    d.rectangle((898, 475, 1031, 484), white)
+    # Phase repeats every 60 m. The tile boundary crosses a solid stroke.
+    for x in range(1540, road.width, 960):
+        d.rectangle((x, 475, x+479, 484), white)
     marks = Image.new("L", road.size)
-    d = ImageDraw.Draw(marks)
-    for _ in range(480):
-        x = int(rng.integers(0, 1920))
-        y = int(rng.normal(rng.choice([643, 797, 720]), 25))
-        d.line(
-            (x, y, x + int(rng.integers(24, 670)), y + int(rng.normal(0, 2))),
-            int(rng.integers(7, 42)),
-            int(rng.integers(1, 7)),
-        )
-    wear = np.asarray(marks.filter(ImageFilter.GaussianBlur(1.4)), dtype="f")
-    pixels = np.array(road, dtype="f")
-    chipped = rng.random(wear.shape) < 0.059
-    wear += chipped * 36 + rng.normal(0, 4, wear.shape)
-    return Image.fromarray((pixels - wear[..., None]).clip(18, 255).astype("uint8"))
+    pen = ImageDraw.Draw(marks)
+    for _ in range(1100):
+        x = int(rng.integers(-420, road.width))
+        y = int(rng.normal(rng.choice([429, 531, 480]), 17))
+        pen.line((x, y, x + int(rng.integers(16, 450)), y + int(rng.normal(0, 1.4))),
+                 int(rng.integers(7, 39)), int(rng.integers(1, 5)))
+    wear = np.asarray(marks.filter(ImageFilter.GaussianBlur(1.05)), dtype="f")
+    wear += (rng.random(wear.shape) < .042)*26 + rng.normal(0, 3, wear.shape)
+    a = (np.array(road, dtype="f") - wear[..., None]).clip(18, 255)
+    # Use the same continuation on both sides of the repeat, even for skid marks.
+    t = np.linspace(0, 1, 256, dtype="f")
+    mix = (t*t*(3-2*t))[None, :, None]
+    join = a[:, 3712:]*(1-mix) + a[:, 1792:2048]*mix
+    a[:, 1792:2048] = join
+    a[:, 3712:] = join
+    assert np.array_equal(a[:, 1792:2048], a[:, 3712:])
+    for at in (1919, 1920, 3839, 3840):
+        assert np.mean(a[475:485, at]) > 136
+    return Image.fromarray(a[:, :3840].astype("uint8"))
 
 
 def margins(rng):
@@ -204,7 +201,16 @@ def margins(rng):
         d.line((x, 0, x, 107), (62, 62, 60), 2)
     shoulder = np.asarray(strip)
     assert 65 < shoulder[45:100].mean() < 130 and shoulder[110:145].mean() > 90
-    return grass, strip
+    turf = paving(rng, 880, 880, (107, 109, 80))
+    # Separate isotropic turf instead of stretching narrow verge strokes.
+    a = np.asarray(turf).astype(float)
+    for axis in (0, 1):
+        edge = (a[:44]+a[-44:])*.5
+        fade = np.linspace(0, 1, 44)[:, None, None]
+        a[:44] = edge*(1-fade) + a[:44]*fade
+        a[-44:] = edge*fade + a[-44:]*(1-fade)
+        a = a.swapaxes(0, 1)
+    return Image.fromarray(a.astype("uint8")), strip
 
 
 def perimeter(emit):
@@ -231,11 +237,12 @@ def perimeter(emit):
                 axis=1,
             )
             corners = [0, 1, 2, 0, 2, 3]
-            uv = np.array([[16, 1980], [16, 2412], [1936, 2412], [1936, 1980]])[corners]
-            emit(
-                faces[:, corners].reshape(-1, 3, 3),
-                np.tile(uv, (len(rim), 1)).reshape(-1, 3, 2),
-            )
+            tris = faces[:, corners].reshape(-1, 3, 3)
+            # One world projection across all 104 sectors. Mapping the
+            # whole field to every trapezoid gives radiating stripes.
+            uv = 1976 + (tris[:, :, :2] - [300, 0])*[.58, -.76]
+            assert np.all((1536 < uv) & (uv < 2416))
+            emit(tris, uv)
         prev = band
 
 
@@ -251,22 +258,13 @@ def prepare():
             (x - 8, y - 8),
         )
 
-    tile(runway(rng), 16, 16)
-    tile(apron_tile(rng), 2064, 16)
+    road = np.array(runway(rng))
+    # Continue the period into the texture gutter for filtered mip samples.
+    tile(Image.fromarray(np.hstack([road, road[:, 1920:1984]])), 16, 16)
+    tile(apron_tile(rng).resize((1408, 1408)), 16, 1008)
     grass, strip = margins(rng)
-    tile(grass, 16, 1980)
-    tile(strip, 2064, 1980)
-    asphalt = paving(rng, 1920, 430, (77, 79, 80))
-    d = ImageDraw.Draw(asphalt)
-    for y in (21, 409):
-        d.line((0, y, 1920, y), (198, 197, 184), 5)
-    for x in (0, 960):
-        d.line((x, 215, x + 470, 215), (198, 197, 184), 6)
-    for _ in range(280):
-        x = int(rng.integers(0, 1920))
-        y = int(rng.normal(rng.choice([189, 241]), 9))
-        d.line((x, y, x + int(rng.integers(24, 360)), y), (58, 57, 54), 1)
-    tile(asphalt, 16, 1490)
+    tile(grass.resize((880, 880)), 1536, 1536)
+    tile(strip.resize((1920, 480)), 1536, 1008)
     v_all = []
     t_all = []
 
@@ -292,17 +290,16 @@ def prepare():
         plate[:, :, :2], (0, 1)
     )
     # The aircraft pivot sits on the centre stripe just after the threshold.
-    surface(0, 0, 80, 60, 16, 16, 1920, 1440)
+    surface(0, 0, 120, 60, 16, 16, 1920, 960)
     for i in range(6):
-        surface(100 + 120 * i, 0, 120, 60, 16, 1490, 1920, 430)
-    surface(-50, 0, 20, 60, 16, 1490, 320, 430)
-    surface(-120, 0, 120, 60, 2064, 496, 1920, 960)
+        surface(120 + 120 * i, 0, 120, 60, 1936, 16, 1920, 960)
+    surface(-120, 0, 120, 60, 16, 1360, 1408, 704)
     for col in range(8):
         x = col * 120 - 120
         for side in (-1, 1):
             if col == 0:
                 surface(
-                    x, 45 * side, 120, 30, 2064, 16 if side > 0 else 1456, 1920, 480
+                    x, 45 * side, 120, 30, 16, 1008 if side > 0 else 2064, 1408, 352
                 )
             else:
                 surface(
@@ -310,17 +307,17 @@ def prepare():
                     45 * side,
                     120,
                     30,
-                    2064,
-                    2412 if side > 0 else 1980,
+                    1536,
+                    1488 if side > 0 else 1008,
                     1920,
-                    -432 * side,
+                    -480 * side,
                 )
             for row in (1, 2):
                 y = side * row * 120
                 if col >= 5 or (col >= 3 and side == -1):
-                    surface(x, y, 120, 120, 16, 1980, 1920, 432)
+                    surface(x, y, 120, 120, 1536, 1536, 880, 880)
                 else:
-                    surface(x, y, 120, 120, 2064, 16, 1920, 1920)
+                    surface(x, y, 120, 120, 16, 1008, 1408, 1408)
     perimeter(emit)
     ground_count = sum(map(len, v_all))
     used = {}
@@ -411,6 +408,11 @@ def prepare():
     keep = np.sort(keep[np.linalg.norm(n[keep], axis=1) > 1e-7])
     print("Stand", len(v), len(keep), len(used), np.ptp(v, (0, 1)))
     assert np.all((t >= 0) & (t <= 1))
+    # Check every triangle corner on the runway against the metre grid.
+    px = np.vstack(t_all[:7]) * [4096, -4096] + [0, 4096]
+    world = np.vstack(v_all[:7])
+    assert np.allclose(px[..., 1], 496 - 16*world[..., 1], atol=.001, rtol=0)
+    assert np.allclose(np.diff(px[..., 0]), 16*np.diff(world[..., 0]), atol=.001, rtol=0)
     # Suppress single-texel shimmer in aggregate, metal cladding and gratings.
     atlas.filter(ImageFilter.GaussianBlur(0.72)).save(
         art / "APRON_paint.png", compress_level=3

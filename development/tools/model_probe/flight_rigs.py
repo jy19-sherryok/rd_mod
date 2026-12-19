@@ -290,7 +290,15 @@ def build(k):
         from math import pi
         from mathutils import Matrix
 
-        center = (v[prop].min((0, 1)) + v[prop].max((0, 1))) * 0.5
+        # Three blades do not have a centrally symmetric bounding box.
+        # Fit the axis to the spinner rings, leaving the rest pose intact.
+        samples = v[prop].reshape(-1, 3)
+        aft, fore = samples[:, 0].min(), samples[:, 0].max()
+        rings = samples[samples[:, 0] < aft + .5 * (fore - aft)]
+        center = rings.astype(float).mean(0)
+        center[0] = (aft + fore) * .5
+        assert np.linalg.norm(center[1:] - samples.astype(float).mean(0)[1:]) < .0002 * M
+        print("Prop axis (m)", center / M)
         parent = node("Shaft1", base, center / M)
         parent.rotation_euler[1] = pi / 2
         pivot = node("Prop1", parent)

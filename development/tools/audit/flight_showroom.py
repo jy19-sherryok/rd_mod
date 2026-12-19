@@ -15,6 +15,41 @@ from flight_sources import out
 from armor_depth import view
 
 
+def wing_loong_axis(skeleton):
+    """Check the actual spin line, not the asymmetric three-blade bounds."""
+    from weapon_targets.apron import directory
+
+    start, length = struct.unpack_from("<II", skeleton, 52)
+    table, _, count, base = struct.unpack_from("<4I", skeleton, 176)
+    model = np.load(out / "FWL1-air.npz")
+    hub = model["v"][model["prop"]].reshape(-1, 3).mean(0, dtype=float)
+    checked = []
+    for path, entry in directory(skeleton, start, start + length):
+        if "xju9_fwl1_chi" not in path:
+            continue
+        index, = struct.unpack_from("<H", skeleton, entry + 38)
+        assert index < count
+        offset, size = struct.unpack_from("<II", skeleton, table + index * 8)
+        block = skeleton[base + offset:base + offset + size]
+        _, n, matrices, _, order, names = struct.unpack_from("<6I", block)
+        found = set()
+        for j, size in enumerate(struct.unpack_from(f"<{n}H", block, 36)):
+            label = block[names:names + size]
+            names += size
+            if label not in (b"prop1", b"shaft1"):
+                continue
+            i, = struct.unpack_from("<I", block, order + 4*j)
+            at = matrices + 48*(2*n + i)
+            pose = np.frombuffer(block, "<f4", 12, at).reshape(3, 4)
+            assert np.allclose(pose[:, 2], [1, 0, 0], atol=.0001)
+            assert np.linalg.norm(pose[1:, 3]/(100*M) - hub[1:]) < .0001
+            found.add(label)
+        assert found == {b"prop1", b"shaft1"}
+        checked.append(path)
+    assert len(checked) == 3
+    print("Wing Loong I spinner concentric at all three detail levels", hub[1:])
+
+
 def packed(data, key):
     """Follow the same part table as check_airframe_buffer, plus index deltas."""
     def table(offset, index, fmt):
@@ -73,6 +108,7 @@ def inspect(k, v, exported):
 
 if __name__ == "__main__":
     path = STAGE / "c625/130278/131544/ZZ_1.dat"
+    wing_loong_axis(Edat(path).get(r"pc\mesh\pack\gfxdescriptor\skeleton_all.spk"))
     spk = Edat(path).get(r"pc\mesh\pack\gfxdescriptor\mesh_all.spk")
     for k in ("F20A", "F35A", "F35N", "FH6K", "FH6J"):
         total, dimensions = packed(spk, k)
