@@ -12,7 +12,8 @@
     "0.5.0",
     "0.11.0-ew-test",
     "0.18.0-integrated-test",
-    "0.22.3-integrated-test"
+    "0.22.3-integrated-test",
+    "0.44.0-integrated-test"
   ],
   "originals": [
     {
@@ -92,8 +93,56 @@
       "sha256": "01088dbcbfb00b5d82f3ec9cf798fd73b373581bcf3bd9ef6d5f00e136d772f8"
     },
     {
+      "path": "mods/load_order.txt",
+      "sha256": "d4ea8bc40abde12525a23ca1b7226063e273d210d4c740a5fcef84f93acfe954"
+    },
+    {
       "path": "mods/patcher_version.txt",
       "sha256": "064814f3ae3ab6fee3f7ee7121b54764bc8f2fa5128efffe82d5e4c0d04dfb58"
+    },
+    {
+      "path": "mods/unfinished_business/131547/Data.dat",
+      "sha256": "4689eaf72695fe23558bc2a48bf307a8a3cf8552e9f46ac0c8bbc6abd1da03be"
+    },
+    {
+      "path": "mods/unfinished_business/131547/DataMap.dat",
+      "sha256": "e50664127bfd7b36d738212622238a5dc0becf5f43b5a8fc52ae7a6df3626103"
+    },
+    {
+      "path": "mods/unfinished_business/131547/NDF_Win.dat",
+      "sha256": "b1aa60b94627cd58902ba115a99d01d84c2fc8cf9b0a6fd9fc76910d4fe138f5"
+    },
+    {
+      "path": "mods/unfinished_business/131547/ZZ_1.dat",
+      "sha256": "384c1243dd894a83569de6d3e13ad3fa7c4869eb979f1a8a7e449c748cd10b2c"
+    },
+    {
+      "path": "mods/unfinished_business/131547/ZZ_2.dat",
+      "sha256": "384c1243dd894a83569de6d3e13ad3fa7c4869eb979f1a8a7e449c748cd10b2c"
+    },
+    {
+      "path": "mods/unfinished_business/131547/ZZ_3a.dat",
+      "sha256": "384c1243dd894a83569de6d3e13ad3fa7c4869eb979f1a8a7e449c748cd10b2c"
+    },
+    {
+      "path": "mods/unfinished_business/131547/ZZ_3b.dat",
+      "sha256": "384c1243dd894a83569de6d3e13ad3fa7c4869eb979f1a8a7e449c748cd10b2c"
+    },
+    {
+      "path": "mods/unfinished_business/131547/ZZ_4.dat",
+      "sha256": "63a69955ad87bb1e84182f3538ddc1c16a5c2c5bbe4054a3ed4e636d2dc3862c"
+    },
+    {
+      "path": "mods/unfinished_business/131547/ZZ_Win.dat",
+      "sha256": "5f7b1f4c959d80328ff2093f3efb183a35397152667b432b4f2da95aa5ff6c6e"
+    },
+    {
+      "path": "mods/unfinished_business/Maps/WarGame/PC/CampDyn_UB_v11.dat",
+      "sha256": "354966111a4eb3dd463fd77e9c14dde5b436d95d3c977157e10d5c84390f90ea"
+    },
+    {
+      "path": "mods/unfinished_business/mod.json",
+      "sha256": "1ca628b0e3f4cadbc143eecd8a008d85b6b4c6875b20553e506ffd97c7204c00"
     },
     {
       "path": "mods/ztz85iia_model_probe/116084/130278/ZZ_1.dat",
@@ -101,7 +150,15 @@
     },
     {
       "path": "mods/ztz85iia_model_probe/116084/130278/ZZ_1.dat",
+      "sha256": "dcfa9dfd71523dd47d77964e5afdc6ff00283cb6d6e07728b2af06423549b843"
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/116084/130278/ZZ_1.dat",
       "sha256": "e8e689bc465eb61961652b2f5ac60bd21c2c8d77cda4d505b8f09ed5895d8f38"
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/116084/130278/ZZ_4.dat",
+      "sha256": "25f62e576f71aead11120941d6bed371ea0b543c4a56a0b86e4d39292894261b"
     },
     {
       "path": "mods/ztz85iia_model_probe/116084/130278/ZZ_4.dat",
@@ -124,12 +181,24 @@
       "sha256": "96e53ba6c0c238bc39a13e2d9b0721d0c8c34dd78cf03fb4cccd047250acd0d6"
     },
     {
+      "path": "mods/ztz85iia_model_probe/130278/131544/ZZ_1.dat",
+      "sha256": "dbdc96971fdc93dfbe1f074c31405ee774ce223a3a280e6fc0ea49352d318c63"
+    },
+    {
       "path": "mods/ztz85iia_model_probe/130278/131544/ZZ_3b.dat",
       "sha256": "1276aeb92496205860d23e288768c560300c86095079f48802367031e2241d46"
     },
     {
       "path": "mods/ztz85iia_model_probe/130278/131544/ZZ_3b.dat",
       "sha256": "867ddfc3b0b9e4d2d81a7878ff28d48d4dd9ecb10de1834145e1d8a7d90f62b5"
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/130278/131544/ZZ_3b.dat",
+      "sha256": "ec5676e8983af7f7c1798bd20a5bba8974c372d1ca0114bc7a5bb15cc965729c"
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/130278/131544/ZZ_Win.dat",
+      "sha256": "02395d0bd4459e797021eee38e7c3aeda34eb144365980cc65381d00f424707f"
     },
     {
       "path": "mods/ztz85iia_model_probe/130278/131544/ZZ_Win.dat",
@@ -156,8 +225,16 @@
       "sha256": "45102e3ce03353f40d4fb8e1d23d9880d6985a061eb8ac49b7a571c9ac5397cd"
     },
     {
+      "path": "mods/ztz85iia_model_probe/131544/NDF_Win.dat",
+      "sha256": "ca46f4a4d911d127c95c594dd9cd6c9717da85fb9e7087f8086daaffea073500"
+    },
+    {
       "path": "mods/ztz85iia_model_probe/48574/ZZ_1.dat",
       "sha256": "9960a32ac925e4f9f430ae84a0ee88af9cb7b2b664d4f346fbc82193b7a2f5c1"
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/48574/ZZ_1.dat",
+      "sha256": "e99fb443c2f1d5b1cfbb98e3303b8638d8a0d429b420c525f206dcea0bf26cbd"
     },
     {
       "path": "mods/ztz85iia_model_probe/air_command.wrgp.dll",
@@ -170,6 +247,10 @@
     {
       "path": "mods/ztz85iia_model_probe/air_command.wrgp.dll",
       "sha256": "c6774d288ba76c40824ca85cb0f2e0b79fa3e70e7d4db2ad75d80b060bf92e07"
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/air_command.wrgp.dll",
+      "sha256": "d7470c32895639e235964a9bbcf797ac381c06feed7c37f2e49e433c3d266844"
     },
     {
       "path": "mods/ztz85iia_model_probe/blacktearemos_extensions.dll",
@@ -189,7 +270,15 @@
     },
     {
       "path": "mods/ztz85iia_model_probe/smoke_capture.wrgp.dll",
+      "sha256": "f99d050defab426020e9ee9e429606a78afb04aecac3acd78f6769cf080451ce"
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/smoke_capture.wrgp.dll",
       "sha256": "fe1935d38999afe2b8bbe8c6378bc2b8104e1ecf6dc3899dbbb69ce9d7f67ab0"
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/special_category.wrgp.dll",
+      "sha256": "33d9bf2e1784a18555275ba8fa2118409b72954fff7f23a253e71f52d28e65e8"
     },
     {
       "path": "mods/ztz85iia_model_probe/special_category.wrgp.dll",
@@ -198,6 +287,10 @@
     {
       "path": "mods/ztz85iia_model_probe/special_category.wrgp.dll",
       "sha256": "9ffbd607b271456eb3a014d526ce0da937ff3d6d534a0723b8ad8983be54f7df"
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/weapon_targets.json",
+      "sha256": "68a40700152f4299136d598b456fa934163694c8c1c54e1cb584d5e1581c774e"
     },
     {
       "path": "mods/ztz85iia_model_probe/weapon_targets.json",
