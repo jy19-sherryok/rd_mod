@@ -277,6 +277,9 @@ def main():
     (packed,after),pairs=elite_fire.apply(packed,elite_fire.operators(STAGE))
     result['infantry_fire']=pairs
     (STAGE/'infantry_pairs.h').write_text(elite_fire.header(pairs,guid))
+    from weapon_targets import apron
+    (STAGE/'before-apron.ndfbin').write_bytes(packed)
+    packed,after=apron.install(packed)
     archive.write(STAGE/'NDF_Win.dat', {MEMBER:packed,FX_MEMBER:effects,link_fx.BANK:bank})
     result['c625']['resources'] = c625.resources(STAGE,after,result['china']['cards'])
     from weapon_targets import panel_tags
@@ -285,13 +288,8 @@ def main():
     loc.write(STAGE/'ZZ_Win.dat', {n:china.localize(loc.get(n), labels, result['china']) for n in loc.entries
                                   if n.endswith(r'\localisation\unites.dic')})
     tags=catalog(after,result,config['ammo_tags'])
-    # The showroom plugin is built only for this combined profile. Keep identities
-    # synchronized with every loadout, including LINK, without copying game IDs.
-    from weapon_targets.flight import PLANES, M
-    spans = {k:max(v[1:]) for k,v in PLANES.items() if max(v[1:]) >= 30}
-    spans['Y20'] = 47
-    apron = [c for c in result['china'].get('cards',[]) if c.get('mesh') in spans]
-    rows = ['{'+guid(c['unit'])+','+str(round(spans[c['mesh']]*M*100))+'}' for c in apron]
+    # Use the final airframe bounds for every fixed wing regardless of country or deck tab.
+    rows = ['{'+guid(i)+','+str(span)+'}' for i,span in apron.registry(after,STAGE).items()]
     (STAGE/'showroom_units.h').write_text(
         'constexpr std::array<DisplayUnit,'+str(len(rows))+'> apronUnits{{'+','.join(rows)+'}};\n')
     result['ammo_tags']=tags

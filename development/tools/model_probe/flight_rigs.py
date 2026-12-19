@@ -252,6 +252,10 @@ def build(k):
     scene.unit_settings.system = "METRIC"
     scene.unit_settings.scale_length = 0.01
     d = np.load(out / (k + "-air.npz"))
+    if k == "APRON":
+        base = node("Chassis")
+        split(base, (d["v"] - [0, 0, 2.6]) * M, d["t"], 2500)
+        return publish(k, scene, base)
     v, t, prop = d["v"] * M, d["t"], d["prop"]
     if k == "F20A":
         v, t = repair_print(d["v"], t)
@@ -297,6 +301,10 @@ def build(k):
             4100,
         )
     pieces(k, base)
+    publish(k, scene, a)
+
+
+def publish(k, scene, a):
     atlas = art / (k + "_paint.png")
     image = bpy.data.images.load(str(atlas))
     mat = bpy.data.materials.new("RD_Private_" + k)

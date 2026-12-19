@@ -141,7 +141,10 @@ public:
         const auto& rail=wt::cruise_rails[pending->count-1];
         const Vec start=metres(plane.position)+forward*(rail[0]/flight::scale)+
                         left*(rail[1]/flight::scale)+Vec{0,0,rail[2]/flight::scale};
-        r.path={start,forward*config.speed,pending->goal,false};
+        const auto error=azimuth_error(plane.entity,tick_,pending->count);
+        Vec initial{};
+        if(!release_goal(metres(plane.position),pending->goal,error,flight::ground,initial))return;
+        r.path={start,forward*config.speed,initial,false};
         r.unit=native::spawn_owned(plane.team,wt::cruise_entity,units(start),plane.entity,plane.hull_forward);
         if(!r.unit || field<unsigned>(r.unit)!=0x199440c)return;
         r.id=field<unsigned>(r.unit,0x20);
@@ -149,8 +152,8 @@ public:
         publish(r);
         r.propulsion=native::play_attached_fx(r.unit);
         flying_[r.id]=r;
-        if(log)log("cruise: release source=%08x entity=%08x tick=%u distance_m=%.2f",
-                   plane.entity,r.id,tick_,horizontal(r.path.goal-start));
+        if(log)log("cruise: release source=%08x entity=%08x tick=%u distance_m=%.2f error_deg=%.4f",
+                   plane.entity,r.id,tick_,horizontal(r.path.goal-metres(plane.position)),error*180./pi);
     }
     void emit(const unsigned* id,void* snapshot,void* weapon,void* a,void* pose,void* vector,
               const Float3* velocity,float angle,void* rule,void* tracked,unsigned flags){

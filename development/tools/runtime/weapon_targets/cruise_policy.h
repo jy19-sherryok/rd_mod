@@ -13,6 +13,19 @@ struct Config {
     double minimum, maximum, speed, radius, clearance, terminal;
     unsigned delay;
 };
+// Reproducible per release, independent of render rate and host random state.
+inline double azimuth_error(unsigned source,unsigned tick,unsigned remaining){
+    unsigned x=source*0x9e3779b9u ^ tick*0x85ebca6bu ^ remaining*0xc2b2ae35u;
+    x^=x>>16;x*=0x7feb352du;x^=x>>15;x*=0x846ca68bu;x^=x>>16;
+    return (x/4294967295.0*2.-1.)*(5.*pi/180.);
+}
+template<class Ground>
+bool release_goal(Vec origin,Vec ordered,double angle,Ground ground,Vec& goal){
+    const Vec delta=ordered-origin;
+    const double c=std::cos(angle),s=std::sin(angle);
+    goal={origin.x+c*delta.x-s*delta.y,origin.y+s*delta.x+c*delta.y,ordered.z};
+    return ground(goal.x,goal.y,goal.z) && finite(goal);
+}
 inline bool within(const Config& c,Vec p,Vec target){
     const double d=horizontal(target-p);
     // Game coordinates are float32. Tolerate the sub-centimetre rounding of

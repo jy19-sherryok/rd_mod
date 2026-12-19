@@ -24,6 +24,7 @@ SKINS = {'WZ8':ART/'WZ8_paint.png','LGWZ8':ART/'LGWZ8_paint.png'}
 SKINS.update({key:ART/(key+'_paint.png') for key in ('GJ11AT','GJ11LB','LGGJ11AT','LGGJ11LB','ZCM502','Y20','LGY20','LPD071','GATE071')})
 CM_MESH = 'GameData:/Assets/3D/Units/ZZ_XJU9_ZCM502_CHI/ZZ_XJU9_ZCM502_CHI.Ase2NdfBin'
 SKINS.update({key:ART/(key+'_paint.png') for key in z20.KEYS+road.KEYS+armor.KEYS+armor.REFRESH+aviation.KEYS})
+SKINS['APRON']=ART/'APRON_paint.png'
 SKINS['ZCHUTE']=ART/'ZCHUTE_paint.png'
 AIR = r'\units\chi\avions\000000'
 INTERFACE = '116084/130278/ZZ_4.dat'
@@ -81,7 +82,9 @@ def plan():
 
 
 def sources():
-    files = aviation.sources()+[DRAFT, SOURCE/'CN135_WZ-8.obj', SOURCE.parent/'GJ-11.3mf']
+    files = [ROOT/'development/tools/model_probe/airfield.py',
+             ROOT/'model resources/international-airport-fictional-civil-airport.zip']
+    files += aviation.sources()+[DRAFT, SOURCE/'CN135_WZ-8.obj', SOURCE.parent/'GJ-11.3mf']
     files.append(SOURCE.parent/'运20.3mf')
     files.extend([SOURCE/'CN135_WZ-8wz-8_tex.png',SOURCE.parent/'ztq-15-armored-warfare.zip',
                   SOURCE.parent/'chinese-ztz-99a.zip',SOURCE.parent/'ztz96b.zip',
@@ -258,6 +261,8 @@ def resources(root,d,cards):
                             from weapon_targets.naval import deck_socket
                             from weapon_targets import cruise_fx
                             preserve[k]=cruise_fx.align(deck_socket(preserve[k]))
+                        from weapon_targets import apron
+                        preserve[k]=apron.skeletons(preserve[k], d)
                     data = new.get(k).lower()
                     assert all(('xju9_'+key.lower()+'_chi').encode() in data for key in SKINS)
                     del data

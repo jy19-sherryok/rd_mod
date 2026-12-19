@@ -9,7 +9,9 @@ constexpr float apronRadius(unsigned extent,bool paired) {
 // The camera translates along the full forward axis. Only its horizontal
 // projection contributes to the separation used for framing.
 constexpr float correction(float radius,float projected,float horizontalSquared) {
-    return projected>0 && projected<radius && horizontalSquared>.5f
+    // World coordinates around 2.2 million quantize to quarter-unit steps.
+    // Do not shift the camera back and forth inside this rounding band.
+    return projected>0 && projected<radius-.5f && horizontalSquared>.5f
          ? (projected-radius)/horizontalSquared : 0.f;
 }
 }

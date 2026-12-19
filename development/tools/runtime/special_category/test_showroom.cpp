@@ -9,6 +9,8 @@ int main() {
     assert(apronRadius(10218,true)>apronRadius(10218,false));
     assert(correction(4900,-1,1)==0 && correction(4900,5000,1)==0);
     assert(correction(4900,1000,0)==0);
+    assert(correction(4900,4899.75f,.99f)==0);
+    assert(correction(4900,4899.f,.99f)<0);
     for(float r:{hangarRadius(4839.9f),apronRadius(7565,false),apronRadius(10218,false),
                  apronRadius(10979,false),apronRadius(16371,false),apronRadius(21197,true)}) {
         for(int i=0;i<360;++i) {

@@ -9,7 +9,9 @@ from weapon_targets.shot_fx import paths
 ANCHOR = 'Fx_Reacteur_02'
 PATH = BASE + ('RD_AKD20_PropulsionOn',)
 KEY = 'weapon-targets/akd20/fx/'
-WIDTH, LIFE, RATE = 1.8, .9, 24
+# World-space particles travel apart as the aircraft moves. At 52000 units/s,
+# 80 ms leaves roughly 4160 units of history behind the hot core.
+WIDTH, LIFE, RATE = 1.8, .08, 120
 RACK = [(657.848, -590.454, -493.929), (657.848, 590.454, -493.929),
         (95.655, -1409.394, -525.670), (95.655, 1409.394, -525.670),
         (-396.970, -2159.637, -489.364), (-396.970, 2159.637, -489.364)]
@@ -79,13 +81,19 @@ def build(packed, effects, report):
     def copy(editor, i, suffix='', **changes):
         return editor.ref(editor.patch(editor.clone(i, KEY+str(i)+suffix), **changes))
 
-    # Keep both initial and animated size in proportion. Extend the emitted
-    # flame particles, not the shared sound, light or smoke trail.
+    # Only the spray source tracks the motor. Sample position and the local
+    # X axis once at birth instead of rotating the entire history every frame.
+    assert f.db.read(3273) == dict(InitFunction={'import':18},Field={'import':19})
+    assert f.db.read(1799) == dict(InitFunction={'import':44},Field={'import':40})
+    init = f.db.read(5820)['Initialisers']
+    assert init == [f.ref(1425), f.ref(5838)]
+    evolve = f.db.read(5853)['Evolvers']
+    assert evolve[0] == f.ref(96) and evolve[-2:] == [f.ref(1449),f.ref(5859)]
     scale = copy(f, 126, 'scale', Value=WIDTH)
     enlarged = copy(f, 1460, Param0=f.ref(1460), Param1=scale)
     cache = {1435: copy(f, 1435, InitFunction=copy(f, 126, Value=300.*WIDTH)),
              1445: copy(f, 1445, EvolveFunction=enlarged),
-             5821: copy(f, 5821, Value=LIFE), 2050: copy(f, 2050, Value=RATE)}
+             5821: copy(f, 5821, Value=LIFE)}
 
     def flame(v):
         if isinstance(v, list):
@@ -95,6 +103,14 @@ def build(packed, effects, report):
         i = v['ref']
         if i not in cache:
             changes = {k: new for k, x in f.db.read(i).items() if (new := flame(x)) != x}
+            if i == 5820:
+                changes['Initialisers'] += [f.ref(3273), f.ref(1799)]
+            if i == 5853:
+                changes['Evolvers'] = [x for x in changes['Evolvers'] if x not in (f.ref(96), f.ref(1449))]
+            if i == 5808:
+                # 2050 is also the retail stretch multiplier. Do not replace
+                # every reference to it when changing the emission rate.
+                changes['Frequency'] = copy(f, 2050, Value=RATE)
             cache[i] = copy(f, i, **changes) if changes else v
         return cache[i]
 
@@ -145,7 +161,10 @@ def verify(db, packed, fx, effects, report):
     assert math.isclose(read(emitter['ParticleLifetime'])['Value'], LIFE, abs_tol=.001)
     init = read(read(emitter['Initialisers'][1])['Initialisers'][0])
     assert read(init['InitFunction'])['Value'] == WIDTH*300.
-    size = read(read(read(emitter['ParticleDescriptor'])['Evolver'])['Evolvers'][1])
+    assert emitter['Initialisers'][-2:] == [{'ref':3273}, {'ref':1799}]
+    evolvers = read(read(emitter['ParticleDescriptor'])['Evolver'])['Evolvers']
+    assert evolvers[1:] == [{'ref':i} for i in (5857,5870,1448,5859)]
+    size = read(evolvers[0])
     mul = read(size['EvolveFunction'])
     assert mul['Param0'] == {'ref': 1460} and math.isclose(read(mul['Param1'])['Value'], WIDTH, abs_tol=.001)
-    print('PASS AKD-20 private stock missile plume, size x1.8, lifetime x2.4, rate x3')
+    print('PASS AKD-20 world-space flame, position and direction sampled once, size x1.8')

@@ -21,6 +21,24 @@ Flight simulate(double range,double bearing,Ground ground){
     assert(false);return f;
 }
 int main(){
+    Vec origin{3000,1250,900},ordered{6000,5250,0},goal{};
+    auto ground=[](double x,double y,double& z){z=.05*x+.02*y;return true;};
+    double last=0,sum=0;
+    for(unsigned i=0;i<6000;++i){
+        const double a=azimuth_error(158,87+5*i,6-i%6);
+        assert(a==azimuth_error(158,87+5*i,6-i%6));
+        assert(a!=last && std::abs(a)<=5*pi/180);
+        last=a;sum+=a;
+        assert(release_goal(origin,ordered,a,ground,goal));
+        assert(std::abs(horizontal(goal-origin)-5000)<1e-7);
+        assert(std::abs(std::atan2(goal.y-origin.y,goal.x-origin.x)-std::atan2(4.,3.)-a)<1e-9);
+        assert(goal.z==.05*goal.x+.02*goal.y);
+    }
+    assert(std::abs(sum/6000)<.003);
+    for(double a:{-5*pi/180,0.,5*pi/180}){
+        assert(release_goal(origin,origin+Vec{30000,0,0},a,ground,goal));
+        assert(std::abs(horizontal(goal-origin)-30000)<1e-7);
+    }
     Burst b{{10000,0,0},0};
     for(unsigned i=0;i<6;++i){
         const unsigned tick=i*5+5;

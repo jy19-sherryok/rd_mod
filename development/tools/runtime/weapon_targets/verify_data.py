@@ -31,25 +31,15 @@ def verify():
     from weapon_targets import elite_fire
     before_infantry=(STAGE/'before-infantry.ndfbin').read_bytes()
     smoke_units=smoke_stock.verify(before_smoke,before_infantry,r)
-    fire_units=elite_fire.verify(before_infantry,candidate.get(MEMBER),r,STAGE)
+    before_apron=(STAGE/'before-apron.ndfbin').read_bytes()
+    fire_units=elite_fire.verify(before_infantry,before_apron,r,STAGE)
+    from weapon_targets import apron
+    apron_objects,expected_apron=apron.verify(before_apron,candidate.get(MEMBER),STAGE)
     assert len(smoke_units)==r['smoke_stock']['units']
     d=AircraftEditor(before_smoke).db
     # Read the display registry back against actual deployment descriptors,
     # including independently selectable LINK variants.
-    from weapon_targets.flight import M, PLANES
     cards = r['china']['cards']
-    expected_apron = {}
-    for card in cards:
-        k = card.get('mesh')
-        if k == 'Y20':
-            span = 47
-        elif k in PLANES and max(PLANES[k][1:]) >= 30:
-            span = max(PLANES[k][1:])
-        else:
-            continue
-        key = bytes.fromhex(d.read(card['unit'])['DescriptorId'])
-        assert len(key)==16 and key not in expected_apron
-        expected_apron[key] = round(span * M * 100)
     import re
     text = (STAGE/'showroom_units.h').read_text()
     entries = re.findall(r'\{\{([0-9,]+)\}\},(\d+)',text)
@@ -214,7 +204,7 @@ def verify():
     assert changed==expected
     root_changed={i for i in range(len(baseline.o)) if baseline.o[i]!=d.o[i]}
     assert root_changed=={i for i in expected if i<len(baseline.o)}|{20194,20544,loit['unit']}
-    assert sorted(root_changed|{i for i in set(smoke_units)|fire_units if i<len(baseline.o)})==r['modified_original_objects']
+    assert sorted(root_changed|{i for i in set(smoke_units)|fire_units|apron_objects if i<len(baseline.o)})==r['modified_original_objects']
     verify_integrated_missiles(d,r,index)
     assert set(r['categories'])=={k.name for k in Kind if k!=Kind.OTHER}
     verify_aps(old,d,r['aps'],config['ztz99a_aps'])

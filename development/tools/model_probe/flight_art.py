@@ -99,8 +99,11 @@ def orient(k):
             images = {i: out / f"FKJ_{i}_1.png" for i in range(1, 8)}
         if s == "FH6":
             keep = g == 0
-            v = v[:, ::-1]
-            t = t[:, ::-1]
+            # Restore handedness and readable side numbers on both flanks.
+            v[:, :, 1] *= -1
+            # This GLB stores the skin upside down relative to Blender's UVs.
+            # The cockpit interior occupies the lower right, the fin the top.
+            t[..., 1] = 1 - t[..., 1]
             images = {0: out / "h6k_0.png"}
         if s == "F20":
             images = {0: out / "J20-C_A.png"}
@@ -301,14 +304,46 @@ def project(k, img, v, m, rng):
         canopy(k, img, v, t, base)
     else:
         t[(x < -0.365 * length) & (abs(y) < 0.113 * span) & (z < 0.48)] = swatch(2)
-        xx, zz, rr = {
-            "F36": (0.226, 0.77, 1.18),
-            "F50": (0.306, 0.44, 0.77),
-        }[k]
-        glass = ((x - xx * length) / (length * 0.082)) ** 2 + (y / rr) ** 2 < 1
-        t[glass & (z > zz)] = swatch(0)
         t[x > 0.408 * length] = swatch(7)
+        delta_canopy(k, img, v, t, base)
     return t
+
+
+def delta_canopy(k, img, v, t, base):
+    """A planar island across the entire crown, including long 3MF facets."""
+    if k == "F36":
+        profile = [(5.10, 0), (5.27, .43), (5.6, .605), (6.6, .666),
+                   (7.06, .628), (7.42, .542), (7.78, .35), (7.96, 0)]
+        bow, slant = 6.89, .57
+    else:
+        assert k == "F50"
+        profile = [(5.01, 0), (5.36, .345), (5.91, .468), (6.43, .475),
+                   (6.86, .44), (7.25, .34), (7.62, 0)]
+        bow, slant = 6.78, .89
+    # Reserve a separate strip above the swatches. Preserve all other UV seams.
+    img.paste(img.crop((0, 0, 3072, 2844)).resize((3072, 2336)), (0, 0))
+    field = t[:, :, 1].min(1) > .07
+    t[field, :, 1] = 1 - (1 - t[field, :, 1]) * (2336 / 2844)
+    x, y, z = v.transpose(2, 0, 1)
+    xp, widths = np.array(profile).T
+    patch = ((x.max(1) > xp[0] - .1) & (x.min(1) < xp[-1] + .1)
+             & (y.max(1) > -1) & (y.min(1) < 1) & (z.mean(1) > .26))
+    u, w = (x[patch] - 6) * 294 + 1536, 2598 - y[patch] * 172
+    t[patch] = np.stack((u.clip(8, 3064), 3072 - w.clip(2352, 2844)), axis=2) / 3072
+    w, u = np.mgrid[2340:2856, :3072] + .5
+    x, y = (u - 1536) / 294 + 6, abs(w - 2598) / 172
+    r = np.interp(x, xp, widths**2) - .65 * np.maximum(0, np.maximum(xp[0]-x, x-xp[-1]))
+    edge = (r-y*y) / (2 * np.sqrt(np.maximum(r, 0)+.06))
+    rib = abs(x - bow - slant*y*y)
+    rgb = np.broadcast_to(np.array(base, float), (*x.shape, 3)).copy()
+    gloss = 20*np.exp(-((y-.18)/.18)**2) - 22*y + 3*np.cos(5*x)
+    rgb[edge > 0] = (gloss[..., None] + [47, 65, 78])[edge > 0]
+    for width, color in [(.046, (33, 40, 49)), (.032, np.array(base)+14),
+                         (.019, np.array(base)-6)]:
+        distance = np.where(edge > 0, np.minimum(abs(edge), rib/.7), abs(edge))
+        coverage = np.clip(.5 + (width-distance)*140, 0, 1)
+        rgb += (color-rgb)*coverage[..., None]
+    img.paste(Image.fromarray(rgb.astype("uint8")), (0, 2340))
 
 
 def canopy(k, img, v, t, base):
@@ -372,6 +407,7 @@ def make(k):
         cols = sorted(set(m), key=lambda i: -int(np.sum(m == i)))
         if k == "FKJ2":
             cols = [1, 2, 3, 4, 5, 6, 7, 0]
+        rectangles = []
         for j, i in enumerate(cols):
             ix = m == i
             if i not in images:
@@ -383,10 +419,17 @@ def make(k):
                     (1536, 0, 1536, 1536),
                     (0, 1536, 1536, 1320),
                 ][j]
+            elif k == "FKJ2":
+                # Isolate the equipment and decal sheets from the fuselage.
+                x, y, w, h = 1536 + (j-3)%2*768, 1536 + (j-3)//2*660, 768, 660
             elif not j:
                 x, y, w, h = 0, 0, 2560, 2840
             else:
                 x, y, w, h = 2560, (j - 1) * 240, 512, 240
+            assert x + w <= 3072 and y + h <= 2870
+            assert all(x+w<=l or x>=r or y+h<=top or y>=bottom
+                       for l,top,r,bottom in rectangles), (k, i)
+            rectangles.append((x, y, x+w, y+h))
             part = (
                 Image.open(images[i])
                 .convert("RGB")

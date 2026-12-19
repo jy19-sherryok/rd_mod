@@ -7,7 +7,7 @@ from toolkit_client import Client, WORKSPACE, ROOT
 from flight_sources import art
 from flight_defs import PLANES, STORES
 
-keys = [p for k in PLANES for p in (k, "LG" + k)] + list(STORES)
+keys = [p for k in PLANES for p in (k, "LG" + k)] + list(STORES) + ["APRON"]
 previous = [p for k in ("WZ8", "Y20", "GJ11AT", "GJ11LB") for p in (k, "LG" + k)]
 mod = WORKSPACE / "mods/wz8_chi"
 

@@ -14,7 +14,9 @@ static unsigned extent(const void* unit) {
     return 0;
 }
 static bool outdoor(const Selection& p) { return p.primary || p.comparison; }
-static constexpr Point flat{2210000,1659500,50542.921875f};
+// Lift the whole display, keeping tyre-to-runway clearance independent of
+// terrain depth precision. The camera uses one fixed aim height for all spans.
+static constexpr Point flat{2210000,1659500,50542.921875f+160.f};
 static bool onMap(const Point& p) {
     return std::abs(p.x-2500948.25f)<4 && std::abs(p.y-1840820.125f)<4;
 }
@@ -67,7 +69,7 @@ static void __fastcall target(void* object,const unsigned char* mover,float* pos
     if(outdoor(selected) && onMap({pose[3],pose[7],pose[11]})) {
         pose[3]=flat.x;
         pose[7]=flat.y;
-        pose[11]=flat.z+980.f;
+        pose[11]=flat.z+585.f;
     }
 }
 __declspec(naked) static void targetBridge() {
