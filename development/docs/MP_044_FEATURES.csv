@@ -1,0 +1,49 @@
+组件,功能,主要排查类别,两局证据或代码风险,代码入口（相对 development/tools/runtime）,复测要点
+full-salvo,齐射,编号风险,两端各有5次发射、4次锁定、2次失锁、2次中断。选点提示仅在朋友端,weapon_targets/full_salvo.h 260–277,搜索取首个合格目标。让两架敌机同入扇区并反转出生顺序
+naval-deck,舰载直升机,局内差异,双机离舰时刻对齐，后续返航位置和加油量不同。独立甲板按钮另走本地任务,weapon_targets/naval.h 320–366、smoke_self/runtime.cpp 1018,单机按钮和原生双机卸载分开测试，核对占位、起飞、回收与补给
+models-and-equipment,装备与模型,静态或显示,本机现有归档与朋友校验值相同。显示缺失仍需与实体缺失分开,../controller/build_bundle.py、../model_probe,同时记录实体存在、可见性、LOD和库存
+deck-layout,装甲组卡,静态或显示,修改卡组限制，未见单独战场结算,deck_layout.py,交换卡组并比对进场单位和费用
+sahol,SAHOL 编制,静态或显示,卡组规则本身未发现本地生成路径,country_probe.py,验证房间合法性、国家与数量限制
+special-category,特种栏,组合风险,栏位与扩展兵牌可选，额外生成的单位仍需双端登记,special_category/runtime.cpp,分别从特种栏和原生栏买同型单位
+air-command,航空指挥,组合风险,购买检查读取本地选中页，不能把菜单点击数当作成功购入数,air_command/purchase.h 3–22,各端保持不同页签，核对数量上限、费用与出场
+airborne-category,空降栏,本地状态,候机清单由本机选择。与运输机的原生购买分离,air_command/standby.h、weapon_targets/airdrop.h 220–260,双方同时选货、退款、买同型运输机
+smoke-self,主动烟雾及补给,局内差异,本地两次、朋友一次，时间和坐标不同，均记录余7。没有对方对应的同点记录,smoke_self/native_spawn.h 91–100、runtime.cpp 1066,同步扣弹和补给，固定视线两侧核对遮蔽与开火
+fpv,FPV 放飞,局内差异,只有朋友端创建独立编队，双方录像都含后续操控输入,fpv/native_factory.h 220–222、smoke_self/runtime.cpp 1558,核对操作员、扣弹、创建和回收
+awacs,预警机,组合风险,提供者变化相同，最后一次受益记录本地7条、朋友8条,awacs/native.h 143–154,固定友军名单，核对加成、可见性与目标合法性
+electronic-warfare,地面电子战,组合风险,光环依赖实际单位集合，空投单端落地会污染覆盖范围,electronic_warfare/native.h 72–168,固定地面车和空投车作对照
+airborne-ew,机载电子战,组合风险,两条开关与数值一致，不能据此推定全部命中率相同,airborne_ew/native.h 16–45,记录原始值、净值、命中与反制
+firefighter,灭火,组合风险,按火区删除并创建烟，支持多阵营，依赖两端火区一致,firefighter/native.h 24–63,同时命中多个火点并核对烟、剩余火区与视线
+illumination,照明弹,组合风险,落点会登记区域、改变隐蔽并创建标记,illumination/native.h 87–114、190–204,固定落点边界进出，核对侦测、射击资格与到期
+datalink-revision,数据链,编号风险,115条记录归一后顺序一致，等距目标按编号决胜,datalink/policy.h 34–41、native.h 188,两枚弹同时抢占两个等距目标，按稳定键排序
+engineer,工兵清障,本地状态,按钮与烟雾共用本机任务，最近残骸同距按编号选取,smoke_self/runtime.cpp 1002–1028、engineer/policy.h 9–12,切换清障、手动打断，比较残骸消失与工具库存
+fpv-variants,FPV 各型号,本地状态,复用放飞工厂。不能由一种机型的结果推定全部型号,fpv/native_factory.h、fpv/live.h,逐型测试侦察、自爆和不同操作员
+hj9-hj8-top-attack-retarget,红箭攻顶和再捕获,局内差异,红箭8发射记录0比4。红箭9共用寻的逻辑，未观测同类实战结果,missile/native.h 80–114、retarget.h 44–57,验证首发前目标映射，随后做同距改锁与顶甲结算
+weapon-targets,拦截与弹丸实体,编号风险,命中代理依赖正确归属。相同武器槽争用会比较所有者编号,weapon_targets/native.h 61–74、505–546、policy.h 24–32,同一目标多炮争用，比较选弹、击落和战斗部取消
+ztz99a-aps,主动防护,组合风险,依赖来袭弹体登记、目标分类及先后次序,weapon_targets/native.h 20–22、505–542,两发同帧到达，核对APS库存与穿透
+vasilek-loitering,巡飞弹,编号风险,平台编号进入电子战抽样，等距目标也依赖编号,loitering/native.h 89–91、policy.h 50–76,相同发射事件更换编号并检查脱锁与落点
+ammo-tags,弹药标签,静态或显示,静态身份表，仍要检查运行时匹配到的目标,weapon_targets/tag_index.h,同弹跨平台的命中与拦截资格
+c625e,625E,组合风险,拦截和火控继承公共目标逻辑,weapon_targets/c625.py、native.h,同槽抢占、多目标、多发来袭
+artillery-fx,炮弹表现与代理,组合风险,存在可参与拦截的实体，不能一律按装饰处理,weapon_targets/artillery_fx.py、native.h 582–622,对比出生、被拦截、命中和伤害次数
+bomb-fx,炸弹表现与代理,组合风险,制导炸弹14发、9接触、14销毁的记录一致，不代表等量击杀,weapon_targets/bomb_fx.py、native.h 492–546,普通、集束和制导弹分别检查取消及重复伤害
+link-fx,数据链表现,静态或显示,尾迹可按本地队伍过滤，需要与伤害日志分开,datalink/native.h 170–179,不以看不到蓝线判断未发射
+fpv-control-radius,飞手半径,局内差异,朋友端3639超距丢弃战斗部，本地没有对应飞行记录,fpv/live.h 514–541,跨越3500米边界、电子干扰和母班阵亡
+sx250-ecm,SX250 光环,局内差异,朋友端两辆落地，光环计数变为2。本地缺同组记录,weapon_targets/airdrop.h、electronic_warfare/native.h,分开记录光环绘制、保护集合、命中修正
+airdrop,空投,局内差异,装载、选点和扣费依赖本机队伍及本机候机清单,weapon_targets/airdrop.h 224、695–765,先核对选择、余额、载荷和航线，再核对落地
+landing,071 登陆,局内差异,只为本地船取得货物，按钮只在操作端执行停车，离舰方向也依赖编号,weapon_targets/landing.h 63–70、130–142、234–238,核对停车、舱门、四艇两车、后续航迹
+infantry-fire,步兵多武器,组合风险,双方加载相同配置，未证明同一射手的两把武器实战同帧开火,special_category/infantry.h、weapon_targets/elite_fire.py,精英、两人组、FPV 操作员分别测试库存和伤亡
+cruise,AKD-20,局内差异,双方有射击输入，只有朋友有6发和6次接触。偏角还依赖本机实体号,weapon_targets/cruise.h 144–187、cruise_policy.h 17–21,先查射手解析与首发拒绝原因，再比角度、拦截和物理伤害
+weapon-icons,武器图标,静态或显示,图标资源无独立战场结算,weapon_targets/weapon_icons.py,兵牌和弹药对应关系
+china-cards,中国新兵牌,组合风险,描述表相同，实际出场还依赖运输与扩展编队,weapon_targets/china.py,同单位多运输选项和车组卸载
+wz8,无侦8,组合风险,两局均有购买记录，依赖航空与侦察状态,weapon_targets/wz8.py,同一路线对比侦察、退场
+unman,无人单位,组合风险,按受击描述过滤压制和部分修正,weapon_targets/unman.h 15–22,相同受击事件区分压制与物理损伤
+tgs,丢锁再搜,编号风险,本局一次TGS结果一致，复用数据链选靶,datalink/native.h 87–113、policy.h 40,锁定后消失，比较同距候选及一次性机会
+native-blue-link-trail,蓝色尾迹,静态或显示,本地队伍专属的轨迹显示,datalink/native.h 170–179,核对实体和方向，允许敌方尾迹隐藏
+native-blue-atgm,数据链反坦克弹,组合风险,三次接触时序一致，其中一发目标为空,datalink/native.h、weapon_targets/link_atgm_fx.py,区分触地、目标命中和伤害
+scv-reveal,Type-100 标定,组合风险,原生标定与自定义烟雾走不同入口，导弹另有顶攻判定,smoke_self/runtime.cpp 1351、1534、missile/native.h 18–37,标定、烟雾、红箭10分别观察
+z20,直20,组合风险,外观和购买较低风险，主动烟雾和换乘继承公共路径,weapon_targets/z20.py、smoke_self/runtime.cpp,四种变体分别投烟、卸载、补给
+z8l,直8L,组合风险,购买与挂载继承通用逻辑，原生卸载应与自定义空投分测,weapon_targets/china.py,核对乘员、挂载和库存
+zbl09,ZBL-09,组合风险,指挥与运输版共用烟雾和运输路径,weapon_targets/china.py,不同烟量、导弹、乘员与补给
+sx2300,重型补给车,组合风险,单端消耗会传导到补给量,weapon_targets/china.py、smoke_self/ability.h,补给前后双端库存与消耗
+pcl161,PCL-161,组合风险,高爆、照明、LINK侦察和弹药池可能各自偏离,illumination/native.h、datalink/native.h,两版分别盲射、照明、拦截并核对侦察范围
+armor,地面装甲,组合风险,静态外观与依赖烟雾、APS、主动标定的战斗行为分开,weapon_targets/armor.py、native.h,普通装甲作基准，逐项加装主动能力
+ecm-guidance,制导与ECM,组合风险,分类相同仍依赖两端保护区、目标与制导状态,electronic_warfare/native.h、airborne_ew/native.h,雷达、红外、半主动和激光各做有无干扰对照
