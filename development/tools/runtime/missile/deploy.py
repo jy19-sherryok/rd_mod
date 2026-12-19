@@ -4,12 +4,14 @@ import datetime
 import json
 import os
 from pathlib import Path
-import shutil
+import sys
 import subprocess
 import xml.etree.ElementTree as ET
 from build_data import ROOT, ACTIVE, digest
 from seal_candidate import STAGE, source_hashes
 from verify_data import GAME, EXE_HASH, verify_hooks
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from snapshot_store import snapshot, stage_copy
 
 STATE = STAGE/'deployment.json'
 PROFILE = ROOT/'controller-data/installs/870c605eb220e9160cd187b9/model-loader.xml'
@@ -19,7 +21,7 @@ FPV_STATE = ROOT/'development/build/fpv/deployment.json'
 
 def replace(source, target):
     temporary = target.with_name(target.name+'.hj9-stage')
-    shutil.copy2(source, temporary)
+    stage_copy(source, temporary)
     if digest(temporary) != digest(source):
         raise RuntimeError('Staged hash mismatch')
     os.replace(temporary, target)
@@ -29,8 +31,8 @@ def apply_transaction(mapping, checkpoint, final_status='installed'):
     records = {}
     for index, (target, source) in enumerate(mapping.items()):
         backup = checkpoint/f'{index}-{target.name}'
-        shutil.copy2(target, backup)
-        records[str(target)] = {'backup':str(backup), 'original':digest(backup), 'installed':digest(source)}
+        original = snapshot(target, backup)
+        records[str(target)] = {'backup':str(backup), 'original':original, 'installed':digest(source)}
     pending = {'status':'pending', 'checkpoint':str(checkpoint), 'files':records}
     transaction = checkpoint/'transaction.json'
     transaction.write_text(json.dumps(pending, indent=2), encoding='utf8')

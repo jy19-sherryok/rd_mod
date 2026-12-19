@@ -2,10 +2,12 @@
 import json
 from pathlib import Path
 import tempfile
+import stat
 import unittest
 from unittest.mock import patch
 
 import deck_layout as deployment
+from snapshot_store import snapshot, stage_copy
 
 
 class DeploymentTests(unittest.TestCase):
@@ -57,6 +59,38 @@ class DeploymentTests(unittest.TestCase):
         self.assertEqual(existing.read_text(), 'original')
         self.assertEqual(last.read_text(), 'last-original')
         self.assertFalse(added.exists())
+        self.assertFalse(self.state.exists())
+
+    def test_repeated_snapshots_share_only_immutable_backups(self):
+        live = self.file('live.dat', 'same')
+        old = self.stage/'checkpoints/a/copy'
+        later = self.stage/'checkpoints/b/copy'
+        for path in (old, later):
+            path.parent.mkdir(parents=True)
+            self.assertEqual(snapshot(live, path), deployment.digest(live))
+        self.assertTrue(old.samefile(later))
+        self.assertFalse(live.samefile(old))
+        self.assertFalse(old.stat().st_mode & stat.S_IWRITE)
+        stage_copy(old, self.root/'restored')
+        (self.root/'restored').write_bytes(b'edited')
+        live.write_bytes(b'changed')
+        self.assertEqual(later.read_bytes(), b'same')
+        third = old.with_name('next')
+        snapshot(live, third)
+        self.assertFalse(old.samefile(third))
+        with self.assertRaises(FileExistsError):
+            snapshot(live, old)
+        self.assertEqual(old.read_bytes(), b'same')
+
+    def test_corrupt_shared_object_blocks_deployment(self):
+        live = self.file('live.dat', 'original')
+        key = deployment.digest(live)
+        damaged = self.root/'.snapshot-store'/key[:2]/key
+        damaged.parent.mkdir(parents=True)
+        damaged.write_bytes(b'damaged')
+        with self.assertRaisesRegex(RuntimeError, 'Damaged backup'):
+            deployment.transaction({live:self.file('next.dat', 'new')}, 'installed')
+        self.assertEqual(live.read_bytes(), b'original')
         self.assertFalse(self.state.exists())
 
     def test_missing_candidate_cannot_be_treated_as_deletion(self):

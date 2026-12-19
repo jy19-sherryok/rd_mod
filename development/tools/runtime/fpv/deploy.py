@@ -5,11 +5,13 @@ import hashlib
 import json
 import os
 from pathlib import Path
-import shutil
+import sys
 import subprocess
 import xml.etree.ElementTree as ET
 
 ROOT=Path(__file__).resolve().parents[4]
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from snapshot_store import snapshot, stage_copy
 GAME=Path(r'D:\SteamLibrary\steamapps\common\Wargame Red Dragon')
 ACTIVE=GAME/'mods/ztz85iia_model_probe'
 STAGE=ROOT/'development/build/fpv'
@@ -20,7 +22,7 @@ EXE_HASH='5eaa6d6168c9570ff9789bffb3b2cc16fd908be61263b12fcc1e8b2f09efc75d'
 def digest(p): return hashlib.sha256(p.read_bytes()).hexdigest()
 def replace(source,target):
     temporary=target.with_name(target.name+'.fpv-stage')
-    shutil.copy2(source,temporary)
+    stage_copy(source,temporary)
     if digest(temporary)!=digest(source): raise RuntimeError('Staged hash mismatch')
     os.replace(temporary,target)
 
@@ -89,7 +91,7 @@ def main():
     records=dict(state['files']) if state and state['status']=='installed' else {}
     for index,(target,source) in enumerate(mapping.items()):
         backup=checkpoint/f'{index}-{target.name}'
-        shutil.copy2(target,backup); rollback[target]=backup
+        snapshot(target,backup); rollback[target]=backup
         prior=state['files'].get(str(target)) if state and state['status']=='installed' else None
         records[str(target)]={'backup':prior['backup'] if prior else str(backup),
                               'original':prior['original'] if prior else digest(backup),'installed':digest(source)}

@@ -4,7 +4,6 @@ import datetime
 import hashlib
 import json
 from pathlib import Path
-import shutil
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
@@ -14,6 +13,7 @@ from build_data import Editor, Edat, MEMBER, ROOT
 from deck_rules import armored_deck_patches
 from scenario import edit_objects
 import deploy as fpv_deploy
+from snapshot_store import snapshot
 
 STAGE = ROOT/'development/build/deck-layout'
 STATE = STAGE/'deployment.json'
@@ -21,7 +21,8 @@ NDF = fpv_deploy.ACTIVE/'131544/NDF_Win.dat'
 
 
 def digest(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    with path.open('rb') as f:
+        return hashlib.file_digest(f, 'sha256').hexdigest()
 
 
 def optional_digest(path):
@@ -37,12 +38,11 @@ def transaction(mapping, status):
     records = {}
     for index, (target, source) in enumerate(mapping.items()):
         backup = checkpoint/f'{index}-{target.name}'
-        if target.exists():
-            shutil.copy2(target, backup)
-        else:
+        original = snapshot(target, backup) if target.exists() else None
+        if original is None:
             backup = None
         records[str(target)] = dict(backup=str(backup) if backup else None,
-                                   original=optional_digest(backup), installed=optional_digest(source))
+                                   original=original, installed=optional_digest(source))
     pending = dict(status='pending', checkpoint=str(checkpoint), files=records)
     (checkpoint/'transaction.json').write_text(json.dumps(pending, indent=2), encoding='utf8')
     replaced = []

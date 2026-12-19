@@ -2,7 +2,6 @@
 import hashlib
 import json
 import os
-import shutil
 import struct
 import sys
 import xml.etree.ElementTree as ET
@@ -17,6 +16,8 @@ os.environ['WGRD_GAME_DIR'] = str(ROOT / 'development/build/source-game')
 sys.path[:0] = [str(ROOT / 'development/tools/controller'), str(ROOT / 'development/tools/audit')]
 from formats import Edat, unpack_ndf, pack_ndf, replace_sections
 from reader import DB
+sys.path.insert(0, str(ROOT / 'development/tools/runtime'))
+from snapshot_store import snapshot, stage_copy
 
 MEMBER = r'pc\ndf\patchable\gfx\everything.ndfbin'
 
@@ -59,14 +60,14 @@ def install(label, files):
         if backup.exists():
             raise FileExistsError(backup)
         if target.exists():
-            shutil.copy2(target, backup)
+            snapshot(target, backup, store=ROOT / 'development/build/.snapshot-store')
             backups[target] = backup
     replaced = []
     try:
         for target, source in mapping.items():
             target.parent.mkdir(parents=True, exist_ok=True)
             temporary = target.with_name(target.name + '.refinement-stage')
-            shutil.copy2(source, temporary)
+            stage_copy(source, temporary)
             assert digest(temporary) == digest(source)
             os.replace(temporary, target)
             replaced.append(target)
@@ -74,7 +75,7 @@ def install(label, files):
     except BaseException:
         for target in reversed(replaced):
             if target in backups:
-                shutil.copy2(backups[target], target)
+                stage_copy(backups[target], target)
             else:
                 target.unlink()
         raise

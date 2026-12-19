@@ -60,6 +60,7 @@ class Deployment(Base):
         r['artillery_fx']={'effect':1}
         r['bomb_fx']={'trail':2,'groups':{}}
         r.update(naval={'cards':[]},fpv_control={'operators':[]},sx250_aura={'bonus':20},full_salvo={'unit':20809},
+                 infantry_fire={'test':True},cruise={'test':True},
                  china={'cards':[{'name':'Type-100 SCV'}],'drone':{'unit':123}})
         (self.stage/'report.json').write_text(json.dumps(r))
         (self.stage/'verification.json').write_text(json.dumps({'status':'passed','ndf_sha256':r['ndf_sha256'],'loc_sha256':r['loc_sha256']}))
@@ -73,7 +74,7 @@ class Deployment(Base):
         self.assertEqual(plugin.read_bytes(),b'eleven categories')
         data=json.loads((self.active/'weapon_targets.json').read_text())
         report=json.loads((self.stage/'report.json').read_text())
-        for key in ('ammo_tags','artillery_fx','bomb_fx','naval','fpv_control','sx250_aura','china','full_salvo'):
+        for key in ('ammo_tags','artillery_fx','bomb_fx','naval','fpv_control','sx250_aura','china','full_salvo','infantry_fire','cruise'):
             self.assertEqual(data[key],report[key])
         layer.deploy('restore')
         self.assertFalse(plugin.exists())
