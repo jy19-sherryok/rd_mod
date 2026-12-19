@@ -13,14 +13,46 @@ import xml.etree.ElementTree as ET
 ROOT=Path(__file__).resolve().parents[3]
 GAME=Path('D:/SteamLibrary/steamapps/common/Wargame Red Dragon')
 WORK=ROOT/'development/build/friend-package'
-VERSION='0.44.0-integrated-test'
-PACKAGE=WORK/'RD044'
+VERSION='0.45.0-integrated-test'
+PACKAGE=WORK/'RD045'
 RELEASE=PACKAGE/'release'
 PROFILE=ROOT/'controller-data/installs/870c605eb220e9160cd187b9/model-loader.xml'
 CACHE=PROFILE.parent/'objects'
+RUNTIME='0.45.0-MP045'
+PLUGIN='mods/ztz85iia_model_probe/smoke_capture.wrgp.dll'
+BASE_HASH='f99d050defab426020e9ee9e429606a78afb04aecac3acd78f6769cf080451ce'
+MP_HASH='bed2eb1c15b50590dece0a6b998af34b3940b2cc47c826911b50784c27de1a7c'
+MP_PLUGIN=ROOT/'development/build/mp-20261219/smoke_capture.wrgp.dll'
 
 def digest(path):
     with path.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
+
+def verify_deployment(state,profile):
+    # The reversible MP045 switch deliberately leaves the developer's 0.44
+    # deployment and rollback profile intact. Validate BOTH binaries and
+    # accept only that precise overlay at the registered plugin path.
+    live=GAME/PLUGIN
+    assert digest(MP_PLUGIN)==MP_HASH and b'mp: MP045 wire=1' in MP_PLUGIN.read_bytes()
+    assert digest(MP_PLUGIN.with_name('backup044.dll'))==BASE_HASH
+    registered={Path(p):r['installed'] for p,r in state['files'].items()}
+    checks={GAME/item.get('path'):item.get('sha256') for item in profile}
+    assert registered[live]==checks[live]==BASE_HASH
+    for entries in (registered,checks):
+        for path,expected in entries.items():
+            actual=digest(path)
+            assert actual==expected or (path==live and actual==MP_HASH),path
+
+def verify_runtime_upgrade(bundle,metadata):
+    # Only the runtime and its portable description may change in this update.
+    reference=WORK/'RD044/release/bundle.xml'
+    assert digest(reference)=='45efe09e2836a823fa069c8f3108fcc2d15b0e195a26d61dd6cf04d3b6e273fd'
+    base=ET.parse(reference).getroot()
+    assert base.get('executable')==bundle.get('executable')
+    previous={e.get('path'):e.get('sha256') for e in base}
+    current={e.get('path'):e.get('sha256') for e in bundle}
+    assert previous.keys()==current.keys()
+    assert previous[PLUGIN]==BASE_HASH and current[PLUGIN]==MP_HASH
+    assert {p for p in previous if previous[p]!=current[p]}=={PLUGIN,metadata}
 
 def reuse_payload(destination, legacy_name):
     # Previous builds used full hashes in filenames. Only reuse verified data.
@@ -162,6 +194,10 @@ def portable_metadata(source):
     def prune(obj):
         return {k:v for k,v in obj.items() if k not in ("source_path","runtime_source_path")}
     data=json.loads(source.read_bytes(),object_hook=prune)
+    assert data['version']=='0.44.0-cruise'
+    data['version']=RUNTIME
+    data['components'].append('mp045')
+    data['multiplayer']={'wire':1,'step_audit':True,'plugin_sha256':MP_HASH}
     out=WORK/"portable-weapon_targets.json"
     out.write_text(json.dumps(data,indent=2),encoding="ascii",newline="\n")
     assert not any(s in out.read_bytes().lower() for s in [b"d:",b"c:",b"xnovo"])
@@ -180,10 +216,9 @@ def main():
     assert (GAME/'mods/load_order.txt').read_text().splitlines()==['ztz85iia_model_probe','unfinished_business'],'Expected the verified integration and campaign'
     state=json.loads((ROOT/'development/build/weapon-targets/deployment.json').read_text())
     assert state['status']=='installed'
-    for path,r in state['files'].items():assert digest(Path(path))==r['installed'],path
     profile_digest=digest(PROFILE)
     profile=ET.parse(PROFILE).getroot()
-    for item in profile:assert digest(GAME/item.get('path'))==item.get('sha256')
+    verify_deployment(state,profile)
     feature=json.loads((GAME/'mods/ztz85iia_model_probe/weapon_targets.json').read_text())
     report=json.loads((ROOT/'development/build/weapon-targets/report.json').read_text())
     assert profile.get('runtimeFeature')=='weapon-targets'
@@ -214,8 +249,11 @@ def main():
     files.update(campaign_files())
     metadata="mods/ztz85iia_model_probe/weapon_targets.json"
     portable=portable_metadata(GAME/metadata)
+    overrides={metadata:portable,PLUGIN:MP_PLUGIN}
+    assert overrides.keys()<=files
+    feature=json.loads(portable.read_bytes())
     bundle=ET.Element('modelBundle',schema='1',version=VERSION,executable=digest(GAME/'WarGame3.exe'),
-                      runtimeFeature=profile.get('runtimeFeature'),runtimeVersion=profile.get('runtimeVersion'))
+                      runtimeFeature=profile.get('runtimeFeature'),runtimeVersion=RUNTIME)
     baselines={e.get('path'):e.get('original') for e in legacy}
     published_bases={}
     names={}
@@ -228,7 +266,7 @@ def main():
                 published_bases[key]=value
     for rel in sorted(files):
         assert 'shoreline' not in rel.lower() and 'version_real' not in rel.lower()
-        target=portable if rel==metadata else GAME/rel;final=digest(target);base_rel=None;original=None
+        target=overrides.get(rel,GAME/rel);final=digest(target);base_rel=None;original=None
         if target.suffix=='.dat':
             base_rel=(CAMPAIGN_BASES[rel[len(CAMPAIGN):]] if rel.startswith(CAMPAIGN)
                       else PC+rel.split('mods/ztz85iia_model_probe/',1)[1])
@@ -250,6 +288,7 @@ def main():
         if base_rel:values.update(base=base_rel,original=original)
         ET.SubElement(bundle,'file',values)
         print(json.dumps({'path':rel,'payload_bytes':payload.stat().st_size,'kind':kind}),flush=True)
+    verify_runtime_upgrade(bundle,metadata)
     ET.indent(bundle);ET.ElementTree(bundle).write(RELEASE/'bundle.xml',encoding='utf-8',xml_declaration=True)
     # Ship identities and reverse deltas, not original archives or old packages.
     # A fresh portable controller can undo our released root edits without the
@@ -286,7 +325,7 @@ def main():
     notice=ROOT/'development/build/wrg-patcher/NOTICE'
     if notice.is_file():shutil.copy2(notice,PACKAGE/'NOTICE_WRG-Patcher.txt')
     build_info={'package_version':VERSION,'runtime_feature':profile.get('runtimeFeature'),
-        'runtime_version':profile.get('runtimeVersion'),'components':feature['components'],
+        'runtime_version':RUNTIME,'components':feature['components'],'multiplayer':feature['multiplayer'],
         'ndf_sha256':report['ndf_sha256'],'localisation_sha256':report['loc_sha256'],
         'built_utc':datetime.now(timezone.utc).isoformat(),
         'source_commit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
@@ -296,7 +335,7 @@ def main():
     (PACKAGE/'build-info.json').write_text(json.dumps(build_info,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
     (PACKAGE/'打开Mod控制器.cmd').write_text('@echo off\r\nstart "" "%~dp0release\\RDController.exe"\r\n',encoding='ascii',newline='')
     shutil.copy2(Path(__file__).with_name('Collect-Logs.ps1'),PACKAGE/'Collect-Logs.ps1')
-    (PACKAGE/'收集联机日志.cmd').write_text('@echo off\r\npowershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0Collect-Logs.ps1"\r\npause\r\n',encoding='ascii',newline='')
+    (PACKAGE/'收集联机日志.cmd').write_text('@echo off\r\npowershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0Collect-Logs.ps1" -MultiplayerOnly\r\nset "result=%errorlevel%"\r\npause\r\nexit /b %result%\r\n',encoding='ascii',newline='')
     # Explicit shipping inventory: never accidentally ZIP local diagnostics,
     # installation state, or stale payloads from an earlier rebuild.
     shipping={'打开Mod控制器.cmd','收集联机日志.cmd','Collect-Logs.ps1','README_安装与修改清单.md',
@@ -318,12 +357,12 @@ def main():
     assert digest(PROFILE)==profile_digest,'Installation registration changed during packaging'
     for entry in bundle:
         rel=entry.get('path')
-        assert digest(portable if rel==metadata else GAME/rel)==entry.get('sha256'),rel
-    for item in profile:assert digest(GAME/item.get('path'))==item.get('sha256')
+        assert digest(overrides.get(rel,GAME/rel))==entry.get('sha256'),rel
+    verify_deployment(state,profile)
     temporary.replace(out)
     out.with_suffix('.zip.sha256').write_text(digest(out)+'  '+out.name+'\n',encoding='ascii')
     (WORK/'package.json').write_text(json.dumps({'zip':str(out),'sha256':digest(out),'bytes':out.stat().st_size,
-        'package':str(PACKAGE),'version':VERSION,'runtime_version':profile.get('runtimeVersion'),
+        'package':str(PACKAGE),'version':VERSION,'runtime_version':RUNTIME,
         'runtime_files':len(files),'gameplay_ndf_sha256':digest(mod/'131544/NDF_Win.dat')},indent=2))
     print('ZIP',out,'bytes',out.stat().st_size,flush=True)
 
