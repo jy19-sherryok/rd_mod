@@ -16,7 +16,7 @@ import zipfile
 ROOT=Path(__file__).resolve().parents[3]
 GAME=Path('D:/SteamLibrary/steamapps/common/Wargame Red Dragon')
 CACHE=ROOT/'controller-data/installs/870c605eb220e9160cd187b9/objects'
-PACKAGE=ROOT/'development/build/friend-package/RD_Mod_0.44.0_Integrated_Test'
+PACKAGE=ROOT/'development/build/friend-package/RD044'
 
 
 def digest(path):
@@ -48,6 +48,7 @@ def main():
             expected={package.name+'/'+name for name in records}|{package.name+'/files.sha256.json'}
             assert set(archive.namelist())==expected,'Unexpected ZIP contents'
             assert len(archive.namelist())==len(expected)
+            assert max(map(len,archive.namelist()))<=64,'Excessive ZIP path length'
             assert archive.read(package.name+'/files.sha256.json')==(package/'files.sha256.json').read_bytes()
             for name,sha in records.items():
                 with archive.open(package.name+'/'+name) as stream:

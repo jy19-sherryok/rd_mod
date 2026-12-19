@@ -14,7 +14,7 @@ ROOT=Path(__file__).resolve().parents[3]
 GAME=Path('D:/SteamLibrary/steamapps/common/Wargame Red Dragon')
 WORK=ROOT/'development/build/friend-package'
 VERSION='0.44.0-integrated-test'
-PACKAGE=WORK/'RD_Mod_0.44.0_Integrated_Test'
+PACKAGE=WORK/'RD044'
 RELEASE=PACKAGE/'release'
 PROFILE=ROOT/'controller-data/installs/870c605eb220e9160cd187b9/model-loader.xml'
 CACHE=PROFILE.parent/'objects'
@@ -22,16 +22,25 @@ CACHE=PROFILE.parent/'objects'
 def digest(path):
     with path.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
 
-def reuse_payload(destination):
-    if destination.exists():return True
-    for candidate in sorted(WORK.glob('RD_Mod_*/release/payload/'+destination.name)):
+def reuse_payload(destination, legacy_name):
+    # Previous builds used full hashes in filenames. Only reuse verified data.
+    for candidate in [*sorted(WORK.glob('RD*/release/payload/'+destination.name)),
+                      *sorted(WORK.glob('RD_Mod_*/release/payload/'+legacy_name))]:
         inventory=candidate.parents[2]/'files.sha256.json'
         if not inventory.is_file():continue
         expected=json.loads(inventory.read_text(encoding='utf8')).get(candidate.relative_to(candidate.parents[2]).as_posix())
         if expected and digest(candidate)==expected:
-            shutil.copy2(candidate,destination)
+            if candidate!=destination:shutil.copy2(candidate,destination)
             return True
     return False
+
+
+def short_payload(identity, names):
+    # ZIP names are identifiers only. All XML and inventory hashes stay full length.
+    name=hashlib.sha256(identity.encode('ascii')).hexdigest()[:16]+Path(identity).suffix
+    if names.setdefault(name,identity)!=identity:
+        raise ValueError(f'Conflicting short payload name: {name}')
+    return RELEASE/'payload'/name
 
 class DeltaInput(ct.Structure):
     _fields_=[('start',ct.c_void_p),('size',ct.c_size_t),('editable',ct.c_bool)]
@@ -209,7 +218,8 @@ def main():
                       runtimeFeature=profile.get('runtimeFeature'),runtimeVersion=profile.get('runtimeVersion'))
     baselines={e.get('path'):e.get('original') for e in legacy}
     published_bases={}
-    for old in WORK.glob('RD_Mod_*/release/bundle.xml'):
+    names={}
+    for old in WORK.glob('RD*/release/bundle.xml'):
         if old==RELEASE/'bundle.xml':continue
         for entry in ET.parse(old).getroot():
             if entry.get('kind')=='delta':
@@ -228,13 +238,14 @@ def main():
             assert source.is_file(),source
             original=digest(source)
             if base_rel in published_bases:assert original==published_bases[base_rel],'Retail baseline changed'
-            payload=RELEASE/'payload'/(final+'.delta')
-            if not reuse_payload(payload):
+            legacy_name=final+'.delta'
+            payload=short_payload(legacy_name,names)
+            if not reuse_payload(payload,legacy_name):
                 if max(source.stat().st_size,target.stat().st_size)<=32*1024*1024:small_delta(source,target,payload)
                 else:copy_delta(source,target,payload)
             kind='delta'
         else:
-            payload=RELEASE/'payload'/(final+'.bin');shutil.copy2(target,payload);kind='copy'
+            payload=short_payload(final+'.bin',names);shutil.copy2(target,payload);kind='copy'
         values={'path':rel,'sha256':final,'kind':kind,'payload':payload.relative_to(RELEASE).as_posix(),'payloadHash':digest(payload)}
         if base_rel:values.update(base=base_rel,original=original)
         ET.SubElement(bundle,'file',values)
@@ -252,8 +263,9 @@ def main():
         source=CACHE/modified;target=CACHE/entry['original']
         if not source.exists():source=WORK/'historic'/modified
         assert digest(source)==modified and digest(target)==entry['original'],rel
-        payload=RELEASE/'payload'/f'restore-{modified}-{entry["original"]}.delta'
-        if not reuse_payload(payload):
+        legacy_name=f'restore-{modified}-{entry["original"]}.delta'
+        payload=short_payload(legacy_name,names)
+        if not reuse_payload(payload,legacy_name):
             if max(source.stat().st_size,target.stat().st_size)<=32*1024*1024:small_delta(source,target,payload)
             else:copy_delta(source,target,payload)
         ET.SubElement(recovery,'original',path=rel,modified=modified,original=entry['original'],
@@ -279,12 +291,12 @@ def main():
         'built_utc':datetime.now(timezone.utc).isoformat(),
         'source_commit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
         'upgrade_policy':'separate automatic uninstall and local enable; unknown remnants block',
-        'campaign':'unfinished_business','old_versions':compatibility['versions'],
+        'campaign':'unfinished_business','old_versions':[v for v in compatibility['versions'] if v!=VERSION],
         'gameplay_acceptance':'Private test. See included README for limits.'}
     (PACKAGE/'build-info.json').write_text(json.dumps(build_info,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
-    (PACKAGE/'打开Mod控制器.cmd').write_text('@echo off\r\nstart "" "%~dp0release\\RDController.exe"\r\n',encoding='ascii')
+    (PACKAGE/'打开Mod控制器.cmd').write_text('@echo off\r\nstart "" "%~dp0release\\RDController.exe"\r\n',encoding='ascii',newline='')
     shutil.copy2(Path(__file__).with_name('Collect-Logs.ps1'),PACKAGE/'Collect-Logs.ps1')
-    (PACKAGE/'收集联机日志.cmd').write_text('@echo off\r\npowershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0Collect-Logs.ps1"\r\npause\r\n',encoding='ascii')
+    (PACKAGE/'收集联机日志.cmd').write_text('@echo off\r\npowershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0Collect-Logs.ps1"\r\npause\r\n',encoding='ascii',newline='')
     # Explicit shipping inventory: never accidentally ZIP local diagnostics,
     # installation state, or stale payloads from an earlier rebuild.
     shipping={'打开Mod控制器.cmd','收集联机日志.cmd','Collect-Logs.ps1','README_安装与修改清单.md',
@@ -294,6 +306,8 @@ def main():
     shipping.update('release/'+e.get('patch') for e in legacy)
     shipping.update('release/'+e.get('payload') for e in bundle)
     shipping.update('release/'+e.get('payload') for e in recovery.findall('original'))
+    longest=max((PACKAGE.name+'/'+p for p in shipping|{'files.sha256.json'}),key=len)
+    if len(longest)>64:raise ValueError('ZIP member path exceeds 64 characters: '+longest)
     manifest={name:digest(PACKAGE/name) for name in sorted(shipping)}
     assert not any('shoreline' in p.lower() or p.lower().endswith(('version_real.dll','.fbx','.blend','.3ds')) for p in manifest)
     (PACKAGE/'files.sha256.json').write_text(json.dumps(manifest,indent=2),encoding='utf8')

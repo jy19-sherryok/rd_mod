@@ -2,7 +2,7 @@
 
 当前 master 稳定基线为 **[v1.1.0](development/versioning/v1.1.0/RELEASE.md)**，对应本机运行时 **0.30.0-test-only**。保留原有 TEST 单位和编号，移除后续批量登记的 245 张中国兵牌及其专用资源。后续新增单位逐项实装、逐项验收。
 
-当前完整私人测试包为 `dist/RD_Mod_0.44.0_Integrated_Test.zip`，附同名 SHA-256 校验文件，包含 0.44.0-cruise 主包及 unfinished business 战役预览。新控制器支持自动卸载已登记的旧版，恢复后再启用本版，无需逐级安装。参见[安装与修改清单](development/docs/FRIEND_TEST_PACKAGE.md)。
+当前完整私人测试包为 `dist/RD044.zip`，附同名 SHA-256 校验文件，包含 0.44.0-cruise 主包及 unfinished business 战役预览。新控制器支持自动卸载已登记的旧版，恢复后再启用本版，无需逐级安装。参见[安装与修改清单](development/docs/FRIEND_TEST_PACKAGE.md)。
 
 ## 战役开发
 

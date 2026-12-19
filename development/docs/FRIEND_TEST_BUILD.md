@@ -20,7 +20,7 @@ python development/tools/controller/build_bundle.py
 ```powershell
 python development/tools/controller/verify_bundle.py `
   --fixture development/build/verify44a `
-  --zip dist/RD_Mod_0.44.0_Integrated_Test.zip --historic `
+  --zip dist/RD044.zip --historic `
   --upgrade-from development/build/friend-package/RD_Mod_0.11_EW_Test `
   --upgrade-from development/build/friend-package/RD_Mod_0.18_Integrated_Test `
   --upgrade-from development/build/friend-package/RD_Mod_0.22.3_Integrated_Test
