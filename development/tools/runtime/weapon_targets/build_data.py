@@ -284,13 +284,16 @@ def main():
     from weapon_targets import apron
     (STAGE/'before-apron.ndfbin').write_bytes(packed)
     packed,after=apron.install(packed)
-    archive.write(STAGE/'NDF_Win.dat', {MEMBER:packed,FX_MEMBER:effects,link_fx.BANK:bank})
-    result['c625']['resources'] = c625.resources(STAGE,after,result['china']['cards'])
     from weapon_targets import panel_tags
     labels.update(panel_tags.labels())
     loc = Edat(ACTIVE/'130278/131544/ZZ_Win.dat')
     loc.write(STAGE/'ZZ_Win.dat', {n:china.menu_labels(china.localize(loc.get(n), labels, result['china']), names) for n in loc.entries
                                   if n.endswith(r'\localisation\unites.dic')})
+    from weapon_targets import weapon_icons
+    (STAGE/'before-weapon-icons.ndfbin').write_bytes(packed)
+    packed,after=weapon_icons.apply(packed,result,STAGE)
+    archive.write(STAGE/'NDF_Win.dat', {MEMBER:packed,FX_MEMBER:effects,link_fx.BANK:bank})
+    result['c625']['resources'] = c625.resources(STAGE,after,result['china']['cards'],result['weapon_icons']['textures'])
     tags=catalog(after,result,config['ammo_tags'])
     # Use the final airframe bounds for every fixed wing regardless of country or deck tab.
     rows = ['{'+guid(i)+','+str(span)+'}' for i,span in apron.registry(after,STAGE).items()]
@@ -370,7 +373,7 @@ def main():
                               'illumination','datalink-revision','engineer','fpv-variants',
                               'hj9-hj8-top-attack-retarget','weapon-targets','ztz99a-aps','vasilek-loitering','ammo-tags','c625e','artillery-fx','bomb-fx','link-fx','fpv-control-radius','sx250-ecm'],
                   status='offline-candidate',combat_tested=False)
-    result['components'].extend(['airdrop','landing','infantry-fire','cruise'])
+    result['components'].extend(['airdrop','landing','infantry-fire','cruise','weapon-icons'])
     result['components'].append('china-test-only' if c625.TEST_ONLY else 'china-cards')
     if c625.ROSTER=='wz8':
         result['components'].extend(['wz8','unman','tgs','native-blue-link-trail','native-blue-atgm','scv-reveal','z20','z8l','zbl09','sx2300','pcl161','armor','ecm-guidance'])

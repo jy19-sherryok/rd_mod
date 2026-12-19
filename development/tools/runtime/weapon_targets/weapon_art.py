@@ -1,0 +1,733 @@
+"""Author small white-on-black interface sprites in the 132 x 50 retail grid."""
+
+from math import sin, cos, pi
+from PIL import Image, ImageDraw
+
+# Body half-width, nose contour, fin stations (root, tip, chord end, root end,
+# height from centre), panel breaks. Coordinates are pixels, not physical units.
+MISSILES = {
+    "PL-10": (
+        3.7,
+        [(106, 3.7), (116, 3), (121, 2), (123, 0)],
+        [(6, 4, 16, 27, 14), (28, 28, 35, 83, 7)],
+        (18, 91, 113),
+    ),
+    "PL-15": (
+        3.4,
+        [(104, 3.4), (118, 1.9), (128, 0)],
+        [(5, 4, 11, 18, 10), (49, 51, 58, 68, 9)],
+        (21, 77, 104),
+    ),
+    "PL-17": (
+        2.8,
+        [(105, 2.8), (119, 1.5), (129, 0)],
+        [(5, 4, 11, 18, 8)],
+        (23, 54, 96, 106),
+    ),
+    "TY-90": (
+        4,
+        [(108, 4), (115, 3), (118, 1)],
+        [(14, 11, 22, 34, 12), (84, 91, 95, 101, 10)],
+        (20, 52, 82, 106),
+    ),
+    "AKD-10": (
+        6,
+        [(108, 6), (116, 4.8), (121, 2.5), (122, 0)],
+        [(11, 9, 22, 32, 16), (76, 79, 86, 92, 11)],
+        (34, 73, 97, 110),
+    ),
+    "CM-502KG": (
+        5.3,
+        [(108, 5.3), (118, 4), (123, 1.5)],
+        [(10, 8, 18, 27, 13), (42, 46, 50, 77, 10)],
+        (29, 43, 80, 104),
+    ),
+    "AKD-20": (
+        5.8,
+        [(100, 5.8), (111, 5), (120, 3.2), (128, 0)],
+        [(6, 5, 13, 25, 15), (48, 50, 56, 63, 19)],
+        (25, 75, 99),
+    ),
+    "YJ-83K": (
+        4.8,
+        [(105, 4.8), (114, 4), (122, 2.4), (128, 0)],
+        [(7, 6, 16, 25, 13), (46, 47, 54, 70, 18)],
+        (28, 74, 99),
+    ),
+    "YJ-91": (
+        4.5,
+        [(92, 4.5), (103, 3.8), (128, 0)],
+        [(5, 5, 14, 22, 14), (39, 40, 47, 63, 15)],
+        (23, 67, 89),
+    ),
+    "HJ-73": (
+        8,
+        [(88, 8), (93, 6), (99, 3), (102, 2), (117, 2), (119, 0)],
+        [(19, 17, 30, 51, 20)],
+        (22, 55, 81, 94),
+    ),
+    "HJ-8B": (
+        7.5,
+        [(101, 7.5), (108, 6), (115, 2), (117, 0)],
+        [(12, 9, 20, 37, 18), (43, 45, 49, 57, 11)],
+        (38, 63, 87, 99),
+    ),
+    "HJ-9": (
+        6,
+        [(100, 6), (109, 4), (113, 1.5), (122, 1.5)],
+        [(11, 10, 23, 33, 14), (73, 78, 81, 89, 12)],
+        (35, 52, 71, 94),
+    ),
+    "HJ-10": (
+        5,
+        [(109, 5), (118, 4), (124, 1)],
+        [(9, 8, 15, 30, 12), (44, 55, 61, 73, 17)],
+        (33, 80, 94, 111),
+    ),
+    "625E AA": (
+        4,
+        [(100, 4), (112, 3.4), (125, 0)],
+        [(8, 6, 15, 23, 12), (78, 83, 89, 97, 10)],
+        (25, 65, 102),
+    ),
+    "LGB": (
+        7,
+        [(36, 5), (56, 7), (82, 7), (96, 5), (108, 2.5), (119, 2.5)],
+        [(11, 6, 22, 32, 17), (102, 103, 110, 113, 11)],
+        (29, 51, 91, 110),
+    ),
+    "CLU": (
+        9,
+        [(99, 9), (112, 7), (119, 4), (122, 0)],
+        [(9, 8, 24, 34, 14)],
+        (29, 39, 88, 102),
+    ),
+    "FAB 500": (
+        10,
+        [(38, 6), (55, 10), (98, 10), (110, 8), (117, 5), (120, 0)],
+        [(12, 10, 25, 43, 15)],
+        (27, 52, 101),
+    ),
+}
+
+
+def draw(key):
+    s = 6
+    img = Image.new("L", (132 * s, 50 * s))
+    g = ImageDraw.Draw(img)
+
+    def xy(a):
+        return tuple(round(v * s) for v in a)
+
+    def rect(x, y, x2, y2, c=255):
+        g.rectangle(xy((x, y, x2, y2)), fill=c)
+
+    def poly(*a, c=255):
+        g.polygon(xy(a), fill=c)
+
+    def line(*a, w=1.15, c=0):
+        g.line(xy(a), fill=c, width=round(w * s), joint="curve")
+
+    def oval(x, y, r, h=None, c=255):
+        h = r if h is None else h
+        g.ellipse(xy((x - r, y - h, x + r, y + h)), fill=c)
+
+    def scope(x, y, length=25):
+        rect(x, y - 2, x + length, y + 2)
+        rect(x, y - 2.7, x + 5, y + 2.7)
+        poly(
+            x + length - 9,
+            y - 2,
+            x + length - 6,
+            y - 3.4,
+            x + length,
+            y - 3.4,
+            x + length,
+            y + 3.4,
+            x + length - 6,
+            y + 3.4,
+            x + length - 9,
+            y + 2,
+        )
+        rect(x + 9, y - 4, x + 13, y)
+        rect(x + 6, y + 2, x + 16, y + 6)
+        line(x + 5, y - 3, x + 5, y + 2)
+        line(x + length - 5, y - 4, x + length - 5, y + 4)
+
+    def handle(x, y, h=12):
+        poly(x, y, x + 7, y, x + 3, y + h, x - 4, y + h - 1)
+        line(x + 4, y + 5, x + 12, y + 5, x + 14, y, w=1.7, c=255)
+
+    def bipod(x, y=23):
+        for end in (x - 6, x + 5):
+            line(x, y, end, 43, end + 2, 43, w=1.9, c=255)
+
+    def vents(x, y, n=5):
+        for i in range(n):
+            rect(x + 4 * i, y, x + 4 * i + 2.3, y + 1.4, 0)
+
+    def brake(x, y, w=13, h=3):
+        rect(x, y - h, x + w, y + h)
+        for i in (3, 7):
+            rect(x + i, y - h + 1, x + i + 1.7, y + h - 1, 0)
+
+    def stock(x, y, length=29):
+        poly(
+            x,
+            y - 4,
+            x + length * 0.64,
+            y - 4,
+            x + length * 0.78,
+            y - 2,
+            x + length,
+            y - 2,
+            x + length,
+            y + 3,
+            x + length * 0.64,
+            y + 3,
+            x + 4,
+            y + 11,
+            x,
+            y + 11,
+        )
+        line(x + 3, y - 4, x + 3, y + 11)
+        line(x + 9, y + 2, x + 17, y + 2)
+
+    def machine(x, y):
+        poly(
+            x,
+            y - 5,
+            x + 26,
+            y - 5,
+            x + 29,
+            y - 2,
+            x + 34,
+            y - 2,
+            x + 34,
+            y + 4,
+            x,
+            y + 4,
+        )
+        rect(x + 2, y - 7, x + 24, y - 5)
+        line(x + 1, y - 3, x + 27, y - 3)
+        rect(x + 17, y + 4, x + 32, y + 16)
+        line(x + 17, y + 6, x + 32, y + 6)
+        line(x + 15, y + 4, x + 15, y + 16)
+        handle(x + 4, y + 4)
+
+    if key in MISSILES:
+        r, nose, fins, seams = MISSILES[key]
+        x0 = fins[0][0]
+        if key in ("LGB", "FAB 500"):
+            r = 3.5
+        for sign in (-1, 1):
+
+            def y(h):
+                return 25 + sign * h
+
+            poly(
+                x0,
+                25,
+                x0,
+                y(r),
+                *[v for x, h in nose for v in (x, y(h))],
+                nose[-1][0],
+                25,
+            )
+            for a, b, c, d, h in fins:
+                poly(a, y(2), b, y(h), c, y(h), d, y(2))
+                line(a, y(r), d, y(r), w=0.95)
+        rect(x0 - 1, 25 - r * 0.7, x0 + 1, 25 + r * 0.7)
+        for x in seams:
+            line(x, 25 - r, x, 25 + r)
+        if key in ("YJ-83K", "AKD-20"):
+            poly(17, 28, 50, 28, 51, 34, 40, 34, 25, 32)
+            line(18, 30, 50, 30)
+        if key == "YJ-91":
+            for y in (19, 31):
+                poly(10, y - 1.8, 78, y - 1.8, 74, y + 1.8, 10, y + 1.8)
+                line(10, y, 74, y)
+        if key == "CM-502KG":
+            rect(30, 20, 69, 23)
+            line(34, 21, 69, 21)
+            line(42, 26, 71, 26)
+        if key == "HJ-73":
+            rect(13, 21, 21, 29)
+            line(19, 25, 49, 25, w=2)
+            rect(113, 22, 118, 28)
+        if key in ("LGB", "FAB 500"):
+            rect(117, 22, 123, 28)
+        if key == "PL-10":
+            line(32, 25, 80, 25)
+        if key == "PL-17":
+            rect(17, 27, 89, 28.6)
+    elif key in ("QBZ-191", "QBZ-192", "QBU-191", "QCQ-171"):
+        short = key in ("QBZ-192", "QCQ-171")
+        sub = key == "QCQ-171"
+        x = 13 if short else 4
+        a = x + 29
+        b = a + 43 if sub else a + 49 if short else a + 60
+        end = 115 if sub else 118 if short else 129 if key == "QBU-191" else 124
+        stock(x, 21)
+        rect(a, 15, b, 24)
+        rect(a, 24, a + 27, 27)
+        rect(a + 4, 13.7, b - 2, 15)
+        rect(b, 19, end, 21.6)
+        rect(end - 8, 18, end, 22.6)
+        rect(b - 4, 11, b - 2, 16)
+        rect(a + 4, 11, a + 8, 15)
+        if sub:
+            rect(b - 1, 16, end - 1, 24)
+            line(b + 4, 16, b + 4, 24)
+        elif key == "QBU-191":
+            scope(a + 3, 8, 33)
+            bipod(b - 4)
+        else:
+            rect(a + 10, 8, a + 23, 13)
+            rect(a + 15, 12, a + 20, 15)
+            line(a + 14, 8, a + 14, 12)
+        handle(a + 4, 26)
+        x = a + 19
+        if sub:
+            poly(x, 26, x + 6, 26, x + 8, 43, x + 2, 43)
+        else:
+            poly(x, 26, x + 8, 26, x + 10, 34, x + 16, 41, x + 9, 45, x + 3, 37)
+        line(x, 28, x + 9, 28)
+        line(a, 15, a, 24)
+        line(a + 28, 15, a + 28, 24)
+        line(a + 5, 18, a + 18, 18, w=1.5)
+        line(a + 20, 22, b, 22)
+        vents(a + 31, 17, int((b - a - 30) / 4))
+    elif key == "QBZ-95":
+        poly(
+            4,
+            18,
+            23,
+            16,
+            39,
+            19,
+            89,
+            19,
+            91,
+            26,
+            80,
+            27,
+            77,
+            31,
+            62,
+            30,
+            55,
+            26,
+            23,
+            26,
+            8,
+            33,
+            4,
+            33,
+        )
+        line(5, 18, 7, 33)
+        line(45, 20, 48, 11, 75, 11, 79, 20, w=4, c=255)
+        rect(40, 10, 49, 13)
+        rect(90, 21, 126, 24)
+        rect(117, 20, 127, 25)
+        poly(98, 22, 102, 13, 105, 13, 105, 22)
+        poly(26, 25, 35, 25, 37, 33, 43, 41, 35, 44, 29, 36)
+        handle(57, 26, 15)
+        line(58, 35, 68, 35, 73, 28, w=2, c=255)
+        line(23, 21, 50, 21)
+        line(61, 19, 61, 26)
+        vents(67, 21)
+    elif key == "QBU-202":
+        stock(3, 23, 24)
+        rect(6, 15, 22, 18)
+        rect(26, 17, 80, 25)
+        scope(29, 10, 34)
+        handle(30, 25)
+        rect(45, 25, 57, 35)
+        rect(80, 20, 119, 23)
+        brake(115, 21.5)
+        bipod(76)
+        line(26, 17, 26, 25)
+        line(33, 20, 51, 20, w=1.8)
+        line(53, 16, 53, 25)
+        vents(58, 19)
+    elif key in ("QJB-201", "QJY-201", "GPMG", "7.62mm", "7.62mm GPMG", "7.62 mm Coax"):
+        heavy = key in ("QJY-201", "GPMG", "7.62mm GPMG")
+        door = key == "7.62mm"
+        if door:
+            line(12, 16, 12, 29, 17, 29, 17, 17, 24, 17, w=3, c=255)
+        else:
+            stock(4, 21, 24)
+        x = 22 if door else 28
+        machine(x, 21)
+        b = 91 if heavy else 86
+        rect(x + 33, 18, b, 24)
+        rect(b, 19, 125 if heavy else 117, 21)
+        rect(b + 3, 22, b + 10, 24)
+        rect(b + 6, 16, b + 8, 23)
+        rect(116 if heavy else 110, 18, 127 if heavy else 119, 22)
+        vents(x + 37, 20, 6 if heavy else 5)
+        if key.startswith("QJ"):
+            scope(x + 3, 8, 24 if heavy else 19)
+            bipod(b)
+        else:
+            rect(x + 2, 11, x + 5, 15)
+            line(x + 23, 16, x + 26, 10, x + 35, 10, w=2, c=255)
+        if heavy:
+            line(x + 38, 23, b + 6, 23, w=1.2)
+            rect(69, 25, 73, 34)
+        if key == "7.62 mm Coax":
+            rect(0, 0, 29, 49, 0)
+            rect(20, 16, 33, 27)
+            rect(15, 20, 24, 25)
+            rect(30, 24, 69, 48, 0)
+            rect(32, 23, 81, 26)
+        if key == "7.62mm GPMG":
+            rect(0, 0, 27, 49, 0)
+            rect(14, 17, 31, 26)
+            rect(9, 19, 16, 24)
+            rect(8, 16, 11, 29)
+        if door:
+            poly(45, 36, 52, 36, 47, 44, 41, 44)
+    elif key in ("QJZ-89", "QJC-89", "12.7 mm RWS"):
+        rect(13, 14, 57, 24)
+        rect(18, 12, 42, 14)
+        rect(55, 16, 77, 22)
+        rect(74, 17.5, 119, 20.5)
+        brake(115, 19)
+        line(7, 12, 7, 27, 11, 26, 11, 17, 14, 17, w=3, c=255)
+        line(16, 16, 45, 16)
+        line(48, 14, 48, 24)
+        vents(56, 18)
+        rect(26, 9, 29, 13)
+        rect(75, 13, 77, 18)
+        rect(23, 21, 37, 30)
+        line(23, 22, 37, 22)
+        if key == "QJZ-89":
+            line(15, 40, 37, 29, 54, 26, 75, 40, w=3, c=255)
+            line(52, 23, 53, 29, 48, 42, w=3, c=255)
+        else:
+            rect(42, 24, 55, 29)
+            rect(45, 29, 51, 33)
+            rect(37, 33, 59, 36)
+            if key == "12.7 mm RWS":
+                rect(18, 28, 39, 36)
+                rect(20, 36, 61, 39)
+    elif key in ("QLU-11", "QLZ-87B"):
+        sniper = key == "QLU-11"
+        stock(4, 22, 28)
+        rect(30, 17, 76, 26)
+        rect(76, 19, 117, 23)
+        brake(115, 21, 13, 5)
+        handle(35, 26)
+        scope(34, 10, 30 if sniper else 19)
+        if sniper:
+            rect(69, 18, 90, 24)
+            vents(70, 20)
+            bipod(87)
+        else:
+            rect(36, 16, 67, 27)
+            bipod(74)
+            rect(90, 15, 93, 20)
+        line(32, 19, 52, 19)
+        line(64, 16, 64, 26)
+        r = 8 if sniper else 11
+        oval(58, 32, r + 1, c=0)
+        oval(58, 32, r)
+        oval(58, 32, r - 3, c=0)
+        oval(58, 32, r - 4.4)
+    elif key in ("AGL", "QLZ-04"):
+        rect(23, 12, 78, 28)
+        rect(27, 9, 61, 12)
+        rect(76, 16, 119, 22)
+        rect(108, 15, 120, 23)
+        line(14, 14, 14, 30, 20, 30, 20, 16, 24, 16, w=3, c=255)
+        rect(40, 7, 54, 10)
+        rect(33, 19, 60, 34)
+        line(22, 15, 66, 15)
+        line(32, 18, 61, 18, 61, 34)
+        line(32, 20, 32, 33)
+        line(69, 12, 69, 28)
+        vents(80, 18)
+        if key == "AGL":
+            rect(47, 35, 64, 39)
+            rect(62, 27, 69, 39)
+            rect(38, 39, 78, 42)
+        else:
+            rect(57, 28, 65, 32)
+    elif key in ("PF-89", "PF-89A", "PF-98A", "HJ-12", "HN-6", "Type 69"):
+        if key == "Type 69":
+            poly(4, 18, 15, 22, 82, 22, 82, 28, 15, 28, 4, 32)
+            rect(17, 20, 51, 30)
+            rect(82, 23, 125, 27)
+            poly(87, 24, 96, 17, 105, 17, 124, 24, 124, 26, 105, 33, 96, 33, 87, 26)
+            line(96, 17, 96, 33)
+            line(107, 17, 107, 33)
+            handle(66, 28, 14)
+            rect(71, 12, 73, 23)
+            scope(44, 16, 20)
+            line(17, 22, 51, 22)
+        elif key == "HN-6":
+            rect(7, 16, 114, 26)
+            rect(5, 14, 10, 28)
+            rect(111, 13, 116, 29)
+            poly(117, 16, 128, 20, 128, 22, 117, 26)
+            rect(51, 25, 90, 31)
+            handle(67, 30)
+            rect(88, 29, 96, 42)
+            rect(80, 7, 91, 16)
+            rect(68, 10, 83, 14)
+            line(11, 16, 11, 26)
+            line(109, 16, 109, 26)
+            line(91, 37, 96, 37)
+            line(35, 16, 35, 26)
+            line(56, 26, 90, 26)
+        elif key == "HJ-12":
+            rect(16, 14, 115, 29)
+            for x in (7, 105):
+                rect(x, 8, x + 17, 35)
+                line(x + 3, 8, x + 3, 35)
+                line(x + 14, 8, x + 14, 35)
+            rect(61, 22, 94, 38)
+            rect(81, 18, 99, 35)
+            rect(78, 6, 94, 14)
+            line(59, 38, 59, 21, 79, 21, 79, 17, 100, 17, 100, 35, w=1.6)
+            oval(89, 26, 7, c=0)
+            oval(89, 26, 5)
+            rect(64, 38, 70, 44)
+            rect(85, 38, 91, 44)
+            for x in (25, 39, 49, 103):
+                line(x, 14, x, 29)
+        elif key == "PF-98A":
+            rect(8, 16, 123, 28)
+            rect(5, 13, 12, 31)
+            rect(119, 14, 125, 30)
+            scope(66, 10, 28)
+            rect(58, 23, 85, 32)
+            handle(73, 31)
+            line(13, 16, 13, 28)
+            line(117, 16, 117, 28)
+            line(55, 28, 55, 16)
+            line(58, 32, 58, 22, 85, 22, 85, 32)
+            line(41, 28, 41, 32, 53, 32, 53, 28, w=2, c=255)
+            for x in (24, 26, 28, 30, 32, 34):
+                line(x, 16, x, 28, w=0.8)
+        else:
+            rect(13, 17, 117, 28)
+            rect(10, 14, 16, 31)
+            rect(115, 14, 121, 31)
+            rect(53, 16, 96, 29)
+            rect(68, 10, 87, 15)
+            rect(77, 8, 90, 17)
+            handle(74, 28, 14)
+            rect(87, 27, 94, 31)
+            for x in (17, 51, 64, 97, 113):
+                line(x, 16, x, 29)
+            if key == "PF-89A":
+                rect(26, 15, 33, 30)
+                line(30, 15, 30, 30)
+                line(73, 21, 92, 21)
+    elif key in (
+        "100mm",
+        "105mm ZTD-05",
+        "105mm ZTL-11",
+        "105mm ZTQ-15",
+        "105mm ZTZ-100",
+        "125mm ZPT-98",
+        "125mm ZTZ-96B",
+        "125mm ZTZ-99B",
+    ):
+        big = key.startswith("125")
+        naval = key in ("105mm ZTD-05", "105mm ZTL-11")
+        a, b, h, end = {
+            "100mm": (32, 53, 4, 100),
+            "105mm ZTD-05": (43, 61, 3.1, 115),
+            "105mm ZTL-11": (51, 71, 3, 116),
+            "105mm ZTQ-15": (46, 68, 3.2, 124),
+            "105mm ZTZ-100": (56, 76, 3.7, 122),
+            "125mm ZPT-98": (51, 73, 4, 127),
+            "125mm ZTZ-96B": (47, 67, 4, 121),
+            "125mm ZTZ-99B": (55, 77, 4, 127),
+        }[key]
+        poly(4, 9, 14, 15, 21, 20, 21, 30, 14, 35, 4, 41)
+        rect(14, 19, a, 31)
+        rect(19, 25 - h, end, 25 + h)
+        if key != "100mm":
+            rect(a, 17, b, 30 if not big else 32)
+            for x in (a, b):
+                line(x, 17, x, 33)
+        if naval:
+            brake(end - 3, 25, 14, 5)
+        if key in ("105mm ZTQ-15", "125mm ZPT-98", "125mm ZTZ-99B"):
+            rect(end - 8, 18, end - 3, 23)
+            rect(end - 3, 20, end, 30)
+        for x in range(23, a, 9):
+            line(x, 19, x, 31, w=0.95)
+        for x in range(b + 6, end - 6, 17):
+            line(x, 25 - h, x, 25 + h, w=0.95)
+        if key == "125mm ZTZ-99B":
+            rect(16, 14, 43, 17)
+    elif key in ("ZBL30", "ZBD30", "SCV30", "Z20-30", "CANNON", "625E GUN"):
+        if key == "625E GUN":
+            poly(5, 14, 12, 11, 30, 11, 41, 18, 41, 32, 30, 39, 12, 39, 5, 35)
+            for y in (18, 23, 28, 33):
+                rect(36, y - 1.6, 125, y + 1.6)
+            for x in (45, 81, 114):
+                rect(x, 14, x + 5, 37)
+            for x in (11, 27):
+                line(x, 11, x, 39)
+        else:
+            if key == "Z20-30":
+                poly(15, 5, 49, 5, 45, 13, 23, 13, 23, 34, 16, 38, 9, 30, 14, 17)
+                rect(35, 13, 41, 30)
+                oval(29, 28, 11)
+                oval(29, 28, 7, c=0)
+                oval(29, 28, 4)
+            elif key == "CANNON":
+                rect(6, 19, 54, 31)
+                rect(13, 16, 39, 34)
+                rect(8, 15, 11, 35)
+                vents(16, 19)
+                line(14, 26, 49, 26)
+            else:
+                poly(5, 11, 22, 17, 32, 19, 32, 31, 22, 33, 5, 39)
+                if key == "SCV30":
+                    rect(4, 9, 32, 17)
+                    rect(28, 13, 47, 16)
+                if key == "ZBD30":
+                    rect(30, 19, 61, 31)
+                    vents(33, 22, 6)
+            rect(30, 22, 82, 28)
+            rect(68, 23.3, 123, 26.7)
+            if key == "ZBL30":
+                rect(26, 20, 93, 30)
+                vents(32, 22, 14)
+                line(27, 27, 92, 27)
+            if key != "CANNON":
+                brake(113, 25, 12, 4)
+            for x in (45, 66, 80):
+                line(x, 22, x, 28)
+    elif key == "155mm HE":
+        poly(6, 32, 17, 29, 20, 41, 9, 44)
+        line(14, 36, 116, 10, w=6, c=255)
+        line(19, 34, 53, 25, w=10, c=255)
+        line(28, 27, 66, 17, w=2, c=255)
+        line(107, 12, 125, 7, w=11, c=255)
+        for x, y in ((110, 11), (115, 10), (120, 8)):
+            line(x, y - 3, x + 1.5, y + 3, w=2)
+        line(22, 30, 25, 40)
+        line(42, 23, 45, 35)
+    elif key in ("Rockets", "2x7 Rockets", "2x18 Rockets"):
+        count = {"Rockets": 19, "2x7 Rockets": 7, "2x18 Rockets": 18}[key]
+        for x in (40, 92):
+            oval(x, 25, 21)
+            oval(x, 25, 19, c=0)
+            oval(x, 25, 18)
+            for n, r in [(6, 10.8 if count == 7 else 7)] + (
+                [(12, 14)] if count > 7 else []
+            ):
+                for i in range(n):
+                    a = 2 * pi * i / n
+                    oval(
+                        x + r * cos(a),
+                        25 + r * sin(a),
+                        4.4 if count == 7 else 2.68,
+                        c=0,
+                    )
+            if count != 18:
+                oval(x, 25, 4.4 if count == 7 else 2.68, c=0)
+            else:
+                oval(x, 25, 1.5, c=0)
+                oval(x, 25, 1.1)
+    elif key in ("FPV", "DATALINK FPV"):
+        for x in (31, 101):
+            oval(x, 12, 21, 1.45)
+            rect(x - 4, 10, x + 4, 21)
+            line(x, 19, 66, 28, w=4, c=255)
+        poly(49, 18, 83, 18, 80, 31, 52, 31)
+        rect(60, 14, 72, 18)
+        oval(66, 24, 6, c=0)
+        oval(66, 24, 4)
+        oval(66, 24, 2, c=0)
+        for x in (56, 76):
+            line(x, 30, x, 40, w=2, c=255)
+        rect(51, 34, 80, 39)
+        poly(80, 34, 89, 36.5, 80, 39)
+        rect(48, 33, 52, 40)
+        if key == "DATALINK FPV":
+            for x in (21, 111):
+                for radius in (6, 11):
+                    start = 135 if x < 60 else -45
+                    g.arc(
+                        xy((x - radius, 32 - radius, x + radius, 32 + radius)),
+                        start,
+                        start + 90,
+                        255,
+                        2 * s,
+                    )
+    elif key == "LOITERING":
+        poly(13, 23, 107, 21, 121, 25, 107, 29, 13, 27)
+        poly(51, 23, 40, 5, 51, 5, 75, 23, 75, 27, 51, 45, 40, 45, 51, 27)
+        poly(18, 24, 13, 14, 21, 14, 33, 24, 33, 26, 21, 36, 13, 36, 18, 26)
+        oval(11, 25, 1.4, 9)
+        line(95, 21, 95, 29)
+    elif key in ("FLASH ILLUM", "Smoke"):
+        if key == "FLASH ILLUM":
+            poly(14, 29, 23, 21, 67, 21, 75, 25, 67, 29)
+            rect(12, 18, 22, 32)
+            line(25, 21, 25, 29)
+            line(57, 21, 57, 29)
+            oval(98, 25, 7)
+            for i in range(12):
+                a = pi * i / 6
+                line(
+                    98 + 10 * cos(a),
+                    25 + 10 * sin(a),
+                    98 + 19 * cos(a),
+                    25 + 19 * sin(a),
+                    w=2.5,
+                    c=255,
+                )
+        else:
+            for x, y, r in [
+                (34, 30, 10),
+                (48, 24, 15),
+                (63, 30, 10),
+                (77, 21, 16),
+                (95, 29, 11),
+            ]:
+                oval(x, y, r)
+            rect(33, 31, 97, 40)
+    elif key == "engineer tools":
+        line(45, 7, 86, 42, w=5, c=255)
+        line(85, 7, 44, 42, w=5, c=255)
+        poly(31, 16, 43, 4, 52, 5, 57, 10, 41, 25)
+        poly(70, 8, 81, 4, 94, 9, 101, 20, 89, 14, 85, 18, 77, 11)
+    elif key == "radar":
+        line(46, 41, 83, 41, w=4, c=255)
+        poly(57, 41, 62, 27, 70, 27, 76, 41)
+        g.pieslice(xy((37, -12, 83, 34)), 36, 144, 255)
+        line(60, 19, 60, 6, w=2, c=255)
+        oval(60, 6, 3)
+        for r in (8, 15, 22):
+            g.arc(xy((80 - r, 11 - r, 80 + r, 11 + r)), -15, 47, 255, round(2.5 * s))
+    elif key == "ZTZ-99A APS":
+        poly(49, 6, 81, 6, 81, 27, 75, 37, 65, 45, 55, 37, 49, 27)
+        poly(53, 10, 77, 10, 77, 26, 72, 34, 65, 39, 58, 34, 53, 26, c=0)
+        line(58, 22, 64, 28, 73, 16, w=3, c=255)
+        for x, dx in ((44, -1), (86, 1)):
+            poly(
+                x,
+                22,
+                x + 10 * dx,
+                18,
+                x + 26 * dx,
+                18,
+                x + 26 * dx,
+                26,
+                x + 10 * dx,
+                26,
+            )
+    else:
+        raise KeyError(key)
+    return img.resize((132, 50), Image.Resampling.LANCZOS)

@@ -257,7 +257,7 @@ def retain_proxies(original, compiled):
     return result
 
 
-def resources(stage, d, cards):
+def resources(stage, d, cards, weapon_keys):
     """Keep Toolkit texture proxies paired with their TGVS and preserve unrelated packs."""
     from scenario import portrait
     root = stage/'c625'
@@ -265,7 +265,7 @@ def resources(stage, d, cards):
     live = json.loads((ACTIVE/'mod.json').read_text())['packs']
     if ROSTER=='wz8':
         from weapon_targets.wz8 import resources
-        return resources(root,d,cards)
+        return resources(root,d,cards,weapon_keys)
     if TEST_ONLY:
         assert not cards
         resources = baseline()['c625']['resources']
@@ -385,6 +385,8 @@ def resources(stage, d, cards):
     assert check.get(dest)==card and all(check.get(k)==inner.get(k) for k in inner.entries)
     out = root/rel
     out.parent.mkdir(exist_ok=True,parents=True)
+    from weapon_targets.weapon_icons import pack
+    pack(path,weapon_keys)
     outer.write(out,{member:path.read_bytes()})
     register(rel,out)
     return assets

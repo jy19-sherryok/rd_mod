@@ -207,7 +207,7 @@ def configure(d,m,f,changes,optics,module,clone):
         FlyingAltitude=f['altitude_m']*520./7.,PhysicsConfiguration={'ref':private})
 
 
-def resources(root,d,cards):
+def resources(root,d,cards,weapon_keys):
     from equipment_polish.build_data import texture_entry
     for key,tex in SKINS.items():
         master = (ART/(key+'.fbx')).read_bytes()
@@ -239,6 +239,8 @@ def resources(root,d,cards):
             images={k:Edat(retail).get(k) for k in icons}
             if any(check.get(k)!=v for k,v in images.items()):
                 check.write(path,images)
+            from weapon_targets.weapon_icons import pack
+            pack(path,weapon_keys)
             old.write(out,{ICONS:path.read_bytes()})
         else:
             new = Edat(DIST/rel)

@@ -34,7 +34,10 @@ def verify():
     before_apron=(STAGE/'before-apron.ndfbin').read_bytes()
     fire_units=elite_fire.verify(before_infantry,before_apron,r,STAGE)
     from weapon_targets import apron
-    apron_objects,expected_apron=apron.verify(before_apron,candidate.get(MEMBER),STAGE)
+    from weapon_targets import weapon_icons
+    before_icons=(STAGE/'before-weapon-icons.ndfbin').read_bytes()
+    icon_objects=weapon_icons.verify(before_icons,candidate.get(MEMBER),r,STAGE)
+    apron_objects,expected_apron=apron.verify(before_apron,before_icons,STAGE)
     assert len(smoke_units)==r['smoke_stock']['units']
     d=AircraftEditor(before_smoke).db
     # Read the display registry back against actual deployment descriptors,
@@ -206,7 +209,7 @@ def verify():
     assert changed==expected
     root_changed={i for i in range(len(baseline.o)) if baseline.o[i]!=d.o[i]}
     assert root_changed=={i for i in expected if i<len(baseline.o)}|{20194,20544,loit['unit']}
-    assert sorted(root_changed|{i for i in set(smoke_units)|fire_units|apron_objects if i<len(baseline.o)})==r['modified_original_objects']
+    assert sorted(root_changed|{i for i in set(smoke_units)|fire_units|apron_objects|icon_objects if i<len(baseline.o)})==r['modified_original_objects']
     verify_integrated_missiles(d,r,index)
     assert set(r['categories'])=={k.name for k in Kind if k!=Kind.OTHER}
     verify_aps(old,d,r['aps'],config['ztz99a_aps'])
