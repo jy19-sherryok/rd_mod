@@ -35,7 +35,7 @@ def effects(keys=None):
     The actual unit's turrets and actions are built solely from the retail donor.
     """
     for k in (keys or KEYS):
-        if k in {"LPD071", "F35A", "F35N", "AGI815A", "ORCA", "ORCAVT"}:
+        if k in {"LPD071", "F35A", "F35N", "AGI815A", "ORCA", "ORCAVT", "Z8LTR", "Z20TR"}:
             # The importer's effect replay resolves actual sockets, including
             # nonconsecutive channels and legacy flight rig anchors.
             data=(mod / f"assets/meshes/xju9_{k.lower()}_chi.fbx").read_bytes()

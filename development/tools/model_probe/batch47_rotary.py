@@ -57,43 +57,41 @@ def build(k):
     elif k in ("Z8G", "Z20F"):
         large = k == "Z8G"
         src = "Z8BASE" if large else "Z20BASE"
-        scale = 0.666 if large else 0.678
-        d = r.add(src, base=False, scale=scale)
-        v, t, g, m = d
-        if large:
-            v[:, :, 1] *= 0.895
-            # The two-sided source includes exact reversed triangles, inward first.
-            ids = weld(v)
-            v, t, g, m = (a[ids] for a in (v, t, g, m))
-            from batch46_panels import orient_pieces
+        from rotary_scale import hub, GROUND, MI8
 
-            orient_pieces(v, t, np.ones(len(v), bool))
-            d = v, t, g, m
+        # Rescan Z8BASE and Z20BASE from the calibrated supply .blend first.
+        d = r.add(src, base=False, scale=100 / GROUND)
+        v, t, g, m = d
+        assert np.allclose(size(v)[0] * GROUND, 4678.53 if large else 4088.88, atol=0.6)
+        if large:
+            # Narrow cabin only. Keep both discs circular and the tail hub on its shaft.
+            v[g == 0, :, 1] *= 0.895
         parts = groups(g)
         for idx in (1, 2):
-            p = center(v[g == idx])
-            if idx == 1:
-                p[:2] = [0, 0]
+            p = np.array(hub(large, idx)) * (100 / GROUND)
             root = r.node(f"Bloc_Moteur_{idx}", p)
             parts[g == idx] = r.node(f"Helice_LS_{idx}", p, root)
         r.commit(d, parts)
         if large:
             for s in [-1, 1]:
-                r.tube((1.842, s * 2.041, -0.52), (1.842, s * 2.521, -0.52), 0.156, C, -5)
-                r.tube((1.676, s * 2.391, -0.396), (2.492, s * 2.391, -0.409), 0.058, C, -3)
-                r.box((0.148, s * 1.938, 1.932), (1.322, 0.438, 0.472))
+                r.tube((1.54, s * 1.02, -0.23), (1.54, s * 1.58, -0.23), 0.079, C, -5)
+                r.tube((1.54, s * 1.58, -0.28), (1.54, s * 1.58, -0.048), 0.062, C, -5)
+                bone = B if s == 1 else C
+                r.box((1.54, s * 1.58, -0.065), (0.43, 0.132, 0.15), bone, -5)
+                r.tube((1.72, s * 1.58, -0.065), (2.266, s * 1.58, -0.065), 0.034, bone, -3)
+                r.box((0.148, s * 0.932, 1.54), (1.064, 0.45, 0.36))
+            r.pivot((1.54, 1.58, -0.105), (1.54, 1.58, -0.065))
         else:
-            # Shipboard equipment from the user's naval body, attached to the calibrated fuselage.
-            sub = r.add("Z20F", (-2, 1, 3), scale=89, base=False, pick=lambda g, *_: g == 22)
+            sub = r.add("Z20F", (-2, 1, 3), scale=89 * MI8 / GROUND, base=False, pick=lambda g, *_: g == 22)
             v = sub[0]
             v -= center(v)
-            v[:] = v @ rot("y", 90) + [-0.942, 0, -1.59]
+            v[:] = v @ rot("y", 90) + [-0.942, 0, -0.904]
             r.commit(sub)
             for s in [-1, 1]:
-                r.box((0.06, s * 2.047, -0.241), (1.177, 1.968, 0.17))
-                r.box((0.267, s * 2.612, -0.516), (1.65, 0.197, 0.496), C, -5)
-            r.tube((4.28, 0, -1.086), (4.28, 0, -1.589), 0.481, C, -5)
-        r.pivot((1.81, 1.934, -0.547))
+                r.box((0.06, s * 1.76, 0.19), (1.12, 1.88, 0.17))
+                r.box((0.267, s * 2.33, -0.076), (1.51, 0.197, 0.45), C, -5)
+            r.tube((3.8, 0, -0.53), (3.8, 0, -1.12), 0.422, C, -5)
+            r.pivot((1.81, 1.75, -0.16))
     elif k == "MI171":
         d = r.add(
             k, (-2, 1, 3), base=False, scale=69.4, pick=lambda g, *_: np.isin(g, [0, 1, 2, 3, 6, 7, 8, 9, 10])
@@ -143,6 +141,12 @@ def build(k):
             if not attack:
                 p = (0.19, (-1) ** i * (3.504 if k == "Z18F" else 2.612), -1.221 if k == "Z18F" else -0.94)
             r.node(f"AA_{idx}_{i + 1}", p)
+    if k == "Z8G":
+        r.node("Fx_Tourelle1_Tir_01", (2.266, 1.58, -0.065), B)
+    if k == "Z20F":
+        for idx in (1, 2):
+            for i in range(8):
+                r.node(f"AA_{idx}_{i + 1}", (0.19, (-1) ** i * 2.33, -0.485))
     return r
 
 

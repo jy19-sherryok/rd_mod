@@ -145,7 +145,12 @@ class Rig:
             self.node("Fx_Stress_02", (-1, 0, 1.4))
         if self.rolling:
             wheels(k, v, bones, self.node, None)
-        ids = weld(v)
+        if k in ("Z8G", "Z20F"):
+            from rotary_scale import oriented_ids
+
+            ids = oriented_ids(v)
+        else:
+            ids = weld(v)
         if k in ("CLAW", "Z10H", "Z10AH", "SU35"):
             # Vertices either side of a quantisation boundary survive the hash.
             # Match all three corners cyclically within eight micrometres.

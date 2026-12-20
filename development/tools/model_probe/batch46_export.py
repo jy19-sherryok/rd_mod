@@ -19,15 +19,31 @@ def build(key):
     d = json.loads((root / "rig.json").read_text())
     a = np.load(root / "prepared.npz")
     kind = d["kind"]
-    scale = {"air": 2.173985, "land": 2.19561, "heli": 2.19561, "sea": 337.2578125 * 1.3 / 210.0}[kind]
+    from rotary_scale import units, floor_offset
+
+    scale = units(key, kind) / 100
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     scene.unit_settings.system = "METRIC"
     scene.unit_settings.scale_length = 0.01
     nodes = {}
     v = a["v"] * scale
+    offset_z = floor_offset(key, kind, a["v"])
+    v[:, :, 2] += offset_z
     t = a["t"]
     groups = a["parts"]
+    if key in {"ZSL10", "Z10CMD", "Z09REC", "EWV", "PLL09"}:
+        # Use the CN003 body's calibrated width. Include all static extensions,
+        # axle centres and sockets but leave the traverse and gun meshes rigid.
+        assert d["source"][0][0] == "W09"
+        factor = 3.01 * scale / np.ptp(v[groups == "Chassis", :, 1])
+        assert 0.91 < factor < 0.92
+        fixed = (groups == "Chassis") | np.char.startswith(groups, "Roue")
+        v[fixed, :, 1] *= factor
+        for name, (parent, xyz) in d["nodes"].items():
+            if name.startswith("Roue") or (name.startswith("Fx_") and parent == "Chassis"):
+                xyz[1] *= float(factor)
+        assert abs(np.ptp(v[:, :, 1]) / scale - 3.01) < .001
     if key in ("LPD071","ORCA"):
         # Toolkit discards unweighted custom sockets. Rigidly attach a patch
         # of the existing deck to its fixed locator, without adding surfaces.
@@ -58,6 +74,8 @@ def build(key):
     for label, (parent, val) in d["nodes"].items():
         name = label.replace("Fx_Tourelle_0", "Fx_Tourelle")
         pt = Vector(val) * scale
+        if parent:
+            pt.z += offset_z
         if name.startswith("Prop") and kind == "air":
             parent = "Shaft" + name[4:]
             shaft = anchor(parent, "Chassis", pt)
@@ -139,7 +157,7 @@ def build(key):
             continue
         # The reducer can collapse neighbouring triangles onto each other.
         # Retain explicitly two-sided sheets but only one copy per winding.
-        if OUT.name == "chi47":
+        if OUT.name == "chi47" or kind == "heli":
             verts = np.ascontiguousarray((tri[ids] / scale).astype("f").round(5))
             verts[verts == 0] = 0
             idx = np.unique(verts.view("V12"), return_inverse=True)[1].reshape(-1, 3)

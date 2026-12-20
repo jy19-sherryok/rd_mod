@@ -24,7 +24,7 @@ def readback(k):
     print(k, len(q), sum(r[4] for r in record["views"]), flush=True)
 
 
-def audit_lods(path, keys=None):
+def audit_lods(path, keys=None, *, dest=None, cache=OUT):
     data = Edat(path)
     spk = data.get(r"pc\mesh\pack\gfxdescriptor\mesh_all.spk")
     sk = data.get(r"pc\mesh\pack\gfxdescriptor\skeleton_all.spk")
@@ -63,11 +63,11 @@ def audit_lods(path, keys=None):
     report = {}
     for k in (keys or KEYS + ["ZFPV100"]):
         key = "xju9_" + k.lower() + "_chi"
-        folder = OUT / k
+        folder = cache / k
         reg = json.loads((folder / "rig.json").read_bytes())
-        factor = {"air": 217.3985, "heli": 219.561, "land": 219.561, "sea": 337.2578125 * 130 / 210.0}[
-            reg["kind"]
-        ]
+        from rotary_scale import units
+
+        factor = units(k, reg["kind"])
         src = json.loads((folder / "saved.json").read_bytes())
         tables = []
         for name, p in entries.items():
@@ -139,7 +139,8 @@ def audit_lods(path, keys=None):
         )
         print("PASS", k, src["faces"], len(rigs), flush=True)
         report[k] = dict(lods=tables, rig=rigs[:1])
-    (OUT / "lods.json").write_text(json.dumps(report))
+    (dest or OUT / "lods.json").write_text(json.dumps(report))
+    return report
 
 
 if __name__ == "__main__":

@@ -15,7 +15,9 @@ def check(key):
     folder = OUT / key
     desc = json.loads((folder / "rig.json").read_bytes())
     kind = desc["kind"]
-    scale = {"air": 2.173985, "land": 2.19561, "heli": 2.19561, "sea": 337.2578125 * 1.3 / 210.0}[kind]
+    from rotary_scale import units
+
+    scale = units(key, kind) / 100
     fbx = mod / f"assets/meshes/xju9_{key.lower()}_chi.fbx"
     wsd = (mod / f"source/units/XJU9_{key}_CHI.unit.wsd").read_text(encoding="utf8")
     assert f'@mesh "{fbx.name}"' in wsd and not strip_pilots(wsd)[1]

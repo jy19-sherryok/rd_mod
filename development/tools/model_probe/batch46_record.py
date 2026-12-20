@@ -11,8 +11,8 @@ from batch46_assemble import LENGTH, AIR, TEL
 from batch46_import import KEYS
 
 
-def pose(k):
-    root = OUT / k
+def pose(k, *, cache=OUT, pivots=None):
+    root = cache / k
     data = np.load(root / "export.npz")
     v, g = data["v"], data["parts"]
     tree = json.loads((root / "rig.json").read_bytes())["nodes"]
@@ -40,7 +40,7 @@ def pose(k):
         sel = np.isin(g, [n for n in tree if has(n)])
         if not sel.any():
             continue
-        piv = np.array(tree[label][1])
+        piv = np.array(tree[label][1] if pivots is None else pivots[label.lower()])
         v[sel] = (v[sel] - piv) @ Rotation.from_euler(axis, angle, degrees=True).as_matrix().T + piv
     tint = np.array(
         [
