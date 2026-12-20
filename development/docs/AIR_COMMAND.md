@@ -1,5 +1,11 @@
 # 航空指挥分组
 
+统一版 0.51 移除组卡的 SPECIAL 类别，保留战斗中的 Special 按钮。
+[`build_banks.py`](../tools/runtime/air_command/build_banks.py) 将侦察、支援中带机场模块的单位送到该页。
+AntiAir 只负责地面防空。离线对比 0.50 和 0.51 生成的 GUID 分页表逐字节一致，
+包括 Air 319、Naval 38、Special 30、Airborne 1 条描述符。计数包含隐藏的旧描述符。
+本轮未实测战斗内购买。组卡分流与档案备份见 [组卡规则](DECK_AND_FACTIONS.md)。
+
 统一版 0.35.0 增加第 4 个 `airborne` 分页，使用与其他分页相同的 9 架上限。
 第 4 页仅随新组卡规则启用。详见 [AIRBORNE 与运-20](AIRBORNE.md)。
 

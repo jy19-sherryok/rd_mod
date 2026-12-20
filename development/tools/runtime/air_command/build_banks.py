@@ -19,8 +19,11 @@ keys=[]
 for oid in range(len(db.o)):
     if db.cls(oid)!='TUniteAuSolDescriptor':continue
     row=db.read(oid)
-    if row.get('Factory') not in indices or 'AttacheAeroport' not in dict(row.get('Modules',[])):continue
-    keys.append((row['DescriptorId'],indices[row['Factory']]))
+    if 'AttacheAeroport' not in dict(row.get('Modules',[])):continue
+    # Recon UAVs and Support aircraft retain their in-battle Special page.
+    factory=row.get('Factory')
+    bank=14 if factory in (10,13) else factory
+    keys.append((row['DescriptorId'],indices[bank]))
 assert len(keys)==len({guid for guid,_ in keys}) and any(bank==1 for _,bank in keys)
 stage=ROOT/'development/build/air-command/runtime'
 stage.mkdir(parents=True,exist_ok=True)

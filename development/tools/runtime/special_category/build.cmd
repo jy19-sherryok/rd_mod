@@ -7,7 +7,7 @@ set "CATEGORY_FLAGS="
 if /i "%~1"=="airborne" (
     set "SPECIAL_BUILD=%~dp0..\..\..\build\weapon-targets\runtime"
     set "CATEGORY_FLAGS=/DRD_AIRBORNE"
-    if /i "%~2"=="showroom" set "CATEGORY_FLAGS=/DRD_AIRBORNE /DRD_SHOWROOM /DRD_INFANTRY_FIRE"
+    if /i "%~2"=="showroom" set "CATEGORY_FLAGS=/DRD_AIRBORNE /DRD_SHOWROOM /DRD_INFANTRY_FIRE /DRD_ANTIAIR"
 )
 if not exist "%SPECIAL_BUILD%" mkdir "%SPECIAL_BUILD%"
 pushd "%SPECIAL_BUILD%"

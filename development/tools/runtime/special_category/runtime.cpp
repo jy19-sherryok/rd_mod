@@ -1,4 +1,4 @@
-// SPECIAL base layer and optional AIRBORNE extension for the unified build.
+// Factory 14 hosts AntiAir in the unified build and SPECIAL in the legacy probe.
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <windows.h>
@@ -18,12 +18,21 @@ template<class T> T at(unsigned address) { return reinterpret_cast<T>(address); 
 struct Text { unsigned type,token,string,object; };
 struct Category { unsigned factory, purchase, queue; const wchar_t* name; };
 constexpr Category extra[]{
+#ifdef RD_ANTIAIR
+    {14,11,13,L"AntiAir"},
+#else
     {14,11,10,L"SPECIAL"},
+#endif
 #ifdef RD_AIRBORNE
     {15,12,7,L"AIRBORNE"},
 #endif
 };
-const unsigned categories[]{3,6,13,9,10,14,
+const unsigned categories[]{3,6,13,
+#ifdef RD_ANTIAIR
+    14,9,10,
+#else
+    9,10,14,
+#endif
 #ifdef RD_AIRBORNE
     15,
 #endif
@@ -206,6 +215,6 @@ void event(WrgEvent ev,const void*,void*) {
 }
 extern "C" __declspec(dllexport) int WrgPluginInit(const WrgApi* host,WrgPlugin* self) {
     if(!host || !self || host->api_version!=0x10000) return WRG_ERR_VERSION;
-    api=host; self->api_version=0x10000; self->name="Independent special category (offline experiment)";
+    api=host; self->api_version=0x10000; self->name="Independent purchase categories";
     self->version="0.3.0-category-rows"; return api->on_event(event,nullptr);
 }

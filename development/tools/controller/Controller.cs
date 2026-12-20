@@ -29,6 +29,22 @@ internal static class App {
         // A release may have been rebuilt since the window was opened.
         return new Controller(game,store).Switch(enable);
     }
+    internal static string SteamHome() {
+        string steam = null;
+        try {
+            using (var key=Registry.CurrentUser.OpenSubKey(@"Software\Valve\Steam",false))
+                if (key!=null) steam=key.GetValue("SteamPath") as string;
+        } catch (System.Security.SecurityException) {} catch (UnauthorizedAccessException) {}
+        return steam;
+    }
+    internal static IEnumerable<string> SteamGames(string steam) {
+        if(String.IsNullOrEmpty(steam))yield break;
+        var roots = new List<string> { steam };
+        string libraries = Path.Combine(steam,"steamapps","libraryfolders.vdf");
+        if (File.Exists(libraries)) foreach (Match m in Regex.Matches(File.ReadAllText(libraries),"\"path\"\\s+\"([^\"]+)\""))
+            roots.Add(m.Groups[1].Value.Replace(@"\\",@"\"));
+        foreach(string root in roots)yield return Path.Combine(root,"steamapps","common","Wargame Red Dragon");
+    }
     internal static string Detect() {
         var candidates = new List<string>();
         string saved = Path.Combine(Home,"game.txt");
@@ -38,18 +54,7 @@ internal static class App {
             if(File.Exists(oldSaved)) candidates.Add(File.ReadAllText(oldSaved).Trim());
         }
         candidates.Add(Environment.GetEnvironmentVariable("WGRD_GAME_DIR"));
-        string steam = null;
-        try {
-            using (var key=Registry.CurrentUser.OpenSubKey(@"Software\Valve\Steam",false))
-                if (key!=null) steam=key.GetValue("SteamPath") as string;
-        } catch (System.Security.SecurityException) {} catch (UnauthorizedAccessException) {}
-        if (!String.IsNullOrEmpty(steam)) {
-            var roots = new List<string> { steam };
-            string libraries = Path.Combine(steam,"steamapps","libraryfolders.vdf");
-            if (File.Exists(libraries)) foreach (Match m in Regex.Matches(File.ReadAllText(libraries),"\"path\"\\s+\"([^\"]+)\""))
-                roots.Add(m.Groups[1].Value.Replace(@"\\",@"\"));
-            candidates.AddRange(roots.Select(r=>Path.Combine(r,"steamapps","common","Wargame Red Dragon")));
-        }
+        candidates.AddRange(SteamGames(SteamHome()));
         candidates.Add(@"D:\SteamLibrary\steamapps\common\Wargame Red Dragon");
         return candidates.FirstOrDefault(p=>!String.IsNullOrWhiteSpace(p) && File.Exists(Path.Combine(p,"WarGame3.exe")));
     }
@@ -768,19 +773,132 @@ internal sealed class Controller {
             }
         }
     }
+    // Profiles live outside both the release and the loader's removable mods tree.
+    // Keep the complete ESAV, including settings and unknown fields, opaque.
+    static void NoProfileLinks(string path) {
+        for(string p=Path.GetFullPath(path); p!=null; p=Path.GetDirectoryName(p))
+            if((File.Exists(p) || Directory.Exists(p)) && (File.GetAttributes(p)&FileAttributes.ReparsePoint)!=0)
+                throw new IOException("档案路径包含链接，已停止切换。");
+    }
+    static string ProfileHash(string path) {
+        NoProfileLinks(path);
+        using(var f=File.OpenRead(path)) {
+            byte[] h=new byte[12];
+            if(f.Read(h,0,h.Length)!=h.Length || Encoding.ASCII.GetString(h,0,4)!="ESAV" ||
+               f.Length<=h.Length || f.Length!=((uint)h[8]<<24 | (uint)h[9]<<16 | (uint)h[10]<<8 | h[11]))
+                throw new InvalidDataException("游戏档案格式或长度异常，已停止切换。");
+            return Hash(path);
+        }
+    }
+    static void WriteSlots(string path,XElement slots) {
+        string tmp=path+"."+Guid.NewGuid().ToString("N");
+        try {
+            using(var f=new FileStream(tmp,FileMode.CreateNew,FileAccess.Write)) {slots.Save(f);f.Flush(true);}
+            if(File.Exists(path))File.Replace(tmp,path,null);else File.Move(tmp,path);
+        } finally {if(File.Exists(tmp))File.Delete(tmp);}
+    }
+    internal static string SwitchProfile(string live,string root,string current,string wanted,Func<string> changeGame) {
+        string path=Path.Combine(root,"profiles.xml"), objects=Path.Combine(root,"objects");
+        string gate=Path.Combine(root,"profile.lock");
+        NoProfileLinks(path); NoProfileLinks(objects); NoProfileLinks(gate);
+        Directory.CreateDirectory(root);
+        using(var locked=new FileStream(gate,FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None)) {
+            string observed=ProfileHash(live);
+            string snapshot=Path.Combine(objects,observed);
+            NoProfileLinks(snapshot);
+            SaveCopy(live,snapshot,observed);
+            XElement slots=File.Exists(path)?XElement.Load(path):new XElement("profiles",
+                new XAttribute("active",current),new XAttribute("vanilla",observed),new XAttribute("mod",observed));
+            string active=Attr(slots,"active"), pending=(string)slots.Attribute("pending");
+            if(slots.Name!="profiles" || (active!="mod" && active!="vanilla") ||
+               (pending!=null && pending!="mod" && pending!="vanilla"))
+                throw new InvalidDataException("档案记录异常，已保留当前档案并停止切换。");
+            foreach(string mode in new[]{"mod","vanilla"}) {
+                string hash=Digest(slots,mode), file=Path.Combine(objects,hash);
+                NoProfileLinks(file); Verify(file,hash);
+            }
+            // A crash can leave either version of the game installed. Use the
+            // recorded file identities to finish the request without swapping slots.
+            if(pending!=null) {
+                if(observed==Digest(slots,pending))active=pending;
+                else if(observed!=Digest(slots,active))
+                    throw new IOException("上次切换中断后档案又发生了变化。已备份，请检查 "+root);
+            } else if(observed!=Digest(slots,active)) {
+                if(active!=current || observed==Digest(slots,active=="mod"?"vanilla":"mod"))
+                    throw new IOException("档案与上次切换记录冲突。已单独备份，请检查 Steam 云同步和 "+root);
+                slots.SetAttributeValue(active,observed);
+            }
+            string next=Digest(slots,wanted);
+            string tmp=live+".rdmod-"+Guid.NewGuid().ToString("N")+".tmp";
+            try {
+                if(next!=observed) {
+                    DurableCopy(Path.Combine(objects,next),tmp);
+                    if(ProfileHash(tmp)!=next)throw new InvalidDataException("待恢复的档案校验失败。");
+                }
+                Verify(live,observed);
+                slots.SetAttributeValue("active",active);
+                slots.SetAttributeValue("pending",wanted);
+                WriteSlots(path,slots);
+                string result=changeGame();
+                if(result!=wanted)throw new IOException("未能切换到目标版本。");
+                EnsureClosed();
+                Verify(live,observed);
+                if(next!=observed)File.Replace(tmp,live,null);
+                Verify(live,next);
+                slots.SetAttributeValue("active",wanted);
+                slots.SetAttributeValue("pending",null);
+                WriteSlots(path,slots);
+                return result;
+            } finally {if(File.Exists(tmp))File.Delete(tmp);}
+        }
+    }
+    string SwitchSteam(bool enable,Func<string> changeGame) {
+        string store=Path.Combine(Game,"RDMod-Profiles"),steam=App.SteamHome();
+        if(!App.SteamGames(steam).Any(g=>String.Equals(Path.GetFullPath(g),Game,StringComparison.OrdinalIgnoreCase)
+                && File.Exists(Path.Combine(g,"..","..","appmanifest_251060.acf")))) {
+            if(Directory.Exists(store))throw new IOException("未能确认 Steam 库，已保留两套档案并停止切换。");
+            return changeGame();
+        }
+        string data=Path.Combine(steam,"userdata");
+        Func<string,string> profile=id=>Path.Combine(data,id,"251060","remote","PROFILE.wargameprofile");
+        string user=null;
+        using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Valve\Steam\ActiveProcess",false)) {
+            if(key!=null && key.GetValue("ActiveUser") is int) {
+                uint id=unchecked((uint)(int)key.GetValue("ActiveUser"));
+                if(id!=0)user=id.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            }
+        }
+        if(user==null && Directory.Exists(data)) {
+            var users=Directory.GetDirectories(data).Select(p=>Path.GetFileName(p))
+                .Where(id=>Regex.IsMatch(id,@"^[1-9][0-9]*$") && File.Exists(profile(id))).ToArray();
+            if(users.Length>1)throw new IOException("存在多份游戏档案，请先在 Steam 选定使用的账号。");
+            user=users.SingleOrDefault();
+        }
+        if(user==null || !File.Exists(profile(user))) {
+            if(Directory.Exists(store) && (user==null || Directory.Exists(Path.Combine(store,user))))
+                throw new IOException("未找到当前 Steam 游戏档案，已保留备份并停止切换。");
+            return changeGame(); // first run before the game has created its profile
+        }
+        string current=Mode(Scan())=="vanilla"?"vanilla":"mod";
+        return SwitchProfile(profile(user),Path.Combine(store,user),current,enable?"mod":"vanilla",changeGame);
+    }
     internal string Switch(bool enable) {
         EnsureClosed();
         if (Hash(manifest) != id) throw new InvalidDataException("发布包已在读取后更新，请重新执行切换。");
         Directory.CreateDirectory(State);
         using (var gate=new FileStream(Path.Combine(State,"controller.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None)) {
             if (Pending) Recover();
-            if(recovery!=null) {
-                PrepareRecovery();
-                SwitchCore(false);
-                CleanRecoveredResources();
-                if(!enable)return "vanilla";
-            }
-            return SwitchCore(enable);
+            // Bundle cleanup may briefly install retail data during an upgrade.
+            // Only the outer, user-requested switch owns the profile transaction.
+            return SwitchSteam(enable,delegate {
+                if(recovery!=null) {
+                    PrepareRecovery();
+                    SwitchCore(false);
+                    CleanRecoveredResources();
+                    if(!enable)return "vanilla";
+                }
+                return SwitchCore(enable);
+            });
         }
     }
     string SwitchCore(bool enable) {

@@ -36,7 +36,10 @@ def verify():
     from weapon_targets import apron
     from weapon_targets import weapon_icons
     before_icons=(STAGE/'before-weapon-icons.ndfbin').read_bytes()
-    icon_objects=weapon_icons.verify(before_icons,candidate.get(MEMBER),r,STAGE)
+    from weapon_targets import deck_tabs
+    before_tabs=(STAGE/'before-tabs.ndfbin').read_bytes()
+    icon_objects=weapon_icons.verify(before_icons,before_tabs,r,STAGE)
+    tab_objects=deck_tabs.verify(before_tabs,candidate.get(MEMBER),r)
     from weapon_targets import deck_visitors
     before_visitors=(STAGE/'before-visitors.ndfbin').read_bytes()
     deck_objects=deck_visitors.verify(before_visitors,before_icons,r,STAGE)
@@ -215,7 +218,7 @@ def verify():
     assert changed==expected
     root_changed={i for i in range(len(baseline.o)) if baseline.o[i]!=d.o[i]}
     assert root_changed=={i for i in expected if i<len(baseline.o)}|{20194,20544,loit['unit']}
-    assert sorted(root_changed|{i for i in set(smoke_units)|fire_units|apron_objects|deck_objects|icon_objects if i<len(baseline.o)})==r['modified_original_objects']
+    assert sorted(root_changed|{i for i in set(smoke_units)|fire_units|apron_objects|deck_objects|icon_objects|tab_objects if i<len(baseline.o)})==r['modified_original_objects']
     verify_integrated_missiles(d,r,index)
     assert set(r['categories'])=={k.name for k in Kind if k!=Kind.OTHER}
     verify_aps(old,d,r['aps'],config['ztz99a_aps'])

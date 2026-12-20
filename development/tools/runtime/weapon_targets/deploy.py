@@ -97,7 +97,7 @@ def deploy(action):
                   components=report.get('components',[]),top_attack=report.get('missile'),
                   loitering=report.get('loitering'),c625=report.get('c625'),
                   artillery_fx=report['artillery_fx'],bomb_fx=report['bomb_fx'],
-                  china=report.get('china'),
+                  china=report.get('china'),deck_tabs=report.get('deck_tabs'),
                   naval=report['naval'],fpv_control=report['fpv_control'],sx250_aura=report['sx250_aura'],
                   full_salvo=report['full_salvo'],infantry_fire=report['infantry_fire'],cruise=report['cruise'],
                   interception_policy=report.get('interceptor_permissions'),

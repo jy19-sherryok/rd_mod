@@ -305,6 +305,9 @@ def main():
     from weapon_targets import weapon_icons
     (STAGE/'before-weapon-icons.ndfbin').write_bytes(packed)
     packed,after=weapon_icons.apply(packed,result,STAGE)
+    from weapon_targets import deck_tabs
+    (STAGE/'before-tabs.ndfbin').write_bytes(packed)
+    packed,after=deck_tabs.apply(packed,result)
     archive.write(STAGE/'NDF_Win.dat', {MEMBER:packed,FX_MEMBER:effects,link_fx.BANK:bank})
     result['c625']['resources'] = c625.resources(STAGE,after,result['china']['cards'],result['weapon_icons']['textures'])
     tags=catalog(after,result,config['ammo_tags'])
@@ -383,7 +386,7 @@ def main():
                   loc_sha256=digest(STAGE/'ZZ_Win.dat'), original_objects=len(original.o),
                   modified_original_objects=[i for i in range(len(original.o)) if original.o[i]!=after.o[i]],
                   taxonomy_input_sha256=digest(loitering_stage/'NDF_Win.dat'),
-                  components=['full-salvo','naval-deck','models-and-equipment','deck-layout','sahol','special-category','air-command','airborne-category',
+                  components=['full-salvo','naval-deck','models-and-equipment','deck-layout','sahol','anti-air-category','air-command','airborne-category',
                               'smoke-self','fpv','awacs','electronic-warfare','airborne-ew','firefighter',
                               'illumination','datalink-revision','engineer','fpv-variants',
                               'hj9-hj8-top-attack-retarget','weapon-targets','ztz99a-aps','vasilek-loitering','ammo-tags','c625e','artillery-fx','bomb-fx','link-fx','fpv-control-radius','sx250-ecm'],
