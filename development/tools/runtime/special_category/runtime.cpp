@@ -109,13 +109,19 @@ unsigned __fastcall spawn_queue(void* manager,void*,unsigned factory) {
 // The caller has already inserted the explicit vehicle. It normally appends
 // its entire upgrade chain, duplicating other listed rides and treating armed
 // variants without a Transporter module as candidates for the barge filter.
-struct UpgradeList { unsigned reserved[2]; const void* items; unsigned count; };
-static_assert(sizeof(UpgradeList)==16);
-static const UpgradeList* __fastcall purchaseUpgrades(const unsigned char* vehicle,void*) {
-    using Get=const UpgradeList* (__thiscall*)(const void*);
-    if(!vehicle || !purchase::exact(vehicle+12))return at<Get>(0xb9ce00)(vehicle);
-    static constexpr UpgradeList none{};
-    return &none;
+static_assert(sizeof(purchase::UpgradeList)==16);
+template<bool Deck>
+static const purchase::UpgradeList* __fastcall purchaseUpgrades(const unsigned char* vehicle,void*) {
+    using Get=const purchase::UpgradeList* (__thiscall*)(const void*);
+    const auto* list=purchase::additional(vehicle,at<Get>(0xb9ce00));
+    if(list==&purchase::none) {
+        static const bool noted=[] {
+            api->log("special-category: explicit transport list in %s",Deck?"deck":"armory");
+            return true;
+        }();
+        (void)noted;
+    }
+    return list;
 }
 #endif
 #ifdef RD_INFANTRY_FIRE
@@ -146,7 +152,9 @@ int install() {
         patches.push_back(p);
     };
 #ifdef RD_SHOWROOM
-    call(0x12bee41,0xb9ce00,reinterpret_cast<unsigned>(&purchaseUpgrades));
+    // Armory and deck builder run separate copies of the same enumeration.
+    call(0x12bee41,0xb9ce00,reinterpret_cast<unsigned>(&purchaseUpgrades<false>));
+    call(0x12bfda3,0xb9ce00,reinterpret_cast<unsigned>(&purchaseUpgrades<true>));
     call(0xd0b018,0xd06830,reinterpret_cast<unsigned>(&showroom::update));
     call(0xd0693b,0xd07ea0,reinterpret_cast<unsigned>(&showroom::primary));
     call(0xd069b3,0xd07ea0,reinterpret_cast<unsigned>(&showroom::comparison));

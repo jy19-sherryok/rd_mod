@@ -62,8 +62,21 @@ int main() {
         assert(nearest>10000 && farthest>nearest+500);
         std::printf("PASS runway min %.1f max %.1f, 10000 steady frames per degree\n",nearest,farthest);
     }
-    for(const auto& id:purchase::exactVehicles)
+    unsigned calls=0;
+    const purchase::UpgradeList siblings{{},nullptr,2};
+    auto original=[&](const unsigned char*){++calls;return &siblings;};
+    std::array<unsigned char,28> descriptor{};
+    for(const auto& id:purchase::exactVehicles){
         assert(purchase::exact(id.data()));
+        std::memcpy(descriptor.data()+12,id.data(),id.size());
+        auto list=purchase::additional(descriptor.data(),original);
+        assert(list && !list->items && !list->count);
+    }
+    assert(calls==0);
+    descriptor.fill(0);
+    assert(purchase::additional(descriptor.data(),original)==&siblings && calls==1);
+    std::printf("PASS exact vehicle purchases for %u transports, retail upgrades preserved\n",
+                static_cast<unsigned>(purchase::exactVehicles.size()));
     const purchase::Guid absent{};
     assert(!purchase::exact(absent.data()) && !purchase::exact(nullptr));
     const Point eye{100.f,200.f,300.f};
