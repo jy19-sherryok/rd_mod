@@ -324,14 +324,10 @@ def verify(d,cards,specs,spk,stage,guid):
                 expected=['Z20TR'] if c['serializer_id'] in (1012,1013,1034,1035) else []
                 if c['serializer_id'] in (1012,1038,1039,1040):
                     expected.append('Z8LTR')
-                full=[{'ref':next(r['unit'] for r in cards if r.get('vehicle')=='MSAPC')}]
-                if c['serializer_id'] in (1012,1013,1038,1039,1040):
-                    full.append({'ref':next(r['unit'] for r in cards if r.get('vehicle')=='ZBL09')})
-                full.extend({'ref':fleet[k]['unit']} for k in expected)
-                assert links==full
+                assert aircraft==[fleet[k]['unit'] for k in expected]
                 assert mod('Transportable')['Categories']==['infanterie','barge']
                 riders.add(c['serializer_id'])
-                assert u['Factory']==6 and specs[c['id']]['branch']=='INF'
+                assert u['Factory']==(3 if c['name']=='LV ZHIHUI' else 6)
                 assert mod('Damage')['MaxDamages']==specs[c['id']]['fields']['squad_size']
                 check_card(c)
         key=c.get('rotary')
@@ -409,7 +405,8 @@ def verify(d,cards,specs,spk,stage,guid):
                 assert fire['TargetPositionPhysicalPropertyName']==t['TargetPositionPhysicalPropertyName']
                 assert d.read(fire['ActionDescriptor']['ref'])['SousMobile'].lower()==f'fx_tourelle{i}_tir_01'
             continue
-        assert u.get('UpgradeRequire')==({'ref':fleet['Z20AA']['unit']} if key=='Z20AT' else None)
+        parent={'Z20AT':'Z-20 AA','Z20AA':'Z-20','Z8LTR':'Z-8G'}[key]
+        assert u['UpgradeRequire']=={'ref':next(r['unit'] for r in cards if r['name']==parent)}
         con=mod('MissileCarriage')['Connoisseur']
         info=d.read(con['ref'])
         assert info['MeshDescriptor']==mesh(d,v)

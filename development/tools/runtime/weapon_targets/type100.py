@@ -9,7 +9,8 @@ from weapon_targets.aps import APSEditor
 from weapon_targets.c625 import WORK, DIST, mesh, appearance
 
 STOCK=ROOT/'development/build/source-game/Data/WarGame/PC'
-RESTORE=(20066,54386,20067,42407,72211,42405,72210,54394,88704,88703,54392,88699,42402,54391)
+RESTORE=(20061,20189,42368,54364,54366,54367,72152,
+         20066,54386,20067,42407,72211,42405,72210,54394,88704,88703,54392,88699,42402,54391)
 VEHICLES=('Z100','Z100FS')
 PASSENGERS=('CHI_a49504d6e3','CHI_82e79bba01','CHI_2760d4ea44','CHI_4f0bbbfd9a')
 SCV='Type-100 SCV'
@@ -320,7 +321,7 @@ def verify(d,report,stage,specs):
     retail=APSEditor(Edat(STOCK/'131544/NDF_Win.dat').get(MEMBER)).db
     for i in RESTORE:
         assert d.read(i)==retail.read(i),i
-    for number in (29439,29446):
+    for number in (29410,30116,29439,29446):
         icon=texture_entry(d.read(number)['FileName'])
         assert Edat(stage/'c625/cards.ppk').get(icon)==Edat(stage/'c625/retail.ppk').get(icon)
     loc=Edat(stage/'ZZ_Win.dat')
@@ -351,7 +352,8 @@ def verify(d,report,stage,specs):
             choices=d.read(body(d,m['Transportable']))['TransportListAvailableForSpawn']
             allowed={1010:[SCV],1011:[SCV],1012:['ZBL-09','Z-20','Z-8L'],1013:['ZBL-09','Z-20']}
             by_name={c['name']:c['unit'] for c in db['cards']}
-            assert choices==[{'ref':by_name[name]} for name in ['MENGSHI APC']+allowed[card['serializer_id']]]
+            assert choices==[{'ref':by_name[name]} for name in spec['rides']]
+            assert set(['MENGSHI APC']+allowed[card['serializer_id']])<=set(spec['rides'])
             continue
         wm=d.read(body(d,m['WeaponManager']))
         assert wm['Salves']==card['stocks']

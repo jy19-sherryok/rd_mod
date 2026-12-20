@@ -30,6 +30,9 @@ def verify_ring(old,db,spec,private_names):
         modules['Halo']=dict(db.read(uid)['Modules'])['Halo']
         selectors.add(modules['Halo']['ref'])
         expected=dict(old.read(uid),Modules=[list(pair) for pair in modules.items()])
+        from weapon_targets.china import RETIRED, DISABLED
+        if uid in RETIRED.values():
+            expected.update(DISABLED)
         if uid in private_names:
             expected['NameInMenuToken']=private_names[uid]
         assert db.read(uid)==expected

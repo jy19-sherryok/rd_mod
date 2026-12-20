@@ -1,9 +1,8 @@
 """Independent Chinese auxiliary and uncrewed deck pair. Model files are local inputs."""
 
 from awacs.build_data import body
-from weapon_targets.naval import preview_route, verify_route
+from weapon_targets.naval import preview_route, verify_route, CATEGORY as DECK
 
-DECK = ["rd_orca_deck"]
 CHOICE = ["rd_orca_choice"]
 
 
@@ -256,7 +255,7 @@ def verify(d, r, cfg):
     agi = rows["agi815"]["unit"]
     registrations = dict(d.read(r["c625"]["serializer"])["PactUnitIds"])
     catalog = d.read(r["c625"]["catalog"])["PlayableUnits"]
-    assert [c["unit"] for c in rows["cards"][5:]] == [agi, info["main"], info["option"]]
+    assert [c["unit"] for c in rows["cards"] if c["serializer_id"] >= 1268] == [agi, info["main"], info["option"]]
     for n, i in enumerate((agi, info["main"], info["option"]), 1268):
         assert registrations[n] == {"ref": i} and registrations[n] in catalog
         assert d.read(i)["Factory"] == 12 and d.read(i)["UnitMovingType"] == 9

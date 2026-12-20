@@ -78,16 +78,13 @@ inline bool is(void* u,const data::Guid& id) {
     return d&&!std::memcmp(d+0xc,id.data(),id.size());
 }
 inline const DeckPair* carrier(void* ship){
-    for(const auto& pair:deck_pairs)if(is(ship,pair.ship))return &pair;
-    return nullptr;
+    return physical_deck(ship,is);
 }
 inline bool helicopter(void* heli){
-    for(const auto& pair:deck_pairs)if(is(heli,pair.heli))return true;
-    return false;
+    return parked_view(heli,is)!=nullptr;
 }
 inline bool compatible(void* ship,void* heli){
-    const auto* plan=carrier(ship);
-    return plan&&is(heli,plan->heli);
+    return accepts(ship,heli,is);
 }
 // The stock barge rendezvous searches for a beach on both sides of the
 // waterline. Only replace its two points for a single compatible deck.
@@ -130,10 +127,10 @@ inline bool __cdecl rendezvous(const unsigned* carrier,const unsigned* rider,Flo
     return true;
 }
 
-inline void* create_view(const UnitPose& parent,Float3 point) {
-    const auto* plan=carrier(parent.unit);
-    if(!plan)return nullptr;
-    void* desc=rd::fpv::native::find_descriptor(plan->parked,kSmokeDescriptorVtable);
+inline void* create_view(const UnitPose& parent,Float3 point,void* visitor) {
+    const auto* parked=parked_view(visitor,is);
+    if(!parked||!carrier(parent.unit))return nullptr;
+    void* desc=rd::fpv::native::find_descriptor(*parked,kSmokeDescriptorVtable);
     void* link=module_by_vtable(parent.unit,0x199cb64);
     if(!desc||!link||field<unsigned>(link,0x10)==~0u)return nullptr;
     detail::NativeProperties props(point);
@@ -242,7 +239,7 @@ struct Deck {
         }
         if(!rd::fpv::live::link_visible(pose)){hide();return;}
         if(!visual||lookup(marker)!=visual){
-            visual=create_view(pose,point);
+            visual=create_view(pose,point,u);
             marker=visual?field<unsigned>(visual,0x20):~0u;
             if(log)log("naval: parked=%08x location=%.0f,%.0f,%.0f",marker,point.x,point.y,point.z);
             if(visual)sync(base,point,tick);
@@ -294,7 +291,7 @@ struct Carrier:Deck {
     unsigned requested=0;
     bool forward_free() const{return free_forward(is(ship,data::landing_ship),front.cargo);}
     bool aboard() const{
-        if(!front.passenger||lookup(front.cargo)!=front.passenger||!is(front.passenger,data::landing_heli))return false;
+        if(!front.passenger||lookup(front.cargo)!=front.passenger||!helicopter(front.passenger))return false;
         auto* rider=module_by_vtable(front.passenger,0x19be678);
         return rider&&field<unsigned>(rider,0x10)==field<unsigned>(ship,0x20)&&!field<unsigned char>(front.passenger,0x40);
     }
@@ -305,7 +302,7 @@ struct Carrier:Deck {
         hide();
         const auto id=front.cargo;
         auto* heli=lookup(id);
-        if(heli&&heli==front.passenger&&!field<unsigned char>(heli,0x40)&&is(heli,data::landing_heli)){
+        if(heli&&heli==front.passenger&&!field<unsigned char>(heli,0x40)&&helicopter(heli)){
             const auto company=rd::fpv::native::company_id(heli);
             const unsigned reason=~0u;
             using Expire=void (__cdecl*)(const unsigned*,const unsigned*);
@@ -320,7 +317,7 @@ struct Carrier:Deck {
         if(front.cargo!=~0u&&!aboard())forget();
         const unsigned id=field<unsigned>(slot,0x10);
         auto* heli=lookup(id);
-        if(!is(heli,data::landing_heli)||!forward_free())return;
+        if(!helicopter(heli)||!forward_free())return;
         auto* rider=module_by_vtable(heli,0x19be678);
         if(!rider||field<unsigned>(rider,0x10)!=p.entity||field<unsigned char>(heli,0x40))return;
         const auto parent=rd::fpv::native::company_id(ship);
@@ -332,7 +329,7 @@ struct Carrier:Deck {
         }
         // Only the paired purchase gets a second aircraft. A bare hull
         // recovering its first visitor never produces a free helicopter.
-        if(first){
+        if(first&&is(heli,data::landing_heli)){
             auto* desc=rd::fpv::native::find_descriptor(data::landing_heli);
             auto* carrier_desc=field<void*>(ship,0x28);
             auto* base=module_by_vtable(ship,0x19a1184);

@@ -37,7 +37,10 @@ def verify():
     from weapon_targets import weapon_icons
     before_icons=(STAGE/'before-weapon-icons.ndfbin').read_bytes()
     icon_objects=weapon_icons.verify(before_icons,candidate.get(MEMBER),r,STAGE)
-    apron_objects,expected_apron=apron.verify(before_apron,before_icons,STAGE)
+    from weapon_targets import deck_visitors
+    before_visitors=(STAGE/'before-visitors.ndfbin').read_bytes()
+    deck_objects=deck_visitors.verify(before_visitors,before_icons,r,STAGE)
+    apron_objects,expected_apron=apron.verify(before_apron,before_visitors,STAGE)
     assert len(smoke_units)==r['smoke_stock']['units']
     d=AircraftEditor(before_smoke).db
     # Read the display registry back against actual deployment descriptors,
@@ -112,7 +115,9 @@ def verify():
     expected.update(p['unit'] for p in r['full_salvo']['planes'] if p['unit']<len(old.o))
     from weapon_targets.type100 import RESTORE
     expected.update(RESTORE)
-    expected.update(china.RETIRED_TANKS.values())
+    expected.update(china.RETIRED.values())
+    from weapon_targets import card_rows
+    expected.update(card_rows.verify(old,d,r))
     from weapon_targets import unarmed_air
     unarmed_air.verify(d,r)
     from fpv.build_data import unpack_ndf
@@ -209,7 +214,7 @@ def verify():
     assert changed==expected
     root_changed={i for i in range(len(baseline.o)) if baseline.o[i]!=d.o[i]}
     assert root_changed=={i for i in expected if i<len(baseline.o)}|{20194,20544,loit['unit']}
-    assert sorted(root_changed|{i for i in set(smoke_units)|fire_units|apron_objects|icon_objects if i<len(baseline.o)})==r['modified_original_objects']
+    assert sorted(root_changed|{i for i in set(smoke_units)|fire_units|apron_objects|deck_objects|icon_objects if i<len(baseline.o)})==r['modified_original_objects']
     verify_integrated_missiles(d,r,index)
     assert set(r['categories'])=={k.name for k in Kind if k!=Kind.OTHER}
     verify_aps(old,d,r['aps'],config['ztz99a_aps'])
@@ -420,8 +425,8 @@ def verify_integrated_missiles(d,r,index):
 
 def verify_aps(old,d,r,c):
     uid=c['unit'];u=d.read(uid);before=old.read(uid);mods=dict(u['Modules']);om=dict(before['Modules'])
-    from weapon_targets.china import RETIRED_TANKS
-    if uid in RETIRED_TANKS.values():
+    from weapon_targets.china import RETIRED
+    if uid in RETIRED.values():
         before=dict(before,ShowInMenu=[False]*5,MaxPacks=0,MaxDeployableAmount=[0]*5)
     assert {k:v for k,v in u.items() if k!='Modules'}=={k:v for k,v in before.items() if k!='Modules'}
     assert {k:v for k,v in mods.items() if k not in ('WeaponManager','ApparenceModel')}=={

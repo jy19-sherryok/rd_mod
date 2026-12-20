@@ -1,11 +1,10 @@
-"""Type 071, optional pair of deck helicopters and three one-way well-deck tickets."""
+"""Type 071, optional pair of deck helicopters and one-way well-deck tickets."""
 from airborne_ew.build_data import token
 from awacs.build_data import body
 from special_category.build import export_units
 from weapon_targets.aps import APSEditor
-from weapon_targets.naval import preview_route, verify_route
+from weapon_targets.naval import preview_route, verify_route, CATEGORY as DECK
 
-DECK=['rd_071_deck']
 HULL='LPD071'
 GATE='GATE071'
 STATIONS=(1,7,8,9,10)
@@ -182,6 +181,11 @@ def build(packed,r,cfg,labels):
                   ProductionPrice=old['ProductionPrice'])
         tickets.append(dict(name=kind,unit=unit['ref'],donor=donor,priority=idx,amphibious=amphi,
                             helicopter=False,tank=False,water=None,wreck=None,price=price))
+    # Keep only the old export paths for profiles that once used ticket 1027.
+    # The original ZTS-63-I and the ship's inert swimmer visual remain independent.
+    swimmer=cfg['amphibious']
+    retired=make(swimmer,'Landing_2',mods(swimmer),mods(company(swimmer)),
+                 ShowInMenu=[False]*5,MaxPacks=0,MaxDeployableAmount=[0]*5)
     # The well-deck views have neither pathing nor a collision body.
     # Copy only intact LODs. The real units retain their own controllers.
     views={}
@@ -200,7 +204,7 @@ def build(packed,r,cfg,labels):
     assert not set(dict(ids)).intersection(a['serializer_id'] for a in cards)
     e.patch(serial,PactUnitIds=ids+[[a['serializer_id'],ref(a['unit'])]for a in cards])
     e.patch(cat,PlayableUnits=d.read(cat)['PlayableUnits']+[ref(a['unit']) for a in cards])
-    r['landing']=dict(**views,**new,cards=cards,main=choice,option=option['ref'],ship=live['ref'],heli=flyer['ref'],
+    r['landing']=dict(**views,**new,cards=cards,retired=retired['ref'],main=choice,option=option['ref'],ship=live['ref'],heli=flyer['ref'],
                       parked=marker('Z9Parked',parked),gate=marker('SternGate',gate),boat=ship,fare=d.read(ship)['ProductionPrice'][0],tickets=tickets)
     return export_units(e.finish()[0],deployed)
 
@@ -208,7 +212,7 @@ def build(packed,r,cfg,labels):
 def header(info,guid):
     lines=[f'inline const Guid landing_{k}{guid(info[k])};' for k in ('main','option','ship','heli','parked','gate','boat','barge','swimmer')]
     lines.append(f'inline constexpr unsigned landing_fare={info["fare"]};')
-    lines+=['inline const std::array<Guid,3> landing_loads{{'+','.join('Guid'+guid(c['donor'])for c in info['tickets'])+'}};']
+    lines+=['inline const std::array<Guid,'+str(len(info['tickets']))+'> landing_loads{{'+','.join('Guid'+guid(c['donor'])for c in info['tickets'])+'}};']
     lines.extend(f'inline const Guid orca_{k}{guid(info["orca"][k])};' for k in ('main','option','ship','heli','parked'))
     agi=info['agi815']
     lines.extend([f'inline const Guid agi815_unit{guid(agi["unit"])};',
@@ -227,7 +231,11 @@ def verify(d,r,cfg):
     def tpl(i):
         app=d.read(body(d,mods(i)['ApparenceModel']))
         return d.read(d.read(app['Depiction']['ref'])['DepictionTemplate']['ref'])
-    assert [c['serializer_id'] for c in info['cards']]==list(range(1023,1028))+[1268,1269,1270]
+    assert [c['serializer_id'] for c in info['cards']]==list(range(1023,1027))+[1268,1269,1270]
+    assert [t['name'] for t in info['tickets']]==['ZTZ-100','Type-100 SCV']
+    assert 1027 not in dict(d.read(r['c625']['serializer'])['PactUnitIds'])
+    assert {'ref':info['retired']} not in d.read(r['c625']['catalog'])['PlayableUnits']
+    assert not any(d.read(info['retired'])['ShowInMenu'])
     label=mods(d.read(body(d,mods(cfg['helicopter'])['CompanyUnit']))['CompanyDescriptor']['ref'])['Label']
     badge=d.read(body(d,label))['RTSTexture']
     assert '/LabelIcons/RTS/' in d.read(badge['ref'])['FileName']

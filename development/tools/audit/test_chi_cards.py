@@ -31,7 +31,7 @@ class SpawnCheck(unittest.TestCase):
         batch = [s for s in planes if s.get('mesh') in (*FIGHTERS,*SUPPORT_AIR)]
         self.assertEqual(len(independent_models(batch)),20)
         self.assertTrue(all(appearance_status(s).startswith('自建机体') for s in batch))
-        j16 = [s['id'] for s in planes if s.get('mesh')=='J16']
+        j16 = [s['id'] for s in sorted(planes,key=lambda s:s['price']) if s.get('mesh')=='J16']
         self.assertEqual(len(j16),7)
         self.assertIn(j16,loadout_rows(planes))
         examples = [dict(id=str(i),domain='heli',branch='HEL',role='HEL',platform='Z') for i in range(6)]
@@ -40,6 +40,32 @@ class SpawnCheck(unittest.TestCase):
         examples[3].update(domain='ground')
         examples[4].update(role='FPV')
         self.assertEqual(loadout_rows(examples),[['0','5']])
+
+    def test_row_sort_and_aa_classification(self):
+        from unittest.mock import patch
+        sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'runtime'))
+        try:
+            from weapon_targets import card_rows
+            from weapon_targets.china import loadout_rows
+        finally:
+            sys.path.pop(0)
+        cards = [dict(id=name, name=name, platform=name, domain='heli', branch=tab,
+                      role='HEL_ATK', price=price)
+                 for name,tab,price in [('Z-20 AT','HEL',95),('Z-20 LOG','LOG',35),
+                                        ('Z-20','HEL',25),('Z-20 AA','HEL',90)]]
+        self.assertEqual(loadout_rows(cards), [['Z-20','Z-20 AA','Z-20 AT']])
+        class DB:
+            def read(self, uid):
+                return dict(Factory=13, ProductionPrice=[{1:80,2:90,3:30,4:70,5:60,6:40}[uid]])
+        def ammo(db,uid):
+            a = dict(PorteeMaximaleHA=1, PorteeMaximaleTBA=int(uid!=4), Guidance=int(uid in (1,4,5)))
+            if uid in (1,2,3,4):
+                a['MissileDescriptor']={'ref':100}
+            return [a]
+        report = dict(china=dict(cards=[dict(unit=i,role='SHORAD') for i in range(1,7)]))
+        with patch.object(card_rows,'weapons',ammo), patch.object(card_rows,'LOG',{}):
+            self.assertEqual(card_rows.plan(DB(),report),dict(
+                sam_helo=[3,2,1],sam_plane=[4],radar_gun=[5],ir_gun=[6]))
 
     def test_extra_station_gets_own_visibility_flag(self):
         sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'runtime'))
@@ -107,9 +133,12 @@ class SpawnCheck(unittest.TestCase):
 
     def test_mixed_batch_display_and_count(self):
         specs = json.loads((Path(__file__).resolve().parents[2]/'mod/china_cards.json').read_bytes())['cards']
-        ids = [1118,1119,1120,1121,1122,1135,1136,1137,1138,1140,1143,1160,1192,1193,1198]
-        ground = [specs[i-1004] for i in ids]
-        wings = [specs[i-1004] for i in (*range(1204,1218),1222,1223)]
+        # The legacy list's offsets shifted when retired cards were removed.
+        bodies = {'HQ9B','HQ9','HQ16B','HQ16A','HQ17','S400C','S300C','HQ16FE','HQ6A',
+                  'HQ7B','PGZ04','HQ12','DF17','CJ1K','EWV'}
+        ground = [s for s in specs if s.get('vehicle') in bodies]
+        wings = [s for s in specs if s.get('mesh') in {'J36','JXDS','GJ11','WZ8','WZ7'}]
+        self.assertEqual(len(wings),16)
         self.assertEqual(len(independent_models(ground+wings)),20)
         self.assertEqual(len({s['vehicle'] for s in ground}),15)
         for spec in wings:

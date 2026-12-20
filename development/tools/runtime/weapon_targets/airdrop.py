@@ -8,6 +8,24 @@ MESH='GameData:/Assets/3D/Units/ZZ_XJU9_ZCHUTE_CHI/ZZ_XJU9_ZCHUTE_CHI.Ase2NdfBin
 ORDER=[3,13,14,8,9,6,11]
 
 
+# Never resolve a saved deck's former cargo number as a different unit.
+OLD_CARGO = {1017:126643, 1018:20037, 1019:18880, 1020:18891, 1021:20470, 1022:18892}
+
+
+def resolve(report,config):
+    """Map durable production card numbers to this build's descriptor indices."""
+    current={c['serializer_id']:c for c in report['china']['cards'] if not c['armory_only']}
+    for entry in config:
+        c=dict(entry)
+        if 'production' in c:
+            src=current[c['production']]
+            assert src['name']==c['name']
+            c['donor']=src['unit']
+            if 'carrier' in c:
+                c['transport']=current[c['carrier']]['unit']
+        yield c
+
+
 def build(packed,report,config):
     e=APSEditor(packed)
     d,ref=e.db,e.ref
@@ -54,14 +72,16 @@ def build(packed,report,config):
     cards=[]
     # Old profiles import the AB_126643 unit and company by path and GUID.
     # Preserve those identities without creating a slot, cargo or wreck.
-    legacy={'donor':126643}
-    for c in [*config,legacy]:
+    from weapon_targets.china import DECK_TYPES, DISABLED
+    retired=[]
+    legacy=[dict(donor=i,removed=sid) for sid,i in OLD_CARGO.items()]
+    for c in [*resolve(report,config),*legacy]:
         i=c['donor']
         u=d.read(i)
         assert u['MotherCountry']=='CHI' and u['Factory'] in ORDER
-        key='AB_'+str(i)
+        key='AB_CARD_'+str(c['production']) if 'production' in c else 'AB_'+str(i)
         m=mods(i)
-        if c is legacy:
+        if i==126643:
             tank,=[t['unit'] for t in report['china']['cards'] if t.get('vehicle')=='Q15']
             m['ApparenceModel']=mods(tank)['ApparenceModel']
         m.pop('Cadavre',None)
@@ -77,18 +97,31 @@ def build(packed,report,config):
         transport=c.get('transport')
         options=[]
         if transport:
-            assert transport in [v['ref'] for v in d.read(m['Transportable']['ref'])['TransportListAvailableForSpawn']]
+            assert 'GroupeCombat' in m and 'Transporter' in mods(transport)
+            assert c['carrier']==1153 and c['production'] in (1035,1038,1040,1039)
             options=[ref(next(row['unit'] for row in cards if row['donor']==transport))]
         if 'Transportable' in m:
             m['Transportable']=ref(copy(m['Transportable']['ref'],key+'/ride',TransportListAvailableForSpawn=options))
         else:
             assert movement==6 and not options and 'Transporter' in m
+        available=c.get('available',u['MaxDeployableAmount'])
+        tokens=u['UnitTypeTokens']
+        if 'production' in c:
+            tokens=[DECK_TYPES['airborne']]
+            filters=dict(d.read(body(d,m['TypeUnit']))['Filters'])
+            filters[3]=tokens
+            m['TypeUnit']=ref(e.selector(m['TypeUnit']['ref'],key+'/type',Filters=list(filters.items()))[0])
+            if transport:
+                # A purchased pack consumes both a squad and one real vehicle.
+                cap=d.read(transport)['MaxDeployableAmount']
+                available=[min(a,b) for a,b in zip(available,cap,strict=True)]
+                assert any(available)
         uid=copy(i,key+'/unit',Factory=AIRBORNE,Modules=list(m.items()),ClassNameForDebug='Unit_RD_SPECIAL_'+key,
                  _ShortDatabaseName='Descriptor_Unit_RD_SPECIAL_'+key,MaxPacks=1,
-                 MaxDeployableAmount=c.get('available',u['MaxDeployableAmount']))
-        if c is legacy:
-            e.patch(uid,Factory=u['Factory'],ShowInMenu=[False]*5,MaxPacks=0,MaxDeployableAmount=[0]*5)
-            retired=dict(source=key,unit=uid,company=co)
+                 UnitTypeTokens=tokens,MaxDeployableAmount=available)
+        if 'removed' in c:
+            e.patch(uid,Factory=u['Factory'],**DISABLED)
+            retired.append(dict(source=key,unit=uid,company=co,removed=c['removed']))
             continue
         wreck=debris(m,key) if not transport else None
         water=None
@@ -110,7 +143,7 @@ def build(packed,report,config):
     plane,=[c['unit'] for c in report['china']['cards'] if c['role']=='TRANSPORT_PLANE']
     report['airdrop']=dict(cards=cards,retired=retired,plane=plane,marker=marker,mesh=model,halo=tagged)
     packed,_=e.finish()
-    return export_units(packed,[*cards,retired])
+    return export_units(packed,[*cards,*retired])
 
 
 def header(info,guid,tickets):
@@ -132,10 +165,15 @@ def verify(d,r,config):
     assert set(dict(d.read(info['marker'])['Modules']))=={'TypeUnit','Position','LinkTeam','ApparenceModel'}
     cards=info['cards']
     # The old airborne tank slot stays vacant in existing decks.
-    assert [c['serializer_id'] for c in cards]==[1015,1016,1018,1019,1020,1021,1022]
-    assert 1017 not in dict(d.read(r['c625']['serializer'])['PactUnitIds'])
-    assert all(c['donor']!=126643 for c in cards)
-    retired=info['retired']
+    assert [c['serializer_id'] for c in cards]==[1015,1016,1271,1272,1273,1274,1275]
+    assert [c['name'] for c in cards[2:]]==['ZBD-03','KONG JIANG','HUOLI ZU','QING FAN TAN','FANG KONG']
+    assert not OLD_CARGO.keys() & dict(d.read(r['c625']['serializer'])['PactUnitIds']).keys()
+    assert [c['removed'] for c in info['retired']]==list(OLD_CARGO)
+    for rec in info['retired']:
+        unit=d.read(rec['unit'])
+        assert not any(unit['ShowInMenu']) and not unit['MaxPacks'] and not any(unit['MaxDeployableAmount'])
+        assert {'ref':rec['unit']} not in d.read(r['c625']['catalog'])['PlayableUnits']
+    retired=info['retired'][0]
     assert retired['source']=='AB_126643'
     unit=d.read(retired['unit'])
     assert unit['DescriptorId']=='793e66d979b8a475eed88ad946c577f8'
@@ -146,7 +184,7 @@ def verify(d,r,config):
     def operators(module):
         view=d.read(module)['Depiction']['ref']
         return d.read(d.read(view)['DepictionTemplate']['ref'])['Operators']
-    for row,c in zip(cards,config,strict=True):
+    for row,c in zip(cards,resolve(r,config),strict=True):
         assert all(row[k]==v for k,v in c.items())
         old=d.read(c['donor'])
         u=d.read(row['unit'])
@@ -181,11 +219,16 @@ def verify(d,r,config):
             assert d.read(info['halo'])==dict(d.read(stock[-1]['ref']),DefaultRadius=104001.0)
             assert d.read(stock[-1]['ref'])['DefaultRadius']==104000.0
             assert d.read(stock[-1]['ref'])['Property']=='haloElectronicSuppression'
-        assert u['Factory']==AIRBORNE and u['MaxDeployableAmount']==c.get('available',old['MaxDeployableAmount'])
+        available=c.get('available',old['MaxDeployableAmount'])
+        if 'production' in c:
+            from weapon_targets.china import DECK_TYPES
+            assert u['UnitTypeTokens']==dict(d.read(body(d,m['TypeUnit']))['Filters'])[3]==[DECK_TYPES['airborne']]
+            assert u['NameInMenuToken']==old['NameInMenuToken'] and m['WeaponManager']==dict(old['Modules'])['WeaponManager']
         if c.get('transport'):
             ride,=[v['unit'] for v in cards if v['donor']==c['transport']]
-            assert all(not n or n==m for n,m in zip(u['MaxDeployableAmount'],
-                       d.read(ride)['MaxDeployableAmount'],strict=True))
+            assert ride==cards[2]['unit'] and m['GroupeCombat']==dict(old['Modules'])['GroupeCombat']
+            available=[min(n,m) for n,m in zip(available,d.read(ride)['MaxDeployableAmount'],strict=True)]
+        assert u['Factory']==AIRBORNE and u['MaxDeployableAmount']==available and any(available)
         assert u['DescriptorId']!=old['DescriptorId'] and old['Factory']!=AIRBORNE
         assert u['ProductionPrice']==old['ProductionPrice'] and 'Cadavre' not in m
         assert d.read(body(d,m['CompanyUnit']))['CompanyDescriptor']=={'ref':row['company']}

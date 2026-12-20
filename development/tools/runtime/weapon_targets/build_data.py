@@ -269,7 +269,9 @@ def main():
     result['categories']['INDIRECT']+=len(naval_shells)
     result['interceptors']=interception_recipe(editor,original,result,config['interception']['radar_multiplier'])
     airborne.extend(editor,result['china']['cards']+result['airdrop']['cards'])
-    china.retire_tanks(editor,result)
+    china.retire_prototypes(editor,result)
+    from weapon_targets import card_rows
+    card_rows.apply(editor,result)
     names = china.menu_tokens(editor.db, result)
     for uid, (source_name, private_name) in names.items():
         if private_name != source_name:
@@ -291,6 +293,10 @@ def main():
     from weapon_targets import apron
     (STAGE/'before-apron.ndfbin').write_bytes(packed)
     packed,after=apron.install(packed)
+    from weapon_targets import deck_visitors
+    (STAGE/'before-visitors.ndfbin').write_bytes(packed)
+    (packed,after),visitors,_=deck_visitors.apply(packed,result)
+    result['naval']['visitors']=visitors
     from weapon_targets import panel_tags
     labels.update(panel_tags.labels())
     loc = Edat(ACTIVE/'130278/131544/ZZ_Win.dat')
@@ -317,6 +323,7 @@ def main():
         lines += chi46.header(result['chi46'],guid)
     lines += full_salvo.header(result['full_salvo'],guid)
     lines += landing.header(result['landing'],guid)
+    lines += deck_visitors.header(visitors,guid)
     lines += airdrop.header(result['airdrop'],guid,result['landing']['tickets'])
     lines.append('inline constexpr float deck_xyz[]={' + ','.join(f'{x}f' for x in naval.DECK) + '};')
     for kind in ('ship','heli','parked','main','option','solo'):

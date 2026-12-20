@@ -22,6 +22,8 @@ def loadout(d, unit):
 
 def racks(d, report, config):
     excluded = {c["unit"] for c in report["china"]["cards"] if c.get("mesh") in EXCLUDE}
+    from weapon_targets.china import RETIRED
+    excluded.update(RETIRED.values())
     sources = {PL15, *config.get("higher_ammo", [])}
     for unit in [config["unit"]] + [
         i

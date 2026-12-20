@@ -393,7 +393,8 @@ def verify(d, report, specs, spk, check):
         check(spk, k.lower().encode())
     uid = report["c625"]["unit"]
     assert not any(d.read(uid)["ShowInMenu"])
-    assert dict(d.read(report["c625"]["serializer"])["PactUnitIds"])[1003] == {"ref": uid}
+    assert 1003 not in dict(d.read(report["c625"]["serializer"])["PactUnitIds"])
+    assert {"ref": uid} not in d.read(report["c625"]["catalog"])["PlayableUnits"]
     print("PASS: CHI production roster, six selectors and hidden 625E test", len(rows))
 
 

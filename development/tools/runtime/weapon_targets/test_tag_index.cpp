@@ -105,7 +105,14 @@ static void test_deck_turn(){
     auto same=[](const void* p,const data::Guid& g){return p&&*static_cast<const data::Guid*>(p)==g;};
     for(const auto& i:deck_pairs){
         assert(deck_purchase(&i.main,nullptr,same)==&i);
+        assert(i.solo==i.ship && physical_deck(&i.solo,same)==&i);
+        assert(!accepts(&i.ship,&i.option,same) && !accepts(&i.main,&i.heli,same));
+        for(const auto& v:data::naval_visitors){
+            assert(accepts(&i.ship,&v.heli,same) && parked_view(&v.heli,same)==&v.parked);
+            assert(!deck_purchase(&i.main,&v.heli,same));
+        }
         for(const auto& j:deck_pairs){
+            assert(accepts(&i.ship,&j.heli,same) && parked_view(&j.heli,same)==&j.parked);
             const auto* plan=deck_purchase(&i.main,&j.option,same);
             if(&i==&j)assert(plan==&i);
             else assert(!plan && i.heli!=j.heli && i.ship!=j.ship && i.parked!=j.parked);
@@ -382,7 +389,14 @@ int main(){
         if(!data::zbl_command_units.empty()) {
 #ifdef RD_CHI46
             static_assert(std::size(data::ground_cruise)==5);
-            assert(data::chi_land_units.size()==110 && data::chi_naval_units.size()==8);
+            static_assert(data::naval_visitors.size()==10 && data::landing_loads.size()==2);
+            static_assert(data::air_count==7 && data::cargo_catalog.size()==9);
+            assert(data::chi_land_units.size()==110+5 && data::chi_naval_units.size()==8);
+            for(unsigned i=2;i<data::air_count;++i){
+                const auto& cargo=data::cargo_catalog[i];
+                assert(cargo.ride==(i==2?0u:data::cargo_catalog[2].original));
+                assert(std::count(data::chi_land_units.begin(),data::chi_land_units.end(),cargo.guid)==1);
+            }
             assert(data::chi_heli_units.size()==18 && data::c625_units.size()==3);
             assert(checked==4 && cruiseLinks==2);
             assert(data::chi_fpv_units.size()==6);

@@ -34,6 +34,9 @@ def capacities(d, report):
             result[c["unit"]] = report["c625"]["smoke"]
         elif c["smoke"] in (3, 6, 8, 16) or (c["smoke"] == 2 and c.get("rotary")):
             result[c["unit"]] = c["smoke"]
+    for card in report.get("airdrop", {}).get("cards", []):
+        if "production" in card and card["donor"] in result:
+            result[card["unit"]] = result[card["donor"]]
     return result
 
 

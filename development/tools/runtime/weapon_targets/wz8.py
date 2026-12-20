@@ -12,7 +12,7 @@ from fpv.build_data import ROOT, Edat, MEMBER
 from fpv.deploy import ACTIVE
 from weapon_targets.aps import APSEditor
 from weapon_targets.c625 import BASE, DIST, WORK, baseline, appearance, mesh, retain_proxies
-from weapon_targets.china import DRAFT, TEST, RETIRED_TANKS, portraits, photo_path
+from weapon_targets.china import DRAFT, TEST, RETIRED, DISABLED, retired_ids, portraits, photo_path
 from weapon_targets import link_atgm_fx, z20, road, armor, riflemen, chi46
 
 from weapon_targets import flight as aviation
@@ -82,6 +82,7 @@ def plan():
     cruise.extend(selected, config['cruise'])
     riflemen.extend(selected,units,weapons)
     chi46.extend(selected,weapons)
+    riflemen.organize(selected,config["squad_transports"])
     return {c['id']:c for c in selected},selected
 
 
@@ -245,7 +246,7 @@ def resources(root,d,cards,weapon_keys):
             from weapon_targets.type100 import STOCK
             retail=root/'retail.ppk'
             retail.write_bytes(Edat(STOCK/INTERFACE).get(ICONS))
-            icons=[texture_entry(d.read(i)['FileName']) for i in (29439,29446)]
+            icons=[texture_entry(d.read(i)['FileName']) for i in (29410,30116,29439,29446)]
             images={k:Edat(retail).get(k) for k in icons}
             if any(check.get(k)!=v for k,v in images.items()):
                 check.write(path,images)
@@ -384,7 +385,7 @@ def verify(d,report,stage,packed):
     uid,aid=(report['c625'][key] for key in ('unit','aa'))
     original=dict(base.read(uid)['Modules'])
     original['ApparenceModel']=dict(d.read(uid)['Modules'])['ApparenceModel']
-    assert d.read(uid)==dict(base.read(uid),PositionInMenu=-1,ShowInMenu=[False]*5,Modules=[list(pair) for pair in original.items()])
+    assert d.read(uid)==dict(base.read(uid),PositionInMenu=-1,**DISABLED,Modules=[list(pair) for pair in original.items()])
     assert d.read(aid)==dict(base.read(aid),MissileDescriptor=d.read(aid)['MissileDescriptor'],
                             PorteeMaximaleProjectile=1.5*base.read(aid)['PorteeMaximaleHA'])
     from weapon_targets.fpv_control import verify_ring
@@ -393,7 +394,9 @@ def verify(d,report,stage,packed):
     verify_ring(base,d,report['fpv_control'],private)
     from weapon_targets.type100 import RESTORE, verify as verify_ground
     verify_ground(d,report,stage,specs)
-    changed=[*RESTORE,*RETIRED_TANKS.values(),serial,catalog,link,uid,aid,report['naval']['main'],*report['fpv_control']['operators']]
+    changed=[*RESTORE,*RETIRED.values(),serial,catalog,link,uid,aid,report['naval']['main'],*report['fpv_control']['operators']]
+    from weapon_targets import card_rows
+    changed.extend(card_rows.verify(base,d,report))
     changed.extend(i for i in private if i not in changed)
     changed.extend(p['unit'] for p in report['full_salvo']['planes'] if p['unit']<len(base.o))
     from weapon_targets.gun_classes import reclassifications
@@ -423,19 +426,21 @@ def verify(d,report,stage,packed):
             aid=pair[key]
             assert d.read(aid)==dict(base.read(aid),Name=t.hex())
             changed.append(aid)
-    assert [i for i,x in enumerate(base.o) if d.o[i]!=x]==sorted(changed)
+    assert [i for i,x in enumerate(base.o) if d.o[i]!=x]==sorted(set(changed))
     combined=db['cards']+report['naval']['cards']+report['airdrop']['cards']+report['landing']['cards']
-    ids=[row for row in base.read(serial)['PactUnitIds'] if row[0] not in RETIRED_TANKS]
-    playable=[v for v in base.read(catalog)['PlayableUnits'] if v['ref'] not in RETIRED_TANKS.values()]
+    retired_slots=retired_ids(report)
+    ids=[row for row in base.read(serial)['PactUnitIds'] if row[0] not in retired_slots]
+    playable=[v for v in base.read(catalog)['PlayableUnits'] if v['ref'] not in retired_slots.values()]
     assert d.read(serial)['PactUnitIds']==ids+[[c['serializer_id'],{'ref':c['unit']}] for c in combined if not c.get('armory_only')]
     from weapon_targets.china import menu_order
     actual=d.read(catalog)['PlayableUnits']
     assert actual==menu_order(d,playable+[{'ref':c['unit']} for c in combined],report)
     assert all(d.read(c['unit'])['PositionInMenu']==-1 for c in combined if d.cls(c['unit'])!='TUniteDescriptor')
     assert all(d.read(c['unit']).get('AliasName')!='TE ZHAN' for c in combined)
-    assert not set(RETIRED_TANKS).intersection(dict(d.read(serial)['PactUnitIds']))
-    for retired in RETIRED_TANKS.values():
-        assert d.read(retired)==dict(base.read(retired),ShowInMenu=[False]*5,MaxPacks=0,MaxDeployableAmount=[0]*5)
+    assert not set(retired_slots).intersection(dict(d.read(serial)['PactUnitIds']))
+    for retired in RETIRED.values():
+        if retired not in report['fpv_control']['operators']:  # verify_ring checks the private selector.
+            assert d.read(retired)==dict(base.read(retired),**DISABLED)
     assets = Edat(stage/'c625/130278/131544/ZZ_1.dat')
     for path in assets.entries:
         if path.endswith(('skeleton_all.spk','skeleton_us.spk')):
@@ -465,7 +470,9 @@ def verify(d,report,stage,packed):
         assert group==dict(marines,BehaviourDescriptor=behavior,GfxWeaponModels=group['GfxWeaponModels'])
         riflemen.verify(d,group,c,specs[c['id']],db['cards'])
         size=specs[c['id']]['fields']['squad_size']
-        assert u['Factory']==6 and size==d.read(body(d,modules['Damage']))['MaxDamages']
+        branch=riflemen.SQUAD_TABS.get(c['name'],'INF')
+        assert specs[c['id']]['branch']==branch and u['Factory']==riflemen.FACTORIES[branch]
+        assert size==d.read(body(d,modules['Damage']))['MaxDamages']
         assert d.read(behavior['ref'])==dict(d.read(marines['BehaviourDescriptor']['ref']),NbSoldatInGroupeCombat=size)
         squads[c['name']]=size
     assert len(squads)==21
@@ -515,7 +522,8 @@ def verify(d,report,stage,packed):
     for n,(card,spec) in enumerate(zip(cards,selected,strict=True)):
         uid = card['unit']
         u = d.read(uid)
-        assert u.get('UpgradeRequire')==({'ref':cards[1]['unit']} if n==2 else None)
+        siblings=sorted(cards[1:3],key=lambda c:c['price'])
+        assert u.get('UpgradeRequire')==({'ref':siblings[0]['unit']} if card==siblings[1] else None)
         y20 = spec['mesh']=='Y20'
         assert card['id']==spec['id'] and card['serializer_id']==(1014 if y20 else 1004+n) and card['tags']==spec['tags']
         assert ('UNMAN' in card['tags'])==(not y20) and card['name']==spec['name']
@@ -523,7 +531,7 @@ def verify(d,report,stage,packed):
         for kind in ('Unit','Company'):
             name = 'Descriptor_'+kind+'_RD_SPECIAL_'+card['source']
             assert exports[('$','GFX','Everything',name)]==card[kind.lower()]
-        assert u['Factory']==(15 if y20 else 7) and u['MotherCountry']=='CHI'
+        assert u['Factory']==(15 if y20 else 14) and u['MotherCountry']=='CHI'
         f = spec['fields']
         assert u['ProductionYear']==f['year'] and set(u['ProductionPrice'])=={spec['price']}
         assert u['MaxPacks']==f['packs'] and u['MaxDeployableAmount']==[f['available_'+k] for k in

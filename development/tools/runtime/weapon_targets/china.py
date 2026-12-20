@@ -19,8 +19,23 @@ TEST = (20189, 126387, 126643, 126813, 127538, 128043, 128060, 128077, 133418, 1
 
 # These private templates still supply APS/weapon data during the build.
 # Remove their public entries only after allocating all production slots.
-RETIRED_TANKS = {984:126643, 985:126813} if ROSTER=='wz8' else {}
-TEST = tuple(uid for uid in TEST if uid not in RETIRED_TANKS.values())
+RETIRED = {
+    983:126387, 984:126643, 985:126813,  # aircraft and armor probes
+    986:127509, 987:127513, 988:127517, 989:127521, 990:127525, 991:127529, 992:127533,
+    993:127538, 994:128043, 995:128060, 996:128077, 997:133418, 998:133452,
+    999:133474, 1000:133489, 1001:133493, 1002:133497,
+} if ROSTER=='wz8' else {}
+# The airborne EW truck keeps the original SX250 EW label. YW-381 is retail again.
+if RETIRED:
+    TEST = ()
+DISABLED = dict(ShowInMenu=[False]*5,MaxPacks=0,MaxDeployableAmount=[0]*5)
+
+
+def retired_ids(report):
+    if not RETIRED:
+        return {}
+    assert report['c625']['serializer_id']==1003
+    return {**RETIRED,1003:report['c625']['unit']}
 
 
 def menu_groups(d, cards, report):
@@ -43,7 +58,8 @@ def menu_order(d, cards, report):
 
 def menu_tokens(d, report):
     """The armory re-sorts by translated label. Give shared retail labels a private copy."""
-    rows = d.read(report['c625']['catalog'])['PlayableUnits']
+    retired=set(retired_ids(report).values())
+    rows = [x for x in d.read(report['c625']['catalog'])['PlayableUnits'] if x['ref'] not in retired]
     ranks = menu_groups(d, rows, report)
     names = {i: d.read(i)['NameInMenuToken'] for i in ranks}
     retail = {name for i, name in names.items() if ranks[i] == 2}
@@ -82,25 +98,26 @@ def menu_labels(data, names):
     return extend_dictionary(data, add, replace)
 
 
-def retire_tanks(editor, report):
-    if not RETIRED_TANKS:
+def retire_prototypes(editor, report):
+    retired=retired_ids(report)
+    if not retired:
         return
     d=editor.db
     serial,catalog=(report['c625'][k] for k in ('serializer','catalog'))
     ids=d.read(serial)['PactUnitIds']
     cards=d.read(catalog)['PlayableUnits']
-    for slot,uid in RETIRED_TANKS.items():
+    for slot,uid in retired.items():
         assert dict(ids)[slot]=={'ref':uid} and cards.count({'ref':uid})==1
-        editor.patch(uid,ShowInMenu=[False]*5,MaxPacks=0,MaxDeployableAmount=[0]*5)
-    editor.patch(serial,PactUnitIds=[row for row in ids if row[0] not in RETIRED_TANKS])
-    rows=[r for r in cards if r['ref'] not in RETIRED_TANKS.values()]
+        editor.patch(uid,**DISABLED)
+    editor.patch(serial,PactUnitIds=[row for row in ids if row[0] not in retired])
+    rows=[r for r in cards if r['ref'] not in retired.values()]
     editor.patch(catalog,PlayableUnits=menu_order(d,rows,report))
     # Earlier categories retain their identifiers and per-airframe upgrade links.
     for section in ('china','naval','airdrop','landing'):
         for row in report[section]['cards']:
             if d.cls(row['unit']) != 'TUniteDescriptor':  # FOB has no menu-position property.
                 editor.patch(row['unit'],PositionInMenu=-1)
-    editor.patch(report['c625']['unit'],PositionInMenu=-1,ShowInMenu=[False]*5)
+    editor.patch(report['c625']['unit'],PositionInMenu=-1)
 
 
 EFFECTS = {'cluster':'CLU', 'airburst':'AB', 'smoke':'SMK', 'illumination':'ILLUM', 'firefighter':'FIRE'}
@@ -345,12 +362,21 @@ def foot_speed(spec):
 
 
 def loadout_rows(selected):
-    """Link sibling aircraft in catalog order, even for noncontiguous cards."""
+    """Keep aircraft loadouts together within one tab, cheapest first."""
     groups = {}
-    for card in selected:
-        if card['domain'] in ('air','heli') and card['role']!='FPV':
-            groups.setdefault((card.get('group',card['platform']),card['branch']),[]).append(card['id'])
-    return [row for row in groups.values() if len(row)>1]
+    for c in selected:
+        tab=c['branch']
+        if c['domain'] not in ('air','heli') or c['role']=='FPV' or tab=='LOG':
+            continue
+        key=c.get('group',c['platform'])
+        if tab=='SPECIAL' and c['role'] in ('AWACS','EW_AIR'):
+            key=c['role']
+        if tab=='HEL':
+            model=c.get('name','').split(' ')[0]
+            key={'Z-8G':'Z-8','Z-8L':'Z-8','Z-10A':'Z-10'}.get(model,model or c['platform'])
+        groups.setdefault((tab,key),[]).append(c)
+    return [[c['id'] for c in sorted(row,key=lambda c:c.get('price',0))]
+            for row in groups.values() if len(row)>1]
 
 
 def build(packed, report, labels, stage):
@@ -413,7 +439,8 @@ def build(packed, report, labels, stage):
         infantry=ROSTER=='wz8' and 'GroupeCombat' in m
         if infantry:
             filters=dict(d.read(body(d,m['TypeUnit']))['Filters'])
-            filters[1]=dict(d.read(body(d,dict(d.read(18880)['Modules'])['TypeUnit']))['Filters'])[1]
+            category_source={'LOG':18883, 'REC':18889}.get(spec['branch'],18880)
+            filters[1]=dict(d.read(body(d,dict(d.read(category_source)['Modules'])['TypeUnit']))['Filters'])[1]
             if symbol:
                 filters[3]=d.read(donor)['UnitTypeTokens']
             if 'deck_types' in spec:
@@ -427,6 +454,13 @@ def build(packed, report, labels, stage):
             if spec['vehicle']=='MSAPC':
                 passengers=(18880,18881,18883,18888,18889,18890,18894,133474,127509)
             filters[3]=list(dict.fromkeys(t for uid in passengers for t in d.read(uid)['UnitTypeTokens']))
+            type_fields['Filters']=list(filters.items())
+        if spec.get('vehicle') in ('ZBD03','ZSL10'):
+            filters=dict(d.read(body(d,m['TypeUnit']))['Filters'])
+            if spec['vehicle']=='ZBD03':
+                filters[3]=list(dict.fromkeys([*u['UnitTypeTokens'],DECK_TYPES['airborne']]))
+            else:
+                filters[3]=[DECK_TYPES[v] for v in spec['deck_types']]
             type_fields['Filters']=list(filters.items())
         m['TypeUnit'] = module(m['TypeUnit']['ref'],'type',NameInMenuToken=name,**type_fields)
         cid = d.read(body(d,m['CompanyUnit']))['CompanyDescriptor']['ref']
@@ -452,7 +486,7 @@ def build(packed, report, labels, stage):
             from weapon_targets import riflemen
             pair=riflemen.visual(d,visual,spec,clone,ref)
             m['GroupeCombat']=module(marines['ref'],'marine-model',BehaviourDescriptor=ref(squad),GfxWeaponModels=pair)
-            changes['Factory']=6
+            changes['Factory']=riflemen.FACTORIES[spec['branch']]
         if symbol:
             changes.update({k:style[k] for k in ('IconeType','Category','AcknowUnitType')})
         frame = spec.get('frame')
@@ -744,6 +778,10 @@ def build(packed, report, labels, stage):
         if not fob and not cargo:
             empty = dict(HasMainSalvo=False,SalvoIsMainSalvo=[]) if ROSTER=='wz8' and not turrets else {}
             m['WeaponManager'] = module(m['WeaponManager']['ref'],'weapons',TurretDescriptorList=turrets,Salves=stocks,**empty)
+        if spec['role']=='UGV' and 'UNMAN' in spec['tags']:
+            changes['Factory']=14
+        if spec.get('vehicle')=='ZBD03':
+            changes['UnitTypeTokens']=filters[3]
         icon = ICON.replace('C625E',tag)
         texture = clone(u['TextureForInterface']['ref'],'portrait',FileName=icon)
         avail = [fields['available_'+level] for level in ('rookie','trained','hardened','veteran','elite')]
@@ -1493,6 +1531,10 @@ def registry(d, report, guid):
                        ('chi_illum',lambda c:'ILLUM' in c['tags'] and (c['role'] in ('MORTAR','SPG') or c.get('vehicle')=='Z100FS')),
                        ('chi_engineer',lambda c:c['donor']==133474)]:
         ids = [c['unit'] for c in report['china']['cards'] if test(c)]
+        if name in ('chi_land','zbl_command','zbl_transport','chi_heli'):
+            sources=set(ids)
+            ids.extend(c['unit'] for c in report['airdrop']['cards']
+                       if 'production' in c and c['donor'] in sources)
         if name=='chi_fpv' and 'drone' in report['china']:
             ids.append(report['china']['drone']['unit'])
         if name=='chi_fpv' and 'recon' in report['china']:

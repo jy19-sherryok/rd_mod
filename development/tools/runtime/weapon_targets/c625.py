@@ -399,19 +399,22 @@ def verify(old,d,r,c,stage):
     assert u['ClassNameForDebug']=='Unit_RD_C625E_CHI' and u['MotherCountry']=='CHI'
     assert u['Factory']==13 and 'UpgradeRequire' not in u and u['UnitMovingType']==3
     assert abs(u['HitRollECMModifier']+.4)<.00001 and rec['smoke']==4
-    assert u['ProductionPrice'][0]==c['price'] and u['MaxDeployableAmount']==c['availability']
-    assert u['MaxPacks']==1 and max(c['availability'])==3
+    from weapon_targets.china import RETIRED, DISABLED
+    assert u['ProductionPrice'][0]==c['price']
+    if RETIRED:
+        assert all(u[k]==v for k,v in DISABLED.items())
+    else:
+        assert u['MaxPacks']==1 and u['MaxDeployableAmount']==c['availability'] and max(c['availability'])==3
     assert d.read(u['TextureForInterface']['ref'])['FileName']==ICON
     for oid,key,item in [(rec['serializer'],'PactUnitIds',[rec['serializer_id'],{'ref':uid}]),
                          (rec['catalog'],'PlayableUnits',{'ref':uid})]:
         extra = [[a['serializer_id'],{'ref':a['unit']}] if key=='PactUnitIds' else {'ref':a['unit']}
                  for a in r['china']['cards']+r['naval']['cards']+r.get('airdrop',{}).get('cards',[])+r.get('landing',{}).get('cards',[])
                  if key!='PactUnitIds' or not a.get('armory_only')]
-        from weapon_targets.china import RETIRED_TANKS
         prefix=[row for row in old.read(oid)[key]
-                if (row[1] if key=='PactUnitIds' else row)['ref'] not in RETIRED_TANKS.values()]
-        expected=prefix+[item]+extra
-        if key=='PlayableUnits' and RETIRED_TANKS:
+                if (row[1] if key=='PactUnitIds' else row)['ref'] not in RETIRED.values()]
+        expected=prefix+([] if RETIRED else [item])+extra
+        if key=='PlayableUnits' and RETIRED:
             from weapon_targets.china import menu_order
             expected=menu_order(d,expected,r)
         assert d.read(oid)==dict(old.read(oid),**{key:expected})

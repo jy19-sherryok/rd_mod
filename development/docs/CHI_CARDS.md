@@ -1,5 +1,7 @@
 # 中国独立兵牌
 
+当前编组、购买搭配及跨舰起降见 [0.49 中国组卡与舰载机](CHI_ROSTER_049.md)。以下记录保留各阶段的历史行为。
+
 ## 0.42.0-armor　独立涂装与三辆坦克
 
 [装甲兵牌实现](../tools/runtime/weapon_targets/armor.py) 读取 Brainstorm 和现有兵牌价格。三车在 TNK 栏，均有 8 次主动烟雾。AP 与 HE 共用主炮弹仓。

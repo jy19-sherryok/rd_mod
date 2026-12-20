@@ -196,13 +196,31 @@ def extend(selected, units, weapons):
             spec.update(ground=True, slots=[hmg], layout=["QJC-89"])
             spec["fields"]["transport_capacity"] = 15
         selected.append(spec)
-    fleet = {s["name"]: s for s in selected}
-    for spec in selected:
-        if "rides" in spec and ("soldiers" in spec or spec["role"].startswith("INF")):
-            spec["rides"].sort(
-                key=lambda name: (fleet[name]["domain"] == "heli", fleet[name]["price"])
-            )
     assert sum("soldiers" in s for s in selected) == 21
+
+
+SQUAD_TABS = {"FPV ZU": "SPECIAL", "GONG BING": "SPECIAL", "WU ZHEN": "REC",
+              "SHANDI": "REC", "LV ZHIHUI": "LOG"}
+FACTORIES = {"INF": 6, "SPECIAL": 14, "REC": 10, "LOG": 3}
+
+
+def organize(selected, assignments):
+    """Run after all carrier batches. The shopping list never limits boarding in battle."""
+    squads = {s["name"]: s for s in selected if "soldiers" in s}
+    fleet = {s["name"]: s for s in selected
+             if s["role"] in ("APC", "IFV", "HEL_TRN") or s["name"] == "Type-100 SCV"}
+    assigned = {name for s in squads.values() for name in s["rides"]}
+    assert set(assignments) == fleet.keys() - assigned and len(squads) == 21
+    for vehicle, riders in assignments.items():
+        assert riders and len(set(riders)) == len(riders)
+        for name in riders:
+            squads[name]["rides"].append(vehicle)
+    for name, spec in squads.items():
+        spec["branch"] = SQUAD_TABS.get(name, "INF")
+        spec["rides"].sort(key=lambda v: (fleet[v]["domain"] == "heli", fleet[v]["price"]))
+    for spec in selected:
+        if "UNMAN" in spec["tags"] and (spec.get("air") or spec["role"] == "UGV"):
+            spec["branch"] = "SPECIAL"
 
 
 def visual(d, visual, spec, clone, ref):

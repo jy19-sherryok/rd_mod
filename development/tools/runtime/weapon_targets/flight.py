@@ -303,7 +303,8 @@ def verify(d, report, specs, spk, stage):
     db = report["china"]
     cards = {c["id"]: c for c in db["cards"] if specs[c["id"]].get("flight")}
     assert {c["mesh"] for c in cards.values()} == set(PLANES) | set(NEXT_FLIGHTS)
-    parents = {b: a for row in db["loadout_rows"] for a, b in zip(row, row[1:])}
+    by_id = {c["id"]: c["unit"] for c in db["cards"]}
+    parents = {b: by_id[a] for row in db["loadout_rows"] for a, b in zip(row, row[1:])}
 
     def bounds(k):
         return struct.unpack_from(
@@ -343,7 +344,7 @@ def verify(d, report, specs, spk, stage):
         mods = dict(unit["Modules"])
         assert unit["Factory"] == china.AIR_FACTORY[s["branch"]]
         assert unit.get("UpgradeRequire") == (
-            {"ref": cards[parents[name]]["unit"]} if name in parents else None
+            {"ref": parents[name]} if name in parents else None
         ), name
         tpl = d.read(appearance(d, mods["ApparenceModel"]))
         check_mesh(tpl, k)
