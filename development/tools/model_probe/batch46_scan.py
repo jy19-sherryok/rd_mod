@@ -14,10 +14,12 @@ def imported(k):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     f = source(k)
     if f.suffix == ".zip":
-        (f,) = [i for i in root.iterdir() if i.suffix in {".blend", ".glb", ".stl", ".max", ".obj"}]
+        (f,) = [i for i in root.iterdir() if i.suffix in {".blend", ".glb", ".stl", ".max", ".obj", ".fbx"}]
     if f.suffix == ".obj":
         bpy.ops.wm.obj_import(filepath=str(f), use_split_objects=True)
-    if f.suffix == ".glb":
+    if f.suffix == ".fbx":
+        bpy.ops.import_scene.fbx(filepath=str(f), use_anim=False)
+    if f.suffix in (".glb", ".gltf"):
         bpy.ops.import_scene.gltf(filepath=str(f), merge_vertices=False)
     if f.suffix == ".blend":
         bpy.ops.wm.open_mainfile(filepath=str(f), load_ui=False, use_scripts=False)
@@ -112,7 +114,7 @@ def imported(k):
     print("SCANNED", k, len(v), len(names), len(rows), np.ptp(v, axis=(0, 1)), flush=True)
 
 
-for k in sys.argv[sys.argv.index("--") + 1 :] or [
+for k in [] if __name__ != "__main__" else sys.argv[sys.argv.index("--") + 1 :] or [
     k for k in FILES if not FILES[k].endswith("3mf") and k != "D052C"
 ]:
     print("BEGIN", k, flush=True)

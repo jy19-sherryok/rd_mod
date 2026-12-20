@@ -88,7 +88,8 @@ def plan():
 def sources():
     files = [ROOT/'development/tools/model_probe/airfield.py',
              ROOT/'model resources/international-airport-fictional-civil-airport.zip']
-    files.append(chi46.MANIFEST)
+    files.extend([chi46.MANIFEST,chi46.NEXT])
+    files.extend((ROOT/'development/tools/model_probe').glob('batch47_*.py'))
     import runpy
     art_sources = runpy.run_path(str(ROOT/'development/tools/model_probe/batch46_source.py'))
     files.extend(art_sources['source'](key) for key in art_sources['FILES'] if key!='Z19')
@@ -364,7 +365,7 @@ def verify(d,report,stage,packed):
     cards = [c for c in db['cards'] if specs[c['id']].get('air') and not specs[c['id']].get('flight') and not specs[c['id']].get('asset46')]
     assert json.loads((stage/'chi-plan.json').read_bytes())==specs
     assert [c['name'] for c in cards]==['WZ-8','GJ-11 ATGM','GJ-11 LGB','Y-20']
-    assert len(db['link_air'])==5+sum('LINK' in s['tags'] for s in specs.values() if s.get('flight'))
+    assert len(db['link_air'])==5+sum('LINK' in s['tags'] for s in specs.values() if s.get('flight') or s.get('asset47')=='MSAT')
     def guid(i):
         return '{{'+','.join(str(b) for b in bytes.fromhex(d.read(i)['DescriptorId']))+'}}'
     drones=[c for c in db['cards'] if 'UNMAN' in c['tags']]
@@ -425,11 +426,11 @@ def verify(d,report,stage,packed):
     combined=db['cards']+report['naval']['cards']+report['airdrop']['cards']+report['landing']['cards']
     ids=[row for row in base.read(serial)['PactUnitIds'] if row[0] not in RETIRED_TANKS]
     playable=[v for v in base.read(catalog)['PlayableUnits'] if v['ref'] not in RETIRED_TANKS.values()]
-    assert d.read(serial)['PactUnitIds']==ids+[[c['serializer_id'],{'ref':c['unit']}] for c in combined]
+    assert d.read(serial)['PactUnitIds']==ids+[[c['serializer_id'],{'ref':c['unit']}] for c in combined if not c.get('armory_only')]
     from weapon_targets.china import menu_order
     actual=d.read(catalog)['PlayableUnits']
     assert actual==menu_order(d,playable+[{'ref':c['unit']} for c in combined],report)
-    assert all(d.read(c['unit'])['PositionInMenu']==-1 for c in combined)
+    assert all(d.read(c['unit'])['PositionInMenu']==-1 for c in combined if d.cls(c['unit'])!='TUniteDescriptor')
     assert all(d.read(c['unit']).get('AliasName')!='TE ZHAN' for c in combined)
     assert not set(RETIRED_TANKS).intersection(dict(d.read(serial)['PactUnitIds']))
     for retired in RETIRED_TANKS.values():
@@ -567,7 +568,10 @@ def verify(d,report,stage,packed):
                 assert mount['ammo']==report['atgm_fx']['ammo']
                 assert art['Actions'][2][0]==donor['Actions'][2][0]==['fx_fire']
         else:
-            assert not card['equipment'] and db['evac_reserve']['units']==[c['unit'] for c in db['cards'] if specs[c['id']].get('air') and not specs[c['id']]['slots']]
+            # EW aircraft carry the stock jammer command even with no draft ammo.
+            assert not card['equipment'] and db['evac_reserve']['units']==[
+                c['unit'] for c in db['cards'] if specs[c['id']].get('air')
+                and not specs[c['id']]['slots'] and c['role']!='EW_AIR']
         assert u['NameInMenuToken']==mod('TypeUnit')['NameInMenuToken']==card['name_token']
         assert mod('CompanyUnit')['CompanyDescriptor']=={'ref':card['company']}
         assert math.isclose(u['HitRollECMModifier'],-f['ecm']/100,rel_tol=1e-6)

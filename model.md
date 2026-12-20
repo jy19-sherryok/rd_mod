@@ -13,6 +13,19 @@
 
 从源模型、组装成品到 Toolkit 回读和成包后各级 LOD，重复核对比例尺、面朝向和面重叠。修正后重做受影响的六面和斜视对比。按型号保存参考来源、截图、测量值、缺陷及复检结果。分开记录离线、军械库和实战观察，未检查的项目标明待核实。
 
+### 中国装备 0.47 的组装与复核
+
+[兵牌清单](development/mod/chi47.json)以 Brainstorm 挂载 ID 为键，记录序号、显示名、模型键。62 个平台对应 86 张兵牌，其中 4 张独立 FPV 只进军械库。另有 11 套独立起落架、CH-901 发射车和 DF-17 的挂载弹，共 75 个资源。序号 1192 至 1195 仅用于本地清单，不能写进卡组序列化表。复用型号的构型与用料逐件记录在装配脚本中。
+
+1. 在项目工具环境设置 `RD_CHI_BATCH=chi47`。使用 [batch47_sources.py](development/tools/model_probe/batch47_sources.py) 选择原件和备选。模型库按编号、来源和文件后缀匹配，出现重名时停下检查。压缩包先在本机解出，打印板用 Python 读取，其他格式用禁用自动执行的 Blender 后台模式读取。用 `batch46_checks.py` 给各源件生成对照图。
+2. [装甲和通用底盘](development/tools/model_probe/batch47_armor.py)、[火炮与防空](development/tools/model_probe/batch47_guns.py)、[无人系统与补给站](development/tools/model_probe/batch47_small.py)、[直升机](development/tools/model_probe/batch47_rotary.py)、[固定翼](development/tools/model_probe/batch47_air.py)均以米为单位，X 向前，Z 向上。地面车辆按原版 M1A2 标尺，固定翼按 Su-27PU 标尺。尺寸包含炮管、天线和旋翼，不能把全长当作车体长。三维打印板按零件单独定向和缩放。每个模型分别执行 `batch46_export.py`、`batch46_review.py`，固定翼另导出 LG 前缀的起落架。
+3. 依次用 `batch47_import.py stage` 和 `effects` 准备临时载体和炮口事件，重载 Toolkit 后逐个用 `batch47_import.py <模型键>` 导入。导入器逐个执行 `strip_pilots.py`。重载后 Repack。成包前后均检查 `mods/load_order.txt`，临时载体不参与正式加载。启用战役时，安装器同时重建战役覆盖的单位表、名称表和界面资源。只核对基础包会漏掉战役覆盖。
+4. 用 Blender 执行 `batch46_roundtrip.py` 并显式传入本批模型键。对 `batch47_import.KEYS` 逐个运行 `batch46_packed.readback`，再用同一批键执行 `batch46_packed.audit_lods`，分别检查 Toolkit 和正式包的模型、骨骼和跑道挂点。运行 [batch47_record.py](development/tools/model_probe/batch47_record.py) 后加 `index` 再跑一次，生成本地 `development/build/chi47/index.html`、`inspection.csv`、`provenance.json` 和 `references.json`。红色像素标出前两层深度很近的位置，须结合轮廓和重面方向判读。反向双面薄片及相交边界与同向重面分开统计。
+
+这批装配中，EQ2102 货厢的法线和 UV 须按连通外壳一起翻转。锐爪、直-10 和苏-35 的个别重复面会跨过坐标舍入边界，须再按三个角点循环比对。空警-3000 继承的起落架内外支柱端盖共面，将内柱上端缩进套筒，保持轮胎接地位置。红旗-11 同时保留独立雷达和发射架俯仰。JARI 留用原供体第二个炮位，游戏通道、炮口事件、转台及俯仰轴均用 2。小型垂起无人机前四副桨绕竖轴旋转，第五副推进桨绕机身纵轴旋转。
+
+照片没有覆盖的底面、发射架内部与部分细节按近似处理。无侦-7、CH-802、小型垂起无人机、JARI 和补给站含自建几何，BZK-005 用近似机翼和机身重做双尾梁，空警-3000 以运-20 为基础推定。离线摆姿不能验证停车竖筒、雷达转动、旋翼转轴、回挂、军械库远近切换或联机同步。实测时分别记录。
+
 ## 新模型的独立贴图与表面重叠
 
 自 CN001 直-20 起，每个模型单独制作贴图。旧版国家图集保留给既有资产重建。机号、标识、

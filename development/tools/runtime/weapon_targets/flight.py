@@ -36,8 +36,11 @@ FIXED = {
     "F16D": ["XEL", "XEW"],
     "FH6J": ["XEL"],
 }
-EXTERNAL = {"F10C", "F11B", "F15B", "F15T", "F15D", "F16B", "F16D", "FWL1"}
+NEXT_FLIGHTS = ("SU35", "GJ2")
+EXTERNAL = {*NEXT_FLIGHTS, "F10C", "F11B", "F15B", "F15T", "F15D", "F16B", "F16D", "FWL1"}
 LABELS = {
+    "R-27R1": "R_27R_Vympel",
+    "R-73M1": "R_73_Vympel",
     "PL-10": "XPL10",
     "PL-15": "XPL15",
     "CM-502KG": "ZCM502",
@@ -143,9 +146,14 @@ def visual(e, compiled, units, result, specs):
             )
         )
 
-    assets = {k: asset(k) for k in (*KEYS, "ZCM502")}
+    assets = {k: asset(k) for k in (*KEYS, "ZCM502", *NEXT_FLIGHTS, "LGSU35", "LGGJ2")}
+    flank = d.read(appearance(d, dict(d.read(20807)["Modules"])["ApparenceModel"]))
+    for item in d.read(flank["SubDepictionGenerators"][0]["ref"])["Missiles"]:
+        origin = d.read(d.read(item["ref"])["Depiction"]["ref"])
+        model = d.read(origin["DepictionAlternatives"][0]["ref"])["MeshDescriptor"]
+        assets[d.read(model["ref"])["FileName"].split("/")[-1].split(".")[0]] = model
     bases = {}
-    for k in PLANES:
+    for k in (*PLANES, *NEXT_FLIGHTS):
 
         def own(i, n, **changes):
             return ref(e.patch(e.clone(i, "wing/" + k + "/" + n), **changes))
@@ -181,7 +189,7 @@ def visual(e, compiled, units, result, specs):
             if d.cls(v["ref"])
             in ("TCosmeticSetToPoseOperatorDesc", "TCosmeticMovementSoundOperatorDesc")
         ]
-        if k == "FWL1":
+        if k in ("FWL1","GJ2"):
             ops.append(
                 own(
                     59061,
@@ -196,7 +204,7 @@ def visual(e, compiled, units, result, specs):
             [path, v]
             for path, v in tpl["Actions"]
             if not path[0].startswith("weapon_effet_")
-            and not (k == "FWL1" and path == ["reactor"])
+            and not (k in ("FWL1","GJ2") and path == ["reactor"])
         ]
         bases[k] = dict(
             DepictionAlternatives=choices,
@@ -294,7 +302,7 @@ def verify(d, report, specs, spk, stage):
 
     db = report["china"]
     cards = {c["id"]: c for c in db["cards"] if specs[c["id"]].get("flight")}
-    assert {c["mesh"] for c in cards.values()} == set(PLANES)
+    assert {c["mesh"] for c in cards.values()} == set(PLANES) | set(NEXT_FLIGHTS)
     parents = {b: a for row in db["loadout_rows"] for a, b in zip(row, row[1:])}
 
     def bounds(k):
@@ -354,7 +362,7 @@ def verify(d, report, specs, spk, stage):
             d.read(p["ref"])["OperatedBone"]
             for p in tpl["Operators"]
             if "RPM" in d.read(p["ref"])
-        ] == (["Prop1"] if k == "FWL1" else [])
+        ] == (["Prop1"] if k in ("FWL1","GJ2") else [])
         wm = d.read(body(d, mods["WeaponManager"]))
         mounted = {
             m.get("SalvoStockIndex", 0): m
@@ -395,5 +403,9 @@ def verify(d, report, specs, spk, stage):
             assert d.read(t["DepictionAlternatives"][1]["ref"]) == {
                 "SelectorId": "none"
             }
-            check_mesh(t, wanted.pop((idx, i)))
+            key = wanted.pop((idx, i))
+            if key.endswith("_Vympel"):
+                assert key in d.read(mesh(d, t)["ref"])["FileName"]
+            else:
+                check_mesh(t, key)
         assert not wanted

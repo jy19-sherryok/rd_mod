@@ -48,7 +48,9 @@ def build(key):
         pt = Vector(val) * scale
         if name.startswith("Prop") and kind == "air":
             parent = "Shaft" + name[4:]
-            anchor(parent, "Chassis", pt).rotation_euler[1] = math.pi / 2
+            shaft = anchor(parent, "Chassis", pt)
+            if key != "VTU" or name == "Prop5":
+                shaft.rotation_euler[1] = math.pi / 2
             bpy.context.view_layer.update()
         o = anchor(name, parent, pt)
         if name == "Bloc_Moteur_2":
@@ -123,6 +125,15 @@ def build(key):
         )
         if not len(ids):
             continue
+        # The reducer can collapse neighbouring triangles onto each other.
+        # Retain explicitly two-sided sheets but only one copy per winding.
+        if OUT.name == "chi47":
+            verts = np.ascontiguousarray((tri[ids] / scale).astype("f").round(5))
+            verts[verts == 0] = 0
+            idx = np.unique(verts.view("V12"), return_inverse=True)[1].reshape(-1, 3)
+            start = idx.argmin(1)
+            cycled = np.take_along_axis(idx, (start[:, None] + np.arange(3)) % 3, axis=1)
+            ids = ids[np.sort(np.unique(cycled, axis=0, return_index=True)[1])]
         ids = ids[tri[ids, :, 0].mean(1).argsort()]
         for j, q in enumerate(np.array_split(ids, int(np.ceil(len(ids) / 4400)))):
             child = o if j == 0 else anchor(name + "Part" + str(j), name, o.matrix_world.translation)

@@ -7,11 +7,23 @@ from weapon_targets.c625 import appearance
 from weapon_targets.aps import APSEditor
 
 MANIFEST = ROOT / "development/mod/chi46.json"
-ROWS = json.loads(MANIFEST.read_bytes())
-KEYS = tuple(dict.fromkeys(v[2] for v in ROWS.values())) + ("LGKJ600", "LGAG600")
+NEXT = MANIFEST.with_name("chi47.json")
+NEW = json.loads(NEXT.read_bytes())
+ROWS = {**json.loads(MANIFEST.read_bytes()), **NEW}
+PLANES = set("SU35 BZK5 WZ7 GJ2 Y9EW Y9EL KJ3K KQ200 KJ500 VTU CH802".split())
+HELICOPTERS = {"Z19H", "Z21H", "Z10H", "Z10AH", "MI171", "Z8G", "Z20F", "Z18F"}
+KEYS = tuple(dict.fromkeys(v[2] for v in ROWS.values())) + (
+    "LGKJ600",
+    "LGAG600",
+    "CHV",
+    "DF17R",
+    *("LG" + k for k in sorted(PLANES)),
+)
 VERTICAL = {"D055", "D052D", "D052DL"}
-TEL = {"S300C", "S400C", "HQ9", "HQ9B"}
+TEL = {"S300C", "S400C", "HQ9", "HQ9B", "HQ11", "HQ16A", "HQ16B", "HQ16FE"}
+# PHL-16 also has ordinary HE and cluster cards on the same chassis.
 CRUISE = {"CJ100", "CJ1K"}
+CRUISE_LOADOUTS = {"L_9ac3e3ab03f0", "L_9ac3e3ab03f0_link"}
 SCALE = 520 / 7
 
 
@@ -25,16 +37,33 @@ def extend(selected, weapons):
         assert c["name"] == name and num not in taken
         taken.add(num)
         c.update(serializer_id=num, asset46=key)
+        if sid in NEW:
+            c["asset47"] = key
+            # LINK is rendered from the ammunition tags. Keep the projectile name
+            # and silhouette independent of the generic HJ mount label.
+            first_round = {"MSAT": "HJ-12", "ZBD04": "HJ-9", "ZBD86A": "HJ-9",
+                           "Z10H": "AKD-10", "Z10AH": "AKD-10", "JARI": "USV 30"}
+            if key in first_round:
+                c["slots"][0]["label"] = first_round[key]
+            if key in ("SU35", "GJ2"):
+                c.update(flight=True)
+                c.pop("visual", None)
+            if key in ("WZ7", "BZK5", "CH802", "VTU", "GJ2", "CLAW", "JARI"):
+                c["tags"] = sorted(set(c["tags"]) | {"UNMAN"})
         if key == "KJ600":
             c["visual"] = 133418
-        if key in CRUISE:
+        if key == "DF17":
+            # Base the single HE shot on the stock HE rocket, not the cluster bank.
+            c["sources"] = {"0": 85339}
+        if key in CRUISE or sid in CRUISE_LOADOUTS:
             c["cruise_ground"] = True
         if key == "CH901":
             del c["vehicle"]
         if key == "C625":
             c["vehicle"] = key
         for slot in c["slots"]:
-            slot["parameters"] = weapons[slot["weapon"]]["fields"]
+            if slot["weapon"] is not None:
+                slot["parameters"] = weapons[slot["weapon"]]["fields"]
         if key == "ZBD03":
             c["branch"] = "VHC"
         selected.append(c)
@@ -43,8 +72,8 @@ def extend(selected, weapons):
 
 def apply_round(spec, slot, changes, src):
     # Preserve the ammunition's native guidance, penetration ladder, sound and damage class.
-    p = slot["parameters"]
-    if spec.get("air") or spec["asset46"] == "C625":
+    p = slot.get("parameters")
+    if not p or spec.get("air") or spec["asset46"] == "C625":
         return
     for field, kind in [("", "ground"), ("HA", "air"), ("TBA", "helo"), ("Bateaux", "ship")]:
         for bound, prop in [("min", "Minimale"), ("max", "Maximale")]:
@@ -68,9 +97,15 @@ def visuals(e, compiled, units, result, cards):
     for row in result["cards"]:
         spec = cards[row["id"]]
         key = spec.get("asset46")
-        if not key or spec.get("air") or spec.get("rotary") or key == "CH901":
+        if not key or spec.get("air") or spec.get("rotary"):
             continue
+        if key == "CH901":
+            key = "CHV"
         mods = dict(d.read(row["unit"])["Modules"])
+        if key == "FOB":
+            # Retain the depot's Building, footprint and supply modules. Use a
+            # static unit template instead of changing the shared map symbol.
+            mods["ApparenceModel"] = dict(d.read(19832)["Modules"])["ApparenceModel"]
         root = body(d, mods["ApparenceModel"])
         dep = d.read(root)["Depiction"]["ref"]
         tid = d.read(dep)["DepictionTemplate"]["ref"]
@@ -85,7 +120,9 @@ def visuals(e, compiled, units, result, cards):
 
         views = []
         meshes = {}
-        for old, new in zip(template["DepictionAlternatives"], src["DepictionAlternatives"], strict=True):
+        fpv = key in {"FPVFO", "FPVR"}
+        alternatives = src["DepictionAlternatives"][:1] if fpv else src["DepictionAlternatives"]
+        for old, new in zip(template["DepictionAlternatives"], alternatives, strict=True):
             a = d.read(old["ref"])
             b = compiled.read(new["ref"])
             path = compiled.read(b["MeshDescriptor"]["ref"])["FileName"]
@@ -93,16 +130,53 @@ def visuals(e, compiled, units, result, cards):
             if path not in meshes:
                 meshes[path] = own(a["MeshDescriptor"]["ref"], "mesh/" + str(len(meshes)), FileName=path)
             views.append(own(old["ref"], "view/" + str(len(views)), MeshDescriptor=meshes[path]))
-        assert len(views) == 6 and len(meshes) == 3
+        assert (len(views), len(meshes)) == ((1, 1) if fpv else (6, 3))
         high = next(iter(meshes.values()))
         changes = dict(DepictionAlternatives=views, SubDepictions=[])
+        if fpv:
+            changes["Operators"] = [
+                own(
+                    59061,
+                    "rotor/" + str(j),
+                    OperatorId=f"Prop{j}",
+                    OperatedBone=f"Prop{j}",
+                    RPM=480 if j in (1, 4) else -480,
+                    WaitTimeInSeconds=0.0,
+                )
+                for j in range(1, 5)
+            ]
+        if key == "FOB":
+            changes.update(
+                Actions=[],
+                Operators=[
+                    o for o in template["Operators"] if d.cls(o["ref"]) == "TCosmeticSetToPoseOperatorDesc"
+                ],
+            )
+        if key == "Z99":
+            # The donor's fourth event was APS. Use the established coax event.
+            changes["Actions"] = [
+                [event, effect] for event, effect in template["Actions"]
+                if event[0] != "weapon_effet_tag4"
+            ] + [[["weapon_effet_tag5", "tir_c", "1"], e.ref(59386)]]
+        if key == "JARI":
+            changes["Operators"] = [
+                op
+                for op in template["Operators"]
+                if d.cls(op["ref"]) != "TCosmeticTurretOperatorDesc"
+                or d.read(op["ref"]).get("OperatorId") == "tourelle2"
+            ]
         if "TurretSkeleton" in mods:
             mods["TurretSkeleton"] = own(mods["TurretSkeleton"]["ref"], "skeleton", MeshDescriptor=high)
         if "MissileCarriage" in mods:
             old = mods["MissileCarriage"]
             con = d.read(body(d, old))["Connoisseur"]
             gens = template.get("SubDepictionGenerators", [])
-            if key in {"HQ12", "C625", "HQ17", "HQ17A"} | TEL or "ship" in spec:
+            if (
+                key in {"HQ12", "C625", "HQ17", "HQ17A"} | TEL
+                or "ship" in spec
+                or spec.get("asset47")
+                or key == "CHV"
+            ):
                 inventory = {}
                 if key == "HQ12":
                     (info,) = d.read(con["ref"])["WeaponInfos"]
@@ -124,17 +198,25 @@ def visuals(e, compiled, units, result, cards):
                     changes["SubDepictionGenerators"] = []
             elif gens:
                 changes["SubDepictionGenerators"] = []
+        if key == "DF17":
+            from weapon_targets.type100 import resource
+
+            info = own(68155, "round", WeaponIndex=1, Count=1)
+            con = own(52199, "inventory", MeshDescriptor=high, WeaponInfos=[info])
+            mods["MissileCarriage"] = e.ref(e.selector(26883, "chi47/DF17/inventory", Connoisseur=con)[0])
+            show, hide = d.read(97980)["DepictionAlternatives"]
+            asset = own(d.read(show["ref"])["MeshDescriptor"]["ref"], "payload", FileName=resource("DF17R"))
+            visible = own(show["ref"], "visible", MeshDescriptor=asset)
+            flag = own(105065, "spent", PhysicalProperty="tourelle1_missile_1")
+            choice = own(97980, "choice", DepictionAlternatives=[visible, hide], Selector=flag)
+            item = own(86470, "item", WeaponIndex=1, MissileIndex=1, Depiction=choice)
+            changes["SubDepictionGenerators"] = [
+                own(68147, "display", Missiles=[item], MissileCarriageConnoisseur=con)
+            ]
         if key == "HQ12":
             changes["Operators"] = [
                 e.ref(58996) if d.cls(op["ref"]) == "TCosmeticCaterpillarTrackOperatorDesc" else op
                 for op in template["Operators"]
-            ]
-        if key in ("HQ17", "HQ17A", "PGZ09") and not any(
-            d.read(op["ref"]).get("OperatedBone") == "radar" for op in template["Operators"]
-        ):
-            changes["Operators"] = [
-                *template["Operators"],
-                own(59061, "search-radar", RPM=-25, WaitTimeInSeconds=0.0),
             ]
         if key in TEL:
             # Use the native idle/stow positions. Restrict only the visual traverse,
@@ -163,6 +245,45 @@ def visuals(e, compiled, units, result, cards):
                     )
                 ops.append(op)
             changes["Operators"] = ops
+        if key in ("HQ17", "HQ17A", "PGZ09", "PGZ04", "HQ11", "JARI") and not any(
+            d.read(op["ref"]).get("OperatedBone") == "radar" for op in template["Operators"]
+        ):
+            changes["Operators"] = [
+                *changes.get("Operators", template["Operators"]),
+                own(59061, "search-radar", RPM=-25, WaitTimeInSeconds=0.0),
+            ]
+        if spec.get("asset47") or key == "CHV":
+            tracked = {
+                "Z89LOG",
+                "ZSD89",
+                "AFT8",
+                "PPZ10",
+                "PHZ89",
+                "CLAW",
+                "ZBD04",
+                "ZBD86A",
+                "Z96",
+                "Z96A",
+                "Z99",
+                "PLZ05",
+                "PLZ05B",
+                "PLZ07",
+                "PLZ89",
+                "PGZ04",
+            }
+            if key not in {"FOB", "JARI", "FPVFO", "FPVR"}:
+                base = 20067 if key in tracked else 19832
+                drive = d.read(appearance(d, dict(d.read(base)["Modules"])["ApparenceModel"]))
+
+                def rolling(op):
+                    return op["ref"] < len(d.o) and d.read(op["ref"]).get("OperatorId") in (
+                        "Wheels",
+                        "Tracks",
+                    )
+
+                (wheel,) = [o for o in drive["Operators"] if rolling(o)]
+                ops = changes.get("Operators", template["Operators"])
+                changes["Operators"] = [wheel if rolling(o) else o for o in ops]
         new = own(tid, "body", **changes)
         mods["ApparenceModel"] = own(
             root, "appearance", Depiction=own(dep, "depiction", DepictionTemplate=new)
@@ -174,7 +295,7 @@ def visuals(e, compiled, units, result, cards):
 def verify(d, report, specs, spk, check):
     rows = [c for c in report["china"]["cards"] if c["id"] in ROWS]
     assert len(rows) == len(ROWS)
-    from weapon_targets.china import check_rotary, check_carriage
+    from weapon_targets.china import check_rotary, check_carriage, PROPS
     from weapon_targets.chi_visuals import cache
 
     by_key = {ROWS[c["id"]][2]: c["unit"] for c in rows}
@@ -182,31 +303,63 @@ def verify(d, report, specs, spk, check):
     assert set(cfg["tel"]) == {by_key[k] for k in TEL}
     assert set(cfg["vertical"]) == {by_key[k] for k in VERTICAL}
     assert cfg["launcher"] == by_key["CH901"]
-    assert len({x["entity"] for x in cfg["ground"]}) == 2
-    assert {x["unit"] for x in cfg["ground"]} == {c["unit"] for c in rows if ROWS[c["id"]][2] in CRUISE}
+    # Each LINK loadout owns its projectile. Standard launchers share AKD-20.
+    common = report["cruise"]["entity"]
+    linked = {c["unit"] for c in rows if specs[c["id"]].get("cruise_ground")
+              and "LINK" in specs[c["id"]]["tags"]}
+    assert len(linked) == 2
+    assert {x["unit"] for x in cfg["ground"] if x["entity"] != common} == linked
+    assert len({x["entity"] for x in cfg["ground"]}) == 1 + len(linked)
+    assert {x["unit"] for x in cfg["ground"]} == {c["unit"] for c in rows if ROWS[c["id"]][2] in CRUISE or c["id"] in CRUISE_LOADOUTS}
     for row in rows:
         sid, name, key = ROWS[row["id"]]
         assert row["serializer_id"] == sid and row["name"] == name
         spec = specs[row["id"]]
         u = d.read(row["unit"])
-        assert u["MotherCountry"] == "CHI" and any(u["MaxDeployableAmount"])
+        assert u["MotherCountry"] == "CHI" and (any(u["MaxDeployableAmount"]) or row["armory_only"])
         assert any(u["ShowInMenu"])
         mods = dict(u["Modules"])
         if key == "CH901":
+            launcher = d.read(appearance(d, mods["ApparenceModel"]))
+            assert all(
+                "XJU9_CHV_CHI" in d.read(d.read(p["ref"])["MeshDescriptor"]["ref"])["FileName"]
+                for p in launcher["DepictionAlternatives"]
+            )
             mods = dict(d.read(cfg["ch901"])["Modules"])
         art = d.read(appearance(d, mods["ApparenceModel"]))
         ops = [d.read(v["ref"]) for v in art.get("Operators", [])]
-        if key in ("HQ17", "HQ17A", "PGZ09", "C625"):
+        if key in ("HQ17", "HQ17A", "PGZ09", "C625", "PGZ04", "HQ11", "JARI"):
             assert sum(op.get("OperatedBone") == "radar" for op in ops) == 1
         if key in TEL:
             (turn,) = [op for op in ops if op.get("OperatorId") == "tourelle1"]
             assert turn["MaxYAngle"] > 1.57 and not turn.get("MinYAngle", 0)
-        if key in ("Z19H", "Z21H"):
+        if key == "Z99":
+            wm = d.read(body(d, mods["WeaponManager"]))
+            primary = d.read(wm["TurretDescriptorList"][0]["ref"])
+            coax = d.read(primary["MountedWeaponDescriptorList"][2]["ref"])
+            assert coax["EffectTag"] == "weapon_effet_tag5" and coax["SalvoStockIndex"] == 2
+            assert d.read(coax["Ammunition"]["ref"])["AffichageMunitionParSalve"] * wm["Salves"][2] == 4400
+        if key == "JARI":
+            # The USV keeps only the donor's second turret. Its game tag,
+            # the animated axis pair and the muzzle sockets must agree.
+            wm = d.read(body(d, mods["WeaponManager"]))
+            (gun,) = wm["TurretDescriptorList"]
+            assert d.read(gun["ref"])["TagIndex"] == 2
+            (operator,) = [op for op in ops if op.get("OperatorId", "").startswith("tourelle")]
+            assert (operator["OperatorId"], operator["ZAxisNode"], operator["YAxisNode"]) == (
+                "tourelle2", "Tourelle_02", "Axe_Canon_02"
+            )
+            assert row["equipment"][0]["label"] == "USV 30"
+        if key in ("FPVR", "FPVFO"):
+            assert row["armory_only"] and not u["MaxPacks"] and not any(u["MaxDeployableAmount"])
+            assert {op.get("OperatedBone") for op in ops} == {f"Prop{n}" for n in range(1,5)}
+        if key in HELICOPTERS:
             check_rotary(d, mods, art, key, key)
-        if key == "HQ12":
+        if key in ("HQ12", "DF17"):
             check_carriage(d, mods, art, cache(key).read_bytes())
-        elif "MissileCarriage" in mods and not spec.get("rotary"):
+        elif "MissileCarriage" in mods and not spec.get("rotary") and not spec.get("air"):
             from weapon_targets.c625 import mesh
+
             con = d.read(body(d, mods["MissileCarriage"]))["Connoisseur"]
             assert d.read(con["ref"])["MeshDescriptor"] != mesh(d, art), key
             assert not art.get("SubDepictionGenerators"), key
@@ -222,11 +375,12 @@ def verify(d, report, specs, spk, check):
             path = d.read(d.read(p["ref"])["MeshDescriptor"]["ref"])["FileName"]
             assert "XJU9_" + key + "_CHI" in path, (name, path)
         if spec.get("air"):
+            assert not any(d.cls(op["ref"]) == "TCosmeticHingeOperatorDesc" for op in art["Operators"])
             assert [
                 d.read(op["ref"]).get("OperatedBone")
                 for op in art["Operators"]
                 if d.cls(op["ref"]) == "TCosmeticMvtCarouselOperatorDesc"
-            ] == ["Prop" + str(i + 1) for i in range(2 if key == "KJ600" else 4)]
+            ] == ["Prop" + str(i + 1) for i in range(PROPS.get(key, 0))]
             (part,) = [p for p in art["SubDepictions"] if d.read(p["ref"]).get("IdName") == "Landing Gear"]
             gear = d.read(d.read(part["ref"])["Depiction"]["ref"])
             assert d.read(gear["Selector"]["ref"])["PhysicalProperty"] == "InShowRoom"
@@ -276,7 +430,7 @@ def projectiles(packed, report):
             cfg["vertical"].append(uid)
         if key in TEL:
             cfg["tel"].append(uid)
-        if key not in CRUISE:
+        if not spec.get("cruise_ground"):
             continue
         (part,) = row["equipment"]
         aid = part["ammo"]
@@ -307,6 +461,7 @@ def projectiles(packed, report):
             aid,
             **changes,
             Arme=3,
+            IsSubAmmunition=False,
             PhysicalDamages=float(fields["physical"]),
             SuppressDamages=float(fields["suppression"]),
             SupplyCost=int(fields["supply_cost"]),
@@ -344,7 +499,8 @@ def projectiles(packed, report):
             )
         )
         report["categories"]["CRUISE"] += 1
-    assert len(cfg["ground"]) == len(cfg["vertical"]) == 3 and len(cfg["tel"]) == 4
+    assert len(cfg["ground"]) == 3 + len(CRUISE_LOADOUTS)
+    assert len(cfg["vertical"]) == 3 and len(cfg["tel"]) == len(TEL)
     cfg["asm"] = 89764
     return e.finish()
 

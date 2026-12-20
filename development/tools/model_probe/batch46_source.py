@@ -1,12 +1,12 @@
 """Local source cache for the new CHI models. Never copy archives into the repo."""
 
-import hashlib, re, sys
+import hashlib, re, sys, os
 from pathlib import Path
 from zipfile import ZipFile
 from io import BytesIO
 
 ROOT = Path(__file__).resolve().parents[3]
-OUT = ROOT / "development/build/china-next"
+OUT = ROOT / "development/build" / os.getenv("RD_CHI_BATCH", "china-next")
 ART = ROOT / "development/build/modeling/toolkit-workspace/imports/wz8"
 SRC = ROOT / "model resources/CHI"
 FILES = dict(
@@ -75,6 +75,7 @@ def unpack(k):
             ".blend",
             ".max",
             ".dds",
+            ".fbx",
         ):
             out = dest / (k + ".max" if path.suffix.lower() == ".max" else path.name)
             assert out.resolve().parent == dest.resolve()

@@ -34,6 +34,9 @@ def condition(im, key, boost):
     gray = rgb.mean(2, keepdims=True)
     sat = 0.65 if key.startswith(("D05", "S300", "S400")) else 0.82
     rgb = gray + sat * (rgb - gray)
+    if key in ("Z20F", "Z18F"):
+        naval = np.minimum(gray * 1.47 + 11, 206) * [0.89, 0.98, 1.03]
+        rgb = np.where((rgb[:, :, 0:1] > 1.55 * gray), rgb, 0.22 * rgb + 0.78 * naval)
     if key in ("HQ9B", "S400C", "ZSL92B", "Z92FS"):
         rgb = rgb * np.array([1.03, 1.0, 0.92]) + [3, 4, 1]
     if key in ("HQ9", "S300C", "C625"):
@@ -58,7 +61,7 @@ def bare(key, kind, n, rng):
         colors = [[72, 96, 113], [104, 132, 147], [127, 148, 150], [54, 77, 98]]
     elif "AG600" in key:
         colors = [[190, 191, 181], [195, 197, 189], [201, 202, 195], [186, 190, 187]]
-    elif kind == "air":
+    elif kind == "air" or key in ("Z20F", "Z18F"):
         colors = [[133, 146, 151], [144, 156, 160], [152, 161, 161], [130, 142, 146]]
     elif kind == "heli":
         colors = [[50, 60, 56], [56, 65, 60], [54, 62, 60], [62, 70, 66]]
@@ -178,7 +181,7 @@ def atlas(key, k, v, t, m, kind, parts):
             ink((z < 0.34) | (z > 0.77), 5)
             ink((z > 0.346) & (z < 0.385), 6)
             ink((x > 0.85) & (z > 0.415) & (z < 0.5) & (abs(y - 0.5) < 0.07), 2)
-        else:
+        elif OUT.name != "chi47":
             ink((x > 0.81) & (z > 0.33) & (z < 0.47) & (abs(y - 0.5) < 0.083), 2)
             ink((z > 0.77) & (x > 0.26) & (x < 0.68) & (norm[:, 2] > 0.2), 7)
     if key == "ZFPV100":

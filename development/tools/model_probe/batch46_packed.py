@@ -24,7 +24,7 @@ def readback(k):
     print(k, len(q), sum(r[4] for r in record["views"]), flush=True)
 
 
-def audit_lods(path):
+def audit_lods(path, keys=None):
     data = Edat(path)
     spk = data.get(r"pc\mesh\pack\gfxdescriptor\mesh_all.spk")
     sk = data.get(r"pc\mesh\pack\gfxdescriptor\skeleton_all.spk")
@@ -61,7 +61,7 @@ def audit_lods(path):
                     filename = db.read(desc["ref"])["FileName"].lower()
                     stands.setdefault(filename, set()).add(socket.lower())
     report = {}
-    for k in KEYS + ["ZFPV100"]:
+    for k in (keys or KEYS + ["ZFPV100"]):
         key = "xju9_" + k.lower() + "_chi"
         folder = OUT / k
         reg = json.loads((folder / "rig.json").read_bytes())
@@ -119,7 +119,8 @@ def audit_lods(path):
                 pose = np.frombuffer(block, "<f4", 12, matrices + 48 * (2 * n + ix)).reshape(3, 4)
                 assert "pilot" not in label and np.isfinite(pose).all()
                 if label.startswith("prop") and reg["kind"] == "air" and label[-1].isdigit():
-                    assert np.allclose(pose[:, 2], [1, 0, 0], atol=0.0001)
+                    axis = [0, 0, 1] if k == "VTU" and label in {"prop1","prop2","prop3","prop4"} else [1, 0, 0]
+                    assert np.allclose(pose[:, 2], axis, atol=0.0001), (k, label, pose)
                 locations[label] = pose.tolist()
             sockets = {n for n in locations if n.startswith("runway_")}
             assert sockets == stands.get(name, set()), (name, sockets, stands.get(name))

@@ -292,8 +292,9 @@ def verify(d,cards,specs,spk,stage,guid):
     assert tuple(fleet)==KEYS
     ids={c['unit'] for c in fleet.values()}
     header=(stage/'weapon_targets_data.h').read_text()
-    helicopters=[c for c in cards if c.get('rotary') in (*KEYS,'Z19H','Z21H')]
-    assert len(helicopters)==len(fleet)+sum(s.get('rotary') in ('Z19H','Z21H') for s in specs.values())
+    from weapon_targets.chi46 import HELICOPTERS
+    helicopters=[c for c in cards if c.get('rotary') and c['smoke']==2]
+    assert len(helicopters)==len(fleet)+sum(s.get('rotary') in HELICOPTERS and s['smoke']==2 for s in specs.values())
     assert 'std::array<Guid,'+str(len(helicopters))+'> chi_heli_units{{\n'+','.join(
         'Guid'+guid(c['unit']) for c in helicopters)+'\n}};' in header
     loc=Edat(stage/'ZZ_Win.dat')

@@ -227,7 +227,9 @@ def verify(d,db,specs,spk,stage,guid):
         assert he['PorteeMaximale']==flash['PorteeMaximale']==24500*520/7
     assert db['pcl']['link']==[m['Ammunition']['ref'] for m in weapons(1045)]
     assert db['link_indirect']==db['pcl']['link']+[
-        item['ammo'] for c in db['cards'] if c['name']=='CJ-100 LINK' for item in c['equipment']]
+        item['ammo'] for c in db['cards']
+        if specs[c['id']]['role'] in ('MLRS','HEAVY_MISSILE_TEL') and 'LINK' in specs[c['id']]['tags']
+        for item in c['equipment']]
     assert db['pcl']['flash']==[weapons(i)[1]['Ammunition']['ref'] for i in (1044,1045)]
     observer=db['pcl']['observer']
     modules=dict(d.read(observer)['Modules'])

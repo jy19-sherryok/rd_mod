@@ -28,6 +28,8 @@ def pose(k):
             angle = 41
         elif label.startswith("Prop") or label.startswith("Roue_") and not label.startswith("Roue_Elev"):
             axis = "x" if k in AIR else "z" if label.startswith("Prop") else "y"
+            if k == "VTU" and label in {"Prop1", "Prop2", "Prop3", "Prop4"}:
+                axis = "z"
             angle = 47
         else:
             continue

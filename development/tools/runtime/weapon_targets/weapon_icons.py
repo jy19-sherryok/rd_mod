@@ -69,7 +69,7 @@ def bindings(d, r, stage):
         if name in KEEP or (aid < 133416 and name not in EARLY):
             continue
         key = by_gun.get(aid, name)
-        key = {"HJ": "HJ-10", "Cannon": "Z20-30", "Autocannon": "ZBD30",
+        key = {"SMOKE": "Smoke", "HJ": "HJ-10", "Cannon": "Z20-30", "Autocannon": "ZBD30",
                "CJ-100 LINK": "CJ-100", "HQ-17A": "HQ-17",
                "Twin 35 AB": "Twin 35", "625E AB": "625E GUN"}.get(key,key)
         if not key or FIELD not in a:

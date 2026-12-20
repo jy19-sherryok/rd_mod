@@ -11,7 +11,7 @@ import shutil
 KEYS = "AFT09 AFT10 ZBD03 ZBD05 ZBD05A VN20 ZSL92 ZSL92B Z92FS C625 HQ9 HQ9B HQ17 HQ17A PGZ09 S300C S400C HQ12 CJ1K CJ100 CH901 Z19H Z21H KJ600 LGKJ600 AG600 LGAG600 D055 D052C D052D D052DL F054A F054B C056A".split()
 
 
-def stage():
+def stage(prefix="fa46c0de"):
     units = mod / "source/units"
     sample = (units / "XJU9_WZ8_CHI.unit.wsd").read_text(encoding="utf8")
     for i, k in enumerate(KEYS, 1):
@@ -25,7 +25,7 @@ def stage():
         txt = (
             sample.replace("XJU9_WZ8_CHI", u)
             .replace("xju9_wz8_chi.fbx", m.name)
-            .replace("fa20c0de00000001", f"fa46c0de{i:08x}")
+            .replace("fa20c0de00000001", f"{prefix}{i:08x}")
         )
         w.write_text(txt, encoding="utf8", newline="\n")
 

@@ -98,7 +98,8 @@ def retire_tanks(editor, report):
     # Earlier categories retain their identifiers and per-airframe upgrade links.
     for section in ('china','naval','airdrop','landing'):
         for row in report[section]['cards']:
-            editor.patch(row['unit'],PositionInMenu=-1)
+            if d.cls(row['unit']) != 'TUniteDescriptor':  # FOB has no menu-position property.
+                editor.patch(row['unit'],PositionInMenu=-1)
     editor.patch(report['c625']['unit'],PositionInMenu=-1,ShowInMenu=[False]*5)
 
 
@@ -541,7 +542,8 @@ def build(packed, report, labels, stage):
                 if ROSTER=='wz8':
                     from weapon_targets.wz8 import configure
                     configure(d,m,fields,changes,optics,module,clone)
-                    turrets,stocks=[],[-1]*len(stocks)
+                    if spec['role']!='EW_AIR':
+                        turrets,stocks=[],[-1]*len(stocks)
                 else:
                     m['Damage'] = module(m['Damage']['ref'],'health',MaxDamages=float(fields['hp']),MaxHPForHUD=fields['hp'])
                     m['MouvementHandler'] = module(m['MouvementHandler']['ref'],'flight',Maxspeed=fields['speed']*52.)
@@ -640,6 +642,9 @@ def build(packed, report, labels, stage):
                 assert len(turrets)==3 and stocks[3]==4
                 turrets=turrets[:2]
                 stocks[3]=-1
+                if spec.get('asset47')=='Z99':
+                    from weapon_targets.armor import mounts as tank_mounts
+                    turrets=tank_mounts(d,turrets,clone,ref,'Z99')
             speed = fields['speed']
             changes.update(VitesseCombat=fields['combat_speed']*52.,HitRollECMModifier=-fields['ecm']/100.)
             if not spec.get('ground'):
@@ -968,7 +973,7 @@ def jet_models(packed, result, cards):
             extra['Actions'] = [[event,action] for event,action in d.read(tid)['Actions']
                                 if not event[0].startswith('weapon_effet_')
                                 and not (key in ('GJ11AT','GJ11LB','Y20') and event==['reactor'])]
-        if key in SUPPORT_AIR or key in FIGHTERS or key in ('GJ11AT','GJ11LB','Y20'):
+        if key in SUPPORT_AIR or key in FIGHTERS or key in ('GJ11AT','GJ11LB','Y20','WZ7'):
             operators = [v for v in d.read(tid)['Operators'] if d.cls(v['ref']) in
                          ('TCosmeticSetToPoseOperatorDesc','TCosmeticMovementSoundOperatorDesc')]
             for n in range(1,PROPS.get(key,0)+1):
@@ -1206,11 +1211,13 @@ def arm_cards(packed, report, cards, labels):
             continue
         if card['donor'] in (19832,20837,133474,20478) and 'soldiers' not in spec:
             continue
-        if spec['role']=='EW_GROUND' or 'ship' in spec:
+        if spec['role']=='EW_GROUND' or ('ship' in spec and spec.get('asset47')!='JARI'):
             continue
         # The engine orders squad slots as rifle / AT / MG. Scout FPV
         # operators use the third slot for the existing controller payload.
         mapping = {0:1} if vehicle else {0:0,1:1}
+        if spec.get('asset47')=='JARI':
+            mapping={1:0}
         air = spec.get('air')
         if air:
             if air=='MISSION' and not spec['slots']:
@@ -1450,7 +1457,7 @@ def registry(d, report, guid):
                        ('chi_heli',lambda c:c['smoke']==2 and c.get('rotary')),
                        ('chi_naval',lambda c:c['smoke']==16),
                        ('chi_ew',lambda c:c['role']=='EW_GROUND' or 'EW' in c['tags'] and c.get('vehicle')=='Z100FS'),
-                       ('fpv_vehicle',lambda c:c.get('vehicle') and 'FPV' in c['tags']),
+                       ('fpv_vehicle',lambda c:c.get('vehicle') and not c.get('armory_only') and 'FPV' in c['tags']),
                        ('chi_fpv',lambda c:c['role']=='FPV'),
                        ('chi_illum',lambda c:'ILLUM' in c['tags'] and (c['role'] in ('MORTAR','SPG') or c.get('vehicle')=='Z100FS')),
                        ('chi_engineer',lambda c:c['donor']==133474)]:
