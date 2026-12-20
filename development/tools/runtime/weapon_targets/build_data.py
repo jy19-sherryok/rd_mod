@@ -315,7 +315,7 @@ def main():
     lines = ['#pragma once','#include <array>','#include <cstdint>',
              'namespace rd::weapon_targets::data {','using Guid=std::array<std::uint8_t,16>;']
     lines += header(tags)
-    lines += panel_tags.header()
+    lines += panel_tags.header(after, result)
     lines.append(f'inline constexpr unsigned smoke_stock={smoke_stock.SLOT};')
     lines += cruise.header(result,guid)
     if 'chi46' in result:

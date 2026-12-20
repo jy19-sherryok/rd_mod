@@ -58,6 +58,8 @@ def extend(selected, weapons):
             c["sources"] = {"0": 85339}
         if key in CRUISE or sid in CRUISE_LOADOUTS:
             c["cruise_ground"] = True
+            # Keep the launcher variant name. Only the panel should label a round as LINK.
+            c["slots"][0]["label"] = c["slots"][0]["label"].removesuffix(" LINK")
         if key == "CH901":
             del c["vehicle"]
         if key == "C625":

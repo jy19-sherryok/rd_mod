@@ -286,7 +286,7 @@ def verify_tags(d,r,spec):
     assert '\n'.join(header(tags)) in compiled
     from weapon_targets import panel_tags
     from formats import dictionary
-    assert '\n'.join(panel_tags.header()) in compiled
+    assert '\n'.join(panel_tags.header(d,r)) in compiled
     loc=Edat(STAGE/'ZZ_Win.dat')
     languages=[dictionary(loc.get(n)) for n in loc.entries if n.endswith(r'\localisation\unites.dic')]
     from weapon_targets import china
@@ -298,8 +298,21 @@ def verify_tags(d,r,spec):
         for row in tags['ammo']:
             name=lang.get(bytes.fromhex(d.read(row['id']).get('Name','')),b'').decode('utf-16le')
             assert '[TGS]' not in name and '[LINK]' not in name,(row['id'],name)
+            assert not name.rstrip().endswith((' LINK',' TGS')),(row['id'],name)
     ammo={row['id']:row for row in tags['ammo']}
     targets={row['id']:row for row in tags['targets']}
+    shown=panel_tags.capabilities(d,r)
+    missing=[]
+    for profile in r['china']['link_air']:
+        i=profile['ammo']
+        projectile=d.read(i)['MissileDescriptor']['ref']
+        assert projectile==ammo[i]['entity']
+        modules=dict(d.read(projectile)['Modules'])
+        registers=all(modules.get(k) for k in ('Visibility','Scanner','ScannerConfiguration'))
+        assert shown.get(i,(False,False))==(registers,registers),i
+        if not registers:
+            missing.append(i)
+    print('Weapon panel: profiles without observer registration',missing)
     if 'pcl' in r['china']:
         roster={c['serializer_id']:c for c in r['china']['cards']}
         keys=[bytes.fromhex(d.read(i)['NameInMenuToken']) for i in (18882,18893,roster[1047]['unit'])]

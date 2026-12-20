@@ -58,6 +58,10 @@ def bindings(d, r, stage):
         for item in c.get("equipment", []):
             if item["label"] == "30mm":
                 by_gun[item["ammo"]] = GUN[c["name"]]
+            elif c["id"] == "L_9ac3e3ab03f0_link" and item["slot"] == 0:
+                # The cruise variant keeps its own silhouette after removal
+                # of the LINK suffix shared with the launcher name.
+                by_gun[item["ammo"]] = "PHL-16 LINK"
     result = {}
     for aid in range(FIRST_MOD, len(d.o)):
         if d.cls(aid) != "TAmmunition":

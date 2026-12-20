@@ -41,18 +41,18 @@ struct Tokens {
 static_assert(sizeof(Tokens)==20);
 
 inline unsigned append_traits(const void* const* mounts,unsigned count,Tokens* labels,Tokens* titles,Tokens* hints){
-    tags::Mask mask=0;
+    bool link=false,tgs=false;
     for(unsigned i=0;i<count;++i){
         const auto* ammo=ammunition(mounts[i]);
         if(!ammo)continue;
-        const auto* row=tags::find(data::ammo,field<data::Guid>(ammo,0xc));
-        if(row)mask|=row->tags;
+        const auto* row=tags::find(data::panel_traits,field<data::Guid>(ammo,0xc));
+        if(row){link|=row->link;tgs|=row->tgs;}
     }
     const auto add=[&](const Token (&keys)[3]){
         labels->append(keys[0]);titles->append(keys[1]);hints->append(keys[2]);
     };
-    if(tags::has(mask,data::Tag::T_DATALINK))add(data::panel_link);
-    if(tags::has(mask,data::Tag::T_TGS))add(data::panel_tgs);
+    if(link)add(data::panel_link);
+    if(tgs)add(data::panel_tgs);
     return labels->count;
 }
 

@@ -4,6 +4,7 @@
 #include "naval_pairs.h"
 #include "unman.h"
 #include "datalink_data.h"
+#include "missile_data.h"
 #include "fpv_variants_data.h"
 #include "../smoke_self/native_layout.h"
 #include "../fpv/control_circle.h"
@@ -30,7 +31,7 @@ static void test_panel_tags(){
     ammo.range=520000.f;
     assert(panel::range_bar(&mount,0xc8,50,100)==50);
     ammo.range=572000.f;
-    unsigned dual=0;
+    unsigned dual=0,link_only=0,tgs_only=0,neither=0,loitering=0;
     for(const auto& row:data::ammo){
         ammo.guid=row.guid;
         assert(panel::range_bar(&mount,0xc8,50,100)==(row.guid==data::salvo_source?100:50));
@@ -39,9 +40,32 @@ static void test_panel_tags(){
         panel::Tokens out[3]{};
         for(unsigned i=0;i<3;++i)
             out[i]={0,3,0,reinterpret_cast<unsigned char*>(keys[i]),1};
-        const bool link=tags::has(row.tags,Tag::T_DATALINK);
-        const bool tgs=tags::has(row.tags,Tag::T_TGS);
+        // Derive expectations from the observer and seeker registrations,
+        // independently of the tag bits consumed by the panel.
+        const auto& profiles=rd::datalink::data::profiles;
+        // In this roster the observer-equipped ground rounds are the bombs,
+        // GJ-11's seeker and the two SCV payloads. Other AT profiles lack scanners.
+        const auto profile=std::find_if(profiles.begin(),profiles.end(),
+            [&](const auto& p){return p.ammunition==row.guid;});
+        const bool guided=profile!=profiles.end() && (profile->ballistic ||
+            tags::has(row.tags,Tag::T_TGS) || row.guid==data::scv_hj10_primary || row.guid==data::scv_hj10_he);
+        const auto& salvo=data::salvo_links;
+        const bool air=std::find(salvo.begin(),salvo.end(),row.guid)!=salvo.end();
+        const bool patrol=row.kind==unsigned(Kind::Loitering);
+        if(patrol)++loitering;
+        bool impact=false;
+#ifdef RD_PCL_IMPACT
+        impact=row.guid==data::pcl_link[0] || row.guid==data::pcl_link[1];
+#endif
+        namespace hj=rd::missile::data;
+        const bool replacement=row.guid==hj::ammo_guid || row.guid==hj::top_ammo_guid ||
+            row.guid==hj::hj8_ammo_guid || row.guid==hj::hj8_top_ammo_guid;
+        const bool link=guided || air || patrol || impact;
+        const bool tgs=guided || air || patrol || replacement;
         if(link&&tgs)++dual;
+        else if(link)++link_only;
+        else if(tgs)++tgs_only;
+        else ++neither;
         const unsigned size=panel::append_traits(mounts,2,out,out+1,out+2);
         assert(size==1u+link+tgs);
         for(unsigned i=0;i<3;++i){
@@ -50,7 +74,14 @@ static void test_panel_tags(){
             if(tgs)assert(keys[i][size-1]==data::panel_tgs[i]);
         }
     }
-    assert(dual==2);
+    assert(dual+link_only+tgs_only==data::panel_traits.size());
+    assert(dual>=data::salvo_links.size()+loitering);
+    assert(tgs_only==4 && neither>0 && loitering>0);
+#ifdef RD_PCL_IMPACT
+    assert(link_only==2);
+#endif
+    std::cout<<"Weapon panel: LINK only "<<link_only<<", TGS only "<<tgs_only
+             <<", both "<<dual<<", neither "<<neither<<"\n";
 }
 static void test_squad_and_aura(){
     using rd::smoke::native::Float3;
