@@ -13,46 +13,44 @@ import xml.etree.ElementTree as ET
 ROOT=Path(__file__).resolve().parents[3]
 GAME=Path('D:/SteamLibrary/steamapps/common/Wargame Red Dragon')
 WORK=ROOT/'development/build/friend-package'
-VERSION='0.45.0-integrated-test'
-PACKAGE=WORK/'RD045'
+VERSION='0.49.0-integrated-test'
+PACKAGE=WORK/'RD049'
 RELEASE=PACKAGE/'release'
 PROFILE=ROOT/'controller-data/installs/870c605eb220e9160cd187b9/model-loader.xml'
 CACHE=PROFILE.parent/'objects'
-RUNTIME='0.45.0-MP045'
+RUNTIME='0.49.0-chi'
 PLUGIN='mods/ztz85iia_model_probe/smoke_capture.wrgp.dll'
-BASE_HASH='f99d050defab426020e9ee9e429606a78afb04aecac3acd78f6769cf080451ce'
-MP_HASH='bed2eb1c15b50590dece0a6b998af34b3940b2cc47c826911b50784c27de1a7c'
-MP_PLUGIN=ROOT/'development/build/mp-20261219/smoke_capture.wrgp.dll'
+MP_HASH='84f344e4d9d18d44b83e0e9318d93e0b0c53de0854132df2ae03fad38eab8156'
 
 def digest(path):
     with path.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
 
 def verify_deployment(state,profile):
-    # The reversible MP045 switch deliberately leaves the developer's 0.44
-    # deployment and rollback profile intact. Validate BOTH binaries and
-    # accept only that precise overlay at the registered plugin path.
+    # The multiplayer adapter is in the verified deployment itself.
     live=GAME/PLUGIN
-    assert digest(MP_PLUGIN)==MP_HASH and b'mp: MP045 wire=1' in MP_PLUGIN.read_bytes()
-    assert digest(MP_PLUGIN.with_name('backup044.dll'))==BASE_HASH
     registered={Path(p):r['installed'] for p,r in state['files'].items()}
     checks={GAME/item.get('path'):item.get('sha256') for item in profile}
-    assert registered[live]==checks[live]==BASE_HASH
+    assert registered[live]==checks[live]==MP_HASH
+    assert b'mp: MP045 wire=1' in live.read_bytes()
     for entries in (registered,checks):
         for path,expected in entries.items():
-            actual=digest(path)
-            assert actual==expected or (path==live and actual==MP_HASH),path
+            assert digest(path)==expected,path
 
 def verify_runtime_upgrade(bundle,metadata):
-    # Only the runtime and its portable description may change in this update.
-    reference=WORK/'RD044/release/bundle.xml'
-    assert digest(reference)=='45efe09e2836a823fa069c8f3108fcc2d15b0e195a26d61dd6cf04d3b6e273fd'
+    reference=WORK/'RD045/release/bundle.xml'
+    assert digest(reference)=='8891192d2de1b030d7748e5a13b1fba44202d4be1ddf9d3ea69ed8d6c3f7db1b'
     base=ET.parse(reference).getroot()
     assert base.get('executable')==bundle.get('executable')
     previous={e.get('path'):e.get('sha256') for e in base}
     current={e.get('path'):e.get('sha256') for e in bundle}
     assert previous.keys()==current.keys()
-    assert previous[PLUGIN]==BASE_HASH and current[PLUGIN]==MP_HASH
-    assert {p for p in previous if previous[p]!=current[p]}=={PLUGIN,metadata}
+    assert current[PLUGIN]==MP_HASH and previous[PLUGIN]!=MP_HASH
+    # Confirm that both the main unit table and its campaign overlay changed.
+    for p in (metadata,'mods/ztz85iia_model_probe/131544/NDF_Win.dat',
+              'mods/unfinished_business/131547/NDF_Win.dat'):
+        assert current[p]!=previous[p],p
+    registered=json.loads((ROOT/'development/mod/controller_compatibility.json').read_bytes())
+    assert set(previous.items())<={(e['path'],e['sha256']) for e in registered['files']}
 
 def reuse_payload(destination, legacy_name):
     # Previous builds used full hashes in filenames. Only reuse verified data.
@@ -194,9 +192,7 @@ def portable_metadata(source):
     def prune(obj):
         return {k:v for k,v in obj.items() if k not in ("source_path","runtime_source_path")}
     data=json.loads(source.read_bytes(),object_hook=prune)
-    assert data['version']=='0.44.0-cruise'
-    data['version']=RUNTIME
-    data['components'].append('mp045')
+    assert data['version']==RUNTIME and data['components'].count('mp045')==1
     data['multiplayer']={'wire':1,'step_audit':True,'plugin_sha256':MP_HASH}
     out=WORK/"portable-weapon_targets.json"
     out.write_text(json.dumps(data,indent=2),encoding="ascii",newline="\n")
@@ -249,7 +245,7 @@ def main():
     files.update(campaign_files())
     metadata="mods/ztz85iia_model_probe/weapon_targets.json"
     portable=portable_metadata(GAME/metadata)
-    overrides={metadata:portable,PLUGIN:MP_PLUGIN}
+    overrides={metadata:portable}
     assert overrides.keys()<=files
     feature=json.loads(portable.read_bytes())
     bundle=ET.Element('modelBundle',schema='1',version=VERSION,executable=digest(GAME/'WarGame3.exe'),
