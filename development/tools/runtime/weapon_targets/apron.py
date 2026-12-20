@@ -1,5 +1,6 @@
 """Parking registry from the final descriptors, including retail air forces."""
 
+import math
 import struct
 
 from weapon_targets.aps import APSEditor
@@ -43,7 +44,6 @@ def stands(d):
 
 def skeletons(spk, d, verify=False):
     """Fit the runway to the wheel contact line. Only add unweighted root locators."""
-    import math
     from collections import defaultdict
 
     table, size, count, base, total = struct.unpack_from("<5I", spk, 176)
@@ -197,11 +197,26 @@ def registry(d, stage):
     rows = {}
     for uid, t in planes(d):
         path = d.read(mesh(d, d.read(t))["ref"])["FileName"].lower()
-        x, y, _, X, Y, _ = boxes[path]
-        extent = round(max(X - x, Y - y))
-        assert 500 < extent < 30000
-        rows[uid] = extent
+        box = boxes[path]
+        span = round(max(box[3] - box[0], box[4] - box[1]))
+        assert 500 < span < 30000
+        assert all(box[i] < box[i + 3] for i in range(3))
+        # Only used if the background gets included in the runtime bounds.
+        # The aircraft may be off centre, so preserve both endpoints.
+        rows[uid] = (span, *map(math.floor, box[:3]), *map(math.ceil, box[3:]))
     return rows
+
+
+def header(d, stage):
+    rows = []
+    for uid, (span, *box) in registry(d, stage).items():
+        guid = ",".join(map(str, bytes.fromhex(d.read(uid)["DescriptorId"])))
+        coords = ",".join(map(str, box))
+        rows.append("{{{" + guid + "}}," + str(span) + ",{" + coords + "}}")
+    return (
+        f"constexpr std::array<DisplayUnit,{len(rows)}> apronUnits"
+        + "{{\n" + ",\n".join(rows) + "\n}};\n"
+    )
 
 
 def verify(before, packed, stage):
@@ -235,6 +250,6 @@ def verify(before, packed, stage):
         b"apron",
     )
     return templates, {
-        bytes.fromhex(d.read(i)["DescriptorId"]): span
-        for i, span in registry(d, stage).items()
+        bytes.fromhex(d.read(i)["DescriptorId"]): bounds_row
+        for i, bounds_row in registry(d, stage).items()
     }

@@ -78,6 +78,39 @@ def apply(editor, report):
                 editor.patch(child, UpgradeRequire=editor.ref(parent))
 
 
+def purchase_rows(db, report):
+    # The armory also enumerates upgrade siblings of a listed vehicle. An
+    # armed variant may have no Transporter at all. Restrict the preview to
+    # the same exact choices used by the serializer, before the barge check.
+    rows = {}
+    for card in report['china']['cards'] + report['airdrop']['cards']:
+        uid = card['unit']
+        modules = dict(db.read(uid)['Modules'])
+        if 'GroupeCombat' not in modules:
+            continue
+        rider = db.read(body(db, modules['Transportable']))
+        choices = [v['ref'] for v in rider['TransportListAvailableForSpawn']]
+        assert choices and len(set(choices)) == len(choices)
+        for vehicle in choices:
+            transport = dict(db.read(vehicle)['Modules'])['Transporter']
+            assert set(db.read(body(db, transport))['Categories']).intersection(rider['Categories'])
+        rows[uid] = choices
+    return rows
+
+
+def purchase_header(db, report):
+    # Only suppress upgrade expansion for new, explicitly listed transports.
+    # No change to retail vehicles or the top-level vehicle/helo card groups.
+    choices = purchase_rows(db, report)
+    vehicles = sorted({v for row in choices.values() for v in row})
+    own = {c['unit'] for c in report['china']['cards'] + report['airdrop']['cards']}
+    ids = [bytes.fromhex(db.read(i)['DescriptorId']) for i in vehicles if i in own]
+    assert len(ids) == len(set(ids))
+    rows = ['{{' + ','.join(map(str, key)) + '}}' for key in ids]
+    return (f'constexpr std::array<Guid,{len(rows)}> exactVehicles'
+            + '{{\n' + ',\n'.join(rows) + '\n}};\n')
+
+
 def verify(old, db, report):
     info = report["china"]
     groups = plan(db, report)

@@ -105,6 +105,18 @@ unsigned __fastcall spawn_queue(void* manager,void*,unsigned factory) {
 }
 #ifdef RD_SHOWROOM
 #include "showroom.h"
+#include "purchase.h"
+// The caller has already inserted the explicit vehicle. It normally appends
+// its entire upgrade chain, duplicating other listed rides and treating armed
+// variants without a Transporter module as candidates for the barge filter.
+struct UpgradeList { unsigned reserved[2]; const void* items; unsigned count; };
+static_assert(sizeof(UpgradeList)==16);
+static const UpgradeList* __fastcall purchaseUpgrades(const unsigned char* vehicle,void*) {
+    using Get=const UpgradeList* (__thiscall*)(const void*);
+    if(!vehicle || !purchase::exact(vehicle+12))return at<Get>(0xb9ce00)(vehicle);
+    static constexpr UpgradeList none{};
+    return &none;
+}
 #endif
 #ifdef RD_INFANTRY_FIRE
 #include "infantry.h"
@@ -134,6 +146,7 @@ int install() {
         patches.push_back(p);
     };
 #ifdef RD_SHOWROOM
+    call(0x12bee41,0xb9ce00,reinterpret_cast<unsigned>(&purchaseUpgrades));
     call(0xd0b018,0xd06830,reinterpret_cast<unsigned>(&showroom::update));
     call(0xd0693b,0xd07ea0,reinterpret_cast<unsigned>(&showroom::primary));
     call(0xd069b3,0xd07ea0,reinterpret_cast<unsigned>(&showroom::comparison));

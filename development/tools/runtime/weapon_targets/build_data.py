@@ -309,9 +309,8 @@ def main():
     result['c625']['resources'] = c625.resources(STAGE,after,result['china']['cards'],result['weapon_icons']['textures'])
     tags=catalog(after,result,config['ammo_tags'])
     # Use the final airframe bounds for every fixed wing regardless of country or deck tab.
-    rows = ['{'+guid(i)+','+str(span)+'}' for i,span in apron.registry(after,STAGE).items()]
-    (STAGE/'showroom_units.h').write_text(
-        'constexpr std::array<DisplayUnit,'+str(len(rows))+'> apronUnits{{'+','.join(rows)+'}};\n')
+    (STAGE/'showroom_units.h').write_text(apron.header(after,STAGE))
+    (STAGE/'showroom_purchases.h').write_text(card_rows.purchase_header(after,result))
     result['ammo_tags']=tags
     lines = ['#pragma once','#include <array>','#include <cstdint>',
              'namespace rd::weapon_targets::data {','using Guid=std::array<std::uint8_t,16>;']

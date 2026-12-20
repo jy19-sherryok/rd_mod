@@ -43,17 +43,19 @@ def verify():
     apron_objects,expected_apron=apron.verify(before_apron,before_visitors,STAGE)
     assert len(smoke_units)==r['smoke_stock']['units']
     d=AircraftEditor(before_smoke).db
+    from weapon_targets import card_rows
+    assert (STAGE/'showroom_purchases.h').read_text()==card_rows.purchase_header(d,r)
     # Read the display registry back against actual deployment descriptors,
     # including independently selectable LINK variants.
     cards = r['china']['cards']
     import re
     text = (STAGE/'showroom_units.h').read_text()
-    entries = re.findall(r'\{\{([0-9,]+)\}\},(\d+)',text)
+    entries = re.findall(r'\{\{([0-9,]+)\}\},(\d+),\{([-0-9,]+)\}',text)
     assert len(entries) == len(expected_apron)
-    assert {bytes(map(int,k.split(','))):int(v) for k,v in entries} == expected_apron
+    assert {bytes(map(int,k.split(','))):(int(v),*map(int,b.split(','))) for k,v,b in entries} == expected_apron
     if expected_apron:
         assert {'FH6J','FH6K','FKJ2','Y20'} <= {c.get('mesh') for c in cards}
-    print('PASS showroom GUID and span readback',len(entries))
+    print('PASS showroom GUID, span and six bounds readback',len(entries))
     assert config['integrate_top_attack'] and r['missile']
     mechanics=STAGE/'missile'
     assert digest(mechanics/'NDF_Win.dat')==r['missile']['ndf_sha256']
@@ -116,7 +118,6 @@ def verify():
     from weapon_targets.type100 import RESTORE
     expected.update(RESTORE)
     expected.update(china.RETIRED.values())
-    from weapon_targets import card_rows
     expected.update(card_rows.verify(old,d,r))
     from weapon_targets import unarmed_air
     unarmed_air.verify(d,r)

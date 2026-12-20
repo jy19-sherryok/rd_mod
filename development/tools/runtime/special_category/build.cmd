@@ -12,7 +12,7 @@ if /i "%~1"=="airborne" (
 if not exist "%SPECIAL_BUILD%" mkdir "%SPECIAL_BUILD%"
 pushd "%SPECIAL_BUILD%"
 if /i "%~2"=="showroom" (
-    cl /nologo /W4 /WX /EHsc /std:c++17 /O2 "%~dp0test_showroom.cpp" /Fe:test_showroom.exe
+    cl /nologo /W4 /WX /EHsc /std:c++17 /O2 /I ".." "%~dp0test_showroom.cpp" /Fe:test_showroom.exe
     if errorlevel 1 (popd & exit /b 1)
     test_showroom.exe
     if errorlevel 1 (popd & exit /b 1)
