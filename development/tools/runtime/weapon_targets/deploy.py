@@ -19,11 +19,12 @@ def register_order(profile,game,work):
         return
     order=game/'mods/load_order.txt'
     current=deck.digest(order)
-    if current==node.get('sha256'):
+    enabled='unfinished_business' in order.read_text(encoding='utf-8-sig').splitlines()
+    if current==node.get('sha256') and not enabled:
         return
     original=work/'order.original'
     record=work/'installed.json'
-    if (not original.is_file() or not record.is_file() or deck.digest(original)!=node.get('sha256')
+    if (not original.is_file() or not record.is_file() or node.get('sha256') not in (current,deck.digest(original))
             or order.read_bytes()!=original.read_bytes().rstrip()+b'\r\nunfinished_business\r\n'):
         raise RuntimeError('Unregistered load order')
     overlay=game/'mods/unfinished_business'
@@ -35,6 +36,33 @@ def register_order(profile,game,work):
     if 'mod.json' not in manifest or set(manifest)!={'mod.json',*json.loads((overlay/'mod.json').read_bytes())['packs']}:
         raise RuntimeError('Incomplete campaign manifest')
     node.set('sha256',current)
+    return True
+
+
+def campaign_updates(work,game,stage):
+    """Refresh the shadowed members in the same rollback transaction as the base mod."""
+    out=stage/'campaign'
+    subprocess.run([sys.executable, str(ROOT/'compaign/tools/sync_units.py'),str(stage)],check=True)
+    manifest=out/'build.json'
+    current=json.loads((work/'installed.json').read_bytes())
+    updated=json.loads(manifest.read_bytes())
+    permitted={'131547/NDF_Win.dat','131547/ZZ_Win.dat','131547/ZZ_4.dat'}
+    if current.keys()!=updated.keys():
+        raise RuntimeError('Unexpected campaign manifest')
+    changes={}
+    for name,digest in updated.items():
+        if digest==current[name]:
+            continue
+        if name not in permitted or deck.digest(out/name)!=digest:
+            raise RuntimeError(f'Unexpected campaign patch: {name}')
+        for base in (game/'mods',work):
+            target=base/'unfinished_business'/name
+            if deck.digest(target)!=current[name]:
+                raise RuntimeError(f'Campaign changed during build: {name}')
+            changes[target]=out/name
+    if changes:
+        changes[work/'build.json']=changes[work/'installed.json']=manifest
+    return changes
 
 
 def deploy(action):
@@ -80,7 +108,8 @@ def deploy(action):
     if 'chi46' in report:metadata['chi46']=report['chi46']
     (STAGE/'feature.json').write_text(json.dumps(metadata,indent=2))
     tree=ET.parse(fpv.PROFILE);mapping={}
-    register_order(tree.getroot(),fpv.GAME,ROOT/'compaign/build/unfinished-business')
+    work=ROOT/'compaign/build/unfinished-business'
+    campaign=register_order(tree.getroot(),fpv.GAME,work)
     files={'131544/NDF_Win.dat':STAGE/'NDF_Win.dat','130278/131544/ZZ_Win.dat':STAGE/'ZZ_Win.dat',
            'smoke_capture.wrgp.dll':STAGE/'runtime/smoke_capture.wrgp.dll','air_command.wrgp.dll':air/'air_command.wrgp.dll',
            'special_category.wrgp.dll':STAGE/'runtime/special_category.wrgp.dll',
@@ -103,6 +132,8 @@ def deploy(action):
     seal=json.loads((STAGE/'sealed.json').read_text())
     assert deck.digest(controller)==seal['source_controller_sha256'],'Controller changed since candidate build'
     mapping[controller]=STAGE/'controller/RDController.exe'
+    if campaign:
+        mapping.update(campaign_updates(work,fpv.GAME,STAGE))
     deck.transaction(mapping,'installed');assert deck.digest(lower)==before
 
 

@@ -38,11 +38,11 @@ MENU = r"pc\ndf\patchable\misc\globals.ndfbin"
 UNITS = BASE / "130278/131544/ZZ_Win.dat"
 ART = BASE / "116084/130278/ZZ_4.dat"
 OVERLAY_INPUTS = {
-    UNITS: "02395d0bd4459e797021eee38e7c3aeda34eb144365980cc65381d00f424707f",
-    ART: "25f62e576f71aead11120941d6bed371ea0b543c4a56a0b86e4d39292894261b",
+    UNITS: "caf21a1263d316e738a03b9fcfbaaa0c74e053af98ded1b771cfed64347166ce",
+    ART: "cc86e02c4cf69b6d3257801b874c61b29b53694eb32409e4f29d2295bc76b93d",
 }
 SOURCES = {
-    BASE / "131544/NDF_Win.dat": "ca46f4a4d911d127c95c594dd9cd6c9717da85fb9e7087f8086daaffea073500",
+    BASE / "131544/NDF_Win.dat": "a55965a32e9846e1086ef141b7d38b00f4238fd0e3aebe5dc51f96dfaf7fb3bb",
     PC / "48574/DataMap.dat": "2377b308e221db92d9b15ff55a9783904fbb874bd3fc1fa0de2e8803d61fb975",
     PC / "49964/58710/ZZ_Win.dat": "093d7f3ab105233559d90147403a8fc227cdee03894561cf927a9eb54e5c7573",
     BASE
@@ -414,6 +414,21 @@ def build():
     print("Verified menu, load transactions, language and map archives", state)
 
 
+def check_unit_overlay(folder, ndf, units):
+    """The appended tier shadows the complete gameplay member and unit dictionaries."""
+    import taipei
+
+    gameplay = Edat(folder / TIER / "NDF_Win.dat")
+    if gameplay.get(taipei.GFX) != taipei.gameplay(Edat(ndf).get(taipei.GFX)):
+        raise ValueError("Campaign gameplay would shadow a different unit build")
+    labels = {}
+    taipei.add_labels(labels, Edat(units))
+    localised = Edat(folder / TIER / "ZZ_Win.dat")
+    for key, expected in labels.items():
+        if localised.get(key) != expected:
+            raise ValueError(f"Campaign unit dictionary is stale: {key}")
+
+
 def deploy(restore):
     if not __debug__:
         raise RuntimeError("Installation needs Python validation enabled")
@@ -436,6 +451,7 @@ def deploy(restore):
         print("Restored previous load order, overlay inactive")
         return
     check_inputs()
+    check_unit_overlay(DIST, BASE / "131544/NDF_Win.dat", UNITS)
     previous = json.loads(record.read_text()) if record.exists() else {}
     state = json.loads((WORK / "build.json").read_text())
     for name, h in state.items():
@@ -447,6 +463,8 @@ def deploy(restore):
             raise ValueError(f"Unexpected local change: {dest}")
     for name, h in state.items():
         dest = TARGET / name
+        if dest.exists() and sha(dest) == h:
+            continue
         dest.parent.mkdir(exist_ok=True, parents=True)
         shutil.copyfile(DIST / name, dest)
         assert sha(dest) == h

@@ -17,7 +17,7 @@ def read(path):
 
 
 def keys(card):
-    return [card[k] for k in ("mesh", "vehicle", "rotary", "truck") if card.get(k)]
+    return [card[k] for k in ("mesh", "vehicle", "rotary", "truck", "hull") if card.get(k)]
 
 
 def write(path, rows):
@@ -47,12 +47,16 @@ def main():
         cards = active.get(uid, [])
         loadouts = {a["id"]: a["name"] for a in u["loadouts"]}
         meshes = {k for c in cards for k in keys(c) + plan[c["id"]].get("soldiers", [])}
+        # CH-901 has a projectile asset in the plan and no chassis on the card.
+        meshes.update(plan[c["id"]]["asset46"] for c in cards if plan[c["id"]].get("asset46"))
         prior = {k for a in loadouts if a in legacy for k in keys(legacy[a])}
         previous = [folder / f"xju9_{k.lower()}_chi.fbx" for k in sorted(prior)]
         assert not cards or meshes, uid
         note = ""
         if cards:
             state = "正式版已有"
+            if "CH901" in meshes and report["version"] == "0.46.0-chi":
+                note = "已有正式兵牌，四旋翼为临时弹体，仍缺折叠翼外观。"
         elif uid == "CHI_533584e55c" and report.get("c625", {}).get("unit"):
             state = "仅测试版"
             note = "625E TEST 有实体模型，未计作正式版。"

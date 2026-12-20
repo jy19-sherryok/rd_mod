@@ -12,6 +12,7 @@ def sources():
     from weapon_targets.china import sources as china_sources
     from weapon_targets.c625 import CARD, FBX, MASTER, VISUALS, WORK, BASE_ART, BASE, baseline
     files=[p for p in (ROOT/'development/tools/runtime').rglob('*') if p.suffix in ('.py','.h','.cpp','.cmd')]
+    files.extend(ROOT/'compaign/tools'/name for name in ('business.py','taipei.py','sync_units.py'))
     files += [ROOT/'development/tools/model_probe/prepare_c625.py',FBX,VISUALS,
               ROOT/'development/tools/controller/formats.py',ROOT/'development/tools/model_probe/shared_liveries.py',
               ROOT/'development/mod/shared_liveries.json',MASTER]

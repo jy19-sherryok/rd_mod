@@ -54,6 +54,9 @@ class CampaignTests(unittest.TestCase):
         for path, expected in state.items():
             self.assertEqual(ub.sha(ub.DIST / path), expected)
 
+    def test_unit_overlay_matches_main_mod(self):
+        ub.check_unit_overlay(ub.DIST, ub.BASE / "131544/NDF_Win.dat", ub.UNITS)
+
     def test_geography(self):
         with Image.open(ub.WORK / "regions.png") as im:
             for lon, lat, label in [

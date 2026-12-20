@@ -86,9 +86,9 @@ def flag_tgv(raw):
     return header + payload + bytes(-len(payload) % 4)
 
 
-def textures(out):
-    pack = WORK / "reserve-art.ppk"
-    pack.write_bytes(Edat(ART).get(PACK))
+def textures(out, *, art=ART, work=WORK):
+    pack = work / "reserve-art.ppk"
+    pack.write_bytes(Edat(art).get(PACK))
     arc = Edat(pack)
     entries = {k: arc.get(k) for k in arc.entries}
     for kind, path in FLAGS.items():
@@ -104,7 +104,7 @@ def textures(out):
     from edat_create import create
 
     create(pack, entries, pack)
-    create(out, {PACK: pack.read_bytes()}, ART)
+    create(out, {PACK: pack.read_bytes()}, art)
 
 
 def ref(b, i):

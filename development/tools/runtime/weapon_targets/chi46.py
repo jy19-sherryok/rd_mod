@@ -107,7 +107,10 @@ def visuals(e, compiled, units, result, cards):
                 if key == "HQ12":
                     (info,) = d.read(con["ref"])["WeaponInfos"]
                     inventory["WeaponInfos"] = [own(info["ref"], "ready-rails", Count=2)]
-                private = own(con["ref"], "carriage", MeshDescriptor=high, **inventory)
+                # Closed launchers have no external AA sockets. The engine also
+                # resolves unused inventory lookups during the startup pass.
+                lookup = high if key == "HQ12" else d.read(con["ref"])["MeshDescriptor"]
+                private = own(con["ref"], "carriage", MeshDescriptor=lookup, **inventory)
                 mods["MissileCarriage"] = e.ref(
                     e.selector(old["ref"], "chi46/" + row["id"] + "/inventory", Connoisseur=private)[0]
                 )
@@ -202,6 +205,11 @@ def verify(d, report, specs, spk, check):
             check_rotary(d, mods, art, key, key)
         if key == "HQ12":
             check_carriage(d, mods, art, cache(key).read_bytes())
+        elif "MissileCarriage" in mods and not spec.get("rotary"):
+            from weapon_targets.c625 import mesh
+            con = d.read(body(d, mods["MissileCarriage"]))["Connoisseur"]
+            assert d.read(con["ref"])["MeshDescriptor"] != mesh(d, art), key
+            assert not art.get("SubDepictionGenerators"), key
         if key in ("D055", "D052D", "D052DL", "D052C", "F054A", "F054B", "C056A"):
             manager = d.read(body(d, mods["WeaponManager"]))
             assert cfg["asm"] in {
