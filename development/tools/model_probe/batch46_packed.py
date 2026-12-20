@@ -122,6 +122,14 @@ def audit_lods(path, keys=None):
                     axis = [0, 0, 1] if k == "VTU" and label in {"prop1","prop2","prop3","prop4"} else [1, 0, 0]
                     assert np.allclose(pose[:, 2], axis, atol=0.0001), (k, label, pose)
                 locations[label] = pose.tolist()
+            if k in {"ORCA","ORCAVT","AGI815A","LPD071","GATE071"}:
+                for node,(_,xyz) in reg["nodes"].items():
+                    if node=="Cockpit":  # no pilot, no cockpit operator
+                        continue
+                    assert node.lower() in locations,(name,node)
+                    actual=np.asarray(locations[node.lower()])[:,3]
+                    goal=np.asarray(xyz)*[factor,-factor,factor]
+                    assert np.allclose(actual,goal,atol=.15),(name,node,actual,goal)
             sockets = {n for n in locations if n.startswith("runway_")}
             assert sockets == stands.get(name, set()), (name, sockets, stands.get(name))
             rigs.append({n: pose for n, pose in locations.items() if n not in sockets})

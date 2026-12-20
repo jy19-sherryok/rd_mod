@@ -1,5 +1,6 @@
 #pragma once
 #include "naval_policy.h"
+#include "naval_pairs.h"
 #include "native.h"
 #include "../fpv/live.h"
 
@@ -8,7 +9,6 @@ inline void* create(const rd::smoke::native::UnitPose&,rd::smoke::native::Float3
 }
 namespace rd::naval {
 using namespace rd::smoke::native;
-namespace data=rd::weapon_targets::data;
 using rd::fpv::native::module_by_vtable;
 using Log=void (*)(const char*,...);
 
@@ -47,19 +47,17 @@ inline void* __fastcall deploy(void* order,void*,unsigned owner,unsigned index,v
     auto matches=[](const void* d,const data::Guid& id){
         return d&&field<unsigned>(d)==0x19a8858&&!std::memcmp(static_cast<const unsigned char*>(d)+0xc,id.data(),id.size());
     };
-    const bool landing=matches(pair[0],data::landing_main);
-    if(pair[2]||(!landing&&!matches(pair[0],data::naval_main))||
-       (pair[1]&&!matches(pair[1],landing?data::landing_option:data::naval_option)))
-        return spawn(order,owner,index,group,out);
+    const auto* plan=pair[2]?nullptr:deck_purchase(pair[0],pair[1],matches);
+    if(!plan)return spawn(order,owner,index,group,out);
     struct Restore {
         void** pair;void* first;void* second;
         ~Restore(){pair[0]=first;pair[1]=second;}
     } restore{pair,pair[0],pair[1]};
     if(!pair[1]){
-        if(void* bare=rd::fpv::native::find_descriptor(landing?data::landing_ship:data::naval_solo))pair[0]=bare;
+        if(void* bare=rd::fpv::native::find_descriptor(plan->solo))pair[0]=bare;
     }else{
-        void* ship=rd::fpv::native::find_descriptor(landing?data::landing_ship:data::naval_ship);
-        void* heli=rd::fpv::native::find_descriptor(landing?data::landing_heli:data::naval_heli);
+        void* ship=rd::fpv::native::find_descriptor(plan->ship);
+        void* heli=rd::fpv::native::find_descriptor(plan->heli);
         if(logger)logger("naval: deployment index=%u ship=%p heli=%p",index,ship,heli);
         if(!ship||!heli)return nullptr;
         pair[0]=heli;pair[1]=ship;
@@ -79,10 +77,17 @@ inline bool is(void* u,const data::Guid& id) {
     const auto* d=field<const unsigned char*>(u,0x28);
     return d&&!std::memcmp(d+0xc,id.data(),id.size());
 }
-inline bool carrier(void* ship){return is(ship,data::naval_ship)||is(ship,data::landing_ship);}
-inline bool helicopter(void* heli){return is(heli,data::naval_heli)||is(heli,data::landing_heli);}
+inline const DeckPair* carrier(void* ship){
+    for(const auto& pair:deck_pairs)if(is(ship,pair.ship))return &pair;
+    return nullptr;
+}
+inline bool helicopter(void* heli){
+    for(const auto& pair:deck_pairs)if(is(heli,pair.heli))return true;
+    return false;
+}
 inline bool compatible(void* ship,void* heli){
-    return is(heli,is(ship,data::landing_ship)?data::landing_heli:data::naval_heli);
+    const auto* plan=carrier(ship);
+    return plan&&is(heli,plan->heli);
 }
 // The stock barge rendezvous searches for a beach on both sides of the
 // waterline. Only replace its two points for a single compatible deck.
@@ -97,7 +102,9 @@ inline Float3 socket_position(void* base,bool front=false) {
     alignas(16) float matrix[16]{};
     using Transform=float* (__thiscall*)(void*,float*);
     at<Transform>(0xb50580)(base,matrix);
-    const auto* socket=is(lookup(field<unsigned>(base,8)),data::landing_ship)?(front?forward_pad:aft_pad):data::deck_xyz;
+    auto* ship=lookup(field<unsigned>(base,8));
+    const auto* socket=is(ship,data::orca_ship)?orca_pad:
+        is(ship,data::landing_ship)?(front?forward_pad:aft_pad):data::deck_xyz;
     return deck_point(field<Float3>(base,0x30),matrix,socket);
 }
 inline bool __cdecl rendezvous(const unsigned* carrier,const unsigned* rider,Float3* hold,Float3* land,float range){
@@ -124,7 +131,9 @@ inline bool __cdecl rendezvous(const unsigned* carrier,const unsigned* rider,Flo
 }
 
 inline void* create_view(const UnitPose& parent,Float3 point) {
-    void* desc=rd::fpv::native::find_descriptor(is(parent.unit,data::landing_ship)?data::landing_parked:data::naval_parked,kSmokeDescriptorVtable);
+    const auto* plan=carrier(parent.unit);
+    if(!plan)return nullptr;
+    void* desc=rd::fpv::native::find_descriptor(plan->parked,kSmokeDescriptorVtable);
     void* link=module_by_vtable(parent.unit,0x199cb64);
     if(!desc||!link||field<unsigned>(link,0x10)==~0u)return nullptr;
     detail::NativeProperties props(point);

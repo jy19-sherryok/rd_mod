@@ -1,6 +1,7 @@
 """P1 print assembly and cross-platform mobile support bodies."""
 
 from batch47_armor import *
+from batch48_detail import eq_cab, launcher_kit, spg_kit, truck_fittings
 
 keys = "PCL181 PCL171 PHL03 PHL16 PHL11 PHZ89 PLZ07 PLZ89 EQ2102 SX2190 MV3 CHV DF17 HQ11 HQ16A HQ16B HQ16FE HQ6A HQ7B".split()
 
@@ -10,6 +11,18 @@ def cab(r, x, width=2.5, h=3.0, l=2.2):
     r.hull([(x - l, w, 0.87, h), (x - 0.39, w, 0.87, h), (x, w - 0.12, 0.95, h - 0.67)])
     r.box((x - l * 0.51, 0, h + 0.025), (l - 0.32, width - 0.04, 0.078))
     for s in [-1, 1]:
+        if r.k in ("PHL11","PHL16","HQ6A"):
+            r.box((x-.173,s*w*.464,h-.355),(.052,w*.882,.691),C,-3,-30)
+            r.tube((x+.01,s*w*.23,h-.613),(x-.124,s*w*.658,h-.408),.015,C,-3,7)
+            r.tube((x-.086,s*w*.425,h-.469),(x-.154,s*w*.838,h-.351),.018,C,-3,7)
+            r.box((x-l*.46,s*w,h-1.359),(.45*l,.047,.659))
+            r.box((x-l*.353,s*(w+.037),h-.62),(.043,.04,.784))
+            for z in (h-1.078,h-1.407):
+                r.box((x-.243*l,s*(w+.038),z),(.086,.049,.053),C,-5)
+            for j in range(3):
+                r.box((x-l*.823,s*w,h-1.238+j*.097),(.366,.052,.046),C,-5)
+            r.box((x+.133,s*w*.782,1.219),(.028,.305,.118),C,-6)
+            r.box((x+.099,s*w*.777,1.408),(.067,.22,.084),C,-8)
         r.box((x - 0.162, s * w * 0.464, h - 0.356), (0.057, w * 0.843, 0.624), C, -4, -30)
         r.box((x - l * 0.46, s * (w + 0.013), h - 0.62), (l * 0.43, 0.044, 0.76), C, -4)
         r.box((x - l * 0.62, s * (w + 0.033), h - 1.18), (0.24, 0.052, 0.06), C, -3)
@@ -22,6 +35,7 @@ def cab(r, x, width=2.5, h=3.0, l=2.2):
 
 
 def truck(r, length, axles, w=2.52, rad=0.59):
+    truck_fittings(r, axles, w, rad, length)
     r.box((0, 0, 0.872), (length, w * 0.74, 0.53), C, -5)
     r.box((0, 0, 1.235), (length, w, 0.173))
     for i, x in enumerate(axles):
@@ -67,6 +81,14 @@ def pcl(r, big):
                 segment(r, i, (0.86, 1.046 * s, 1.741 + (i - 15) * 0.571), (3, 1, 2), (1.79, 0.56, 0.578))
             segment(r, 44, (-4.17, s * 0.876, 0.993), (-2, 1, 3), (0.69, 0.823, 1.38))
             r.box((4.398, s * 0.616, 2.5), (0.21, 1.13, 0.722), C, -4, -14)
+            r.box((3.553,s*1.365,2.516),(1.043,.093,.526),C,-4)
+            r.box((3.673,s*1.414,2.51),(.053,.042,.565))
+            r.box((3.117,s*1.398,2.104),(.208,.063,.048),C,-3)
+            r.tube((4.284,s*1.239,2.688),(4.417,s*1.547,2.564),.027,C,-3)
+            r.box((4.426,s*1.544,2.409),(.087,.201,.391),C,-5)
+            r.box((4.587,s*1.032,1.263),(.103,.406,.214),C,-6)
+        for j in range(6):
+            r.box((4.587,0,1.346+j*.109),(.064,1.336,.06),C,-3)
         r.box((-0.74, 0, 0.838), (7.75, 1.73, 0.455), C, -5)
         r.box((3.714, 0, 1.038), (1.697, 2.06, 0.697))
         r.box((4.284, 0, 1.462), (0.54, 2.616, 0.984))
@@ -172,6 +194,7 @@ def build(k):
                     r.box((0.118 + i * 0.418, 0, 2.62), (0.067, 2.827, 0.096), C, -5)
                 grid(r, -1.614, 2.511, 10, 4, 3.51, 0.226)
             elif k == "PLZ07":
+                spg_kit(r)
                 d = r.add(k, (-2, 1, 3), scale=69.9, base=False, pick=lambda g, *_: np.isin(g, [3, 7]))
                 v, t, g, m = d
                 v[g == 7] += [-1.02, 0, 1.582]
@@ -201,7 +224,10 @@ def build(k):
         else:
             mv = k == "MV3"
             truck(r, 8.42 if mv else 7.91, [2.79, -1.378, -2.81])
-            cab(r, 4.253 if mv else 3.9, 2.5, 3.26 if mv else 2.89, 2.36 if mv else 2.01)
+            if mv:
+                cab(r, 4.253, 2.5, 3.26, 2.36)
+            else:
+                eq_cab(r)
             if mv:
                 r.box((-1.115, 0, 1.723), (5.697, 2.372, 0.779))
                 r.hull(
@@ -270,11 +296,14 @@ def air_defense(r, k):
         parts = groups(g)
         # Re-seat the erected launch cells on the hinge of the driving configuration.
         arm = np.isin(m, [7, 8, 10])
-        v[arm] = (v[arm] - [-7.01, 0, 0.38]) @ rot("y", 90) + [-5.63, 0, 2.18]
+        hinge = np.array([-5.14, 0, 1.62])
+        deployed = v[arm] + [0, 0, .35]
+        v[arm] = (deployed - hinge) @ rot("y", 90) + hinge
+        assert np.allclose((v[arm] - hinge) @ rot("y", -90) + hinge, deployed, atol=1e-5)
         parts[arm] = B
         parts[(m == 9) & (v[:, :, 2].mean(1) > 5.17)] = R
         r.node(R, (2.21, 0, 5.17))
-        r.pivot((-5.63, 0, 2.18), tip=(-1.68, 0, 2.18))
+        r.pivot(hinge, tip=(-2.05, 0, 3.44))
         r.commit(d, parts)
         r.rolling = True
     elif k == "HQ7B":
@@ -326,7 +355,8 @@ def air_defense(r, k):
             r.commit(d, keep=(x > 2.847) & (z > 1.371))
             r.box((4.141, 0, 1.644), (2.513, 2.952, 0.677))
             r.box((-0.941, 0, 1.566), (8.613, 2.868, 0.516))
-            r.tube((-4.966, -1.437, 2.837), (-4.966, 1.437, 2.837), 0.142, C, -5)
+            hinge = (-4.50, 0, 1.13)
+            r.tube((-4.50, -1.437, 1.13), (-4.50, 1.437, 1.13), 0.142, C, -5)
             r.box((2.242, 0, 1.872), (0.647, 2.439, 1.342))
             for side in (-1, 1):
                 r.box((-4.96, 1.307 * side, 2.27), (0.528, 0.157, 1.19))
@@ -339,8 +369,19 @@ def air_defense(r, k):
                     r.box((x0, side * 1.443, 1.584), (0.189, 0.069, 0.324), C, -5)
             for i in range(6):
                 r.box((5.429, 0, 1.604 + 0.106 * i), (0.095, 1.452, 0.059), C, -3)
+            launcher_kit(r)
             z = 2.837
-            r.pivot((-4.966, 0, z), tip=(1.269, 0, z))
+            r.pivot(hinge, tip=(1.46, 0, z))
+            for sign in (-1, 1):
+                y = 1.29 * sign
+                r.tube((-4.50, y, 1.13), (-4.43, y, 1.99), .106, B)
+                r.tube((-4.50, y, 1.13), (-3.61, y, 1.97), .072, B, -5)
+                for x0 in (-4.59, -3.35, -1.68, .32, 1.18):
+                    r.box((x0, sign * 1.243, z), (.106, .087, 1.624), B)
+                    if sign == 1:
+                        r.box((x0, 0, z + .787), (.11, 2.53, .073), B)
+                    for h in (z - .61, z + .56):
+                        r.tube((x0, sign*1.267,h), (x0,sign*1.313,h),.043,B,-5,8)
             for i in range(3):
                 for j in [-1, 1]:
                     y = (i - 1) * 0.797
@@ -352,7 +393,11 @@ def air_defense(r, k):
                         r.tube((1.481, y, h), (1.581, y, h), 0.366, B, -5)
             r.box((-1.875, 0, z - 0.876), (6.38, 2.672, 0.168), B)
             for y in (-1.35, 1.35):
-                r.box((-1.65, y, z - 0.228), (5.791, 0.093, 0.386), B, -5)
+                for z0 in (z - .456, z + .057):
+                    r.box((-1.79, y, z0), (6.147, .098, .107), B)
+                for j in range(8):
+                    r.box((-4.446 + j*.759, y, z-.195), (.91,.071,.069), B, -5,
+                          -34.1 if j%2 else 34.1)
                 if k != "HQ16A":
                     r.box((1.876, y * 0.736, 2.36), (0.526, 0.581, 1.58))
             r.box((5.022, 0, 2.755), (0.76, 2.51, 0.989))

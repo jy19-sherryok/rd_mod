@@ -36,6 +36,8 @@ FILES = dict(
     D052D="052D*.skp",
     F054B="054B*.3mf",
     C056A="056A.3mf",
+    AGI815A="815A*793*.3mf",
+    ORCA="虎鲸号.3mf",
 )
 
 

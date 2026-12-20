@@ -1,5 +1,5 @@
 """Unpack the provided SketchUp 071, excluding both complete aircraft nodes.
-Run with Python, then export_071.py with Blender. No downloaded dependencies.
+Run with Python, then batch46_export.py LPD071 GATE071 with Blender.
 """
 from PIL import Image, ImageOps
 from pathlib import Path
@@ -94,4 +94,5 @@ for key,a in out.items():
  m=np.concatenate(a)
  print(key,len(m),m[:,:,:3].min((0,1)),m[:,:,:3].max((0,1)))
  np.save(art/(key+'.npy'),m)
- atlas.save(art/(key+'_paint.png'))
+from batch48_landing import prepare
+prepare(art,atlas)

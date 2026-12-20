@@ -60,7 +60,7 @@ def repair_print(v, t):
     return np.vstack((v[other], xyz[new])), np.vstack((t[other], t.reshape(-1, 2)[first[new]]))
 
 
-def split(parent, v, t, n=4600):
+def split(parent, v, t, n=4600, continuous=None):
     # Simplify a connected surface before slicing the vertex buffers so
     # adjacent panels cannot drift apart at LOD boundaries.
     _, ix = np.unique(v.reshape(-1, 3).round(5), axis=0, return_inverse=True)
@@ -69,6 +69,7 @@ def split(parent, v, t, n=4600):
     ids = np.unique(a, axis=0, return_index=True)[1]
     ids = np.sort(ids[np.all(np.diff(a[ids], axis=1) > 0, axis=1)])
     print(parent.name, "welded", len(v) - len(ids), flush=True)
+    normals = None
     if len(ids) > 52000:
         o = node("Simplify")
         shape(o, v[ids], t[ids], 52000)
@@ -77,6 +78,8 @@ def split(parent, v, t, n=4600):
         tri = np.array([p.vertices[:] for p in m.polygons])
         v = np.array([p.co[:] for p in m.vertices])[tri]
         t = np.array([l.uv[:] for l in m.uv_layers.active.data]).reshape(-1, 3, 2)
+        if continuous:
+            normals = np.array([c.vector[:] for c in m.corner_normals]).reshape(-1, 3, 3)
         bpy.data.objects.remove(obj, do_unlink=True)
         bpy.data.objects.remove(o, do_unlink=True)
         ids = np.arange(len(v))
@@ -85,6 +88,15 @@ def split(parent, v, t, n=4600):
     for j, b in enumerate(np.array_split(ids, int(np.ceil(len(ids) / n)))):
         part = parent if not j else node(parent.name + "Part" + str(j), parent)
         shape(part, v[b], t[b], n)
+        if normals is not None:
+            mesh = bpy.data.objects[part.name + "_geometry"].data
+            points = np.asarray([p.co[:] for p in mesh.vertices])
+            actual = points[np.array([p.vertices[:] for p in mesh.polygons])]
+            assert np.allclose(actual, v[b], atol=2e-6)
+            mesh.normals_split_custom_set(normals[b].reshape(-1, 3).tolist())
+            mesh.update()
+    if continuous:
+        np.savez(out / (continuous + "-skin.npz"), v=v[ids]/M, t=t[ids])
 
 
 def pieces(k, base):
@@ -285,7 +297,7 @@ def build(k):
         ("Fx_Stress_02", (-2, -1, 0.54)),
     ]:
         node(name, base, p)
-    split(base, v[~prop], t[~prop])
+    split(base, v[~prop], t[~prop], continuous=k if k in ("F35A", "F35N") else None)
     if prop.any():
         from math import pi
         from mathutils import Matrix

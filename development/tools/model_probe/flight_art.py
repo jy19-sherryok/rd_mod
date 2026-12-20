@@ -126,6 +126,8 @@ def orient(k):
     }[s]
     scale = length / (hi[0] - lo[0])
     v = (v - mid) * [scale, span / (hi[1] - lo[1]), scale]
+    if s == "F35":
+        v = blend_root(v)
     if s == "F15" and k == "F15B":
         v[:, :, 0] += np.clip((v[:, :, 0] - 9.7) * 0.3, 0, 0.24)
         v[:, :, 0] = (v[:, :, 0] - 0.12) * length / (length + 0.24)
@@ -150,6 +152,35 @@ def orient(k):
     good = np.linalg.norm(np.cross(b - a, c - a), axis=1) > 1.0e-9
     v, t, m, prop = v[good], t[good], m[good], prop[good]
     return v, t, m, prop, images
+
+
+def blend_root(v):
+    """Fair the re-entrant lip on the two printed wing roots, in metres.
+
+    At station -3.2 the lip overhangs by 68 mm and drops 98 mm. Spread
+    the two edges spanwise before easing the upper contour. Work on unique
+    positions so opposite UV islands and both sides stay welded.
+    """
+    xyz, ix = np.unique(v.reshape(-1, 3), axis=0, return_inverse=True)
+    x, y, z = xyz.copy().T
+    def ramp(t):
+        t = np.clip(t, 0, 1)
+        return t*t*(3-2*t)
+    a = abs(y)
+    chord = ramp((x+4.52)/.91) * ramp((.88-x)/.89)
+    shoulder = ramp((a-1.11)/.53) * ramp((2.42-a)/.53)
+    core = .173 + .023*x
+    height = ramp((z+.14)/.132)*ramp((.41-z)/.17)
+    # A spanwise shear unfolds the negative slope without changing the
+    # leading edge profile, wing tips, tailplanes or lower intake geometry.
+    dy = -.191 * np.tanh((z-core)*21) * shoulder * chord * height
+    a += dy
+    skin = .163 + .035*x + (.086-.024*x)*(1-ramp((a-1.05)/1.21))
+    ease = ramp((a-.99)/.49)*ramp((2.36-a)/.42) * chord
+    ease *= ramp((z-core+.123)/.063)*ramp((.36-z)/.135)
+    xyz[:,1] = np.sign(y)*a
+    xyz[:,2] += (skin-z)*ease*.84
+    return xyz[ix.reshape(-1)].reshape(v.shape)
 
 
 def star(draw, x, y, r):
@@ -344,6 +375,11 @@ def project(k, img, v, m, rng):
     n = np.cross(b - a, c - a)
     x, y, z = v.transpose(2, 0, 1)
     top = abs(n[:, 2]) > np.linalg.norm(n, axis=1) * 0.41
+    if k in ("F35A", "F35N"):
+        # Keep the upper fillet on the main wing's UV chart through the bend.
+        top |= ((np.abs(y).min(1)>1.01) & (np.abs(y).max(1)<2.58)
+                & (x.min(1)>-4.48) & (x.max(1)<1.15)
+                & (z.min(1)>-.012) & (z.max(1)<.39) & (n[:,2]>0))
     u = 1536 + x * (2980 / length)
     w = np.where(
         top[:, None],

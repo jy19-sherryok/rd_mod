@@ -512,6 +512,14 @@ def assemble(key):
         t = np.concatenate([t, np.zeros((len(v) - len(t), 3, 2), "f")])
         m = np.concatenate([m] + [np.full(len(a), col, "i") for a, bone, col in extras])
         parts = np.concatenate([parts] + [np.full(len(a), bone, dtype="<U24") for a, bone, col in extras])
+    if key == "F054A":
+        # Scaling the donor above the world origin also scaled its water
+        # plane. Translate every attachment except the origin and wake.
+        dz = 7.12 * (1.0 - .91) * s
+        v[:,:,2] -= dz
+        for tag, (_, pos) in nodes.items():
+            if tag not in ("Chassis", "Fx_Sillage"):
+                pos[2] -= float(dz)
     if k in ("AFT09", "ZSL92", "C625", "S300C", "S400C", "HQ12", "HQ9", "CJ1K", "CJ100") or key == "HQ17A":
         from batch46_truck import wheels
 
@@ -551,9 +559,12 @@ def assemble(key):
         if gear:
             groups[:] = "Chassis"
         uv = atlas(out, k, p, t[sel], m[sel], kind, groups)
+        from batch48_paint import RIMS
+        rolling = np.char.startswith(groups, "Roue_") if out in RIMS else False
         for col, i in ((-3, 0), (-4, 2), (-5, 7), (-6, 4)):
             res = 1024 if gear else 2048
-            uv[m[sel] == col] = [(i * 16 + 8) / res, 1 - 7.5 / res]
+            if out not in ("AG600", "KJ600"):
+                uv[(m[sel] == col) & np.logical_not(rolling)] = [(i * 16 + 8) / res, 1 - 7.5 / res]
         files = {"Chassis": nodes["Chassis"]} if gear else nodes
         np.savez(dest / "prepared.npz", v=p, t=uv, parts=groups)
         desc = dict(

@@ -27,6 +27,11 @@ def check(key):
     rig = rigs[0] if rigs else None
     names = {b.name.lower() for b in rig.data.bones} if rig else {"chassis"}
     assert not any("pilot" in n for n in names)
+    if key in {"ORCA","ORCAVT","AGI815A","LPD071","GATE071"}:
+        # Custom leaf sockets can exist in the exported FBX but be discarded
+        # when the importer publishes its own armature.
+        required={n.lower() for n in desc["nodes"] if n!="Cockpit"}
+        assert required <= names,(key,sorted(required-names))
     chunks = []
     bones = []
     uvs = []

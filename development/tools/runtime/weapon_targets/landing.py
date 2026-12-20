@@ -8,10 +8,16 @@ from weapon_targets.naval import preview_route, verify_route
 DECK=['rd_071_deck']
 HULL='LPD071'
 GATE='GATE071'
+STATIONS=(1,7,8,9,10)
 
 
-def mesh_path(key):
-    return f'GameData:/Assets/3D/Units/ZZ_XJU9_{key}_CHI/ZZ_XJU9_{key}_CHI.Ase2NdfBin'
+def mesh_path(key,level=0):
+    stem=f'ZZ_XJU9_{key}_CHI'
+    if level==2:
+        return f'GameData:/Assets/3D/Units/CHI/LODS/{stem}_low.Ase2NdfBin'
+    if level==1:
+        stem+='_mid'
+    return f'GameData:/Assets/3D/Units/{stem}/{stem}.Ase2NdfBin'
 
 
 def build(packed,r,cfg,labels):
@@ -45,8 +51,8 @@ def build(packed,r,cfg,labels):
             cards.append(row)
         return u
     def visual(key):
-        mesh=cp(75490,key+'/mesh',FileName=mesh_path(key))
-        return [cp(i,key+'/'+str(i),MeshDescriptor=mesh) for i in (75480,75481,75482)]+[ref(100742)]
+        meshes=[cp(75490,f'{key}/mesh/{j}',FileName=mesh_path(key,j)) for j in range(3)]
+        return [cp(75480+j,f'{key}/view/{j}',MeshDescriptor=mesh) for j,mesh in enumerate(meshes)]+[ref(100742)]
     def marker(k,template):
         dep=cp(44294,k+'/dep',DepictionTemplate=template)
         art=cp(31397,k+'/art',Depiction=dep,PickableObject=False)
@@ -57,11 +63,35 @@ def build(packed,r,cfg,labels):
     gate=cp(89825,'gate',DepictionAlternatives=visual(GATE),Operators=[ref(58991)])
     parked=cp(89825,'parked',DepictionAlternatives=[ref(i) for i in (77001,77002,77003,100742)],
               Operators=[ref(58991)])
-    hullmesh=cp(89780,'ship/mesh',FileName=mesh_path(HULL))
-    hullviews=[cp(i,'ship/'+str(i),MeshDescriptor=hullmesh) for i in range(74415,74421)]
+    hulls=[cp(89780,f'ship/mesh/{j}',FileName=mesh_path(HULL,j)) for j in range(3)]
+    hullmesh=hulls[0]
+    hullviews=[cp(74415+j,f'ship/view/{j}',MeshDescriptor=hulls[j%3]) for j in range(6)]
     door=cp(74519,'preview/door',Anchor='SternGate',Depiction=gate)
+    # Preserve the stock naval channel numbers through the effect graph.
+    # AK-176 on Tarantul III, four individual AK-630 mounts on Sovremenny.
+    turrets=[]
+    operators=[ref(58991)]
+    actions=[]
+    for slot,tag in enumerate(STATIONS):
+        donor=mods(20286 if not slot else 20285)
+        wm=d.read(body(d,donor['WeaponManager']))
+        tr,=[p for p in wm['TurretDescriptorList'] if d.read(p['ref'])['TagIndex']==tag]
+        mounted,=d.read(tr['ref'])['MountedWeaponDescriptorList']
+        weapon=d.read(mounted['ref'])
+        assert weapon['Ammunition']['ref']==(89686 if slot else 89683)
+        arm=cp(mounted['ref'],f'gun/{tag}',SalvoStockIndex=slot,SalvoStockIndex_ForInterface=int(slot!=0))
+        # FBX reflects Y in the game coordinate system. The two sides of our
+        # deck are reversed relative to the stock channel numbers.
+        facing={'AngleRotationBase':-d.read(tr['ref'])['AngleRotationBase']} if slot else {}
+        turrets.append(cp(tr['ref'],f'mount/{tag}',MountedWeaponDescriptorList=[arm],**facing))
+        app=d.read(body(d,donor['ApparenceModel']))
+        source=d.read(d.read(app['Depiction']['ref'])['DepictionTemplate']['ref'])
+        op,=[a for a in source['Operators'] if d.read(a['ref']).get('OperatorId')==f'tourelle{tag}']
+        operators.append(op)
+        event,=[a for a in source['Actions'] if a[0][0]==weapon['EffectTag']]
+        actions.append(event)
     def art(key,sub):
-        tpl=cp(55563,key+'/tpl',DepictionAlternatives=hullviews,Operators=[ref(58991)],SubDepictions=sub,Actions=[])
+        tpl=cp(55563,key+'/tpl',DepictionAlternatives=hullviews,Operators=operators,SubDepictions=sub,Actions=actions)
         return cp(30758,key+'/art',Depiction=cp(43659,key+'/dep',DepictionTemplate=tpl))
     # The ship's native transport slot is helicopter-only. No barge passenger
     # can get into it. Well-deck cargo is owned by a separate manifest.
@@ -71,12 +101,15 @@ def build(packed,r,cfg,labels):
              Transporter=sel(m['Transporter'],'071/slot',Categories=DECK),
              Damage=sel(m['Damage'],'071/hp',MaxDamages=250.,MaxHPForHUD=17,IsTargetableAsBoat=True),
              MouvementHandler=mods(20285)['MouvementHandler'],
-             WeaponManager=sel(m['WeaponManager'],'071/transport',TurretDescriptorList=[],Salves=[-1]*29),
+             TurretSkeleton=cp(30727,'071/axes',MeshDescriptor=hullmesh),
+             WeaponManager=sel(m['WeaponManager'],'071/transport',TurretDescriptorList=turrets,
+                               HasMainSalvo=True,SalvoIsMainSalvo=[True,False,False,False],
+                               Salves=[8,28,28,28,28]+[-1]*24),
              ApparenceModel=art('sea',[]))
     cm.update(Label=sel(cm['Label'],'071/label',CompanyName=title),UnitListCompany=ref(59731),
               TransporterCompany=sel(cm['TransporterCompany'],'071/load',LoadRadius=26000.),
-              ModernWarfareOrderable=sel(cm['ModernWarfareOrderable'],'071/orders',CanMerge=False,CanShoot=False,
-                                         CanAttack=False,CanMoveAndAttack=False))
+              ModernWarfareOrderable=sel(cm['ModernWarfareOrderable'],'071/orders',CanMerge=False,CanShoot=True,
+                                         CanAttack=True,CanMoveAndAttack=True))
     attr=dict(NameInMenuToken=title,ProductionYear=2007,ProductionPrice=[cfg['price']]*5,
               MaxDeployableAmount=cfg['available'],MaxPacks=1,ShowInMenu=[True]*5,VitesseCombat=26000.)
     live=make(ship,'LPD071_Sea',m,cm,**attr)
@@ -110,10 +143,11 @@ def build(packed,r,cfg,labels):
     # role/era filter set even when the player has not checked a filter.
     main=dict(primary,TypeUnit=sel(primary['TypeUnit'],'preview/type',NameInMenuToken=title,GenerateName=False),
               ApparenceModel=art('preview',[door]),Damage=m['Damage'],WeaponManager=m['WeaponManager'],
+              TurretSkeleton=m['TurretSkeleton'],
               MouvementHandler=m['MouvementHandler'],
               Transportable=cp(22559,'071/choice',Categories=['rd_071_choice'],
                                TransportListAvailableForSpawn=[option],TransportedTexture=badge))
-    for k in ('CommandManager','TurretSkeleton','MissileCarriage'):
+    for k in ('CommandManager','MissileCarriage'):
         main.pop(k,None)
     mc=mods(company(regular))
     mc['Label']=sel(mc['Label'],'preview/label',CompanyName=title)
@@ -158,12 +192,15 @@ def build(packed,r,cfg,labels):
         assert [d.read(a['ref'])['SelectorId'] for a in lod]==['high','mid','low']
         template=cp(89825,key+'/tpl',DepictionAlternatives=lod+[ref(100742)],Operators=[ref(58991)])
         views[key.lower()]=marker('Exit'+key,template)
+    from weapon_targets import coast
+    new=coast.build(e,r,cfg,mods,company,cp,sel,make,marker,name)
+    cards.sort(key=lambda row:row["serializer_id"])
     serial,cat=(r['c625'][k] for k in ('serializer','catalog'))
     ids=d.read(serial)['PactUnitIds']
     assert not set(dict(ids)).intersection(a['serializer_id'] for a in cards)
     e.patch(serial,PactUnitIds=ids+[[a['serializer_id'],ref(a['unit'])]for a in cards])
     e.patch(cat,PlayableUnits=d.read(cat)['PlayableUnits']+[ref(a['unit']) for a in cards])
-    r['landing']=dict(**views,cards=cards,main=choice,option=option['ref'],ship=live['ref'],heli=flyer['ref'],
+    r['landing']=dict(**views,**new,cards=cards,main=choice,option=option['ref'],ship=live['ref'],heli=flyer['ref'],
                       parked=marker('Z9Parked',parked),gate=marker('SternGate',gate),boat=ship,fare=d.read(ship)['ProductionPrice'][0],tickets=tickets)
     return export_units(e.finish()[0],deployed)
 
@@ -172,18 +209,25 @@ def header(info,guid):
     lines=[f'inline const Guid landing_{k}{guid(info[k])};' for k in ('main','option','ship','heli','parked','gate','boat','barge','swimmer')]
     lines.append(f'inline constexpr unsigned landing_fare={info["fare"]};')
     lines+=['inline const std::array<Guid,3> landing_loads{{'+','.join('Guid'+guid(c['donor'])for c in info['tickets'])+'}};']
+    lines.extend(f'inline const Guid orca_{k}{guid(info["orca"][k])};' for k in ('main','option','ship','heli','parked'))
+    agi=info['agi815']
+    lines.extend([f'inline const Guid agi815_unit{guid(agi["unit"])};',
+                  f'inline constexpr float agi815_radius_m={float(agi["radius_m"])}f;',
+                  f'inline constexpr float agi815_ew_multiplier={float(agi["ew_multiplier"])}f;'])
     return lines
 
 
 def verify(d,r,cfg):
     info=r['landing']
+    from weapon_targets import coast
+    coast.verify(d,r,cfg)
     verify_route(d,info)
     def mods(i):
         return dict(d.read(i)['Modules'])
     def tpl(i):
         app=d.read(body(d,mods(i)['ApparenceModel']))
         return d.read(d.read(app['Depiction']['ref'])['DepictionTemplate']['ref'])
-    assert [c['serializer_id'] for c in info['cards']]==list(range(1023,1028))
+    assert [c['serializer_id'] for c in info['cards']]==list(range(1023,1028))+[1268,1269,1270]
     label=mods(d.read(body(d,mods(cfg['helicopter'])['CompanyUnit']))['CompanyDescriptor']['ref'])['Label']
     badge=d.read(body(d,label))['RTSTexture']
     assert '/LabelIcons/RTS/' in d.read(badge['ref'])['FileName']
@@ -201,12 +245,36 @@ def verify(d,r,cfg):
     assert not tpl(info['heli']).get('SubDepictions')
     assert not tpl(info['ship']).get('SubDepictions')
     for k in ('ship','main','gate'):
-        for alt in tpl(info[k])['DepictionAlternatives'][:3]:
+        for level,alt in enumerate(tpl(info[k])['DepictionAlternatives'][:3]):
             mesh=d.read(alt['ref'])['MeshDescriptor']['ref']
-            assert d.read(mesh)['FileName']==mesh_path(GATE if k=='gate' else HULL)
+            assert d.read(mesh)['FileName']==mesh_path(GATE if k=='gate' else HULL,level)
     for k in ('ship','main'):
         u=d.read(info[k])
         assert u['MaxDeployableAmount']==cfg['available'] and u['ProductionPrice'][0]==cfg['price']
+        parts=mods(info[k])
+        sk=d.read(parts['TurretSkeleton']['ref'])
+        assert d.read(sk['MeshDescriptor']['ref'])['FileName']==mesh_path(HULL)
+        manager=d.read(body(d,parts['WeaponManager']))
+        assert manager['Salves']==[8,28,28,28,28]+[-1]*24
+        mounts=[d.read(t['ref']) for t in manager['TurretDescriptorList']]
+        assert tuple(t['TagIndex'] for t in mounts)==STATIONS
+        model=tpl(info[k])
+        ops=[d.read(t['ref']) for t in model['Operators'][1:]]
+        assert len(ops)==len(model['Actions'])==len(mounts)
+        for slot,(mount,op,event) in enumerate(zip(mounts,ops,model['Actions'])):
+            tag=mount['TagIndex']
+            if slot: assert (mount['AngleRotationBase']>0)==(tag in (7,10))
+            gun,=mount['MountedWeaponDescriptorList']
+            arm=d.read(gun['ref'])
+            assert arm['Ammunition']['ref']==(89686 if slot else 89683)
+            assert arm.get('SalvoStockIndex',0)==slot and arm.get('SalvoStockIndex_ForInterface',0)==int(slot!=0)
+            assert op['ZAxisNode']==f'Tourelle_{tag:02}' and op['YAxisNode']==f'Axe_Canon_{tag:02}'
+            assert event[0][0]==arm['EffectTag']==f'weapon_effet_tag{tag}'
+            fx=d.read(d.read(event[1]['ref'])['SubHappenings'][0]['ref'])
+            assert d.read(fx['ActionDescriptor']['ref'])['SousMobile'].lower()==f'fx_tourelle{tag}_tir_01'
+    orders=mods(d.read(body(d,mods(info['ship'])['CompanyUnit']))['CompanyDescriptor']['ref'])
+    commands=d.read(body(d,orders['ModernWarfareOrderable']))
+    assert all(commands[k] for k in ('CanShoot','CanAttack','CanMoveAndAttack','CanUnloadFromTransport'))
     assert d.read(body(d,mods(info['ship'])['Transporter']))['Categories']==DECK
     assert d.read(body(d,mods(info['main'])['TypeUnit']))['Filters']==d.read(body(d,mods(20289)['TypeUnit']))['Filters']
     for i in [info['main']]+[t['unit'] for t in info['tickets']]:

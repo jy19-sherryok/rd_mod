@@ -8,7 +8,7 @@ from flight_import import run, mod
 from toolkit_client import Client
 import shutil
 
-KEYS = "AFT09 AFT10 ZBD03 ZBD05 ZBD05A VN20 ZSL92 ZSL92B Z92FS C625 HQ9 HQ9B HQ17 HQ17A PGZ09 S300C S400C HQ12 CJ1K CJ100 CH901 Z19H Z21H KJ600 LGKJ600 AG600 LGAG600 D055 D052C D052D D052DL F054A F054B C056A".split()
+KEYS = "AFT09 AFT10 ZBD03 ZBD05 ZBD05A VN20 ZSL92 ZSL92B Z92FS C625 HQ9 HQ9B HQ17 HQ17A PGZ09 S300C S400C HQ12 CJ1K CJ100 CH901 Z19H Z21H KJ600 LGKJ600 AG600 LGAG600 D055 D052C D052D D052DL F054A F054B C056A AGI815A ORCA ORCAVT".split()
 
 
 def stage(prefix="fa46c0de"):
@@ -30,16 +30,22 @@ def stage(prefix="fa46c0de"):
         w.write_text(txt, encoding="utf8", newline="\n")
 
 
-def effects():
+def effects(keys=None):
     """Give the disposable carrier one channel per imported muzzle group.
     The actual unit's turrets and actions are built solely from the retail donor.
     """
-    for k in KEYS:
-        desc = json.loads((OUT / k / "rig.json").read_bytes())
-        groups = {int(m[1]) for name in desc["nodes"] if (m := re.match(r"Fx_Tourelle_?0?(\d+)_Tir_", name))}
+    for k in (keys or KEYS):
+        if k in {"LPD071", "F35A", "F35N", "AGI815A", "ORCA", "ORCAVT"}:
+            # The importer's effect replay resolves actual sockets, including
+            # nonconsecutive channels and legacy flight rig anchors.
+            data=(mod / f"assets/meshes/xju9_{k.lower()}_chi.fbx").read_bytes()
+            groups={int(tag) for tag in re.findall(rb"fx_tourelle_?0?(\d+)_tir_", data, re.I)}
+        else:
+            desc = json.loads((OUT / k / "rig.json").read_bytes())
+            groups = {int(m[1]) for name in desc["nodes"] if (m := re.match(r"Fx_Tourelle_?0?(\d+)_Tir_", name))}
         if len(groups) < 2:
             continue
-        assert groups == set(range(1, len(groups) + 1))
+        assert 1 in groups
         path = mod / f"source/units/XJU9_{k}_CHI.unit.wsd"
         text = path.read_text(encoding="utf8")
         if text.count(" TTurretUnitDescriptor (") == len(groups):
@@ -49,7 +55,7 @@ def effects():
         b = text.index("\n            ]\n            Salves", a)
         original = text[a:b]
         rows = [original]
-        for i in range(2, len(groups) + 1):
+        for i in sorted(groups - {1}):
             copy = original.replace("@object_232", f"@object_{2000 + i * 2}").replace(
                 "@object_233", f"@object_{2001 + i * 2}"
             )

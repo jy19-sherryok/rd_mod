@@ -182,9 +182,11 @@ class Rig:
                 audit(xyz, parts, name, dest / "draft", w=270, h=153)
                 continue
             mapped = atlas(name, palette.name, xyz, uv, mat, self.kind, parts)
+            from batch48_paint import RIMS
+            rolling = np.char.startswith(parts, "Roue_") if name in RIMS else False
             res = 1024 if gear else 2048
             for color, index in [(-3, 0), (-4, 2), (-5, 7), (-6, 4), (-7, 5), (-8, 6)]:
-                mapped[mat == color] = [(index * 16 + 8) / res, 1 - 7.5 / res]
+                mapped[(mat == color) & np.logical_not(rolling)] = [(index * 16 + 8) / res, 1 - 7.5 / res]
             np.savez(dest / "prepared.npz", v=xyz, t=mapped, parts=parts)
             (dest / "rig.json").write_text(json.dumps(desc, indent=2), encoding="utf8")
 

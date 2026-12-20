@@ -28,6 +28,18 @@ def build(key):
     v = a["v"] * scale
     t = a["t"]
     groups = a["parts"]
+    if key in ("LPD071","ORCA"):
+        # Toolkit discards unweighted custom sockets. Rigidly attach a patch
+        # of the existing deck to its fixed locator, without adding surfaces.
+        groups=groups.astype("<U32")
+        for socket in ("HeliSpot","SternGate"):
+            if socket not in d["nodes"]:
+                continue
+            p=np.asarray(d["nodes"][socket][1])
+            large=np.linalg.norm(np.cross(v[:,1]-v[:,0],v[:,2]-v[:,0]),axis=1)>.005
+            idx=np.flatnonzero((groups=="Chassis") & large)
+            score=np.max(np.linalg.norm(a["v"][idx]-p,axis=2),axis=1)
+            groups[idx[np.argsort(score)[:12]]]=socket
     if key.startswith("LG"):
         sc.floor = float(v[:, :, 2].min())
 
@@ -134,6 +146,9 @@ def build(key):
             start = idx.argmin(1)
             cycled = np.take_along_axis(idx, (start[:, None] + np.arange(3)) % 3, axis=1)
             ids = ids[np.sort(np.unique(cycled, axis=0, return_index=True)[1])]
+        if key in ("AG600", "KJ600"):
+            from batch48_air import aircraft_uv
+            uv = aircraft_uv(key, tri / scale, np.full(len(tri), name))
         ids = ids[tri[ids, :, 0].mean(1).argsort()]
         for j, q in enumerate(np.array_split(ids, int(np.ceil(len(ids) / 4400)))):
             child = o if j == 0 else anchor(name + "Part" + str(j), name, o.matrix_world.translation)

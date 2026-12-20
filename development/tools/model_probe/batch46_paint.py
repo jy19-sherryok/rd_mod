@@ -34,7 +34,7 @@ def condition(im, key, boost):
     gray = rgb.mean(2, keepdims=True)
     sat = 0.65 if key.startswith(("D05", "S300", "S400")) else 0.82
     rgb = gray + sat * (rgb - gray)
-    if key in ("Z20F", "Z18F"):
+    if key in ("Z20F", "Z18F", "ORCAVT"):
         naval = np.minimum(gray * 1.47 + 11, 206) * [0.89, 0.98, 1.03]
         rgb = np.where((rgb[:, :, 0:1] > 1.55 * gray), rgb, 0.22 * rgb + 0.78 * naval)
     if key in ("HQ9B", "S400C", "ZSL92B", "Z92FS"):
@@ -49,6 +49,15 @@ def condition(im, key, boost):
     if key == "HQ9B":
         blue = rgb[:, :, 2] > rgb[:, :, 0] * 1.08
         rgb[blue] = rgb[blue].mean(1)[:, None] * [0.89, 1.01, 0.81]
+    if key in ("HQ9","HQ9B","ZBD03","DF17"):
+        # Retain the source markings, compress only the bright chalk tones.
+        rgb -= np.maximum(0, rgb.mean(2, keepdims=True)-113)*.54
+    if key in ("AFT09","HQ17","HQ17A","CHV","HQ7B","SX2190","DF17"):
+        y = rgb.mean(2, keepdims=True)
+        weight = np.clip((y-32)/29,0,1)*np.clip((166-y)/40,0,1)
+        weight *= .66 if key in ("CHV","HQ17A") else .31
+        rgb += (y*[.95,1.056,.72]-rgb)*weight
+        rgb += (rgb - cv2.GaussianBlur(rgb,(0,0),4.0))*.21
     return np.clip(5 + rgb * 0.92 + (rgb - cv2.GaussianBlur(rgb, (0, 0), 1.1)) * 0.48, 5, 238).astype("uint8")
 
 
@@ -61,7 +70,7 @@ def bare(key, kind, n, rng):
         colors = [[72, 96, 113], [104, 132, 147], [127, 148, 150], [54, 77, 98]]
     elif "AG600" in key:
         colors = [[190, 191, 181], [195, 197, 189], [201, 202, 195], [186, 190, 187]]
-    elif kind == "air" or key in ("Z20F", "Z18F"):
+    elif kind == "air" or key in ("Z20F", "Z18F", "ORCAVT"):
         colors = [[133, 146, 151], [144, 156, 160], [152, 161, 161], [130, 142, 146]]
     elif kind == "heli":
         colors = [[50, 60, 56], [56, 65, 60], [54, 62, 60], [62, 70, 66]]
@@ -111,7 +120,12 @@ def bare(key, kind, n, rng):
 
 
 def atlas(key, k, v, t, m, kind, parts):
+    from batch48_paint import paint, rims, RIMS, UNITS
     rng = np.random.default_rng(int.from_bytes(hashlib.sha256(key.encode()).digest()[:4], "big"))
+    if key in ("AG600", "KJ600"):
+        from batch48_air import air_sheet, aircraft_uv
+        Image.fromarray(air_sheet(key, rng)).save(ART / (key + "_paint.png"))
+        return aircraft_uv(key, v, parts)
     res = 1024 if key in ("ZFPV100", "CH901") or key.startswith("LG") else 2048
     out = bare(key, kind, res, rng)
     sources = photo_rows(k)
@@ -127,7 +141,7 @@ def atlas(key, k, v, t, m, kind, parts):
     ids.sort(key=lambda x: -float(areas[m == x].sum()))
     if not ids:
         side = res
-    elif len(ids) == 1 and np.all(m == ids[0]):
+    elif len(ids) == 1 and np.all(m == ids[0]) and key not in RIMS | {"AFT10","C625"}:
         side = 0
     else:
         side = res // 2
@@ -188,6 +202,9 @@ def atlas(key, k, v, t, m, kind, parts):
         ink(np.char.startswith(parts, "Prop"), 0)
         ink(z < 0.45, 1)
         ink((z > 0.55) & (z < 0.66), 4)
+    if kind == "land" and side:
+        if key in UNITS:
+            paint(key, out, v, norm, m, parts, uv, side, rng)
     if len(ids) == 1 and side == 0:
         slots = [(0, 0, res)]
     else:
@@ -201,14 +218,37 @@ def atlas(key, k, v, t, m, kind, parts):
         sel = m == i
         src = Image.open(sources[i])
         data = condition(src.convert("RGB").resize((n - 8, n - 8), Image.Resampling.LANCZOS), key, j < 2)
+        # Hold the original seams, lettering and surface relief. Move the
+        # transferred assembly's paint into the same colour range as the hull.
+        if (key == "PLL09" and i > 0) or (key == "ZBD86A" and i >= 12) or key == "PPZ10":
+            from batch48_paint import palette
+            color = data.astype("f")
+            lum = color.mean(2)
+            painted = (lum > 29) & (lum < 156) & (color[:,:,0] < color[:,:,1] * 1.38)
+            match = np.asarray(palette(key), "f")[np.digitize(lum, [48,79,110])]
+            data[painted] = np.clip(.59*color[painted] + .41*match[painted], 5, 220)
         out[y0 : y0 + n, x0 : x0 + n] = cv2.copyMakeBorder(data, 4, 4, 4, 4, cv2.BORDER_WRAP)
         a = t[sel]
         a = a - np.floor(a.mean(1, keepdims=True))
+        if key in ("AFT10","C625"):
+            # Source sheets include almost constant olive areas. Replace
+            # only these, keeping the original running gear, optics & decals.
+            center = (a.mean(1) % 1) * len(data)
+            rgb = data[(len(data)-1-center[:,1].astype(int)),center[:,0].astype(int)].astype("f")
+            replace = (rgb[:,1]>rgb[:,2]+8)&(rgb[:,1]>=rgb[:,0])&(rgb[:,1]>58)&(rgb[:,1]<132)
+            sel[sel] = ~replace
+            a = a[~replace]
         # Clamp isolated wrap seams into a padded copy of this tile.
         uv[sel] = np.clip(a, -3 / (n - 8), 1 + 3 / (n - 8)) * ((n - 8) / res) + [
             (x0 + 4) / res,
             1 - (y0 + n - 4) / res,
         ]
+    if kind == "land":
+        rims(key, out, v, parts, uv, side)
+    if kind == "sea":
+        from batch48_ship import SHIPS, chart
+        if key in SHIPS:
+            out, uv = chart(key, v, uv, out, rng)
     out[-1, -1] = rng.integers(0, 255, 3)
     Image.fromarray(out).save(ART / (key + "_paint.png"), compress_level=4)
     return uv.astype("f")

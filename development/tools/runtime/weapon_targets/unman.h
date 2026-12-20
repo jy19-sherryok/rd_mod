@@ -8,6 +8,7 @@ namespace rd::weapon_targets::unman {
 inline bool tagged(const void* descriptor) {
     if(!descriptor)return false;
     const auto* guid=static_cast<const unsigned char*>(descriptor)+0xc;
+    if(data::matches(guid,data::orca_ship)||data::matches(guid,data::orca_heli))return true;
     for(const auto& id:data::unman_units)
         if(data::matches(guid,id))return true;
     return false;

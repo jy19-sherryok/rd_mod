@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "0.47.0-chi",
+  "version": "0.48.0-chi",
   "armor": [
     {"platform":"CHI_bc1a4bb217","serializer_id":1048,"vehicle":"Q15"},
     {"platform":"CHI_d740002efb","serializer_id":1049,"vehicle":"Z99A"},
@@ -56,6 +56,8 @@
     "impact_vision":{"metres":1000,"optics":220,"seconds":15}
   },
   "landing": {
+    "agi815": {"price": 180, "radius_m": 4000, "ew_multiplier": 2.5, "available": [0,2,1,0,0]},
+    "orca": {"price": 100, "heli_price": 45, "available": [0,3,2,0,0]},
     "hull": 20290, "helicopter": 20544, "price": 300, "available": [0,2,1,0,0],
     "amphibious": 20040, "loads": ["ZTZ-100","Type-100 SCV","ZTS-63-I"]
   },

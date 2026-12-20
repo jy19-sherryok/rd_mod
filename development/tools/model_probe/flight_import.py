@@ -42,7 +42,12 @@ def run(names):
             ]
         r = c.call("gui_" + k, args)
         v = r.get("structuredContent", r)
-        if retries and "stale_context" in str(v.get("error")):
+        error = str(v.get("error"))
+        if retries and (
+            "stale_context" in error
+            or "Wait for the current GUI operation" in error
+            or ("deadline" in error and v["error"].get("data", {}).get("data", {}).get("cancelled_before_dispatch"))
+        ):
             time.sleep(1.3)
             return gui(k, retries - 1, **args)
         assert not v.get("error"), v

@@ -85,6 +85,9 @@ def report():
         src = rig["source"]
         family = k.removeprefix("LG")
         refs = {"Z19H": "Z19", "Z21H": "Z21", "Z92FS": "ZSL92"}.get(family, family)
+        refs = "ORCA" if k=="ORCAVT" else refs
+        if k in ("AGI815A","ORCA","ORCAVT"):
+            refs="../../chi48/refs/"+refs
         reference = OUT / "refs" / refs
         count = len(list(reference.glob("*.jpg")))
         assert count
@@ -93,7 +96,7 @@ def report():
         seen.add(sha)
         raw, assembled, saved = [
             json.loads(p.read_bytes())
-            for p in [OUT / src / "source.json", folder / "check.json", folder / "saved.json"]
+            for p in [OUT / (k if k=="ORCAVT" else src) / "source.json", folder / "check.json", folder / "saved.json"]
         ]
         for rec in raw, assembled, saved:
             assert len(rec["views"]) >= 12
@@ -112,7 +115,7 @@ def report():
                 raw["faces"],
                 assembled["faces"],
                 saved["faces"],
-                LENGTH[family],
+                (LENGTH | {"AGI815A":132.6,"ORCA":58.,"ORCAVT":7.4})[family],
                 *np.round(saved["size"], 3),
                 raw["volume"],
                 round(saved["volume"], 4),
@@ -172,6 +175,9 @@ def write_gallery(rows):
                 "ZFPV100": "Type-100 SCV 独立 FPV",
                 "LGKJ600": "空警-600 起落架",
                 "LGAG600": "AG600 起落架",
+                "AGI815A": "815A 电子侦察船",
+                "ORCA": "虎鲸无人艇",
+                "ORCAVT": "虎鲸舰载无人直升机",
             }.get(k, k)
         )
         dims = " × ".join(f"{float(a):.2f}" for a in row[8:11])

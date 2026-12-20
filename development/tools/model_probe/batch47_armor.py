@@ -100,14 +100,19 @@ def build(k):
         if k == "Z99":
             parts[np.isin(m, [16, 17])] = C
         if k.startswith("PLZ"):
-            parts[np.isin(m, [3, 4, 14])] = C
-            parts[m == 15] = C
+            # The roof optics belong to the turret and the front light guards
+            # to the glacis. The canvas jacket is a separate barrel material.
+            parts[np.isin(m, [11, 12, 13, 14])] = C
+            assert (m == 15).any() and np.all(parts[m == 15] == B)
+            a = (-.43, -.0035, 2.187)
             if k == "PLZ05B":
                 # Extend the deck aft and fit a revised bustle and roof fittings.
                 v[parts == C, :, 0] *= 1.086
-                r.box((-3.65, 0, 2.19), (0.58, 2.58, 1.01), T)
-                for j in range(9):
-                    r.box((-3.949, (j - 4) * 0.27, 2.19), (0.036, 0.233, 0.77), T, -5)
+                # Extend the actual aft armour and racks with their UVs.
+                # Maintain the rear plate, welds, tool racks and hatch seams.
+                tail = parts == T
+                aft = v[tail, :, 0]
+                v[tail, :, 0] -= .385 * np.clip((-aft - 1.97) / 1.11, 0, 1)
                 sight(r, -0.65, -0.85, 3.1, T)
                 aerial(r, -2.9, -0.88, 2.92, 1.49, T)
         r.pivot(p, a, (tip, a[1], a[2]))
@@ -142,10 +147,21 @@ def build(k):
                     (0.89, 1.28, 1.9, 2.19),
                 ]
             )
-            for y in (-1.433, 1.433):
+            for side in (-1, 1):
                 for i in range(3):
-                    r.box((-2.82 + 1.04 * i, y, h - 0.24), (0.62, 0.032, 0.18), C, -5)
-                    r.box((-2.82 + 1.04 * i, y * 1.016, h - 0.225), (0.45, 0.028, 0.104), C, -4)
+                    x = -2.82 + 1.04 * i
+                    y = side * (1.43 - .05 * (x + 3.52) / 3.86)
+                    r.box((x, y, h - 0.24), (0.62, 0.062, 0.18), C, -5)
+                    r.box((x, y + side*.031, h - 0.225), (0.45, 0.028, 0.104), C, -4)
+                    r.box((x, y + side*.035, h - 0.153), (.65,.053,.033))
+                    for xx in (x-.17,x+.17):
+                        r.box((xx,y+side*.061,h-.225),(.015,.043,.109))
+                    r.box((x,side*1.27,h+.014),(.736,.062,.055))
+            for y in (-.36,.36):
+                r.box((-3.835,y,(h+1.91)/2),(.076,.682,h-2.01))
+                r.box((-3.88,y*.46,h-.36),(.053,.135,.043),C,-5)
+                for z in (2.07,h-.21):
+                    r.box((-3.88,1.73*y,z),(.051,.131,.068),C,-5)
             if k == "EWV":
                 for i, x in enumerate([-0.41, -1.6, -2.82]):
                     r.tube((x, 0, h - 0.14), (x, 0, h + 0.56), 0.13)
@@ -186,7 +202,25 @@ def build(k):
                 (2.41, 1.3, 1.7, 1.9),
             ]
         )
+        for s in [-1, 1]:
+            for j in range(4):
+                x = -2.48 + j*.865
+                y = s * (1.49 - (x+2.8)*.09/4.18)
+                for dx in [-.231,.231]:
+                    r.tube((x+dx,y,2.115),(x+dx,y+s*.071,2.115),.018,C,-5,7)
+                r.tube((x-.25,y+s*.068,2.115),(x+.25,y+s*.068,2.115),.019,C,-5,7)
+            r.box((-3.052,s*.38,1.647),(.088,.711,.87))
+            for z in (1.369,1.963):
+                r.box((-3.104,s*.682,z),(.054,.137,.061),C,-5)
+            r.box((-3.117,s*.115,1.811),(.071,.142,.043),C,-3)
+            r.box((.99,s*.878,2.194),(.579,.507,.054))
+            for x in np.arange(.773,1.239,.059):
+                r.box((x,s*.878,2.226),(.034,.401,.018),C,-3)
         if k == "ZSD89":
+            for x in (-2.09,-1.204):
+                for y in (-.531,.531):
+                    r.box((x,y,2.199),(.805,.89,.068))
+                    r.box((x-.25,y,2.24),(.053,.238,.049),C,-5)
             rcws(r, 0.36, 0.28, 2.18, 0.92)
         if k == "PPZ10":
             turret05(r, -1.03, 0, 2.12, 0.75)

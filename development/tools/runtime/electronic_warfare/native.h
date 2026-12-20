@@ -22,7 +22,7 @@ inline bool embarked(void* unit){
     return rider&&field<unsigned>(rider,0x10)!=~0u;
 }
 class Manager {
-    struct Source {unsigned entity;void* identity;const void* owner;Float3 position;bool sx250;float radius;bool airborne;};
+    struct Source {unsigned entity;void* identity;const void* owner;Float3 position;float strength;float radius;bool airborne;};
     std::vector<Source> sources_;
     void* world_=nullptr;
     unsigned tick_=~0u;
@@ -60,8 +60,14 @@ public:
                     if(c.original==128043 && rd::weapon_targets::data::matches(key,c.guid))airborne=sx250=true;
 #endif
                 bool jammer=sx250;
+                float strength=sx250?1.f:0.f;
                 float radius=data::radius_units;
 #ifdef RD_WEAPON_TARGETS
+                if(rd::weapon_targets::data::matches(key,rd::weapon_targets::data::agi815_unit)){
+                    jammer=true;
+                    radius=rd::weapon_targets::data::agi815_radius_m*static_cast<float>(kUnitsPerMetre);
+                    strength=rd::weapon_targets::data::agi815_ew_multiplier;
+                }
                 if(rd::weapon_targets::data::matches(key,rd::weapon_targets::data::scv_unit))
                     radius=1500.f*static_cast<float>(kUnitsPerMetre);
                 for(const auto& source:rd::weapon_targets::data::chi_ew_units)
@@ -69,7 +75,7 @@ public:
 #endif
                 if(!jammer||embarked(unit))continue;
                 UnitPose pose;
-                if(resolve_entity(id,pose,false))sources_.push_back({id,unit,pose.team,pose.position,sx250,radius,airborne});
+                if(resolve_entity(id,pose,false))sources_.push_back({id,unit,pose.team,pose.position,strength,radius,airborne});
             }
         }
         // Include enemy/external FPVs even if no local flight record exists.
@@ -89,17 +95,19 @@ public:
 #endif
         float best=0;
         for(const auto& source:sources_) {
-            if(sx250_only && !source.sx250)continue;
+            if(sx250_only && source.strength<=0.f)continue;
             const bool related=hostile?enemy(source.owner,target.team):rd::awacs::native::allied(source.owner,target.team);
             if(!related)continue;
             const float scale=radius_scale?radius_scale(source.owner):1.0f;
-            if(scale<=best || !inside(target.position.x,target.position.y,source.position.x,source.position.y,
+            const float effect=scale*(sx250_only?source.strength:1.f);
+            if(effect<=best || !inside(target.position.x,target.position.y,source.position.x,source.position.y,
                                       source.radius*scale))continue;
             UnitPose current;
             if(!resolve_entity(source.entity,current,false) || current.unit!=source.identity ||
                !field<unsigned char>(current.unit,0x40) || current.team!=source.owner || embarked(current.unit))continue;
-            best=scale;
-            if(!sx250_only || best==1.0f)break;
+            // Allied auras use the strongest live source, irrespective of registry order.
+            best=effect;
+            if(!sx250_only)break;
         }
         return best;
     }

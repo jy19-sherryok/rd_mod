@@ -1,6 +1,7 @@
 #include "tag_index.h"
 #include "panel.h"
 #include "naval_policy.h"
+#include "naval_pairs.h"
 #include "unman.h"
 #include "datalink_data.h"
 #include "fpv_variants_data.h"
@@ -85,6 +86,12 @@ static void test_squad_and_aura(){
     using rd::air_ew::scale;
     const float bonus=data::sx250_ecm;
     assert(bonus==.2f && aura_ecm(0,bonus,1)==-.2f);
+    assert(data::agi815_radius_m==4000.f && data::agi815_ew_multiplier==2.5f);
+    assert(aura_ecm(0,bonus,data::agi815_ew_multiplier)==-.5f);
+    assert(aura_ecm(0,bonus,data::agi815_ew_multiplier*scale(1))==-.25f);
+    assert(rd::ew::inside(208000,0,0,0,52*data::agi815_radius_m));
+    assert(!rd::ew::inside(208001,0,0,0,52*data::agi815_radius_m));
+    assert(data::orca_ship!=data::landing_ship && data::orca_heli!=data::naval_heli);
     assert(aura_ecm(-.4f,bonus,0)==-.4f && aura_ecm(-.9f,bonus,1)==-1);
     assert(std::fabs(aura_ecm(-.4f,bonus,scale(0))+.6f)<1e-6f);
     assert(std::fabs(aura_ecm(-.4f,bonus,scale(1))+.5f)<1e-6f);
@@ -95,6 +102,17 @@ static void test_squad_and_aura(){
 }
 static void test_deck_turn(){
     using namespace rd::naval;
+    auto same=[](const void* p,const data::Guid& g){return p&&*static_cast<const data::Guid*>(p)==g;};
+    for(const auto& i:deck_pairs){
+        assert(deck_purchase(&i.main,nullptr,same)==&i);
+        for(const auto& j:deck_pairs){
+            const auto* plan=deck_purchase(&i.main,&j.option,same);
+            if(&i==&j)assert(plan==&i);
+            else assert(!plan && i.heli!=j.heli && i.ship!=j.ship && i.parked!=j.parked);
+        }
+    }
+    assert(std::fabs(orca_pad[0]+4384.35f)<.1f && std::fabs(orca_pad[2]-1004.23f)<.1f);
+    assert(deck_pairs[2].solo==data::orca_ship && deck_pairs[2].heli==data::orca_heli);
     const Rotation deck{1,0,0,0};
     for(float angle:{0.f,.8f,-1.57f,3.14159f,3.14160f,5.5f,6.283185f}){
         const Rotation entry{std::cos(angle/2),0,0,std::sin(angle/2)};

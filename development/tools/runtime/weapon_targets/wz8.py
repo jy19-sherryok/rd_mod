@@ -90,6 +90,7 @@ def sources():
              ROOT/'model resources/international-airport-fictional-civil-airport.zip']
     files.extend([chi46.MANIFEST,chi46.NEXT])
     files.extend((ROOT/'development/tools/model_probe').glob('batch47_*.py'))
+    files.extend((ROOT/'development/tools/model_probe').glob('batch48_*.py'))
     import runpy
     art_sources = runpy.run_path(str(ROOT/'development/tools/model_probe/batch46_source.py'))
     files.extend(art_sources['source'](key) for key in art_sources['FILES'] if key!='Z19')

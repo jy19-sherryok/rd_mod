@@ -17,6 +17,7 @@ KEYS = tuple(dict.fromkeys(v[2] for v in ROWS.values())) + (
     "LGAG600",
     "CHV",
     "DF17R",
+    "AGI815A", "ORCA", "ORCAVT",
     *("LG" + k for k in sorted(PLANES)),
 )
 VERTICAL = {"D055", "D052D", "D052DL"}
@@ -301,7 +302,7 @@ def verify(d, report, specs, spk, check):
     by_key = {ROWS[c["id"]][2]: c["unit"] for c in rows}
     cfg = report["chi46"]
     assert set(cfg["tel"]) == {by_key[k] for k in TEL}
-    assert set(cfg["vertical"]) == {by_key[k] for k in VERTICAL}
+    assert set(cfg["vertical"]) == {by_key[k] for k in VERTICAL} | {report["landing"]["orca"]["ship"]}
     assert cfg["launcher"] == by_key["CH901"]
     # Each LINK loadout owns its projectile. Standard launchers share AKD-20.
     common = report["cruise"]["entity"]
@@ -373,7 +374,10 @@ def verify(d, report, specs, spk, check):
         assert all("pilot" not in str(d.read(x["ref"])).lower() for x in art.get("SubDepictions", []))
         for p in art["DepictionAlternatives"]:
             path = d.read(d.read(p["ref"])["MeshDescriptor"]["ref"])["FileName"]
-            assert "XJU9_" + key + "_CHI" in path, (name, path)
+            if key == "MI171":
+                assert "/FIN/Helicos/" in path and path.split("/")[-1].startswith("MI_8T"), (name, path)
+            else:
+                assert "XJU9_" + key + "_CHI" in path, (name, path)
         if spec.get("air"):
             assert not any(d.cls(op["ref"]) == "TCosmeticHingeOperatorDesc" for op in art["Operators"])
             assert [

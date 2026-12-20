@@ -341,7 +341,9 @@ def verify(d,report,stage,specs):
         m=dict(unit['Modules'])
         assert unit['ProductionPrice'][0]==card['price'] and unit['ProductionYear']==f['year']
         assert unit['MaxPacks']==f['packs'] and card['smoke']==8
-        assert d.read(body(d,m['MouvementHandler']))['Maxspeed']==f['speed']*52.
+        from weapon_targets.china import foot_speed
+        expected=foot_speed(spec) if card in passengers else f['speed']*52.
+        assert d.read(body(d,m['MouvementHandler']))['Maxspeed']==expected
         assert d.read(body(d,m['Damage']))['MaxDamages']==f['hp']
         assert unit['MaxDeployableAmount']==[f['available_'+level] for level in
                                               ('rookie','trained','hardened','veteran','elite')]

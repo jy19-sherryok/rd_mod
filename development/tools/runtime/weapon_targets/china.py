@@ -334,6 +334,16 @@ def catalog():
     return cards, selected
 
 
+FOOT_SPEED = {'reserve': 15, 'regular': 20, 'shock': 25, 'elite': 30}
+MOUNTAIN = {'CHI_96666180fd'}  # SHANDI, all loadouts
+
+
+def foot_speed(spec):
+    # Use the draft class, not the donor's badge or available veterancy.
+    kmh = FOOT_SPEED[spec['fields']['training']] + (5 if spec['platform'] in MOUNTAIN else 0)
+    return kmh * 78.0  # UnitMovingType 1 has a different scale from vehicle movement.
+
+
 def loadout_rows(selected):
     """Link sibling aircraft in catalog order, even for noncontiguous cards."""
     groups = {}
@@ -675,7 +685,7 @@ def build(packed, report, labels, stage):
                 m['Visibility']=module(m['Visibility']['ref'],'visibility',UnitStealthBonus=float(fields['stealth']))
         elif not fob and not cargo:
             assert spec['role'].startswith('INF') or donor==18883
-            speed = fields['speed']*52.
+            speed = foot_speed(spec)
             changes['VitesseCombat'] = speed
             for k, patch in (
                     ('MouvementHandler',dict(Maxspeed=speed)),
@@ -1091,6 +1101,19 @@ def rotary_models(e,compiled,units,result,cards):
         assert not art.get('SubDepictions') and 'HeliApparence' in mods
         def own(i,part,**changes):
             return ref(e.patch(e.clone(i,'chi2030/rotary/'+c['id']+'/'+part),**changes))
+        if key == 'MI171':
+            # Retain the transport's HMG firing events, but use the six Mi-8T
+            # views and native rotor operators. The T has fixed firing sockets,
+            # not the animated chin gun pivot of the preceding Mi-8P carrier.
+            src = dict(d.read(20467)['Modules'])
+            retail = d.read(appearance(d,src['ApparenceModel']))
+            template = own(tid,'retail-8t',Operators=retail['Operators'],
+                           DepictionAlternatives=retail['DepictionAlternatives'],SubDepictions=[])
+            carrier = own(dep,'depiction',DepictionTemplate=template)
+            mods['ApparenceModel'] = own(root,'art',Depiction=carrier)
+            e.patch(c['unit'],Modules=list(mods.items()))
+            assets[key] = None
+            continue
         if key not in assets:
             name = 'XJU9_'+key+'_CHI'
             source = compiled.read(units['Unit_'+name])
@@ -1135,6 +1158,14 @@ def rotary_models(e,compiled,units,result,cards):
 
 
 def check_rotary(d,mods,art,key,visual):
+    if key=='MI171':
+        def template(unit):
+            return d.read(appearance(d,dict(d.read(unit)['Modules'])['ApparenceModel']))
+        base=template(20467)
+        assert not art.get('SubDepictions') and 'MissileCarriage' not in mods
+        assert art['DepictionAlternatives']==base['DepictionAlternatives']
+        assert art['Operators']==base['Operators'] and art['Actions']==template(20460)['Actions']
+        return
     data = chi_visuals.cache(visual).read_bytes()
     assert not art.get('SubDepictions')
     names = [d.read(d.read(t['ref'])['MeshDescriptor']['ref'])['FileName'] for t in art['DepictionAlternatives']]
@@ -1649,6 +1680,11 @@ def verify(d, report, stage, packed):
             assert all(unit.get(field)==d.read(parent).get(field) for field in ('Factory','PositionInMenu'))
         mods = dict(unit['Modules'])
         assert unit['MotherCountry']=='CHI' and unit['ProductionPrice'][0]==c['price']
+        if 'GroupeCombat' in mods:
+            drive = d.read(body(d, mods['MouvementHandler']))
+            assert drive['UnitMovingType'] == 1
+            assert unit['VitesseCombat'] == drive['Maxspeed'] == foot_speed(specs[c['id']])
+            assert body(d, mods['MouvementHandler']) != body(d, dict(d.read(c['donor'])['Modules'])['MouvementHandler'])
         assert unit['NameInMenuToken']==d.read(body(d,mods['TypeUnit']))['NameInMenuToken']==c['name_token']
         assert all(lang[bytes.fromhex(c['name_token'])].decode('utf-16le')==' '+c['name'] for lang in languages)
         assert d.read(body(d,mods['CompanyUnit']))['CompanyDescriptor']=={'ref':c['company']}
