@@ -357,7 +357,8 @@ def verify_tags(d,r,spec):
     assert {i for i,a in ammo.items() if 'TGS' in a['tags']}==tgs
     assert {i for i,t in targets.items() if 'TGS' in t['tags']}=={ammo[i]['entity'] for i in tgs}
     assert set(ammo)=={i for i in range(len(d.o)) if d.cls(i)=='TAmmunition'}
-    assert set(targets)==set(r['fpv_units'])|{a['missile'] for a in r['ammunition']}
+    private_bodies={r['chi46']['ch901']} if 'chi46' in r else set()
+    assert set(targets)==set(r['fpv_units'])|{a['missile'] for a in r['ammunition']}|private_bodies
     assert {i for i,a in ammo.items() if 'APS' in a['tags']}=={r['aps']['ammo']}
     assert {i for i,t in targets.items() if 'PROTECTED' in t['tags']}=={r['aps']['missile']}
     assert {i for i,t in targets.items() if 'FPV' in t['tags']}==set(r['fpv_units'])
@@ -386,6 +387,14 @@ def verify_tags(d,r,spec):
     loit=r['loitering']
     assert 'HE' in ammo[loit['ammo']]['tags'] and 'HEAT' in ammo[loit['heat_ammo']]['tags']
     shared=set(targets[loit['entity']]['tags'])
+    if 'chi46' in r:
+        ch=targets[r['chi46']['ch901']]
+        assert ch['kind']=='LOITERING' and set(ch['tags'])==shared
+        assert ch['guid']!=targets[loit['entity']]['guid']
+        for p in r['chi46']['ground']:
+            a=ammo[p['ammo']]
+            assert a['kind']=='CRUISE' and a['entity']==p['entity']
+            assert ('DATALINK' in a['tags'])==(p['entity']!=r['cruise']['entity'])
     assert 'VARIABLE_PAYLOAD' in shared and not shared&{'HEAT','HE'}
     print(f'PASS: {len(ammo)} ammunition and {len(targets)} target profiles; legacy roles and proxies preserved')
 

@@ -298,8 +298,8 @@ def verify(d,report,stage,specs):
     from equipment_polish.build_data import texture_entry
     from formats import dictionary
     from weapon_targets.wz8 import AIR, check_airframe_buffer
-    paint=(WORK.parent/'type100/Z100FS.png').read_bytes()
-    assert paint==(WORK/'imports/wz8/ZFPV100_paint.png').read_bytes()
+    paint=(WORK/'imports/wz8/ZFPV100_paint.png').read_bytes()
+    assert paint!=(WORK.parent/'type100/Z100FS.png').read_bytes()
     assert paint in (DIST.parent/'assets/meshes/xju9_zfpv100_chi.fbx').read_bytes()
     # CN093 keeps its original independent sheet after the SCV repaint.
     tex=Edat(stage/'c625/130278/131544/ZZ_3b.dat')

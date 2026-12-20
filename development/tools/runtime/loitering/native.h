@@ -158,10 +158,18 @@ public:
         const double gravity=-data::native_gravity/scale;
         if(!native_release(start,end,release)||!launch(r.flight,metres(start),goal,release,gravity,data::native_friction,data::launch_speed_factor,data::native_elevation_factor)){
             if(log)log("loitering: invalid native release source=%08x sequence=%u duration=%.3f",r.source,r.sequence,duration);return true;}
-        void* descriptor=rd::fpv::native::find_descriptor(data::entity,0x19a8cc8);
+        auto visual=data::entity;
+#ifdef RD_CHI46
+        if(auto* source=resolve(r.source)){
+            auto* desc=field<const unsigned char*>(source,0x28);
+            if(desc && rd::weapon_targets::data::matches(desc+12,rd::weapon_targets::data::chi_launcher))
+                visual=rd::weapon_targets::data::chi_ch901;
+        }
+#endif
+        void* descriptor=rd::fpv::native::find_descriptor(visual,0x19a8cc8);
         if(!descriptor){if(log)log("loitering: descriptor missing; shot cancelled");return true;}
         const Float3 forward{static_cast<float>(r.flight.forward.x),static_cast<float>(r.flight.forward.y),0};
-        void* u=rd::weapon_targets::native::spawn_owned(r.team,data::entity,start,r.source,forward);
+        void* u=rd::weapon_targets::native::spawn_owned(r.team,visual,start,r.source,forward);
         if(!u||field<unsigned>(u)!=0x199440c){if(log)log("loitering: spawn failed source=%08x sequence=%u; shot cancelled",r.source,r.sequence);return true;}
         r.entity=field<unsigned>(u,0x20);r.identity=u;
         flights_[r.entity]=r;publish(flights_[r.entity]);propulsion(flights_[r.entity]);

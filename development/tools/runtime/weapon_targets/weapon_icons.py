@@ -69,6 +69,9 @@ def bindings(d, r, stage):
         if name in KEEP or (aid < 133416 and name not in EARLY):
             continue
         key = by_gun.get(aid, name)
+        key = {"HJ": "HJ-10", "Cannon": "Z20-30", "Autocannon": "ZBD30",
+               "CJ-100 LINK": "CJ-100", "HQ-17A": "HQ-17",
+               "Twin 35 AB": "Twin 35", "625E AB": "625E GUN"}.get(key,key)
         if not key or FIELD not in a:
             raise ValueError((aid, name))
         result[aid] = key
@@ -187,7 +190,12 @@ def verify(packed, actual, r, stage):
         for aid in mounted(d, c["unit"]):
             if aid not in expected and d.read(aid).get("AffichageMenu", True):
                 # Genuine shared retail weapons retain their original, matching artwork.
-                assert aid in (91432, 93496), (c["name"], aid)
+                allowed = {91432, 93496}
+                if c["name"] == "CH-901":
+                    allowed.add(81287)  # shared retail PKT
+                if c.get("hull") in {"D055", "D052D", "D052DL", "D052C", "F054A", "F054B", "C056A"}:
+                    allowed.update((89763, 89764, 89765, 89777, 89778))
+                assert aid in allowed, (c["name"], aid)
     gallery(folder, sprites)
     print(
         "PASS weapon icons:", len(refs), "sprites,", len(changed), "ammunition records"

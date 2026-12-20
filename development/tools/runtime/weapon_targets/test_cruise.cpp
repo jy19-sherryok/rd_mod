@@ -1,4 +1,5 @@
 #include "cruise_policy.h"
+#include "vertical.h"
 #include <cassert>
 #include <cstdio>
 using namespace rd::cruise;
@@ -54,6 +55,29 @@ int main(){
     assert(b.next(cfg,35,{-20000,0,1050},true,true,2));
     assert(!b.next(cfg,35,{-20001,0,1050},true,true,2));
     auto level=[](double,double,double& z){z=0;return true;};
+    for(auto c:{Config{1400,7000,525,400,300,1000,10},Config{3500,10500,525,400,300,1000,150}}){
+        assert(!within(c,{0,0,0},{c.minimum-1,0,0}));
+        assert(!within(c,{0,0,0},{c.maximum+1,0,0}));
+        for(double distance:{c.minimum,c.maximum}){
+            Flight shot{{0,0,11},normal({1,0,.55})*c.speed,{distance,0,0}};
+            Step state=Step::Airborne;
+            for(int i=0;i<3000 && state==Step::Airborne;++i)state=advance(shot,c,.01,level);
+            assert(state==Step::Contact && shot.diving && length(shot.p-shot.goal)<1.1);
+            Burst pair{shot.goal,6};
+            assert(!pair.next(c,5+c.delay,{},true,true,1));
+            assert(pair.next(c,6+c.delay,{},true,true,1));
+        }
+    }
+    assert(rd::vertical::pitch(rd::vertical::driving(0,0))>1.57f);
+    assert(rd::vertical::pitch(rd::vertical::driving(-20,8))==0.f);
+    for(float deck:{0.f,931.2f,1310.f}){
+        for(unsigned i=1;i<=rd::vertical::steps;++i){
+            float dz=rd::vertical::height(deck,i)-rd::vertical::height(deck,i-1);
+            assert(std::abs(dz-rd::vertical::dt*rd::vertical::speed())<.01f);
+        }
+        assert(std::abs((rd::vertical::height(deck,3)-deck)/rd::vertical::units-500.f)<.001f);
+    }
+    std::puts("PASS ground cruise envelopes and intervals, vertical rise to 500m");
     for(double distance:{5000.,10000.,30000.})for(int angle=-180;angle<=180;angle+=10){
         auto f=simulate(distance,angle*pi/180,level);
         assert(f.diving && length(f.goal-f.p)<1.1);

@@ -115,6 +115,8 @@ def plan(d,original,report,multiplier):
     air,ships=platforms(d)
     kinds={row['ammo']:Kind(row['kind']) for row in report['ammunition']}
     links={report['c625'][key]:'C625_'+key.upper() for key in ('gun','aa')} if 'c625' in report else {}
+    # Include the two production guns in the same reservation policy as the test gun.
+    links.update({aid:'C625_GUN' for aid in report.get('china',{}).get('link_guns',[])})
     for i in range(len(d.o)):
         if d.cls(i)!='TAmmunition':continue
         a=d.read(i)

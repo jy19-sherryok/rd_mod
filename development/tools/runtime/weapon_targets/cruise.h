@@ -19,7 +19,33 @@ using Log=rd::salvo::Log;
 // Match the speed field of fixed wings (52 world units per displayed km/h).
 constexpr Config config{wt::cruise_minimum_m,wt::cruise_maximum_m,wt::cruise_speed_kmh*52./flight::scale,
                         wt::cruise_radius_m,wt::cruise_clearance_m,wt::cruise_terminal_m,wt::cruise_interval_s*5};
-inline bool ammo(const void* a){return matches(a,wt::cruise_ammo);}
+struct Profile {
+    Config motion;
+    unsigned count,slot;
+    bool ground;
+    wt::Guid entity;
+};
+inline bool profile(const void* source,Profile& p,const void* a=nullptr){
+    if(matches(source,wt::cruise_unit) && (!a || matches(a,wt::cruise_ammo))){
+        p={config,wt::cruise_count,wt::cruise_slot,false,wt::cruise_entity};
+        return true;
+    }
+#ifdef RD_CHI46
+    for(const auto& row:wt::ground_cruise)if(matches(source,row.unit) && (!a || matches(a,row.ammo))){
+        p={{row.minimum,row.maximum,row.speed/flight::scale,config.radius,config.clearance,config.terminal,row.delay},2,0,true,row.entity};
+        return true;
+    }
+#endif
+    return false;
+}
+inline unsigned capacity(const void* a){
+    if(matches(a,wt::cruise_ammo))return wt::cruise_count;
+#ifdef RD_CHI46
+    for(const auto& row:wt::ground_cruise)if(matches(a,row.ammo))return 2;
+#endif
+    return 0;
+}
+inline bool ammo(const void* a){return capacity(a)!=0;}
 inline bool mount(void* cursor){
     void* m=cursor?field<void*>(cursor,0x14):nullptr;
     return m && ammo(field<void*>(m,0xc));
@@ -36,15 +62,18 @@ inline bool point(void* target,Float3& p){
 }
 inline bool eligible(void* source,void* target,const Float3* origin){
     Float3 goal{};
-    return source && matches(field<void*>(source,0x28),wt::cruise_unit) && origin &&
-        point(target,goal) && within(config,metres(*origin),metres(goal));
+    Profile p{};
+    return source && profile(field<void*>(source,0x28),p) && origin &&
+        point(target,goal) && within(p.motion,metres(*origin),metres(goal));
 }
 struct Series {
     rd::salvo::Order order;
     Burst burst;
+    Config motion;
 };
 struct Record {
     Flight path{};
+    Config motion{};
     bool propulsion=false;
     void* unit=nullptr;
     void* engine=nullptr;
@@ -53,6 +82,7 @@ struct Record {
 };
 struct Release {
     UnitPose plane;
+    Profile profile{};
     unsigned count=0;
     Vec goal;
     bool created=false;
@@ -121,7 +151,7 @@ public:
                 it=series_.erase(it);continue;
             }
             if(selection ? !selection->contains(id,rd::fpv::native::company_id(plane.unit)) :
-                enabled(cursor(plane.unit)) && within(config,metres(plane.position),saved.burst.goal)){
+                enabled(cursor(plane.unit)) && within(saved.motion,metres(plane.position),saved.burst.goal)){
                 ++it;continue;
             }
             it=series_.erase(it);
@@ -141,13 +171,25 @@ public:
         const Vec forward=normal({plane.hull_forward.x,plane.hull_forward.y,0});
         const Vec left{-forward.y,forward.x,0};
         const auto& rail=wt::cruise_rails[pending->count-1];
-        const Vec start=metres(plane.position)+forward*(rail[0]/flight::scale)+
+        const auto& p=pending->profile;
+        r.motion=p.motion;
+        Vec start=metres(plane.position);
+        if(p.ground){
+            double floor=0;
+            if(!flight::ground(start.x,start.y,floor))return;
+            start.z=std::max(start.z,floor)+11.;
+        }else start=start+forward*(rail[0]/flight::scale)+
                         left*(rail[1]/flight::scale)+Vec{0,0,rail[2]/flight::scale};
         const auto error=azimuth_error(mp::path(metres(plane.position),pending->goal),tick_,pending->count);
         Vec initial{};
         if(!release_goal(metres(plane.position),pending->goal,error,flight::ground,initial))return;
-        r.path={start,forward*config.speed,initial,false};
-        r.unit=native::spawn_owned(plane.team,wt::cruise_entity,units(start),plane.entity,plane.hull_forward);
+        Vec launch=forward;
+        if(p.ground){
+            const auto delta=initial-start;
+            launch=normal({delta.x,delta.y,.55*horizontal(delta)});
+        }
+        r.path={start,launch*r.motion.speed,initial,false};
+        r.unit=native::spawn_owned(plane.team,p.entity,units(start),plane.entity,plane.hull_forward);
         if(!r.unit || field<unsigned>(r.unit)!=0x199440c)return;
         r.id=field<unsigned>(r.unit,0x20);
         pending->created=true;
@@ -167,24 +209,25 @@ public:
             if(log)log("mp-event: tick=%u akd20 rejected=%s",tick_,reason);
         };
         if(!id||!snapshot||!clock()||!resolve_entity(*id,plane,false))return reject("actor");
-        if(!matches(plane.descriptor,wt::cruise_unit))return reject("descriptor");
+        auto& p=launch.profile;
+        if(!profile(plane.descriptor,p,a))return reject("descriptor");
         if(weapon!=cursor(plane.unit)||!enabled(weapon))return reject("mount-disabled");
         const auto order=rd::salvo::current(plane.unit);
         void* rack=field<void*>(weapon,0x6c);
         void* wm=flight::module(plane.unit,0x19bf3a8);
-        const unsigned count=rd::fpv::live::stock(plane.unit,wt::cruise_slot);
-        if(!order.state || !count || count>wt::cruise_count || !wm || !rack ||
-           rack!=field<unsigned char*>(wm,0xc4)+wt::cruise_slot*0x50)return reject("order-stock-rack");
+        const unsigned count=rd::fpv::live::stock(plane.unit,p.slot);
+        if(!order.state || !count || count>p.count || !wm || !rack ||
+           rack!=field<unsigned char*>(wm,0xc4)+p.slot*0x50)return reject("order-stock-rack");
         auto it=series_.find(*id);
         if(it!=series_.end() && it->second.order.same(order)){
-            if(!it->second.burst.next(config,tick_,metres(plane.position),true,true,count))return;
+            if(!it->second.burst.next(p.motion,tick_,metres(plane.position),true,true,count))return;
             launch.goal=it->second.burst.goal;
         }else{
             Float3 goal{};
             if(!point(native::resolve(field<unsigned>(snapshot,0x60)),goal))return reject("point");
             launch.goal=metres(goal);
         }
-        if(!within(config,metres(plane.position),launch.goal))return reject("range");
+        if(!within(p.motion,metres(plane.position),launch.goal))return reject("range");
         launch.count=count;
         const auto goal=units(launch.goal);
         Release* old=pending;pending=&launch;
@@ -197,10 +240,10 @@ public:
         rd::salvo::rejected_cursor=nullptr;
         const unsigned cost=field<unsigned>(rack,0x10);
         unsigned reserve=field<unsigned>(rack),loaded=field<unsigned>(rack,8);
-        if(!field<unsigned>(rack,4) && rd::salvo::stage_next(reserve,loaded,cost,count,wt::cruise_count)){
+        if(!field<unsigned>(rack,4) && rd::salvo::stage_next(reserve,loaded,cost,count,p.count)){
             put(rack,0,reserve);put(rack,8,loaded);
         }
-        if(count>1)series_[*id]={order,{launch.goal,tick_}};
+        if(count>1)series_[*id]={order,{launch.goal,tick_},p.motion};
         else series_.erase(*id);
     }
     void pump(){
@@ -220,7 +263,7 @@ public:
             while(r.last<tick_ && state==Step::Airborne){
                 ++r.last;
                 for(int j=0;j<20 && state==Step::Airborne;++j){
-                    start=r.path.p;state=advance(r.path,config,.01,flight::ground);
+                    start=r.path.p;state=advance(r.path,r.motion,.01,flight::ground);
                 }
             }
             if(state!=Step::Invalid)publish(r);

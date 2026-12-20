@@ -1,6 +1,7 @@
 #pragma once
 #include "../multiplayer/protocol.h"
 #include "tag_index.h"
+#include "vertical.h"
 #include "../fpv/native_factory.h"
 #include "../awacs/native.h"
 #include <map>
@@ -85,6 +86,25 @@ inline bool is_c625(const unsigned char* desc) {
     if(desc)for(const auto& guid:data::c625_units)if(data::matches(desc+0xc,guid))return true;
     return false;
 }
+#ifdef RD_CHI46
+inline bool tel_pitch(void* turret,float dt,float goal,unsigned flags){
+    using Elevate=bool (__thiscall*)(void*,float,float,unsigned);
+    const auto elevate=at<Elevate>(0xdab1c0);
+    void* unit=field<void*>(turret,0xb8);
+    auto* desc=live(unit)?field<const unsigned char*>(unit,0x28):nullptr;
+    if(desc)for(const auto& key:data::chi_tel)if(data::matches(desc+12,key)){
+        void* location=rd::awacs::native::module(unit,0x19a1184);
+        if(!location)break;
+        const auto v=field<Float3>(location,0x3c);
+        // The cosmetic yaw is locked; retain the native hydraulic slew and
+        // pitch publication for tracking, recentering and idle updates alike.
+        const bool moving=vertical::driving(v.x,v.y);
+        const bool aligned=elevate(turret,dt,vertical::pitch(moving),flags);
+        return !moving && aligned;
+    }
+    return elevate(turret,dt,goal,flags);
+}
+#endif
 inline bool shared_yaw(void* turret,float dt,float goal,float hull) {
     using Turn=bool (__thiscall*)(void*,float,float,float);
     auto rotate=at<Turn>(0xdab9c0);
@@ -420,6 +440,41 @@ class Manager {
         bool artillery=false,bomb=false,playing=false;unsigned source=~0u;ClusterPair pair{};};
     std::map<std::pair<void*,unsigned>,Record> shots_;
     std::map<void*,unsigned> guided_bombs_;
+#ifdef RD_CHI46
+    struct Rise {
+        unsigned id,step;
+        Float3 launch;
+        float speed;
+    };
+    std::map<void*,Rise> rises_;
+    template<typename T> static void store_rise(void* m,unsigned offset,const T& value){
+        std::memcpy(static_cast<unsigned char*>(m)+offset,&value,sizeof(value));
+    }
+    void vertical_event(void* g,const char* event){
+        if(!g || field<unsigned>(g)!=0x19b9e40)return;
+        auto* m=field<void*>(g,0xa8);
+        if(!m)return;
+        if(std::strcmp(event,"launch")){
+            rises_.erase(m);return;
+        }
+        rises_.erase(m);
+        auto* ammo=field<const unsigned char*>(g,0x14);
+        if(!ammo || !data::matches(ammo+12,data::chi_asm) || !clock())return;
+        void* source=resolve(field<unsigned>(g,0x18));
+        if(!live(source))return;
+        const auto* desc=field<const unsigned char*>(source,0x28);
+        auto* pos=field<void*>(g,0xb0);
+        if(!desc || !pos || field<unsigned>(pos)!=0x19a1184 || field<unsigned>(m)!=0x19b9da4)return;
+        for(const auto& key:data::chi_vertical)if(data::matches(desc+12,key)){
+            const Float3 start=field<Float3>(pos,0x30);
+            rises_[m]={field<unsigned>(g,8),0,start,field<float>(m,0x1d8)};
+            const Float3 up{0,0,vertical::speed()};
+            store_rise(pos,0x3c,up);
+            if(log)log("mp-event: tick=%u vls launch=%08x",tick_,mp::location(start));
+            return;
+        }
+    }
+#endif
     unsigned sequence(void* unit) const {
         for(const auto& row:shots_)if(row.second.identity==unit && !row.second.lost)return row.second.sequence;
         return 0;
@@ -500,7 +555,50 @@ public:
                 tick_,uid,field<unsigned>(proposed,0x20),other,unsigned(kept));
         return next;
     }
+    bool vertical_motion(void* m){
+#ifdef RD_CHI46
+        if(!m || rises_.empty() || !clock())return false;
+        auto it=rises_.find(m);
+        if(it==rises_.end())return false;
+        auto& r=it->second;
+        if(field<unsigned>(m,8)!=r.id || field<unsigned>(m,0x160)>1){
+            rises_.erase(it);return false;
+        }
+        const auto p=field<Float3>(m,0x4c);
+        if(r.step==vertical::steps){
+            // Route the original seeker towards its current aim point. Do not
+            // change owner, target, damage, stock or the interception record.
+            const auto q=field<Float3>(m,0x188);
+            const float x=q.x-p.x,y=q.y-p.y,z=q.z-p.z;
+            const float n=std::sqrt(x*x+y*y+z*z);
+            if(n>1.f){
+                const Float3 dir{x/n,y/n,z/n};
+                store_rise(m,0x1a0,dir);
+                const Float3 velocity{dir.x*r.speed,dir.y*r.speed,dir.z*r.speed};
+                store_rise(m,0x17c,velocity);
+            }
+            store_rise(m,0x1d8,r.speed);
+            rises_.erase(it);
+            if(log)log("mp-event: tick=%u vls turn=%08x",tick_,mp::location(p));
+            return false;
+        }
+        const Float3 q{r.launch.x,r.launch.y,vertical::height(r.launch.z,++r.step)};
+        store_rise(m,0x164,q);
+        store_rise(m,0x170,Float3{q.x-p.x,q.y-p.y,q.z-p.z});
+        store_rise(m,0x17c,Float3{0,0,vertical::speed()});
+        store_rise(m,0x1e8,q);
+        store_rise(m,0x1a0,Float3{0,0,1});
+        store_rise(m,0x1d8,vertical::speed());
+        store_rise(m,0x1dc,0.f);
+        return true;
+#else
+        (void)m;return false;
+#endif
+    }
     void guided_event(void* guided,const char* event) {
+#ifdef RD_CHI46
+        vertical_event(guided,event);
+#endif
         if(!log || !guided)return;
         if(!std::strcmp(event,"launch")) {
             if(!clock() || field<unsigned>(guided)!=0x19b9e40)return;
@@ -555,7 +653,11 @@ public:
             return;
         }
     }
-    void reset(){watched_.clear();assignments_.clear();shots_.clear();guided_bombs_.clear();observed_.clear();world_=nullptr;tick_=0;pumped_=~0u;}
+    void reset(){
+#ifdef RD_CHI46
+        rises_.clear();
+#endif
+        watched_.clear();assignments_.clear();shots_.clear();guided_bombs_.clear();observed_.clear();world_=nullptr;tick_=0;pumped_=~0u;}
     template<class Eligible> bool eligible(void* ammo,void* source,void* target,const Float3* origin,
                                            void* snapshot,bool forced,unsigned channel,Eligible original) {
         const bool aps=aps_ammunition(ammo);

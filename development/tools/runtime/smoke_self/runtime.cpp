@@ -157,7 +157,7 @@ unsigned __fastcall salvo_limit(void* cursor,void* edx){
         return 1;
 #ifdef RD_CRUISE
     if(rd::cruise::mount(cursor))
-        return rd::cruise::enabled(cursor)?rd::weapon_targets::data::cruise_count:0;
+        return rd::cruise::enabled(cursor)?rd::cruise::capacity(field<void*>(mount,0xc)):0;
 #endif
     return rd::salvo::limit(cursor,edx);
 }
@@ -235,6 +235,11 @@ void* __fastcall deck_motion(void* dest,void*,const Float3* pos,const void* rota
     decks.motion(pos,dest);
     return result;
 }
+#ifdef RD_CHI46
+bool __fastcall tel_pitch(void* turret,void*,float dt,float goal,unsigned flags){
+    return rd::weapon_targets::native::tel_pitch(turret,dt,goal,flags);
+}
+#endif
 bool __fastcall c625_turn(void* turret,void*,float dt,float goal,float hull) {
     return rd::weapon_targets::native::shared_yaw(turret,dt,goal,hull);
 }
@@ -260,6 +265,12 @@ void* __fastcall ordnance_emit_b(void* manager,void*,void* ammo,const void* team
     std::lock_guard<std::recursive_mutex> guard(state_lock);
     void* result=at<Original>(0xcf81f0)(manager,ammo,team,target_kind,source,duration,next,start,end,angle,flags,extra,enabled);
 #ifdef RD_LOITERING
+#ifdef RD_CRUISE
+    if(rd::cruise::ammo(ammo)){
+        cruise.remember(manager,result);
+        return result;
+    }
+#endif
     if(loitering.remember(manager,result))return result;
 #endif
     weapon_targets.remember(result);return result;
@@ -441,6 +452,9 @@ bool __fastcall hj9_collision(void* guided,void*) {
 }
 void __fastcall hj9_motion(void* movement,void*) {
     std::lock_guard<std::recursive_mutex> guard(state_lock);
+#ifdef RD_CHI46
+    if(weapon_targets.vertical_motion(movement))return;
+#endif
 #ifdef RD_DATALINK
     if(datalink.motion(movement))return;
 #endif
@@ -1904,6 +1918,9 @@ int install() {
     for(unsigned site:{0xc71ad5u,0xc821d8u})call(site,0xcf81f0,&ordnance_emit_b);
     // Tracking, return-to-rest and the two native idle sweep paths.
     for(unsigned site:{0xdab81du,0xdb2f6au,0xdb3038u,0xdb3198u})call(site,0xdab9c0,&c625_turn);
+#ifdef RD_CHI46
+    for(unsigned site:{0xdab99eu,0xdb2f8cu,0xdb31bau})call(site,0xdab1c0,&tel_pitch);
+#endif
     call(0xd89ccc,0xd8e060,&company_target);
     call(0xd89b60,0xd7baf0,&automatic_choice);
     for(unsigned site:{0xb54c13u,0xc2bacbu,0xd87d05u,0xd8cfc9u})

@@ -77,6 +77,7 @@ def deploy(action):
                   platform_splits=report.get('platform_splits'),
                   interceptors=report.get('interceptors',[]),
                   aps=report['aps'],loitering_role=48,radar_aam_role=49)
+    if 'chi46' in report:metadata['chi46']=report['chi46']
     (STAGE/'feature.json').write_text(json.dumps(metadata,indent=2))
     tree=ET.parse(fpv.PROFILE);mapping={}
     register_order(tree.getroot(),fpv.GAME,ROOT/'compaign/build/unfinished-business')

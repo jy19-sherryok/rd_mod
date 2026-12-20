@@ -13,7 +13,7 @@ from fpv.deploy import ACTIVE
 from weapon_targets.aps import APSEditor
 from weapon_targets.c625 import BASE, DIST, WORK, baseline, appearance, mesh, retain_proxies
 from weapon_targets.china import DRAFT, TEST, RETIRED_TANKS, portraits, photo_path
-from weapon_targets import link_atgm_fx, z20, road, armor, riflemen
+from weapon_targets import link_atgm_fx, z20, road, armor, riflemen, chi46
 
 from weapon_targets import flight as aviation
 
@@ -25,6 +25,7 @@ SKINS.update({key:ART/(key+'_paint.png') for key in ('GJ11AT','GJ11LB','LGGJ11AT
 CM_MESH = 'GameData:/Assets/3D/Units/ZZ_XJU9_ZCM502_CHI/ZZ_XJU9_ZCM502_CHI.Ase2NdfBin'
 SKINS.update({key:ART/(key+'_paint.png') for key in z20.KEYS+road.KEYS+armor.KEYS+armor.REFRESH+aviation.KEYS})
 SKINS.update({k:ART/(k+'_paint.png') for k in [*riflemen.MESHES,*riflemen.TRUCKS]})
+SKINS.update({key:ART/(key+'_paint.png') for key in chi46.KEYS})
 SKINS['APRON']=ART/'APRON_paint.png'
 SKINS['ZCHUTE']=ART/'ZCHUTE_paint.png'
 AIR = r'\units\chi\avions\000000'
@@ -80,12 +81,19 @@ def plan():
     from weapon_targets import cruise
     cruise.extend(selected, config['cruise'])
     riflemen.extend(selected,units,weapons)
+    chi46.extend(selected,weapons)
     return {c['id']:c for c in selected},selected
 
 
 def sources():
     files = [ROOT/'development/tools/model_probe/airfield.py',
              ROOT/'model resources/international-airport-fictional-civil-airport.zip']
+    files.append(chi46.MANIFEST)
+    import runpy
+    art_sources = runpy.run_path(str(ROOT/'development/tools/model_probe/batch46_source.py'))
+    files.extend(art_sources['source'](key) for key in art_sources['FILES'] if key!='Z19')
+    files.extend(art_sources['source']('CJ100').parent.glob('*_baking.png'))
+    files.extend((ROOT/'development/tools/model_probe').glob('batch46_*.py'))
     files += aviation.sources()+[DRAFT, SOURCE/'CN135_WZ-8.obj', SOURCE.parent/'GJ-11.3mf']
     files.append(SOURCE.parent/'运20.3mf')
     files.extend([SOURCE/'CN135_WZ-8wz-8_tex.png',SOURCE.parent/'ztq-15-armored-warfare.zip',
@@ -352,8 +360,8 @@ def verify(d,report,stage,packed):
     specs,selected = plan()
     from weapon_targets.china import loadout_rows
     assert db['loadout_rows']==loadout_rows(selected)
-    selected=[c for c in selected if c.get('air') and not c.get('flight')]
-    cards = [c for c in db['cards'] if specs[c['id']].get('air') and not specs[c['id']].get('flight')]
+    selected=[c for c in selected if c.get('air') and not c.get('flight') and not c.get('asset46')]
+    cards = [c for c in db['cards'] if specs[c['id']].get('air') and not specs[c['id']].get('flight') and not specs[c['id']].get('asset46')]
     assert json.loads((stage/'chi-plan.json').read_bytes())==specs
     assert [c['name'] for c in cards]==['WZ-8','GJ-11 ATGM','GJ-11 LGB','Y-20']
     assert len(db['link_air'])==5+sum('LINK' in s['tags'] for s in specs.values() if s.get('flight'))
@@ -374,7 +382,7 @@ def verify(d,report,stage,packed):
     uid,aid=(report['c625'][key] for key in ('unit','aa'))
     original=dict(base.read(uid)['Modules'])
     original['ApparenceModel']=dict(d.read(uid)['Modules'])['ApparenceModel']
-    assert d.read(uid)==dict(base.read(uid),PositionInMenu=-1,Modules=[list(pair) for pair in original.items()])
+    assert d.read(uid)==dict(base.read(uid),PositionInMenu=-1,ShowInMenu=[False]*5,Modules=[list(pair) for pair in original.items()])
     assert d.read(aid)==dict(base.read(aid),MissileDescriptor=d.read(aid)['MissileDescriptor'],
                             PorteeMaximaleProjectile=1.5*base.read(aid)['PorteeMaximaleHA'])
     from weapon_targets.fpv_control import verify_ring
@@ -492,6 +500,7 @@ def verify(d,report,stage,packed):
     # Retail SPK stores the common "gbu" / "1" prefixes once.
     gbu=spk.index(b'0.ase2ndfbin',spk.index(b'gbu\x00',spk.index(b'bombes\\')))
     assert math.isclose(struct.unpack_from('<6f',spk,gbu-32)[2],-60.559,abs_tol=.01)
+    chi46.verify(d,report,specs,spk,check_airframe_buffer)
     del spk
     loc = Edat(stage/'ZZ_Win.dat')
     languages = [dictionary(loc.get(n)) for n in loc.entries if n.endswith(r'\localisation\unites.dic')]

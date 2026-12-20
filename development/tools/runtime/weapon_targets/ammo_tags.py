@@ -210,6 +210,10 @@ def catalog(db, report, spec):
         ammo.append(row)
     if bindings or additions:
         raise ValueError(f'Unresolved ammunition tags {list(bindings)} {list(additions)}')
+    if 'chi46' in report:
+        # The native loitering launcher selects a private mesh after ammunition lookup.
+        # The spawned body must still have the same interception and payload profile.
+        attached[report['chi46']['ch901']]=attached[report['loitering']['entity']]
     for mid, sources in attached.items():
         kinds = {k for k,_ in sources}
         if len(kinds) != 1:

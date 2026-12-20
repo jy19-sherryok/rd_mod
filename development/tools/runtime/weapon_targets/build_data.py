@@ -210,6 +210,9 @@ def main():
     result.update(missile=mechanism,loitering=loitering)
     from weapon_targets import cruise, full_salvo
     packed,after=cruise.build(packed,result,config['cruise'],labels)
+    if c625.ROSTER=='wz8':
+        from weapon_targets import chi46
+        packed,after=chi46.projectiles(packed,result)
     packed,after=full_salvo.build(packed,result,config['full_salvo'],labels)
     tags=catalog(after,result,config['ammo_tags'])
     if c625.ROSTER=='wz8':
@@ -227,10 +230,14 @@ def main():
                 e.patch(pair[field],Name=t.hex())
         packed,after=e.finish()
     print('Chinese cards:',len(result['china']['cards']),flush=True)
-    packed,after,effects,bank=link_fx.build(packed,effects,archive.get(link_fx.BANK),result,tags)
     if 'cruise' in result:
         from weapon_targets import cruise_fx
         packed,after,effects=cruise_fx.build(packed,effects,result)
+    packed,after,effects,bank=link_fx.build(packed,effects,archive.get(link_fx.BANK),result,tags)
+    if 'chi46' in result:
+        projectiles={r['ammo']:r['missile'] for r in result['ammunition']}
+        for p in result['chi46']['ground']:
+            p['entity']=projectiles[p['ammo']]
     from weapon_targets.fpv_control import add_ring
     packed,after=add_ring(packed,config['fpv_control'])
     from weapon_targets import naval
@@ -306,6 +313,8 @@ def main():
     lines += panel_tags.header()
     lines.append(f'inline constexpr unsigned smoke_stock={smoke_stock.SLOT};')
     lines += cruise.header(result,guid)
+    if 'chi46' in result:
+        lines += chi46.header(result['chi46'],guid)
     lines += full_salvo.header(result['full_salvo'],guid)
     lines += landing.header(result['landing'],guid)
     lines += airdrop.header(result['airdrop'],guid,result['landing']['tickets'])
@@ -374,6 +383,7 @@ def main():
                               'hj9-hj8-top-attack-retarget','weapon-targets','ztz99a-aps','vasilek-loitering','ammo-tags','c625e','artillery-fx','bomb-fx','link-fx','fpv-control-radius','sx250-ecm'],
                   status='offline-candidate',combat_tested=False)
     result['components'].extend(['airdrop','landing','infantry-fire','cruise','weapon-icons'])
+    if 'chi46' in result:result['components'].extend(['chi46','vertical-launch','ground-cruise','mp045'])
     result['components'].append('china-test-only' if c625.TEST_ONLY else 'china-cards')
     if c625.ROSTER=='wz8':
         result['components'].extend(['wz8','unman','tgs','native-blue-link-trail','native-blue-atgm','scv-reveal','z20','z8l','zbl09','sx2300','pcl161','armor','ecm-guidance'])

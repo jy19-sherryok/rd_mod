@@ -99,7 +99,7 @@ def retire_tanks(editor, report):
     for section in ('china','naval','airdrop','landing'):
         for row in report[section]['cards']:
             editor.patch(row['unit'],PositionInMenu=-1)
-    editor.patch(report['c625']['unit'],PositionInMenu=-1)
+    editor.patch(report['c625']['unit'],PositionInMenu=-1,ShowInMenu=[False]*5)
 
 
 EFFECTS = {'cluster':'CLU', 'airburst':'AB', 'smoke':'SMK', 'illumination':'ILLUM', 'firefighter':'FIRE'}
@@ -846,6 +846,7 @@ def vehicle_models(packed, result, cards):
     installed = {}
     for c in result['cards']:
         spec = cards[c['id']]
+        if spec.get('asset46'):continue
         kind = 'vehicle' if 'vehicle' in spec else 'truck'
         key = spec.get(kind)
         if not key:
@@ -919,6 +920,9 @@ def vehicle_models(packed, result, cards):
         e.patch(c['unit'],Modules=list(mods.items()))
         c[kind] = key
     assert set(installed)==({'Z100','Z100FS','ZBD04A',*road.KEYS,*armor.KEYS,'MSLOG','MSAPC'} if ROSTER=='wz8' else set(TRUCKS+CARRIERS))
+    if ROSTER=='wz8':
+        from weapon_targets import chi46
+        chi46.visuals(e,compiled,units,result,cards)
     return e.finish()
 
 
@@ -1057,6 +1061,7 @@ def jet_models(packed, result, cards):
         z20.visuals(e,compiled,units,result,cards)
         from weapon_targets import flight
         flight.visual(e,compiled,units,result,cards)
+        rotary_models(e,compiled,units,result,cards)
     return e.finish()
 
 
@@ -1121,7 +1126,7 @@ def rotary_models(e,compiled,units,result,cards):
         carrier = own(dep,'depiction',DepictionTemplate=template)
         mods['ApparenceModel'] = own(root,'art',Depiction=carrier)
         e.patch(c['unit'],Modules=list(mods.items()))
-    assert set(assets)==set(ROTOR_BLADES)
+    assert set(assets)=={v['rotary'] for v in cards.values() if v.get('rotary')}
 
 
 def check_rotary(d,mods,art,key,visual):
@@ -1357,6 +1362,10 @@ def arm_cards(packed, report, cards, labels):
                     changes['TempsEntreDeuxFx']=changes['TempsEntreDeuxTirs']
                     if slot['ground_fields']['damage_type']=='HEAT':
                         changes['FireTriggeringProbability']=0.
+                if spec.get('asset46'):
+                    from weapon_targets import chi46
+                    chi46.apply_round(spec,slot,changes,src)
+                    card['stocks'][idx]=slot['stock']//changes['AffichageMunitionParSalve']
                 private = e.patch(e.clone(aid,path+'ammo'),**changes)
                 if scv and idx==0:
                     mounts.append(type100.dual(e,report,slot,private,m['ref'],path,changes))
@@ -1366,7 +1375,7 @@ def arm_cards(packed, report, cards, labels):
                 if (air and idx==(2 if air=='MISSION' else 3) and 'LINK' in spec['tags']) or idx==spec.get('link_slot'):
                     report['china']['link_air'].append(dict(ammo=private,bomb=aid==133466))
                 for table,rows in tables.items():
-                    if aid in rows and not spec.get('cruise'):
+                    if aid in rows and not spec.get('cruise') and not spec.get('cruise_ground'):
                         row=dict(rows[aid],ammo=private)
                         if table=='ammunition' and 'MissileDescriptor' in changes:
                             row['missile']=changes['MissileDescriptor']['ref']

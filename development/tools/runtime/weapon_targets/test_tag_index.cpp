@@ -216,6 +216,7 @@ int main(){
         assert(damage[3]==400 && unman::incoming(descriptor.data(),nullptr,against)==2);
         assert(!unman::tagged(nullptr));
     }
+    unsigned cruiseLinks=0;
     unsigned aps=0,fpv=0,links=0,mixed=0,protected_count=0,indirect=0,limited=0;
     for(const auto& row:data::ammo){
         assert(find(data::ammo,row.guid)==&row);
@@ -261,6 +262,14 @@ int main(){
             else if(std::find(data::salvo_links.begin(),data::salvo_links.end(),row.guid)!=data::salvo_links.end())
                 assert(matches(row.tags,bit(Tag::T_OWN_VISION)|bit(Tag::T_MISSILE)|
                     bit(Tag::T_AUTO_ACQUIRE)|bit(Tag::T_FIXED_WING_AAM),bit(Tag::T_TGS)));
+#ifdef RD_CHI46
+            else if(row.kind==unsigned(Kind::Cruise)){
+                ++cruiseLinks;
+                assert(row.guid==data::ground_cruise[2].ammo);
+                assert(matches(row.tags,bit(Tag::T_CRUISE)|bit(Tag::T_MISSILE)|bit(Tag::T_HE),
+                               bit(Tag::T_OWN_VISION)|bit(Tag::T_AUTO_ACQUIRE)));
+            }
+#endif
             else if(row.kind==unsigned(Kind::ATGM))
                 assert(matches(row.tags,bit(Tag::T_OWN_VISION)|bit(Tag::T_MISSILE)|
                     bit(row.guid==data::scv_hj10_he ? Tag::T_HE : Tag::T_HEAT)));
@@ -281,7 +290,12 @@ int main(){
         if(k==Kind::ProtectedAPS)++protected_count;
         if(k==Kind::Cruise){
             assert(has(t.tags,Tag::T_CRUISE) && has(t.tags,Tag::T_HE));
-            assert(!has(t.tags,Tag::T_DATALINK) && !has(t.tags,Tag::T_OWN_VISION));
+            assert(!has(t.tags,Tag::T_OWN_VISION));
+#ifdef RD_CHI46
+            assert(has(t.tags,Tag::T_DATALINK)==(t.guid==data::ground_cruise[2].entity));
+#else
+            assert(!has(t.tags,Tag::T_DATALINK));
+#endif
         }
         if(k==Kind::Loitering){
             ++mixed;
@@ -338,18 +352,25 @@ int main(){
     assert(land && radar && ship && air);
     std::cout<<"land "<<land<<" radar guns "<<radar<<" ship "<<ship<<" fixed "<<air<<"\n";
     assert(data::c625_smoke==4);
-    assert(find(data::ammo,data::salvo_ammo) && links==checked+indirect+rd::datalink::data::profiles.size()+data::salvo_links.size());
+    assert(find(data::ammo,data::salvo_ammo) && links==checked+indirect+cruiseLinks+rd::datalink::data::profiles.size()+data::salvo_links.size());
     if(data::chi_land_units.empty()){
         assert(checked==2 && indirect==0 && data::c625_units.size()==1);
         assert(data::chi_naval_units.empty() && data::chi_fpv_units.empty());
         assert(data::chi_ew_units.empty() && data::chi_illum_units.empty() && data::chi_engineer_units.empty());
     } else {
         if(!data::zbl_command_units.empty()) {
+#ifdef RD_CHI46
+            assert(data::chi_land_units.size()==56 && data::chi_naval_units.size()==7);
+            assert(data::chi_heli_units.size()==10 && data::c625_units.size()==3);
+            assert(checked==4 && cruiseLinks==1);
+#else
             assert(data::chi_land_units.size()==35);
+            assert(data::chi_heli_units.size()==6 && data::c625_units.size()==1);
+            assert(checked==2);
+#endif
             assert(data::chi_engineer_units.size()==1);
             assert(data::zbl_command_units.size()==1 && data::zbl_transport_units.size()==1);
-            assert(data::chi_heli_units.size()==6 && data::chi_fpv_units.size()==2);
-            assert(checked==2 && indirect==2 && data::c625_units.size()==1);
+            assert(data::chi_fpv_units.size()==2 && indirect==2);
             assert(data::fpv_vehicle_units.size()==1 && data::fpv_vehicle_units.front()==data::scv_unit);
             assert(data::chi_ew_units.size()==1 && data::chi_ew_units.front()==data::scv_unit);
             assert(data::chi_illum_units.size()==3 && data::chi_illum_units.front()==data::scv_unit);
