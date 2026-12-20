@@ -17,16 +17,20 @@ def single(db, name):
     return index
 
 
-def trial(editor, width):
+def trial(editor, width, verify=False):
     db = editor.db
     index = single(db, "TShowRoomDeckRuleManager")
     rule = db.read(index)
     defaults = dict(rule["DefaultSlotMatrix"])
     assert len(defaults) == 11 and len(set(defaults.values())) == 1
     costs = rule["DefaultCostMatrix"]
-    assert len(costs) == 11 and all(len(line) == defaults[k] <= width for k, line in costs)
+    assert len(costs) == 11 and all(len(line) == defaults[k] in (9, 12) for k, line in costs)
+    if verify:
+        assert set(defaults.values()) == {width}, "Archive has a different slot count"
+        assert all(line[9:] == [line[8]] * (width - 9) for _, line in costs)
+        print("Verified input archive before any in-memory edits")
     editor.patch(index, DefaultSlotMatrix=[[k, width] for k in defaults],
-                 DefaultCostMatrix=[[k, line + [line[-1]] * (width - len(line))] for k, line in costs])
+                 DefaultCostMatrix=[[k, line[:9] + [line[8]] * (width - 9)] for k, line in costs])
     types = {ref["ref"] for _, ref in rule["ModifiersForUnitType"]}
     assert len(types) == 7
     for i in types:
@@ -38,7 +42,7 @@ def trial(editor, width):
     assert new["DefaultSlotMatrix"] == [[k, width] for k in defaults]
     for k, line in new["DefaultCostMatrix"]:
         prev = dict(costs)[k]
-        assert len(line) == width and line[:len(prev)] == prev
+        assert len(line) == width and line[:len(prev)] == prev[:width]
         assert all(x == prev[-1] for x in line[len(prev):])
     for i in types:
         old = dict(db.read(i)["SlotsAvailable"])
@@ -90,5 +94,6 @@ if __name__ == "__main__":
     parser.add_argument("archive", type=Path, nargs="?",
                         default=ROOT / "development/build/weapon-targets/NDF_Win.dat")
     parser.add_argument("--width", type=int, choices=(9, 12), default=12)
+    parser.add_argument("--verify", action="store_true", help="Require the input to already have the requested width")
     args = parser.parse_args()
-    catalogue(trial(APSEditor(Edat(args.archive).get(MEMBER)), args.width), args.width)
+    catalogue(trial(APSEditor(Edat(args.archive).get(MEMBER)), args.width, args.verify), args.width)

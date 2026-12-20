@@ -1,8 +1,9 @@
-"""Add Airborne, then open nine slots per row only for decks without a specialization."""
+"""Add Airborne and expand general decks without changing specialized limits."""
 
 SPECIAL = 14
 AIRBORNE = 15  # Agglomeration, unused by tactical units and deck rules
-GENERAL_SLOTS = 9
+BASE_COSTS = 9
+GENERAL_SLOTS = 12
 RULES = {
     'TShowRoomDeckRuleManager': ('DefaultCostMatrix', 'DefaultSlotMatrix'),
     'TDeckRulesModifier': ('Availability', 'ActivationCost', 'SlotsAvailable', 'ExperienceBonus'),
@@ -23,7 +24,7 @@ def layout(db):
     slots = dict(manager['DefaultSlotMatrix'])
     costs = dict(manager['DefaultCostMatrix'])
     if (len(slots) != 10 or slots.keys() != costs.keys() or AIRBORNE in slots or SPECIAL not in slots
-            or any(len(line) != GENERAL_SLOTS for line in costs.values())):
+            or any(len(line) != BASE_COSTS for line in costs.values())):
         raise ValueError('Expected ten original categories with nine existing activation costs')
     types = {v['ref'] for _, v in manager['ModifiersForUnitType']}
     if len(types) != 7 or any(db.cls(i) != 'TDeckRulesModifier' for i in types):
@@ -54,6 +55,12 @@ def extend(editor, cards):
                 raise ValueError('Missing SPECIAL rules')
             if key == 'DefaultSlotMatrix':
                 editor.patch(i, DefaultSlotMatrix=[[k, GENERAL_SLOTS] for k in defaults])
+            elif key == 'DefaultCostMatrix':
+                # Each category keeps its last base price, including free naval slots.
+                editor.patch(i, DefaultCostMatrix=[
+                    [k, line + [line[-1]] * (GENERAL_SLOTS - len(line))]
+                    for k, line in rows + [[AIRBORNE, values[SPECIAL]]]
+                ])
             elif key == 'SlotsAvailable' and i in specializations:
                 # No specialization has its own dedicated "general" record.
                 # Preserve base + signed modifier for every specialized deck.
@@ -91,6 +98,13 @@ def verify(before, after, cards):
                 for k, base in defaults.items():
                     original = SPECIAL if k == AIRBORNE else k
                     assert GENERAL_SLOTS + deltas[k] == base + dict(rows).get(original, 0), (i, k)
+            elif key == 'DefaultCostMatrix':
+                costs = dict(new[key])
+                assert costs.keys() == defaults.keys()
+                for k, line in rows + extra:
+                    assert len(costs[k]) == GENERAL_SLOTS
+                    assert costs[k][:BASE_COSTS] == line
+                    assert all(v == line[-1] for v in costs[k][BASE_COSTS:])
             elif key != 'DefaultSlotMatrix':
                 assert new.get(key, []) == rows + extra, (i, key)
             if new.get(key, []) != rows:
