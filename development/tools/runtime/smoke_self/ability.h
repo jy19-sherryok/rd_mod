@@ -141,11 +141,6 @@ class Ability {
     std::uint64_t last_ms_ = 0;
     bool battle_active_ = false;
 
-    bool clock(std::uint64_t now_ms) {
-        if (now_ms < last_ms_) return false;
-        last_ms_ = now_ms;
-        return true;
-    }
     static bool finite(const Vec3& v) {
         return std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z);
     }
@@ -253,7 +248,8 @@ public:
         if(!state.busy)state.remaining=count;
     }
 
-    View view(const UnitSnapshot& unit, std::uint64_t simulation_ms) {
+    View view(const UnitSnapshot& unit, std::uint64_t simulation_ms,
+              unsigned observed_stock=~0u) const {
         auto c = configs_.find(unit.descriptor);
         if (c == configs_.end()) return {};
         View view{Result::Ready, c->second.capacity, c->second.capacity, 0};
@@ -262,13 +258,13 @@ public:
         }
         if (!unit.alive) { view.result = Result::Dead; return view; }
         if (!unit.locally_owned) { view.result = Result::NotOwner; return view; }
-        if (!clock(simulation_ms)) { view.result = Result::ClockReversed; return view; }
+        if (simulation_ms < last_ms_) { view.result = Result::ClockReversed; return view; }
         auto state = states_.find(unit.key);
-        if (state == states_.end()) return view;
-        view.remaining = state->second.remaining;
-        if (state->second.busy) view.result = Result::Busy;
+        if (state != states_.end()) view.remaining = state->second.remaining;
+        if (observed_stock <= view.capacity) view.remaining = observed_stock;
+        if (state != states_.end() && state->second.busy) view.result = Result::Busy;
         else if (!view.remaining) view.result = Result::Empty;
-        else if (simulation_ms < state->second.next_ms) {
+        else if (state != states_.end() && simulation_ms < state->second.next_ms) {
             view.result = Result::CoolingDown;
             view.cooldown_left_ms = state->second.next_ms - simulation_ms;
         }
@@ -278,6 +274,9 @@ public:
     Result activate(const UnitSnapshot& unit, std::uint64_t simulation_ms,
                     SpawnSink& sink) {
         const View status = view(unit, simulation_ms);
+        // Only valid simulation requests advance the monotonic clock.
+        if (status.result==Result::Ready || status.result==Result::CoolingDown ||
+            status.result==Result::Empty || status.result==Result::Busy) last_ms_=simulation_ms;
         if (status.result != Result::Ready) return status.result;
         const Config& config = configs_.at(unit.descriptor);
         Vec3 forward = config.direction == Direction::TurretThenHull

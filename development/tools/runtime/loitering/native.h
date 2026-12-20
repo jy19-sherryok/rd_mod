@@ -53,6 +53,11 @@ struct Record {
 };
 class Manager {
     std::map<unsigned,Record> flights_;
+    auto ordered(){
+        return mp::flight_order(flights_,[](const Record& r){
+            return mp::flight_key(r.born,r.flight,r.sequence);
+        });
+    }
     void* world_=nullptr;unsigned tick_=0,pumped_=none;
     bool clock(){void* w=global(0x201d31c);if(!w||!global(0x201d318)){reset();return false;}
         const unsigned t=field<unsigned>(w,0x2bc);if(w!=world_||t<tick_){reset();world_=w;}tick_=t;return true;}
@@ -188,7 +193,7 @@ public:
     }
     void observers(void* lists){
         if(!lists||!clock())return;
-        for(auto& pair:flights_){auto& r=pair.second;if(!eye_ready(r))continue;
+        for(auto it:ordered()){auto& r=it->second;if(!eye_ready(r))continue;
             void* u=resolve(r.entity);if(u!=r.identity||!u||!field<unsigned char>(u,0x40)||!module(u,0x19aabfc)||!module(u,0x19b7044)||!module(u,0x19a1bb8))continue;
             const unsigned team_index=field<unsigned>(r.team,0x5c);if(team_index>=25)continue;
             auto* list=static_cast<unsigned char*>(lists)+team_index*16;unsigned n=field<unsigned>(list,0xc),capacity=field<unsigned>(list);
@@ -201,11 +206,13 @@ public:
     }
     void pump(unsigned){
         if(!clock()||pumped_==tick_)return;pumped_=tick_;
-        for(auto it=flights_.begin();it!=flights_.end();){auto& r=it->second;void* u=resolve(r.entity);
+        for(auto it:ordered()){
+            auto& r=it->second;void* u=resolve(r.entity);
             if(u!=r.identity||!u||!field<unsigned char>(u,0x40)){
-                if(log)log("loitering: intercepted entity=%08x sequence=%u payload cancelled",r.entity,r.sequence);it=flights_.erase(it);continue;}
-            if((tick_-r.born)*.2>data::maximum_lifetime_seconds){expire(r);if(log)log("loitering: timeout entity=%08x payload cancelled",r.entity);it=flights_.erase(it);continue;}
-            if(tick_==r.last_tick){++it;continue;}r.last_tick=tick_;search(r);
+                if(log)log("loitering: intercepted entity=%08x sequence=%u payload cancelled",r.entity,r.sequence);flights_.erase(it);continue;}
+            if((tick_-r.born)*.2>data::maximum_lifetime_seconds){expire(r);if(log)log("loitering: timeout entity=%08x payload cancelled",r.entity);flights_.erase(it);continue;}
+            if(tick_==r.last_tick)continue;
+            r.last_tick=tick_;search(r);
             bool finished=false;const auto previous=r.flight.phase;
             for(unsigned step=0;step<10&&!finished;++step){const Vec start=r.flight.p;
                 if(!advance(r.flight,config(),.02,ground)){expire(r);finished=true;if(log)log("loitering: invalid terrain/trajectory entity=%08x payload cancelled",r.entity);break;}
@@ -214,11 +221,10 @@ public:
                 if(terrain||contact){if(!terrain)hit=r.flight.last;
                     r.flight.p=hit;publish(r);impact(r,start,hit);expire(r);finished=true;}
             }
-            if(finished){it=flights_.erase(it);continue;}
+            if(finished){flights_.erase(it);continue;}
             publish(r);propulsion(r);
             if(previous!=r.flight.phase&&log)log("loitering: phase entity=%08x tick=%u %s->%s z_m=%.2f speed_mps=%.2f",r.entity,tick_,name(previous),name(r.flight.phase),r.flight.p.z,length(r.flight.v));
             for(auto seen=r.detections.begin();seen!=r.detections.end();)if(tick_-seen->second.first>5)seen=r.detections.erase(seen);else ++seen;
-            ++it;
         }
     }
 };

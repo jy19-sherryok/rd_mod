@@ -1,9 +1,11 @@
 #pragma once
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <cmath>
 #include <tuple>
 #include <set>
+#include <vector>
 
 namespace rd::mp {
 // Native tactical record 07 copies bytes 0..8 and 12..35 of the command.
@@ -57,4 +59,21 @@ template<class V> unsigned path(const V& start,const V& goal){
     return mix(mix(2166136261u,location(start)),location(goal));
 }
 template<class V> auto xyz(const V& v){return std::make_tuple(v.x,v.y,v.z);}
+
+// Native entity slots differ between peers. Keep them for lookups, but
+// advance simultaneous contacts in flight order, never in slot order.
+template<class Table,class State>
+auto flight_order(Table& table,State state){
+    std::vector<typename Table::iterator> rows;
+    rows.reserve(table.size());
+    for(auto it=table.begin();it!=table.end();++it)rows.push_back(it);
+    std::sort(rows.begin(),rows.end(),[&](auto a,auto b){
+        return state(a->second)<state(b->second);
+    });
+    return rows;
+}
+template<class Flight>
+auto flight_key(unsigned born,const Flight& f,unsigned sequence){
+    return std::make_tuple(born,xyz(f.goal),xyz(f.p),xyz(f.v),sequence);
+}
 } // namespace rd::mp

@@ -916,9 +916,10 @@ bool clock(std::uint64_t& ms,bool advance=false) {
     ms = static_cast<std::uint64_t>(tick) * 200;
     return true;
 }
-UnitSnapshot snapshot(unsigned ui, const UnitPose& pose, const Binding& binding) {
+UnitSnapshot snapshot(unsigned ui, const UnitPose& pose, const Binding& binding, bool commit=true) {
     auto found = identities.find(pose.entity);
-    if (found == identities.end() || found->second.ui != ui || found->second.unit != pose.unit) {
+    const bool known=found!=identities.end() && found->second.ui==ui && found->second.unit==pose.unit;
+    if (commit && !known) {
         if (found != identities.end())
             ability.forget({battle, pose.entity, found->second.generation});
         identities[pose.entity] = {ui, pose.unit, ++next_generation};
@@ -927,7 +928,7 @@ UnitSnapshot snapshot(unsigned ui, const UnitPose& pose, const Binding& binding)
         return Vec3{p.x / kUnitsPerMetre, p.y / kUnitsPerMetre, p.z / kUnitsPerMetre};
     };
     UnitSnapshot unit;
-    unit.key = {battle, pose.entity, identities.at(pose.entity).generation};
+    unit.key = {battle, pose.entity, (known||commit)?identities.at(pose.entity).generation:0};
     unit.descriptor = binding.config.descriptor;
     unit.position = scale(pose.position);
     unit.hull_forward = {pose.hull_forward.x, pose.hull_forward.y, pose.hull_forward.z};
@@ -944,6 +945,9 @@ public:
     bool unit_pose(std::uint32_t entity, Vec3& position, Vec3& forward) override {
         UnitPose pose;
         if (!resolve_entity(entity, pose,false)) return false;
+        const auto found=identities.find(entity);
+        if(found==identities.end() || found->second.unit!=pose.unit ||
+           found->second.ui!=field<unsigned>(pose.unit,0x1c))return false;
         position = Vec3{pose.position.x / kUnitsPerMetre,
                         pose.position.y / kUnitsPerMetre,
                         pose.position.z / kUnitsPerMetre};
@@ -1156,7 +1160,14 @@ void __cdecl execute(unsigned action, PropertyList32* ids, unsigned queued) {
     if (!ids || ids->count < 2 || ids->count > 257 || !ids->data ||
         field<unsigned>(reinterpret_cast<void*>(ids->data)) != hud_epoch) return;
     if (action == kQuery) query_pending = false;
+#ifdef RD_WEAPON_TARGETS
+    // Local HUD tasks may run on one peer only. Never reset the battle or
+    // advance its clock while displaying an ability or submitting an order.
+    if (!battle_world || global(0x201D31C)!=battle_world || !global(0x201D318)) return;
+    ms=static_cast<std::uint64_t>(last_tick)*200;
+#else
     if (!clock(ms)) return;
+#endif
 #ifdef RD_FPV
 #ifndef RD_WEAPON_TARGETS
     drones.pump(last_tick);
@@ -1245,30 +1256,24 @@ void __cdecl execute(unsigned action, PropertyList32* ids, unsigned queued) {
             published[id] = {};
             continue;
         }
-        auto unit = snapshot(field<unsigned>(pose.unit,0x1c), pose, *binding);
-        Result result = Result::Ready;
 #ifdef RD_WEAPON_TARGETS
+        const auto unit = snapshot(field<unsigned>(pose.unit,0x1c), pose, *binding, false);
         constexpr unsigned slot=rd::weapon_targets::data::smoke_stock;
         const bool native_stock=pose.unit && rd::fpv::live::stock_capacity(pose.unit,slot)==binding->config.capacity;
-        if(native_stock)ability.sync_stock(unit,rd::fpv::live::stock(pose.unit,slot));
-#endif
+        published[id]=ability.view(unit,ms,native_stock?rd::fpv::live::stock(pose.unit,slot):~0u);
+#else
+        auto unit = snapshot(field<unsigned>(pose.unit,0x1c), pose, *binding);
+        Result result = Result::Ready;
         if (action == kAction) {
             Sink sink(pose.team);
             result = ability.activate(unit, ms, sink);
-#ifdef RD_WEAPON_TARGETS
-            if(native_stock && result==Result::Fired){
-                void* wm=rd::fpv::live::module(pose.unit,0x19bf3a8);
-                const unsigned cost=at<unsigned (__thiscall*)(void*,unsigned)>(0xda3570)(wm,slot);
-                at<void (__thiscall*)(void*,unsigned,float)>(0xdaf890)(wm,slot,-static_cast<float>(cost));
-                at<void (__thiscall*)(void*)>(0xdaf8f0)(wm);
-            }
-#endif
         }
         const auto view = ability.view(unit, ms);
         published[id] = view;
         if (action == kAction)
             api->log("smoke self: entity=%08x tick=%u result=%u remaining=%u thread=%lu",
                      pose.entity, last_tick, static_cast<unsigned>(result), view.remaining, GetCurrentThreadId());
+#endif
     }
 }
 

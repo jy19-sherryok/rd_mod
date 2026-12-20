@@ -18,7 +18,7 @@ struct Hold {
     unsigned gate=~0u;
     void* view=nullptr;
     unsigned tick=0;
-    bool seen=false,boarded=false;
+    bool seen=false,boarded=false,visible=false;
 };
 struct Exit {
     void* identity;
@@ -135,7 +135,8 @@ inline void sync_gate(Hold& h,void* base){
     std::memcpy(static_cast<unsigned char*>(loc)+0x3c,&velocity,sizeof(velocity));
     using Set=void (__thiscall*)(void*,const Float3*,const void*);
     at<Set>(0xb53e90)(loc,&at_hinge,rot.data());
-    rd::weapon_targets::native::publish_motion(loc,at_hinge,rot,velocity);
+    rd::weapon_targets::native::publish_motion(loc,naval::marker_view(at_hinge,h.visible),rot,
+                                               h.visible?velocity:Float3{});
 }
 inline void moved(void* base){
     if(ships.empty()||!base||naval::stationary(field<Float3>(base,0x3c)))return;
@@ -280,15 +281,13 @@ inline void update(const UnitPose& p,unsigned tick){
     h.tick=tick;
     if(previous!=h.ramp.step&&log_event)log_event("landing: gate ship=%08x step=%u tick=%u stationary=%u",
                                                   p.entity,h.ramp.step,tick,stopped?1u:0u);
-    if(!rd::fpv::live::link_visible(p)){hide(h);}
-    else{
-        if(!h.view||lookup(h.gate)!=h.view){
-            h.view=air::marker(p,point,wt::landing_gate);
-            h.gate=h.view?field<unsigned>(h.view,0x20):~0u;
-            if(log_event)log_event("landing: gate view=%08x ship=%08x",h.gate,p.entity);
-        }
-        sync_gate(h,base);
+    h.visible=rd::fpv::live::link_visible(p);
+    if(!h.view||lookup(h.gate)!=h.view){
+        h.view=air::marker(p,naval::marker_view(point,false),wt::landing_gate);
+        h.gate=h.view?field<unsigned>(h.view,0x20):~0u;
+        if(log_event)log_event("landing: gate view=%08x ship=%08x",h.gate,p.entity);
     }
+    sync_gate(h,base);
     if(!ready||!space)return;
     // Do not force a launch through a shore or bridge.
     const float end=registration(shape);

@@ -12,6 +12,13 @@ BANK = r'pc\ndf\patchable\vfx_bank.ndfbin'
 FLASH = ('$', 'VFX_Bank', 'BANK_MuzzleFlash')
 BLUE_FLASH = FLASH[:-1]+('RD_LinkMuzzleFlash',)
 KEY = 'weapon-targets/link-colour/'
+OBSERVER = ('ScannerConfiguration', 'Scanner', 'Visibility')
+
+
+def observer_modules(db, tags):
+    donor, = (a['entity'] for a in tags['ammo'] if a.get('name') == 'LINK')
+    modules = dict(db.read(donor)['Modules'])
+    return {key: modules[key] for key in OBSERVER}
 
 
 def selected(tags):
@@ -177,6 +184,8 @@ def build(packed,effects,bank,report,tags):
     by_id={a['ammo']:a for a in report['ammunition']}
     bombs=set(report['bomb_fx'].get('blue',{}).get('ammo',[]))
     assert bombs<=linked
+    observers=observer_modules(db,tags)
+    guided={p['ammo'] for p in report['china']['link_air'] if not p['bomb']}
     splits={}
     for aid in sorted(linked-bombs):
         if aid not in by_id:
@@ -190,6 +199,10 @@ def build(packed,effects,bank,report,tags):
         # A shared projectile needs its own GUID. Private ones retain their
         # existing runtime identity, including the custom ATGM sockets.
         if row['native_missile'] is None or any(r['missile']==mid and r['ammo']!=aid for r in by_id.values()):
+            # Only the private flight body can acquire an observer. Keep the
+            # retail shared body and existing per-round optics (SCV) intact.
+            if aid in guided and observers.keys().isdisjoint(dict(modules)):
+                modules.extend(observers.items())
             name='Projectile_RD_Link_'+str(aid)
             own=copy(e,mid,Modules=modules,ClassNameForDebug=name,_ShortDatabaseName='Descriptor_'+name)
             if row['native_missile'] is not None:
@@ -278,6 +291,8 @@ def verify(packed,effects,original,bank,report):
     assert {'FX_Tir_Bushmaster','TIR_Missile','PropulsionOn_Missile_Selector',
             'PropulsionOff_Missile_Selector'}<=counts.keys()
     rows={r['ammo']:r['missile'] for r in report['ammunition']}
+    observers=observer_modules(db,report['ammo_tags'])
+    guided={p['ammo'] for p in report['china']['link_air'] if not p['bomb']}
     for aid,source in data['splits'].items():
         aid=int(aid)
         assert aid in linked and rows[aid]!=source
@@ -286,6 +301,9 @@ def verify(packed,effects,original,bank,report):
         assert not any(m==rows[aid] and a not in linked for a,m in rows.items())
         original=dict(db.read(source)['Modules'])
         mods=dict(db.read(rows[aid])['Modules'])
+        if aid in guided and observers.keys().isdisjoint(original):
+            assert list(rows.values()).count(rows[aid])==1
+            original.update(observers)
         assert mods==dict(original,ApparenceModel=mods['ApparenceModel'])
     owners=set()
     for record in data['events']:

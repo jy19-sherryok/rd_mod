@@ -8,11 +8,24 @@
 #include "../engineer/policy.h"
 #include <cassert>
 #include <cstdio>
+#include <map>
 
 using namespace rd;
 using namespace rd::mp;
 
 static void permutation(unsigned a,unsigned b,bool reverse){
+    // Opposite local IDs and insertion order, simultaneous contacts. Erase
+    // each completed flight as the live cruise and loitering managers do.
+    std::map<unsigned,loitering::Flight> flights;
+    flights[reverse?b:a].goal={500,10,0};
+    flights[reverse?a:b].goal={500,-10,0};
+    double expected=-10;
+    for(auto it:flight_order(flights,[](const auto& f){return flight_key(25,f,1);})){
+        assert(it->second.goal.y==expected);
+        expected+=20;
+        flights.erase(it);
+    }
+    assert(flights.empty()&&expected==30);
     std::vector<datalink::Target> link{{a,0,1,{500,10,0},0},{b,0,2,{500,-10,0},0}};
     std::vector<engineer::Candidate> wrecks{{a,{500,10}},{b,{500,-10}}};
     std::vector<loitering::Target> drone{{a,1,{500,10,0}},{b,2,{500,-10,0}}};

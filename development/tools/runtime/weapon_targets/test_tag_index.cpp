@@ -43,12 +43,8 @@ static void test_panel_tags(){
         // Derive expectations from the observer and seeker registrations,
         // independently of the tag bits consumed by the panel.
         const auto& profiles=rd::datalink::data::profiles;
-        // In this roster the observer-equipped ground rounds are the bombs,
-        // GJ-11's seeker and the two SCV payloads. Other AT profiles lack scanners.
-        const auto profile=std::find_if(profiles.begin(),profiles.end(),
+        const bool guided=std::any_of(profiles.begin(),profiles.end(),
             [&](const auto& p){return p.ammunition==row.guid;});
-        const bool guided=profile!=profiles.end() && (profile->ballistic ||
-            tags::has(row.tags,Tag::T_TGS) || row.guid==data::scv_hj10_primary || row.guid==data::scv_hj10_he);
         const auto& salvo=data::salvo_links;
         const bool air=std::find(salvo.begin(),salvo.end(),row.guid)!=salvo.end();
         const bool patrol=row.kind==unsigned(Kind::Loitering);
@@ -75,7 +71,7 @@ static void test_panel_tags(){
         }
     }
     assert(dual+link_only+tgs_only==data::panel_traits.size());
-    assert(dual>=data::salvo_links.size()+loitering);
+    assert(dual==rd::datalink::data::profiles.size()+data::salvo_links.size()+loitering);
     assert(tgs_only==4 && neither>0 && loitering>0);
 #ifdef RD_PCL_IMPACT
     assert(link_only==2);
@@ -211,6 +207,9 @@ int main(){
     for(unsigned kind=0;kind<=0x27;++kind)
         if(kind!=12&&kind!=13)assert(rd::naval::tactic_order(kind,0,nullptr)==kind);
     const auto fore=rd::naval::deck_point(Float3{500,300,25},right,rd::naval::forward_pad);
+    assert(rd::naval::marker_view(fore,false).z<0 && rd::naval::marker_view(fore,true).z==fore.z);
+    assert(rd::naval::launching(7,7,251,250));
+    assert(!rd::naval::launching(7,7,252,250) && !rd::naval::launching(7,~0u,252,250));
     const auto aft=rd::naval::deck_point(Float3{500,300,25},right,rd::naval::aft_pad);
     assert(std::hypot(fore.x-aft.x,fore.y-aft.y)>6500.f && fore.z==aft.z);
     assert(rd::naval::free_forward(true,~0u)&&!rd::naval::free_forward(true,7)&&!rd::naval::free_forward(false,~0u));

@@ -302,17 +302,14 @@ def verify_tags(d,r,spec):
     ammo={row['id']:row for row in tags['ammo']}
     targets={row['id']:row for row in tags['targets']}
     shown=panel_tags.capabilities(d,r)
-    missing=[]
     for profile in r['china']['link_air']:
         i=profile['ammo']
         projectile=d.read(i)['MissileDescriptor']['ref']
         assert projectile==ammo[i]['entity']
         modules=dict(d.read(projectile)['Modules'])
-        registers=all(modules.get(k) for k in ('Visibility','Scanner','ScannerConfiguration'))
-        assert shown.get(i,(False,False))==(registers,registers),i
-        if not registers:
-            missing.append(i)
-    print('Weapon panel: profiles without observer registration',missing)
+        assert all(modules.get(k) for k in ('Visibility','Scanner','ScannerConfiguration')),i
+        assert shown.get(i)==(True,True),i
+    print('Weapon panel: all guided LINK profiles have observers',len(r['china']['link_air']))
     if 'pcl' in r['china']:
         roster={c['serializer_id']:c for c in r['china']['cards']}
         keys=[bytes.fromhex(d.read(i)['NameInMenuToken']) for i in (18882,18893,roster[1047]['unit'])]

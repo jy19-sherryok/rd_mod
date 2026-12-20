@@ -249,15 +249,17 @@ public:
     void pump(){
         if(!clock())return;
         interrupt(nullptr);
-        for(auto it=flying_.begin();it!=flying_.end();){
+        for(auto it:mp::flight_order(flying_,[](const Record& r){
+            return mp::flight_key(r.born,r.path,field<unsigned>(r.shot.data(),0x5c));
+        })){
             auto& r=it->second;
             if(native::resolve(r.id)!=r.unit || !field<unsigned char>(r.unit,0x40)){
                 if(log)log("cruise: intercepted id=%08x payload cancelled",r.id);
-                it=flying_.erase(it);continue;
+                flying_.erase(it);continue;
             }
             if(!r.propulsion)r.propulsion=native::play_attached_fx(r.unit);
-            if(tick_==r.last){++it;continue;}
-            if(tick_-r.born>900){expire(r);it=flying_.erase(it);continue;}
+            if(tick_==r.last)continue;
+            if(tick_-r.born>900){expire(r);flying_.erase(it);continue;}
             Step state=Step::Airborne;
             Vec start{};
             while(r.last<tick_ && state==Step::Airborne){
@@ -267,9 +269,9 @@ public:
                 }
             }
             if(state!=Step::Invalid)publish(r);
-            if(state==Step::Airborne){++it;continue;}
+            if(state==Step::Airborne)continue;
             Record done=r;
-            it=flying_.erase(it);
+            flying_.erase(it);
             if(state==Step::Contact)impact(done,start);
             expire(done);
         }

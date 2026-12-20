@@ -184,7 +184,7 @@ struct Deck {
     void* passenger=nullptr;
     unsigned cargo=~0u,marker=~0u,service_tick=0;
     void* visual=nullptr;
-    bool seen=false;
+    bool seen=false,visible=false;
     unsigned launch=~0u,release_tick=0,pending=~0u,wait_tick=0;
     Float3 last_offset{};
     unsigned last_tick=~0u;
@@ -237,13 +237,13 @@ struct Deck {
         if(rider&&field<unsigned>(rider,0x10)==pose.entity&&tick-service_tick>=5){
             service_tick=tick;service(u,log);
         }
-        if(!rd::fpv::live::link_visible(pose)){hide();return;}
+        visible=rd::fpv::live::link_visible(pose);
         if(!visual||lookup(marker)!=visual){
-            visual=create_view(pose,point,u);
+            visual=create_view(pose,marker_view(point,false),u);
             marker=visual?field<unsigned>(visual,0x20):~0u;
             if(log)log("naval: parked=%08x location=%.0f,%.0f,%.0f",marker,point.x,point.y,point.z);
             if(visual)sync(base,point,tick);
-        }
+        }else if(last_tick!=tick)sync(base,point,tick);
     }
     void sync(void* base,Float3 point,unsigned tick){
         const auto origin=field<Float3>(base,0x30);
@@ -256,7 +256,8 @@ struct Deck {
             auto rotation=field<std::array<float,4>>(base,0x60);
             using Set=void (__thiscall*)(void*,const Float3*,const void*);
             at<Set>(0xb53e90)(p,&point,rotation.data());
-            rd::weapon_targets::native::publish_motion(p,point,rotation,motion);
+            rd::weapon_targets::native::publish_motion(p,marker_view(point,visible),rotation,
+                                                       visible?motion:Float3{});
         }
     }
 };
@@ -455,7 +456,9 @@ public:
         const unsigned id=field<unsigned>(pos,8);
         for(auto& item:decks){
             auto& d=item.second;
-            if(id==~0u||(id!=d.launch&&id!=d.front.launch))continue;
+            // A delayed local rotor animation must not extend hover initialization.
+            if(!launching(id,d.launch,last,d.release_tick) &&
+               !launching(id,d.front.launch,last,d.front.release_tick))continue;
             auto* unit=lookup(id);
             if(!helicopter(unit)||module_by_vtable(unit,0x19a1184)!=pos)continue;
             if(logger)logger("naval: airborne initialization heli=%08x",id);

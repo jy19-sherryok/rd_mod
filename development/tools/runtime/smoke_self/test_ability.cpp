@@ -47,6 +47,11 @@ int main() {
     assert(ability.activate(a, 0, world) == Result::Fired);
     assert(world.last.position.x == 100 && world.last.position.y == 220 && world.last.position.z == 7);
     assert(ability.view(a, 0).label() == "smoke self(7/8)");
+    // Only one client inspects the selection between commands.
+    const auto& hud=ability;
+    assert(hud.view(a,9000,0).result==Result::Empty);
+    assert(hud.view(a,9000,8).remaining==8);
+    assert(hud.view(a,0).remaining==7 && hud.view(a,0).result==Result::CoolingDown);
     ability.sync_stock(a,8);
     assert(ability.view(a,0).remaining==8);
     assert(ability.activate(a, 4999, world) == Result::CoolingDown);

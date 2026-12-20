@@ -195,6 +195,7 @@ class Assignments {
     };
     unsigned sampled_=~0u;
     std::vector<Handle> incoming_,owners_,air_,surface_;
+public:
     static unsigned order_key(void* u){
         auto* base=rd::awacs::native::module(u,0x19a1184);
         const auto* desc=field<void*>(u,0x28);
@@ -202,6 +203,7 @@ class Assignments {
         if(desc)for(unsigned off=12;off<28;off+=4)key=mp::mix(key,field<unsigned>(desc,off));
         return key;
     }
+private:
     void collect(unsigned tick) {
         if(sampled_==tick)return;
         sampled_=tick;
@@ -388,13 +390,27 @@ class Manager {
     template<class Check> void recheck(Check check) {
         // Only revisit mounts seen in a recent automatic eligibility pass.
         // This runs on the simulation callback, never inside a target search.
+        // Reassigning a turret immediately affects the next one's claims.
+        // Resolve in the same order as the LINK priority rule, not entity ID.
+        std::map<std::pair<unsigned,unsigned>,decltype(watched_)::iterator> pending;
         for(auto it=watched_.begin();it!=watched_.end();) {
             auto& w=it->second;
             void* source=resolve(it->first.first);
             if(tick_-w.seen>8 || source!=w.source || !live(source)) {
                 it=watched_.erase(it);continue;
             }
+            const auto key=std::make_pair(Assignments::order_key(source),w.slot);
+            const auto inserted=pending.emplace(key,it);
+            // Two indistinguishable sources retain their native orders.
+            if(!inserted.second)inserted.first->second=watched_.end();
             ++it;
+        }
+        for(const auto& entry:pending){
+            const auto it=entry.second;
+            if(it==watched_.end())continue;
+            auto& w=it->second;
+            void* source=resolve(it->first.first);
+            if(source!=w.source || !live(source))continue;
             void* wm=rd::awacs::native::module(source,0x19bf3a8);
             void* pos=rd::awacs::native::module(source,0x19a1184);
             if(!wm || !pos || field<unsigned>(wm,0x24)!=3)continue;
@@ -438,7 +454,9 @@ class Manager {
     struct Record {void* ammo=nullptr;unsigned sequence=0,entity=~0u;void* identity=nullptr;
         unsigned victim=~0u;Point start{},end{};unsigned born=0,due=0;double duration=0;bool damaged=false,lost=false,straight=false;
         bool artillery=false,bomb=false,playing=false;unsigned source=~0u;ClusterPair pair{};};
-    std::map<std::pair<void*,unsigned>,Record> shots_;
+    // Applying simultaneous proxy moves/expiry in descriptor address order
+    // would make the simulation depend on each client's heap layout.
+    std::map<std::pair<data::Guid,unsigned>,Record> shots_;
     std::map<void*,unsigned> guided_bombs_;
 #ifdef RD_CHI46
     struct Rise {
@@ -696,14 +714,14 @@ public:
         if(!clock()||!shot)return;
         void* ammo=field<void*>(shot);const auto* a=ammunition(ammo);
         if(!a||!tags::has(a->tags,data::Tag::T_PROXY))return;
-        const auto key=std::make_pair(ammo,field<unsigned>(shot,0x5c));
+        const auto key=std::make_pair(a->guid,field<unsigned>(shot,0x5c));
         if(shots_.count(key))return;
         const unsigned source=field<unsigned>(shot,8);
         const bool bomb=static_cast<Kind>(a->kind)==Kind::Bomb;
         if(extra && bomb && tags::has(a->tags,data::Tag::T_CLUSTER)) {
             // Retail emits the opening record immediately after the primary.
             // Queue storage moves, so retain only the serial and source.
-            auto it=shots_.find({ammo,key.second-1u});
+            auto it=shots_.find({key.first,key.second-1u});
             if(it!=shots_.end() && it->second.source==source && it->second.born==tick_ && !it->second.pair.linked) {
                 it->second.pair.linked=true;
                 if(log)log("weapon-targets: cluster primary=%u extra=%u source=%08x",it->second.sequence,key.second,source);
@@ -779,7 +797,9 @@ public:
     }
     bool impact(void* shot) {
         if(!shot||!clock())return true;
-        const auto key=std::make_pair(field<void*>(shot),field<unsigned>(shot,0x5c));
+        const auto* a=ammunition(field<void*>(shot));
+        if(!a || !tags::has(a->tags,data::Tag::T_PROXY))return true;
+        const auto key=std::make_pair(a->guid,field<unsigned>(shot,0x5c));
         auto it=shots_.find(key);
         const bool extra=it==shots_.end();
         if(extra) {

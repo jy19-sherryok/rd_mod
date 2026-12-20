@@ -4,6 +4,15 @@
 #include <cmath>
 
 namespace rd::naval {
+// Gate and parked-aircraft markers have neither damage nor spatial indexing.
+// Mask only the pose sent to the renderer. Never vary their entity lifetime.
+template<class V> V marker_view(V point,bool visible){
+    if(!visible)point.z=-65536.f;
+    return point;
+}
+inline bool launching(unsigned id,unsigned launch,unsigned tick,unsigned released){
+    return id!=~0u && id==launch && tick-released<2;
+}
 // The tactical snapshot uses 0x27 for an incomplete transport order.
 // The input can have two IDs but lose the other party during AI mapping.
 inline constexpr unsigned tactic_order(unsigned kind,unsigned count,const unsigned* targets){

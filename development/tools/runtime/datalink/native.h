@@ -183,10 +183,10 @@ public:
         // Retail D9F230 gathers only the team's gameplay-unit tree. Native
         // munitions live outside that tree, so explicitly append their UIDs to
         // this frame's reverse-scan inputs (never to the permanent unit tree).
-        std::vector<Record*> active;
-        for(auto& pair:records_)active.push_back(&pair.second);
-        std::sort(active.begin(),active.end(),[](auto a,auto b){return a->entity<b->entity;});
-        for(auto* r:active){
+        for(auto entry:mp::flight_order(records_,[](const Record& r){
+            return std::make_tuple(r.born,r.config->ammunition,mp::location(r.origin),mp::location(r.last));
+        })){
+            auto* r=&entry->second;
             void* u=resolve(r->entity);if(!u||!module(u,0x19aabfc)||!module(u,0x19b7044)||!module(u,0x19a1bb8))continue;
             const unsigned team_index=field<unsigned>(r->team,0x5c);if(team_index>=25)continue;
             auto* list=static_cast<unsigned char*>(lists)+team_index*16;
@@ -227,6 +227,7 @@ public:
         r.seeker.enabled=item && rd::weapon_targets::tags::has(item->tags,rd::weapon_targets::data::Tag::T_TGS);
 #endif
         void* source=resolve(r.source);r.team=source?rd::awacs::native::team(source):nullptr;if(!r.team)return;
+        r.origin=vector(field<Float3>(position,0x30));r.last=vector(field<Float3>(guided,0x28));
 #ifdef RD_WEAPON_TARGETS
         if(r.config==&salvo_profile){
             if(!r.salvo.start(guided)){
@@ -240,7 +241,6 @@ public:
             return;
         }
 #endif
-        r.origin=vector(field<Float3>(position,0x30));r.last=vector(field<Float3>(guided,0x28));
         r.target=field<unsigned>(guided,0x1c);Target original;
         if(observe(r.target,r.team,original)){r.target_identity=original.identity;r.last=original.position;}else r.target=none;
         Float3 direction=field<Float3>(movement,0x1a0);const double length=std::hypot(direction.x,direction.y);
