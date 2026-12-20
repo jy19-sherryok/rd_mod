@@ -255,7 +255,8 @@ def verify():
     checks=[]
     assert struct.unpack_from('<I',im,0xc2baa8+5*4-base)[0]==0xc2ba8d
     for target,sites in ((0xd7baf0,(0xd89b60,)),(0xda5b90,(0xb54c13,0xc2bacb,0xd87d05,0xd8cfc9)),(0xce1830,(0xcdf11c,)),(0xcd7580,(0xcdf148,)),(0xce3440,(0xd8df86,)),
-                         (0x11c9ee0,(0x11cee9b,0x11cecf6)),(0xb31620,(0xb3157e,)),
+                         (0xab2990,(0xb559b3,)),(0xab4f70,(0xab2a92,)),(0xb99710,(0xba70de,)),(0xab0020,(0xc66f68,)),
+                         (0xb996e0,(0xc66faa,)),(0xb006d0,(0xb99808,)),(0x11c9ee0,(0x11cee9b,0x11cecf6)),(0xb31620,(0xb3157e,)),
                          (0xb9c0d0,(0xc8f861,)),(0xcfa120,(0xcf96d0,)),(0xcf7fe0,(0xcdf2e3,0xce1b50)),(0xcf81f0,(0xc71ad5,0xc821d8)),
                          (0xcbe370,(0x11f0670,)),(0x731110,(0x11f0790,0x11f093f,0x11f0976)),
                          (0xda2c70,(0xc44143,0xd87e24,0xd8bb6d,0xd8d8e4,0xdaee0b))):
@@ -410,6 +411,10 @@ def verify_tags(d,r,spec):
         for p in r['chi46']['ground']:
             a=ammo[p['ammo']]
             assert a['kind']=='CRUISE' and a['entity']==p['entity']
+            modules=dict(d.read(p['entity'])['Modules'])
+            assert not {'Scanner','ScannerConfiguration','Visibility'}.intersection(modules)
+            assert d.read(body(d,modules['Position']))['InGeoDb']
+            assert d.read(body(d,modules['Damage']))['MaxDamages']==3
             assert ('DATALINK' in a['tags'])==(p['entity']!=r['cruise']['entity'])
     assert 'VARIABLE_PAYLOAD' in shared and not shared&{'HEAT','HE'}
     print(f'PASS: {len(ammo)} ammunition and {len(targets)} target profiles; legacy roles and proxies preserved')

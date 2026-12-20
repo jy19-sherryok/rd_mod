@@ -13,14 +13,14 @@ import xml.etree.ElementTree as ET
 ROOT=Path(__file__).resolve().parents[3]
 GAME=Path('D:/SteamLibrary/steamapps/common/Wargame Red Dragon')
 WORK=ROOT/'development/build/friend-package'
-VERSION='0.49.0-integrated-test'
-PACKAGE=WORK/'RD049'
+VERSION='0.50.0-integrated-test'
+PACKAGE=WORK/'RD050'
 RELEASE=PACKAGE/'release'
 PROFILE=ROOT/'controller-data/installs/870c605eb220e9160cd187b9/model-loader.xml'
 CACHE=PROFILE.parent/'objects'
-RUNTIME='0.49.0-chi'
+RUNTIME='0.50.0-chi'
 PLUGIN='mods/ztz85iia_model_probe/smoke_capture.wrgp.dll'
-MP_HASH='84f344e4d9d18d44b83e0e9318d93e0b0c53de0854132df2ae03fad38eab8156'
+MP_HASH='f2297467082e84a6995d82ddad745ce117ef1e24f2daec2d15e498636a73cf84'
 
 def digest(path):
     with path.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
@@ -31,14 +31,14 @@ def verify_deployment(state,profile):
     registered={Path(p):r['installed'] for p,r in state['files'].items()}
     checks={GAME/item.get('path'):item.get('sha256') for item in profile}
     assert registered[live]==checks[live]==MP_HASH
-    assert b'mp: MP045 wire=1' in live.read_bytes()
+    assert all(token in live.read_bytes() for token in (b'mp: MP045 wire=1',b'mp-geo:',b'mp-heat:',b'mp-cruise:'))
     for entries in (registered,checks):
         for path,expected in entries.items():
             assert digest(path)==expected,path
 
 def verify_runtime_upgrade(bundle,metadata):
-    reference=WORK/'RD045/release/bundle.xml'
-    assert digest(reference)=='8891192d2de1b030d7748e5a13b1fba44202d4be1ddf9d3ea69ed8d6c3f7db1b'
+    reference=WORK/'RD049/release/bundle.xml'
+    assert digest(reference)=='fefdcc1af9ef34df74ecfadfcc99cdbd1a4598a4241a4b4e4aca71cf0d4357eb'
     base=ET.parse(reference).getroot()
     assert base.get('executable')==bundle.get('executable')
     previous={e.get('path'):e.get('sha256') for e in base}
@@ -192,7 +192,7 @@ def portable_metadata(source):
     def prune(obj):
         return {k:v for k,v in obj.items() if k not in ("source_path","runtime_source_path")}
     data=json.loads(source.read_bytes(),object_hook=prune)
-    assert data['version']==RUNTIME and data['components'].count('mp045')==1
+    assert data['version']==RUNTIME and all(data['components'].count(key)==1 for key in ('mp045','mp050'))
     data['multiplayer']={'wire':1,'step_audit':True,'plugin_sha256':MP_HASH}
     out=WORK/"portable-weapon_targets.json"
     out.write_text(json.dumps(data,indent=2),encoding="ascii",newline="\n")

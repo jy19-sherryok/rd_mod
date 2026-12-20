@@ -16,7 +16,7 @@ import zipfile
 ROOT=Path(__file__).resolve().parents[3]
 GAME=Path('D:/SteamLibrary/steamapps/common/Wargame Red Dragon')
 CACHE=ROOT/'controller-data/installs/870c605eb220e9160cd187b9/objects'
-PACKAGE=ROOT/'development/build/friend-package/RD049'
+PACKAGE=ROOT/'development/build/friend-package/RD050'
 
 
 def digest(path):
@@ -39,7 +39,7 @@ def verify_metadata(package):
     assert info['package_version']==bundle.get('version')==ET.parse(release/'manifest.xml').getroot().get('version')
     assert info['runtime_version']==bundle.get('runtimeVersion')
     if 'multiplayer' not in info:
-        assert bundle.get('runtimeVersion') not in ('0.45.0-MP045','0.49.0-chi')
+        assert bundle.get('runtimeVersion') not in ('0.45.0-MP045','0.49.0-chi','0.50.0-chi')
         return
     files={e.get('path'):e for e in bundle}
     plugin=files['mods/ztz85iia_model_probe/smoke_capture.wrgp.dll']
@@ -49,7 +49,11 @@ def verify_metadata(package):
     assert data['components']==info['components']
     assert data['multiplayer']==info['multiplayer']
     assert digest(release/plugin.get('payload'))==plugin.get('sha256')==info['multiplayer']['plugin_sha256']
-    assert b'mp: MP045 wire=1' in (release/plugin.get('payload')).read_bytes()
+    code=(release/plugin.get('payload')).read_bytes()
+    assert b'mp: MP045 wire=1' in code
+    if info['runtime_version']=='0.50.0-chi':
+        assert 'mp050' in info['components']
+        assert all(t in code for t in (b'mp-geo:',b'mp-heat:',b'mp-cruise:'))
 
 
 def main():

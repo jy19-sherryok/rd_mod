@@ -74,7 +74,9 @@ def build(packed, report, spec, labels):
             ('RadiusSplashPhysicalDamages','RadiusSplashSuppressDamages','RayonPinned','SuppressDamages')})
     base = report['loitering']['entity']
     parts = dict(d.read(base)['Modules'])
-    for k in ('Scanner', 'ScannerConfiguration'):
+    # Match the retail interceptable missile profile. Inheriting just the
+    # loitering observer's 4.0 stealth put these rounds behind a unit scan.
+    for k in ('Scanner', 'ScannerConfiguration', 'Visibility'):
         parts.pop(k)
     role = own(102864, 'role', TypeUnitValue=ROLE_BASE+int(Kind.CRUISE),
                TypeUnitHintToken=display.hex(), GenerateName=False)
@@ -142,7 +144,9 @@ def verify(d, r, spec):
     assert isclose(a['PorteeMinimale']/SCALE,5000,abs_tol=.01)
     assert a['TempsEntreDeuxTirs']==a['NbTirParSalves']==a['AffichageMunitionParSalve']==1
     mm = dict(d.read(c['entity'])['Modules'])
-    assert not {'Scanner','ScannerConfiguration','GuidedMissile','MouvementHandler','CompanyUnit'} & mm.keys()
+    assert not {'Scanner','ScannerConfiguration','Visibility','GuidedMissile','MouvementHandler','CompanyUnit'} & mm.keys()
+    assert d.read(body(d,mm['Position']))['InGeoDb']
+    assert d.read(body(d,mm['Flags']))['InitialFlagSet']==d.read(body(d,dict(d.read(100026)['Modules'])['Flags']))['InitialFlagSet']
     assert d.read(body(d,mm['Damage']))['MaxDamages']==3
     assert d.read(body(d,mm['TypeUnit']))['TypeUnitValue']==ROLE_BASE+int(Kind.CRUISE)
     t = d.read(appearance(d,mm['ApparenceModel']))

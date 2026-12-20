@@ -2,6 +2,7 @@
 #include "../multiplayer/protocol.h"
 #include "tag_index.h"
 #include "vertical.h"
+#include "heat_contact.h"
 #include "../fpv/native_factory.h"
 #include "../awacs/native.h"
 #include <map>
@@ -81,6 +82,36 @@ inline const data::Permission* permission(void* ammo) {
 }
 inline bool live(void* unit) {
     return unit && field<unsigned>(unit)==0x199440c && field<unsigned char>(unit,0x40);
+}
+struct HeatCheck {bool tracked=false,core=false;float radius=0;};
+inline HeatCheck heat_check(const void* ammo,const void* victim,const void* shot,unsigned type,float distance){
+    if(type!=2 || !shot || !victim || !ammo || field<unsigned>(victim)!=0x199440c ||
+       field<unsigned>(shot,4)!=field<unsigned>(victim,0x20))return {};
+    const auto* a=ammunition(ammo);
+    if(!a || a->kind!=unsigned(Kind::ATGM) || !tags::has(a->tags,data::Tag::T_HEAT))return {};
+    auto* d=field<const unsigned char*>(victim,0x28);
+    if(!d)return {};
+    bool z100=data::matches(d+12,data::landing_loads[0]);
+    if(!z100)for(const auto& cargo:data::cargo_catalog)
+        if(data::matches(d+12,cargo.guid) && !std::strcmp(cargo.label,"ZTZ-100")){z100=true;break;}
+    if(!z100)return {};
+    const unsigned id=field<unsigned>(victim,0x20);
+    const float radius=at<float (__thiscall*)(const void*,unsigned)>(0xc2c940)(ammo,type);
+    HeatCheck result{true,false,radius};
+    if(!heat::candidate(id,field<unsigned>(shot,4),field<unsigned>(shot,0x64),
+                        field<float>(shot,0x60),distance,radius))return result;
+    UnitPose pose{};
+    if(!resolve_entity(id,pose,false) || pose.unit!=victim)return result;
+    auto* owner=field<const void*>(shot,0xc);
+    if(!owner || !at<bool (__thiscall*)(const void*,const void*)>(0xb7abf0)(owner,pose.team))return result;
+    void* loc=rd::awacs::native::module(pose.unit,0x19a1184);
+    if(!loc)return result;
+    alignas(16) float matrix[16]{};
+    at<float* (__thiscall*)(void*,float*)>(0xb50580)(loc,matrix);
+    // Use the actual terminal sweep, never the extrapolated aim point.
+    result.core=heat::z100_core(heat::local(matrix,field<Float3>(shot,0x14)),
+                                heat::local(matrix,field<Float3>(shot,0x2c)));
+    return result;
 }
 inline bool is_c625(const unsigned char* desc) {
     if(desc)for(const auto& guid:data::c625_units)if(data::matches(desc+0xc,guid))return true;
@@ -690,6 +721,12 @@ public:
         if(p && profile && !inside(source,target,origin,*profile,*p))
             choice=Decision::Deny;
         const bool result=choice!=Decision::Deny&&original(target,snapshot);
+        if(kind==Kind::Cruise && p && p->radar && !probing && log){
+            const auto code=choice==Decision::Deny?0u:result?2u:1u;
+            if(observed_.insert({ammo,300u+code}).second)
+                log("mp-cruise: tick=%u group=%s radar=%s channel=%u",tick_,p->group,
+                    code==0?"policy-or-range":code==1?"native-reject":"allowed",channel);
+        }
         if(result && !probing && p && p->link && !forced && live(source) && clock()) {
             const unsigned slot=p->gun?0u:1u;
             auto& watch=watched_[{field<unsigned>(source,0x20),slot}];

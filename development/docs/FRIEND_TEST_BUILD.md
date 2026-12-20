@@ -6,7 +6,7 @@
 
 - 核对 `development/tools/controller/build_bundle.py` 中的游戏目录、安装登记、版本号和输出目录。新版本使用新的包名。保留历史分发包及其文件清单。
 - 准备原版对象缓存、根目录 `release` 差分、运行时部署报告、战役构建及安装记录。主包和战役必须同时启用且与登记一致。缺少早期归档时，运行 `python development/tools/controller/historic_sources.py`，它依赖本机早期修改清单、原版缓存和 0.2.0 差分。
-- RD049 直接读取已部署且已核验的 0.49.0-chi。打包前执行 `python development/tools/runtime/weapon_targets/seal.py --check`。保留 RD045 发布清单作为升级参照，核对 0.49 的主表和战役覆盖均已更新，核对联机插件与安装登记相同。避免手动叠加旧插件。
+- RD050 直接读取已部署且已核验的 0.50.0-chi。打包前执行 `python development/tools/runtime/weapon_targets/seal.py --check`。保留 RD049 发布清单作为升级参照，核对 0.50 的主表和战役覆盖均已更新，核对联机插件与安装登记相同。避免手动叠加旧插件。
 - 使用 Windows 64 位、Python 3.11 以上版本和 .NET Framework 编译器。保留 Python 断言。提交源码后从仓库根目录运行。
 
 ```powershell
@@ -20,13 +20,14 @@ python development/tools/controller/build_bundle.py
 
 ```powershell
 python development/tools/controller/verify_bundle.py `
-  --fixture development/build/verify49a `
-  --zip dist/RD049.zip --historic `
+  --fixture development/build/verify50a `
+  --zip dist/RD050.zip --historic `
   --upgrade-from development/build/friend-package/RD_Mod_0.11_EW_Test `
   --upgrade-from development/build/friend-package/RD_Mod_0.18_Integrated_Test `
   --upgrade-from development/build/friend-package/RD_Mod_0.22.3_Integrated_Test `
   --upgrade-from development/build/friend-package/RD044 `
-  --upgrade-from development/build/friend-package/RD045
+  --upgrade-from development/build/friend-package/RD045 `
+  --upgrade-from development/build/friend-package/RD049
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File development/tools/controller/tests/CollectLogsRegression.ps1
 ```
 

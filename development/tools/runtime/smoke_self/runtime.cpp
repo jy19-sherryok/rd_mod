@@ -44,6 +44,7 @@
 #endif
 #ifdef RD_WEAPON_TARGETS
 #include "../weapon_targets/native.h"
+#include "../weapon_targets/spatial_native.h"
 #include "../weapon_targets/panel.h"
 #include "../weapon_targets/naval.h"
 #include "../weapon_targets/landing.h"
@@ -772,11 +773,19 @@ void* __cdecl fpv_damage(void* result,const void* ammo,const void* victim,const 
 #endif
     const unsigned applied=force_top ? 4u : side;
     using Original=void* (__cdecl*)(void*,const void*,const void*,const void*,unsigned,unsigned,float,const void*);
+#ifdef RD_WEAPON_TARGETS
+    const auto heat=rd::weapon_targets::native::heat_check(ammo,victim,shot,type,distance);
+    const float separation=distance;
+    if(heat.core)distance=0;
+#endif
     void* value=at<Original>(0xCFA120)(result,ammo,victim,shot,applied,type,distance,position);
 #ifdef RD_WEAPON_TARGETS
     {
         std::lock_guard<std::recursive_mutex> guard(state_lock);
         weapon_targets.damage(result,const_cast<void*>(victim),ammo,shot,type);
+        if(heat.tracked && result)api->log("mp-heat: tick=%u shot=%u direct-core=%u offset=%.2f radius=%.2f side=%u armor=%u damage=%.4f",
+            order_tick(),field<unsigned>(shot,0x5c),unsigned(heat.core),separation,heat.radius,
+            applied,field<unsigned>(result,0x18),field<float>(result,0xc));
         if(type==1 && victim && field<unsigned>(victim)==0x199440c)
             rd::weapon_targets::unman::filter_damage(result,type,field<void*>(victim,0x28));
     }
@@ -1877,6 +1886,10 @@ int install() {
 #ifdef RD_WEAPON_TARGETS
     api->log("mp: MP045 wire=1 step-audit=1");
     rd::mp::log=api->log;
+    rd::spatial::report=api->log;
+    call(0xb559b3,0xab2990,&rd::spatial::unregister_position);
+    call(0xba70de,0xb99710,&rd::spatial::visible);
+    call(0xc66f68,0xab0020,&rd::spatial::nearby);
     call(0xbb3c7c,0xab4990,&simulation_step);
     rd::naval::logger=api->log;
     rd::naval::forward_available=[](unsigned id){return decks.forward(id);};
