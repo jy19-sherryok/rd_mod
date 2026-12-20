@@ -15,7 +15,8 @@
     "0.22.3-integrated-test",
     "0.44.0-integrated-test",
     "0.45.0-integrated-test",
-    "0.49.0-integrated-test"
+    "0.49.0-integrated-test",
+    "0.50.0-integrated-test"
   ],
   "originals": [
     {
@@ -109,6 +110,10 @@
     {
       "path": "mods/unfinished_business/131547/DataMap.dat",
       "sha256": "e50664127bfd7b36d738212622238a5dc0becf5f43b5a8fc52ae7a6df3626103"
+    },
+    {
+      "path": "mods/unfinished_business/131547/NDF_Win.dat",
+      "sha256": "7a9f1b6862162b11c43ee3e63090dead42e019c2aad956b985ead43ccad87e74"
     },
     {
       "path": "mods/unfinished_business/131547/NDF_Win.dat",
@@ -244,6 +249,10 @@
     },
     {
       "path": "mods/ztz85iia_model_probe/131544/NDF_Win.dat",
+      "sha256": "1e82a272f4739c769966c52bae07c1d02b44f8d96842e92f83de0cf794cd74c0"
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/131544/NDF_Win.dat",
       "sha256": "2228273bfd79c78271ab6090c838fd71415f2ba3ba4b5a3217ce39a99ca45cf6"
     },
     {
@@ -273,6 +282,10 @@
     {
       "path": "mods/ztz85iia_model_probe/air_command.wrgp.dll",
       "sha256": "1d65e233bd6633668e766a1b471f288ebd21dfb03d52b9f77e86dfd0550ccd8a"
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/air_command.wrgp.dll",
+      "sha256": "2ee18bb5514cf6112ae427855a3e121077b65a47ba2b8839f345325ab301adac"
     },
     {
       "path": "mods/ztz85iia_model_probe/air_command.wrgp.dll",
@@ -316,6 +329,10 @@
     },
     {
       "path": "mods/ztz85iia_model_probe/smoke_capture.wrgp.dll",
+      "sha256": "f2297467082e84a6995d82ddad745ce117ef1e24f2daec2d15e498636a73cf84"
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/smoke_capture.wrgp.dll",
       "sha256": "f99d050defab426020e9ee9e429606a78afb04aecac3acd78f6769cf080451ce"
     },
     {
@@ -339,8 +356,16 @@
       "sha256": "9ffbd607b271456eb3a014d526ce0da937ff3d6d534a0723b8ad8983be54f7df"
     },
     {
+      "path": "mods/ztz85iia_model_probe/special_category.wrgp.dll",
+      "sha256": "c8c8705b0391b5aa5b6fbea45e646a8a7f7e5177135e1fcd7e2f8094bed39581"
+    },
+    {
       "path": "mods/ztz85iia_model_probe/weapon_targets.json",
       "sha256": "00bfca5c4f3f48b664ea46445773fa6d45e9e660ab35ad7b04aeaab14e8b3df2"
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/weapon_targets.json",
+      "sha256": "53c97e65f73fc8236dc8c2bdf19525f785229ef02386f2b06df6f9f30ed8dc8f"
     },
     {
       "path": "mods/ztz85iia_model_probe/weapon_targets.json",
