@@ -112,7 +112,7 @@ def routes(zones, *, same_side=True):
                     line.interpolate(t * line.length - 4500 * SCALE).coords[0],
                 )
                 angle = math.atan2(diff[1], diff[0])
-                normal = np.array([-math.sin(angle), math.cos(angle)]) * 12000
+                normal = np.array([-math.sin(angle), math.cos(angle)]) * 12000 * SCALE
                 ends = [sh.Point([x, y] + sgn * normal) for sgn in (1, -1)]
                 if all(any(p.contains(e) for e in ends) for p in (a, b)):
                     paths.append((name, other, (x, y), angle))
@@ -152,7 +152,7 @@ def preview(zones, paths, facilities, work, rows):
                 for ring in part.interiors:
                     draw.line(list(map(point, ring.coords)), fill="#9abaca", width=2)
     for a, b, xy, angle in paths:
-        delta = np.array([-math.sin(angle), math.cos(angle)]) * 10500
+        delta = np.array([-math.sin(angle), math.cos(angle)]) * 10500 * SCALE
         draw.line([point(xy - delta), point(xy + delta)], fill="#ffd096", width=4)
     for name, poly in zones.items():
         x, y = point(rows[name]["center"])
@@ -196,14 +196,14 @@ SITES = [
 def sites(zones):
     facilities = []
     for oid, kind, title in SITES:
-        circle = sh.maximum_inscribed_circle(main(zones[title]), tolerance=200)
+        circle = sh.maximum_inscribed_circle(main(zones[title]), tolerance=200 * SCALE)
         x, y = circle.coords[0]
         pos = (x + circle.length * 0.6, y + circle.length * 0.38)
         if kind == "Port":
             coast = main(zones[title]).boundary.intersection(
                 sh.union_all(list(zones.values())[27:]).boundary
             )
-            inner = main(zones[title]).buffer(-14500)
+            inner = main(zones[title]).buffer(-14500 * SCALE)
             shore = sh.shortest_line(sh.Point(x, y), coast).coords[-1]
             pos = sh.shortest_line(sh.Point(shore), inner).coords[-1]
         assert zones[title].contains(sh.Point(pos))

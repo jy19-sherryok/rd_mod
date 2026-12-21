@@ -30,6 +30,22 @@ class EasternTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             check(dict(self.doc, islandWater=sh.geometry.mapping(sh.box(-10, -10, 10, 10))))
 
+    def test_wide_project_resized_once(self):
+        doc = copy.deepcopy(self.doc)
+        doc["world"] //= 4
+        doc["worldWidth"] /= 4
+        def shrink(data):
+            return [shrink(x) for x in data] if isinstance(data, list) else data / 4
+
+        for z in doc["zones"]:
+            z["geometry"]["coordinates"] = shrink(z["geometry"]["coordinates"])
+            z["center"] = shrink(z["center"])
+        for row in doc["sites"] + doc["links"]:
+            row["xy"] = shrink(row["xy"])
+        water = doc["islandWater"]
+        water["coordinates"] = shrink(water["coordinates"])
+        self.assertEqual(json.loads(json.dumps(check(check(doc)))), self.doc)
+
     def test_taiwan_cities(self):
         old = lookup(self.old, "zones")
         for county, city, name in (("z04", "z05", "新竹"), ("z10", "z26", "嘉义")):

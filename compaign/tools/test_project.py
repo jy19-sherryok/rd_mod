@@ -93,15 +93,15 @@ class ProjectTests(unittest.TestCase):
         d["zones"][0].update(side="neutral", score=17)
         expected = copy.deepcopy(d)
 
-        def enlarge(coords):
-            return [enlarge(x) for x in coords] if isinstance(coords, list) else coords * 4
+        def shrink(coords):
+            return [shrink(x) for x in coords] if isinstance(coords, list) else coords / 4
 
-        d["world"] = 7864320
+        d["world"] = 1966080
         for z in d["zones"]:
-            z["geometry"]["coordinates"] = enlarge(z["geometry"]["coordinates"])
-            z["center"] = enlarge(z["center"])
+            z["geometry"]["coordinates"] = shrink(z["geometry"]["coordinates"])
+            z["center"] = shrink(z["center"])
         for obj in d["links"] + d["sites"]:
-            obj["xy"] = enlarge(obj["xy"])
+            obj["xy"] = shrink(obj["xy"])
         self.assertEqual(json.loads(encode(check(d))), expected)
         self.assertEqual(json.loads(encode(check(d))), expected)
         d["world"] = 123
@@ -111,9 +111,9 @@ class ProjectTests(unittest.TestCase):
     def test_cut_merge(self):
         d = self.doc
         poly = shape(lookup(d, "zones")["z02"]["geometry"])
-        i = cut(d, "z02", [[375000, 312500], [375000, 450000]])
+        i = cut(d, "z02", [[1500000, 1250000], [1500000, 1800000]])
         self.assertEqual(len(check(d)["zones"]), 43)
-        add_link(d, "z02", i, [375000, 375000])
+        add_link(d, "z02", i, [1500000, 1500000])
         self.assertEqual(len(check(d)["links"]), 36)
         lookup(d, "zones")[i]["score"] = 15
         d["groups"][0]["zone"] = i
@@ -127,7 +127,7 @@ class ProjectTests(unittest.TestCase):
     def test_sea(self):
         self.doc["zones"][28]["access"] = "closed"
         d = self.doc
-        add_link(d, "z29", "z30", [1000000, 750000])
+        add_link(d, "z29", "z30", [4000000, 3000000])
         self.assertEqual(check(d)["links"][-1]["kind"], "sea")
         merge(d, "z29", "z30")
         self.assertEqual(lookup(d, "zones")["z29"]["access"], "closed")
@@ -187,7 +187,7 @@ class ProjectTests(unittest.TestCase):
         self.assertEqual((g["morale"], g["maxAP"], g["cohesion"]), (5, 3, None))
         z["access"] = "blueBlocked"
         g.update(category="transportPlane", ap=0, cohesion=3)
-        new = cut(d, z["id"], [[375000, 312500], [375000, 450000]])
+        new = cut(d, z["id"], [[1500000, 1250000], [1500000, 1800000]])
         saved = check(json.loads(encode(d)))
         self.assertEqual(lookup(saved, "zones")[new]["access"], "blueBlocked")
         self.assertEqual(saved["groups"][0]["ap"], 0)
@@ -200,7 +200,7 @@ class ProjectTests(unittest.TestCase):
         zones = lookup(d, "zones")
         zones["z02"].update(side="neutral", access="blueBlocked")
         zones["z29"]["side"] = "neutral"
-        new = cut(d, "z02", [[375000, 312500], [375000, 450000]])
+        new = cut(d, "z02", [[1500000, 1250000], [1500000, 1800000]])
         merge(d, "z29", "z30")
         restored = lookup(check(json.loads(encode(d))), "zones")
         for key in ("z02", "z29", new):

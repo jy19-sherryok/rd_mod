@@ -9,7 +9,10 @@ import struct
 import subprocess
 import sys
 import zlib
+
 from pathlib import Path
+
+import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "development/tools/maps"))
@@ -18,7 +21,7 @@ from scenario_io import Ndf, Edat
 from formats import pack_ndf, unpack_ndf, dictionary, extend_dictionary, u32
 from ndf_source import Builder
 from opening import opening, localisation, briefing
-from terrain import GRID, GRID_SCALE, WORLD
+from terrain import GRID, GRID_SCALE, PLAY_WIDTH, SCALE, WORLD
 
 GAME = Path("D:/SteamLibrary/steamapps/common/Wargame Red Dragon")
 PC = GAME / "Data/WarGame/PC"
@@ -35,14 +38,17 @@ TITLE = "unfinished business"
 GUID = bytes.fromhex("f2a15a2cf36346c89910012903544162")
 MAP = Path("Maps/WarGame/PC") / (NEW + "_v11.dat")
 MENU = r"pc\ndf\patchable\misc\globals.ndfbin"
+CAMERA = r"pc\ndf\patchable\misc\basecamera.ndfbin"
+PLUGIN = "ub_camera.wrgp.dll"
+ENGINE = "5eaa6d6168c9570ff9789bffb3b2cc16fd908be61263b12fcc1e8b2f09efc75d"
 UNITS = BASE / "130278/131544/ZZ_Win.dat"
 ART = BASE / "116084/130278/ZZ_4.dat"
 OVERLAY_INPUTS = {
-    UNITS: "caf21a1263d316e738a03b9fcfbaaa0c74e053af98ded1b771cfed64347166ce",
-    ART: "cc86e02c4cf69b6d3257801b874c61b29b53694eb32409e4f29d2295bc76b93d",
+    UNITS: "905d6673a0b6aead5da8c97089192baaa5329ee22e693df8486b688f246c036a",
+    ART: "0c85a9de6476dbd2a0233e3425cb5ee825c83fec41c92c7ec5a2813f3443fac1",
 }
 SOURCES = {
-    BASE / "131544/NDF_Win.dat": "a55965a32e9846e1086ef141b7d38b00f4238fd0e3aebe5dc51f96dfaf7fb3bb",
+    BASE / "131544/NDF_Win.dat": "072878b94ce4a96dd7fccd2ff0f4a6deecbbdb7f05f61f1170c0672030be997d",
     PC / "48574/DataMap.dat": "2377b308e221db92d9b15ff55a9783904fbb874bd3fc1fa0de2e8803d61fb975",
     PC / "49964/58710/ZZ_Win.dat": "093d7f3ab105233559d90147403a8fc227cdee03894561cf927a9eb54e5c7573",
     BASE
@@ -175,6 +181,52 @@ def rename(s):
     return s.replace(OLD.lower(), NEW.lower()).replace(OLD, NEW)
 
 
+def campaign_camera(member):
+    """Export a private camera profile for the UB map helper."""
+    import taipei
+
+    if hashlib.sha256(member).hexdigest() != "f90d2d2817e603670be684b054f9371324f0b55d7babc3591fb5dc8817c99a6c":
+        raise ValueError("Unrecognized camera baseline")
+    b = editor(member)
+    a = b.template
+    mover = a.read(57)[0]
+    assert mover["Name"] == "CameraMoverDynamicCampaign"
+    interp = a.read(mover["Interpolateur"]["ref"])[0]
+    levels = [obj["ref"] for obj in interp["IngameCameraMoverAltitudeInfos"]]
+    assert levels == [50, 51, 52]
+    assert a.read(54)[0]["CameraMoverDynamicCampaign"] == {"ref": 57}
+    first = len(b.objects)
+    for i in levels:
+        values, spans = a.read(i)
+        keys = ["VitesseMax", "FacteurZoomIn", "DistanceMaxZoomIn"]
+        # The final 10-unit cap brakes the camera at the far limit.
+        if i != levels[-1]:
+            keys.append("DistanceMaxZoomOut")
+        if i != levels[0]:
+            keys.append("AltitudeInMeter")
+        fields = {k: values[k] * SCALE for k in keys}
+        # Keep the top of the viewport inside the engine's 5M far plane.
+        if i != levels[0]:
+            pitch = -56.0 if i == levels[1] else -59.0
+            for k in ("SiteMin", "SiteMax", "AdvisedSiteMin", "AdvisedSiteMax"):
+                fields[k] = pitch
+            fields["SitePickZoomOut"] = pitch + 4
+        b.objects.append(edit(b, i, {
+            k: b.encode((u32(a.data, spans[k][0]), v)) for k, v in fields.items()
+        }))
+    curve = len(b.objects)
+    refs = [b.ref(first + j, a.cls(i)) for j, i in enumerate(levels)]
+    b.objects.append(edit(b, 49, {"IngameCameraMoverAltitudeInfos": b.encode((17, refs))}))
+    profile = len(b.objects)
+    b.objects.append(edit(b, 57, {
+        "Name": b.encode(b.string("CameraMoverUB4")),
+        "MaxDistanceToWorldBorder": b.encode((5, 9001.0)),
+        "Interpolateur": b.encode(b.ref(curve, a.cls(49))),
+    }))
+    b.topos.append(profile)
+    return taipei.symbols(emit(b), "EXPR", {"CameraMoverUB4": profile}, ("Camera",))
+
+
 def branch(member):
     b = editor(member)
     a = b.template
@@ -187,26 +239,45 @@ def branch(member):
             {key: b.encode((u32(a.data, spans[key][0]), value)) for key, value in fields.items()},
         )
 
+    # All map-local copies of the terrain, water, sky and HQ range ladder.
+    ranges = [10000, 40000, 150000, 500000, 1500000, 5000000, 50000]
+    for start in (2, 3, 47):
+        ids = range(start, start + len(ranges))
+        if len(a.objects) >= ids.stop and all(a.cls(i) == "TEugBFloat" for i in ids):
+            if [a.read(i)[0].get("Value") for i in ids] == ranges:
+                for i, distance in zip(ids, ranges):
+                    set_fields(i, Value=distance * SCALE)
+    if len(a.objects) > 12 and a.cls(9) == "TAreaManager":
+        assert "CampagneDynamiqueZone" in a.read(9)[0]["StreamedMeshKdTreeFileName"]
+        set_fields(9, MaxZForCameraHeight=430000 * SCALE)
+        set_fields(12, TransitionHeight=600000 * SCALE)
+    if len(a.objects) > 26 and a.cls(26) == "TDualStateActivableControlUsingCameraHeight":
+        set_fields(26, TransitionHeight=400000 * SCALE, TransitionHysteresis=10000 * SCALE)
     if "TMapInfoGeneratorInfo" in a.classes:
         for i in [14, 15]:
             set_fields(i, Value=GRID)
+        set_fields(16, Value=160000)
         set_fields(17, Value=[GRID, GRID, 43000])
         set_fields(19, Dimensions=[GRID, GRID, 0])
         set_fields(25, Min=[-GRID * 2, -GRID * 2, 6450], Max=[GRID * 2, GRID * 2, 6450])
         for i in [28, 29, 32]:
-            edge = GRID + (800000 if i == 29 else 0)
-            set_fields(i, Max=[edge, edge, 6450])
-        set_fields(34, MapSizeX=GRID, MapSizeY=WORLD)
+            margin = 160000 if i == 29 else 0
+            extra = {"Min": [-margin, -margin, 6450]} if margin else {}
+            set_fields(i, Max=[GRID + margin, GRID + margin, 6450], **extra)
+        set_fields(33, Value=5000000 * SCALE)
+        set_fields(34, MapSizeX=PLAY_WIDTH, MapSizeY=WORLD, MaxPickDistance=5000000 * SCALE)
         set_fields(
             35,
-            AreaMax=[GRID + 34050, GRID + 34050, 0],
-            VisibleAreaMax=[GRID, WORLD, 0],
+            CaseSize=10000 * SCALE,
+            AreaMin=[-34050 * SCALE, -34050 * SCALE, 0],
+            AreaMax=[GRID + 34050 * SCALE, GRID + 34050 * SCALE, 0],
+            VisibleAreaMax=[PLAY_WIDTH, WORLD, 0],
         )
         set_fields(36, AreaMaxX=GRID, AreaMaxY=GRID, AutoCompressCaseSize=81920 * GRID_SCALE)
         set_fields(59, MapSize=[GRID, GRID])
     if len(a.objects) > 16 and a.cls(14) == a.cls(16) == "TMultiMobileMesh":
         for i in [14, 16]:
-            set_fields(i, Position=[GRID / 2, WORLD / 2, 0])
+            set_fields(i, Position=[PLAY_WIDTH / 2, WORLD / 2, 0])
     if "TBattleGroupDescriptorManager" in a.classes:
         empty = integer(18, 2, 2, 0, 17, 0, 2, 1, 17, 0)
         start = integer(18, 2)
@@ -234,6 +305,7 @@ def branch(member):
                 continue
             b.objects[i] = edit(b, i, {"Zone": b.encode(b.string("Nankoku"))})
     if "TStaticLevelBuildManager" in a.classes:
+        set_fields(63, BackClipping=1650000 * SCALE)
         for i in [16, 28, 31, 35]:
             values = a.read(i)[0]
             extra = {"CaseSize": values["CaseSize"] * GRID_SCALE} if "CaseSize" in values else {}
@@ -247,11 +319,15 @@ def branch(member):
             86,
             {
                 "Terrains": b.encode((17, [b.ref(i, a.cls(i)) for i in (64, 70, 67, 73)])),
-                "TerrainBorders": b.encode((17, [b.ref(82, a.cls(82))])),
+                "TerrainBorders": b.encode((17, [])),
             },
         )
     # Keep the existing common sound, sky and scripting texture pack references.
     b.strings = [s if s.lower().startswith("pack/") else rename(s) for s in b.strings]
+    if "TMapInfoGeneratorInfo" in a.classes:
+        raw, _ = unpack_ndf(emit(b))
+        assert raw.count(b"CameraMoverCoC") == 1
+        return pack_ndf(raw.replace(b"CameraMoverCoC", b"CameraMoverUB4"))
     return emit(b)
 
 
@@ -300,6 +376,8 @@ def launch_script(data):
 
 
 def check_inputs():
+    if sha(GAME / "WarGame3.exe") != ENGINE:
+        raise ValueError("Unrecognized game camera version")
     for path, expected in (SOURCES | OVERLAY_INPUTS).items():
         if sha(path) != expected:
             raise ValueError(f"Unrecognized input: {path}")
@@ -319,6 +397,7 @@ def build():
         if OLD.lower() in key:
             files[rename(key)] = branch(ndf.get(key))
     assert len(files) == 24
+    files[CAMERA] = campaign_camera(ndf.get(CAMERA))
     taipei.inject(files, ndf)
     create(tier / "NDF_Win.dat", files, BASE / "131544/NDF_Win.dat")
     scenes = {rename(k): data.get(k) for k in data.entries if OLD.lower() in k}
@@ -331,12 +410,23 @@ def build():
     # Additional internal labels and valid land map references. Only read
     # the donor. All new records and localisations live under CampDyn_UB.
     donor = "campdyn_2nd_korean_war"
+    terrain = Edat(WORK / MAP.name)
+    if struct.unpack_from("<2f", terrain.get(r"output\highdef.tms"), 584) != (
+        GRID,
+        GRID,
+    ):
+        raise ValueError("Rebuild terrain first")
+    image = terrain.get(r"output\heightfieldhighdef.tgv_pc")
+    field = np.frombuffer(zlib.decompress(image[image.index(b"ZIPO") + 8:]), "<u2").reshape(3840, 3840)
+    if field.max() <= 12100:
+        raise ValueError("Rebuild terrain with elevation data first")
     scenes[scene], names = opening(
         scenes[scene],
         WORK,
         stock.get(dev),
         data.get(scene.replace(NEW.lower(), donor)),
         stock.get(dev.replace(OLD.lower(), donor)),
+        field,
     )
     from spatial import spatial_index
 
@@ -369,12 +459,6 @@ def build():
     )
     taipei.add_labels(lang, Edat(UNITS))
     create(tier / "ZZ_Win.dat", lang, BASE / "116084/130278/ZZ_Win.dat")
-    terrain = Edat(WORK / MAP.name)
-    if struct.unpack_from("<2f", terrain.get(r"output\highdef.tms"), 584) != (
-        GRID,
-        GRID,
-    ):
-        raise ValueError("Rebuild terrain first")
     shutil.copyfile(WORK / MAP.name, DIST / MAP)
     empty = PC / "130278/131544/Data.dat"
     assert not Edat(empty).entries
@@ -409,7 +493,8 @@ def build():
             indent=2,
         )
     )
-    state = {k: sha(DIST / k) for k in packs + ["mod.json"]}
+    subprocess.run([str(Path(__file__).with_name("camera.cmd").resolve())], check=True, cwd=WORK)
+    state = {k: sha(DIST / k) for k in packs + ["mod.json", PLUGIN]}
     (WORK / "build.json").write_text(json.dumps(state, indent=2))
     print("Verified menu, load transactions, language and map archives", state)
 

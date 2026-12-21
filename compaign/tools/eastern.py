@@ -8,7 +8,7 @@ from itertools import combinations
 from regions import DATA, WORLD, affine_transform, center, main, sh, shape
 from regions import sea_zones
 from project import VERSION, add_link, check, geometry, lookup, mapping, merge, require
-from terrain import BOUNDS, land_rings
+from terrain import BOUNDS, SCALE, land_rings
 
 WEST, SOUTH, OLD_EAST, NORTH = BOUNDS
 EAST = 127.87
@@ -68,13 +68,13 @@ def prefectures(province):
     mainland = {key: main(g) for key, g in joined.items()}
     for code, g in joined.items():
         for p in sh.get_parts(g):
-            if p.area > 1e6:
+            if p.area > 1e6 * SCALE**2:
                 continue
             adjacent = max(mainland, key=lambda k: (mainland[k].boundary & p.boundary).length)
             if adjacent != code:
                 joined[code] -= p
                 joined[adjacent] |= p
-    polys = sh.coverage_simplify(list(joined.values()), 650, simplify_boundary=False)
+    polys = sh.coverage_simplify(list(joined.values()), 650 * SCALE, simplify_boundary=False)
     return {code: (names[code], p) for code, p in zip(parts, polys)}
 
 
@@ -147,10 +147,10 @@ def municipal_links(doc, land):
         if not ids.intersection((a, b)) or frozenset((a, b)) in existing:
             continue
         shared = sh.line_merge(land[a].boundary & land[b].boundary)
-        if shared.length < 1000:
+        if shared.length < 1000 * SCALE:
             continue
         segment = max(sh.get_parts(shared), key=lambda p: p.length)
-        # Both halves of the 24,000-unit crossing must stay in the two
+        # Both halves of the scaled crossing must stay in the two
         # linked sectors, including the approach to a winding border.
         sides = [land[k].buffer(1) for k in (a, b)]
         for side in sides:
@@ -170,7 +170,7 @@ def crossing_angle(link, sides):
     x, y = link["xy"]
     for delta in [0, *(s * d for d in range(2, 80, 2) for s in (1, -1))]:
         angle = link["angle"] + math.radians(delta)
-        dx, dy = 12000 * math.sin(angle), 12000 * math.cos(angle)
+        dx, dy = 12000 * SCALE * math.sin(angle), 12000 * SCALE * math.cos(angle)
         halves = [sh.LineString([(x, y), (x + s * dx, y - s * dy)]) for s in (1, -1)]
         if any(a.covers(halves[0]) and b.covers(halves[1]) for a, b in (sides, sides[::-1])):
             return angle

@@ -16,7 +16,7 @@ from regions import sh, WORLD
 from opening import strategic_plan
 from eastern import WIDTH, world
 from scenario_io import Scenario, read_areas
-from terrain import pixel, GRID
+from terrain import pixel, GRID, PLAY_WIDTH
 
 
 class CampaignTests(unittest.TestCase):
@@ -25,8 +25,10 @@ class CampaignTests(unittest.TestCase):
         cls.rows, cls.zones, cls.paths, cls.sites = strategic_plan()
 
     def test_world_extent(self):
-        self.assertEqual(WORLD, 1966080)
-        self.assertLess(abs(WIDTH - GRID), 1)
+        self.assertEqual(WORLD, 7864320)
+        self.assertEqual(PLAY_WIDTH, 2799888 * 4)
+        self.assertGreater(GRID - PLAY_WIDTH, 1500000)
+        self.assertLess(abs(WIDTH - PLAY_WIDTH) / 4, 1)
         terrain = ub.Edat(ub.DIST / ub.MAP)
         arc = ub.Edat(ub.DIST / ub.TIER / "NDF_Win.dat")
 
@@ -40,17 +42,57 @@ class CampaignTests(unittest.TestCase):
             self.assertEqual(info["NbCaseX"] * info["CaseSize"], GRID)
             self.assertEqual(struct.unpack_from("<2f", tms, 28), (info["CaseSize"],) * 2)
             self.assertEqual(struct.unpack_from("<2f", tms, 584), (GRID, GRID))
-        self.assertEqual(read("mapconstante", 34)["MapSizeX"], GRID)
-        self.assertEqual(read("mapconstante", 35)["VisibleAreaMax"], [GRID, WORLD, 0])
-        self.assertEqual(read("hqloader", 14)["Position"], [GRID / 2, WORLD / 2, 0])
+        self.assertEqual(read("mapconstante", 34)["MapSizeX"], PLAY_WIDTH)
+        self.assertEqual(read("mapconstante", 35)["CaseSize"], 40000)
+        self.assertEqual(read("mapconstante", 29)["Min"], [-160000, -160000, 6450])
+        for name, start in (("mapconstante", 2), ("mapterrain", 47), ("mapwaterconstante", 3),
+                            ("skyloader", 2), ("hqloader", 2)):
+            self.assertEqual(read(name, start + 4)["Value"], 6000000)
+        self.assertEqual(read("mapconstante", 35)["VisibleAreaMax"], [PLAY_WIDTH, WORLD, 0])
+        self.assertEqual(read("hqloader", 14)["Position"], [PLAY_WIDTH / 2, WORLD / 2, 0])
         self.assertEqual(
             struct.unpack_from("<2f", terrain.get(r"output\occlusioninfo_terrainonly.kdt"), 84),
             (GRID, GRID),
         )
 
+    def test_campaign_camera(self):
+        base = ub.Edat(ub.BASE / "131544/NDF_Win.dat")
+        arc = ub.Edat(ub.DIST / ub.TIER / "NDF_Win.dat")
+        before, after = [ub.editor(a.get(ub.CAMERA)).template for a in (base, arc)]
+        import taipei
+
+        self.assertEqual(after.objects[:len(before.objects)], before.objects)
+        key = next(k for k in arc.entries if k.endswith("mapconstante.ndfbin"))
+        imports = taipei.symbols(arc.get(key), "IMPR", namespace=("Camera",))
+        exports = taipei.symbols(arc.get(ub.CAMERA), "EXPR", namespace=("Camera",))
+        self.assertEqual(imports, {"CameraMoverUB4": 5})
+        profile = after.read(exports["CameraMoverUB4"])[0]
+        self.assertEqual(profile["MaxDistanceToWorldBorder"], 9001)
+        curve = after.read(profile["Interpolateur"]["ref"])[0]
+        levels = curve["IngameCameraMoverAltitudeInfos"]
+        self.assertEqual(len(levels), 3)
+        for i, level in enumerate(levels, 50):
+            expected = before.read(i)[0]
+            if i != 50:
+                expected["AltitudeInMeter"] *= 4
+                pitch = -56 if i == 51 else -59
+                for key in ("SiteMin", "SiteMax", "AdvisedSiteMin", "AdvisedSiteMax"):
+                    expected[key] = pitch
+                expected["SitePickZoomOut"] = pitch + 4
+                # Even a vertical 45-degree field of view must clear the far plane.
+                z = expected["AltitudeInMeter"] * expected["Meter"]
+                half = expected["Fov"] / 2
+                depth = z * math.cos(half) / math.sin(math.radians(-pitch) - half)
+                self.assertLess(depth, 5000000)
+            for key in ("VitesseMax", "FacteurZoomIn", "DistanceMaxZoomIn", "DistanceMaxZoomOut"):
+                if key != "DistanceMaxZoomOut" or i != 52:
+                    expected[key] *= 4
+            self.assertEqual(after.read(level["ref"])[0], expected)
+
     def test_build_manifest(self):
         state = json.loads((ub.WORK / "build.json").read_text())
-        self.assertEqual(len(state), 11)
+        self.assertEqual(len(state), 12)
+        self.assertIn(ub.PLUGIN, state)
         for path, expected in state.items():
             self.assertEqual(ub.sha(ub.DIST / path), expected)
 
@@ -112,6 +154,13 @@ class CampaignTests(unittest.TestCase):
             self.assertNotIn(name, exports)
         self.assertEqual(imports["Deck_CN_JAP_INF_40"], 276)
         self.assertEqual(imports["Deck_CN_URSS_HELI_12"], 182)
+
+        if "Descriptor_Unit_RD_SPECIAL_TW001_1" in t.symbols(base.get(t.GFX), "EXPR"):
+            # Permanent US/TW cards supersede the hidden Taipei trial units.
+            self.assertEqual(data, base.get(t.GFX))
+            for src in t.DONORS:
+                self.assertNotIn(f"Descriptor_Unit_UB_ROC_{src}", exports)
+            return
 
         def read(i):
             return db.read(i)[0]
@@ -217,8 +266,22 @@ class CampaignTests(unittest.TestCase):
         for key in ("GUID", "SectorName", "Name", "MapGUID"):
             self.assertEqual(len({a[key] for a in addons[:51]}), 51)
         self.assertEqual(sum(a.get("IsMer", False) for a in addons[:51]), 15)
+        from relief import surface, SEA
+
+        image = ub.Edat(ub.DIST / ub.MAP).get(r"output\heightfieldhighdef.tgv_pc")
+        raw = zlib.decompress(image[image.index(b"ZIPO") + 8:])
+        sample = surface(np.frombuffer(raw, "<u2").reshape(3840, 3840))
+        z = np.concatenate([np.asarray(a["vertices"])[:, 2] for a in areas[1:]])
+        self.assertEqual(z.min(), SEA)
+        self.assertGreater(z.max(), 16000)
         for i, (title, poly) in enumerate(zones.items()):
             area = areas[i + 1]
+            vertices = np.asarray(area["vertices"])
+            # Reprojection in double precision can round one L16 sample differently.
+            np.testing.assert_allclose(vertices[:, 2], sample(vertices[:, :2]), atol=0.66)
+            for start, count, _, _ in area["clipped"]:
+                faces = vertices[area["triangles"][start:start+count], :2]
+                self.assertLessEqual(np.ptp(faces, axis=1).max(), 230401)
             self.assertTrue(poly.contains(sh.Point(items[i]["Position"][:2])))
             self.assertTrue(np.allclose(items[i]["Position"], area["attachment"]))
             self.assertTrue(area["border_triangles"][1])

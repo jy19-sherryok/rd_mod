@@ -11,11 +11,13 @@ from PIL import Image, ImageDraw, ImageFont
 from scipy import ndimage
 
 BOUNDS = 116.05, 19.95, 124.35, 28.55
-SCALE = 1
+SCALE = 4
 WORLD = 1966080 * SCALE
 # Square terrain, rounded up to a multiple of 24 for the 6x6 and 3x3
 # geometry grids and the 24x24 spatial state database.
-GRID = 2799888
+PLAY_WIDTH = 2799888 * SCALE
+# Extend only the terrain. Keep Okinawa out of the shader's edge falloff.
+GRID = PLAY_WIDTH + 1920000
 GRID_SCALE = GRID / 1966080
 SOURCE_HASH = "e547d749445eaa0964aba76738090ec88f5e63c4585122170f98c67a7ea922dc"
 MAP_HASH = "fd9d993acc0e36b3ae9b4021b338810cc3bf66d4c642ed14cdee5f5104172cd4"
@@ -62,7 +64,7 @@ def land_mask(path, size, *, bounds=BOUNDS, project=pixel, width=None, rings=Non
 
 
 def base_colors(mask):
-    """Use the same terrain palette, texture and coastal shading for previews and tiles."""
+    """Legacy faction-colour palette for the offline editor previews."""
     size, columns = mask.shape
     rng = np.random.default_rng(1978)
     east = np.random.default_rng(1979)
@@ -103,7 +105,10 @@ def artwork(work):
     mask = wide_mask(*coastlines())
     h, w = mask.shape
     Image.fromarray(mask).save(work / "regions.png")
-    img = base_colors(mask)
+    from relief import render
+
+    surface, field = render(mask)
+    img = surface.crop((0, 0, w, h))
     draw = ImageDraw.Draw(img)
     for lon, lat, name, anchor in [
         (120.66, 28.0, "WENZHOU", "lm"),
@@ -126,12 +131,8 @@ def artwork(work):
             stroke_fill="#243544",
         )
     img.resize((1458, 1024), Image.Resampling.LANCZOS).save(work / "preview.png")
-    # The terrain loaders use one scalar cell size for both axes. Pad outside
-    # the southern camera limit instead of stretching the artwork to a square.
-    side = 4380  # multiple of 12 for both tile hierarchies
-    padded = Image.new("RGB", (side, side), (44, 77, 99))
-    padded.paste(img.resize((side, round(h * side / w))))
-    return padded, np.pad(mask, ((0, w - h), (0, 0)))
+    # Multiple of 12 for both tile hierarchies. Labels belong to the briefing only.
+    return surface.resize((4380, 4380)), field
 
 
 def bc1(image):
@@ -249,7 +250,7 @@ def scale_geometry(archive):
 def build_map(archive, target, work):
     if hashlib.sha256(archive.data).hexdigest() != MAP_HASH:
         raise ValueError("Wrong strategic terrain template")
-    img, mask = artwork(work)
+    img, height = artwork(work)
     changes, cache = scale_geometry(archive), {}
     for level in ["highdef", "lowdef"]:
         a, b = [f"output\\{level}.tmst{suffix}_pc" for suffix in ("", "_chunk")]
@@ -258,9 +259,6 @@ def build_map(archive, target, work):
     img.resize((384, 384)).save(stream, format="PNG")
     for name in ["terrain", "terrainwithunit"]:
         changes[f"output\\{name}.png"] = stream.getvalue()
-    land = Image.fromarray(mask).resize((3840, 3840), Image.Resampling.NEAREST)
-    smooth = ndimage.gaussian_filter((np.asarray(land) > 0).astype("f"), 3)
-    height = (600 + smooth * 11500).astype("<u2")
     key = r"output\heightfieldhighdef.tgv_pc"
     changes[key] = tgv(archive.get(key), [height.tobytes()])
     key = r"output\div_map.tgv_pc"
@@ -275,7 +273,7 @@ def build_map(archive, target, work):
         ],
         "u1",
     )
-    changes[key] = tgv(archive.get(key), [blocks[(smooth[::4, ::4] > 0.5).astype(int)].tobytes()])
+    changes[key] = tgv(archive.get(key), [blocks[(height[::4, ::4] > 9830).astype(int)].tobytes()])
     archive.write(target, changes)
     check = type(archive)(target)
     for key in archive.entries:

@@ -14,6 +14,7 @@ from formats import dictionary, extend_dictionary
 from ndf_source import Builder
 from regions import main, preview, routes, sh, SITES
 from project import template, shape
+from relief import SEA, surface
 
 
 def ints(*v):
@@ -31,14 +32,20 @@ def localisation(data, names, chinese):
     return result
 
 
-def area_mesh(poly, height):
+def area_mesh(poly, sample):
     # Fill, picking contour and border strips have independent index ranges.
     vertices, triangles = [], []
 
     def add(points, weight):
-        vertices.extend([x, y, height, 7450, weight] for x, y in points)
+        vertices.extend([x, y, SEA, 7450, weight] for x, y in points)
 
-    cells = sh.get_parts(sh.constrained_delaunay_triangles(poly))
+    # Bound triangle diameters for picking, and sample the interior relief.
+    x0, y0, x1, y1 = poly.bounds
+    step = 230400
+    x, y = np.meshgrid(np.arange(x0, x1, step), np.arange(y0, y1, step))
+    boxes = sh.box(x.ravel(), y.ravel(), x.ravel() + step, y.ravel() + step)
+    pieces = sh.intersection(poly, boxes)
+    cells = sh.get_parts(sh.constrained_delaunay_triangles(pieces))
     middle = len(cells) // 2
     groups = []
     for batch in [cells[:middle], cells[middle:]]:
@@ -64,12 +71,14 @@ def area_mesh(poly, height):
             mean = (normal + np.roll(normal, 1, axis=0)) * 0.5
             normal = mean / np.maximum(0.25, np.sum(mean * mean, axis=1, keepdims=True))
             i = len(vertices)
-            add(pts + np.vstack([normal, normal[0]]) * 2150, 1)
+            add(pts + np.vstack([normal, normal[0]]) * 3225, 1)
             j = len(vertices)
             add(pts, 0)
             for k in range(len(pts) - 1):
                 triangles.extend([[i + k, j + k + 1, i + k + 1], [i + k, j + k, j + k + 1]])
     assert len(vertices) < 65536
+    vertices = np.asarray(vertices, "<f4")
+    vertices[:, 2] = sample(vertices[:, :2])
     return (
         b"AREA"
         + ints(2, *groups[0], *groups[1])
@@ -79,7 +88,7 @@ def area_mesh(poly, height):
         + ints(first, count)
         + b"AREA"
         + ints(len(vertices), len(triangles))
-        + np.array(vertices, "<f4").tobytes()
+        + vertices.tobytes()
         + b"AREA"
         + np.array(triangles, "<u4").tobytes()
         + b"AREA"
@@ -88,7 +97,7 @@ def area_mesh(poly, height):
     )
 
 
-def drawing(part, rows, zones):
+def drawing(part, rows, zones, sample):
     areas = read_areas(part)[3]
     end = part.index(b"AREAEND0") + 8
     out = bytearray(part[:end])
@@ -100,10 +109,13 @@ def drawing(part, rows, zones):
             name = areas[i]["name"].encode()
         else:
             name = ("zone_{" + str(uuid5(NAMESPACE_URL, "CampDyn_UB/" + row["id"])) + "}").encode()
-        height = 9100 if row["terrain"] == "land" else 6450
+        height = sample(row["center"])[0]
         out.extend(b"AREA" + ints(2, i, len(name)) + name + bytes(-len(name) % 4))
         out.extend(b"AREA" + struct.pack("<3f", *row["center"], height))
-        out.extend(area_mesh(poly, height))
+        # Long straight boundaries need intermediate samples to follow ridges.
+        if row["terrain"] == "land":
+            poly = sh.segmentize(poly, 60000)
+        out.extend(area_mesh(poly, sample))
     struct.pack_into("<I", out, 8, len(out) - 12)
     assert len(read_areas(out)[3]) == len(zones) + 1
     return bytes(out)
@@ -130,7 +142,8 @@ def strategic_plan():
     return rows, zones, paths, facilities
 
 
-def opening(data, work, dev, extra_scenario, extra_dev):
+def opening(data, work, dev, extra_scenario, extra_dev, field):
+    sample = surface(field)
     sc = Scenario(data)
     a = sc.ndf
     b = Builder(a)
@@ -190,12 +203,12 @@ def opening(data, work, dev, extra_scenario, extra_dev):
             raw += ints(19, 3, 1)
         if oid == 212:
             raw += ints(29, 0) + b"\1"
-        records.append((oid, raw, [*row["center"], 6450 if sea else 9100], None))
+        records.append((oid, raw, [*row["center"], sample(row["center"])[0]], None))
     link_ids = iter(i for i in range(146, 291) if a.cls(i) == a.cls(166))
     for left, right, pos, rotation in paths:
         i = next(link_ids)
         raw = a.objects[i][:52] + a.objects[166][52:]
-        records.append((i, raw, [*pos, 9100], rotation))
+        records.append((i, raw, [*pos, sample(pos)[0]], rotation))
     # Air-only retail links. The last leg into Taipei already accepts aircraft.
     air = []
     corridor = ["Fuzhou", "North", "East", "New Taipei City"]
@@ -205,9 +218,9 @@ def opening(data, work, dev, extra_scenario, extra_dev):
         air.append(route)
         i = next(link_ids)
         raw = a.objects[i][:52] + a.objects[164][52:]
-        records.append((i, raw, [*route[2], 6450], route[3]))
+        records.append((i, raw, [*route[2], sample(route[2])[0]], route[3]))
     for (oid, _, _), (_, _, pos) in zip(SITES, facilities):
-        records.append((oid, a.objects[oid], [*pos, 9100], None))
+        records.append((oid, a.objects[oid], [*pos, sample(pos)[0]], None))
     size = len(records)
     b.add(
         a.cls(0),
@@ -219,7 +232,7 @@ def opening(data, work, dev, extra_scenario, extra_dev):
             item["Rotation"] = (5, rotation)
         b.add(a.cls(1), item)
     b.objects.extend(row[1] for row in records)
-    parts = [drawing(sc.parts[0], rows, zones), b.emit(), sc.parts[2]]
+    parts = [drawing(sc.parts[0], rows, zones, sample), b.emit(), sc.parts[2]]
     result = bytearray(data[:36] + b"".join(ints(len(p)) + p for p in parts))
     result[10:26] = hashlib.md5(result[:10] + result[28:]).digest()
     check = Scenario(bytes(result))

@@ -5,7 +5,7 @@ import re
 from uuid import uuid4
 
 from regions import RED, WORLD, center, geography, routes, sh, sites
-from terrain import BOUNDS
+from terrain import BOUNDS, SCALE
 from shapely.affinity import scale
 from shapely.geometry import mapping, shape
 from shapely.ops import split
@@ -180,8 +180,8 @@ def point(xy):
     return sh.Point(xy)
 
 
-def resize_legacy_project(doc):
-    """Convert the 4x editor's world coordinates, leaving IDs and non-spatial data alone."""
+def resize_project(doc):
+    """Rescale all XY data once, including the eastern island overlays."""
     factor = WORLD / doc["world"]
     for z in doc["zones"]:
         poly = scale(shape(z["geometry"]), factor, factor, origin=(0, 0))
@@ -189,22 +189,28 @@ def resize_legacy_project(doc):
         z["center"] = [v * factor for v in z["center"]]
     for obj in doc["links"] + doc["sites"]:
         obj["xy"] = [v * factor for v in obj["xy"]]
+    if "worldWidth" in doc:
+        doc["worldWidth"] *= factor
+        doc["islandWater"] = mapping(scale(shape(doc["islandWater"]), factor, factor, origin=(0, 0)))
     doc["world"] = WORLD
 
 
 def check(doc):
     if doc["format"] == LEGACY:
         require(
-            doc["world"] in (WORLD, 7864320) and doc["bounds"] == list(BOUNDS)
+            doc["world"] in (1966080, 7864320) and doc["bounds"] == list(BOUNDS)
             and "worldWidth" not in doc and "islandWater" not in doc,
             "旧项目地图尺寸不符",
         )
         if doc["world"] != WORLD:
-            resize_legacy_project(doc)
+            resize_project(doc)
         width = WORLD
     else:
         from eastern import FRAME, WIDTH
 
+        if (doc["format"] == VERSION and doc["world"] == 1966080 and WORLD != 1966080
+                and doc.get("worldWidth") == WIDTH / SCALE and doc["bounds"] == list(FRAME)):
+            resize_project(doc)
         require(
             doc["format"] == VERSION and doc["world"] == WORLD
             and doc.get("worldWidth") == WIDTH and doc["bounds"] == list(FRAME),
@@ -445,7 +451,7 @@ def link_kind(a, b):
 
 
 def border(p, q):
-    return sh.line_merge(sh.intersection(p.boundary, q.boundary, grid_size=0.001))
+    return sh.line_merge(sh.intersection(p.boundary, q.boundary, grid_size=0.001 * SCALE))
 
 
 def add_link(doc, a, b, xy):
@@ -457,7 +463,7 @@ def add_link(doc, a, b, xy):
     pos = point(xy)
     line = min(sh.get_parts(lines), key=pos.distance)
     dist = line.project(pos)
-    margin = min(line.length / 2, 6000)
+    margin = min(line.length / 2, 6000 * SCALE)
     at = max(margin, min(dist, line.length - margin))
     x, y = line.interpolate(at - margin).coords[0]
     u, v = line.interpolate(at + margin).coords[0]

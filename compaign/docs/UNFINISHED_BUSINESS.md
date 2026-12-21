@@ -2,11 +2,20 @@
 
 本机游戏的 Solo 列表保留五个原有条目，新条目在 Climb Mount Narodnaya 下方。双击 unfinished business，再点 Launch。第 0 回合可选中棋子查看编制。等待一次或两次 End Turn 恢复行动点后，左键选中棋子，右键点击可达的相邻陆区。
 
+## 四倍战略地图
+
+当前包使用 51 区宽图，东西和南北距离各放大 4 倍，地理范围不变。可玩范围约为 11,199,552 × 7,864,320。正方形地形边长 13,119,552，东、南两侧补海，供倾斜视角显示。补海不增加战区。放大前的安装包、清单和项目备份在本机 `compaign/backups/before-wide-4x/`。
+
+- 镜头保留 800 米近景，另两档改为 12,000 和 14,000 米。高空俯角逐步加深到 56° 和 59°，防止远端被裁成黑屏。平移速度上限从 251,000 提到 1,004,000，滚轮系数和单步上限同步放大 4 倍，保留最远端的减速限制。
+- 在 basecamera 末尾追加独立曲线。原有对象保持不变。游戏的战役管理器仍会选用共享镜头，故通过 WRG-Patcher 加载 `ub_camera.wrgp.dll`。仅当地图尺寸与专属镜头标记同时匹配时切换曲线，退出时恢复。用屏幕四角在海平面的投影约束镜头，保留边缘岛屿的操作空间。构建和安装均核对游戏程序哈希，更新游戏后需要重新核对版本。
+- 参考第二次朝鲜战争底图，用灰褐色山地、灰蓝色海面和海岸阴影表现地形。阵营色、边界和地名交给游戏绘制。海平面为 6,450，战区顶点、地名锚点、通路和设施采样同一份 L16 高度场。两档 TMS 及地形遮挡树调整水平尺寸，仍保留模板的三维起伏，沿岸斜视可能有偏差。
+- `camera.cmd` 在编译插件前运行四角投影测试，覆盖三种画幅和 800 到 14,000 米。离线游戏以 2560 × 1440 检查过近景、滚轮上限、四边平移和反向返回。最高处部分地名和棋子会淡出。平移实测用鼠标贴边，WASD 仅回读参数。未验证旧存档。
+
 ## 复现和回滚
 
 使用项目现有 Windows 环境、Python 3.11、NumPy、Pillow、SciPy、Arial 字体和带 wmv2 与 libvpx 的 FFmpeg。依赖本机的原版数据、追加包加载器和已启用的 ztz85iia_model_probe。路径和输入 SHA-256 见 `compaign/tools/business.py` 和 `terrain.py`。如果基线改变，先核对对象标号、字段及脚本版本。
 
-地形使用 Natural Earth 的 [1:10m 陆地](https://www.naturalearthdata.com/downloads/10m-physical-vectors/10m-land/) 和 [1:10m 一级行政区](https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-admin-1-states-provinces/)。本机缓存放在忽略目录中。
+战役镜头需要 Visual Studio 2022 Build Tools 的 x86 C++ 工具链和 `development/build/wrg-patcher/include/wrg_patcher.h`。地形使用 Natural Earth 的 [1:10m 陆地](https://www.naturalearthdata.com/downloads/10m-physical-vectors/10m-land/) 和 [1:10m 一级行政区](https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-admin-1-states-provinces/)。高程与海深来自 [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) 的 Terrarium 第 8 级，含 SRTM、ETOPO1 等数据，见[来源和署名说明](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)。本机缓存放在忽略目录中。
 
 ```powershell
 $cache = 'compaign/build/campaign-map-research'
@@ -14,6 +23,13 @@ New-Item -ItemType Directory -Force -Path $cache
 Invoke-WebRequest https://naturalearth.s3.amazonaws.com/10m_physical/ne_10m_land.zip -OutFile "$cache/ne_10m_land.zip"
 Invoke-WebRequest https://naturalearth.s3.amazonaws.com/10m_cultural/ne_10m_admin_1_states_provinces.zip -OutFile "$cache/admin1.zip"
 Invoke-WebRequest https://geo.datav.aliyun.com/areas_v3/bound/350000_full.json -OutFile "$cache/350000_full.json"
+$tiles = "$cache/terrarium-8"
+New-Item -ItemType Directory -Force -Path $tiles
+foreach ($x in 210..218) {
+    foreach ($y in 106..113) {
+        Invoke-WebRequest "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/8/$x/$y.png" -OutFile "$tiles/$x-$y.png"
+    }
+}
 python -m pip install --target "$cache/deps" --no-deps pyshp==3.1.14 shapely==2.2.0
 python compaign/tools/business.py terrain
 python compaign/tools/business.py build
@@ -70,21 +86,21 @@ python compaign/tools/test_business.py
 
 **已知问题**　台北预览为带 To Oita、To Marugame 等入口的林地，实际载入为带 ANNA、BORIS、DMITRI 等区的港口。暂未调整战术地图。第一场战报记录损失 175 点，但第 2 回合空突旅仍显示 30 个班、2 个指挥班，尚未查明战损如何结转。敌方车组名显示 John Doe。旧存档兼容性未验证。
 
-## 结构与限制
+## 四倍地图的结构与限制
 
 - 菜单在 globals.ndfbin 的战略地图包中追加条目。使用独立 GUID、CampDyn_UB 路径、两份 mapinfo 的完整加载记录、语言词典、VideoMapPack 及自制简报。依照 ClimbNarodnaia 的本机数据结构创建独立分支，复用通用材质和游戏编制。
-- 底图在 CampDyn_UB_v11.dat 中，重建两套 TMST 贴图块、缩略图、简化高度场和材质分布。经纬范围为东经 116.05 至 127.87、北纬 19.95 至 28.55。沿用原比例，战役地图向东扩至冲绳本岛西南部。保留模板地形网格，底图预着色。陆海分区使用两档简化高度，尚未逐顶点贴合地形。斜视时沿海略有错位，北部部分县市标签会相叠。
-- DataMap 的 LevelDesign.scenario 第四组 AREA 供 TAreaManager 分别绘制内部和边界。保留图外的编号 0。内部采用约束三角剖分，独立边带使用 0 和 1 两种顶点权重，宽度参考原版约 2150。分区归属、设施和路径来自场景内的 GameDesignItemList。
+- 底图在 CampDyn_UB_v11.dat 中，重建两套 TMST 贴图块、缩略图、高度场和材质分布。经纬范围为东经 116.05 至 127.87、北纬 19.95 至 28.55，东界经过冲绳本岛西南部。最高视角东北角仍稍暗，冲绳在右侧面板下方，拉近并向东平移可看到岛形和地名。南界以外的海面在最远视角约占画面高度的 4%。
+- DataMap 的 LevelDesign.scenario 第四组 AREA 供 TAreaManager 分别绘制内部和边界。保留图外的编号 0。放大后过大的三角形会导致分区漏色，故切为边长不超过 230,400 的小块再做约束三角剖分。独立边带使用 0 和 1 两种顶点权重，宽度取 3,225，兼顾近景线宽与远景辨识度。分区归属、设施和路径来自场景内的 GameDesignItemList。
 - CampagneDynamiqueZone/LevelDesign.kdt 用于区域查找。沿用旧文件会使新区域漏色或错误归属，清空文件会黑屏。spatial.py 用填充三角形生成单独的拾取网格，以区域编号乘 1000 编码 Z，坐标量化为 15 位。以原始 CNDF 字段布局编写主树、短叶子树、各自的压缩缓冲区和偏移表。此实现只覆盖该战役的平面区域。
-- 广东、江西、浙江与福建九市共 12 个陆区为玩家红方，其余 26 个陆区和 15 个海区为电脑蓝方。海峡由北至南三排，每排四格，另设北、东、南海区。西表与石垣共用跨海战区，宫古岛、金门、澎湖各自独立，巴丹北岛和南岛分别为第 53 和第 22 区，中间水面归第 41 区。未新增海路、海陆转换、专用战术地图或胜负目标。
-- 54 条陆路从公共边界确定方向。新建市际通路还要检查两端各 12000 单位的线段在各自陆区，必要时沿边界移位或调整角度。红蓝分别有一个机场和一个港口。除福州、台北的两个旅外，三明和花莲仍保留原版占位编制，内部键为 Osaka 和 Iyo。未编写专用 AI 行动计划。
+- 广东、江西、浙江与福建九市共 12 个陆区为玩家红方，其余 24 个陆区和 15 个海区为电脑蓝方。海峡沿用三排四列的旧分区，另设北、东、南海区。巴丹北岛和南岛之间的水面归南海区。未新增海路、海陆转换、专用战术地图或胜负目标。
+- 51 条陆路从公共边界确定方向，另外有 3 条空路。红蓝分别有一个机场和一个港口。三明和花莲保留原版占位编制，内部键为 Osaka 和 Iyo。未编写专用 AI 行动计划。
 - 两个 EffetMap 分支按本机版本重组，保留手动加载完成设置并显式执行 DescriptorLoadingDone，随后循环两次等待当前阵营结束回合。四个自动结束开关关闭。仅使用自动完成加载的试验曾停在电脑回合。
 
 ## 51 区县市合并模板
 
-保留新竹、嘉义原县区编号，移除两条县市内路和一条重复的新竹至苗栗通路。按原区号选取战术图和词典供体，跳过 z05、z26，避免后续区块错配。共用原场景 40 个槽和新增 11 个槽。编辑器及单独生成的场景、点选网格、词典已离线复核。本机主 Mod 的 NDF 输入哈希与登记值不一致，完整构建在输入检查处停止。未安装或实测此版。
+保留新竹、嘉义原县区编号，移除两条县市内路和一条重复的新竹至苗栗通路。按原区号选取战术图和词典供体，跳过 z05、z26，避免后续区块错配。共用原场景 40 个槽和新增 11 个槽。已核对本机主 Mod 的 NDF、单位词典和旗帜资源输入，更新哈希后构建并安装四倍版。32 项离线测试通过，针对安装目录重跑的 12 项战役检查通过。
 
-## 53 区宽图部署
+## 53 区宽图部署（历史记录）
 
 地图可玩范围约 2799888 × 1966080。原版高低两档地形网格使用单一格长，底层以 2799888 为边长，在相机南界以外填充海面。原可玩区域的地理坐标比例不变。区域图形、拾取树、地形贴图、材质、高度场与镜头范围分别更新。15 位坐标量化后剔除零面积拾取三角形。
 
@@ -94,7 +110,7 @@ python compaign/tools/test_business.py
 
 23 项离线测试与 Chrome 编辑器操作测试通过。安装后直接针对已部署的文件复跑 8 项战役检查，核对包哈希、区数、标识、地形、点选网格、开局、通路及本地化。巴丹北岛、岛间海面与南岛分别命中 53、41、22 区。
 
-## 53 区宽图实机验证
+## 53 区宽图实机验证（历史记录）
 
 在 2560 × 1440 下从 Solo 新开战役，第 0 回合显示 40 点，红方 9TH GDS. RIFLES RGT. 在三明。连续推进到第 17 回合，未见崩溃或回合卡死。
 
