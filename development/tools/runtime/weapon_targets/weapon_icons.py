@@ -62,6 +62,8 @@ def bindings(d, r, stage):
                 # The cruise variant keeps its own silhouette after removal
                 # of the LINK suffix shared with the launcher name.
                 by_gun[item["ammo"]] = "PHL-16 LINK"
+    from weapon_targets.weapon_art import BLUE_STORES
+    blue = {a['ammo']:a['source'] for c in r.get('strait',{}).get('cards',[]) for a in c['equipment']}
     result = {}
     for aid in range(FIRST_MOD, len(d.o)):
         if d.cls(aid) != "TAmmunition":
@@ -71,6 +73,12 @@ def bindings(d, r, stage):
         if aid == r["smoke_stock"]["ammo"] or aid == r["china"]["evac_reserve"]["ammo"]:
             continue  # invisible stock counters, never weapons
         if name in KEEP or (aid < 133416 and name not in EARLY):
+            continue
+        if aid in blue:
+            if name in BLUE_STORES:
+                result[aid]=BLUE_STORES[name]
+            else:
+                assert a.get(FIELD)==d.read(blue[aid]).get(FIELD)
             continue
         key = by_gun.get(aid, name)
         key = {"SMOKE": "Smoke", "HJ": "HJ-10", "Cannon": "Z20-30", "Autocannon": "ZBD30",

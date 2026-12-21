@@ -29,7 +29,7 @@ def capacities(d, report):
             result[i] = guids[u["DescriptorId"]]
         if u.get("ClassNameForDebug") == "Unit_RD_EW_SX250":
             result[i] = 8
-    for c in report["china"]["cards"]:
+    for c in report["china"]["cards"] + report.get("strait",{}).get("cards",[]):
         if c["donor"] == 134901:
             result[c["unit"]] = report["c625"]["smoke"]
         elif c["smoke"] in (3, 6, 8, 16) or (c["smoke"] == 2 and c.get("rotary")):

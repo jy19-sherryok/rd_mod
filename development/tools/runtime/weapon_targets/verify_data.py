@@ -83,7 +83,9 @@ def verify():
     expected=set(config['fpv_units'])|{config['ztz99a_aps']['unit'],loit['entity']}
     from special_category import airborne
     assert 'airborne-category' in r['components']
-    expected.update(airborne.verify(old,d,r['china']['cards']+r['airdrop']['cards']))
+    from weapon_targets import strait
+    strait.verify(AircraftEditor(candidate.get(MEMBER)).db,r,STAGE)
+    expected.update(airborne.verify(old,d,r['china']['cards']+r['strait']['cards']+r['airdrop']['cards']))
     from weapon_targets import airdrop
     airdrop.verify(d,r,config['airdrop'])
     from weapon_targets import landing
@@ -319,7 +321,7 @@ def verify_tags(d,r,spec):
         roster={c['serializer_id']:c for c in r['china']['cards']}
         keys=[bytes.fromhex(d.read(i)['NameInMenuToken']) for i in (18882,18893,roster[1047]['unit'])]
         for lang in languages:
-            assert [lang[k].decode('utf-16le') for k in keys]==["LÌ JIÀN '90",'LÌ JIÀN',' lijian 20']
+            assert [lang[k].decode('utf-16le') for k in keys]==["LÌ JIÀN '90",'LÌ JIÀN'," lijian '20"]
         for sid in (1044,1045):
             for index,weapon in enumerate(roster[sid]['equipment']):
                 key=bytes.fromhex(d.read(weapon['ammo'])['Name'])

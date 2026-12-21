@@ -28,6 +28,8 @@ SKINS.update({k:ART/(k+'_paint.png') for k in [*riflemen.MESHES,*riflemen.TRUCKS
 SKINS.update({key:ART/(key+'_paint.png') for key in chi46.KEYS})
 SKINS['APRON']=ART/'APRON_paint.png'
 SKINS['ZCHUTE']=ART/'ZCHUTE_paint.png'
+from weapon_targets.strait import KEYS as STRAIT_MESHES
+SKINS.update({key:ART/(key+'_paint.png') for key in STRAIT_MESHES})
 AIR = r'\units\chi\avions\000000'
 INTERFACE = '116084/130278/ZZ_4.dat'
 ICONS = r'pc\texture\pack\commoninterface.ppk'
@@ -90,6 +92,9 @@ def sources():
     files = [ROOT/'development/tools/model_probe/airfield.py',
              ROOT/'model resources/international-airport-fictional-civil-airport.zip']
     files.extend([chi46.MANIFEST,chi46.NEXT])
+    from weapon_targets import strait
+    files.append(strait.DRAFT)
+    files.extend((ROOT/'development/tools/model_probe').glob('strait_*.py'))
     files.extend((ROOT/'development/tools/model_probe').glob('batch47_*.py'))
     files.extend((ROOT/'development/tools/model_probe').glob('batch48_*.py'))
     import runpy
@@ -252,7 +257,9 @@ def resources(root,d,cards,weapon_keys):
                 check.write(path,images)
             from weapon_targets.weapon_icons import pack
             pack(path,weapon_keys)
-            old.write(out,{ICONS:path.read_bytes()})
+            from weapon_targets.strait import flag_pack
+            flag, content = flag_pack(original,root)
+            old.write(out,{ICONS:path.read_bytes(),flag:content})
         else:
             new = Edat(DIST/rel)
             assert old.entries.keys()<=new.entries.keys()
@@ -367,10 +374,12 @@ def verify(d,report,stage,packed):
     cards = [c for c in db['cards'] if specs[c['id']].get('air') and not specs[c['id']].get('flight') and not specs[c['id']].get('asset46')]
     assert json.loads((stage/'chi-plan.json').read_bytes())==specs
     assert [c['name'] for c in cards]==['WZ-8','GJ-11 ATGM','GJ-11 LGB','Y-20']
-    assert len(db['link_air'])==5+sum('LINK' in s['tags'] for s in specs.values() if s.get('flight') or s.get('asset47')=='MSAT')
+    from weapon_targets import strait
+    blue_links=sum(a[3]['datalink_enabled'] for c in strait.cards() for a in c['slots'])
+    assert len(db['link_air'])==5+blue_links+sum('LINK' in s['tags'] for s in specs.values() if s.get('flight') or s.get('asset47')=='MSAT')
     def guid(i):
         return '{{'+','.join(str(b) for b in bytes.fromhex(d.read(i)['DescriptorId']))+'}}'
-    drones=[c for c in db['cards'] if 'UNMAN' in c['tags']]
+    drones=[c for c in db['cards']+report['strait']['cards'] if 'UNMAN' in c['tags']]
     guids = ','.join('Guid'+guid(c['unit']) for c in drones)
     assert 'std::array<Guid,'+str(len(drones))+'> unman_units{{\n'+guids+'\n}};' in (stage/'weapon_targets_data.h').read_text()
     base = APSEditor(Edat(BASE/'NDF_Win.dat').get(MEMBER)).db
@@ -417,7 +426,7 @@ def verify(d,report,stage,packed):
         assert d.read(gun)==wanted,gun
         if gun not in changed:changed.append(gun)
     from special_category import airborne
-    changed.extend(airborne.verify(base,d,db['cards']+report['airdrop']['cards']))
+    changed.extend(airborne.verify(base,d,db['cards']+report['strait']['cards']+report['airdrop']['cards']))
     tgs_names={}
     for pair,name in [(report['missile'],'HJ-9'),(report['missile']['hj8'],'HJ-8B')]:
         t=token('weapon-targets/tgs/'+name)
@@ -434,7 +443,9 @@ def verify(d,report,stage,packed):
     assert d.read(serial)['PactUnitIds']==ids+[[c['serializer_id'],{'ref':c['unit']}] for c in combined if not c.get('armory_only')]
     from weapon_targets.china import menu_order
     actual=d.read(catalog)['PlayableUnits']
-    assert actual==menu_order(d,playable+[{'ref':c['unit']} for c in combined],report)
+    blue=report['strait']['cards']
+    assert d.read(serial)['OtanUnitIds']==base.read(serial)['OtanUnitIds']+[[c['serializer_id'],{'ref':c['unit']}] for c in blue]
+    assert actual==[{'ref':c['unit']} for c in blue]+menu_order(d,playable+[{'ref':c['unit']} for c in combined],report)
     assert all(d.read(c['unit'])['PositionInMenu']==-1 for c in combined if d.cls(c['unit'])!='TUniteDescriptor')
     assert all(d.read(c['unit']).get('AliasName')!='TE ZHAN' for c in combined)
     assert not set(retired_slots).intersection(dict(d.read(serial)['PactUnitIds']))
@@ -453,7 +464,7 @@ def verify(d,report,stage,packed):
                 riflemen.verify_skeletons(assets.get(path))
     spk = assets.get(r'pc\mesh\pack\gfxdescriptor\mesh_all.spk')
     riflemen.verify_meshes(spk,check_airframe_buffer)
-    z20.verify(d,db['cards'],specs,spk,stage,guid)
+    z20.verify(d,db['cards'],specs,spk,stage,guid,report['strait'])
     marines=d.read(body(d,dict(d.read(18881)['Modules'])['GroupeCombat']))
     model=d.read(marines['GfxWeaponModels']['ref'])
     for key in ('GfxWeaponModel','GfxSecondaryWeaponModel'):
@@ -580,7 +591,8 @@ def verify(d,report,stage,packed):
             # EW aircraft carry the stock jammer command even with no draft ammo.
             assert not card['equipment'] and db['evac_reserve']['units']==[
                 c['unit'] for c in db['cards'] if specs[c['id']].get('air')
-                and not specs[c['id']]['slots'] and c['role']!='EW_AIR']
+                and not specs[c['id']]['slots'] and c['role']!='EW_AIR']+[
+                c['unit'] for c in blue if not c['equipment'] and 'AttacheAeroport' in dict(d.read(c['unit'])['Modules'])]
         assert u['NameInMenuToken']==mod('TypeUnit')['NameInMenuToken']==card['name_token']
         assert mod('CompanyUnit')['CompanyDescriptor']=={'ref':card['company']}
         assert math.isclose(u['HitRollECMModifier'],-f['ecm']/100,rel_tol=1e-6)

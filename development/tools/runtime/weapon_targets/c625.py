@@ -417,7 +417,13 @@ def verify(old,d,r,c,stage):
         if key=='PlayableUnits' and RETIRED:
             from weapon_targets.china import menu_order
             expected=menu_order(d,expected,r)
-        assert d.read(oid)==dict(old.read(oid),**{key:expected})
+        edits={key:expected}
+        blue = r.get('strait',{}).get('cards',[])
+        if key=='PlayableUnits':
+            edits[key]=[{'ref':a['unit']} for a in blue]+expected
+        elif blue:
+            edits['OtanUnitIds']=old.read(oid)['OtanUnitIds']+[[a['serializer_id'],{'ref':a['unit']}]for a in blue]
+        assert d.read(oid)==dict(old.read(oid),**edits)
     m = dict(u['Modules'])
     assert d.read(body(d,m['CompanyUnit']))['CompanyDescriptor']['ref']==rec['company']
     label = d.read(body(d,dict(d.read(rec['company'])['Modules'])['Label']))

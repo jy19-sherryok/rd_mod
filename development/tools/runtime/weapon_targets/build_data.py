@@ -214,6 +214,8 @@ def main():
         from weapon_targets import chi46
         packed,after=chi46.projectiles(packed,result)
     packed,after=full_salvo.build(packed,result,config['full_salvo'],labels)
+    from weapon_targets import strait
+    packed,after=strait.build(packed,result,labels,models=strait.ART)
     tags=catalog(after,result,config['ammo_tags'])
     if c625.ROSTER=='wz8':
         from weapon_targets import link_atgm_fx, wz8
@@ -268,7 +270,7 @@ def main():
                                          representation='native-shot-proxy'))
     result['categories']['INDIRECT']+=len(naval_shells)
     result['interceptors']=interception_recipe(editor,original,result,config['interception']['radar_multiplier'])
-    airborne.extend(editor,result['china']['cards']+result['airdrop']['cards'])
+    airborne.extend(editor,result['china']['cards']+result['strait']['cards']+result['airdrop']['cards'])
     china.retire_prototypes(editor,result)
     from weapon_targets import card_rows
     card_rows.apply(editor,result)

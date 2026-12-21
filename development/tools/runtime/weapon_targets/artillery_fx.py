@@ -121,7 +121,8 @@ def verify(packed, original, gamefx, report):
     selected = bindings(db, packed)
     baseline = set(report['artillery_fx']['ammunition'])
     assert len(baseline) == 129 and 85029 in baseline
-    copies = {item['ammo'] for card in report.get('china', {}).get('cards', [])
+    copies = {item['ammo'] for roster in ('china', 'strait')
+              for card in report.get(roster, {}).get('cards', [])
               for item in card.get('equipment', []) if item['source'] in baseline}
     # AKD-20 has a private Fire Pos cursor but no borrowed mortar tracer.
     if 'cruise' in report:

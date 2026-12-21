@@ -42408,8 +42408,8 @@
         "air_vision_m": 10500,
         "sea_vision_m": 14000
       },
-      "retail_unit_id": 19461,
-      "retail_name": "M727 I-HAWK PIP III",
+      "retail_unit_id": 19548,
+      "retail_name": "NASAMS",
       "status": "initial_design",
       "notes": [],
       "abilities": [
@@ -42452,10 +42452,10 @@
         "formation": "US-AD94",
         "group": "第94陆军防空反导司令部",
         "stage": "介入",
-        "model": "需新主体",
+        "model": "直接复用",
         "family": "NASAMS",
-        "donor": "",
-        "work": "六联倾斜发射架及基座",
+        "donor": "NOR NASAMS (19548)",
+        "work": "保留原版六联发射架、骨架和倾斜发射挂点",
         "source": ""
       }
     },
@@ -47954,10 +47954,10 @@
         "formation": "US-CSG1",
         "group": "第1航母打击群",
         "stage": "扩展",
-        "model": "局部复用",
+        "model": "用户模型",
         "family": "Burke",
-        "donor": "KONGO (20268)",
-        "work": "借金刚级水下线型，重做上层建筑",
+        "donor": "DDG-51",
+        "work": "独立核验水线、武器与比例",
         "source": "https://www.surfpac.navy.mil/Portals/54/Documents/CNSP/Roadshow/Destroyers-Fact-File.pdf#page=2"
       }
     },
@@ -48090,11 +48090,148 @@
         "formation": "US-DD15",
         "group": "第15驱逐舰中队",
         "stage": "介入",
-        "model": "局部复用",
+        "model": "用户模型",
         "family": "Burke",
-        "donor": "KONGO (20268)",
-        "work": "改舰尾机库与桅杆，复核舰体",
+        "donor": "DDG-51",
+        "work": "独立核验水线、武器与比例",
         "source": "https://www.surfpac.navy.mil/Portals/54/Documents/CNSP/Roadshow/Destroyers-Fact-File.pdf#page=2"
+      }
+    },
+    {
+      "id": "US_138e820747",
+      "name": "提康德罗加级巡洋舰",
+      "country": "US",
+      "branch": "NAV",
+      "class": "DESTROYER",
+      "domain": "sea",
+      "planning_roster": true,
+      "prototype": false,
+      "fields": {
+        "year": 1986,
+        "hp": 260,
+        "armor_front": 4,
+        "armor_sides": 2,
+        "armor_rear": 4,
+        "armor_top": 0,
+        "speed": 30,
+        "road_speed": null,
+        "combat_speed": 30,
+        "fuel": null,
+        "endurance_s": null,
+        "autonomy_km": null,
+        "ecm": 35,
+        "optics": 120,
+        "air_optics": 240,
+        "sea_optics": 220,
+        "stealth": 0.5,
+        "size_modifier": 0,
+        "packs": 1,
+        "deploy_time_s": 10,
+        "available_rookie": 0,
+        "available_trained": 1,
+        "available_hardened": 0,
+        "available_veteran": 0,
+        "available_elite": 0,
+        "transport_capacity": 0,
+        "supply_capacity": 0,
+        "squad_size": 0,
+        "turn_time_s": 20,
+        "acceleration_raw": 1300,
+        "deceleration_raw": 2210,
+        "altitude_m": null,
+        "prototype": false,
+        "training": "regular",
+        "size_class": "very_large",
+        "speed_unit": "kt",
+        "command": true,
+        "amphibious": false,
+        "hardpoint_capacity": null,
+        "agility": "N/A",
+        "turn_radius_m": null,
+        "ground_vision_m": 4900,
+        "air_vision_m": 10500,
+        "sea_vision_m": 14000
+      },
+      "retail_unit_id": 20268,
+      "retail_name": "#command KONGO",
+      "status": "initial_design",
+      "notes": [
+        "按剧本假设留用垂发批次，舰炮按前后两座合并库存。"
+      ],
+      "abilities": [
+        {
+          "mechanism_id": "smoke_naval",
+          "enabled": true,
+          "overrides": {},
+          "status": "draft_attachment"
+        }
+      ],
+      "loadouts": [
+        {
+          "id": "L_ST_US202_1",
+          "name": "舰队防空与鱼叉",
+          "slots": [
+            {
+              "id": "s0",
+              "weapon_id": "W_ST_MK45",
+              "magazine": "m0",
+              "fire_on_move": true,
+              "hardpoint_cost": 0,
+              "overrides": {}
+            },
+            {
+              "id": "s1",
+              "weapon_id": "W_744b94be7041",
+              "magazine": "m1",
+              "fire_on_move": true,
+              "hardpoint_cost": 0,
+              "overrides": {},
+              "display_name": "RGM-84 Harpoon"
+            },
+            {
+              "id": "s2",
+              "weapon_id": "W_ST_MK15",
+              "magazine": "m2",
+              "fire_on_move": true,
+              "hardpoint_cost": 0,
+              "overrides": {}
+            },
+            {
+              "id": "s3",
+              "weapon_id": "W_ST_SM2",
+              "magazine": "m3",
+              "fire_on_move": true,
+              "hardpoint_cost": 0,
+              "overrides": {}
+            }
+          ],
+          "magazines": {
+            "m0": 480,
+            "m1": 8,
+            "m2": 1550,
+            "m3": 48
+          },
+          "status": "initial_design"
+        }
+      ],
+      "base_name": "提康德罗加级巡洋舰",
+      "tags": [
+        "主动烟雾 ×16"
+      ],
+      "active_smoke_count": 16,
+      "recon": false,
+      "previous_name": "Ticonderoga",
+      "campaign": {
+        "code": "US202",
+        "role": "编队防空巡洋舰",
+        "formation": "US-CSG1",
+        "group": "第1航母打击群",
+        "stage": "扩展",
+        "model": "用户模型",
+        "family": "Ticonderoga",
+        "donor": "Ticonderoga 1/350",
+        "work": "选择一套舰艏，拼合后段和主桅，复核水线和炮位",
+        "source": "https://www.navy.mil/Resources/Fact-Files/Display-FactFiles/Article/2169861/cruisers-cg/"
       }
     },
     {
@@ -48230,10 +48367,10 @@
         "formation": "US-TF71",
         "group": "第71特遣部队 CTF 71",
         "stage": "条件增援",
-        "model": "需新主体",
+        "model": "用户模型",
         "family": "Zumwalt",
-        "donor": "",
-        "work": "内倾舰体和封闭上层建筑",
+        "donor": "DDG-1000",
+        "work": "独立核验水线、武器与比例",
         "source": ""
       }
     },
@@ -64246,10 +64383,10 @@
         "formation": "US-TF76",
         "group": "第76特遣部队 CTF 76",
         "stage": "介入",
-        "model": "需新主体",
+        "model": "用户模型",
         "family": "San Antonio",
-        "donor": "",
-        "work": "独立舰体、机库与桅杆",
+        "donor": "San Antonio",
+        "work": "独立核验水线、武器与比例",
         "source": ""
       }
     },
@@ -64372,12 +64509,13 @@
         "role": "航空突击舰",
         "formation": "US-TF76",
         "group": "第76特遣部队 CTF 76",
-        "stage": "战役事件",
-        "model": "需新主体",
+        "stage": "仅战役",
+        "model": "战役棋子",
         "family": "America",
         "donor": "",
-        "work": "可借全通甲板棋子，实战重做舰岛舰体",
-        "source": ""
+        "work": "仅供战略层使用，排除战术兵牌",
+        "source": "",
+        "campaign_only": true
       }
     },
     {
@@ -64499,12 +64637,13 @@
         "role": "两栖攻击舰",
         "formation": "US-TF76",
         "group": "第76特遣部队 CTF 76",
-        "stage": "战役事件",
-        "model": "需新主体",
+        "stage": "仅战役",
+        "model": "战役棋子",
         "family": "Wasp",
         "donor": "",
-        "work": "可借贝劳伍德号棋子，实战重做舰体",
-        "source": ""
+        "work": "仅供战略层使用，排除战术兵牌",
+        "source": "",
+        "campaign_only": true
       }
     },
     {
@@ -64626,12 +64765,13 @@
         "role": "航母编队棋子",
         "formation": "US-CSG5",
         "group": "第5航母打击群",
-        "stage": "战役事件",
-        "model": "同型改造",
+        "stage": "仅战役",
+        "model": "战役棋子",
         "family": "Nimitz",
         "donor": "战役 Nimitz_pion (GFX 114319)",
-        "work": "棋子可直接用，实战补近景和甲板绑定",
-        "source": ""
+        "work": "仅供战略层使用，排除战术兵牌",
+        "source": "",
+        "campaign_only": true
       }
     },
     {
@@ -64743,12 +64883,13 @@
         "role": "远洋补给",
         "formation": "US-TF73",
         "group": "第73特遣部队 CTF 73",
-        "stage": "战役事件",
-        "model": "需新主体",
+        "stage": "仅战役",
+        "model": "战役棋子",
         "family": "Lewis and Clark",
         "donor": "",
-        "work": "专用补给舰体与吊机",
-        "source": ""
+        "work": "仅供战略层使用，排除战术兵牌",
+        "source": "",
+        "campaign_only": true
       }
     },
     {
@@ -72002,8 +72143,8 @@
         "air_vision_m": 10500,
         "sea_vision_m": 14000
       },
-      "retail_unit_id": 19461,
-      "retail_name": "M727 I-HAWK PIP III",
+      "retail_unit_id": 19548,
+      "retail_name": "NASAMS",
       "status": "initial_design",
       "notes": [
         "2030 战役推演。参考平台仅作数值起点，模型建议另见战役名录。",
@@ -72049,10 +72190,10 @@
         "formation": "TW-AA791",
         "group": "空军防空第791旅",
         "stage": "条件增援",
-        "model": "需新主体",
+        "model": "直接复用",
         "family": "NASAMS",
-        "donor": "",
-        "work": "六联发射架与美军共用",
+        "donor": "NOR NASAMS (19548)",
+        "work": "保留原版六联发射架、骨架和倾斜发射挂点",
         "source": "https://www.cna.com.tw/news/aipl/202307180236.aspx"
       }
     },

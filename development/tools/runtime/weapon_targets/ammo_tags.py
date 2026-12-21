@@ -124,6 +124,10 @@ def catalog(db, report, spec):
                 # LGB uses the 500 kg display caliber instead of its donor SALH token.
                 additions[mount['ammo']].add('SALH')
     ground=report.get('china',{})
+    for c in report.get('strait',{}).get('cards',[]):
+        for x in c['equipment']:
+            if x['source']==133437:
+                additions[x['ammo']].update(('ILLUMINATION','EFFECT_ONLY'))
     for aid in ground.get('pcl',{}).get('flash',[]):
         additions[aid].update(('ILLUMINATION','EFFECT_ONLY'))
     for aid in ground.get('pcl',{}).get('link',[]):

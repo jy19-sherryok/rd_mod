@@ -22,6 +22,7 @@ LEGACY = {
 
 def plan(db, report):
     cards = {c['unit']: c for c in report['china']['cards']}
+    blue = {c['unit']: c['branch'] for c in report.get('strait',{}).get('cards',[])}
     hidden = {'Descriptor_Unit_RD_' + key: tab for tab, keys in LEGACY.items() for key in keys}
     moves, rules, roots = {}, {}, []
     for i in range(len(db.o)):
@@ -49,6 +50,9 @@ def plan(db, report):
                 rules.setdefault(i, {})[key] = list(map(list, values.items()))
         elif cls in ('TUniteAuSolDescriptor', 'TUniteDescriptor'):
             tab = db.read(i).get('Factory')
+            if i in blue:
+                if blue[i]=='AA':moves[i]=AA
+                continue
             if tab == SUP and any(a.get('PorteeMaximaleHA', 0) > 0 for a in weapons(db, i)):
                 moves[i] = AA
             elif tab == AA:
@@ -139,7 +143,9 @@ def verify(before, after, report):
             tab = row.get('Factory')
             if tab == AA:
                 assert a.read(i)['Factory'] == SUP
-                assert any(x.get('PorteeMaximaleHA', 0) > 0 for x in weapons(b, i))
+                if not any(x.get('PorteeMaximaleHA', 0) > 0 for x in weapons(b, i)):
+                    assert any(c['unit']==i and c['code']=='US192' for c in report.get('strait',{}).get('cards',[]))
             if 'AttacheAeroport' in dict(row.get('Modules', [])):
-                assert (AA if tab in (REC, SUP) else tab) == a.read(i)['Factory'], i
+                original=next((c['branch'] for c in report.get('strait',{}).get('cards',[]) if c['unit']==i),None)
+                assert (AA if tab in (REC, SUP) and not original else tab) == a.read(i)['Factory'], i
     return changed

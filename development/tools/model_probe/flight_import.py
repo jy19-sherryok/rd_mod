@@ -75,7 +75,7 @@ def run(names):
         raise RuntimeError("timeout")
 
     wait()
-    assert gui("context")["active_mod"] == "wz8_chi"
+    assert gui("context")["active_mod"] == mod.name
     for k in names:
         q = "XJU9_" + k + "_CHI"
         w = mod / f"source/units/{q}.unit.wsd"

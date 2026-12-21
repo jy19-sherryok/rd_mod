@@ -283,7 +283,8 @@ def recon(e,report,specs):
     report['china']['recon']=dict(operator=card['unit'],armed=armed['unit'],unit=unit,company=company)
 
 
-def verify(d,cards,specs,spk,stage,guid):
+def verify(d,cards,specs,spk,stage,guid,blue):
+    display_names=blue["chi_names"]
     from weapon_targets.wz8 import check_airframe_buffer
     from formats import dictionary
     from fpv.build_data import Edat
@@ -295,6 +296,7 @@ def verify(d,cards,specs,spk,stage,guid):
     from weapon_targets.chi46 import HELICOPTERS
     helicopters=[c for c in cards if c.get('rotary') and c['smoke']==2]
     assert len(helicopters)==len(fleet)+sum(s.get('rotary') in HELICOPTERS and s['smoke']==2 for s in specs.values())
+    helicopters.extend(c for c in blue['cards'] if c['rotary'] and c['smoke']==2)
     assert 'std::array<Guid,'+str(len(helicopters))+'> chi_heli_units{{\n'+','.join(
         'Guid'+guid(c['unit']) for c in helicopters)+'\n}};' in header
     loc=Edat(stage/'ZZ_Win.dat')
@@ -307,7 +309,7 @@ def verify(d,cards,specs,spk,stage,guid):
         image=texture_entry(d.read(unit['TextureForInterface']['ref'])['FileName'])
         assert hashlib.sha256(icons.get(image)).hexdigest()==c['texture_sha256']
         for lang in languages:
-            assert lang[bytes.fromhex(unit['NameInMenuToken'])].decode('utf-16le')==' '+c['name']
+            assert lang[bytes.fromhex(unit['NameInMenuToken'])].decode('utf-16le')==' '+display_names.get(c['name_token'],c['name'])
             for item in c.get('equipment',[]):
                 token=d.read(item['ammo'])['Name']
                 assert lang[bytes.fromhex(token)].decode('utf-16le')==item['label']

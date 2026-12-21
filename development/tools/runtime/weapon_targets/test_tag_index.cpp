@@ -419,18 +419,18 @@ int main(){
         if(!data::zbl_command_units.empty()) {
 #ifdef RD_CHI46
             static_assert(std::size(data::ground_cruise)==5);
-            static_assert(data::naval_visitors.size()==10 && data::landing_loads.size()==2);
+            static_assert(data::naval_visitors.size()==10+11 && data::landing_loads.size()==2);
             static_assert(data::air_count==7 && data::cargo_catalog.size()==9);
-            assert(data::chi_land_units.size()==110+5 && data::chi_naval_units.size()==8);
+            assert(data::chi_land_units.size()==110+5+160 && data::chi_naval_units.size()==8+19);
             for(unsigned i=2;i<data::air_count;++i){
                 const auto& cargo=data::cargo_catalog[i];
                 assert(cargo.ride==(i==2?0u:data::cargo_catalog[2].original));
                 assert(std::count(data::chi_land_units.begin(),data::chi_land_units.end(),cargo.guid)==1);
             }
-            assert(data::chi_heli_units.size()==18 && data::c625_units.size()==3);
+            assert(data::chi_heli_units.size()==18+34 && data::c625_units.size()==3);
             assert(checked==4 && cruiseLinks==2);
-            assert(data::chi_fpv_units.size()==6);
-            assert(data::chi_ew_units.size()==2 && data::chi_illum_units.size()==5);
+            assert(data::chi_fpv_units.size()==6+2);
+            assert(data::chi_ew_units.size()==2+1 && data::chi_illum_units.size()==5+6);
 #else
             assert(data::chi_fpv_units.size()==2);
             assert(data::chi_ew_units.size()==1 && data::chi_illum_units.size()==3);

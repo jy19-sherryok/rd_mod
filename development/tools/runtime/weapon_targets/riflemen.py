@@ -70,7 +70,8 @@ def verify_skeletons(spk):
         return (lengths, labels, parents), matrices
 
     ref, bank = pose(next(k for k in files if "lu_zhandui_75." in k))
-    for key in MESHES:
+    from weapon_targets.strait import SUITS
+    for key in [*MESHES, *SUITS]:
         paths = [k for k in files if "zz_xju9_" + key.lower() + "_chi" in k]
         assert len(paths) == 3, key
         for path in paths:
@@ -88,7 +89,8 @@ def verify_meshes(spk, check):
     files = {
         path.split("/")[-1]: i for path, i in directory(spk, start, start + length)
     }
-    for key in [*MESHES, *TRUCKS]:
+    from weapon_targets.strait import SUITS
+    for key in [*MESHES, *TRUCKS, *SUITS]:
         for lod in ("", "_mid", "_low"):
             pos = files["zz_xju9_" + key.lower() + "_chi" + lod + ".ase2ndfbin"]
             x, y, z, X, Y, Z = struct.unpack_from("<6f", spk, pos + 8)

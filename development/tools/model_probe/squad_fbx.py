@@ -59,7 +59,7 @@ def export(k, v, f, uv, weights):
             gr.add([int(i)], float(weights[i, j]), "REPLACE")
     bpy.context.view_layer.objects.active = o
     mod = o.modifiers.new("field", "DECIMATE")
-    mod.ratio = min(0.62, 7800 / len(f))
+    mod.ratio = min(1.0 if k.startswith('BU') else 0.62, 7800 / len(f))
     bpy.ops.object.modifier_move_up(modifier=mod.name)
     bpy.ops.object.modifier_apply(modifier=mod.name)
     import bmesh
@@ -86,6 +86,9 @@ def export(k, v, f, uv, weights):
         if p.normal.dot(normal) < 0:
             p.normal_flip()
     bm.normal_update()
+    if k.startswith('BU'):
+        # The new uniforms use full authored UVs. Identify the head by position.
+        face = [p for p in bm.faces if p.calc_center_median().y > 3.34 and abs(p.calc_center_median().z) < 0.38]
     center = sum((p.calc_center_median() for p in face), face[0].normal * 0) / len(face)
     volume = sum(
         p.normal.dot(p.calc_center_median() - center) * p.calc_area() for p in face

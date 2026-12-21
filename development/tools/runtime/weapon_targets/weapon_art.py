@@ -840,3 +840,44 @@ def draw(key):
     else:
         raise KeyError(key)
     return img.resize((132, 50), Image.Resampling.LANCZOS)
+
+# Separate retail-grid profiles for the new missile families. Closely related
+# versions share an icon. Dimensions here are graphic coordinates only.
+BLUE_STORES = {}
+def blue_store(names, width, tip, rear, mid=(), seams=(37,86)):
+    key=names.split('|')[0]
+    for n in names.split('|'):
+        BLUE_STORES[n]=key
+    MISSILES[key]=(width,[(tip,width),((tip+122)/2,width*.65),(122,.75)],
+                   [rear]+list(mid),list(seams))
+
+blue_store('AIM-120D AMRAAM|AIM-120C-7 AMRAAM|NASAMS AIM-120C',3.2,103,(9,10,18,26,11),[(55,61,67,73,9)])
+blue_store('AIM-9X|AIM-9X Sidewinder',3,114,(10,8,21,29,14),[(93,94,99,107,9)],(38,68,111))
+blue_store('AGM-158 JASSM',6,98,(10,16,28,37,14),[(41,54,68,72,10)])
+blue_store('AGM-179 JAGM|AGM-114L Longbow Hellfire|AGM-114C Hellfire|AGM-114K Hellfire II',5.2,112,(10,9,17,24,12),[(62,70,76,84,11)],(34,96,111))
+blue_store('AGM-65G Maverick',6.5,108,(9,10,19,31,12),[(40,45,53,83,16)])
+blue_store('AGM-84D Harpoon|RGM-84 Harpoon',5.1,104,(8,12,21,30,11),[(45,59,65,80,14)])
+blue_store('AGM-88 HARM',4.2,97,(7,8,16,26,12),[(42,52,63,80,15)])
+blue_store('BGM-109 TOMAHAWK',5,107,(9,11,20,29,12),[(51,54,61,67,10)],(36,65,96))
+blue_store('BGM-71E TOW-2A|BGM-71F TOW-2B',6,96,(10,13,22,27,14),[(54,57,65,69,13)])
+blue_store('FGM-148 Javelin',6.4,109,(8,7,16,19,14),[(54,56,68,79,14)],(34,74,100))
+blue_store('FIM-92 Stinger|FIM-92',3.4,115,(9,10,16,26,11),[(92,99,102,109,8)],(39,88))
+blue_store('HF-II',5.5,107,(7,12,23,30,12),[(39,51,64,82,14)])
+blue_store('HF-III',6.3,94,(7,8,23,34,12),[(35,37,56,78,11)],(34,88))
+blue_store('MIM-104C|Patriot PAC-3|PAC-3 CRI|Patriot PAC-3 MSE',5.6,93,(7,9,17,34,14),(),(44,66,89))
+blue_store('MICA EM',4,104,(7,10,18,29,12),[(29,73,81,94,8)])
+blue_store('NSM',5.3,94,(9,11,23,34,14),[(50,54,65,79,12)])
+blue_store('RIM-116 RAM',3.5,110,(9,12,22,31,15),[(90,95,100,104,9)])
+blue_store('RIM-162 ESSM',4.8,94,(10,9,20,30,13),[(30,79,82,88,7)])
+blue_store('SM-1MR|SM-2',4.8,97,(9,10,17,28,11),[(32,71,77,89,8)])
+blue_store('SM-6',4.1,100,(7,6,16,23,13),[(32,36,41,48,10),(47,74,82,86,7)],(26,43,92))
+blue_store('TC-1',3.1,112,(10,10,20,29,14),[(94,102,105,112,9)])
+blue_store('TC-2|TC-2N',4,98,(9,9,24,30,12),[(43,54,59,69,10)])
+blue_store('TK-II|TK-III',5,94,(10,11,22,35,14),[(53,61,69,78,9)])
+blue_store('THAAD',4.9,106,(8,8,14,25,9),(),(45,86,104))
+blue_store('M57 ATACMS',6.8,87,(7,11,25,38,15),(),(39,76,85))
+blue_store('PrSM',4.7,98,(8,11,18,29,10),(),(43,68,95))
+blue_store('LRHW',6,88,(7,10,23,32,11),(),(52,82,92))
+blue_store('GBU-12|GBU-12 Paveway II',6.7,88,(10,9,29,35,15),[(89,98,103,110,10)])
+blue_store('GBU-32 JDAM',8.8,85,(10,9,24,38,16),[(40,59,64,84,11)])
+blue_store('GBU-39/B SDB',5.4,103,(9,7,22,30,11),[(32,34,76,84,8)])

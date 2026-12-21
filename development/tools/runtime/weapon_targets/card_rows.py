@@ -83,7 +83,7 @@ def purchase_rows(db, report):
     # armed variant may have no Transporter at all. Restrict the preview to
     # the same exact choices used by the serializer, before the barge check.
     rows = {}
-    for card in report['china']['cards'] + report['airdrop']['cards']:
+    for card in report['china']['cards'] + report['airdrop']['cards'] + report.get('strait',{}).get('cards',[]):
         uid = card['unit']
         modules = dict(db.read(uid)['Modules'])
         if 'GroupeCombat' not in modules:
@@ -103,7 +103,7 @@ def purchase_header(db, report):
     # No change to retail vehicles or the top-level vehicle/helo card groups.
     choices = purchase_rows(db, report)
     vehicles = sorted({v for row in choices.values() for v in row})
-    own = {c['unit'] for c in report['china']['cards'] + report['airdrop']['cards']}
+    own = {c['unit'] for c in report['china']['cards'] + report['airdrop']['cards'] + report.get('strait',{}).get('cards',[])}
     ids = [bytes.fromhex(db.read(i)['DescriptorId']) for i in vehicles if i in own]
     assert len(ids) == len(set(ids))
     rows = ['{{' + ','.join(map(str, key)) + '}}' for key in ids]

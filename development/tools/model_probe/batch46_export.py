@@ -137,6 +137,8 @@ def build(key):
         n = min(len(tri), max(900, int(limit * (len(tri) / len(v)) ** 0.85)))
         if name.startswith("Prop"):
             n = min(n, 3800)
+        if key == 'BUCG' and name == 'Hull':
+            n = len(tri)
         if len(tri) > n:
             tmp = anchor("Reduce", None, (0, 0, 0))
             shape(tmp, tri, uv, n)

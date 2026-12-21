@@ -118,7 +118,7 @@
       "passed": true,
       "detail": {
         "CHI": 154,
-        "US": 201,
+        "US": 202,
         "TW": 77,
         "URSS": 218,
         "EUR": 198,
@@ -145,7 +145,7 @@
       "name": "主动烟雾数量和标签同步",
       "passed": true,
       "detail": {
-        "equipped": 1032
+        "equipped": 1033
       }
     },
     {
@@ -187,9 +187,9 @@
     }
   ],
   "counts": {
-    "units": 1211,
+    "units": 1212,
     "weapons": 862,
-    "loadouts": 1691,
+    "loadouts": 1692,
     "mechanisms": 12
   }
 }

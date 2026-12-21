@@ -82,7 +82,7 @@
 | TW052 陆射剑二 | SAM_MR | ground | 主表 | false | TW-AA794 · 野战防空 · 需新主体 |
 | TW053 M1097 复仇者 | SHORAD | ground | 主表 | false | TW-AA795 · 伴随防空 · 直接复用 · M1097 AVENGER (19319) |
 | TW054 M48 榭树防空车 | SHORAD | ground | 主表 | false | TW-AA794 · 近程防空储备 · 同型改造 · M48A3 CHAPARRAL (19428) |
-| TW055 NASAMS 防空系统 | SAM_MR | ground | 主表 | false | TW-AA791 · 防空增援 · 需新主体 |
+| TW055 NASAMS 防空系统 | SAM_MR | ground | 主表 | false | TW-AA791 · 防空增援 · 直接复用 · NOR NASAMS (19548) |
 
 ## 直升机
 

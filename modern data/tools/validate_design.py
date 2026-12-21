@@ -29,8 +29,8 @@ def main():
     catalog=json.loads((ROOT/'data/catalog_2030.json').read_text(encoding='utf-8'))
     assert set(u['id'] for u in doc['units'])=={u['id'] for u in catalog['units']}
     campaign={u['campaign']['code']:u for u in doc['units'] if u.get('campaign')}
-    assert len(campaign)==432
-    for side,planned,reserves in [('CHI',154,0),('US',154,47),('TW',77,0)]:
+    assert len(campaign)==433
+    for side,planned,reserves in [('CHI',154,0),('US',155,47),('TW',77,0)]:
         units=[u for u in campaign.values() if u['country']==side]
         assert len(units)==planned+reserves and sum(u['planning_roster'] for u in units)==planned
     live=[l for u in campaign.values() if u['country']=='CHI' for l in u['loadouts'] if l.get('unit')]
@@ -78,13 +78,13 @@ def main():
                 return list(csv.DictReader(source))
         formations={r['编号'] for r in table('formations.csv')}
         main=table('equipment.csv')
-        assert len(main)==231 and len({r['编号'] for r in main})==231
+        assert len(main)==232 and len({r['编号'] for r in main})==232
         for r in main:
             u=campaign[r['编号']]
             assert u['planning_roster'] and u['id']==r['Brainstorm_ID']
             assert u['campaign']['formation']==r['编制编号'] and r['编制编号'] in formations
-        missing=table('model_gaps.csv')
-        assert len(missing)==54
+        missing=table('model_gaps_tactical.csv')
+        assert len(missing)==48
         assert {key for row in missing for key in row['单位编号'].split('、')}=={r['编号'] for r in main if r['模型判断']=='需新主体'}
     for country in ('URSS','EUR','JKR','NK'):
         assert 170<=sum(u['planning_roster'] and u['country']==country for u in doc['units'])<=206

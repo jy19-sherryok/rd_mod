@@ -14,7 +14,7 @@ def convert(k):
     path = art / "bridge" / (k + ".fbx")
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.fbx(filepath=str(path.resolve()))
-    if k.startswith("S"):
+    if k.startswith(("S", "BUU", "BUTAR", "BUTLI")):
         # The exported marine bind pose has a reflected lateral axis in the
         # FBX coordinate system. Mirror both geometry and the armature before
         # packing, then compare all 41 transforms against the retail skeleton.
@@ -83,7 +83,7 @@ def convert(k):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.fbx(filepath=str(target.resolve()))
     meshes = [o for o in bpy.context.scene.objects if o.type == "MESH"]
-    if k.startswith("S"):
+    if k.startswith(("S", "BUU", "BUTAR", "BUTLI")):
         assert len(meshes) == 1
         o = meshes[0]
         assert len(o.parent.data.bones) == 41 and o.vertex_groups.get("arme_1")
@@ -96,5 +96,5 @@ def convert(k):
 
 
 for k in sys.argv[sys.argv.index("--") + 1 :]:
-    assert k.startswith("S"), "Import the trucks with Toolkit whole_unit."
+    assert k.startswith(("S", "BUU", "BUTAR", "BUTLI")), "Import the trucks with Toolkit whole_unit."
     convert(k)

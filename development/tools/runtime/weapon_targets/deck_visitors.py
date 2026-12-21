@@ -31,7 +31,12 @@ def apply(packed, report):
         prefix = "visitor/" + db.read(uid)["DescriptorId"] + "/"
         m = modules(uid)
         co = module(m, "CompanyUnit")["CompanyDescriptor"]["ref"]
-        assert co not in changed and "Transportable" not in m and "Transporter" not in m
+        assert co not in changed and "Transportable" not in m
+        if "Transporter" in m:
+            # Native helicopter passenger categories stay on the carrier. The
+            # separate ship-rider category never offers a purchase on a ship.
+            assert uid in {c['unit'] for c in report.get('strait',{}).get('cards',[]) if c['branch']=='NAV'}
+            assert not set(module(m, "Transporter")["Categories"]).intersection(CATEGORY)
         cm = modules(co)
         # The native alignment query addresses one rider company at a time.
         cm["UnitListCompany"] = copy(cm["UnitListCompany"]["ref"], "single", NbUniteInCompagnieMax=1)

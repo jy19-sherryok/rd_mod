@@ -22,7 +22,11 @@ for oid in range(len(db.o)):
     if 'AttacheAeroport' not in dict(row.get('Modules',[])):continue
     # Recon UAVs and Support aircraft retain their in-battle Special page.
     factory=row.get('Factory')
-    bank=14 if factory in (10,13) else factory
+    # Switchblade purchases live under Vehicles in the roster but use the
+    # fixed-wing command panel. Ground vehicles never reach this branch.
+    if factory==8:
+        assert row.get('ClassNameForDebug') in ('Unit_RD_US183_1','Unit_RD_US184_1')
+    bank=14 if factory in (8,10,13) else factory
     keys.append((row['DescriptorId'],indices[bank]))
 assert len(keys)==len({guid for guid,_ in keys}) and any(bank==1 for _,bank in keys)
 stage=ROOT/'development/build/air-command/runtime'

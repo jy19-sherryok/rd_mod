@@ -1,6 +1,6 @@
 # 美国：2030装备名录
 
-规划主表154，完整候选201。新条目可按编号在 Brainstorm 查询。
+规划主表155，完整候选202。新条目可按编号在 Brainstorm 查询。
 
 ⌖ 表示对地侦察达到 Very Good。美国和台军的编制关联用于剧本选角。
 
@@ -137,7 +137,7 @@
 | US026 Patriot PAC-3 MSE | SAM_LR | ground | 主表 | false | US-AD94 · 区域防空 · 同型改造 · PATRIOT (19664) |
 | US027 Patriot PAC-3 | SAM_LR | ground | 主表 | false | US-AD94 · 区域防空 · 同型改造 · PATRIOT (19664) |
 | US028 Patriot PAC-2 | SAM_LR | ground | 主表 | false | US-AD94 · 远程防空 · 直接复用 · PATRIOT (19664) |
-| US029 NASAMS | SAM_MR | ground | 主表 | false | US-AD94 · 中程防空 · 需新主体 |
+| US029 NASAMS | SAM_MR | ground | 主表 | false | US-AD94 · 中程防空 · 直接复用 · NOR NASAMS (19548) |
 | US030 Avenger | SHORAD | ground | 主表 | false | US-AD94 · 野战防空 · 直接复用 · M1097 AVENGER (19319) |
 | US031 M-SHORAD Sgt Stout | SHORAD | ground | 主表 | false | US-AD94 · 伴随防空 · 局部复用 · LAV-III TUA (18874) |
 | US032 Centurion C-RAM | SPAAG | ground | 主表 | false | US-AD94 · 基地近防 · 需新主体 |
@@ -199,9 +199,10 @@
 | US048 F-35C | MULTIROLE | air | 主表 | false | US-CVW2 · 航母舰载机 · 需新主体 |
 | US049 F/A-18E/F | MULTIROLE | air | 主表 | false | US-CVW5 · 舰载制空与打击 · 直接复用 · F/A-18E SUPER HORNET (20666) |
 | US062 Sea Hunter ⌖ | USV | sea | 主表 | false | US-TF71 · 无人海上侦察 · 需新主体 |
-| US064 阿利·伯克级 Flight III | DESTROYER | sea | 主表 | false | US-CSG1 · 舰队防空 · 局部复用 · KONGO (20268) |
-| US065 阿利·伯克级 Flight IIA | DESTROYER | sea | 主表 | false | US-DD15 · 编队护航 · 局部复用 · KONGO (20268) |
-| US066 朱姆沃尔特级 | DESTROYER | sea | 主表 | false | US-TF71 · 大型驱逐舰 · 需新主体 |
+| US064 阿利·伯克级 Flight III | DESTROYER | sea | 主表 | false | US-CSG1 · 舰队防空 · 用户模型 · DDG-51 |
+| US065 阿利·伯克级 Flight IIA | DESTROYER | sea | 主表 | false | US-DD15 · 编队护航 · 用户模型 · DDG-51 |
+| US202 提康德罗加级巡洋舰 | DESTROYER | sea | 主表 | false | US-CSG1 · 编队防空巡洋舰 · 用户模型 · Ticonderoga 1/350 |
+| US066 朱姆沃尔特级 | DESTROYER | sea | 主表 | false | US-TF71 · 大型驱逐舰 · 用户模型 · DDG-1000 |
 | US067 Constellation | FRIGATE | sea | 备选 | false | US-TF71 · 规划护卫舰 · 需新主体 |
 | US068 LCS Freedom | CORVETTE | sea | 备选 | false | US-DD7 · 近海巡逻 · 需新主体 |
 | US069 独立级濒海战斗舰 | CORVETTE | sea | 主表 | false | US-DD7 · 近海巡逻 · 需新主体 |
@@ -215,11 +216,11 @@
 | US175 MH-60R | HEL_MARITIME | heli | 主表 | false | US-CVW5 · 反潜直升机 · 同型改造 · SH-60B SEA HAWK (20508) |
 | US176 MH-60S | HEL_TRN | heli | 主表 | false | US-TF76 · 舰队运输 · 同型改造 · UH-60A BLACKHAWK (20533) |
 | US177 P-8A Poseidon ⌖ | MARITIME_PATROL | air | 主表 | false | US-TF72 · 海上巡逻 · 需新主体 |
-| US196 圣安东尼奥级 LPD-17 | LANDING | sea | 主表 | false | US-TF76 · 两栖船坞运输 · 需新主体 |
-| US197 美利坚级 LHA-6 | LANDING | sea | 主表 | false | US-TF76 · 航空突击舰 · 需新主体 |
-| US198 黄蜂级 LHD-1 | LANDING | sea | 主表 | false | US-TF76 · 两栖攻击舰 · 需新主体 |
-| US199 尼米兹级 CVN | CARRIER | sea | 主表 | false | US-CSG5 · 航母编队棋子 · 同型改造 · 战役 Nimitz_pion (GFX 114319) |
-| US200 刘易斯与克拉克级 T-AKE | SUPPLY | sea | 主表 | false | US-TF73 · 远洋补给 · 需新主体 |
+| US196 圣安东尼奥级 LPD-17 | LANDING | sea | 主表 | false | US-TF76 · 两栖船坞运输 · 用户模型 · San Antonio |
+| US197 美利坚级 LHA-6 | LANDING | sea | 主表 | false | US-TF76 · 航空突击舰 · 战役棋子 |
+| US198 黄蜂级 LHD-1 | LANDING | sea | 主表 | false | US-TF76 · 两栖攻击舰 · 战役棋子 |
+| US199 尼米兹级 CVN | CARRIER | sea | 主表 | false | US-CSG5 · 航母编队棋子 · 战役棋子 · 战役 Nimitz_pion (GFX 114319) |
+| US200 刘易斯与克拉克级 T-AKE | SUPPLY | sea | 主表 | false | US-TF73 · 远洋补给 · 战役棋子 |
 | US201 传奇级国家安全舰 | CORVETTE | sea | 主表 | false | US-CG · 海岸警卫队巡逻 · 需新主体 |
 
 ## 侦察

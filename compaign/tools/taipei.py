@@ -43,7 +43,15 @@ def token(s):
     return hashlib.sha256(("UB/taipei/" + str(s)).encode()).digest()[:7] + b"\x03"
 
 
+def production(units):
+    for k in units.entries:
+        if k.endswith("\\unites.dic") and "deprecated" not in k:
+            return "US MARINES '20".encode("utf-16le") in units.get(k)
+    return False
+
+
 def add_labels(lang, units):
+    live=production(units)
     count = 0
     for k in units.entries:
         if k.endswith("\\unites.dic") and "deprecated" not in k:
@@ -51,7 +59,7 @@ def add_labels(lang, units):
                 token(i): pair[int("\\tc\\" in k)].encode("utf-16le")
                 for i, pair in LABELS.items()
             }
-            lang[k] = extend_dictionary(units.get(k), texts, {})
+            lang[k] = units.get(k) if live else extend_dictionary(units.get(k), texts, {})
             count += 1
     assert count >= 2, count
 
@@ -98,8 +106,10 @@ def textures(out, *, art=ART, work=WORK):
         )
         directory = key.rsplit("\\", 1)[0] + "\\"
         sample = directory + ("sa_flag.tgv" if kind == "Normal" else "sa.tgv")
-        assert key not in entries
-        entries[key] = flag_tgv(arc.get(sample))
+        image=flag_tgv(arc.get(sample))
+        if key in entries:
+            assert entries[key]==image
+        entries[key] = image
     # Only replace the common components subarchive. Unit portraits stay in the base mod.
     from edat_create import create
 
@@ -284,6 +294,11 @@ def clone_unit(b, source, flag, units, exports):
 
 
 def gameplay(member):
+    # Full US/TW tables already contain permanent units and their flag.
+    # Never append the four retired campaign trials a second time.
+    from formats import unpack_ndf
+    if b'Descriptor_Unit_RD_SPECIAL_TW001_1' in unpack_ndf(member)[0]:
+        return member
     b = editor(member)
     exports = {}
     flag = copy(b, 18622, FileName=string(b, FLAGS["Normal"], 28))

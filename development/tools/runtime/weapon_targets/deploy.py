@@ -91,7 +91,9 @@ def deploy(action):
     validate(STAGE)
     air=STAGE.parent/'air-command/runtime';routing=json.loads((air/'build.json').read_text())
     assert routing['ndf_sha256']==report['ndf_sha256'] and routing['dll_sha256']==deck.digest(air/'air_command.wrgp.dll')
-    assert 'airborne-category' in report['components'] and routing['airborne']==1
+    transports=sum(c['branch']=='AIRBORNE' and c['role']=='TRANSPORT_PLANE'
+                   for c in report.get('strait',{}).get('cards',[]))
+    assert 'airborne-category' in report['components'] and routing['airborne']==1+transports
     metadata=dict(schema=1,feature='weapon-targets',version=report['version'],record='missile.md',
                   categories=report['categories'],fpv_role=38,combat_tested=False,ammo_tags=report['ammo_tags'],
                   components=report.get('components',[]),top_attack=report.get('missile'),
@@ -106,6 +108,7 @@ def deploy(action):
                   interceptors=report.get('interceptors',[]),
                   aps=report['aps'],loitering_role=48,radar_aam_role=49)
     if 'chi46' in report:metadata['chi46']=report['chi46']
+    if 'strait' in report:metadata['strait']=report['strait']
     (STAGE/'feature.json').write_text(json.dumps(metadata,indent=2))
     tree=ET.parse(fpv.PROFILE);mapping={}
     work=ROOT/'compaign/build/unfinished-business'

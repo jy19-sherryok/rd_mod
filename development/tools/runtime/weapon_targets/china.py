@@ -41,7 +41,7 @@ def retired_ids(report):
 def menu_groups(d, cards, report):
     """Rank production and legacy additions ahead of retail without changing deck IDs."""
     fresh = {report["c625"]["unit"]}
-    for section in ("china", "naval", "airdrop", "landing"):
+    for section in ("china", "naval", "airdrop", "landing", "strait"):
         fresh.update(row["unit"] for row in report.get(section, {}).get("cards", []))
     ranks = {}
     for row in cards:
@@ -1530,7 +1530,7 @@ def registry(d, report, guid):
                        ('chi_fpv',lambda c:c['role']=='FPV'),
                        ('chi_illum',lambda c:'ILLUM' in c['tags'] and (c['role'] in ('MORTAR','SPG') or c.get('vehicle')=='Z100FS')),
                        ('chi_engineer',lambda c:c['donor']==133474)]:
-        ids = [c['unit'] for c in report['china']['cards'] if test(c)]
+        ids = [c['unit'] for c in report['china']['cards']+report.get('strait',{}).get('cards',[]) if test(c)]
         if name in ('chi_land','zbl_command','zbl_transport','chi_heli'):
             sources=set(ids)
             ids.extend(c['unit'] for c in report['airdrop']['cards']
@@ -1578,6 +1578,10 @@ def operators(stage, d, report, guid):
         recon=report['china']['recon']
         for operator,index in [(recon['operator'],2),(recon['armed'],3)]:
             additions.append('Operator{'+','.join(guid(i)[1:-1] for i in (operator,recon['unit'],recon['company']))+f',{index}}},')
+    for card in report.get('strait',{}).get('cards',[]):
+        if card['code']=='US187':
+            drone=next(c for c in report['strait']['cards'] if c['code']=='US181' and not c['index'])
+            additions.append('Operator{'+','.join(guid(i)[1:-1] for i in (card['unit'],drone['unit'],drone['company']))+',2},')
     end = lines.index('}};')
     lines[end:end] = additions
     path.write_text(('\n'.join(lines)+'\n').replace(f'array<Operator,{len(rows)}>',
@@ -1590,9 +1594,9 @@ def aircraft_profiles(stage,d,report,guid):
     lines = path.read_text().splitlines()
     original = [s for s in lines if s.startswith('Aircraft{')]
     extra = []
-    for c in report['china']['cards']:
+    for c in report['china']['cards']+report.get('strait',{}).get('cards',[]):
         if c['role']=='EW_AIR':
-            old = guid(128060 if c['donor']==127538 else c['donor'])
+            old = guid(128060 if 'code' in c or c['donor']==127538 else c['donor'])
             row, = [s for s in original if s.startswith('Aircraft{'+old+',')]
             extra.append(row.replace(old,guid(c['unit']),1))
     end = lines.index('}};')
@@ -1604,7 +1608,7 @@ def aircraft_profiles(stage,d,report,guid):
     start, = [i for i,s in enumerate(lines) if ' platforms{{' in s]
     end = lines.index('}};',start)
     added = []
-    for c in report['china']['cards']:
+    for c in report['china']['cards']+report.get('strait',{}).get('cards',[]):
         unit=d.read(c['unit'])
         kind=1 if 'AttacheAeroport' in dict(unit['Modules']) else {9:2,6:3,7:3}.get(unit.get('UnitMovingType'),0)
         provider=str(c['role']=='AWACS').lower()
@@ -1728,7 +1732,8 @@ def verify(d, report, stage, packed):
             assert unit['VitesseCombat'] == drive['Maxspeed'] == foot_speed(specs[c['id']])
             assert body(d, mods['MouvementHandler']) != body(d, dict(d.read(c['donor'])['Modules'])['MouvementHandler'])
         assert unit['NameInMenuToken']==d.read(body(d,mods['TypeUnit']))['NameInMenuToken']==c['name_token']
-        assert all(lang[bytes.fromhex(c['name_token'])].decode('utf-16le')==' '+c['name'] for lang in languages)
+        displayed = report.get('strait',{}).get('chi_names',{}).get(c['name_token'], c['name'])
+        assert all(lang[bytes.fromhex(c['name_token'])].decode('utf-16le')==' '+displayed for lang in languages)
         assert d.read(body(d,mods['CompanyUnit']))['CompanyDescriptor']=={'ref':c['company']}
         if c['donor']==20837:
             assert 'Building' in mods and 'WeaponManager' not in mods and not c['smoke']

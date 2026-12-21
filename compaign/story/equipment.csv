@@ -55,7 +55,7 @@ US195,KC-135R,支援,空中加油,需新主体,,C-135,同族换尾部加油装�
 US026,Patriot PAC-3 MSE,防空,区域防空,同型改造,PATRIOT (19664),Patriot,按 MSE 改筒阵,介入,US-AD94,第94陆军防空反导司令部,US_28d68c45c4,
 US027,Patriot PAC-3,防空,区域防空,同型改造,PATRIOT (19664),Patriot,按 PAC-3 改筒阵,介入,US-AD94,第94陆军防空反导司令部,US_e420b8b87d,
 US028,Patriot PAC-2,防空,远程防空,直接复用,PATRIOT (19664),Patriot,沿用四联发射架,介入,US-AD94,第94陆军防空反导司令部,US_0cddbf3cb5,
-US029,NASAMS,防空,中程防空,需新主体,,NASAMS,六联倾斜发射架及基座,介入,US-AD94,第94陆军防空反导司令部,US_8505710124,
+US029,NASAMS,防空,中程防空,直接复用,NOR NASAMS (19548),NASAMS,保留原版六联发射架、骨架和倾斜发射挂点,介入,US-AD94,第94陆军防空反导司令部,US_8505710124,
 US030,Avenger,防空,野战防空,直接复用,M1097 AVENGER (19319),Avenger,沿用原版悍马防空车,介入,US-AD94,第94陆军防空反导司令部,US_5c516126ea,
 US031,M-SHORAD Sgt Stout,防空,伴随防空,局部复用,LAV-III TUA (18874),Stryker,换防空炮塔和四面雷达,介入,US-AD94,第94陆军防空反导司令部,US_8f34f44e90,https://www.army.mil/article-amp/277091/army_renames_air_defense_system_after_vietnam_war_medal_of_honor_recipient
 US032,Centurion C-RAM,防空,基地近防,需新主体,,Centurion,陆基密集阵拖架与整流罩,介入,US-AD94,第94陆军防空反导司令部,US_d8d6e1bc2e,
@@ -132,9 +132,10 @@ US047,F-35B,海军,短距起降,需新主体,,F-35,另需升力风扇舱和尾�
 US048,F-35C,海军,航母舰载机,需新主体,,F-35,重做大翼、折翼和起落架,扩展,US-CVW2,第2舰载机联队,US_4398c148b3,
 US049,F/A-18E/F,海军,舰载制空与打击,直接复用,F/A-18E SUPER HORNET (20666),Super Hornet,E 型可用，F 型改双座,介入,US-CVW5,第5舰载机联队,US_9c2e611bd5,https://www.airpac.navy.mil/organization/carrier-air-wing-cvw-5/
 US062,Sea Hunter,海军,无人海上侦察,需新主体,,Sea Hunter,细长三体船体,条件增援,US-TF71,第71特遣部队 CTF 71,US_4e98a3db6f,
-US064,阿利·伯克级 Flight III,海军,舰队防空,局部复用,KONGO (20268),Burke,借金刚级水下线型，重做上层建筑,扩展,US-CSG1,第1航母打击群,US_f9c2f83cfc,https://www.surfpac.navy.mil/Portals/54/Documents/CNSP/Roadshow/Destroyers-Fact-File.pdf#page=2
-US065,阿利·伯克级 Flight IIA,海军,编队护航,局部复用,KONGO (20268),Burke,改舰尾机库与桅杆，复核舰体,介入,US-DD15,第15驱逐舰中队,US_bbe271b021,https://www.surfpac.navy.mil/Portals/54/Documents/CNSP/Roadshow/Destroyers-Fact-File.pdf#page=2
-US066,朱姆沃尔特级,海军,大型驱逐舰,需新主体,,Zumwalt,内倾舰体和封闭上层建筑,条件增援,US-TF71,第71特遣部队 CTF 71,US_429888d5ef,
+US064,阿利·伯克级 Flight III,海军,舰队防空,用户模型,DDG-51,Burke,独立核验水线、武器与比例,扩展,US-CSG1,第1航母打击群,US_f9c2f83cfc,https://www.surfpac.navy.mil/Portals/54/Documents/CNSP/Roadshow/Destroyers-Fact-File.pdf#page=2
+US065,阿利·伯克级 Flight IIA,海军,编队护航,用户模型,DDG-51,Burke,独立核验水线、武器与比例,介入,US-DD15,第15驱逐舰中队,US_bbe271b021,https://www.surfpac.navy.mil/Portals/54/Documents/CNSP/Roadshow/Destroyers-Fact-File.pdf#page=2
+US202,提康德罗加级巡洋舰,海军,编队防空巡洋舰,用户模型,Ticonderoga 1/350,Ticonderoga,选择一套舰艏，拼合后段和主桅，复核水线和炮位,扩展,US-CSG1,第1航母打击群,US_138e820747,https://www.navy.mil/Resources/Fact-Files/Display-FactFiles/Article/2169861/cruisers-cg/
+US066,朱姆沃尔特级,海军,大型驱逐舰,用户模型,DDG-1000,Zumwalt,独立核验水线、武器与比例,条件增援,US-TF71,第71特遣部队 CTF 71,US_429888d5ef,
 US069,独立级濒海战斗舰,海军,近海巡逻,需新主体,,Independence,宽尾铝合金三体舰,扩展,US-DD7,第7驱逐舰中队,US_b1a243ba08,
 US103,MV-22B,海军,倾转旋翼运输,需新主体,,V-22,独立机身与旋转短舱,介入,US-MAG36,第36陆战航空群,US_3d5146e610,
 US108,Riverine Command Boat,海军,近岸巡逻,同型改造,STRB 90 H (20262),CB90,改舱顶布置与武器座,介入,US-TF75,第75特遣部队 CTF 75,US_1aa9c60267,
@@ -145,11 +146,11 @@ US159,MV-22B补给型,海军,倾转旋翼补给,需新主体,,V-22,同族补货�
 US175,MH-60R,海军,反潜直升机,同型改造,SH-60B SEA HAWK (20508),Seahawk,换机鼻和吊放设备,介入,US-CVW5,第5舰载机联队,US_162909756a,https://www.airpac.navy.mil/organization/carrier-air-wing-cvw-5/
 US176,MH-60S,海军,舰队运输,同型改造,UH-60A BLACKHAWK (20533),Black Hawk,海军机门与折尾,介入,US-TF76,第76特遣部队 CTF 76,US_31a02678e3,
 US177,P-8A Poseidon,海军,海上巡逻,需新主体,,737 NG,客机改型与腹舱,介入,US-TF72,第72特遣部队 CTF 72,US_b01d3032e0,
-US196,圣安东尼奥级 LPD-17,海军,两栖船坞运输,需新主体,,San Antonio,独立舰体、机库与桅杆,介入,US-TF76,第76特遣部队 CTF 76,US_ST_196,
-US197,美利坚级 LHA-6,海军,航空突击舰,需新主体,,America,可借全通甲板棋子，实战重做舰岛舰体,战役事件,US-TF76,第76特遣部队 CTF 76,US_ST_197,
-US198,黄蜂级 LHD-1,海军,两栖攻击舰,需新主体,,Wasp,可借贝劳伍德号棋子，实战重做舰体,战役事件,US-TF76,第76特遣部队 CTF 76,US_ST_198,
-US199,尼米兹级 CVN,海军,航母编队棋子,同型改造,战役 Nimitz_pion (GFX 114319),Nimitz,棋子可直接用，实战补近景和甲板绑定,战役事件,US-CSG5,第5航母打击群,US_ST_199,
-US200,刘易斯与克拉克级 T-AKE,海军,远洋补给,需新主体,,Lewis and Clark,专用补给舰体与吊机,战役事件,US-TF73,第73特遣部队 CTF 73,US_ST_200,
+US196,圣安东尼奥级 LPD-17,海军,两栖船坞运输,用户模型,San Antonio,San Antonio,独立核验水线、武器与比例,介入,US-TF76,第76特遣部队 CTF 76,US_ST_196,
+US197,美利坚级 LHA-6,海军,航空突击舰,战役棋子,,America,仅供战略层使用，排除战术兵牌,仅战役,US-TF76,第76特遣部队 CTF 76,US_ST_197,
+US198,黄蜂级 LHD-1,海军,两栖攻击舰,战役棋子,,Wasp,仅供战略层使用，排除战术兵牌,仅战役,US-TF76,第76特遣部队 CTF 76,US_ST_198,
+US199,尼米兹级 CVN,海军,航母编队棋子,战役棋子,战役 Nimitz_pion (GFX 114319),Nimitz,仅供战略层使用，排除战术兵牌,仅战役,US-CSG5,第5航母打击群,US_ST_199,
+US200,刘易斯与克拉克级 T-AKE,海军,远洋补给,战役棋子,,Lewis and Clark,仅供战略层使用，排除战术兵牌,仅战役,US-TF73,第73特遣部队 CTF 73,US_ST_200,
 US201,传奇级国家安全舰,海军,海岸警卫队巡逻,需新主体,,Legend,独立大巡逻舰体,战役事件,US-CG,斯特拉顿号巡逻舰,US_ST_201,
 US193,C-130J-30,空降,战术空运,需新主体,,C-130,运输型母机,介入,US-AW374,第374空运联队,US_ST_193,https://www.yokota.af.mil/About-Us/Fact-Sheets/Display/Article/1327644/c-130j-super-hercules/
 US194,C-17A 环球霸王 III,空降,战略运输,需新主体,,C-17,四发大型运输机,条件增援,US-AW374,第374空运联队,US_ST_194,
@@ -189,7 +190,7 @@ TW051,天弓二型,防空,区域防空,需新主体,,天弓,按二型调整箱�
 TW052,陆射剑二,防空,野战防空,需新主体,,陆剑二,独立轮式斜发车和雷达,主线,TW-AA794,空军防空第794旅,TW_ST_052,https://www.cna.com.tw/news/aipl/202404040068.aspx
 TW053,M1097 复仇者,防空,伴随防空,直接复用,M1097 AVENGER (19319),Avenger,换涂装标识,主线,TW-AA795,空军防空第795旅,TW_ST_053,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D
 TW054,M48 榭树防空车,防空,近程防空储备,同型改造,M48A3 CHAPARRAL (19428),Chaparral,核对发射弹与光电头,条件增援,TW-AA794,空军防空第794旅,TW_ST_054,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D
-TW055,NASAMS 防空系统,防空,防空增援,需新主体,,NASAMS,六联发射架与美军共用,条件增援,TW-AA791,空军防空第791旅,TW_ST_055,https://www.cna.com.tw/news/aipl/202307180236.aspx
+TW055,NASAMS 防空系统,防空,防空增援,直接复用,NOR NASAMS (19548),NASAMS,保留原版六联发射架、骨架和倾斜发射挂点,条件增援,TW-AA791,空军防空第791旅,TW_ST_055,https://www.cna.com.tw/news/aipl/202307180236.aspx
 TW026,M1A2T 艾布拉姆斯,坦克,新型主战坦克,同型改造,M1A2 ABRAMS (19391),M1,改车顶武器站与外部附件,主线,TW-B584,联合兵种第584旅,TW_ST_026,https://www.cna.com.tw/news/aipl/202612160198.aspx
 TW027,M60A3 TTS,坦克,主战坦克,直接复用,M60A3 PATTON (19454),M60,改台军涂装,首发,TW-B564,联合兵种第564旅,TW_ST_027,https://www.cna.com.tw/news/aipl/202612160198.aspx
 TW028,CM-11 勇虎,坦克,储备战车,局部复用,M60A3 PATTON (19454),勇虎,M60 底盘接 M48 炮塔 19430,条件增援,TW-B586,联合兵种第586旅,TW_ST_028,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D

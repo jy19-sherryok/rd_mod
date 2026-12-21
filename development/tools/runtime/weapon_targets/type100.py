@@ -329,7 +329,7 @@ def verify(d,report,stage,specs):
         if n.endswith(r'\localisation\unites.dic'):
             lang=dictionary(loc.get(n))
             for c in cards+[dict(name='ZTZ-85-IIA',name_token=d.read(20066)['NameInMenuToken']),dict(name='ZTZ-85-III',name_token=d.read(20067)['NameInMenuToken'])]:
-                assert lang[bytes.fromhex(c['name_token'])].decode('utf-16le')==(' ' if c in cards else '')+c['name']
+                assert lang[bytes.fromhex(c['name_token'])].decode('utf-16le')==(' ' if c in cards else '')+report.get('strait',{}).get('chi_names',{}).get(c['name_token'],c['name'])
     tank,scv,*passengers=cards
     assert [c['name'] for c in cards[:2]]==['ZTZ-100',SCV]
     assert [c['price'] for c in cards[:2]]==[220,80]
