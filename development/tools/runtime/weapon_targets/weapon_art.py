@@ -244,7 +244,10 @@ def draw(key):
         line(x + 15, y + 4, x + 15, y + 16)
         handle(x + 4, y + 4)
 
-    if key in MISSILES:
+    from weapon_targets.strait_icons import FAMILIES, profile
+    if key in FAMILIES:
+        profile(key,rect,poly,line,oval,scope,handle,bipod,vents,brake,stock)
+    elif key in MISSILES:
         r, nose, fins, seams = MISSILES[key]
         x0 = fins[0][0]
         if key in ("LGB", "FAB 500"):
@@ -881,3 +884,15 @@ blue_store('LRHW',6,88,(7,10,23,32,11),(),(52,82,92))
 blue_store('GBU-12|GBU-12 Paveway II',6.7,88,(10,9,29,35,15),[(89,98,103,110,10)])
 blue_store('GBU-32 JDAM',8.8,85,(10,9,24,38,16),[(40,59,64,84,11)])
 blue_store('GBU-39/B SDB',5.4,103,(9,7,22,30,11),[(32,34,76,84,8)])
+blue_store('Hydra 70',3.8,101,(7,10,19,28,10),(),(35,82,101))
+blue_store('M31A2 GMLRS 227mm',3.4,104,(9,12,17,27,12),[(88,93,97,104,6)])
+# Thunderbolt 2000 rocket families, distinct from similarly named naval guns.
+blue_store('Thunderbolt MK15|MK15',2.2,104,(9,11,15,20,8),(),(32,91))
+blue_store('Thunderbolt MK30|MK30',3.5,104,(9,11,17,23,11),(),(31,83,94))
+blue_store('Thunderbolt MK45|MK45',4.4,102,(9,11,17,24,12),(),(34,80,93))
+blue_store('M26',3.1,102,(9,11,17,24,10),(),(22,41,94))
+blue_store('MIM-72|Sea Chaparral',3.7,112,(8,10,22,26,14),[(90,97,100,106,9)])
+blue_store('Magic II',3.4,113,(9,11,23,31,14),[(80,82,88,94,8),(96,102,104,108,10)])
+blue_store('Mk 82',8.2,79,(12,10,27,41,14),(),(31,49,90))
+from weapon_targets.strait_icons import ICONS
+BLUE_STORES.update(ICONS)

@@ -461,3 +461,28 @@ CN093 使用独立伤害配置，四面游戏护甲从 1 升至 2，生命仍为
 修订版将最后一组外板直接交给 finish_chassis。导出时检查 Chassis 直接拥有非空网格，打包阶段复查外链主文件和 Toolkit 骨架。两车面数、材质与游戏数据均不变。对比两版安装归档，仅 116084/130278 和 130278/131544 下的 ZZ_1.dat 改变。
 
 军械库复测已看到完整的沙色 ZTZ-100 正面和侧面，兵牌显示 220 分、AP 23，ZTZ-85-III 独立保留。切换到 INF 的 LU ZHANDUI + Type-100 SCV 组合，显示 25 + 80 分、LZ162 编号和独立外露挂载。上述画面由用户切换时观察，未进入战斗。
+
+## 美台战术外观二次检查
+
+[战术名单](compaign/story/tactical_cards.csv) 标出 228 个实战单位的来源。仅战役对象不进入这条导入流程。主体 74 套，其中 25 套以提供的素材为基础，49 套在 [strait_shapes.py](development/tools/model_probe/strait_shapes.py) 中按族分开制作。另有 23 套独立起落架、12 个士兵网格和 16 个挂载。多个改型可以共用一套主体，F-35B 仍和 A 型共用机身。保留近似原型的型号须从名单中单独核对。不能把同系列替代说成每个子型号都有专模。
+
+1. 在 D 盘工作区用 `RD_CHI_BATCH=ustw`，沿用模型工具与 runtime、audit、tools 的 Python 路径。资料由 `strait_refs.py` 和 `strait_photos.py` 缓存，出处在 `development/build/ustw/refs/<代号>/sources.json`。机体草图与尺寸表见 [strait_catalog.py](development/tools/runtime/weapon_targets/strait_catalog.py)。参考图质量差异很大，同型照片不足的部位按近似处理，尤其是舰底、轮舱内侧与弹翼。六面及斜视图是本机生成的核对图，不能当成已经取得了每个角度的实拍证据。
+2. `strait_mesh.py` 处理机体和装备，`strait_soldiers.py` 以 S02191 和陆战队 90 的关节顺序校准。台军先删旧头具的独立连通域，再收净与面部焊接的头顶和帽沿。新盔帽跟随头骨。美军四套外观沿用各自躯干与腿部衣料。六类外观的 A、B 两版都切除旧袖，用与 S02191 相同的双臂顶点和蒙皮权重接回肩部，袖子分开配色。按顶点逐点比对，最大偏差须小于 0.00001 骨架单位。保留原版 41 骨顺序。
+3. F-35 机轮要分前轮、左主轮和右主轮核对。前轮和主轮的收放轴不同。检查每个轮组最低点、横向分离、轴距和机腹间距。机体的 UV、玻璃、座舱内饰保留，原飞行员和头盔单独排除。机身、起落架的独立 FBX 由 `batch46_export.py` 输出。逐件调用 `strait_revise.py import`，检查 `strip_pilots.py` 记录与 `batch46_roundtrip.py`，重新加载生产 Mod 后重打包。打包会临时增加 wz8_chi，恢复先前加载顺序后再构建和部署。
+4. 立绘用 `strait_portraits.py donors` 读取上轮已验证的单位和模型关系。在 Blender 中运行 `strait_card_sources.py` 读取原型形状。再运行 `strait_portraits.py`，使用各机体、士兵、车辆和舰艇的本地材质独立绘制兵牌。打包后按实际字典路径读取每一张的 TGV，并验证游戏引用、解码及哈希。
+5. [挂载关联](development/tools/runtime/weapon_targets/strait_stores.py) 限于确认过锚点的机型。按库存编号、实物挂点和挂载索引回读可见与空分支。内置弹舱、超过当前物理挂点数的备弹不额外悬空显示。实战发射、再装填、模型切换与远近景仍须分别观察。
+6. 最后运行 `strait_check.py` 和 `strait_register.py`。本地留档 `inspection.csv`、`wheel_clearance.csv`、`final_lods.json` 和每个部件的 `check.jpg`、`saved.jpg`。士兵用骨骼和网格回读代替载具的 saved 视图。近面和有向体积数据只作候选定位，开口薄壳的有向体积不能直接判为反面。
+
+### 美台兵牌和回归检查
+
+- `card_rows.py` 分国别和兵种处理。只让后勤同类指挥车、指挥直升机、补给车和补给直升机与原版合排。防空机炮按主武器，防空导弹按能否打直升机分排，排内红外在前，之后按价格。步兵购买选项保留各班指定载具。
+- 台军归属仍为 SA。立绘不画旗，统一包通过 `taipei.textures(replace_sa=True)` 替换 SA 的普通与长条旗。原版南非单位也会显示这两张新旗。单独构建战役资源时不默认改 SA。不要替换北约通用旗。原版对 Factory 12 在兵牌及详情里强制显示阵营旗。统一包在三个界面入口用 `showroom_purchases.h` 的美台海军单位标识表选择原有国别分支。未入表的原版军舰保留阵营旗，不改变国家归属与组卡规则。
+- `strait_icons.py` 和 `weapon_art.py` 负责剪影，同一武器的弹种可共用图。新增武器名缺图应中断构建。资料包括 [T65K2、T91](https://www.mnd.gov.tw/en/File/20524#page=5)、[T75、T93](https://www.mnd.gov.tw/en/File/54781#page=32)、[Mk 45](https://www.navy.mil/Resources/Photo-Gallery/igphoto/2002445030/)、[M197](https://www.gd-ots.com/wp-content/uploads/2024/05/400003096-20mm-M-197-Gatling-Gun.pdf#page=1)。货车轮廓补充参照 [M1083](https://www.generalstaff.org/CDA/Veh/FMTV/FMTV_M1083.pdf#page=1)、[M1075A1](https://oshkoshdefense.com/wp-content/uploads/2018/12/17392_PLS-M1075A1_LowRes_4.29.2015.pdf#page=2)。
+- 回读四类目标的上下限和两种旗帜。萨德 US192 为临时游戏平衡设置，8 发、仅对固定翼 7000 米。此项没有增加战略反导机制。MIM-72 等红外导弹不再继承爱国者的雷达制导属性。检查 `Caliber` 时须同时检查 ECM 标签，原版的 SALH 和半主动雷达分类会读取该字段。按 Brainstorm 分开制导属性，不能靠只改本地化词条重命名供体。[雷霆 2000](https://www.ncsist.org.tw/csistdup/products/product.aspx?catalog=8&product_Id=282) 的 MK15、MK30、MK45 分别是 117、180、230 毫米火箭弹。[Mk 22](https://www.army.mil/article/244821/) 暂按 .338 Norma Magnum 配置，游戏显示 8.6 毫米。美台剪影和弹药说明回读结果位于 `development/build/ustw/armory`。
+- 原版音频输出停滞时，混音队列会阻塞退出。保留主线程清理顺序和原版等待逻辑，仅当输出缓冲已满且读指针连续 50 次不动时，沿用原版无输出时丢弃一帧的处理。复测需观察主菜单退出后进程、锁文件和崩溃转储，不能只看窗口消失。
+
+### 0.52 本机复核记录
+
+- 离线回读覆盖美军 151、台军 77 项平台与班组，展开任务后为 212 加 94 张兵牌，分为 159 组。306 份立绘哈希各异。583 条武器记录对应 127 个显示名、89 张剪影。55 张载机兵牌共登记 314 个外露挂点。按独立模型及部件检查 125 项，F-35 与 F-35C 保存后三轮最低点最大高差为 4.6 毫米。
+- 本机离线军械库抽查了萨德射程、AC-130J 的 105 毫米炮、M249 和 T75 的 5.56 毫米弹、M72A7 的 66 毫米弹、台军标枪组白盔和轻装步兵军帽。空中突击班及台军步兵行内先列车辆再列直升机。伯克 III、成功级、F-35B 的列表和详情均显示对应国旗，立绘没有第二面旗。F-35B 起落架可见。成功级、伯克 III 切入时是近景，舰艏和舰尾未同时入画。
+- 音频修改后，本机三轮均经主菜单正常退出，最后一轮连续进出两次军械库。退出后游戏进程、锁文件消失，未新增崩溃转储。此记录限本机输出设备。步兵行军、卧射、换武器、挂载离架与补给，以及联机同步均未在本轮实战验证。

@@ -1,4 +1,4 @@
-"""Chinese armory chains. Only the four LOG families may contain retail units."""
+"""Armory chains. Only the four LOG families may contain retail units."""
 from awacs.build_data import body
 
 # Visit the old chain heads first for stable same-price ties.
@@ -66,12 +66,103 @@ def plan(db, report):
     return {key: [uid for _, uid in sorted(pairs, key=order)] for key, pairs in groups.items()}
 
 
+# Only logistics crosses the retail/project boundary. Exclude hidden
+# campaign proxies (notably Trabant01) and separate FOBs and command squads.
+ALLIED_LOG = {
+    'US': dict(command_vehicle=(19504, 19365, 19307, 19441, 19247, 18909, 19394),
+               supply_vehicle=(19410, 19075), command_heli=(20521,), supply_heli=(20360, 20361)),
+    'SA': dict(command_vehicle=(19769, 18857, 18928, 19605, 19746),
+               supply_vehicle=(19787, 19785), command_heli=(20329,), supply_heli=(20501,))}
+ALLIED_RETAIL = {i for nation in ALLIED_LOG.values() for row in nation.values() for i in row}
+HULLS = {code: group for group, codes in {
+    'Apache':'US033 US034 TW056', 'Blackhawk':'US037 US100 US165 US166 TW059',
+    'Chinook':'US041 US101 TW060', 'LittleBird':'US036 US163',
+    'Seahawk':'US175 US176 TW070', 'Osprey':'US103 US159', 'Stallion':'US042 US158',
+    'F35':'US047 US048', 'F15':'US045 US051', 'F16':'TW061 TW062',
+    'C130':'US161 US162', 'Burke':'US064 US065', 'Abrams':'US001 US002'
+}.items() for code in codes.split()}
+
+
+def allied_plan(db, cards):
+    result = {}
+    for nation, retail in ALLIED_LOG.items():
+        groups = {}
+        def insert(tab, key, tier, uid):
+            groups.setdefault(f'{nation}/{tab}/{key}', []).append((tier, uid))
+        for c in cards:
+            if c['nation'] != nation:
+                continue
+            tab, role, code, uid = c['branch'], c['role'], c['code'], c['unit']
+            key, tier = HULLS.get(code, code), 0
+            if c['rides']:
+                # A squad already occupies one whole row of transport choices.
+                key = c['source']
+            elif tab == 'LOG':
+                entry = family(db, c)
+                if entry:
+                    key, tier = entry
+            elif tab == 'AA':
+                key, tier = family(db, c)
+            elif tab == 'SUP':
+                key = {'MORTAR':'mortar','MLRS':'mlrs','SPG':'howitzer',
+                       'HEAVY_MISSILE_TEL':'heavy_missile','AWACS':'awacs',
+                       'EW_AIR':'ew_air','ISR_AIR':'isr_air','TANKER':'tanker'}[role]
+                if code in ('US094','TW047','TW048'):
+                    key = 'coastal_missile'
+            elif tab == 'VHC':
+                if role in ('EW_GROUND', 'LOITERING'):
+                    key = role
+                else:
+                    key, tier = family(db, c)
+            insert(tab, key, tier, uid)
+        for key, grouping in retail.items():
+            for uid in grouping:
+                insert('LOG', key, 0, uid)
+        for name, pairs in groups.items():
+            pairs.sort(key=lambda p: sort_key(p[0], db.read(p[1])['ProductionPrice'][0]))
+            result[name] = [i for tier, i in pairs]
+    return result
+
+
+def verify_allied(old, db, report):
+    info = report['strait']
+    groups = allied_plan(db, info['cards'])
+    assert groups == info['rows']
+    records = {c['unit'] for c in info['cards']} | ALLIED_RETAIL
+    assert {u for row in groups.values() for u in row} == records
+    assert sum(map(len, groups.values())) == len(records)
+    changed = set()
+    for name, row in groups.items():
+        nation, tab, _ = name.split('/')
+        assert len({db.read(i)['Factory'] for i in row}) == 1
+        for j, uid in enumerate(row):
+            unit = db.read(uid)
+            parent = {'ref': row[j-1]} if j else None
+            assert unit.get('UpgradeRequire') == parent and unit['MotherCountry'] == nation, (name, uid)
+            if uid in ALLIED_RETAIL:
+                assert tab == 'LOG' and all(unit['ShowInMenu'])
+                before = old.read(uid)
+                expected = dict(before)
+                if parent:
+                    expected['UpgradeRequire'] = parent
+                assert unit == expected, uid
+                if before != unit:
+                    changed.add(uid)
+    for item in db.read(report['c625']['catalog'])['PlayableUnits']:
+        uid = item['ref']
+        if uid not in records:
+            assert db.read(uid).get('UpgradeRequire',{}).get('ref') not in records, uid
+    print('PASS: US/SA country, tab, row, price and logistics isolation',len(groups))
+    return changed
+
+
 def apply(editor, report):
     # Run after the airdrop and landing copies: none may inherit a purchase
     # parent from the ordinary vehicle, support or logistics tab.
     groups = plan(editor.db, report)
     report["china"]["ground_rows"] = groups
-    for row in groups.values():
+    more = report["strait"]["rows"] = allied_plan(editor.db, report["strait"]["cards"])
+    for row in [*groups.values(), *more.values()]:
         assert "UpgradeRequire" not in editor.db.read(row[0])
         for parent, child in zip(row, row[1:]):
             if editor.db.read(child).get("UpgradeRequire") != editor.ref(parent):
@@ -106,9 +197,16 @@ def purchase_header(db, report):
     own = {c['unit'] for c in report['china']['cards'] + report['airdrop']['cards'] + report.get('strait',{}).get('cards',[])}
     ids = [bytes.fromhex(db.read(i)['DescriptorId']) for i in vehicles if i in own]
     assert len(ids) == len(set(ids))
-    rows = ['{{' + ','.join(map(str, key)) + '}}' for key in ids]
-    return (f'constexpr std::array<Guid,{len(rows)}> exactVehicles'
-            + '{{\n' + ',\n'.join(rows) + '\n}};\n')
+    naval = sorted(bytes.fromhex(db.read(c['unit'])['DescriptorId'])
+                   for c in report.get('strait', {}).get('cards', []) if c['branch'] == 'NAV')
+    assert len(set(naval)) == len(naval)
+
+    def table(name, keys):
+        rows = ['{{' + ','.join(map(str, key)) + '}}' for key in keys]
+        return (f'constexpr std::array<Guid,{len(rows)}> {name}'
+                + '{{\n' + ',\n'.join(rows) + '\n}};\n')
+
+    return table('exactVehicles', ids) + table('nationalNavy', naval)
 
 
 def verify(old, db, report):
@@ -125,7 +223,7 @@ def verify(old, db, report):
         assert all(db.read(i)["MotherCountry"] == "CHI" for i in row)
         if set(row) & RETAIL:
             assert db.read(row[0])["Factory"] == 3
-    changed = set()
+    changed = verify_allied(old, db, report)
     for uid in RETAIL:
         unit = dict(old.read(uid))
         if uid in parents:

@@ -199,7 +199,15 @@ def registry(d, stage):
         path = d.read(mesh(d, d.read(t))["ref"])["FileName"].lower()
         box = boxes[path]
         span = round(max(box[3] - box[0], box[4] - box[1]))
-        assert 500 < span < 30000
+        # Small UAVs still share the runway. Validate them against their
+        # own wingspan so a broken scale elsewhere cannot go unnoticed.
+        compact = {"busb3": 150, "busb6": 341, "bucard": 457}
+        expected = next((value for key, value in compact.items()
+                         if f"/zz_xju9_{key}_chi/" in path), None)
+        if expected is not None:
+            assert abs(span - expected) <= 2, (uid, path, span)
+        else:
+            assert 500 < span < 30000, (uid, path, span)
         assert all(box[i] < box[i + 3] for i in range(3))
         # Only used if the background gets included in the runtime bounds.
         # The aircraft may be off centre, so preserve both endpoints.

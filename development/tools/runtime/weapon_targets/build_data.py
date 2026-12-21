@@ -311,7 +311,7 @@ def main():
     (STAGE/'before-tabs.ndfbin').write_bytes(packed)
     packed,after=deck_tabs.apply(packed,result)
     archive.write(STAGE/'NDF_Win.dat', {MEMBER:packed,FX_MEMBER:effects,link_fx.BANK:bank})
-    result['c625']['resources'] = c625.resources(STAGE,after,result['china']['cards'],result['weapon_icons']['textures'])
+    result['c625']['resources'] = c625.resources(STAGE,after,result['china']['cards']+result['strait']['cards'],result['weapon_icons']['textures'])
     tags=catalog(after,result,config['ammo_tags'])
     # Use the final airframe bounds for every fixed wing regardless of country or deck tab.
     (STAGE/'showroom_units.h').write_text(apron.header(after,STAGE))

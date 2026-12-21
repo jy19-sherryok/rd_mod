@@ -62,6 +62,16 @@ int main() {
         assert(nearest>10000 && farthest>nearest+500);
         std::printf("PASS runway min %.1f max %.1f, 10000 steady frames per degree\n",nearest,farthest);
     }
+    std::array<unsigned char,0xac> unit{};
+    assert(purchase::useCountryFlag(unit.data()));
+    unit[0xa8]=12;
+    assert(!purchase::useCountryFlag(unit.data()));
+    for(const auto& id:purchase::nationalNavy) {
+        std::memcpy(unit.data()+12,id.data(),id.size());
+        assert(purchase::useCountryFlag(unit.data()));
+    }
+    std::printf("PASS country flags for %u naval cards, retail alliance preserved\n",
+                static_cast<unsigned>(purchase::nationalNavy.size()));
     unsigned calls=0;
     const purchase::UpgradeList siblings{{},nullptr,2};
     auto original=[&](const unsigned char*){++calls;return &siblings;};

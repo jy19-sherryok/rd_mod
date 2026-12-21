@@ -143,8 +143,7 @@ def verify(before, after, report):
             tab = row.get('Factory')
             if tab == AA:
                 assert a.read(i)['Factory'] == SUP
-                if not any(x.get('PorteeMaximaleHA', 0) > 0 for x in weapons(b, i)):
-                    assert any(c['unit']==i and c['code']=='US192' for c in report.get('strait',{}).get('cards',[]))
+                assert any(x.get('PorteeMaximaleHA', 0) > 0 for x in weapons(b, i)), i
             if 'AttacheAeroport' in dict(row.get('Modules', [])):
                 original=next((c['branch'] for c in report.get('strait',{}).get('cards',[]) if c['unit']==i),None)
                 assert (AA if tab in (REC, SUP) and not original else tab) == a.read(i)['Factory'], i

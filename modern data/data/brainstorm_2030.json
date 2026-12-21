@@ -63952,7 +63952,7 @@
       "status": "initial_design",
       "notes": [
         "2030 战役推演。参考平台仅作数值起点，模型建议另见战役名录。",
-        "反导专用。现有四类目标不含弹道弹，常规射程暂置零，仅登记库存。"
+        "战术暂按远程高空防空处理，固定翼射程 7000 米。弹道导弹拦截另行设计。"
       ],
       "abilities": [
         {
@@ -63965,7 +63965,7 @@
       "loadouts": [
         {
           "id": "L_ST_US192_1",
-          "name": "战役反导专用 · 待接入",
+          "name": "高空防空",
           "slots": [
             {
               "id": "s0",
@@ -63974,10 +63974,10 @@
               "fire_on_move": false,
               "hardpoint_cost": 0,
               "overrides": {
-                "air_max_m": 0,
+                "air_max_m": 7000,
                 "caliber": "防空"
               },
-              "display_name": "THAAD 反导拦截弹"
+              "display_name": "THAAD 拦截弹"
             }
           ],
           "magazines": {

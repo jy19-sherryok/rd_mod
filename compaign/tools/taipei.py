@@ -94,7 +94,7 @@ def flag_tgv(raw):
     return header + payload + bytes(-len(payload) % 4)
 
 
-def textures(out, *, art=ART, work=WORK):
+def textures(out, *, art=ART, work=WORK, replace_sa=False):
     pack = work / "reserve-art.ppk"
     pack.write_bytes(Edat(art).get(PACK))
     arc = Edat(pack)
@@ -110,6 +110,10 @@ def textures(out, *, art=ART, work=WORK):
         if key in entries:
             assert entries[key]==image
         entries[key] = image
+        if replace_sa:
+            # The tactical detail panel looks up MotherCountry directly.
+            # Use the two SA styles without changing deck membership.
+            entries[sample] = image
     # Only replace the common components subarchive. Unit portraits stay in the base mod.
     from edat_create import create
 

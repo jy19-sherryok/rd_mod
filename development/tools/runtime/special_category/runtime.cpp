@@ -115,6 +115,23 @@ unsigned __fastcall spawn_queue(void* manager,void*,unsigned factory) {
 #ifdef RD_SHOWROOM
 #include "showroom.h"
 #include "purchase.h"
+
+// The original NAV comparison is followed by JNE to the country path.
+// The three renderers keep the descriptor in EAX, EDX and ECX respectively.
+// Preserve the registers and return ZF set for the retail alliance fallback.
+__declspec(noinline) bool __stdcall countryArtwork(const unsigned char* descriptor) {
+    return purchase::useCountryFlag(descriptor);
+}
+__declspec(naked) void checkNavalArtwork() {
+    __asm {
+        pushad
+        push dword ptr [esp + 36]
+        call countryArtwork
+        test al, al
+        popad
+        ret 4
+    }
+}
 // The caller has already inserted the explicit vehicle. It normally appends
 // its entire upgrade chain, duplicating other listed rides and treating armed
 // variants without a Transporter module as candidates for the barge filter.
@@ -135,6 +152,30 @@ static const purchase::UpgradeList* __fastcall purchaseUpgrades(const unsigned c
 #endif
 #ifdef RD_INFANTRY_FIRE
 #include "infantry.h"
+#endif
+#ifdef RD_SHOWROOM
+// If the output device stops taking samples, a full ring also starves
+// the retail command queue. Waiting until voice destruction is too late.
+// Apply the worker's native 20 ms discard path (006d31ed) only when the
+// read cursor hasn't moved for a full second despite a blocked writer.
+void __fastcall finishAudioFrame(unsigned char* lock) {
+    static unsigned last=~0u, blocked=0;
+    auto sound=lock-0x34;
+    const unsigned hz=*reinterpret_cast<unsigned short*>(sound+0x16);
+    auto ring=*reinterpret_cast<unsigned**>(sound+0x140);
+    const unsigned n=hz/50;
+    if(ring && n && ring[2]>=2*n && ring[3]<=ring[2] && ring[4]<ring[2] &&
+       ring[2]-ring[3]<2*n && ring[3]>=n) {
+        if(last!=ring[4]) blocked=0;
+        if(++blocked>=50) {
+            if(blocked==50) api->log("audio: stalled output ring, enabling native discard cadence");
+            ring[4]=(ring[4]+n)%ring[2];
+            ring[3]-=n;
+        }
+        last=ring[4];
+    } else if(!ring || ring[4]!=last) blocked=0;
+    at<void (__thiscall*)(void*)>(0x6c89f0)(lock);
+}
 #endif
 int install() {
     if(api->module_base("WarGame3.exe")!=0x400000) return WRG_ERR_VERSION;
@@ -161,6 +202,17 @@ int install() {
         patches.push_back(p);
     };
 #ifdef RD_SHOWROOM
+    call(0x6d322d,0x6c89f0,reinterpret_cast<unsigned>(&finishAudioFrame));
+    const auto chooseArt=[&](unsigned site, std::uint8_t reg, std::uint8_t distance) {
+        Patch p{site,{0x83,static_cast<std::uint8_t>(0xb8+reg),0xa8,0,0,0,12,0x75,distance},
+                    {static_cast<std::uint8_t>(0x50+reg),0xe8,0,0,0,0,0x90,0x75,distance}};
+        const auto offset=reinterpret_cast<unsigned>(&checkNavalArtwork)-site-6;
+        std::memcpy(p.after.data()+2,&offset,4);
+        patches.push_back(p);
+    };
+    chooseArt(0x11ec947,0,0x26);
+    chooseArt(0x120d1f3,2,0x28);
+    chooseArt(0x12e12c2,1,0x3a);
     // Both TUIWargame2ShowRoomDeckLine constructors need the same column
     // count as the rule manager. Each allocates its slot arrays from arg 2.
     // The category count and the in-battle aircraft bank are independent.
@@ -199,7 +251,8 @@ int install() {
                        0xba4c15u,0xbce1f0u,0xc0bf0eu,0xc0bfb8u,0x1349f03u})
         call(site,0xc17440,reinterpret_cast<unsigned>(&spawn_queue));
     for(const auto& p:patches) {
-        std::array<std::uint8_t,9> actual{};
+        if (p.before.empty() || p.before.size()!=p.after.size()) return WRG_ERR;
+        std::vector<std::uint8_t> actual(p.before.size());
         if(api->read_mem(p.address,actual.data(),p.before.size())!=WRG_OK ||
            std::memcmp(actual.data(),p.before.data(),p.before.size())) {
             api->log("special-category: incompatible site=%08x",p.address); return WRG_ERR_VERSION;

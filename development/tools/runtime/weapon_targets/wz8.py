@@ -94,6 +94,7 @@ def sources():
     files.extend([chi46.MANIFEST,chi46.NEXT])
     from weapon_targets import strait
     files.append(strait.DRAFT)
+    files.extend(ROOT/'development/build/ustw/cards'/(c['source']+'.png') for c in strait.cards())
     files.extend((ROOT/'development/tools/model_probe').glob('strait_*.py'))
     files.extend((ROOT/'development/tools/model_probe').glob('batch47_*.py'))
     files.extend((ROOT/'development/tools/model_probe').glob('batch48_*.py'))

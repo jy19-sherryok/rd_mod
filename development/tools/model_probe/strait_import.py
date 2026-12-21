@@ -6,18 +6,43 @@ from toolkit_client import Client
 source=importer.mod
 mod=source.parent/'strait_work'
 def stage():
-    bridge.KEYS=names(SIZES)+['BU'+s+x for s in UNIFORMS for x in 'AB']
+    extra=[*NAVY,*ARMOR,*AIR,*PODS]
+    bridge.KEYS=names(k for k in SIZES if k not in extra)+['BU'+s+x for s in UNIFORMS for x in 'AB']
     bridge.stage('fa52c0de')
+    transport=['FMTV','PLS']
+    bridge.KEYS=names(k for k in extra if k not in transport)
+    bridge.stage('fa53c0de')
+    bridge.KEYS=names(transport)
+    bridge.stage('fa53ccde')
 def wait():
     c=Client()
     for _ in range(600):
         s=c.call('gui_status')['structuredContent']
+        if 'error' in s:
+            if s['error'].get('data',{}).get('kind')=='deadline':
+                time.sleep(2)
+                continue
+            raise RuntimeError(s['error'])
         if not any(s.get(i) for i in ('busy','workspace_opening','model_loading','queued_operations','model_import_pending')):return
         time.sleep(1)
     raise RuntimeError("Toolkit busy")
+def confirm_repack():
+    from fpv.deploy import GAME
+    client=Client()
+    status=client.call('gui_status')['structuredContent']
+    pending=status.get('confirmation')
+    if not pending or not pending.get('kind'):return
+    def local(path):
+        return Path(path.removeprefix('\\\\?\\')).resolve()
+    if (pending['kind'],pending['operation'],pending['mod'])!=('cleanup','repack','wz8_chi') or [local(x) for x in pending['roots']]!=[(source/'.dist').resolve()] or local(pending['replaced_root'])!=(GAME/'mods/wz8_chi').resolve():
+        raise RuntimeError(pending)
+    result=client.call('gui_confirmation_respond',dict(kind='cleanup',accept=True,expected_revision=status['context_revision']))
+    if result.get('isError'):raise RuntimeError(result)
+    time.sleep(3)
 def select(name):
     wait()
-    bridge.gui("mod_select",name=name);time.sleep(1.2);wait()
+    if Client().call("gui_context")["structuredContent"].get("active_mod")!=name:
+        bridge.gui("mod_select",name=name);time.sleep(1.2);wait()
     assert Client().call("gui_context")["structuredContent"]["active_mod"]==name
 def paths(p,k):
     return [p/f'source/units/XJU9_{k}_CHI.unit.wsd',p/f'assets/meshes/xju9_{k.lower()}_chi.fbx']
@@ -45,7 +70,7 @@ if __name__=='__main__':
     elif sys.argv[1]=='repack':
         select(source.name)
         bridge.gui("mod_repack",name=source.name)
-        time.sleep(2);wait()
+        time.sleep(2);confirm_repack();wait()
     elif sys.argv[1]=='inf':
         for key in ['BU'+s+x for s in UNIFORMS for x in 'AB']:
             w,f=paths(source,key)

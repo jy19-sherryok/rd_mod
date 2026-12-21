@@ -67,7 +67,7 @@ def main():
     assert [arm('TW046',0,i)[1] for i in (0,1)]==[6,1]
     assert arm('TW034')[1]==arm('TW034',1)[1]==210
     assert arm('TW064',1)[0]['guidance']=='ARH'
-    assert not any(arm('US192')[0][t+'_max_m'] for t in ('ground','air','ship','helo'))
+    assert [arm('US192')[0][t+'_max_m'] for t in ('ground','air','ship','helo')]==[0,7000,0,0]
     assert not any(u['branch']=='SPECIAL' for u in doc['units'])
     assert all(v['campaign']['code'] in campaign for v in catalog['units'] if 'campaign' in v)
     story=ROOT.parent/'compaign/story'

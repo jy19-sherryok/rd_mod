@@ -8,6 +8,7 @@ from fpv.build_data import ROOT,MEMBER,Edat
 from weapon_targets.aps import APSEditor
 from special_category.build import export_units
 from weapon_targets.type100 import resource
+from weapon_targets import strait_stores
 
 DRAFT=ROOT/'modern data/data/brainstorm_2030.json'
 PAWNS={'US197','US198','US199','US200'}
@@ -314,8 +315,15 @@ def cards():
                 ammo=w['retail_ammo_id']
                 if u['class']=='MORTAR' and a['effect_kind']=='blast':ammo=89034
                 if a['effect_kind']=='illumination':ammo=133437
+                if a['guidance']=='IR' and ammo==86718:
+                    ammo=85461  # IR SAM, never inherit a Patriot radar controller
                 if 'Stinger' in text or '毒刺' in text:ammo=target_stinger()
                 label=re.sub(r"\s*(?:/\s*)?(?:\[?LINK\]?|\[?TGS\]?)$","",latin(text),flags=re.I).strip()
+                if label=='155/152mmSMK (HC/RP)':label='155mm SMK (HC/RP)'
+                for target in ('ground','air','ship','helo'):
+                    if not a[target+'_max_m']:a[target+'_min_m']=0
+                ranges=[(a[t+'_min_m'],a[t+'_max_m']) for t in ('ground','air','ship','helo')]
+                assert any(hi>0 for _,hi in ranges) and all(0<=lo<=hi for lo,hi in ranges),(code,label,ranges)
                 slots.append((s['magazine'],load['magazines'][s['magazine']],ammo,a,label,s['fire_on_move']))
             yield dict(code=code,index=index,source=f'{code}_{index+1}',name=title,
                        donor=unit,role=u['class'],tab=BRANCH[u['branch']],branch=u['branch'],nation='SA' if code.startswith('TW') else 'US',
@@ -419,12 +427,13 @@ def build(packed,report,labels,*,models=None):
         unit=clone(i,'unit')
         ids.setdefault(code,unit)
         if s['role']=='FPV':report['fpv_units'].append(unit)
-        if s['index']:e.patch(unit,UpgradeRequire=ref(previous))
-        elif 'UpgradeRequire'in u:drop[unit].add('UpgradeRequire')
-        previous=unit
+        # card_rows assembles independent, price-sorted chains after all variants exist.
+        if 'UpgradeRequire'in u:drop[unit].add('UpgradeRequire')
         av=[f['available_'+a] for a in ('rookie','trained','hardened','veteran','elite')]
         if not any(av):av=[0,2,0,1,0]
-        changes=dict(NameInMenuToken=name,AliasName=s['name'],MotherCountry=country,Nationalite=0,
+        icon='GameData:/Assets/2D/Interface/Common/UnitsIcons/PACT/ZZZZZ_RD_ST_'+s['source']+'.png'
+        texture=clone(u['TextureForInterface']['ref'],'portrait',FileName=icon)
+        changes=dict(TextureForInterface=ref(texture),NameInMenuToken=name,AliasName=s['name'],MotherCountry=country,Nationalite=0,
                      ClassNameForDebug='Unit_RD_'+s['source'],_ShortDatabaseName='Descriptor_Unit_RD_SPECIAL_'+s['source'],
                      TextureMotherCountryForInterface=ref(flag) if country=='SA' else d.read(19391)['TextureMotherCountryForInterface'],
                      MaxPacks=max(1,f['packs']),MaxDeployableAmount=av,ShowInMenu=[True]*5,ProductionPrice=[s['price']]*5,
@@ -482,7 +491,7 @@ def build(packed,report,labels,*,models=None):
             change('Damage',**health)
         visual=(models or {}).get(code)
         if inf:
-            base=20108 if UNIFORM[code]=='TLIT' else 20106
+            base=18881 if models else (20108 if UNIFORM[code]=='TLIT' else 20106)
             gc=modules(base)['GroupeCombat'];row=d.read(body(d,gc))
             visual=(models or {}).get(UNIFORM[code])
             pair=riflemen.visual(d,row,dict(soldiers=visual),clone,ref) if visual else row['GfxWeaponModels']
@@ -500,7 +509,7 @@ def build(packed,report,labels,*,models=None):
         if any(x['source']==133437 for x in equipment):tags.append('ILLUM')
         if code in ('US058','US059','US060','US178','US179','US180','US183','US184','TW068','TW069'):tags.append('UNMAN')
         info['cards'].append(dict(unit=unit,company=company,name_token=name,serializer_id=sid,equipment=equipment,stocks=stocks,
-                                  visual=visual,rotary='HeliApparence' in m and not air,tags=tags,**{a:b for a,b in s.items() if a not in ('slots','fields','tab')}))
+                                  icon=icon,portrait=s['source'],visual=visual,rotary='HeliApparence' in m and not air,tags=tags,**{a:b for a,b in s.items() if a not in ('slots','fields','tab')}))
     for c in info['cards']:
         if not c['rides']:continue
         uid=c['unit'];m=dict(e.changes[uid]['Modules'])
@@ -511,7 +520,8 @@ def build(packed,report,labels,*,models=None):
     e.patch(serial,OtanUnitIds=blue)
     e.patch(catalog,PlayableUnits=[ref(c['unit'])for c in info['cards']]+playable)
     packed,after=e.finish()
-    e=APSEditor(packed)
+    e=strait_stores.InventoryEditor(packed)
+    if models:strait_stores.bind(e,info['cards'])
     _clean(e,drop)
     packed,after=e.finish()
     packed=export_units(packed,info['cards'])
@@ -557,6 +567,43 @@ def apply_art(e,m,clone,module,visual,air,s):
         m['ApparenceModel']=module(app['ref'],'appearance',Depiction=ref(
             clone(dep,'depiction',DepictionTemplate=ref(template))))
 
+# Caliber is also the game's displayed guidance key. Use native tokens for
+# gun classes and guidance families recognised by the runtime. Only labels
+# with no matching vanilla value receive a private localisation entry.
+CALIBER = {name: token_id for token_id, names in {
+    'b27c18a501000000': ('M249', 'T75 5.56mm'),
+    'b23c1c2502000000': ('M110A1', 'T93 7.62mm'),
+    'b21c0c0000000000': ('M197 20mm',),
+    'a9c9c97230000000': ('Centurion 20mm',),
+    'b26c0c0000000000': ('M242 25mm AP', 'M242 25mm HE', 'GAU-22/A 25mm'),
+    'b21c100000000000': ('DEFA 554 30mm',),
+    'b21c140000000000': ('Mk 19 40mm', 'Mk 19', 'M32 MGL'),
+    'b28c180000000000': ('Mk 110 57mm',),
+    'b27c200000000000': ('M32K1 76mm AP', 'M32K1 76mm HE'),
+    'b22c240000000000': ('81mm MORTAR HE', '81mm ILLUM'),
+    'b26c040200000000': ('M102 105mm HE', 'M68 105mm APFSDS', 'M68 105mm MP',
+                         'M68A1 105mm APFSDS', 'M68A1 105mm MP'),
+    'b28c040200000000': ('107mm MORTAR HE', '107mm ILLUM'),
+    'b28c0c0200000000': ('Mk 45 127mm',),
+    'b26c180200000000': ('155mm SMK (HC/RP)',),
+    'b24c040300000000': ('203mm HE',),
+    'b28c0c0300000000': ('M26',),
+    'def248b27c1c0000': ('Kestrel 66mm', 'M72A7', 'M72A2', 'M72 66mm'),
+    'def248b25c240000': ('AT4', 'AT4 CS'),
+    '5d66354b07000000': ('BGM-71F TOW-2B', 'BGM-71E TOW-2A'),
+    'a97a9bf73a4f0000': ('FGM-148 Javelin', 'AGM-65G Maverick', 'NSM'),
+    'b7999ab7d9010000': ('SM-1MR', 'SM-2', 'RIM-162 ESSM'),
+    'b7999a1c00000000': ('AGM-114L Longbow Hellfire',),
+    '2c8c0c0300000000': ('Mk 82',)
+}.items() for name in names}
+SPECIAL_LABEL = {
+    'MK15':'117mm', 'MK30':'180mm', 'MK45':'230mm', 'Mk 22':'8.6mm',
+    'BREACH':'Demo', 'Switchblade 300':'EO', 'Switchblade 600':'EO',
+    'M57 ATACMS':'INS', 'PrSM':'INS', 'LRHW':'INS', 'AGM-179 JAGM':'Laser/RF',
+    'GBU-32 JDAM':'GPS', 'GBU-39/B SDB':'GPS', 'AGM-158 JASSM':'GPS',
+    'BGM-109 TOMAHAWK':'GPS'
+}
+
 def weapons_for(e,s,m,modules,clone,module,label,owners,report,k,stinger,air,ship,inf):
     d=e.db;ref=e.ref;slots=list(s['slots'])
     if s['role']=='FPV':
@@ -581,7 +628,10 @@ def weapons_for(e,s,m,modules,clone,module,label,owners,report,k,stinger,air,shi
     stocks=[-1]*29
     equipment=[]
     for j,(mag,n,src,f,title,move) in enumerate(slots):
-        idx=mags.index(mag);sz=math.gcd(int(n),max(1,int(f['display_rounds'])))
+        idx=strait_stores.magazine(s['code'],title,mags.index(mag))
+        if s['code'] in strait_stores.ROTARY and title.startswith('Hydra'):
+            idx=1  # AIM-9 occupies bank 2 in the mixed escort configuration
+        sz=math.gcd(int(n),max(1,int(f['display_rounds'])))
         assert stocks[idx] in (-1,n//sz),(s['code'],mag)
         stocks[idx]=n//sz
         src=src or stinger()
@@ -595,6 +645,13 @@ def weapons_for(e,s,m,modules,clone,module,label,owners,report,k,stinger,air,shi
                     NbrProjectilesSimultanes=f['simultaneous'],TempsEntreDeuxTirs=float(f['shot_interval_s']),
                     TempsEntreDeuxSalves=float(f['salvo_interval_s']),TempsDeVisee=float(f['aim_s']),
                     SupplyCost=int(f['supply_cost']))
+        if title in CALIBER:
+            fields['Caliber']=CALIBER[title]
+        elif title in SPECIAL_LABEL:
+            fields['Caliber']=label(k+'caliber'+str(j),SPECIAL_LABEL[title])
+        if title in ('T75 5.56mm','M249'):
+            from weapon_targets.gun_classes import LMG
+            fields['TypeArme']=LMG
         if 'Arme' in ammo:fields['Arme']=int(f['arme_code'])
         for suf,prefix in [('','ground'),('TBA','helo'),('HA','air'),('Bateaux','ship')]:
             for word,bound in [('Maximale','max'),('Minimale','min')]:
@@ -610,7 +667,7 @@ def weapons_for(e,s,m,modules,clone,module,label,owners,report,k,stinger,air,shi
             from weapon_targets.classification import Kind
             report['ammunition'].append(dict(owners[src],ammo=aid))
             report['categories'][Kind(owners[src]['kind']).name]+=1
-        tr=base[min(idx,len(base)-1)]
+        tr=base[min(mags.index(mag),len(base)-1)]
         mounts=d.read(tr)['MountedWeaponDescriptorList']
         slot=mounts[min(len(groups[tr]),len(mounts)-1)]['ref']
         mounted=clone(slot,f'mount{j}',Ammunition=ref(aid),SalvoStockIndex=idx,
@@ -636,21 +693,24 @@ def weapons_for(e,s,m,modules,clone,module,label,owners,report,k,stinger,air,shi
         turrets.append(original['TurretDescriptorList'][1])
         stocks[2]=original['Salves'][2]
     m['WeaponManager']=module(wm['ref'],'weapons',TurretDescriptorList=turrets,Salves=stocks,
-                              HasMainSalvo=bool(air or ship),SalvoIsMainSalvo=[bool(air or ship) and i==0 for i in range(max(len(mags),4))])
+                              HasMainSalvo=bool(air or ship),SalvoIsMainSalvo=[bool(air or ship) and i==equipment[0]['stock'] for i in range(max(len(mags),4))])
     return equipment,stocks
 
 ASSETS={
  'HIM':'US025 TW046','JLTV':'US019 US082 US086 US096 US143 US148','MTVR':'US153 US155','THAAD':'US192',
  'F22':'US043','F35':'US044 US047','F35C':'US048','B1':'US056','B2':'US055','B52':'US057',
- 'DDG':'US064 US065','ZUM':'US066','LCS':'US069','SAN':'US196 TW076','CG':'US202',
+ 'DDG':'US064 US065','ZUM':'US066','LCS':'US069','SAN':'US196','CG':'US202',
  'C130':'US053 US161 US162 US193 TW065','C17':'US194','KC135':'US169 US195','E2D':'US172 TW066',
- 'RQ4':'US060 US178','MQ1':'US059 TW069','MQ9':'US058','SCAN':'US179 US180 US183 US184 TW068',
+ 'RQ4':'US060 US178','MQ1':'US059','MQ9':'US058','SCAN':'US180',
  'P8':'US177','V22':'US103 US159 US164'}
+from weapon_targets.strait_catalog import EXTRA,AIR,PODS,STORE_KEYS
+ASSETS.update(EXTRA)
 GEARS=set('F22 F35 F35C B1 B2 B52 C130 C17 KC135 E2D RQ4 MQ1 MQ9 SCAN P8'.split())
+GEARS.update(AIR)
 ART={code:'BU'+k for k,codes in ASSETS.items() for code in codes.split()}
 SUITS=['BU'+key+x for key in UNIFORMS for x in 'AB']
 ART.update({k:['BU'+k+'A','BU'+k+'B'] for k in UNIFORMS})
-KEYS=['BU'+k for k in ASSETS]+['LGBU'+k for k in sorted(GEARS)]+SUITS
+KEYS=['BU'+k for k in ASSETS]+['LGBU'+k for k in sorted(GEARS)]+SUITS+STORE_KEYS
 
 def layout(e,s,m,clone,module,key):
     d=e.db;ref=e.ref
@@ -669,7 +729,7 @@ def layout(e,s,m,clone,module,key):
     mesh=asset(key)
     choices=[ref(clone(v['ref'],f'level{j}',MeshDescriptor=mesh))for j,v in enumerate(tpl['DepictionAlternatives'])]
     ops=[a for a in tpl['Operators']if d.cls(a['ref'])in ('TCosmeticSetToPoseOperatorDesc','TCosmeticMovementSoundOperatorDesc')]
-    count={'BUC130':4,'BUE2D':2,'BUMQ1':1,'BUMQ9':1}.get(key,0)
+    count={'BUC130':4,'BUE2D':2,'BUMQ1':1,'BUMQ9':1,'BUP3':4,'BUPUMA':1,'BUCARD':1,'BUALBA':1,'BUSB3':1,'BUSB6':1}.get(key,0)
     for j in range(count):
         b='Prop'+str(j+1)
         ops.append(ref(clone(59061,b,OperatorId=b,OperatedBone=b,RPM=242,WaitTimeInSeconds=0.)))
@@ -703,6 +763,15 @@ def verify(d,r,stage):
             assert shown.endswith(ending) and not re.search(r" ['’]?(10|20)$",shown[:-4]),(uid,shown)
     assert len(choices)==len(info['chi_names'])+sum(bool(c['rides']) for c in rows)+sum(
         c['unit'] in choices for c in r['airdrop']['cards'])
+    from equipment_polish.build_data import texture_entry,decode
+    icons=Edat(stage/'c625/cards.ppk')
+    assert len({c['icon'] for c in rows})==len(rows)
+    for card in rows:
+        entry=d.read(d.read(card['unit'])['TextureForInterface']['ref'])['FileName']
+        assert entry==card['icon']
+        content=icons.get(texture_entry(entry))
+        assert hashlib.sha256(content).hexdigest()==card['texture_sha256']
+        decode(content).load()
     first={c['code']:c['unit'] for c in rows if not c['index']}
     for c in rows:
         uid=c['unit'];u=d.read(uid);mods=dict(u['Modules'])
@@ -712,6 +781,7 @@ def verify(d,r,stage):
         assert all(lang[bytes.fromhex(c['name_token'])].decode('utf-16le')==' '+c['name'] for lang in languages),c['code']
         if c['nation']=='SA':
             assert d.read(u['TextureMotherCountryForInterface']['ref'])['FileName'].endswith('ROC_FLAG.png')
+        strait_stores.verify(d,c)
         if c['role']=='FPV':
             assert uid in r['fpv_units'] and u['DeathExplosionAmmo']
             assert any(t['id']==uid and 'FPV' in t['tags'] for t in r['ammo_tags']['targets'])
@@ -727,6 +797,11 @@ def verify(d,r,stage):
             active=[d.read(m['ref'])for v in mgr['TurretDescriptorList']for m in d.read(v['ref'])['MountedWeaponDescriptorList']]
             for a in c['equipment']:
                 assert any(t['Ammunition']['ref']==a['ammo'] for t in active)
+                caliber=d.read(a['ammo'])['Caliber']
+                if a['name'] in CALIBER:
+                    assert caliber==CALIBER[a['name']],a
+                if a['name'] in SPECIAL_LABEL:
+                    assert all(lang[bytes.fromhex(caliber)].decode('utf-16le')==SPECIAL_LABEL[a['name']] for lang in languages),a
                 if a['source']==133437:
                     assert 'ILLUM' in c['tags']
                     assert any(t['id']==a['ammo'] and {'ILLUMINATION','EFFECT_ONLY'}<=set(t['tags'])
@@ -741,7 +816,7 @@ def flag_pack(original,root):
     target=root/'flags.dat'
     subprocess.run([sys.executable,'-B','-c',
                     'import taipei,sys;from pathlib import Path;'
-                    'taipei.textures(Path(sys.argv[1]),art=Path(sys.argv[2]),work=Path(sys.argv[3]))',
+                    'taipei.textures(Path(sys.argv[1]),art=Path(sys.argv[2]),work=Path(sys.argv[3]),replace_sa=True)',
                     str(target),str(original),str(root)],check=True,cwd=ROOT/'compaign/tools')
     path=r'pc\texture\pack\commoncomponents.ppk'
     return path,Edat(target).get(path)

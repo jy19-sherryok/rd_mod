@@ -1492,10 +1492,12 @@ def portraits(root, original, cards):
     from PIL import Image, ImageOps, ImageDraw, ImageFont
     added = {}
     for card in cards:
-        image = ImageOps.fit(Image.open(photo_path(card['photo'])).convert('RGB'), (164,84),
+        custom = card.get('portrait')
+        picture = ROOT/'development/build/ustw/cards'/(custom+'.png') if custom else photo_path(card['photo'])
+        image = ImageOps.fit(Image.open(picture).convert('RGB'), (164,84),
                              method=Image.Resampling.LANCZOS,centering=(.5,.51))
         x = 0
-        for badge in sorted(card['tags'],key=lambda t:t!='LINK'):
+        for badge in sorted([] if custom else card['tags'],key=lambda t:t!='LINK'):
             tile = image.copy()
             draw_badge(tile,badge)
             font = ImageFont.truetype('C:/Windows/Fonts/arialbd.ttf',10)

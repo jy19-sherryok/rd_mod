@@ -15,6 +15,10 @@ SIZES={
  'E2D':(17.6,'-y','air',24.56),'P8':(39.47,'-y','air',37.64),
  'RQ4':(14.5,'-y','air',39.9),'MQ1':(8.5,'x','air',17),'MQ9':(11,'-x','air',20.12),
  'SCAN':(1.55,'y','air',3.11)}
+from weapon_targets.strait_catalog import NAVY,ARMOR,AIR,PODS
+for collection,cat in [(NAVY,'sea'),(ARMOR,'land'),(AIR,'air'),(PODS,'store')]:
+    for key,spec in collection.items():
+        SIZES[key]=(spec[1],'x',cat,spec[2])
 def names(keys):
     return [prefix+k for k in keys for prefix in (['BU','LGBU'] if SIZES[k][2]=='air' else ['BU'])]
 def read(k):
@@ -28,7 +32,8 @@ def paint(key,kind,tiles,v,t,m,limit=2048):
     seed=int(hashlib.sha256(key.encode()).hexdigest()[:8],16)
     prng=np.random.default_rng(seed)
     swatches={-1:(41,44,44),-2:(88,94,95),-3:(120,127,129),-4:(61,76,83),-5:(212,214,200),
-              -6:(74,82,61),-7:(52,60,51),-8:(137,54,43),-9:(38,63,112),-10:(225,225,220)}
+              -6:(74,82,61),-7:(52,60,51),-8:(137,54,43),-9:(38,63,112),-10:(225,225,220),-11:(146,132,100),-12:(116,119,89),-13:(169,37,36),-14:(204,159,55),-15:(158,170,170),
+              -16:(145,125,104),-17:(135,127,109),-18:(119,122,100),-19:(62,66,60)}
     records={};textures={}
     for i in np.unique(m):
         if i<0:records[i]=swatches[i];continue
@@ -65,10 +70,10 @@ def paint(key,kind,tiles,v,t,m,limit=2048):
         src=ImageEnhance.Contrast(src).enhance(.95)
         src=src.point(lambda x: 7+x*.92)
         pix=np.array(src).astype('f')
-        if key in ('BUV22','BUC130','BUP8','BUC17','BUB1'):
+        if key in ('BUV22','BUC130','BUP8','BUC17','BUB1') and not any(n in path.name.lower() for n in ('glass','ckpit','cock','int','pilot','light')):
             grey=pix.mean(2,keepdims=True)
-            pix=.08*pix+.92*(grey*np.array([.90,.97,1.0]))
-        if key in ('BUP8','BUE2D') and kind=='air':pix=.94*pix.mean(2,keepdims=True)*np.array([.96,.99,1.])
+            pix=.65*pix+.35*(grey*np.array([.90,.97,1.0]))
+        if key in ('BUP8','BUE2D') and kind=='air':pix=.66*pix+.32*pix.mean(2,keepdims=True)*np.array([.96,.99,1.])
         if key.startswith('BUUSOF') and 'HEAVY' in str(path):
             pix=pix*.21+np.array([19,22,22])
         pix+=prng.normal(0,1.55,pix.shape[:2])[:,:,None]
@@ -80,7 +85,12 @@ def paint(key,kind,tiles,v,t,m,limit=2048):
         x=j%n*w;y=hh+j//n*h
         a=np.indices((h,w))
         grain=prng.normal(0,3.2,(h,w))+np.sin(a[0]*.2+a[1]*.08)*2
-        if h>100 and c not in swatches.values():
+        if (kind=='land' and c in [swatches[t] for t in (-6,-7,-11,-12)]) or (kind=='inf' and c in [swatches[t] for t in (-6,-16,-17,-18,-19)]):
+            yy,xx=a//(7 if key.startswith(('BUCM','BUT','BUHF')) else 1)
+            f=7 if key.startswith(('BUCM','BUT','BUHF')) else 1
+            wave=np.sin(xx*f*.037)+np.cos(yy*f*.1)+np.sin((xx+yy)*f*.065)
+            grain+=np.where(wave>1,14,np.where(wave<-.45,-16,0))
+        if h>100 and (c not in swatches.values() or kind in ('land','sea','air') and c in [swatches[t]for t in (-2,-3,-6,-11,-12,-15)]):
             grain[(a[0]%56<2)|(a[1]%112<2)]-=13
             grain[(a[0]%56==2)|(a[1]%112==2)]+=9
         tile=np.clip(np.array(c)+grain[:,:,None],0,255).astype('B')
@@ -102,6 +112,9 @@ def paint(key,kind,tiles,v,t,m,limit=2048):
     atlas.save(ART/(key+'_paint.png'),compress_level=2)
     return len(textures)
 def build(k):
+    if k in (*NAVY,*ARMOR,*AIR,*PODS):
+        import strait_shapes as shapes
+        return dict(sea=shapes.fleet,land=shapes.land,air=shapes.plane,store=shapes.store)[SIZES[k][2]](k)
     src='F35' if k=='F35C' else k
     d,v,t,o,m=read(src)
     length,nose,kind,*span=SIZES[k]
@@ -111,12 +124,13 @@ def build(k):
         v[o==2,:,1]=220.034-v[o==2,:,1]
         keep&=np.max(abs(v[:,:,2]),1)>.01
     if k=='CG':
-        keep=np.isin(o,[0,7])
+        keep=np.isin(o,[0,4,7])
+        v[o==4]-=[17388.8,70490,-26000]
         v[o==0]-=[15389.1,314740.34,0];v[o==7]-=[26728.76,83027.39,-2858.9238]
         keep&=~(np.max(abs(v[:,:,1]),1)<.25)
     if k=='RQ4':keep=m==0
     if k=='F22':keep=o!=5;gear=o>=6
-    if k.startswith('F35'):keep=~np.isin(o,[0,4,7]);gear=o>=10
+    if k.startswith('F35'):keep=~np.isin(o,[4,7]);gear=o>=10  # visor, tub, seat and HUD stay
     if k=='B2':keep=o!=2;gear=o>=3
     if k=='B1':gear=np.isin(o,[13,14,24,25,26,27,28,29,30,31]);keep=~np.isin(o,[35])
     if k=='V22':
@@ -136,8 +150,9 @@ def build(k):
     if k=='E2D':gear=(q[:,2]<-5.4)&(abs(q[:,0])<21)&((abs(q[:,0])>13)|(q[:,1]<-28))
     if k=='KC135':gear=(q[:,2]<1.28)&(abs(q[:,0])<5)
     if k=='P8':gear=(q[:,2]<1.155)&(abs(q[:,0]-3.32)<.20)
-    if k=='MQ1':gear=(q[:,2]<1.01)&(abs(q[:,1])<1.65)
-    if k=='MQ9':gear=(q[:,2]<238)&((abs(q[:,1])>110)|(q[:,0]<-485))&(abs(q[:,1])<405)
+    if k=='MQ1':gear=np.zeros(len(v),bool) # inverted V tail is not the undercarriage
+    if k=='MQ9':gear=(q[:,2]<238)&((abs(q[:,1])>110)|(q[:,0]<-420))&(abs(q[:,1])<405)
+    if k=='MQ9':gear|=(q[:,2]<180)&(abs(q[:,1])<85)&(q[:,0]<-390)
     v,t,o,m,gear=[a[keep] for a in (v,t,o,m,gear)]
     basis={'x':np.eye(3),'-x':np.diag([-1,-1,1]),'y':[[0,-1,0],[1,0,0],[0,0,1]],'-y':[[0,1,0],[-1,0,0],[0,0,1]]}[nose]
     v=v@np.array(basis,dtype='f')
@@ -149,11 +164,49 @@ def build(k):
     if span:scale[1]=span[0]/(hi[1]-lo[1])
     if k=='THAAD':scale[1]=3.4/(hi[1]-lo[1])
     v=(v-center)*scale
+    if k.startswith('F35'):
+        # Source F-35 is stored wheels up. Swing the textured wheel
+        # assemblies out of the open bays. Keep axle and tyre circular.
+        for j in (10,11,18):
+            a=v[o==j].copy()
+            x,y,z=a.copy().transpose(2,0,1)
+            if j==10:
+                a[:,:,0]=4.32+z+.99
+                a[:,:,1]=y
+                a[:,:,2]=-x
+            else:
+                side=1 if j==11 else -1
+                # The fore/aft axis runs along the folded leg. Before
+                # unfolding, the main axle is vertical, not fore/aft.
+                # Retain the circular tyre even on the wider carrier wing.
+                centre=(3.345 if j==11 else 3.59)*scale[1]
+                a[:,:,0]=-1.33+(side*y-centre)*scale[0]/scale[1]
+                a[:,:,1]=side*(1.80-(z+.657))
+                a[:,:,2]=-x
+            a[:,:,2]+=-2.69-a[:,:,2].min()
+            v[o==j]=a
+        for j in range(12,18):
+            a=v[o==j].copy()
+            y=a[:,:,1].copy()
+            side=np.sign(y.mean())
+            a[:,:,1]=side*(abs(y).max()-.075)+side*(a[:,:,2]-a[:,:,2].mean())*.27
+            a[:,:,2]=(-1.19 if j<14 else -.68)-(abs(y).max()-abs(y))*1.33
+            v[o==j]=a
+    if k in ('C17','P8'):
+        # Keep the nose wheel at exactly the same datum as the bogies.
+        forward=gear&(v[:,:,0].mean(1)>length*.31)
+        target=v[gear&~forward,:,2].min()
+        v[forward,:,2]+=target-v[forward,:,2].min()-(.069 if k=='P8' else .015)
+    if k in ('B1','E2D','F22','B2','MQ9'):
+        for select in (gear&(v[:,:,0].mean(1)>length*.13),gear&(v[:,:,0].mean(1)<=length*.13)):
+            if select.any():
+                dz=v[gear,:,2].min()-v[select,:,2].min()
+                if -.42<dz<0:v[select,:,2]+=dz
     g=np.full(len(v),'Chassis','U32');g[gear]='Gear'
     nodes={'Chassis':[None,[0.,0.,0.]]}
     def node(n,c=(0,0,0),parent='Chassis',sel=None):
         nodes[n]=[parent,[float(x) for x in c]]
-        if sel is not None:g[sel]=n
+        if sel is not None:g[:len(sel)][sel]=n
         return n
     def extra(mesh,col,part):
         nonlocal v,t,g,m
@@ -164,16 +217,39 @@ def build(k):
     p=v.mean(1);x,y,z=p.T
     if kind=='air':
         node('LandingGear');node('Train')
+        if k.startswith('F35'):
+            for xx,yy in [(4.32,0),(-1.33,1.8),(-1.33,-1.8)]:
+                cylinder([xx,yy,-2.32],[xx+.09,yy*.85,-.65],.058,-3)
+                cylinder([xx,yy,-1.85],[xx-.68,yy*.76,-.68],.037,-2)
+                cylinder([xx,yy,-1.68],[xx+.01,yy*.97,-1.01],.083,-5)
+        if k in ('P8','MQ1','MQ9','B52'):
+            # First magazine, even pairs, relative to the actual wing, X forward.
+            for j,(xx,yy,zz) in enumerate({'P8':[(1.8,7.4,-3.90),(.86,9,-3.77)],
+                    'MQ1':[(.12,1.58,-.32),(.09,1.95,-.32)],
+                    'MQ9':[(.24,2.50,-.42),(.15,3.17,-.39)],
+                    'B52':[(3.2,5.4,-1.67),(3.2,6.19,-1.67),(3.2,6.98,-1.67),
+                           (3.2,5.4,-2.58),(3.2,6.19,-2.58),(3.2,6.98,-2.58)]}[k]):
+                for a,sign in enumerate([1,-1]):
+                    axis=abs(y-sign*yy)<(.3 if k.startswith('MQ') else .7)
+                    band=z[axis&(abs(x-xx)<(1.35 if k.startswith('MQ') else 4.2))]
+                    h=np.percentile(band,40) if len(band) else zz+.48
+                    dy=(.31 if k.startswith('MQ') else .61)
+                    if k=='B52' and j>=3:dy+=.91
+                    node(f'AA_1_{2*j+a+1}',(xx,sign*yy,h-dy))
+                    node(f'AS_1_{2*j+a+1}',(xx,sign*yy,h-dy))
+                    if j<3:
+                        extra(trimesh.creation.box([.78 if k.startswith('MQ') else 1.84,.088,dy],
+                              trimesh.transformations.translation_matrix([xx,sign*yy,h-.38*dy])),-3,'Chassis')
         if not gear.any():
             bottom=v[:,:,2].min()
             if k=='SCAN':bottom-=.05
-            height=min(1.95,length*.047)
+            height=.185 if k=='MQ1' else min(1.95,length*.047)
             for xx,yy in ([(.24,.022),(.24,-.022),(-.09,.022),(-.09,-.022)] if k=='B52' else [(.32,0),(-.08,.084),(-.08,-.084)]):
-                xx*=length;yy*=length;r=height*.26;zz=bottom-height+r
+                xx*=length;yy*=length;r=.145 if k=='MQ1' else height*.26;zz=bottom-height+r
                 cylinder([xx,yy,zz],[xx,yy*.75,0],r*.17,-3)
                 for sign in (-1,1):
                     cylinder([xx,yy+r*.12*sign,zz],[xx,yy+r*.75*sign,zz],r,-1)
-        if k=='MQ1':node('Prop1',(v[o==4].min((0,1))+v[o==4].max((0,1)))/2,sel=o==4)
+        if k=='MQ1':node('Prop1',(v[:len(o)][o==4].min((0,1))+v[:len(o)][o==4].max((0,1)))/2,sel=o==4)
         if k in ('C130','E2D'):
             for j,c in enumerate(([(4.9,-5.59,4),(9.87,-5.59,4)] if k=='C130' else [(17.42,-14.65,5)])):
                 for index,sign in enumerate((-1,1)):
@@ -206,9 +282,10 @@ def build(k):
             m[norm[:,2]>.8*np.linalg.norm(norm,axis=1)]=-2
         m[z<-1.6]=-8
         if k=='CG':
+            node('AftMast',(-19,0,18),sel=o==4)
             # Keep long waterline triangles in a fixed island. Decimating the printed
             # seam together with the superstructure collapses the keel.
-            node('Hull',(0,0,0),sel=(v[:,:,2].min(1)<6.6))
+            node('Hull',(0,0,0),sel=(v[:,:,2].min(1)<6.6)&(o!=4))
     if k in ('B2','ZUM','MTVR'):
         # Single rigid meshes otherwise shed the skeleton and runway anchors.
         sel=(x>length*.22)&(g[:len(x)]=='Chassis')
@@ -221,7 +298,7 @@ def build(k):
         parts=g[ix].copy()
         if sub:parts[:]='Chassis'
         a,uv=v[ix].astype('f'),t[ix].astype('f')
-        nt=paint(key,kind,[(src,mat) for mat in d['mats']],a,uv,m[ix],1024 if sub else 2048)
+        nt=paint(key,kind,[(src,mat) for mat in d['mats']],a,uv,m[ix],2048 if sub else 4096 if kind=='air' else 2048)
         np.savez(root/'prepared.npz',v=a,t=uv,parts=parts)
         rig=dict(source=src,key=key,kind=kind,nodes={'Chassis':nodes['Chassis']} if sub else nodes,
                  textures=nt,scale=scale.tolist(),size=np.ptp(a,(0,1)).tolist(),exact_removed=len(v)-len(ids))
@@ -229,5 +306,4 @@ def build(k):
         print('PREP',key,len(ix),nt,np.round(rig['size'],2),flush=True)
 if __name__=='__main__':
     for k in sys.argv[1:] or SIZES:
-        try:build(k)
-        except Exception:traceback.print_exc();print('FAIL',k,flush=True)
+        build(k)

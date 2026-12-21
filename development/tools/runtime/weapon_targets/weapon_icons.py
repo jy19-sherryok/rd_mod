@@ -75,10 +75,9 @@ def bindings(d, r, stage):
         if name in KEEP or (aid < 133416 and name not in EARLY):
             continue
         if aid in blue:
-            if name in BLUE_STORES:
-                result[aid]=BLUE_STORES[name]
-            else:
-                assert a.get(FIELD)==d.read(blue[aid]).get(FIELD)
+            if name not in BLUE_STORES or FIELD not in a:
+                raise ValueError(('Missing US/TW weapon profile',aid,name))
+            result[aid]=BLUE_STORES[name]
             continue
         key = by_gun.get(aid, name)
         key = {"SMOKE": "Smoke", "HJ": "HJ-10", "Cannon": "Z20-30", "Autocannon": "ZBD30",
