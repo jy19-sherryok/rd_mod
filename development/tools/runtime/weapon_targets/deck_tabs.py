@@ -31,6 +31,14 @@ def plan(db, report):
                 rows = db.read(i).get(key, [])
                 values = dict(rows)
                 assert len(values) == len(rows)
+                if key == 'DefaultCostMatrix':
+                    # Global AntiAir base prices, before specialization modifiers.
+                    prices = list(values[SUP])
+                    assert prices[1:3] == [2, 2]
+                    prices[1:3] = [1, 1]
+                    values[AA] = prices
+                    rules.setdefault(i, {})[key] = list(map(list, values.items()))
+                    continue
                 if (AA in values) == (SUP in values) and values.get(AA) == values.get(SUP):
                     continue
                 # Sparse modifiers distinguish missing entries from zero.
@@ -121,7 +129,11 @@ def verify(before, after, report):
         if cls in RULES:
             for key in RULES[cls]:
                 values = dict(b.read(i).get(key, []))
-                assert (SUP in values) == (AA in values) and values.get(SUP) == values.get(AA)
+                if key == 'DefaultCostMatrix':
+                    assert values[SUP] == dict(a.read(i)[key])[SUP]
+                    assert values[AA] == [p - (j in (2, 3)) for j, p in enumerate(values[SUP], 1)]
+                else:
+                    assert (SUP in values) == (AA in values) and values.get(SUP) == values.get(AA)
         elif cls in ('TUniteAuSolDescriptor', 'TUniteDescriptor'):
             row = b.read(i)
             tab = row.get('Factory')

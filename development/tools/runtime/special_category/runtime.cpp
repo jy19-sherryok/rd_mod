@@ -161,6 +161,17 @@ int install() {
         patches.push_back(p);
     };
 #ifdef RD_SHOWROOM
+    // Both TUIWargame2ShowRoomDeckLine constructors need the same column
+    // count as the rule manager. Each allocates its slot arrays from arg 2.
+    // The category count and the in-battle aircraft bank are independent.
+    constexpr std::uint8_t columns=12;
+    patches.push_back({0x12cc805,{0x6a,1,0x6a,0,0x6a,9},{0x6a,1,0x6a,0,0x6a,columns}});
+    patches.push_back({0x12b222b,{0x6a,1,0x6a,1,0x6a,9},{0x6a,1,0x6a,1,0x6a,columns}});
+    // Overview and active row refresh independently, in 16-byte pack strides.
+    word(0x12cf872,9*16,columns*16);
+    word(0x12be15d,9*16,columns*16);
+    // 156 -> 133 logical pixels per slot. Keep the last card clear of Quit.
+    word(0x12c91fc,0x431c0000,0x43050000);
     // Armory and deck builder run separate copies of the same enumeration.
     call(0x12bee41,0xb9ce00,reinterpret_cast<unsigned>(&purchaseUpgrades<false>));
     call(0x12bfda3,0xb9ce00,reinterpret_cast<unsigned>(&purchaseUpgrades<true>));
