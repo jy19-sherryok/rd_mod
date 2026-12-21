@@ -84,6 +84,8 @@ def coastlines():
         "Kinmen": (118.2, 24.38, 118.49, 24.535),
         "Penghu": (119.2, 23.1, 119.81, 23.83),
         "Batanes": (121.6, 19.95, 122.25, 21.28),
+        "GreenIsland": (121.44, 22.62, 121.52, 22.70),
+        "Lanyu": (121.47, 22.0, 121.59, 22.10),
         "Ryukyu": (122.3, 23.95, 129, 27.9),
         "Xiamen": (118.06, 24.42, 118.2, 24.56),
     }
@@ -100,6 +102,8 @@ def coastlines():
     for parts in found.values():
         parts.sort(key=lambda p: -p.area)
     north, mid, south = found["Batanes"][:3]
+    green, = found["GreenIsland"]
+    lanyu, = found["Lanyu"]
     channel = sh.shortest_line(mid, south).buffer(0.018)
     merged = sh.union_all([mid, south, channel]).buffer(0.015).buffer(-0.015)
     okinawa, west, east, miyako = found["Ryukyu"][:4]
@@ -120,6 +124,8 @@ def coastlines():
         "z51": west | east,
         "z52": miyako,
         "z44": found["Xiamen"][0],
+        "z54": green,
+        "z55": lanyu,
     }
     return physical, unchanged
 
@@ -205,6 +211,17 @@ def expand(doc):
     zones["z51"] = dict(zones["z20"], id="z51", name="西表·石垣", source="Yaeyama")
     zones["z52"] = dict(zones["z20"], id="z52", name="宫古岛", source="Miyako")
     zones["z53"] = dict(zones["z22"], id="z53", name="巴丹北岛", source="BatanesNorth")
+    # Taitung's legacy admin polygons have simplified coasts. Remove each
+    # whole component before constructing the new zones from physical rings.
+    taitung = zones["z14"]
+    parts = list(sh.get_parts(shape(taitung["geometry"])))
+    for key, name, source in [("z54", "绿岛", "GreenIsland"), ("z55", "兰屿", "Lanyu")]:
+        point = world(physical[key]).representative_point()
+        island, = [part for part in parts if part.contains(point)]
+        parts.remove(island)
+        zones[key] = dict(taitung, id=key, name=name, source=source)
+    require(len(parts) == 1 and parts[0].contains(sh.Point(taitung["center"])), "台东本岛识别错误")
+    taitung["geometry"] = mapping(parts[0])
     water = []
     for key, raw in physical.items():
         if key == "z44":

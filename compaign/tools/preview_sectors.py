@@ -6,14 +6,14 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 from eastern import CITIES, WORLD, coastlines, sh, world
 from project import lookup, shape, template
-from terrain import base_colors, wide_mask, pixel
+from terrain import SCALE, base_colors, wide_mask, pixel
 
 OUT = Path(__file__).resolve().parents[1] / "build/preview-sectors"
 GOLD = "#ffd48a"
 ICE = "#9be4ee"
 WHITE = "#fff8e9"
 NAVY = "#102b3d"
-ISLANDS = ("z21", "z23", "z51", "z52", "z22", "z53")
+ISLANDS = ("z21", "z23", "z51", "z52", "z54", "z55", "z53", "z22")
 
 
 @lru_cache
@@ -75,6 +75,8 @@ def overview(zones, physical, rings):
         ("z52", 78, -80),
         ("z22", 118, 32),
         ("z53", 118, -32),
+        ("z54", 118, -32),
+        ("z55", 118, 32),
     ]:
         z = zones[key]
         x, y = pos(z["center"])
@@ -104,14 +106,9 @@ def detail(zones, physical):
     label(draw, (3130, 97), "各图独立放大  /  北向上", 34, "#aac3ce", "rm")
     for x, color in [(482, ICE), (912, GOLD)]:
         draw.line((x, 98, x + 77, 98), color, 6)
-    for key, x, y, w, h in [
-        ("z21", 62, 190, 950, 720),
-        ("z23", 62, 942, 950, 720),
-        ("z51", 1044, 190, 1220, 720),
-        ("z52", 1044, 942, 1220, 720),
-        ("z53", 2296, 190, 842, 720),
-        ("z22", 2296, 942, 842, 720),
-    ]:
+    for i, key in enumerate(ISLANDS):
+        x, y = 62 + (i // 2) * 777, 190 + (i % 2) * 752
+        w, h = 745, 720
         draw.rounded_rectangle((x, y, x + w, y + h), 25, fill="#193e54", outline="#385f73", width=2)
         z = zones[key]
         label(draw, (x + 42, y + 61), z["name"], 44, WHITE, "lm")
@@ -144,7 +141,7 @@ def fujian(doc, zones):
     draw = ImageDraw.Draw(board)
 
     def pos(xy):
-        return (xy[0] / 460 + 10, xy[1] / 460 + 10)
+        return tuple(v / (460 * SCALE) + 10 for v in xy)
 
     for key in ["z27", "z01", "z19", *CITIES.values(), "z21", "z23"]:
         z = zones[key]

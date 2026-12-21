@@ -105,6 +105,8 @@ class CampaignTests(unittest.TestCase):
                 (120.66, 28, 2),
                 (116.68, 23.36, 2),
                 (121, 24, 1),
+                (121.48, 22.66, 1),
+                (121.54, 22.04, 1),
                 (123.82, 24.32, 1),
                 (121.98, 20.45, 1),
                 (119, 23.5, 0),
@@ -259,13 +261,15 @@ class CampaignTests(unittest.TestCase):
             for obj in sc.ndf.read(0)[0]["GameDesignItemList"]
         ]
         addons = [sc.ndf.read(obj["AddOn"]["ref"])[0] for obj in items]
-        self.assertEqual(len(items), 51 + 51 + 3 + 4)
+        n = len(zones)
+        self.assertEqual(n, 53)
+        self.assertEqual(len(items), n + 51 + 3 + 4)
         areas = read_areas(sc.parts[0])[3]
-        self.assertEqual([a["id"] for a in areas], list(range(52)))
-        self.assertEqual(len({a["name"] for a in areas}), 52)
+        self.assertEqual([a["id"] for a in areas], list(range(n + 1)))
+        self.assertEqual(len({a["name"] for a in areas}), n + 1)
         for key in ("GUID", "SectorName", "Name", "MapGUID"):
-            self.assertEqual(len({a[key] for a in addons[:51]}), 51)
-        self.assertEqual(sum(a.get("IsMer", False) for a in addons[:51]), 15)
+            self.assertEqual(len({a[key] for a in addons[:n]}), n)
+        self.assertEqual(sum(a.get("IsMer", False) for a in addons[:n]), 15)
         from relief import surface, SEA
 
         image = ub.Edat(ub.DIST / ub.MAP).get(r"output\heightfieldhighdef.tgv_pc")
@@ -303,8 +307,8 @@ class CampaignTests(unittest.TestCase):
             addons[list(zones).index("Taipei City")]["SectorName"], "Karatsu"
         )
         self.assertEqual(addons[list(zones).index("Fuzhou")]["SectorName"], "Thaechon")
-        for i, (a, b, xy, angle) in enumerate(layout["paths"] + layout["air"], 51):
-            self.assertEqual(addons[i].get("Deplacement_Terrestre", False), i < 102)
+        for i, (a, b, xy, angle) in enumerate(layout["paths"] + layout["air"], n):
+            self.assertEqual(addons[i].get("Deplacement_Terrestre", False), i < n + 51)
             self.assertTrue(addons[i]["Deplacement_Aerien"])
             self.assertFalse(addons[i].get("Deplacement_Naval", False))
             self.assertTrue(np.allclose(items[i]["Position"][:2], xy))
@@ -313,7 +317,7 @@ class CampaignTests(unittest.TestCase):
                 self.assertTrue(
                     any(zones[title].contains(sh.Point(xy + s * v)) for s in [-1, 1])
                 )
-        for i, (kind, title, xy) in enumerate(layout["sites"], 105):
+        for i, (kind, title, xy) in enumerate(layout["sites"], n + 54):
             self.assertTrue(zones[title].contains(sh.Point(xy)))
             self.assertIn(
                 "PORT" if kind == "Port" else "AERO",
@@ -349,7 +353,7 @@ class CampaignTests(unittest.TestCase):
         )
         ids = np.rint(triangles[:, :, 2] / 1000).astype(int)
         self.assertTrue((ids == ids[:, :1]).all())
-        self.assertEqual(set(ids[:, 0]), set(range(52)))
+        self.assertEqual(set(ids[:, 0]), set(range(len(self.zones) + 1)))
         self.assertEqual(len(np.unique(triangles, axis=0)), ub.u32(k, 104))
         for i, poly in enumerate(self.zones.values(), 1):
             shapes = sh.polygons(triangles[ids[:, 0] == i, :, :2])
@@ -363,6 +367,12 @@ class CampaignTests(unittest.TestCase):
                 (121.86, 20.31, "Batan South"),
                 (124, 24.4, "Iriomote-Ishigaki"),
                 (125.33, 24.77, "Miyako"),
+                (121.48, 22.66, "Green Island"),
+                (121.51, 22.66, "Green Island"),
+                (121.55, 22.66, "East"),
+                (121.54, 22.04, "Lanyu"),
+                (121.54, 22.09, "Lanyu"),
+                (121.54, 22.12, "South"),
             ]:
                 self.assertEqual(real.covers(world(sh.Point(x, y))), list(self.zones)[i - 1] == name)
 
@@ -375,9 +385,10 @@ class CampaignTests(unittest.TestCase):
         for k in files:
             values = {v.decode("utf-16-le") for v in ub.dictionary(arc.get(k)).values()}
             labels = (
-                {"巴丹北岛", "巴丹南岛", "三明", "宫古岛", "西表·石垣"}
+                {"巴丹北岛", "巴丹南岛", "三明", "宫古岛", "西表·石垣", "绿岛", "兰屿"}
                 if "\\tc\\" in k
-                else {"Batan North", "Batan South", "Sanming", "Miyako", "Iriomote-Ishigaki"}
+                else {"Batan North", "Batan South", "Sanming", "Miyako", "Iriomote-Ishigaki",
+                      "Green Island", "Lanyu"}
             )
             self.assertTrue(labels <= values, k)
 

@@ -4,7 +4,7 @@ import copy
 import json
 import unittest
 
-from eastern import CITIES, WIDTH, WORLD, coastlines, world
+from eastern import CITIES, WIDTH, WORLD, coastlines, envelope, world
 from project import check, cut, legacy_template, lookup, merge, sh, shape, template
 
 
@@ -17,8 +17,8 @@ class EasternTests(unittest.TestCase):
         cls.old = legacy_template()
 
     def test_dimensions(self):
-        self.assertEqual(len(check(self.doc)["zones"]), 51)
-        self.assertEqual(sum(z["terrain"] == "land" for z in self.zones.values()), 36)
+        self.assertEqual(len(check(self.doc)["zones"]), 53)
+        self.assertEqual(sum(z["terrain"] == "land" for z in self.zones.values()), 38)
         self.assertAlmostEqual(WIDTH / WORLD, 11.82 / 8.3)
         self.assertAlmostEqual(world(sh.Point(124.35, 28.55)).x, WORLD)
         self.assertAlmostEqual(self.polys["z20"].bounds[2], WIDTH)
@@ -83,12 +83,12 @@ class EasternTests(unittest.TestCase):
     def test_islands(self):
         water = shape(self.doc["islandWater"])
         physical, rings = coastlines()
-        for k, count in {"z21": 1, "z22": 1, "z53": 1, "z23": 1, "z51": 2, "z52": 1}.items():
+        for k in ("z21", "z22", "z53", "z23", "z51", "z52", "z54", "z55"):
             with self.subTest(key=k):
                 region = self.polys[k]
                 self.assertEqual(region.geom_type, "Polygon")
                 real = world(physical[k])
-                self.assertEqual(len(sh.get_parts(real)), count)
+                self.assertEqual(len(sh.get_parts(real)), 2 if k == "z51" else 1)
                 self.assertTrue(real.contains(sh.Point(self.zones[k]["center"])))
                 self.assertLess((region - water).symmetric_difference(real).area, 1)
         self.assertTrue(self.polys["z51"].contains(world(sh.Point(124, 24.4))))
@@ -99,6 +99,18 @@ class EasternTests(unittest.TestCase):
         for ring in rings:
             x, y = ring[0]
             self.assertFalse(122.3 < x < 127.87 and 24 < y < 27)
+
+    def test_taitung_islands(self):
+        coasts, _ = coastlines()
+        old = shape(lookup(self.old, "zones")["z14"]["geometry"])
+        self.assertTrue(self.polys["z14"].equals(max(sh.get_parts(old), key=lambda p: p.area)))
+        for key, name, sea in [("z54", "绿岛", "z42"), ("z55", "兰屿", "z41")]:
+            zone = self.polys[key]
+            self.assertEqual(self.zones[key]["name"], name)
+            self.assertTrue(zone.equals(world(envelope(coasts[key]))))
+            self.assertTrue(zone.disjoint(self.polys["z14"]))
+            self.assertTrue(self.polys[sea].boundary.covers(zone.boundary))
+            self.assertFalse(any(key in (r["a"], r["b"]) for r in self.doc["links"]))
 
     def test_wide_edit(self):
         d = copy.deepcopy(self.doc)

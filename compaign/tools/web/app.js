@@ -181,6 +181,8 @@ const islandLabels = {
   Batanes: [1, -1],
   BatanesSouth: [1, 1],
   BatanesNorth: [1, -1],
+  GreenIsland: [1, -1],
+  Lanyu: [1, 1],
 };
 const cache = new WeakMap();
 function outline(g) {

@@ -34,7 +34,7 @@ def exercise(page, origin, path):
         page.mouse.click(x, y)
 
     page.locator("#island-water").wait_for()
-    assert page.locator(".zone").count() == 51
+    assert page.locator(".zone").count() == 53
     # The physical water drawn between Iriomote and Ishigaki passes clicks
     # through to their continuous strategic area, even at the initial zoom.
     page.locator('[data-zone="z51"]').click()
@@ -53,6 +53,11 @@ def exercise(page, origin, path):
     button("in")
     click_zone("z52")
     assert selector.input_value() == "z52"
+    for island, label in (("z54", "绿岛"), ("z55", "兰屿")):
+        selector.select_option("z14")
+        click_zone(island)
+        assert selector.input_value() == island
+        assert label in selector.locator("option:checked").inner_text()
     selector.select_option("z02")
     page.locator("#scale").click()
     page.locator('[data-key="side"]').select_option("neutral")
@@ -93,6 +98,8 @@ def exercise(page, origin, path):
         purchases=[dict(turn=3, zones=["z30"])],
     ), ai
     page.reload()
+    page.locator("#island-water").wait_for()
+    assert page.locator('[data-zone="z54"], [data-zone="z55"]').count() == 2
     button("tab", "ai")
     button("aiEditPurchase", "g95/0")
     assert page.locator(".purchase.editing").count() == 1

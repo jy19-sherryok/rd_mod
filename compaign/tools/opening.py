@@ -26,7 +26,7 @@ def localisation(data, names, chinese):
     values = {k: labels[int(chinese)].encode("utf-16-le") for k, labels in names.items()}
     added = {k: v for k, v in values.items() if k not in existing}
     replaced = {k: v for k, v in values.items() if k in existing}
-    assert len(added) == 11 and len(replaced) == 40
+    assert len(added) == 13 and len(replaced) == 40
     result = extend_dictionary(data, added, replaced)
     assert dictionary(result) == {**existing, **values}
     return result
@@ -128,6 +128,7 @@ ENGLISH = dict(
     )
 )
 ENGLISH.update(BatanesSouth="Batan South", BatanesNorth="Batan North", Yaeyama="Iriomote-Ishigaki")
+ENGLISH.update(GreenIsland="Green Island", Lanyu="Lanyu")
 
 
 def strategic_plan():
@@ -135,7 +136,7 @@ def strategic_plan():
     plan = template()
     titles = {r["id"]: ENGLISH.get(r["source"], r["source"]) for r in plan["zones"]}
     rows = {titles[r["id"]]: r for r in plan["zones"]}
-    assert len(rows) == len(plan["zones"]) == 51
+    assert len(rows) == len(plan["zones"]) == 53
     zones = {name: shape(z["geometry"]) for name, z in rows.items()}
     paths = [(titles[r["a"]], titles[r["b"]], r["xy"], r["angle"]) for r in plan["links"]]
     facilities = [(s["kind"].title(), titles[s["zone"]], s["xy"]) for s in plan["sites"]]
@@ -163,12 +164,16 @@ def opening(data, work, dev, extra_scenario, extra_dev, field):
     other = Scenario(extra_scenario).ndf
     extra = {v.decode("utf-16-le"): k for k, v in dictionary(extra_dev).items()}
     donors = []
+    # Some retail sectors (Qingdao and Jinan) share a tactical map.
+    used_maps = {a.read(i)[0].get("MapGUID") for i in slots}
     for i in range(len(other.objects)):
         if other.cls(i) != a.cls(152):
             continue
         f = other.read(i)[0]
-        if f.get("IsTerre") and f.get("MapGUID") and f["SectorName"] not in keys:
+        if (f.get("IsTerre") and f.get("MapGUID") and f["MapGUID"] not in used_maps
+                and f["SectorName"] not in keys):
             donors.append(f)
+            used_maps.add(f["MapGUID"])
     for title, row in rows.items():
         j = int(row["id"][1:]) - 1
         sea = row["terrain"] == "sea"
