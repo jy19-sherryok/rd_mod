@@ -20,7 +20,7 @@ python compaign/tools/business.py build
 python compaign/tools/test_business.py
 ```
 
-输出在 `compaign/build/unfinished-business`。其中 board.png 为规划图，A 表示机场，P 表示港口，短线为通路，layout.json 记录分区和游戏内位置。`opening.strategic_plan()` 编译 `project.template()` 的 53 区模板。若只修改模板内战区和通路，重新 build 即可。海岸线或地形改变时先执行 terrain。市界数据与模板预览见[工作目录](../README.md)。简报 WebM 每次封装的标识可能不同，复核可比较解码帧。
+输出在 `compaign/build/unfinished-business`。其中 board.png 为规划图，A 表示机场，P 表示港口，短线为通路，layout.json 记录分区和游戏内位置。`opening.strategic_plan()` 编译 `project.template()` 的 51 区模板。若只修改模板内战区和通路，重新 build 即可。海岸线或地形改变时先执行 terrain。市界数据与模板预览见[工作目录](../README.md)。简报 WebM 每次封装的标识可能不同，复核可比较解码帧。
 
 关闭游戏后单独运行 `python compaign/tools/business.py install`。它回读部署文件并把 unfinished_business 追加到 mods/load_order.txt。首次启用前的顺序保存在 order.original，需与 installed.json 一起保留。手动启动游戏进行离线测试。关闭游戏后运行 `python compaign/tools/business.py restore` 可恢复原加载顺序，测试包保留在 mods 下并停用。加载顺序出现其他改动时脚本拒绝覆盖。不得分发或提交本机生成的游戏资产。
 
@@ -79,6 +79,10 @@ python compaign/tools/test_business.py
 - 广东、江西、浙江与福建九市共 12 个陆区为玩家红方，其余 26 个陆区和 15 个海区为电脑蓝方。海峡由北至南三排，每排四格，另设北、东、南海区。西表与石垣共用跨海战区，宫古岛、金门、澎湖各自独立，巴丹北岛和南岛分别为第 53 和第 22 区，中间水面归第 41 区。未新增海路、海陆转换、专用战术地图或胜负目标。
 - 54 条陆路从公共边界确定方向。新建市际通路还要检查两端各 12000 单位的线段在各自陆区，必要时沿边界移位或调整角度。红蓝分别有一个机场和一个港口。除福州、台北的两个旅外，三明和花莲仍保留原版占位编制，内部键为 Osaka 和 Iyo。未编写专用 AI 行动计划。
 - 两个 EffetMap 分支按本机版本重组，保留手动加载完成设置并显式执行 DescriptorLoadingDone，随后循环两次等待当前阵营结束回合。四个自动结束开关关闭。仅使用自动完成加载的试验曾停在电脑回合。
+
+## 51 区县市合并模板
+
+保留新竹、嘉义原县区编号，移除两条县市内路和一条重复的新竹至苗栗通路。按原区号选取战术图和词典供体，跳过 z05、z26，避免后续区块错配。共用原场景 40 个槽和新增 11 个槽。编辑器及单独生成的场景、点选网格、词典已离线复核。本机主 Mod 的 NDF 输入哈希与登记值不一致，完整构建在输入检查处停止。未安装或实测此版。
 
 ## 53 区宽图部署
 

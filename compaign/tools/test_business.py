@@ -196,7 +196,7 @@ class CampaignTests(unittest.TestCase):
         layout = json.loads((ub.WORK / "layout.json").read_text())
         self.assertEqual(list(zones), layout["sectors"])
         self.assertEqual(
-            list(zones)[27:39],
+            list(zones)[25:37],
             [f"Strait {row}{c}" for row in "ABC" for c in range(1, 5)],
         )
         self.assertLess(
@@ -210,13 +210,13 @@ class CampaignTests(unittest.TestCase):
             for obj in sc.ndf.read(0)[0]["GameDesignItemList"]
         ]
         addons = [sc.ndf.read(obj["AddOn"]["ref"])[0] for obj in items]
-        self.assertEqual(len(items), 53 + 54 + 3 + 4)
+        self.assertEqual(len(items), 51 + 51 + 3 + 4)
         areas = read_areas(sc.parts[0])[3]
-        self.assertEqual([a["id"] for a in areas], list(range(54)))
-        self.assertEqual(len({a["name"] for a in areas}), 54)
+        self.assertEqual([a["id"] for a in areas], list(range(52)))
+        self.assertEqual(len({a["name"] for a in areas}), 52)
         for key in ("GUID", "SectorName", "Name", "MapGUID"):
-            self.assertEqual(len({a[key] for a in addons[:53]}), 53)
-        self.assertEqual(sum(a.get("IsMer", False) for a in addons[:53]), 15)
+            self.assertEqual(len({a[key] for a in addons[:51]}), 51)
+        self.assertEqual(sum(a.get("IsMer", False) for a in addons[:51]), 15)
         for i, (title, poly) in enumerate(zones.items()):
             area = areas[i + 1]
             self.assertTrue(poly.contains(sh.Point(items[i]["Position"][:2])))
@@ -235,13 +235,13 @@ class CampaignTests(unittest.TestCase):
                 self.rows[title]["side"] == "blue",
             )
         self.assertEqual(addons[1]["SectorName"], "Osaka")
-        self.assertEqual(addons[14]["SectorName"], "Iyo")
+        self.assertEqual(addons[list(zones).index("Hualien")]["SectorName"], "Iyo")
         self.assertEqual(
             addons[list(zones).index("Taipei City")]["SectorName"], "Karatsu"
         )
         self.assertEqual(addons[list(zones).index("Fuzhou")]["SectorName"], "Thaechon")
-        for i, (a, b, xy, angle) in enumerate(layout["paths"] + layout["air"], 53):
-            self.assertEqual(addons[i].get("Deplacement_Terrestre", False), i < 107)
+        for i, (a, b, xy, angle) in enumerate(layout["paths"] + layout["air"], 51):
+            self.assertEqual(addons[i].get("Deplacement_Terrestre", False), i < 102)
             self.assertTrue(addons[i]["Deplacement_Aerien"])
             self.assertFalse(addons[i].get("Deplacement_Naval", False))
             self.assertTrue(np.allclose(items[i]["Position"][:2], xy))
@@ -250,7 +250,7 @@ class CampaignTests(unittest.TestCase):
                 self.assertTrue(
                     any(zones[title].contains(sh.Point(xy + s * v)) for s in [-1, 1])
                 )
-        for i, (kind, title, xy) in enumerate(layout["sites"], 110):
+        for i, (kind, title, xy) in enumerate(layout["sites"], 105):
             self.assertTrue(zones[title].contains(sh.Point(xy)))
             self.assertIn(
                 "PORT" if kind == "Port" else "AERO",
@@ -286,7 +286,7 @@ class CampaignTests(unittest.TestCase):
         )
         ids = np.rint(triangles[:, :, 2] / 1000).astype(int)
         self.assertTrue((ids == ids[:, :1]).all())
-        self.assertEqual(set(ids[:, 0]), set(range(54)))
+        self.assertEqual(set(ids[:, 0]), set(range(52)))
         self.assertEqual(len(np.unique(triangles, axis=0)), ub.u32(k, 104))
         for i, poly in enumerate(self.zones.values(), 1):
             shapes = sh.polygons(triangles[ids[:, 0] == i, :, :2])

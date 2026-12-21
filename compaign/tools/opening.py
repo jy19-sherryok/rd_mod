@@ -25,7 +25,7 @@ def localisation(data, names, chinese):
     values = {k: labels[int(chinese)].encode("utf-16-le") for k, labels in names.items()}
     added = {k: v for k, v in values.items() if k not in existing}
     replaced = {k: v for k, v in values.items() if k in existing}
-    assert len(added) == 11 and len(replaced) == 42
+    assert len(added) == 11 and len(replaced) == 40
     result = extend_dictionary(data, added, replaced)
     assert dictionary(result) == {**existing, **values}
     return result
@@ -119,11 +119,11 @@ ENGLISH.update(BatanesSouth="Batan South", BatanesNorth="Batan North", Yaeyama="
 
 
 def strategic_plan():
-    """Compile the checked 53-sector template, without consuming arbitrary editor changes."""
+    """Compile the checked template, without consuming arbitrary editor changes."""
     plan = template()
     titles = {r["id"]: ENGLISH.get(r["source"], r["source"]) for r in plan["zones"]}
     rows = {titles[r["id"]]: r for r in plan["zones"]}
-    assert len(rows) == len(plan["zones"]) == 53
+    assert len(rows) == len(plan["zones"]) == 51
     zones = {name: shape(z["geometry"]) for name, z in rows.items()}
     paths = [(titles[r["a"]], titles[r["b"]], r["xy"], r["angle"]) for r in plan["links"]]
     facilities = [(s["kind"].title(), titles[s["zone"]], s["xy"]) for s in plan["sites"]]
@@ -140,8 +140,10 @@ def opening(data, work, dev, extra_scenario, extra_dev):
     records = []
     slots = [i for i in range(146, 291) if a.cls(i) == a.cls(152)]
     assert len(slots) == 42
+    # The two retired city IDs leave holes in the original donor sequence.
+    # Keep all other tactical maps and localisation keys attached to their IDs.
     for title, oid in [("Sanming", 212), ("Hualien", 275)]:
-        i, j = list(zones).index(title), slots.index(oid)
+        i, j = int(rows[title]["id"][1:]) - 1, slots.index(oid)
         slots[i], slots[j] = slots[j], slots[i]
     # Preserve existing sector IDs and both starting keys. Use additional
     # known localisation pairs with their own tactical references for new land.
@@ -154,7 +156,8 @@ def opening(data, work, dev, extra_scenario, extra_dev):
         f = other.read(i)[0]
         if f.get("IsTerre") and f.get("MapGUID") and f["SectorName"] not in keys:
             donors.append(f)
-    for j, (title, row) in enumerate(rows.items()):
+    for title, row in rows.items():
+        j = int(row["id"][1:]) - 1
         sea = row["terrain"] == "sea"
         oid = slots[j] if j < len(slots) else 152
         if j < len(slots):
@@ -177,7 +180,7 @@ def opening(data, work, dev, extra_scenario, extra_dev):
                 + ints(12, 8, len(label))
                 + label
             )
-        label = title if title in ("Hsinchu City", "Chiayi City") else title.removesuffix(" City")
+        label = title.removesuffix(" City")
         assert token not in names
         names[token] = (label, row["name"])
         raw += ints(13) + b.encode(b.string(fields["MapGUID"]))

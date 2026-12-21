@@ -157,7 +157,7 @@ def preview(zones, paths, facilities, work, rows):
     for name, poly in zones.items():
         x, y = point(rows[name]["center"])
         label = name.replace("Strait ", "")
-        if name in ("Chiayi", "Hsinchu"):
+        if name in ("Chiayi", "Hsinchu") and name + " City" in zones:
             label += " Co."
         elif name not in ("Chiayi City", "Hsinchu City"):
             label = label.replace(" City", "")

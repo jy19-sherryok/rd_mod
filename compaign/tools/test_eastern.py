@@ -17,8 +17,8 @@ class EasternTests(unittest.TestCase):
         cls.old = legacy_template()
 
     def test_dimensions(self):
-        self.assertEqual(len(check(self.doc)["zones"]), 53)
-        self.assertEqual(sum(z["terrain"] == "land" for z in self.zones.values()), 38)
+        self.assertEqual(len(check(self.doc)["zones"]), 51)
+        self.assertEqual(sum(z["terrain"] == "land" for z in self.zones.values()), 36)
         self.assertAlmostEqual(WIDTH / WORLD, 11.82 / 8.3)
         self.assertAlmostEqual(world(sh.Point(124.35, 28.55)).x, WORLD)
         self.assertAlmostEqual(self.polys["z20"].bounds[2], WIDTH)
@@ -29,6 +29,20 @@ class EasternTests(unittest.TestCase):
             check(dict(self.doc, worldWidth=WORLD))
         with self.assertRaises(ValueError):
             check(dict(self.doc, islandWater=sh.geometry.mapping(sh.box(-10, -10, 10, 10))))
+
+    def test_taiwan_cities(self):
+        old = lookup(self.old, "zones")
+        for county, city, name in (("z04", "z05", "新竹"), ("z10", "z26", "嘉义")):
+            self.assertNotIn(city, self.zones)
+            self.assertEqual(self.zones[county]["name"], name)
+            union = shape(old[county]["geometry"]) | shape(old[city]["geometry"])
+            self.assertTrue(self.polys[county].equals(union))
+        for key in ("z17", "z25"):
+            self.assertTrue(self.polys[key].equals(shape(old[key]["geometry"])))
+        roads = [set((r["a"], r["b"])) for r in self.doc["links"]]
+        self.assertEqual(roads.count({"z04", "z06"}), 1)
+        self.assertIn({"z17", "z25"}, roads)
+        self.assertEqual(len(roads), 51)
 
     def test_municipalities(self):
         cities = set(CITIES.values())

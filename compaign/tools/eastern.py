@@ -7,7 +7,7 @@ from itertools import combinations
 
 from regions import DATA, WORLD, affine_transform, center, main, sh, shape
 from regions import sea_zones
-from project import VERSION, add_link, check, geometry, lookup, mapping, require
+from project import VERSION, add_link, check, geometry, lookup, mapping, merge, require
 from terrain import BOUNDS, land_rings
 
 WEST, SOUTH, OLD_EAST, NORTH = BOUNDS
@@ -179,6 +179,15 @@ def crossing_angle(link, sides):
 
 def expand(doc):
     """Expand a fresh legacy template. Keep IDs for unchanged content."""
+    for county, city, name in (("z04", "z05", "新竹"), ("z10", "z26", "嘉义")):
+        merge(doc, county, city)
+        lookup(doc, "zones")[county]["name"] = name
+    # Hsinchu city and county each had a crossing to Miaoli. Keep the
+    # original county road, which occurs first in the legacy template.
+    roads = {}
+    for road in doc["links"]:
+        roads.setdefault(frozenset((road["a"], road["b"])), road)
+    doc["links"] = list(roads.values())
     doc.update(format=VERSION, bounds=list(FRAME), worldWidth=WIDTH)
     zones = lookup(doc, "zones")
     physical, _ = coastlines()
