@@ -6,6 +6,7 @@
 
 | 工作 | 入口 |
 | --- | --- |
+| 换阵营、侦察、跨区参战、剧情分支和多阵营 | [战役引擎边界与试验](docs/ENGINE_LIMITS.md) · [离线探针](tools/probe_engine.py) |
 | 编辑 unfinished business | [编辑器操作与项目格式](docs/CAMPAIGN_EDITOR.md) · [编辑器源码](tools/campaign_editor.py) · [网页](tools/web/) |
 | 战略地图、战略区划、空间索引、开局和回滚 | [构建与实测记录](docs/UNFINISHED_BUSINESS.md) · [构建脚本](tools/business.py) |
 | 已移除的两旅测试与战役专用单位 | [历史实测](docs/UNFINISHED_BUSINESS.md#台北空中突击测试) · [隐藏单位与旗帜](tools/taipei.py) |
