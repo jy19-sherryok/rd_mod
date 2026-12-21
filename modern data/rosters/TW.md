@@ -106,7 +106,7 @@
 
 | 平台/角色 | 类别 | 平台类型 | 位置 | prototype | 说明 |
 |---|---|---|---|---|---|
-| TW067 P-3C 猎户座 | MARITIME_PATROL | air | 主表 | false | TW-W6 · 反潜巡逻 · 需新主体 |
+| TW067 P-3C 猎户座 ⌖ | MARITIME_PATROL | air | 主表 | false | TW-W6 · 反潜巡逻 · 需新主体 |
 | TW070 S-70C(M) 反潜直升机 | HEL_MARITIME | heli | 主表 | false | TW-NB0 · 舰载反潜 · 同型改造 · SH-60B SEA HAWK (20508) |
 | TW071 基隆级驱逐舰 | DESTROYER | sea | 主表 | false | TW-N168 · 舰队防空 · 需新主体 |
 | TW072 成功级巡防舰 | FRIGATE | sea | 主表 | false | TW-N146 · 护航 · 同型改造 · OLIVER HAZARD PERRY (20275) |
@@ -120,15 +120,15 @@
 
 | 平台/角色 | 类别 | 平台类型 | 位置 | prototype | 说明 |
 |---|---|---|---|---|---|
-| TW021 联兵营侦察班 | INFANTRY | ground | 主表 | false | TW-B333 · 地面侦察 · 同型改造 · CAVALRY SCOUTS (18718) |
-| TW022 陆军特战分队 | INFANTRY | ground | 主表 | false | TW-AV2 · 特战侦察 · 同型改造 · DELTA FORCE (18965) |
-| TW023 海龙蛙兵 | INFANTRY | ground | 主表 | false | TW-AV3 · 两栖侦察 · 同型改造 · NAVY SEALS (20111) |
-| TW024 两栖侦搜分队 | INFANTRY | ground | 主表 | false | TW-M2 · 陆战队侦搜 · 同型改造 · NAVY SEALS (20111) |
-| TW025 双人狙击组 | INF_SUPPORT | ground | 主表 | false | TW-M2 · 狙击观察 · 同型改造 · CAVALRY SCOUTS (18718) |
-| TW039 悍马侦察车 | SCOUT_VEH | ground | 主表 | false | TW-D1 · 机动侦察 · 同型改造 · M1025 HUMVEE M134 (19308) |
-| TW058 OH-58D 奇奥瓦 | HEL_REC | heli | 主表 | false | TW-AV0 · 侦察直升机 · 直接复用 · OH-58D KIOWA (20482) |
-| TW068 红雀二型无人机 | UAV_SMALL | air | 主表 | false | TW-B333 · 小型无人侦察 · 需新主体 |
-| TW069 锐鸢无人机 | UAV_ISR | air | 主表 | false | TW-MS · 海上侦察 · 需新主体 |
+| TW021 联兵营侦察班 ⌖ | INFANTRY | ground | 主表 | false | TW-B333 · 地面侦察 · 同型改造 · CAVALRY SCOUTS (18718) |
+| TW022 陆军特战分队 ⌖ | INFANTRY | ground | 主表 | false | TW-AV2 · 特战侦察 · 同型改造 · DELTA FORCE (18965) |
+| TW023 海龙蛙兵 ⌖ | INFANTRY | ground | 主表 | false | TW-AV3 · 两栖侦察 · 同型改造 · NAVY SEALS (20111) |
+| TW024 两栖侦搜分队 ⌖ | INFANTRY | ground | 主表 | false | TW-M2 · 陆战队侦搜 · 同型改造 · NAVY SEALS (20111) |
+| TW025 双人狙击组 ⌖ | INF_SUPPORT | ground | 主表 | false | TW-M2 · 狙击观察 · 同型改造 · CAVALRY SCOUTS (18718) |
+| TW039 悍马侦察车 ⌖ | SCOUT_VEH | ground | 主表 | false | TW-D1 · 机动侦察 · 同型改造 · M1025 HUMVEE M134 (19308) |
+| TW058 OH-58D 奇奥瓦 ⌖ | HEL_REC | heli | 主表 | false | TW-AV0 · 侦察直升机 · 直接复用 · OH-58D KIOWA (20482) |
+| TW068 红雀二型无人机 ⌖ | UAV_SMALL | air | 主表 | false | TW-B333 · 小型无人侦察 · 需新主体 |
+| TW069 锐鸢无人机 ⌖ | UAV_ISR | air | 主表 | false | TW-MS · 海上侦察 · 需新主体 |
 
 ## 空降
 

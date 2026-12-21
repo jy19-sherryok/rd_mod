@@ -58,9 +58,32 @@ assert(differences.includes('<th>正面装甲</th>'));
 assert(differences.length<full.length);
 vm.runInContext(`
  compareIds=[doc.units.find(u=>u.base_name==='F-16C Blk50').id];
+ $('#compareDifferences').checked=false;
  renderCompare();compareLoads[compareIds[0]]=1;renderCompare();
 `,context);
-assert(element('#compareBody').innerHTML.includes('直攻反坦克'));
+assert(element('#compareBody').innerHTML.includes('精确对地'));
+assert(element('#compareBody').innerHTML.includes('GBU-12'));
+vm.runInContext(`
+ const library=weaponChoices();
+ function findWeapon(name,type='',damage='',target=''){
+   return library.filter(row=>weaponMatches(row,name.split(' ').map(weaponText),type,damage,target));
+ }
+ if(!findWeapon('aim－120d','空空导弹','HE','air').some(r=>r.w.id==='W_ST_AIM120D'))throw Error('型号搜索');
+ if(findWeapon('AIM-120D','空空导弹','KE').length)throw Error('伤害筛选');
+ if(findWeapon('缺少此武器').length)throw Error('空结果');
+ if(!findWeapon('雄风三','反舰导弹','','ship').length)throw Error('反舰筛选');
+ if(!findWeapon('M914','防空炮与近防炮').length)throw Error('机炮分类');
+ const [borrow]=findWeapon('TW034 MK44','机炮与榴弹发射器','KE','ground');
+ if(!borrow?.slot)throw Error('按装备编号和挂载别名搜索');
+ const sample=structuredClone(doc.units.find(t=>t.campaign?.code==='US001').loadouts[0]);
+ const prev=structuredClone(sample);
+ useWeapon(sample,0,borrow);
+ if(sample.slots[0].weapon_id!==borrow.w.id||sample.slots[0].display_name!==borrow.w.name||
+    sample.slots[0].magazine!==sample.slots[1].magazine||sample.slots[0].overrides===borrow.slot.overrides||
+    JSON.stringify(prev.magazines)!==JSON.stringify(sample.magazines))throw Error('共享弹仓或局部覆盖');
+ useWeapon(sample,0,library[0]);
+ if(sample.slots[0].display_name||Object.keys(sample.slots[0].overrides).length)throw Error('重新绑定保留了旧覆盖');
+`,context);
 vm.runInContext(`
  meta={unit:Object.keys(doc.units[0].fields).map(key=>({key,label:key}))};
  doc.units.forEach(syncUnit);

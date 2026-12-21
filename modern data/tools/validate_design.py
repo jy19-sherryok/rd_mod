@@ -36,6 +36,38 @@ def main():
     live=[l for u in campaign.values() if u['country']=='CHI' for l in u['loadouts'] if l.get('unit')]
     assert len(live)==len({l['unit'] for l in live})==249
     assert len(doc['scenario_cards'])==14
+    # Review the scenario draft and retail snapshot separately. A weapon alias can
+    # override more than its name, so check the values after merging the slot.
+    def arm(code, index=0, load=0):
+        entry=campaign[code]['loadouts'][load]
+        s=entry['slots'][index]
+        return model.effective_weapon(s,weapons)['fields'],entry['magazines'][s['magazine']]
+    for u in campaign.values():
+        if u['country'] not in ('US','TW'):continue
+        assert u['status']!='roster_only' and all(u['fields'][k] is not None for k in ('hp','speed','year','optics','armor_front'))
+        assert u['fields']['hp']>0 and any(v for k,v in u['fields'].items() if k.startswith('available_'))
+        for l in u['loadouts']:
+            assert l['status']!='pending' and l['name']!='待配置'
+            assert set(l['magazines'])=={s['magazine'] for s in l['slots']}
+            for s in l['slots']:
+                f=model.effective_weapon(s,weapons)['fields']
+                if f['damage_type'] in ('KE','HEAT') and f['ap_rung'] is not None:
+                    assert f['arme_code']==f['ap_rung']+(4 if f['damage_type']=='KE' else 34)
+    for a,b in [('US001','CHI002'),('US005','CHI010'),('US043','CHI047'),('US044','CHI092')]:
+        for field in ('hp','armor_front'):
+            assert campaign[a]['fields'][field]==campaign[b]['fields'][field]
+    for key in ('ap_rung','ground_max_m'):
+        assert arm('US001')[0][key]==arm('CHI002')[0][key]
+    for key in ('physical','air_max_m'):
+        assert arm('US043',1)[0][key]==arm('CHI047')[0][key]
+        assert arm('US026')[0][key]==arm('CHI028')[0][key]
+    assert arm('US043',1)[1]==6 and arm('US043',2)[1]==2
+    assert arm('US088')[0]['damage_type']=='HMG' and arm('US089')[0]['caliber']=='40mm'
+    assert arm('US029')[1]==arm('TW055')[1]==6
+    assert [arm('TW046',0,i)[1] for i in (0,1)]==[6,1]
+    assert arm('TW034')[1]==arm('TW034',1)[1]==210
+    assert arm('TW064',1)[0]['guidance']=='ARH'
+    assert not any(arm('US192')[0][t+'_max_m'] for t in ('ground','air','ship','helo'))
     assert not any(u['branch']=='SPECIAL' for u in doc['units'])
     assert all(v['campaign']['code'] in campaign for v in catalog['units'] if 'campaign' in v)
     story=ROOT.parent/'compaign/story'

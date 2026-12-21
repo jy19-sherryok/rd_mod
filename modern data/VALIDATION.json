@@ -131,7 +131,7 @@
       "passed": true,
       "detail": {
         "threshold": 170,
-        "marked": 113
+        "marked": 132
       }
     },
     {
@@ -145,7 +145,7 @@
       "name": "主动烟雾数量和标签同步",
       "passed": true,
       "detail": {
-        "equipped": 955
+        "equipped": 1032
       }
     },
     {
@@ -157,7 +157,7 @@
           "guided_bomb",
           "missile"
         ],
-        "mounted_options": 212
+        "mounted_options": 189
       }
     },
     {
@@ -175,7 +175,7 @@
           "fire_radius_m",
           "fire_duration_s"
         ],
-        "weapons": 815
+        "weapons": 862
       }
     },
     {
@@ -188,8 +188,8 @@
   ],
   "counts": {
     "units": 1211,
-    "weapons": 815,
-    "loadouts": 1697,
+    "weapons": 862,
+    "loadouts": 1691,
     "mechanisms": 12
   }
 }

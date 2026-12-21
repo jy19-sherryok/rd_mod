@@ -64,8 +64,8 @@
 | US002 M1A2 SEPv2 | MBT | ground | 主表 | false | US-TSC8 · 重装增援 · 同型改造 · M1A2 ABRAMS (19391) |
 | US003 M1A2 | MBT | ground | 备选 | false | US-TSC8 · 战车储备 · 直接复用 · M1A2 ABRAMS (19391) |
 | US004 M1A1 SA | MBT | ground | 备选 | false | US-TSC8 · 战车储备 · 同型改造 · M1A1 ABRAMS (19390) |
-| US070 M1E3 | MBT | ground | 备选 | false | US-TSC8 · 前瞻坦克 · 需新主体 |
-| US071 AbramsX | MBT | ground | 备选 | true | US-TSC8 · 技术验证 · 局部复用 · M1A2 ABRAMS (19391) |
+| US070 M1E3 ⌖ | MBT | ground | 备选 | false | US-TSC8 · 前瞻坦克 · 需新主体 |
+| US071 AbramsX ⌖ | MBT | ground | 备选 | true | US-TSC8 · 技术验证 · 局部复用 · M1A2 ABRAMS (19391) |
 | US072 Griffin 120技术验证车 | LT | ground | 备选 | true | US-TSC8 · 技术验证 · 需新主体 |
 
 ## 车辆与无人系统
@@ -84,7 +84,7 @@
 | US018 M1117 | APC | ground | 备选 | false | US-TSC8 · 警戒 · 需新主体 |
 | US019 M1278 JLTV | APC | ground | 主表 | false | US-MLR12 · 轻型战术车 · 需新主体 |
 | US020 M-ATV | APC | ground | 备选 | false | US-TSC8 · 防雷巡逻 · 需新主体 |
-| US063 M5 Ripsaw | UGV | ground | 备选 | false | US-TSC8 · 试验无人车 · 需新主体 |
+| US063 M5 Ripsaw ⌖ | UGV | ground | 备选 | false | US-TSC8 · 试验无人车 · 需新主体 |
 | US073 M2A4E1 | IFV | ground | 备选 | false | US-TSC8 · 主动防护改型 · 同型改造 · M2A2 BRADLEY IFV (19405) |
 | US074 XM30（选定量产构型） | IFV | ground | 备选 | false | US-TSC8 · 前瞻步战车 · 需新主体 |
 | US075 Stryker MCWS | IFV | ground | 备选 | false | US-TSC8 · 轮式炮车 · 局部复用 · LAV-III TUA (18874) |
@@ -186,7 +186,7 @@
 | US160 F-15SE Silent Eagle | MULTIROLE | air | 备选 | true | US-TSC8 · 验证机 · 局部复用 · F-15D EAGLE (20619) |
 | US161 MC-130J Commando II | SOF_TRANSPORT | air | 主表 | false | US-SO353 · 特战运输 · 需新主体 |
 | US162 HC-130J Combat King II | SOF_TRANSPORT | air | 主表 | false | US-RS33 · 救援保障 · 需新主体 |
-| US167 OA-1K Skyraider II | ATTACKER | air | 备选 | false | US-SO353 · 轻型特战支援 · 需新主体 |
+| US167 OA-1K Skyraider II ⌖ | ATTACKER | air | 备选 | false | US-SO353 · 轻型特战支援 · 需新主体 |
 
 ## 海军
 
@@ -198,7 +198,7 @@
 | US047 F-35B | MULTIROLE | air | 主表 | false | US-MAG12 · 短距起降 · 需新主体 |
 | US048 F-35C | MULTIROLE | air | 主表 | false | US-CVW2 · 航母舰载机 · 需新主体 |
 | US049 F/A-18E/F | MULTIROLE | air | 主表 | false | US-CVW5 · 舰载制空与打击 · 直接复用 · F/A-18E SUPER HORNET (20666) |
-| US062 Sea Hunter | USV | sea | 主表 | false | US-TF71 · 无人海上侦察 · 需新主体 |
+| US062 Sea Hunter ⌖ | USV | sea | 主表 | false | US-TF71 · 无人海上侦察 · 需新主体 |
 | US064 阿利·伯克级 Flight III | DESTROYER | sea | 主表 | false | US-CSG1 · 舰队防空 · 局部复用 · KONGO (20268) |
 | US065 阿利·伯克级 Flight IIA | DESTROYER | sea | 主表 | false | US-DD15 · 编队护航 · 局部复用 · KONGO (20268) |
 | US066 朱姆沃尔特级 | DESTROYER | sea | 主表 | false | US-TF71 · 大型驱逐舰 · 需新主体 |
@@ -226,10 +226,10 @@
 
 | 平台/角色 | 类别 | 平台类型 | 位置 | prototype | 说明 |
 |---|---|---|---|---|---|
-| US009 M3A3 CFV | IFV | ground | 主表 | false | US-TSC8 · 装甲侦察 · 同型改造 · M3A2 BRADLEY CFV (19416) |
+| US009 M3A3 CFV ⌖ | IFV | ground | 主表 | false | US-TSC8 · 装甲侦察 · 同型改造 · M3A2 BRADLEY CFV (19416) |
 | US013 M1127 RV ⌖ | SCOUT_VEH | ground | 主表 | false | US-TSC8 · 轮式侦察 · 局部复用 · LAV-III TUA (18874) |
-| US058 MQ-9 Reaper | UCAV | air | 主表 | false | US-AF18 · 无人侦察打击 · 需新主体 |
-| US059 MQ-1C Gray Eagle | UCAV | air | 主表 | false | US-ID25 · 陆军无人侦察 · 需新主体 |
+| US058 MQ-9 Reaper ⌖ | UCAV | air | 主表 | false | US-AF18 · 无人侦察打击 · 需新主体 |
+| US059 MQ-1C Gray Eagle ⌖ | UCAV | air | 主表 | false | US-ID25 · 陆军无人侦察 · 需新主体 |
 | US060 RQ-4 Global Hawk ⌖ | UAV_ISR | air | 主表 | false | US-TF72 · 高空侦察 · 需新主体 |
 | US061 XQ-58A Valkyrie | UCAV | air | 备选 | false | US-MAW1 · 试验无人僚机 · 需新主体 |
 | US081 M1167 HMMWV侦察型 ⌖ | SCOUT_VEH | ground | 备选 | false | US-TSC8 · 侦察改编 · 同型改造 · M966 HUMVEE TOW-2 (19486) |
@@ -251,7 +251,7 @@
 | US181 FPV 无人机（无线电） ⌖ | FPV | air | 主表 | false | US-MLR12 · 短程无人机 · 同型改造 · FPV RF HE (139686) |
 | US182 FPV无人机（光纤链路，型号待定） ⌖ | FPV | air | 备选 | false | US-MLR3 · 光纤无人机 · 同型改造 · FPV FO HE (139648) |
 | US187 打击 FPV 飞手班 | INF_SUPPORT | ground | 主表 | false | US-MLR12 · 无人机飞手 · 同型改造 · US MARINES '90 (20106) |
-| US188 LAV-25A2 | SCOUT_VEH | ground | 主表 | false | US-MD3 · 陆战轻装甲侦察 · 同型改造 · LAV-25 SCOUT (19245) |
+| US188 LAV-25A2 ⌖ | SCOUT_VEH | ground | 主表 | false | US-MD3 · 陆战轻装甲侦察 · 同型改造 · LAV-25 SCOUT (19245) |
 
 ## 空降
 

@@ -263,6 +263,131 @@ async function report(){try{const r=await post('/api/validate',{document:doc});$
 function showMechanisms(){
  $('#mechanismBody').innerHTML=`<button id="refreshMechanisms">刷新机制参考</button>${doc.mechanisms.map(m=>`<section class="ability"><h3>${esc(m.name)}</h3><p>${esc(m.note||'')}</p><button data-mechanism="${m.id}">编辑草案参数</button><button data-reference="${m.id}">采用参考参数</button>${m.id==='fpv'?fpvSummary(null,{}):paramsHTML(m.parameters)}<details><summary>来源与参考参数</summary><pre>${esc(JSON.stringify({sources:m.sources,reference:m.reference_parameters},null,2))}</pre></details></section>`).join('')}`;$('#mechanismDialog').showModal();
 }
+const weaponText=value=>String(value??'').normalize('NFKC').toLowerCase().replace(/[\s\-‐‑–—_/.·]/gu,'');
+const targetNames={ground:'地面',helo:'直升机',air:'固定翼',ship:'舰艇'};
+function weaponType(w){
+ const f=w.fields,n=w.name;
+ if(['smoke','illumination','firefighter'].includes(f.effect_kind)||/清障|灭火|照明|烟幕/.test(n))return '支援与特种弹';
+ if(['SMALL_ARMS','HMG'].includes(f.damage_type))return '轻武器与机枪';
+ if(/近防炮|CIWS|高炮|防空(?:机)?炮|Phalanx|C-RAM.*炮/i.test(n))return '防空炮与近防炮';
+ if(/舰炮|舰用炮|Mk ?4[56]/i.test(n))return '舰炮';
+ if(/反舰|雄风|鱼叉|Harpoon|RGM-|AGM-84|YJ-/.test(n)||f.radar_asm||f.ship_max_m&&!f.ground_max_m&&!f.air_max_m)return '反舰导弹';
+ if(/航弹|炸弹|JDAM|GBU-|投弹|投放|航空集束/.test(n)||f.datalink_mode==='guided_bomb')return '航空炸弹';
+ if(/巡航|战斧|Tomahawk|JASSM|PrSM|ATACMS|弹道|高超音速|AGM-158|AKD-20|LRHW/i.test(n)||f.datalink_mode==='cruise_missile')return '巡航与战术导弹';
+ if(f.guidance==='ANTI_RADIATION'||/反辐射|HARM|AARGM/i.test(n))return '反辐射导弹';
+ if(/FPV|巡飞/i.test(n))return 'FPV 与巡飞弹';
+ if(f.damage_type==='HEAT'&&/反坦克|红隼|AT4|SMAW|RPG|M72/.test(n))return '反装甲武器';
+ if(/迫击|迫炮/.test(n))return '迫击炮';
+ if(/火箭|GMLRS|Hydra|海德拉/.test(n))return '火箭弹';
+ if(f.indirect||/榴弹炮|自行炮/.test(n))return '间接火炮';
+ if(/AIM-|PL-\d|空空|空对空|天剑.*空射|MICA|AMRAAM.*空射/i.test(n)&&!/NASAMS|地射|陆射/.test(n))return '空空导弹';
+ if(f.air_max_m&&!f.ground_max_m||/防空|拦截弹/.test(n))return '地空与舰空导弹';
+ if(/机炮|自动炮|链炮|机关炮|转管|榴弹发射|\bM61|GAU-|M242|M230|XM813|XM913|Mk ?19|\b(20|23|25|30|35|40)\s*(mm|毫米)/i.test(n+' '+f.caliber))return '机炮与榴弹发射器';
+ if(f.damage_type==='HEAT'&&(/导弹|反坦克|标枪|TOW|Javelin|Hellfire|红隼|AGM-|HJ-|AKD-|AT4|SMAW|RPG/i.test(n)||f.guidance!=='原版继承'))return '反装甲武器';
+ if(f.damage_type==='KE'||/主炮|坦克炮|坦克|M256|榴霰|穿甲|直射|\b(76|90|100|105|115|120|125|130|140)\s*(mm|毫米)/i.test(n+' '+f.caliber))return '主炮与直射炮';
+ if(f.guidance&&!['原版继承','UNGUIDED'].includes(f.guidance))return '其他制导武器';
+ return '其他武器';
+}
+function weaponChoices(){
+ const rows=[];
+ const hosts=new Map();
+ function add(w,source='',slot=null){
+  const f=w.fields,type=weaponType(w);
+  const targets=Object.keys(targetNames).filter(k=>f[k+'_max_m']>0);
+  const text=[w.name,w.id,w.retail_name,w.retail_ammo_id,f.caliber,f.guidance,type,source,weaponMap[w.id].name].map(weaponText).join(' ');
+  rows.push({w,type,targets,source,slot,text});
+ }
+ doc.weapons.forEach(w=>{add(w);hosts.set(w.id,rows[rows.length-1]);});
+ for(const u of doc.units)for(const l of u.loadouts)for(const s of l.slots){
+  const source=[u.campaign?.code,u.base_name,l.name].filter(Boolean).join(' · ');
+  if(s.display_name||Object.keys(s.overrides||{}).length)
+   add(effective(s),source,s);
+  else hosts.get(s.weapon_id).text+=' '+weaponText(source);
+ }
+ return rows;
+}
+function weaponMatches(row,query,type,damage,target){
+ return (!type||row.type===type)&&(!damage||row.w.fields.damage_type===damage)&&
+  (!target||row.targets.includes(target))&&query.every(q=>row.text.includes(q));
+}
+function useWeapon(l,index,row,rounds){
+ const prev=l.slots[index],s=prev||{id:'s_'+crypto.randomUUID(),fire_on_move:false,hardpoint_cost:1};
+ s.weapon_id=row.w.id;
+ s.overrides=clone(row.slot?.overrides||{});
+ if(row.slot?.display_name)s.display_name=row.slot.display_name;else delete s.display_name;
+ if(!prev){
+  s.magazine=s.id;l.magazines[s.id]=rounds;l.slots.push(s);
+  if(row.slot)s.fire_on_move=row.slot.fire_on_move;
+ }
+}
+function pickWeapon(l,index){
+ const rows=weaponChoices(),prev=l.slots[index];
+ const spec=(key,label,choices)=>({key,label,kind:'select',choices});
+ const types=[...new Set(rows.map(r=>r.type))].sort((a,b)=>a.localeCompare(b,'zh'));
+ const damage=[...new Set(rows.map(r=>r.w.fields.damage_type))].sort();
+ const fields=[{key:'query',label:'搜索武器',kind:'text',placeholder:'名称、型号、口径、原版名或装备编号',wide:true},
+  spec('source','来源',['全部来源','共享武器库','现有挂载覆盖','美台新增库']),
+  spec('type','武器类型',['全部类型',...types]),spec('damage','伤害类型',['全部伤害',...damage]),
+  spec('target','目标',['全部目标',...Object.values(targetNames)]),
+  ...(prev?[]:[{key:'rounds',label:'独立弹仓携弹量',kind:'number',min:0,max:100000,step:1,required:true}]),
+  {...spec('choice','匹配结果',[]),wide:true,required:true}];
+ openEditor(prev?'重新绑定武器':'添加武器',fields,{rounds:8},v=>{
+  const row=rows[v.choice];
+  if(!row)throw Error('请先选择一件武器');
+  useWeapon(l,index,row,v.rounds);
+ },prev?'保留当前弹仓、携弹量、行进射击与挂点。重新绑定将替换当前武器的名称和数值覆盖。':'武器库提供基础值。选择现有挂载可一并复制该挂载的别名和数值调整。');
+ const el=k=>$('#editForm [data-field="'+k+'"]');
+ const query=el('query'),list=el('choice'),wrap=list.closest('label');
+ query.type='search';query.autocomplete='off';
+ query.closest('label').insertAdjacentHTML('afterend','<button type="button" class="weapon-reset">清除筛选</button>');
+ wrap.insertAdjacentHTML('afterend','<div class="weapon-preview" role="status"></div>');
+ const preview=$('#editForm .weapon-preview'),count=wrap.querySelector('.field-hint');
+ list.size=7;list.className='weapon-results';
+ function show(){
+  const r=rows[list.value];
+  if(!r){preview.textContent='没有匹配的武器，请修改关键词或清除筛选。';return;}
+  const f=r.w.fields;
+  const ranges=r.targets.map(k=>targetNames[k]+' '+fmt(f[k+'_max_m'])+' m');
+  preview.textContent=[r.w.name,r.w.id,r.source||'共享武器库',r.type,f.damage_type,f.guidance,
+   f.ap_rung?'AP '+f.ap_rung:'威力 '+fmt(f.physical),...ranges].join(' · ');
+ }
+ function filter(first=false){
+  const old=list.value,term=query.value.trim(),words=term.split(/\s+/).map(weaponText).filter(Boolean);
+  const target=Object.keys(targetNames)[el('target').selectedIndex-1];
+  const library=[],mounts=[],source=el('source').selectedIndex;
+  rows.forEach((r,i)=>{
+   if((source===1&&r.slot)||(source===2&&!r.slot)||(source===3&&(r.slot||!r.w.id.startsWith('W_ST_'))))return;
+   if(weaponMatches(r,words,types[el('type').selectedIndex-1],damage[el('damage').selectedIndex-1],target))
+    (r.slot?mounts:library).push(i);
+  });
+  const prefix=weaponText(term);
+  const rank=i=>(prefix&&!weaponText(rows[i].w.name).startsWith(prefix)?2:0)+(prefix&&rows[i].w.id.startsWith('W_ST_')?0:1);
+  const group=(title,ids)=>ids.length?'<optgroup label="'+title+' · '+ids.length+'">'+ids.sort((a,b)=>rank(a)-rank(b)).map(i=>{
+   const r=rows[i];return '<option value="'+i+'">'+esc([r.w.name,r.w.fields.damage_type,r.source||r.w.id].join('  ·  '))+'</option>';
+  }).join('')+'</optgroup>':'';
+  list.innerHTML=group('共享武器库',library)+group('现有挂载',mounts);
+  const best=first&&prev?(mounts.find(i=>rows[i].slot===prev)??library.find(i=>rows[i].w.id===prev.weapon_id)):undefined;
+  if(best!==undefined)list.value=String(best);
+  else if(old&&[...library,...mounts].includes(+old))list.value=old;
+  else list.selectedIndex=list.options.length?0:-1;
+  count.textContent=list.options.length+' 条';
+  $('#applyEdit').disabled=!list.options.length;
+  show();
+ }
+ query.oninput=()=>filter();
+ const filters=['source','type','damage','target'];
+ for(const k of filters)el(k).onchange=()=>filter();
+ list.onchange=show;
+ list.ondblclick=e=>{if(e.target.tagName==='OPTION')$('#applyEdit').click();};
+ query.onkeydown=e=>{if(!e.isComposing&&['Enter','ArrowDown'].includes(e.key)){e.preventDefault();list.focus();}};
+ list.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('#applyEdit').click();}};
+ $('#editForm .weapon-reset').onclick=()=>{
+  query.value='';for(const k of filters)el(k).selectedIndex=0;
+  filter();query.focus();
+ };
+ $('#editDialog').addEventListener('close',()=>{$('#applyEdit').disabled=false;},{once:true});
+ filter(true);query.focus();
+}
 async function action(button){
  const u=current(),a=button.dataset.action,slotIndex=Number(button.dataset.slot),l=u.loadouts[loadoutIndex];
  if(a==='compare-unit'){toggleCompare(u.id);render();}
@@ -271,10 +396,7 @@ async function action(button){
  if(a==='weapon-fields'){const slot=l.slots[slotIndex];openEditor(effective(slot).name,[{key:'mount_name',label:'本挂载名称（留空跟随武器库）',kind:'text',placeholder:weaponMap[slot.weapon_id].name},{key:'mount_fire_on_move',label:'挂载允许行进射击',kind:'boolean'},{key:'mount_rounds',label:'弹仓携弹量（共享弹仓会同步显示）',kind:'number',min:0,max:100000},...meta.weapon],{...effective(slot).fields,mount_name:slot.display_name||'',mount_fire_on_move:slot.fire_on_move,mount_rounds:l.magazines[slot.magazine]},v=>{setAlias(slot,v.mount_name);slot.fire_on_move=v.mount_fire_on_move;l.magazines[slot.magazine]=v.mount_rounds;delete v.mount_name;delete v.mount_fire_on_move;delete v.mount_rounds;slot.overrides=v;},'只覆盖当前挂载。AP显示值=矩阵等级×基础物理倍率；原始编码与伤害族须一致。');}
  if(a==='remove-slot'){l.slots.splice(slotIndex,1);changed();render();}
  if(a==='copy-loadout'){const copy=clone(l);copy.id='L_local_'+crypto.randomUUID();copy.name=l.name+'（副本）';for(const k of ['unit','price','equipment','variant_fields','smoke','armory_only'])delete copy[k];copy.status='draft';u.loadouts.push(copy);loadoutIndex=u.loadouts.length-1;changed();render();}
- if(a==='add-slot'||a==='rebind'){
-  const choices=doc.weapons.map(w=>`${w.id} | ${w.name}`);
-  openEditor(a==='add-slot'?'从草案武器库添加':'重新绑定草案武器',[{key:'choice',label:'武器',kind:'select',choices},{key:'rounds',label:'独立弹仓携弹量',kind:'number',min:0,max:100000}],{choice:choices[0],rounds:8},v=>{const wid=v.choice.split(' | ')[0];if(a==='rebind'){l.slots[slotIndex].weapon_id=wid;l.slots[slotIndex].overrides={};delete l.slots[slotIndex].display_name;}else{const id='s_'+crypto.randomUUID();l.magazines[id]=v.rounds;l.slots.push({id,weapon_id:wid,magazine:id,fire_on_move:false,hardpoint_cost:1,overrides:{}});}});
- }
+ if(a==='add-slot'||a==='rebind')pickWeapon(l,a==='rebind'?slotIndex:-1);
  if(a==='add-ability'){const id=$('#abilityAdd').value;if(id==='fpv')return editFPV(u);if(id){u.abilities.push({mechanism_id:id,enabled:true,overrides:{},status:'draft_attachment'});changed();render();}}
  if(a==='toggle-ability'){const ability=u.abilities[+button.dataset.ability];ability.enabled=!ability.enabled;changed();render();}
  if(a==='remove-ability'){u.abilities.splice(+button.dataset.ability,1);changed();render();}

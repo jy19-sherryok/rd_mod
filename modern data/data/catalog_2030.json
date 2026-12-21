@@ -2819,7 +2819,8 @@
       "id": "US_f7aeba098b",
       "display_name": "M2A4",
       "mechanism_tags": [
-        "主动烟雾 ×8"
+        "主动烟雾 ×8",
+        "攻顶"
       ],
       "campaign": {
         "code": "US005",
@@ -2977,7 +2978,7 @@
       "naval_aviation": false,
       "uav_group": "",
       "id": "US_716a0226df",
-      "display_name": "M3A3 CFV",
+      "display_name": "M3A3 CFV ⌖",
       "mechanism_tags": [
         "主动烟雾 ×8"
       ],
@@ -3548,7 +3549,6 @@
       "display_name": "M270A2",
       "mechanism_tags": [
         "主动烟雾 ×8",
-        "双向数据链",
         "攻顶",
         "集束"
       ],
@@ -3591,7 +3591,6 @@
       "display_name": "M270A1",
       "mechanism_tags": [
         "主动烟雾 ×8",
-        "双向数据链",
         "攻顶",
         "集束"
       ],
@@ -3639,7 +3638,6 @@
       "display_name": "M142 HIMARS",
       "mechanism_tags": [
         "主动烟雾 ×8",
-        "双向数据链",
         "攻顶",
         "集束"
       ],
@@ -4472,9 +4470,7 @@
       "id": "US_8d7021578b",
       "display_name": "F-15EX",
       "mechanism_tags": [
-        "双向数据链",
-        "攻顶",
-        "集束"
+        "双向数据链"
       ],
       "campaign": {
         "code": "US045",
@@ -4514,9 +4510,7 @@
       "id": "US_34616410ec",
       "display_name": "F-16C Blk50",
       "mechanism_tags": [
-        "双向数据链",
-        "攻顶",
-        "集束"
+        "双向数据链"
       ],
       "campaign": {
         "code": "US046",
@@ -4652,9 +4646,7 @@
       "id": "US_9c2e611bd5",
       "display_name": "F/A-18E/F",
       "mechanism_tags": [
-        "双向数据链",
-        "攻顶",
-        "集束"
+        "双向数据链"
       ],
       "campaign": {
         "code": "US049",
@@ -4742,9 +4734,7 @@
       "id": "US_edc9b9fd4b",
       "display_name": "F-15E",
       "mechanism_tags": [
-        "双向数据链",
-        "攻顶",
-        "集束"
+        "双向数据链"
       ],
       "campaign": {
         "code": "US051",
@@ -4783,9 +4773,7 @@
       "uav_group": "",
       "id": "US_7fda7aca25",
       "display_name": "A-10C",
-      "mechanism_tags": [
-        "双向数据链"
-      ],
+      "mechanism_tags": [],
       "campaign": {
         "code": "US052",
         "role": "近距支援储备",
@@ -5020,7 +5008,7 @@
       "naval_aviation": false,
       "uav_group": "large",
       "id": "US_9e5b3d8c99",
-      "display_name": "MQ-9 Reaper",
+      "display_name": "MQ-9 Reaper ⌖",
       "mechanism_tags": [
         "双向数据链"
       ],
@@ -5060,10 +5048,8 @@
       "naval_aviation": false,
       "uav_group": "large",
       "id": "US_4a1a37d57c",
-      "display_name": "MQ-1C Gray Eagle",
-      "mechanism_tags": [
-        "双向数据链"
-      ],
+      "display_name": "MQ-1C Gray Eagle ⌖",
+      "mechanism_tags": [],
       "campaign": {
         "code": "US059",
         "role": "陆军无人侦察",
@@ -5176,7 +5162,7 @@
       "naval_aviation": false,
       "uav_group": "",
       "id": "US_4e98a3db6f",
-      "display_name": "Sea Hunter",
+      "display_name": "Sea Hunter ⌖",
       "mechanism_tags": [
         "主动烟雾 ×16"
       ],
@@ -5216,7 +5202,7 @@
       "naval_aviation": false,
       "uav_group": "",
       "id": "US_c6279f8e6a",
-      "display_name": "M5 Ripsaw",
+      "display_name": "M5 Ripsaw ⌖",
       "mechanism_tags": [
         "主动烟雾 ×8"
       ],
@@ -10702,7 +10688,7 @@
       "naval_aviation": false,
       "uav_group": "",
       "id": "US_1fe8a2aee0",
-      "display_name": "M1E3",
+      "display_name": "M1E3 ⌖",
       "mechanism_tags": [
         "主动烟雾 ×8",
         "榴霰"
@@ -10745,7 +10731,7 @@
       "naval_aviation": false,
       "uav_group": "",
       "id": "US_7ea9234c10",
-      "display_name": "AbramsX",
+      "display_name": "AbramsX ⌖",
       "mechanism_tags": [
         "主动烟雾 ×8",
         "榴霰"
@@ -10830,7 +10816,8 @@
       "id": "US_f29f8d4a10",
       "display_name": "M2A4E1",
       "mechanism_tags": [
-        "主动烟雾 ×8"
+        "主动烟雾 ×8",
+        "攻顶"
       ],
       "campaign": {
         "code": "US073",
@@ -10870,7 +10857,8 @@
       "id": "US_85fd4d90b7",
       "display_name": "XM30（选定量产构型）",
       "mechanism_tags": [
-        "主动烟雾 ×8"
+        "主动烟雾 ×8",
+        "攻顶"
       ],
       "campaign": {
         "code": "US074",
@@ -12089,9 +12077,7 @@
       "uav_group": "",
       "id": "US_dceed15bf3",
       "display_name": "F-47",
-      "mechanism_tags": [
-        "双向数据链"
-      ],
+      "mechanism_tags": [],
       "campaign": {
         "code": "US104",
         "role": "前瞻制空",
@@ -13814,9 +13800,7 @@
       "uav_group": "",
       "id": "US_b23893184c",
       "display_name": "前沿补给站（FOB）",
-      "mechanism_tags": [
-        "主动烟雾 ×8"
-      ],
+      "mechanism_tags": [],
       "campaign": {
         "code": "US146",
         "role": "固定补给",
@@ -33627,10 +33611,8 @@
       "naval_aviation": false,
       "uav_group": "",
       "id": "US_73f040ce7b",
-      "display_name": "OA-1K Skyraider II",
-      "mechanism_tags": [
-        "双向数据链"
-      ],
+      "display_name": "OA-1K Skyraider II ⌖",
+      "mechanism_tags": [],
       "campaign": {
         "code": "US167",
         "role": "轻型特战支援",
@@ -34291,9 +34273,7 @@
       "uav_group": "loitering",
       "id": "US_ce7762e9cc",
       "display_name": "Switchblade 300 ⌖",
-      "mechanism_tags": [
-        "攻顶"
-      ],
+      "mechanism_tags": [],
       "campaign": {
         "code": "US183",
         "role": "小型巡飞弹",
@@ -35732,12 +35712,14 @@
       "naval_aviation": false,
       "uav_group": "",
       "name": "LAV-25A2",
-      "display_name": "LAV-25A2",
+      "display_name": "LAV-25A2 ⌖",
       "branch": "REC",
       "domain": "ground",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "主动烟雾 ×8"
+      ],
       "class": "SCOUT_VEH",
       "campaign": {
         "code": "US188",
@@ -35774,7 +35756,9 @@
       "domain": "ground",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "主动烟雾 ×8"
+      ],
       "class": "ATGM_VEH",
       "campaign": {
         "code": "US189",
@@ -35811,7 +35795,10 @@
       "domain": "ground",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "主动烟雾 ×8",
+        "闪光照明"
+      ],
       "class": "MORTAR",
       "campaign": {
         "code": "US190",
@@ -35850,7 +35837,9 @@
       "domain": "ground",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "主动烟雾 ×8"
+      ],
       "class": "COMMAND",
       "campaign": {
         "code": "US191",
@@ -35889,7 +35878,9 @@
       "domain": "ground",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "主动烟雾 ×8"
+      ],
       "class": "SAM_LR",
       "campaign": {
         "code": "US192",
@@ -36041,7 +36032,9 @@
       "domain": "sea",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "主动烟雾 ×16"
+      ],
       "class": "LANDING",
       "campaign": {
         "code": "US196",
@@ -36078,7 +36071,9 @@
       "domain": "sea",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "主动烟雾 ×16"
+      ],
       "class": "LANDING",
       "campaign": {
         "code": "US197",
@@ -36115,7 +36110,9 @@
       "domain": "sea",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "主动烟雾 ×16"
+      ],
       "class": "LANDING",
       "campaign": {
         "code": "US198",
@@ -36152,7 +36149,9 @@
       "domain": "sea",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "主动烟雾 ×16"
+      ],
       "class": "CARRIER",
       "campaign": {
         "code": "US199",
@@ -36189,7 +36188,9 @@
       "domain": "sea",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "主动烟雾 ×16"
+      ],
       "class": "SUPPLY",
       "campaign": {
         "code": "US200",
@@ -36226,7 +36227,9 @@
       "domain": "sea",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "主动烟雾 ×16"
+      ],
       "class": "CORVETTE",
       "campaign": {
         "code": "US201",
@@ -36263,7 +36266,10 @@
       "domain": "ground",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "指挥",
+        "主动烟雾 ×8"
+      ],
       "class": "COMMAND",
       "campaign": {
         "code": "TW001",
@@ -36300,7 +36306,9 @@
       "domain": "ground",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "主动烟雾 ×8"
+      ],
       "class": "COMMAND",
       "campaign": {
         "code": "TW002",
@@ -36339,7 +36347,9 @@
       "domain": "ground",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "主动烟雾 ×8"
+      ],
       "class": "COMMAND",
       "campaign": {
         "code": "TW003",
@@ -36378,7 +36388,9 @@
       "domain": "ground",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "主动烟雾 ×8"
+      ],
       "class": "COMMAND",
       "campaign": {
         "code": "TW004",
@@ -36415,7 +36427,9 @@
       "domain": "ground",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "主动烟雾 ×8"
+      ],
       "class": "SUPPLY",
       "campaign": {
         "code": "TW005",
@@ -36452,7 +36466,9 @@
       "domain": "ground",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "主动烟雾 ×8"
+      ],
       "class": "SUPPLY",
       "campaign": {
         "code": "TW006",
@@ -36526,7 +36542,10 @@
       "domain": "ground",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "机械化",
+        "主动烟雾 ×8"
+      ],
       "class": "INFANTRY",
       "campaign": {
         "code": "TW008",
@@ -36563,7 +36582,10 @@
       "domain": "ground",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "摩托化",
+        "主动烟雾 ×8"
+      ],
       "class": "INFANTRY",
       "campaign": {
         "code": "TW009",
@@ -36600,7 +36622,10 @@
       "domain": "ground",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "摩托化",
+        "主动烟雾 ×8"
+      ],
       "class": "INFANTRY",
       "campaign": {
         "code": "TW010",
@@ -36637,7 +36662,10 @@
       "domain": "ground",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "预备役",
+        "主动烟雾 ×8"
+      ],
       "class": "INFANTRY",
       "campaign": {
         "code": "TW011",
@@ -36674,7 +36702,10 @@
       "domain": "ground",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "机械化",
+        "主动烟雾 ×8"
+      ],
       "class": "INFANTRY",
       "campaign": {
         "code": "TW012",
@@ -36713,7 +36744,10 @@
       "domain": "ground",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "冲击大班",
+        "主动烟雾 ×8"
+      ],
       "class": "INFANTRY",
       "campaign": {
         "code": "TW013",
@@ -36750,7 +36784,10 @@
       "domain": "ground",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "警戒",
+        "主动烟雾 ×8"
+      ],
       "class": "INFANTRY",
       "campaign": {
         "code": "TW014",
@@ -36787,7 +36824,10 @@
       "domain": "ground",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "工兵",
+        "主动烟雾 ×8"
+      ],
       "class": "INF_SUPPORT",
       "campaign": {
         "code": "TW015",
@@ -36824,7 +36864,10 @@
       "domain": "ground",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "反坦克",
+        "主动烟雾 ×8"
+      ],
       "class": "INF_AT",
       "campaign": {
         "code": "TW016",
@@ -36863,7 +36906,11 @@
       "domain": "ground",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "反坦克",
+        "主动烟雾 ×8",
+        "攻顶"
+      ],
       "class": "INF_AT",
       "campaign": {
         "code": "TW017",
@@ -36900,7 +36947,10 @@
       "domain": "ground",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "反坦克",
+        "主动烟雾 ×8"
+      ],
       "class": "INF_AT",
       "campaign": {
         "code": "TW018",
@@ -36937,7 +36987,10 @@
       "domain": "ground",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "防空",
+        "主动烟雾 ×8"
+      ],
       "class": "INF_AA",
       "campaign": {
         "code": "TW019",
@@ -36974,7 +37027,10 @@
       "domain": "ground",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "火力支援",
+        "主动烟雾 ×8"
+      ],
       "class": "INF_SUPPORT",
       "campaign": {
         "code": "TW020",
@@ -37006,12 +37062,15 @@
       "naval_aviation": false,
       "uav_group": "",
       "name": "联兵营侦察班",
-      "display_name": "联兵营侦察班",
+      "display_name": "联兵营侦察班 ⌖",
       "branch": "REC",
       "domain": "ground",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "侦察",
+        "主动烟雾 ×8"
+      ],
       "class": "INFANTRY",
       "campaign": {
         "code": "TW021",
@@ -37043,12 +37102,15 @@
       "naval_aviation": false,
       "uav_group": "",
       "name": "陆军特战分队",
-      "display_name": "陆军特战分队",
+      "display_name": "陆军特战分队 ⌖",
       "branch": "REC",
       "domain": "ground",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "特战",
+        "主动烟雾 ×8"
+      ],
       "class": "INFANTRY",
       "campaign": {
         "code": "TW022",
@@ -37080,12 +37142,15 @@
       "naval_aviation": false,
       "uav_group": "",
       "name": "海龙蛙兵",
-      "display_name": "海龙蛙兵",
+      "display_name": "海龙蛙兵 ⌖",
       "branch": "REC",
       "domain": "ground",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "蛙人特种",
+        "主动烟雾 ×8"
+      ],
       "class": "INFANTRY",
       "campaign": {
         "code": "TW023",
@@ -37117,12 +37182,15 @@
       "naval_aviation": false,
       "uav_group": "",
       "name": "两栖侦搜分队",
-      "display_name": "两栖侦搜分队",
+      "display_name": "两栖侦搜分队 ⌖",
       "branch": "REC",
       "domain": "ground",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "两栖侦察",
+        "主动烟雾 ×8"
+      ],
       "class": "INFANTRY",
       "campaign": {
         "code": "TW024",
@@ -37154,12 +37222,15 @@
       "naval_aviation": false,
       "uav_group": "",
       "name": "双人狙击组",
-      "display_name": "双人狙击组",
+      "display_name": "双人狙击组 ⌖",
       "branch": "REC",
       "domain": "ground",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "精英狙击",
+        "主动烟雾 ×8"
+      ],
       "class": "INF_SUPPORT",
       "campaign": {
         "code": "TW025",
@@ -37198,7 +37269,9 @@
       "domain": "ground",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "主动烟雾 ×8"
+      ],
       "class": "MBT",
       "campaign": {
         "code": "TW026",
@@ -37237,7 +37310,9 @@
       "domain": "ground",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "主动烟雾 ×8"
+      ],
       "class": "MBT",
       "campaign": {
         "code": "TW027",
@@ -37276,7 +37351,9 @@
       "domain": "ground",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "主动烟雾 ×8"
+      ],
       "class": "MBT",
       "campaign": {
         "code": "TW028",
@@ -37315,7 +37392,9 @@
       "domain": "ground",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "主动烟雾 ×8"
+      ],
       "class": "MBT",
       "campaign": {
         "code": "TW029",
@@ -37354,7 +37433,9 @@
       "domain": "ground",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "主动烟雾 ×8"
+      ],
       "class": "LT",
       "campaign": {
         "code": "TW030",
@@ -37393,7 +37474,9 @@
       "domain": "ground",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "主动烟雾 ×8"
+      ],
       "class": "APC",
       "campaign": {
         "code": "TW031",
@@ -37432,7 +37515,9 @@
       "domain": "ground",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "主动烟雾 ×8"
+      ],
       "class": "ATGM_VEH",
       "campaign": {
         "code": "TW032",
@@ -37471,7 +37556,9 @@
       "domain": "ground",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "主动烟雾 ×8"
+      ],
       "class": "APC",
       "campaign": {
         "code": "TW033",
@@ -37510,7 +37597,9 @@
       "domain": "ground",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "主动烟雾 ×8"
+      ],
       "class": "IFV",
       "campaign": {
         "code": "TW034",
@@ -37549,7 +37638,9 @@
       "domain": "ground",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "主动烟雾 ×8"
+      ],
       "class": "APC",
       "campaign": {
         "code": "TW035",
@@ -37588,7 +37679,9 @@
       "domain": "ground",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "主动烟雾 ×8"
+      ],
       "class": "APC",
       "campaign": {
         "code": "TW036",
@@ -37625,7 +37718,9 @@
       "domain": "ground",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "主动烟雾 ×8"
+      ],
       "class": "APC",
       "campaign": {
         "code": "TW037",
@@ -37662,7 +37757,9 @@
       "domain": "ground",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "主动烟雾 ×8"
+      ],
       "class": "ATGM_VEH",
       "campaign": {
         "code": "TW038",
@@ -37694,12 +37791,14 @@
       "naval_aviation": false,
       "uav_group": "",
       "name": "悍马侦察车",
-      "display_name": "悍马侦察车",
+      "display_name": "悍马侦察车 ⌖",
       "branch": "REC",
       "domain": "ground",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "主动烟雾 ×8"
+      ],
       "class": "SCOUT_VEH",
       "campaign": {
         "code": "TW039",
@@ -37738,7 +37837,10 @@
       "domain": "ground",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "主动烟雾 ×8",
+        "闪光照明"
+      ],
       "class": "MORTAR",
       "campaign": {
         "code": "TW040",
@@ -37777,7 +37879,10 @@
       "domain": "ground",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "主动烟雾 ×8",
+        "闪光照明"
+      ],
       "class": "MORTAR",
       "campaign": {
         "code": "TW041",
@@ -37816,7 +37921,10 @@
       "domain": "ground",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "主动烟雾 ×8",
+        "烟幕弹"
+      ],
       "class": "SPG",
       "campaign": {
         "code": "TW042",
@@ -37855,7 +37963,10 @@
       "domain": "ground",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "主动烟雾 ×8",
+        "烟幕弹"
+      ],
       "class": "SPG",
       "campaign": {
         "code": "TW043",
@@ -37894,7 +38005,9 @@
       "domain": "ground",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "主动烟雾 ×8"
+      ],
       "class": "SPG",
       "campaign": {
         "code": "TW044",
@@ -37933,7 +38046,9 @@
       "domain": "ground",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "主动烟雾 ×8"
+      ],
       "class": "MLRS",
       "campaign": {
         "code": "TW045",
@@ -37972,7 +38087,9 @@
       "domain": "ground",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "主动烟雾 ×8"
+      ],
       "class": "MLRS",
       "campaign": {
         "code": "TW046",
@@ -38011,7 +38128,9 @@
       "domain": "ground",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "主动烟雾 ×8"
+      ],
       "class": "MLRS",
       "campaign": {
         "code": "TW047",
@@ -38050,7 +38169,9 @@
       "domain": "ground",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "主动烟雾 ×8"
+      ],
       "class": "MLRS",
       "campaign": {
         "code": "TW048",
@@ -38087,7 +38208,9 @@
       "domain": "ground",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "主动烟雾 ×8"
+      ],
       "class": "SAM_LR",
       "campaign": {
         "code": "TW049",
@@ -38126,7 +38249,9 @@
       "domain": "ground",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "主动烟雾 ×8"
+      ],
       "class": "SAM_LR",
       "campaign": {
         "code": "TW050",
@@ -38165,7 +38290,9 @@
       "domain": "ground",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "主动烟雾 ×8"
+      ],
       "class": "SAM_LR",
       "campaign": {
         "code": "TW051",
@@ -38204,7 +38331,9 @@
       "domain": "ground",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "主动烟雾 ×8"
+      ],
       "class": "SAM_MR",
       "campaign": {
         "code": "TW052",
@@ -38243,7 +38372,9 @@
       "domain": "ground",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "主动烟雾 ×8"
+      ],
       "class": "SHORAD",
       "campaign": {
         "code": "TW053",
@@ -38282,7 +38413,9 @@
       "domain": "ground",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "主动烟雾 ×8"
+      ],
       "class": "SHORAD",
       "campaign": {
         "code": "TW054",
@@ -38321,7 +38454,9 @@
       "domain": "ground",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "主动烟雾 ×8"
+      ],
       "class": "SAM_MR",
       "campaign": {
         "code": "TW055",
@@ -38360,7 +38495,9 @@
       "domain": "heli",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "主动烟雾 ×2"
+      ],
       "class": "HEL_ATK",
       "campaign": {
         "code": "TW056",
@@ -38399,7 +38536,9 @@
       "domain": "heli",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "主动烟雾 ×2"
+      ],
       "class": "HEL_ATK",
       "campaign": {
         "code": "TW057",
@@ -38433,12 +38572,14 @@
       "naval_aviation": false,
       "uav_group": "",
       "name": "OH-58D 奇奥瓦",
-      "display_name": "OH-58D 奇奥瓦",
+      "display_name": "OH-58D 奇奥瓦 ⌖",
       "branch": "REC",
       "domain": "heli",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "主动烟雾 ×2"
+      ],
       "class": "HEL_REC",
       "campaign": {
         "code": "TW058",
@@ -38477,7 +38618,9 @@
       "domain": "heli",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "主动烟雾 ×2"
+      ],
       "class": "HEL_TRN",
       "campaign": {
         "code": "TW059",
@@ -38516,7 +38659,9 @@
       "domain": "heli",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "主动烟雾 ×2"
+      ],
       "class": "HEL_TRN",
       "campaign": {
         "code": "TW060",
@@ -38748,7 +38893,9 @@
       "domain": "air",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "预警"
+      ],
       "class": "AWACS",
       "campaign": {
         "code": "TW066",
@@ -38782,7 +38929,7 @@
       "naval_aviation": true,
       "uav_group": "",
       "name": "P-3C 猎户座",
-      "display_name": "P-3C 猎户座",
+      "display_name": "P-3C 猎户座 ⌖",
       "branch": "NAV",
       "domain": "air",
       "prototype": false,
@@ -38821,7 +38968,7 @@
       "naval_aviation": false,
       "uav_group": "",
       "name": "红雀二型无人机",
-      "display_name": "红雀二型无人机",
+      "display_name": "红雀二型无人机 ⌖",
       "branch": "REC",
       "domain": "air",
       "prototype": false,
@@ -38860,7 +39007,7 @@
       "naval_aviation": false,
       "uav_group": "",
       "name": "锐鸢无人机",
-      "display_name": "锐鸢无人机",
+      "display_name": "锐鸢无人机 ⌖",
       "branch": "REC",
       "domain": "air",
       "prototype": false,
@@ -38904,7 +39051,9 @@
       "domain": "heli",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "主动烟雾 ×2"
+      ],
       "class": "HEL_MARITIME",
       "campaign": {
         "code": "TW070",
@@ -38943,7 +39092,9 @@
       "domain": "sea",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "主动烟雾 ×16"
+      ],
       "class": "DESTROYER",
       "campaign": {
         "code": "TW071",
@@ -38982,7 +39133,9 @@
       "domain": "sea",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "主动烟雾 ×16"
+      ],
       "class": "FRIGATE",
       "campaign": {
         "code": "TW072",
@@ -39021,7 +39174,9 @@
       "domain": "sea",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "主动烟雾 ×16"
+      ],
       "class": "FRIGATE",
       "campaign": {
         "code": "TW073",
@@ -39060,7 +39215,9 @@
       "domain": "sea",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "主动烟雾 ×16"
+      ],
       "class": "CORVETTE",
       "campaign": {
         "code": "TW074",
@@ -39099,7 +39256,9 @@
       "domain": "sea",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "主动烟雾 ×16"
+      ],
       "class": "CORVETTE",
       "campaign": {
         "code": "TW075",
@@ -39138,7 +39297,9 @@
       "domain": "sea",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "主动烟雾 ×16"
+      ],
       "class": "LANDING",
       "campaign": {
         "code": "TW076",
@@ -39177,7 +39338,9 @@
       "domain": "sea",
       "prototype": false,
       "planning_roster": true,
-      "mechanism_tags": [],
+      "mechanism_tags": [
+        "主动烟雾 ×16"
+      ],
       "class": "SUPPLY",
       "campaign": {
         "code": "TW077",

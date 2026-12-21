@@ -141,7 +141,7 @@ def main():
         scout = next(u for u in result["units"] if u["id"] == "CHI_820f78522f")
         assert "侦察FPV" in scout["tags"] and "打击FPV" not in scout["tags"]
         assert scout["abilities"][0]["overrides"]["optics"] == 210
-        assert sum(u.get("transport_squads", 0) for u in result["units"]) == 123
+        assert sum(u.get("transport_squads", 0) for u in result["units"]) == 128
         z = next(u for u in result["units"] if u["base_name"] == "ZTZ-100")
         s = z["loadouts"][0]["slots"][0]
         assert (
@@ -187,6 +187,45 @@ def main():
         for weapon in result["weapons"]:
             weapon["name"] = "改名后"
         assert model.evaluate(result)["checks"] == checks
+        # Add a named mount to a temporary Taiwanese command vehicle, then rebind it.
+        click('[data-tab="card"]')
+        click('[data-unit="TW_ST_002"]')
+        click('[data-action="add-slot"]')
+        field("query").fill("没有这种武器")
+        assert loc("#applyEdit").is_disabled() and field("choice").locator("option").count() == 0
+        click(".weapon-reset")
+        assert field("choice").locator("option").count() >= len(result["weapons"])
+        field("source").select_option(label="美台新增库")
+        assert field("choice").locator("option").count() == 47
+        field("source").select_option(label="现有挂载覆盖")
+        field("type").select_option(label="机炮与榴弹发射器")
+        field("damage").select_option(label="KE")
+        field("target").select_option(label="地面")
+        field("query").fill("tw034 mk44")
+        assert field("choice").locator("option").count() == 1
+        assert "Mk 44" in loc(".weapon-preview").inner_text()
+        field("rounds").fill("37")
+        apply()
+        assert "Mk 44" in loc(".weapon-title").last.inner_text()
+        loc('[data-action="rebind"]').last.click()
+        assert not field("rounds").count()
+        field("query").fill("w_st_aim120d")
+        field("query").press("ArrowDown")
+        field("choice").press("Enter")
+        assert "AIM-120D" in loc(".weapon-title").last.inner_text()
+        save()
+        vehicle = next(u for u in json.loads(server.DATA.read_bytes())["units"] if u["id"] == "TW_ST_002")
+        load = vehicle["loadouts"][0]
+        slot = load["slots"][-1]
+        assert slot["weapon_id"] == "W_ST_AIM120D" and not slot.get("display_name")
+        assert load["magazines"][slot["magazine"]] == 37
+        click('[data-action="add-slot"]')
+        field("query").fill("没有这种武器")
+        click("#cancelEdit")
+        click(".weapon-title")
+        assert loc("#applyEdit").is_enabled()
+        click("#cancelEdit")
+        assert not errors, errors
         print(
             "PASS name, timings, FPV add/cancel, limits, defaults, old SCV, save and reload"
         )

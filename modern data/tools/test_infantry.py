@@ -1,4 +1,4 @@
-"""离线检查中美班组、武器挂载与六国地面运兵规则。"""
+"""离线检查中美台班组、武器挂载与七方地面运兵规则。"""
 from collections import Counter
 from pathlib import Path
 import sys
@@ -15,8 +15,18 @@ def main():
     weapons = {w["id"]: w for w in doc["weapons"]}
     passengers = [u for u in units if u["fields"]["squad_size"]]
     carriers = [u for u in units if u.get("transport_squads")]
-    assert {u["country"] for u in carriers} == set(model.COUNTRIES) - {'TW'}
-    assert Counter(u["class"] for u in carriers) == {"APC": 68, "IFV": 54, "FIRE_SUPPORT": 1}
+    assert {u["country"] for u in carriers} == set(model.COUNTRIES)
+    assert Counter(u["class"] for u in carriers) == {"APC": 72, "IFV": 54, "FIRE_SUPPORT": 2}
+    assert {u["campaign"]["code"] for u in carriers if u["country"] == "TW"} == {
+        "TW031", "TW033", "TW034", "TW035", "TW036", "TW037"
+    }
+    tw = [u for u in passengers if u["country"] == "TW"]
+    assert len(tw) == 19
+    for u in tw:
+        f = u["fields"]
+        assert u["recommended_transports"] and f["hp"] == f["squad_size"]
+        assert f["speed"] == dict(reserve=15, regular=20, shock=25, elite=30)[f["training"]]
+        assert all(1 <= len(l["slots"]) <= 3 for l in u["loadouts"])
     for vehicle in units:
         eligible = vehicle["domain"] == "ground" and (vehicle["fields"]["transport_capacity"] or 0) > 0
         assert vehicle.get("transport_squads", 0) == int(eligible)
@@ -77,7 +87,7 @@ def main():
                     assert any(w["damage_type"] == "HE" and w["ground_max_m"] >= 1400 for w in arms)
                 if role == "防空":
                     assert any(w["air_max_m"] and w["helo_max_m"] for w in arms)
-    print("PASS 中美班组编成、FPV 分工、武器与六国地面整班运兵")
+    print("PASS 中美台班组编成、FPV 分工、武器与七方地面整班运兵")
 
 
 if __name__ == "__main__":
