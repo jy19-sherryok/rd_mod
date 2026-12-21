@@ -15,10 +15,10 @@ def main():
     weapons = {w["id"]: w for w in doc["weapons"]}
     passengers = [u for u in units if u["fields"]["squad_size"]]
     carriers = [u for u in units if u.get("transport_squads")]
-    assert {u["country"] for u in carriers} == set(model.COUNTRIES)
+    assert {u["country"] for u in carriers} == set(model.COUNTRIES) - {'TW'}
     assert Counter(u["class"] for u in carriers) == {"APC": 68, "IFV": 54, "FIRE_SUPPORT": 1}
     for vehicle in units:
-        eligible = vehicle["domain"] == "ground" and vehicle["fields"]["transport_capacity"] > 0
+        eligible = vehicle["domain"] == "ground" and (vehicle["fields"]["transport_capacity"] or 0) > 0
         assert vehicle.get("transport_squads", 0) == int(eligible)
         for squad in passengers:
             if squad["country"] != vehicle["country"]:

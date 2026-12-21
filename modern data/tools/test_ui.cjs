@@ -7,7 +7,7 @@ const context={document:{querySelector:element,querySelectorAll:()=>[],addEventL
 vm.createContext(context);
 vm.runInContext(fs.readFileSync(path.join(root,'brainstorm/web/ratings.js'),'utf8'),context);
 vm.runInContext(fs.readFileSync(path.join(root,'brainstorm/web/app.js'),'utf8').replace(/start\(\);\s*$/,''),context);
-context.fixture=JSON.parse(fs.readFileSync(path.join(root,'data/brainstorm.json'),'utf8'));
+context.fixture=JSON.parse(fs.readFileSync(path.join(root,'data/brainstorm_2030.json'),'utf8'));
 vm.runInContext('doc=fixture;maps();',context);
 vm.runInContext(`
  for(const [key,v,expected] of [['optics',170,'Very Good'],['sea_optics',220,'Exceptional'],
@@ -40,7 +40,7 @@ vm.runInContext(`
  target.fields.optics=120;syncUnit(target);if(target.name.endsWith(' ⌖'))throw Error('降低侦察值应移除图标');
  const smoke=target.abilities.find(a=>a.mechanism_id==='smoke_land');smoke.overrides.capacity=3;syncUnit(target);
  if(!target.tags.includes('主动烟雾 ×3')||target.active_smoke_count!==3)throw Error('烟雾数量未同步');
- if(target.branch!=='SPECIAL'||!target.tags.includes('电子战'))throw Error('电战特种分类');
+ if(target.branch!=='VHC'||!target.tags.includes('电子战'))throw Error('电战车辆分类');
  const payload=doc.units.find(u=>u.tags.includes('双向数据链'));
  if(!payload)throw Error('缺少数据链载荷');
  compareIds=[doc.units.find(u=>u.base_name==='M1A2').id,doc.units.find(u=>u.base_name==='T-90M').id];
@@ -61,4 +61,21 @@ vm.runInContext(`
  renderCompare();compareLoads[compareIds[0]]=1;renderCompare();
 `,context);
 assert(element('#compareBody').innerHTML.includes('直攻反坦克'));
-console.log('PASS: 侦察图标动态阈值、烟雾库存标签、电子战特种分类、跨国compare、只看差异与替代挂载切换');
+vm.runInContext(`
+ meta={unit:Object.keys(doc.units[0].fields).map(key=>({key,label:key}))};
+ doc.units.forEach(syncUnit);
+ for(const side of ['CHI','US','TW']){
+  country=side;category='ALL';$('#search').value='';renderList();
+  const expected=side==='TW'?77:154;
+  if(($('#unitList').innerHTML.match(/data-unit=/g)||[]).length!==expected)throw Error('主表 '+side);
+ }
+ for(const [code,expect] of [['TW064','经国号'],['US-MLR12','NMESIS'],['AUX01','TYPE 071'],['H-6N','H-6N']]){
+  country='';$('#search').value=code;renderList();
+  if(!$('#unitList').innerHTML.includes(expect))throw Error('战役搜索 '+code);
+ }
+ for(const item of doc.units.filter(v=>v.campaign)){
+  selected=item.id;loadoutIndex=0;
+  if(!card(item).includes(item.campaign.code))throw Error('缺少编号 '+item.id);
+ }
+`,context);
+console.log('PASS: 侦察图标动态阈值、烟雾库存标签、电子战车辆分类、战役编号搜索、跨国compare、只看差异与替代挂载切换');

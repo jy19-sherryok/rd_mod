@@ -34,3 +34,5 @@
 .fpv-list b{font-variant-numeric:tabular-nums}
 #editForm{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(max-width:680px){#editForm,.fpv-list{grid-template-columns:1fr}}
+.countries{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.countries button:first-child{grid-column:auto}.categories{overflow-y:auto}.unit-summary .campaign-info{line-height:1.65;color:#cfe2bc;overflow-wrap:anywhere}
+.campaign-extra{padding:12px 16px;font-size:12px;line-height:1.6;color:#cfe2bc}.campaign-extra summary{cursor:pointer}.campaign-extra p{margin:12px 0}

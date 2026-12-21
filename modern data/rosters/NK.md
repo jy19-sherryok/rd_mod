@@ -1,8 +1,8 @@
 # 朝鲜：2030装备名录
 
-规划主表176，完整候选180。数值初稿已进入brainstorm。
+规划主表176，完整候选180。新条目可按编号在 Brainstorm 查询。
 
-⌖ 为对地侦察≥Very Good；特种优先归栏，其他海军航空归NAV并保留air/heli类型。
+⌖ 表示对地侦察达到 Very Good。美国和台军的编制关联用于剧本选角。
 
 ## 后勤与指挥
 
@@ -48,6 +48,7 @@
 | 工农赤卫队 | INFANTRY | ground | 主表 | false | 主动烟雾 ×8 |
 | 预备役步兵 | INFANTRY | ground | 主表 | false | 主动烟雾 ×8 |
 | 民防守备队 | INFANTRY | ground | 主表 | false | 主动烟雾 ×8 |
+| 渗透分队 ⌖ | INFANTRY | ground | 主表 | false | 主动烟雾 ×8 |
 | RPG-7反坦克组 | INF_AT | ground | 主表 | false | 主动烟雾 ×8；攻顶；双向数据链 |
 | RPG-7改进弹组 | INF_AT | ground | 主表 | false | 主动烟雾 ×8；攻顶；双向数据链 |
 | 无后坐力炮组 | INF_AT | ground | 主表 | false | 主动烟雾 ×8；攻顶；双向数据链 |
@@ -58,6 +59,8 @@
 | Strela便携防空组 | INF_AA | ground | 主表 | false | 主动烟雾 ×8 |
 | Igla便携防空组 | INF_AA | ground | 主表 | false | 主动烟雾 ×8 |
 | HT-16PGJ防空组 | INF_AA | ground | 主表 | false | 主动烟雾 ×8 |
+| 战斗工兵 | INF_SUPPORT | ground | 主表 | false | 主动烟雾 ×8；工兵 |
+| 突击工兵 | INF_SUPPORT | ground | 主表 | false | 主动烟雾 ×8；工兵 |
 | 火箭火力组 | INF_SUPPORT | ground | 主表 | false | 主动烟雾 ×8 |
 | 自动榴弹发射器组 | INF_SUPPORT | ground | 主表 | false | 主动烟雾 ×8 |
 | 重机枪组 | INF_SUPPORT | ground | 主表 | false | 主动烟雾 ×8 |
@@ -104,9 +107,6 @@
 | Type 63输送车 | APC | ground | 主表 | false | 主动烟雾 ×8 |
 | M1992履带输送车 | APC | ground | 主表 | false | 主动烟雾 ×8 |
 | M2020 8x8装甲输送车 | APC | ground | 主表 | false | 主动烟雾 ×8 |
-| BRDM-2 ⌖ | SCOUT_VEH | ground | 主表 | false | 主动烟雾 ×8 |
-| M1992轮式侦察车 ⌖ | SCOUT_VEH | ground | 主表 | false | 主动烟雾 ×8 |
-| VTT-323侦察角色卡 ⌖ | SCOUT_VEH | ground | 主表 | false | 主动烟雾 ×8 |
 | Bulsae-4导弹车 | ATGM_VEH | ground | 主表 | false | 主动烟雾 ×8 |
 | M2020 8x8反坦克车 | ATGM_VEH | ground | 主表 | false | 主动烟雾 ×8 |
 | BRDM-2反坦克车 | ATGM_VEH | ground | 主表 | false | 主动烟雾 ×8 |
@@ -118,6 +118,7 @@
 | ZU-23卡车 | FIRE_SUPPORT | ground | 主表 | false | 主动烟雾 ×8 |
 | B-10无后坐力炮车 | FIRE_SUPPORT | ground | 主表 | false | 主动烟雾 ×8 |
 | SPG-9无后坐力炮车 | FIRE_SUPPORT | ground | 主表 | false | 主动烟雾 ×8 |
+| 电子干扰车辆（型号待定） ⌖ | EW_GROUND | ground | 备选 | false | 主动烟雾 ×8；电子战 |
 | 朝鲜无线电FPV无人机 ⌖ | FPV | air | 主表 | false | FPV；攻顶 |
 | 朝鲜巡飞反装甲弹 ⌖ | LOITERING | air | 主表 | false | 攻顶 |
 
@@ -150,6 +151,8 @@
 | M1985轻型火箭炮 | MLRS | ground | 主表 | false | 主动烟雾 ×8 |
 | 新型240mm制导火箭炮 | MLRS | ground | 主表 | false | 主动烟雾 ×8 |
 | 卡车伪装火箭炮 | MLRS | ground | 主表 | false | 主动烟雾 ×8 |
+| An-2灭火任务适配 | FIREFIGHTER | air | 备选 | false | 灭火 |
+| Il-76预警改装机（能力待核） | AWACS | air | 备选 | false | 预警 |
 
 ## 防空
 
@@ -196,10 +199,6 @@
 | Su-25 | ATTACKER | air | 主表 | false | 双向数据链 |
 | Q-5（库存/存续待核） | ATTACKER | air | 备选 | false | 双向数据链 |
 | H-5/Il-28（常规战术适配） | BOMBER | air | 主表 | false | 双向数据链 |
-| Saetbyol-9 | UCAV | air | 主表 | false | 双向数据链 |
-| Saetbyol-4 ⌖ | UAV_ISR | air | 主表 | false |  |
-| 战术侦察无人机 ⌖ | UAV_ISR | air | 主表 | false |  |
-| 小型固定翼侦察无人机（型号待定） ⌖ | UAV_SMALL | air | 主表 | false |  |
 
 ## 海军
 
@@ -218,18 +217,19 @@
 | Kongbang气垫登陆艇 | LANDING | sea | 主表 | false | 主动烟雾 ×16 |
 | Hantae登陆艇 | LANDING | sea | 主表 | false | 主动烟雾 ×16 |
 
-## 特种
+## 侦察
 
 | 平台/角色 | 类别 | 平台类型 | 位置 | prototype | 说明 |
 |---|---|---|---|---|---|
+| BRDM-2 ⌖ | SCOUT_VEH | ground | 主表 | false | 主动烟雾 ×8 |
+| M1992轮式侦察车 ⌖ | SCOUT_VEH | ground | 主表 | false | 主动烟雾 ×8 |
+| VTT-323侦察角色卡 ⌖ | SCOUT_VEH | ground | 主表 | false | 主动烟雾 ×8 |
+| Saetbyol-9 | UCAV | air | 主表 | false | 双向数据链 |
+| Saetbyol-4 ⌖ | UAV_ISR | air | 主表 | false |  |
+| 战术侦察无人机 ⌖ | UAV_ISR | air | 主表 | false |  |
 | 轻步兵旅侦察组 ⌖ | INFANTRY | ground | 主表 | false | 主动烟雾 ×8；打击FPV |
 | 军级侦察组 ⌖ | INFANTRY | ground | 主表 | false | 主动烟雾 ×8；打击FPV |
 | 特战侦察组 ⌖ | INFANTRY | ground | 主表 | false | 主动烟雾 ×8；打击FPV |
-| 渗透分队 ⌖ | INFANTRY | ground | 主表 | false | 主动烟雾 ×8 |
 | 狙击侦察组 ⌖ | INFANTRY | ground | 主表 | false | 主动烟雾 ×8；打击FPV |
-| 战斗工兵 | INF_SUPPORT | ground | 主表 | false | 主动烟雾 ×8；工兵 |
-| 突击工兵 | INF_SUPPORT | ground | 主表 | false | 主动烟雾 ×8；工兵 |
-| 电子干扰车辆（型号待定） ⌖ | EW_GROUND | ground | 备选 | false | 主动烟雾 ×8；电子战 |
-| An-2灭火任务适配 | FIREFIGHTER | air | 备选 | false | 灭火 |
 | 朝鲜打击FPV操作组 ⌖ | INF_SUPPORT | ground | 主表 | false | 主动烟雾 ×8；打击FPV |
-| Il-76预警改装机（能力待核） | AWACS | air | 备选 | false | 预警 |
+| 小型固定翼侦察无人机（型号待定） ⌖ | UAV_SMALL | air | 主表 | false |  |

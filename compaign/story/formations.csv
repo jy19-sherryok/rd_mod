@@ -79,7 +79,7 @@ CN-M3,红,中国大陆,CHI,海军陆战队,陆战队,陆战第3旅,旅,两栖部
 CN-M4,红,中国大陆,CHI,海军陆战队,陆战队,陆战第4旅,旅,两栖部队,主线,棋子,陆战步兵营，直升机运力需另行解锁,海军陆战队冲击班,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E5%9B%BD%E4%BA%BA%E6%B0%91%E8%A7%A3%E6%94%BE%E5%86%9B%E6%B5%B7%E5%86%9B%E9%99%86%E6%88%98%E9%98%9F,https://media.defense.gov/2024/dec/18/2003615520/-1/-1/0/military-and-security-developments-involving-the-peoples-republic-of-china-2024.pdf#page=72
 CN-M5,红,中国大陆,CHI,海军陆战队,陆战队,陆战第5旅,旅,两栖部队,扩展,备选,陆战加强营，保留两栖车辆,海军陆战队冲击班,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E5%9B%BD%E4%BA%BA%E6%B0%91%E8%A7%A3%E6%94%BE%E5%86%9B%E6%B5%B7%E5%86%9B%E9%99%86%E6%88%98%E9%98%9F,https://media.defense.gov/2024/dec/18/2003615520/-1/-1/0/military-and-security-developments-involving-the-peoples-republic-of-china-2024.pdf#page=72
 CN-M6,红,中国大陆,CHI,海军陆战队,陆战队,陆战第6旅,旅,两栖部队,扩展,备选,陆战步兵营，直升机运力需另行解锁,海军陆战队冲击班,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E5%9B%BD%E4%BA%BA%E6%B0%91%E8%A7%A3%E6%94%BE%E5%86%9B%E6%B5%B7%E5%86%9B%E9%99%86%E6%88%98%E9%98%9F,https://media.defense.gov/2024/dec/18/2003615520/-1/-1/0/military-and-security-developments-involving-the-peoples-republic-of-china-2024.pdf#page=72
-CN-M7,红,中国大陆,CHI,海军陆战队,陆战队,陆战第7旅,旅,两栖部队,主线,棋子,蛟龙侦察分队，按任务撤离,蛟龙蛙人特战分队,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E5%9B%BD%E4%BA%BA%E6%B0%91%E8%A7%A3%E6%94%BE%E5%86%9B%E6%B5%B7%E5%86%9B%E9%99%86%E6%88%98%E9%98%9F,https://media.defense.gov/2024/dec/18/2003615520/-1/-1/0/military-and-security-developments-involving-the-peoples-republic-of-china-2024.pdf#page=72
+CN-M7,红,中国大陆,CHI,海军陆战队,陆战队,陆战第7旅,旅,两栖部队,主线,棋子,蛟龙侦察分队，按任务撤离,武装侦察班,。蛙人卡已撤，暂借武装侦察班表示。,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E5%9B%BD%E4%BA%BA%E6%B0%91%E8%A7%A3%E6%94%BE%E5%86%9B%E6%B5%B7%E5%86%9B%E9%99%86%E6%88%98%E9%98%9F,https://media.defense.gov/2024/dec/18/2003615520/-1/-1/0/military-and-security-developments-involving-the-peoples-republic-of-china-2024.pdf#page=72
 CN-MA,红,中国大陆,CHI,海军陆战队,陆战航空兵,陆战队航空兵旅,旅型,两栖部队,主线,合编,与陆战营共享机降名额,Z-8L,,按编制类型推演,https://www.mod.gov.cn/gfbw/tp_214132/zgjr/4889462.html,https://www.mod.gov.cn/gfbw/wzll/hj/4912438.html
 CN-DD3,红,中国大陆,CHI,东部战区海军,海军,驱逐舰第3支队,支队,海峡舰队,首发,棋子,抽混合驱逐舰编队,Type 052D,公开序列可能滞后，舰艇分配另定,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E5%9B%BD%E4%BA%BA%E6%B0%91%E8%A7%A3%E6%94%BE%E5%86%9B%E4%B8%9C%E9%83%A8%E6%88%98%E5%8C%BA%E6%B5%B7%E5%86%9B,
 CN-DD6,红,中国大陆,CHI,东部战区海军,海军,驱逐舰第6支队,支队,海峡舰队,主线,棋子,抽混合驱逐舰编队,Type 052D,公开序列可能滞后，舰艇分配另定,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E5%9B%BD%E4%BA%BA%E6%B0%91%E8%A7%A3%E6%94%BE%E5%86%9B%E4%B8%9C%E9%83%A8%E6%88%98%E5%8C%BA%E6%B5%B7%E5%86%9B,
@@ -161,107 +161,107 @@ CN-GL,红,中国大陆,CHI,联勤保障部队,后勤,桂林联勤保障中心,�
 CN-RO,红,中国大陆,CHI,民用运力动员,运输,民用滚装船运输队,船队,动员与补给,主线,事件,提供一次普通部队海运，不授予两栖属性,,,按运力推演,https://www.mod.gov.cn/gfbw/wzll/yw_214068/4823106.html?big=fan,https://www.mod.gov.cn/gfbw/jmsd/4842222.html
 CN-CG,红,中国大陆,CHI,中国海警,海警,福建海警舰艇编队,编队,海上接触,首发,事件,序章巡查与避碰选择,,,公开称谓,https://www.ccg.gov.cn/hjyw/202512/t20251219_2902.html,https://www.ccg.gov.cn/hjyw/202512/t20251229_2921.html
 CN-MS,红,中国大陆,CHI,福建海事,海事,海巡06轮,单舰,海上接触,首发,事件,商船搜救支线，影响民船可用率,,,官方列名,https://jtyst.fujian.gov.cn/fjgh/ghzxxxgk/ghzxywdt/202209/t20220909_5989881.html,
-TW-C6,蓝,台湾,剧本专用待建,陆军司令部,陆军,第6军团指挥部,军团,本岛守备,首发,上级,作为地区增援列表与对白来源,,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
-TW-B269,蓝,台湾,剧本专用待建,第6军团,陆军,联合兵种第269旅,旅,本岛守备,首发,棋子,机步为主的联兵营，配战车连,,按2026年新名称，旧机步旅和装甲旅不重复列入,研究列名,https://www.mnd.gov.tw/File/59752#page=11,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D
-TW-B542,蓝,台湾,剧本专用待建,第6军团,陆军,联合兵种第542旅,旅,本岛守备,首发,棋子,战车为主的联兵营，保留步兵支援,,按2026年新名称，旧机步旅和装甲旅不重复列入,研究列名,https://www.mnd.gov.tw/File/59752#page=11,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D
-TW-B584,蓝,台湾,剧本专用待建,第6军团,陆军,联合兵种第584旅,旅,本岛守备,主线,棋子,装甲预备营，补充成本较高,,按2026年新名称，旧机步旅和装甲旅不重复列入,研究列名,https://www.mnd.gov.tw/File/59752#page=11,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D
-TW-I109,蓝,台湾,剧本专用待建,第6军团,陆军,步兵第109旅,旅,本岛守备,首发,棋子,固定守备营，保留迫击炮,,动员满编程度按剧本调整,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D%E6%AD%A5%E5%85%B5%E7%AC%AC%E4%B8%80%E3%80%87%E4%B9%9D%E6%97%85,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D
-TW-I153,蓝,台湾,剧本专用待建,第6军团,陆军,步兵第153旅,旅,本岛守备,主线,棋子,动员轻步兵营，低价补员,,动员满编程度按剧本调整,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D%E6%AD%A5%E5%85%B5%E7%AC%AC%E4%B8%80%E4%BA%94%E4%B8%89%E6%97%85,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D
-TW-I206,蓝,台湾,剧本专用待建,第6军团,陆军,步兵第206旅,旅,本岛守备,主线,棋子,加强守备营，附反坦克组,,动员满编程度按剧本调整,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D%E6%AD%A5%E5%85%B5%E7%AC%AC%E4%BA%8C%E3%80%87%E5%85%AD%E6%97%85,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D
-TW-I249,蓝,台湾,剧本专用待建,第6军团,陆军,步兵第249旅,旅,本岛守备,扩展,备选,替补营，接替已撤编的守备群,,地区归属与战时编配待复核,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
-TW-ART21,蓝,台湾,剧本专用待建,第6军团,陆军,炮兵第21指挥部,指挥部,本岛守备,主线,棋子,抽编独立炮兵营，受补给点限制,,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
-TW-EN53,蓝,台湾,剧本专用待建,第6军团,陆军,工兵第53群,群,本岛守备,主线,合编,向本军团附加工兵连,,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
-TW-CB33,蓝,台湾,剧本专用待建,第6军团,陆军,化学兵第33群,群,本岛守备,扩展,事件,工业事故救灾支线，修复战区设施,,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
-TW-C10,蓝,台湾,剧本专用待建,陆军司令部,陆军,第10军团指挥部,军团,本岛守备,首发,上级,作为地区增援列表与对白来源,,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
-TW-B234,蓝,台湾,剧本专用待建,第10军团,陆军,联合兵种第234旅,旅,本岛守备,首发,棋子,机步为主的联兵营，配战车连,,按2026年新名称，旧机步旅和装甲旅不重复列入,研究列名,https://www.mnd.gov.tw/File/59752#page=11,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D
-TW-B586,蓝,台湾,剧本专用待建,第10军团,陆军,联合兵种第586旅,旅,本岛守备,首发,棋子,战车为主的联兵营，保留步兵支援,,按2026年新名称，旧机步旅和装甲旅不重复列入,研究列名,https://www.mnd.gov.tw/File/59752#page=11,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D
-TW-I101,蓝,台湾,剧本专用待建,第10军团,陆军,步兵第101旅,旅,本岛守备,首发,棋子,固定守备营，保留迫击炮,,动员满编程度按剧本调整,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
-TW-I104,蓝,台湾,剧本专用待建,第10军团,陆军,步兵第104旅,旅,本岛守备,主线,棋子,动员轻步兵营，低价补员,,动员满编程度按剧本调整,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
-TW-I257,蓝,台湾,剧本专用待建,第10军团,陆军,步兵第257旅,旅,本岛守备,主线,棋子,加强守备营，附反坦克组,,动员满编程度按剧本调整,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
-TW-I302,蓝,台湾,剧本专用待建,第10军团,陆军,步兵第302旅,旅,本岛守备,扩展,备选,替补营，接替已撤编的守备群,,动员满编程度按剧本调整,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
-TW-ART58,蓝,台湾,剧本专用待建,第10军团,陆军,炮兵第58指挥部,指挥部,本岛守备,主线,棋子,抽编独立炮兵营，受补给点限制,,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
-TW-EN52,蓝,台湾,剧本专用待建,第10军团,陆军,工兵第52群,群,本岛守备,主线,合编,向本军团附加工兵连,,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
-TW-CB36,蓝,台湾,剧本专用待建,第10军团,陆军,化学兵第36群,群,本岛守备,扩展,事件,工业事故救灾支线，修复战区设施,,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
-TW-C8,蓝,台湾,剧本专用待建,陆军司令部,陆军,第8军团指挥部,军团,本岛守备,首发,上级,作为地区增援列表与对白来源,,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
-TW-B333,蓝,台湾,剧本专用待建,第8军团,陆军,联合兵种第333旅,旅,本岛守备,首发,棋子,机步为主的联兵营，配战车连,,按2026年新名称，旧机步旅和装甲旅不重复列入,研究列名,https://www.mnd.gov.tw/File/59752#page=11,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D
-TW-B564,蓝,台湾,剧本专用待建,第8军团,陆军,联合兵种第564旅,旅,本岛守备,首发,棋子,战车为主的联兵营，保留步兵支援,,按2026年新名称，旧机步旅和装甲旅不重复列入,研究列名,https://www.mnd.gov.tw/File/59752#page=11,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D
-TW-I203,蓝,台湾,剧本专用待建,第8军团,陆军,步兵第203旅,旅,本岛守备,首发,棋子,固定守备营，保留迫击炮,,动员满编程度按剧本调整,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
-TW-I117,蓝,台湾,剧本专用待建,第8军团,陆军,步兵第117旅,旅,本岛守备,主线,棋子,动员轻步兵营，低价补员,,动员满编程度按剧本调整,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
-TW-I137,蓝,台湾,剧本专用待建,第8军团,陆军,步兵第137旅,旅,本岛守备,主线,棋子,加强守备营，附反坦克组,,动员满编程度按剧本调整,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
-TW-ART43,蓝,台湾,剧本专用待建,第8军团,陆军,炮兵第43指挥部,指挥部,本岛守备,主线,棋子,抽编独立炮兵营，受补给点限制,,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
-TW-EN54,蓝,台湾,剧本专用待建,第8军团,陆军,工兵第54群,群,本岛守备,主线,合编,向本军团附加工兵连,,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
-TW-CB39,蓝,台湾,剧本专用待建,第8军团,陆军,化学兵第39群,群,本岛守备,扩展,事件,工业事故救灾支线，修复战区设施,,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
-TW-D0,蓝,台湾,剧本专用待建,第6军团,陆军,关渡地区指挥部,指挥部,本岛守备,主线,棋子,地区守备营，固定防御加成,,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
-TW-D1,蓝,台湾,剧本专用待建,第6军团,陆军,兰阳地区指挥部,指挥部,本岛守备,主线,棋子,地区联兵营，有限车辆,,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
-TW-D2,蓝,台湾,剧本专用待建,陆军司令部,陆军,花东防卫指挥部,指挥部,本岛守备,首发,棋子,抽编地区守备群，扣除独立台东部分,,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
-TW-D3,蓝,台湾,剧本专用待建,花东防卫指挥部,陆军,台东地区指挥部,指挥部,本岛守备,主线,棋子,轻装联兵营，补充受限,,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
-TW-D4,蓝,台湾,剧本专用待建,陆军司令部,陆军,澎湖防卫指挥部,指挥部,离岛守备,首发,棋子,澎湖独立守备群，合并小岛驻军,,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
-TW-D5,蓝,台湾,剧本专用待建,陆军司令部,陆军,金门防卫指挥部,指挥部,离岛守备,首发,棋子,金门守备群，合并附属小岛与炮兵,,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
-TW-D6,蓝,台湾,剧本专用待建,陆军司令部,陆军,马祖防卫指挥部,指挥部,离岛守备,首发,事件,图外支线，选择撤运或继续维持,,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
-TW-D7,蓝,台湾,剧本专用待建,陆军司令部,陆军,东引地区指挥部,指挥部,离岛守备,首发,事件,图外通信事件，影响战报完整度,,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
-TW-GD0,蓝,台湾,剧本专用待建,金门防卫指挥部,陆军,金门守备大队,大队,离岛守备,首发,合编,并入金门守备群 TW-D5,,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
-TW-GD1,蓝,台湾,剧本专用待建,金门防卫指挥部,陆军,烈屿守备大队,大队,离岛守备,首发,合编,并入金门守备群 TW-D5,,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
-TW-GD2,蓝,台湾,剧本专用待建,金门防卫指挥部,陆军,金门混合炮兵营,营,离岛守备,首发,合编,并入金门守备群 TW-D5,,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
-TW-GD3,蓝,台湾,剧本专用待建,马祖防卫指挥部,陆军,南竿守备大队,大队,离岛守备,首发,合编,计入马祖事件 TW-D6，不额外生成棋子,,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
-TW-GD4,蓝,台湾,剧本专用待建,马祖防卫指挥部,陆军,莒光守备大队,大队,离岛守备,首发,合编,计入马祖事件 TW-D6，不额外生成棋子,,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
-TW-GD5,蓝,台湾,剧本专用待建,马祖防卫指挥部,陆军,北高守备大队,大队,离岛守备,首发,合编,计入马祖事件 TW-D6，不额外生成棋子,,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
-TW-LOG1,蓝,台湾,剧本专用待建,陆军后勤指挥部,后勤,第1地区支援指挥部,指挥部,动员与补给,主线,合编,按地区计入补给与保修额度,,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,https://www.mnd.gov.tw/File/46772#page=2
-TW-LOG2,蓝,台湾,剧本专用待建,陆军后勤指挥部,后勤,第2地区支援指挥部,指挥部,动员与补给,主线,合编,按地区计入补给与保修额度,,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,https://www.mnd.gov.tw/File/46772#page=2
-TW-LOG3,蓝,台湾,剧本专用待建,陆军后勤指挥部,后勤,第3地区支援指挥部,指挥部,动员与补给,主线,合编,按地区计入补给与保修额度,,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,https://www.mnd.gov.tw/File/46772#page=2
-TW-LOG4,蓝,台湾,剧本专用待建,陆军后勤指挥部,后勤,第4地区支援指挥部,指挥部,动员与补给,主线,合编,按地区计入补给与保修额度,,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,https://www.mnd.gov.tw/File/46772#page=2
-TW-LOG5,蓝,台湾,剧本专用待建,陆军后勤指挥部,后勤,第5地区支援指挥部,指挥部,动员与补给,主线,合编,按地区计入补给与保修额度,,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,https://www.mnd.gov.tw/File/46772#page=2
-TW-R0,蓝,台湾,剧本专用待建,后备指挥部,后备,北部地区后备指挥部,指挥部,动员与补给,主线,事件,将县市后备单位折算为地区动员次数,,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
-TW-MP0,蓝,台湾,剧本专用待建,宪兵指挥部,宪兵,宪兵第202指挥部,指挥部,动员与补给,主线,棋子,抽编宪兵营，承担城市警卫剧情,,,官方列名,https://afpc.mnd.gov.tw/AboutUs/About_Info.aspx?CID=4&ID=30012,
-TW-R1,蓝,台湾,剧本专用待建,后备指挥部,后备,中部地区后备指挥部,指挥部,动员与补给,主线,事件,将县市后备单位折算为地区动员次数,,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
-TW-MP1,蓝,台湾,剧本专用待建,宪兵指挥部,宪兵,宪兵第203指挥部,指挥部,动员与补给,主线,合编,抽警卫连并入地区守备群,,,官方列名,https://afpc.mnd.gov.tw/AboutUs/About_Info.aspx?CID=4&ID=30012,
-TW-R2,蓝,台湾,剧本专用待建,后备指挥部,后备,南部地区后备指挥部,指挥部,动员与补给,主线,事件,将县市后备单位折算为地区动员次数,,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
-TW-MP2,蓝,台湾,剧本专用待建,宪兵指挥部,宪兵,宪兵第204指挥部,指挥部,动员与补给,主线,合编,抽警卫连并入地区守备群,,,官方列名,https://afpc.mnd.gov.tw/AboutUs/About_Info.aspx?CID=4&ID=30012,
-TW-MP3,蓝,台湾,剧本专用待建,宪兵指挥部,宪兵,宪兵第205指挥部,指挥部,动员与补给,主线,合编,抽警卫连并入地区守备群,,,官方列名,https://afpc.mnd.gov.tw/AboutUs/About_Info.aspx?CID=4&ID=30012,
-TW-AV0,蓝,台湾,剧本专用待建,航空特战指挥部,陆航,航空第601旅,旅,空降与特战,主线,棋子,攻击直升机中队,,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
-TW-AV1,蓝,台湾,剧本专用待建,航空特战指挥部,陆航,航空第602旅,旅,空降与特战,主线,棋子,直升机混合中队,,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
-TW-AV2,蓝,台湾,剧本专用待建,航空特战指挥部,特战,特种作战指挥部,指挥部,空降与特战,主线,棋子,特战连，任务后撤编,,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
-TW-AV3,蓝,台湾,剧本专用待建,航空特战指挥部,特战,陆军第101两栖侦察营,营,两栖部队,主线,棋子,离岛侦察分队，不共享陆战队库存,,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
-TW-M0,蓝,台湾,剧本专用待建,海军陆战队指挥部,陆战队,陆战第66旅,旅,两栖部队,首发,棋子,陆战机步营,,,官方列名,https://navy.mnd.gov.tw/aboutus/Partner_Info.aspx?AID=30328&ID=30151,
-TW-M1,蓝,台湾,剧本专用待建,海军陆战队指挥部,陆战队,陆战第99旅,旅,两栖部队,首发,棋子,陆战加强营,,,官方列名,https://navy.mnd.gov.tw/PolicyRoom/Policy_Info.aspx?CID=30243&ID=7&PID=131,
-TW-M2,蓝,台湾,剧本专用待建,海军陆战队指挥部,陆战队,两栖侦搜大队,大队,两栖部队,主线,棋子,限量两栖侦察分队,,,官方列名,https://navy.mnd.gov.tw/PolicyRoom/Policy_Info.aspx?CID=30243&ID=7&PID=124,
-TW-M3,蓝,台湾,剧本专用待建,海军陆战队指挥部,陆战队,防空警卫群,群,两栖部队,主线,合编,为陆战营提供警卫与近程防空,,,官方列名,https://navy.mnd.gov.tw/PolicyRoom/Policy_Info.aspx?CID=30243&ID=7&PID=133,
-TW-M4,蓝,台湾,剧本专用待建,海军陆战队指挥部,陆战队,战斗支援大队,大队,两栖部队,主线,合编,分配工兵、补运和维修卡,,,官方列名,https://navy.mnd.gov.tw/PolicyRoom/Policy_Info.aspx?CID=30243&ID=7&PID=122,
-TW-N124,蓝,台湾,剧本专用待建,舰队指挥部,海军,海军第124舰队,舰队,海峡舰队,首发,棋子,护航分队,,舰型、数量与具体改编另核,官方列名,https://navy.mnd.gov.tw/AboutUs/Partner_List.aspx?ID=30029,
-TW-N131,蓝,台湾,剧本专用待建,舰队指挥部,海军,海军第131舰队,舰队,海峡舰队,首发,棋子,轻型舰艇分队,,舰型、数量与具体改编另核,官方列名,https://navy.mnd.gov.tw/AboutUs/Partner_List.aspx?ID=30029,https://navy.mnd.gov.tw/AboutUs/Partner_Info.aspx?AID=30050&ID=30029
-TW-N146,蓝,台湾,剧本专用待建,舰队指挥部,海军,海军第146舰队,舰队,海峡舰队,首发,棋子,多用途护卫舰群,,舰型、数量与具体改编另核,官方列名,https://navy.mnd.gov.tw/AboutUs/Partner_List.aspx?ID=30029,
-TW-N151,蓝,台湾,剧本专用待建,舰队指挥部,海军,海军第151舰队,舰队,海峡舰队,主线,事件,一次运补与撤离选择,,舰型、数量与具体改编另核,官方列名,https://navy.mnd.gov.tw/AboutUs/Partner_List.aspx?ID=30029,
-TW-N168,蓝,台湾,剧本专用待建,舰队指挥部,海军,海军第168舰队,舰队,海峡舰队,主线,棋子,大型水面舰分队,,舰型、数量与具体改编另核,官方列名,https://navy.mnd.gov.tw/AboutUs/Partner_List.aspx?ID=30029,
-TW-N192,蓝,台湾,剧本专用待建,舰队指挥部,海军,海军第192舰队,舰队,海峡舰队,主线,事件,一次航路恢复事件,,舰型、数量与具体改编另核,官方列名,https://navy.mnd.gov.tw/AboutUs/Partner_List.aspx?ID=30029,
-TW-N256,蓝,台湾,剧本专用待建,舰队指挥部,海军,海军第256战队,战队,海峡舰队,主线,事件,一次水下接触事件,,舰型、数量与具体改编另核,官方列名,https://navy.mnd.gov.tw/AboutUs/Partner_List.aspx?ID=30029,
-TW-NB0,蓝,台湾,剧本专用待建,舰队指挥部,海军,反潜航空指挥部,指挥部,海峡舰队,主线,事件,提供一次海上巡逻情报,,,官方列名,https://navy.mnd.gov.tw/AboutUs/Partner_List.aspx?ID=30029,
-TW-NB1,蓝,台湾,剧本专用待建,舰队指挥部,海军,金门基地指挥部,指挥部,离岛守备,主线,合编,并入同名地区守备或图外事件,,,官方列名,https://navy.mnd.gov.tw/AboutUs/Partner_List.aspx?ID=30029,
-TW-NB2,蓝,台湾,剧本专用待建,舰队指挥部,海军,马祖基地指挥部,指挥部,离岛守备,主线,合编,并入同名地区守备或图外事件,,,官方列名,https://navy.mnd.gov.tw/AboutUs/Partner_List.aspx?ID=30029,
-TW-NB3,蓝,台湾,剧本专用待建,舰队指挥部,海军,东引基地指挥部,指挥部,离岛守备,主线,合编,并入同名地区守备或图外事件,,,官方列名,https://navy.mnd.gov.tw/AboutUs/Partner_List.aspx?ID=30029,
-TW-W1,蓝,台湾,剧本专用待建,空军司令部,空军,空军第1战术战斗机联队,联队,海峡空情,首发,棋子,轻型战机分队,,,官方列名,https://air.mnd.gov.tw/TW/Unit/AirUnit_Detail.aspx?CID=6&FID=4&ID=13,
-TW-W2,蓝,台湾,剧本专用待建,空军司令部,空军,空军第2战术战斗机联队,联队,海峡空情,首发,棋子,幻象截击机分队,,,官方列名,https://air.mnd.gov.tw/TW/News/News_Detail.aspx?CID=48&ID=55422,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E7%A9%BA%E8%BB%8D
-TW-W3,蓝,台湾,剧本专用待建,空军司令部,空军,空军第3战术战斗机联队,联队,海峡空情,主线,棋子,本地战斗机增援,,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E7%A9%BA%E8%BB%8D,https://www.mnd.gov.tw/en/File/17143#page=2
-TW-W4,蓝,台湾,剧本专用待建,空军司令部,空军,空军第4战术战斗机联队,联队,海峡空情,首发,棋子,多用途机分队,,,官方列名,https://air.mnd.gov.tw/TW/News/News_Detail.aspx?CID=48&ID=56607,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E7%A9%BA%E8%BB%8D
-TW-W5,蓝,台湾,剧本专用待建,空军司令部,空军,空军第5战术混合联队,联队,海峡空情,首发,棋子,混合战斗与侦察分队,,,官方列名,https://air.mnd.gov.tw/tw/unit/airunit_detail.aspx?cid=10&fid=4&id=20,
-TW-W6,蓝,台湾,剧本专用待建,空军司令部,空军,空军第6混合联队,联队,海峡空情,主线,事件,空运与预警支援择一,,,官方列名,https://air.mnd.gov.tw/TW/Unit/AirUnit_Detail.aspx?CID=11&FID=4&ID=22,
-TW-W7,蓝,台湾,剧本专用待建,空军司令部,空军,空军第7战术战斗机联队,联队,海峡空情,主线,备选,换装或训练队增援,,,官方列名,https://air.mnd.gov.tw/tw/Unit/AirUnit_List.aspx?CID=7&FID=4,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E7%A9%BA%E8%BB%8D
-TW-AA791,蓝,台湾,剧本专用待建,防空暨导弹指挥部,防空,空军防空第791旅,旅,海峡空情,主线,事件,图外特殊支援事件,,,二手序列,https://zh.wikipedia.org/wiki/%E7%A9%BA%E8%BB%8D%E9%98%B2%E7%A9%BA%E6%9A%A8%E9%A3%9B%E5%BD%88%E6%8C%87%E6%8F%AE%E9%83%A8,
-TW-AA792,蓝,台湾,剧本专用待建,防空暨导弹指挥部,防空,空军防空第792旅,旅,海峡空情,首发,棋子,抽一个防空营，装备按剧本平衡,,,官方列名,https://air.mnd.gov.tw/TW/News/News_Detail.aspx?CID=48&ID=56463,https://zh.wikipedia.org/wiki/%E7%A9%BA%E8%BB%8D%E9%98%B2%E7%A9%BA%E6%9A%A8%E9%A3%9B%E5%BD%88%E6%8C%87%E6%8F%AE%E9%83%A8
-TW-AA793,蓝,台湾,剧本专用待建,防空暨导弹指挥部,防空,空军防空第793旅,旅,海峡空情,主线,棋子,抽一个防空营，装备按剧本平衡,,,二手序列,https://zh.wikipedia.org/wiki/%E7%A9%BA%E8%BB%8D%E9%98%B2%E7%A9%BA%E6%9A%A8%E9%A3%9B%E5%BD%88%E6%8C%87%E6%8F%AE%E9%83%A8,
-TW-AA794,蓝,台湾,剧本专用待建,防空暨导弹指挥部,防空,空军防空第794旅,旅,海峡空情,主线,棋子,抽一个防空营，装备按剧本平衡,,,二手序列,https://zh.wikipedia.org/wiki/%E7%A9%BA%E8%BB%8D%E9%98%B2%E7%A9%BA%E6%9A%A8%E9%A3%9B%E5%BD%88%E6%8C%87%E6%8F%AE%E9%83%A8,
-TW-AA795,蓝,台湾,剧本专用待建,防空暨导弹指挥部,防空,空军防空第795旅,旅,海峡空情,主线,备选,抽一个防空营，装备按剧本平衡,,,二手序列,https://zh.wikipedia.org/wiki/%E7%A9%BA%E8%BB%8D%E9%98%B2%E7%A9%BA%E6%9A%A8%E9%A3%9B%E5%BD%88%E6%8C%87%E6%8F%AE%E9%83%A8,
-TW-CG0,蓝,台湾,剧本专用待建,海巡署舰队分署,海巡,北部地区机动海巡队,海巡队,海上接触,首发,事件,商船纠纷,,,官方列名,https://www.cga.gov.tw/GipOpen/wSite/ct?ctNode=5429&mp=9997&xItem=38257,
-TW-CG1,蓝,台湾,剧本专用待建,海巡署舰队分署,海巡,中部地区机动海巡队,海巡队,海上接触,首发,事件,海上搜救,,,官方列名,https://www.cga.gov.tw/GipOpen/wSite/ct?ctNode=5429&mp=9997&xItem=38257,
-TW-CG2,蓝,台湾,剧本专用待建,海巡署舰队分署,海巡,南部地区机动海巡队,海巡队,海上接触,首发,事件,渔船撤离,,,官方列名,https://www.cga.gov.tw/GipOpen/wSite/ct?ctNode=5429&mp=9997&xItem=38257,
-TW-CG3,蓝,台湾,剧本专用待建,海巡署舰队分署,海巡,东部地区机动海巡队,海巡队,海上接触,首发,事件,海难救援,,,官方列名,https://www.cga.gov.tw/GipOpen/wSite/ct?ctNode=5429&mp=9997&xItem=38257,
-TW-CG8,蓝,台湾,剧本专用待建,海巡署舰队分署,海巡,第8海巡队（澎湖）,海巡队,海上接触,首发,事件,澎湖巡查分支，处置结果写入舆情变量,,,官方列名,https://www.cga.gov.tw/GipOpen/wSite/ct?ctNode=5429&mp=9997&xItem=38257,
-TW-CG9,蓝,台湾,剧本专用待建,海巡署舰队分署,海巡,第9海巡队（金门）,海巡队,海上接触,首发,事件,金门巡查分支，处置结果写入舆情变量,,,官方列名,https://www.cga.gov.tw/GipOpen/wSite/ct?ctNode=5429&mp=9997&xItem=38257,
-TW-CG10,蓝,台湾,剧本专用待建,海巡署舰队分署,海巡,第10海巡队（马祖）,海巡队,海上接触,首发,事件,马祖巡查分支，处置结果写入舆情变量,,,官方列名,https://www.cga.gov.tw/GipOpen/wSite/ct?ctNode=5429&mp=9997&xItem=38257,
-TW-HF,蓝,台湾,剧本专用待建,舰队指挥部,海军,海锋大队,大队,海峡舰队,主线,棋子,抽一支岸防分队，和机动守备部队分开购买,,采用公开演训名称，2030年编制待核,演训记录,https://navy.mnd.gov.tw/newsroom/News_Info.aspx?ID=1&NID=21607,
-TW-MS,蓝,台湾,剧本专用待建,舰队指挥部,海军,海上战术侦搜大队,大队,海峡舰队,主线,事件,提供一次海上接触报告,,,演训记录,https://navy.mnd.gov.tw/newsroom/News_Info.aspx?ID=1&NID=21607,
-TW-EW,蓝,台湾,剧本专用待建,资通电军,联合支援,电子作战中心,中心,战略支援,主线,事件,一次性恢复受干扰的态势报告,,,研究列名,https://www.mnd.gov.tw/File/36801#page=7,
+TW-C6,蓝,台湾,TW,陆军司令部,陆军,第6军团指挥部,军团,本岛守备,首发,上级,作为地区增援列表与对白来源,联兵旅指挥班,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
+TW-B269,蓝,台湾,TW,第6军团,陆军,联合兵种第269旅,旅,本岛守备,首发,棋子,机步为主的联兵营，配战车连,CM-26 指挥车,按2026年新名称，旧机步旅和装甲旅不重复列入,研究列名,https://www.mnd.gov.tw/File/59752#page=11,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D
+TW-B542,蓝,台湾,TW,第6军团,陆军,联合兵种第542旅,旅,本岛守备,首发,棋子,战车为主的联兵营，保留步兵支援,机械化步兵班,按2026年新名称，旧机步旅和装甲旅不重复列入,研究列名,https://www.mnd.gov.tw/File/59752#page=11,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D
+TW-B584,蓝,台湾,TW,第6军团,陆军,联合兵种第584旅,旅,本岛守备,主线,棋子,装甲预备营，补充成本较高,陶式反装甲组,按2026年新名称，旧机步旅和装甲旅不重复列入,研究列名,https://www.mnd.gov.tw/File/59752#page=11,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D
+TW-I109,蓝,台湾,TW,第6军团,陆军,步兵第109旅,旅,本岛守备,首发,棋子,固定守备营，保留迫击炮,步兵旅步枪班,动员满编程度按剧本调整,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D%E6%AD%A5%E5%85%B5%E7%AC%AC%E4%B8%80%E3%80%87%E4%B9%9D%E6%97%85,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D
+TW-I153,蓝,台湾,TW,第6军团,陆军,步兵第153旅,旅,本岛守备,主线,棋子,动员轻步兵营，低价补员,M998 悍马运输车,动员满编程度按剧本调整,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D%E6%AD%A5%E5%85%B5%E7%AC%AC%E4%B8%80%E4%BA%94%E4%B8%89%E6%97%85,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D
+TW-I206,蓝,台湾,TW,第6军团,陆军,步兵第206旅,旅,本岛守备,主线,棋子,加强守备营，附反坦克组,,动员满编程度按剧本调整,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D%E6%AD%A5%E5%85%B5%E7%AC%AC%E4%BA%8C%E3%80%87%E5%85%AD%E6%97%85,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D
+TW-I249,蓝,台湾,TW,第6军团,陆军,步兵第249旅,旅,本岛守备,扩展,备选,替补营，接替已撤编的守备群,,地区归属与战时编配待复核,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
+TW-ART21,蓝,台湾,TW,第6军团,陆军,炮兵第21指挥部,指挥部,本岛守备,主线,棋子,抽编独立炮兵营，受补给点限制,M109A2 自行榴弹炮,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
+TW-EN53,蓝,台湾,TW,第6军团,陆军,工兵第53群,群,本岛守备,主线,合编,向本军团附加工兵连,战斗工兵班,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
+TW-CB33,蓝,台湾,TW,第6军团,陆军,化学兵第33群,群,本岛守备,扩展,事件,工业事故救灾支线，修复战区设施,,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
+TW-C10,蓝,台湾,TW,陆军司令部,陆军,第10军团指挥部,军团,本岛守备,首发,上级,作为地区增援列表与对白来源,M998 指挥车,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
+TW-B234,蓝,台湾,TW,第10军团,陆军,联合兵种第234旅,旅,本岛守备,首发,棋子,机步为主的联兵营，配战车连,CM-32 云豹指挥车,按2026年新名称，旧机步旅和装甲旅不重复列入,研究列名,https://www.mnd.gov.tw/File/59752#page=11,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D
+TW-B586,蓝,台湾,TW,第10军团,陆军,联合兵种第586旅,旅,本岛守备,首发,棋子,战车为主的联兵营，保留步兵支援,红隼反装甲组,按2026年新名称，旧机步旅和装甲旅不重复列入,研究列名,https://www.mnd.gov.tw/File/59752#page=11,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D
+TW-I101,蓝,台湾,TW,第10军团,陆军,步兵第101旅,旅,本岛守备,首发,棋子,固定守备营，保留迫击炮,,动员满编程度按剧本调整,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
+TW-I104,蓝,台湾,TW,第10军团,陆军,步兵第104旅,旅,本岛守备,主线,棋子,动员轻步兵营，低价补员,,动员满编程度按剧本调整,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
+TW-I257,蓝,台湾,TW,第10军团,陆军,步兵第257旅,旅,本岛守备,主线,棋子,加强守备营，附反坦克组,,动员满编程度按剧本调整,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
+TW-I302,蓝,台湾,TW,第10军团,陆军,步兵第302旅,旅,本岛守备,扩展,备选,替补营，接替已撤编的守备群,,动员满编程度按剧本调整,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
+TW-ART58,蓝,台湾,TW,第10军团,陆军,炮兵第58指挥部,指挥部,本岛守备,主线,棋子,抽编独立炮兵营，受补给点限制,M109A5 自行榴弹炮,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
+TW-EN52,蓝,台湾,TW,第10军团,陆军,工兵第52群,群,本岛守备,主线,合编,向本军团附加工兵连,,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
+TW-CB36,蓝,台湾,TW,第10军团,陆军,化学兵第36群,群,本岛守备,扩展,事件,工业事故救灾支线，修复战区设施,,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
+TW-C8,蓝,台湾,TW,陆军司令部,陆军,第8军团指挥部,军团,本岛守备,首发,上级,作为地区增援列表与对白来源,,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
+TW-B333,蓝,台湾,TW,第8军团,陆军,联合兵种第333旅,旅,本岛守备,首发,棋子,机步为主的联兵营，配战车连,联兵营侦察班,按2026年新名称，旧机步旅和装甲旅不重复列入,研究列名,https://www.mnd.gov.tw/File/59752#page=11,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D
+TW-B564,蓝,台湾,TW,第8军团,陆军,联合兵种第564旅,旅,本岛守备,首发,棋子,战车为主的联兵营，保留步兵支援,M60A3 TTS,按2026年新名称，旧机步旅和装甲旅不重复列入,研究列名,https://www.mnd.gov.tw/File/59752#page=11,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D
+TW-I203,蓝,台湾,TW,第8军团,陆军,步兵第203旅,旅,本岛守备,首发,棋子,固定守备营，保留迫击炮,,动员满编程度按剧本调整,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
+TW-I117,蓝,台湾,TW,第8军团,陆军,步兵第117旅,旅,本岛守备,主线,棋子,动员轻步兵营，低价补员,,动员满编程度按剧本调整,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
+TW-I137,蓝,台湾,TW,第8军团,陆军,步兵第137旅,旅,本岛守备,主线,棋子,加强守备营，附反坦克组,,动员满编程度按剧本调整,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
+TW-ART43,蓝,台湾,TW,第8军团,陆军,炮兵第43指挥部,指挥部,本岛守备,主线,棋子,抽编独立炮兵营，受补给点限制,M110A2 自行榴弹炮,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
+TW-EN54,蓝,台湾,TW,第8军团,陆军,工兵第54群,群,本岛守备,主线,合编,向本军团附加工兵连,,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
+TW-CB39,蓝,台湾,TW,第8军团,陆军,化学兵第39群,群,本岛守备,扩展,事件,工业事故救灾支线，修复战区设施,,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
+TW-D0,蓝,台湾,TW,第6军团,陆军,关渡地区指挥部,指挥部,本岛守备,主线,棋子,地区守备营，固定防御加成,,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
+TW-D1,蓝,台湾,TW,第6军团,陆军,兰阳地区指挥部,指挥部,本岛守备,主线,棋子,地区联兵营，有限车辆,悍马侦察车,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
+TW-D2,蓝,台湾,TW,陆军司令部,陆军,花东防卫指挥部,指挥部,本岛守备,首发,棋子,抽编地区守备群，扣除独立台东部分,,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
+TW-D3,蓝,台湾,TW,花东防卫指挥部,陆军,台东地区指挥部,指挥部,本岛守备,主线,棋子,轻装联兵营，补充受限,,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
+TW-D4,蓝,台湾,TW,陆军司令部,陆军,澎湖防卫指挥部,指挥部,离岛守备,首发,棋子,澎湖独立守备群，合并小岛驻军,CM-12 战车,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
+TW-D5,蓝,台湾,TW,陆军司令部,陆军,金门防卫指挥部,指挥部,离岛守备,首发,棋子,金门守备群，合并附属小岛与炮兵,M41D 轻型战车,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
+TW-D6,蓝,台湾,TW,陆军司令部,陆军,马祖防卫指挥部,指挥部,离岛守备,首发,事件,图外支线，选择撤运或继续维持,,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
+TW-D7,蓝,台湾,TW,陆军司令部,陆军,东引地区指挥部,指挥部,离岛守备,首发,事件,图外通信事件，影响战报完整度,,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
+TW-GD0,蓝,台湾,TW,金门防卫指挥部,陆军,金门守备大队,大队,离岛守备,首发,合编,并入金门守备群 TW-D5,外岛守备班,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
+TW-GD1,蓝,台湾,TW,金门防卫指挥部,陆军,烈屿守备大队,大队,离岛守备,首发,合编,并入金门守备群 TW-D5,,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
+TW-GD2,蓝,台湾,TW,金门防卫指挥部,陆军,金门混合炮兵营,营,离岛守备,首发,合编,并入金门守备群 TW-D5,,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
+TW-GD3,蓝,台湾,TW,马祖防卫指挥部,陆军,南竿守备大队,大队,离岛守备,首发,合编,计入马祖事件 TW-D6，不额外生成棋子,,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
+TW-GD4,蓝,台湾,TW,马祖防卫指挥部,陆军,莒光守备大队,大队,离岛守备,首发,合编,计入马祖事件 TW-D6，不额外生成棋子,,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
+TW-GD5,蓝,台湾,TW,马祖防卫指挥部,陆军,北高守备大队,大队,离岛守备,首发,合编,计入马祖事件 TW-D6，不额外生成棋子,,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
+TW-LOG1,蓝,台湾,TW,陆军后勤指挥部,后勤,第1地区支援指挥部,指挥部,动员与补给,主线,合编,按地区计入补给与保修额度,M35A2 补给车,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,https://www.mnd.gov.tw/File/46772#page=2
+TW-LOG2,蓝,台湾,TW,陆军后勤指挥部,后勤,第2地区支援指挥部,指挥部,动员与补给,主线,合编,按地区计入补给与保修额度,M998 轻型补给车,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,https://www.mnd.gov.tw/File/46772#page=2
+TW-LOG3,蓝,台湾,TW,陆军后勤指挥部,后勤,第3地区支援指挥部,指挥部,动员与补给,主线,合编,按地区计入补给与保修额度,前进补给站,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,https://www.mnd.gov.tw/File/46772#page=2
+TW-LOG4,蓝,台湾,TW,陆军后勤指挥部,后勤,第4地区支援指挥部,指挥部,动员与补给,主线,合编,按地区计入补给与保修额度,,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,https://www.mnd.gov.tw/File/46772#page=2
+TW-LOG5,蓝,台湾,TW,陆军后勤指挥部,后勤,第5地区支援指挥部,指挥部,动员与补给,主线,合编,按地区计入补给与保修额度,,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,https://www.mnd.gov.tw/File/46772#page=2
+TW-R0,蓝,台湾,TW,后备指挥部,后备,北部地区后备指挥部,指挥部,动员与补给,主线,事件,将县市后备单位折算为地区动员次数,后备动员步兵班,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
+TW-MP0,蓝,台湾,TW,宪兵指挥部,宪兵,宪兵第202指挥部,指挥部,动员与补给,主线,棋子,抽编宪兵营，承担城市警卫剧情,宪兵警卫班,,官方列名,https://afpc.mnd.gov.tw/AboutUs/About_Info.aspx?CID=4&ID=30012,
+TW-R1,蓝,台湾,TW,后备指挥部,后备,中部地区后备指挥部,指挥部,动员与补给,主线,事件,将县市后备单位折算为地区动员次数,,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
+TW-MP1,蓝,台湾,TW,宪兵指挥部,宪兵,宪兵第203指挥部,指挥部,动员与补给,主线,合编,抽警卫连并入地区守备群,,,官方列名,https://afpc.mnd.gov.tw/AboutUs/About_Info.aspx?CID=4&ID=30012,
+TW-R2,蓝,台湾,TW,后备指挥部,后备,南部地区后备指挥部,指挥部,动员与补给,主线,事件,将县市后备单位折算为地区动员次数,,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
+TW-MP2,蓝,台湾,TW,宪兵指挥部,宪兵,宪兵第204指挥部,指挥部,动员与补给,主线,合编,抽警卫连并入地区守备群,,,官方列名,https://afpc.mnd.gov.tw/AboutUs/About_Info.aspx?CID=4&ID=30012,
+TW-MP3,蓝,台湾,TW,宪兵指挥部,宪兵,宪兵第205指挥部,指挥部,动员与补给,主线,合编,抽警卫连并入地区守备群,,,官方列名,https://afpc.mnd.gov.tw/AboutUs/About_Info.aspx?CID=4&ID=30012,
+TW-AV0,蓝,台湾,TW,航空特战指挥部,陆航,航空第601旅,旅,空降与特战,主线,棋子,攻击直升机中队,OH-58D 奇奥瓦,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
+TW-AV1,蓝,台湾,TW,航空特战指挥部,陆航,航空第602旅,旅,空降与特战,主线,棋子,直升机混合中队,AH-1W 超级眼镜蛇,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
+TW-AV2,蓝,台湾,TW,航空特战指挥部,特战,特种作战指挥部,指挥部,空降与特战,主线,棋子,特战连，任务后撤编,陆军特战分队,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
+TW-AV3,蓝,台湾,TW,航空特战指挥部,特战,陆军第101两栖侦察营,营,两栖部队,主线,棋子,离岛侦察分队，不共享陆战队库存,海龙蛙兵,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D,
+TW-M0,蓝,台湾,TW,海军陆战队指挥部,陆战队,陆战第66旅,旅,两栖部队,首发,棋子,陆战机步营,陆战队步兵班,,官方列名,https://navy.mnd.gov.tw/aboutus/Partner_Info.aspx?AID=30328&ID=30151,
+TW-M1,蓝,台湾,TW,海军陆战队指挥部,陆战队,陆战第99旅,旅,两栖部队,首发,棋子,陆战加强营,混合火力支援组,,官方列名,https://navy.mnd.gov.tw/PolicyRoom/Policy_Info.aspx?CID=30243&ID=7&PID=131,
+TW-M2,蓝,台湾,TW,海军陆战队指挥部,陆战队,两栖侦搜大队,大队,两栖部队,主线,棋子,限量两栖侦察分队,两栖侦搜分队,,官方列名,https://navy.mnd.gov.tw/PolicyRoom/Policy_Info.aspx?CID=30243&ID=7&PID=124,
+TW-M3,蓝,台湾,TW,海军陆战队指挥部,陆战队,防空警卫群,群,两栖部队,主线,合编,为陆战营提供警卫与近程防空,毒刺防空组,,官方列名,https://navy.mnd.gov.tw/PolicyRoom/Policy_Info.aspx?CID=30243&ID=7&PID=133,
+TW-M4,蓝,台湾,TW,海军陆战队指挥部,陆战队,战斗支援大队,大队,两栖部队,主线,合编,分配工兵、补运和维修卡,,,官方列名,https://navy.mnd.gov.tw/PolicyRoom/Policy_Info.aspx?CID=30243&ID=7&PID=122,
+TW-N124,蓝,台湾,TW,舰队指挥部,海军,海军第124舰队,舰队,海峡舰队,首发,棋子,护航分队,康定级巡防舰,舰型、数量与具体改编另核,官方列名,https://navy.mnd.gov.tw/AboutUs/Partner_List.aspx?ID=30029,
+TW-N131,蓝,台湾,TW,舰队指挥部,海军,海军第131舰队,舰队,海峡舰队,首发,棋子,轻型舰艇分队,沱江级导弹巡逻舰,舰型、数量与具体改编另核,官方列名,https://navy.mnd.gov.tw/AboutUs/Partner_List.aspx?ID=30029,https://navy.mnd.gov.tw/AboutUs/Partner_Info.aspx?AID=30050&ID=30029
+TW-N146,蓝,台湾,TW,舰队指挥部,海军,海军第146舰队,舰队,海峡舰队,首发,棋子,多用途护卫舰群,成功级巡防舰,舰型、数量与具体改编另核,官方列名,https://navy.mnd.gov.tw/AboutUs/Partner_List.aspx?ID=30029,
+TW-N151,蓝,台湾,TW,舰队指挥部,海军,海军第151舰队,舰队,海峡舰队,主线,事件,一次运补与撤离选择,玉山级船坞运输舰,舰型、数量与具体改编另核,官方列名,https://navy.mnd.gov.tw/AboutUs/Partner_List.aspx?ID=30029,
+TW-N168,蓝,台湾,TW,舰队指挥部,海军,海军第168舰队,舰队,海峡舰队,主线,棋子,大型水面舰分队,基隆级驱逐舰,舰型、数量与具体改编另核,官方列名,https://navy.mnd.gov.tw/AboutUs/Partner_List.aspx?ID=30029,
+TW-N192,蓝,台湾,TW,舰队指挥部,海军,海军第192舰队,舰队,海峡舰队,主线,事件,一次航路恢复事件,,舰型、数量与具体改编另核,官方列名,https://navy.mnd.gov.tw/AboutUs/Partner_List.aspx?ID=30029,
+TW-N256,蓝,台湾,TW,舰队指挥部,海军,海军第256战队,战队,海峡舰队,主线,事件,一次水下接触事件,,舰型、数量与具体改编另核,官方列名,https://navy.mnd.gov.tw/AboutUs/Partner_List.aspx?ID=30029,
+TW-NB0,蓝,台湾,TW,舰队指挥部,海军,反潜航空指挥部,指挥部,海峡舰队,主线,事件,提供一次海上巡逻情报,S-70C(M) 反潜直升机,,官方列名,https://navy.mnd.gov.tw/AboutUs/Partner_List.aspx?ID=30029,
+TW-NB1,蓝,台湾,TW,舰队指挥部,海军,金门基地指挥部,指挥部,离岛守备,主线,合编,并入同名地区守备或图外事件,,,官方列名,https://navy.mnd.gov.tw/AboutUs/Partner_List.aspx?ID=30029,
+TW-NB2,蓝,台湾,TW,舰队指挥部,海军,马祖基地指挥部,指挥部,离岛守备,主线,合编,并入同名地区守备或图外事件,,,官方列名,https://navy.mnd.gov.tw/AboutUs/Partner_List.aspx?ID=30029,
+TW-NB3,蓝,台湾,TW,舰队指挥部,海军,东引基地指挥部,指挥部,离岛守备,主线,合编,并入同名地区守备或图外事件,,,官方列名,https://navy.mnd.gov.tw/AboutUs/Partner_List.aspx?ID=30029,
+TW-W1,蓝,台湾,TW,空军司令部,空军,空军第1战术战斗机联队,联队,海峡空情,首发,棋子,轻型战机分队,F-CK-1C 经国号,,官方列名,https://air.mnd.gov.tw/TW/Unit/AirUnit_Detail.aspx?CID=6&FID=4&ID=13,
+TW-W2,蓝,台湾,TW,空军司令部,空军,空军第2战术战斗机联队,联队,海峡空情,首发,棋子,幻象截击机分队,幻影 2000-5EI,,官方列名,https://air.mnd.gov.tw/TW/News/News_Detail.aspx?CID=48&ID=55422,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E7%A9%BA%E8%BB%8D
+TW-W3,蓝,台湾,TW,空军司令部,空军,空军第3战术战斗机联队,联队,海峡空情,主线,棋子,本地战斗机增援,,,二手序列,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E7%A9%BA%E8%BB%8D,https://www.mnd.gov.tw/en/File/17143#page=2
+TW-W4,蓝,台湾,TW,空军司令部,空军,空军第4战术战斗机联队,联队,海峡空情,首发,棋子,多用途机分队,F-16V 凤展升级型,,官方列名,https://air.mnd.gov.tw/TW/News/News_Detail.aspx?CID=48&ID=56607,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E7%A9%BA%E8%BB%8D
+TW-W5,蓝,台湾,TW,空军司令部,空军,空军第5战术混合联队,联队,海峡空情,首发,棋子,混合战斗与侦察分队,,,官方列名,https://air.mnd.gov.tw/tw/unit/airunit_detail.aspx?cid=10&fid=4&id=20,
+TW-W6,蓝,台湾,TW,空军司令部,空军,空军第6混合联队,联队,海峡空情,主线,事件,空运与预警支援择一,E-2K 鹰眼,,官方列名,https://air.mnd.gov.tw/TW/Unit/AirUnit_Detail.aspx?CID=11&FID=4&ID=22,
+TW-W7,蓝,台湾,TW,空军司令部,空军,空军第7战术战斗机联队,联队,海峡空情,主线,备选,换装或训练队增援,F-16C Block 70,,官方列名,https://air.mnd.gov.tw/tw/Unit/AirUnit_List.aspx?CID=7&FID=4,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E7%A9%BA%E8%BB%8D
+TW-AA791,蓝,台湾,TW,防空暨导弹指挥部,防空,空军防空第791旅,旅,海峡空情,主线,事件,图外特殊支援事件,爱国者 PAC-3,,二手序列,https://zh.wikipedia.org/wiki/%E7%A9%BA%E8%BB%8D%E9%98%B2%E7%A9%BA%E6%9A%A8%E9%A3%9B%E5%BD%88%E6%8C%87%E6%8F%AE%E9%83%A8,
+TW-AA792,蓝,台湾,TW,防空暨导弹指挥部,防空,空军防空第792旅,旅,海峡空情,首发,棋子,抽一个防空营，装备按剧本平衡,天弓三型,,官方列名,https://air.mnd.gov.tw/TW/News/News_Detail.aspx?CID=48&ID=56463,https://zh.wikipedia.org/wiki/%E7%A9%BA%E8%BB%8D%E9%98%B2%E7%A9%BA%E6%9A%A8%E9%A3%9B%E5%BD%88%E6%8C%87%E6%8F%AE%E9%83%A8
+TW-AA793,蓝,台湾,TW,防空暨导弹指挥部,防空,空军防空第793旅,旅,海峡空情,主线,棋子,抽一个防空营，装备按剧本平衡,天弓二型,,二手序列,https://zh.wikipedia.org/wiki/%E7%A9%BA%E8%BB%8D%E9%98%B2%E7%A9%BA%E6%9A%A8%E9%A3%9B%E5%BD%88%E6%8C%87%E6%8F%AE%E9%83%A8,
+TW-AA794,蓝,台湾,TW,防空暨导弹指挥部,防空,空军防空第794旅,旅,海峡空情,主线,棋子,抽一个防空营，装备按剧本平衡,陆射剑二,,二手序列,https://zh.wikipedia.org/wiki/%E7%A9%BA%E8%BB%8D%E9%98%B2%E7%A9%BA%E6%9A%A8%E9%A3%9B%E5%BD%88%E6%8C%87%E6%8F%AE%E9%83%A8,
+TW-AA795,蓝,台湾,TW,防空暨导弹指挥部,防空,空军防空第795旅,旅,海峡空情,主线,备选,抽一个防空营，装备按剧本平衡,M1097 复仇者,,二手序列,https://zh.wikipedia.org/wiki/%E7%A9%BA%E8%BB%8D%E9%98%B2%E7%A9%BA%E6%9A%A8%E9%A3%9B%E5%BD%88%E6%8C%87%E6%8F%AE%E9%83%A8,
+TW-CG0,蓝,台湾,TW,海巡署舰队分署,海巡,北部地区机动海巡队,海巡队,海上接触,首发,事件,商船纠纷,,,官方列名,https://www.cga.gov.tw/GipOpen/wSite/ct?ctNode=5429&mp=9997&xItem=38257,
+TW-CG1,蓝,台湾,TW,海巡署舰队分署,海巡,中部地区机动海巡队,海巡队,海上接触,首发,事件,海上搜救,,,官方列名,https://www.cga.gov.tw/GipOpen/wSite/ct?ctNode=5429&mp=9997&xItem=38257,
+TW-CG2,蓝,台湾,TW,海巡署舰队分署,海巡,南部地区机动海巡队,海巡队,海上接触,首发,事件,渔船撤离,,,官方列名,https://www.cga.gov.tw/GipOpen/wSite/ct?ctNode=5429&mp=9997&xItem=38257,
+TW-CG3,蓝,台湾,TW,海巡署舰队分署,海巡,东部地区机动海巡队,海巡队,海上接触,首发,事件,海难救援,,,官方列名,https://www.cga.gov.tw/GipOpen/wSite/ct?ctNode=5429&mp=9997&xItem=38257,
+TW-CG8,蓝,台湾,TW,海巡署舰队分署,海巡,第8海巡队（澎湖）,海巡队,海上接触,首发,事件,澎湖巡查分支，处置结果写入舆情变量,,,官方列名,https://www.cga.gov.tw/GipOpen/wSite/ct?ctNode=5429&mp=9997&xItem=38257,
+TW-CG9,蓝,台湾,TW,海巡署舰队分署,海巡,第9海巡队（金门）,海巡队,海上接触,首发,事件,金门巡查分支，处置结果写入舆情变量,,,官方列名,https://www.cga.gov.tw/GipOpen/wSite/ct?ctNode=5429&mp=9997&xItem=38257,
+TW-CG10,蓝,台湾,TW,海巡署舰队分署,海巡,第10海巡队（马祖）,海巡队,海上接触,首发,事件,马祖巡查分支，处置结果写入舆情变量,,,官方列名,https://www.cga.gov.tw/GipOpen/wSite/ct?ctNode=5429&mp=9997&xItem=38257,
+TW-HF,蓝,台湾,TW,舰队指挥部,海军,海锋大队,大队,海峡舰队,主线,棋子,抽一支岸防分队，和机动守备部队分开购买,雄风二型岸防车,采用公开演训名称，2030年编制待核,演训记录,https://navy.mnd.gov.tw/newsroom/News_Info.aspx?ID=1&NID=21607,
+TW-MS,蓝,台湾,TW,舰队指挥部,海军,海上战术侦搜大队,大队,海峡舰队,主线,事件,提供一次海上接触报告,锐鸢无人机,,演训记录,https://navy.mnd.gov.tw/newsroom/News_Info.aspx?ID=1&NID=21607,
+TW-EW,蓝,台湾,TW,资通电军,联合支援,电子作战中心,中心,战略支援,主线,事件,一次性恢复受干扰的态势报告,,,研究列名,https://www.mnd.gov.tw/File/36801#page=7,
 US-III,条件蓝,美国,US,太平洋陆战队,陆战队,第3陆战远征军 III MEF,远征军,远征队,介入,上级,统筹陆战分支,,,官方列名,https://www.iiimef.marines.mil/Units/Major-Subordinate-Commands/,
-US-MD3,条件蓝,美国,US,III MEF,陆战队,第3陆战师,师,远征队,介入,上级,只按下列团营抽组,,,官方列名,https://www.iiimef.marines.mil/Units/Major-Subordinate-Commands/,https://www.3rdmardiv.marines.mil/About/
-US-MLR12,条件蓝,美国,US,第3陆战师,陆战队,第12滨海团,团,远征队,介入,棋子,滨海战斗队，配限量岸防卡,NMESIS,,官方列名,https://www.iiimef.marines.mil/Media-Room/News/Article/Article/3926266/12th-mlr-receives-subordinate-logistics-element-clb-12-redesignates-to-12th-llb/,https://www.marines.mil/Portals/1/Publications/MCTP%203-20C.pdf?ver=IaNpZeIkcuLEyMR-I9gFPA%3D%3D#page=71
+US-MD3,条件蓝,美国,US,III MEF,陆战队,第3陆战师,师,远征队,介入,上级,只按下列团营抽组,LAV-C2,,官方列名,https://www.iiimef.marines.mil/Units/Major-Subordinate-Commands/,https://www.3rdmardiv.marines.mil/About/
+US-MLR12,条件蓝,美国,US,第3陆战师,陆战队,第12滨海团,团,远征队,介入,棋子,滨海战斗队，配限量岸防卡,NMESIS 岸防系统,,官方列名,https://www.iiimef.marines.mil/Media-Room/News/Article/Article/3926266/12th-mlr-receives-subordinate-logistics-element-clb-12-redesignates-to-12th-llb/,https://www.marines.mil/Portals/1/Publications/MCTP%203-20C.pdf?ver=IaNpZeIkcuLEyMR-I9gFPA%3D%3D#page=71
 US-LLB12,条件蓝,美国,US,第12滨海团,后勤,第12滨海后勤营,营,太平洋增援,介入,合编,为滨海战斗队提供一次补充,MTVR补给车,,官方列名,https://www.iiimef.marines.mil/Media-Room/News/Article/Article/3926266/12th-mlr-receives-subordinate-logistics-element-clb-12-redesignates-to-12th-llb/,
 US-MLR3,条件蓝,美国,US,第3陆战师,陆战队,第3滨海团,团,远征队,扩展,棋子,另编轻型滨海战斗队,陆战队滨海步兵,,官方列名,https://www.3rdmardiv.marines.mil/Units/3d-mlr/History/,https://www.3rdmardiv.marines.mil/About/
 US-MR4,条件蓝,美国,US,第3陆战师,陆战队,第4陆战团,团,远征队,介入,棋子,抽编陆战营，与远征队轮换营去重,海军陆战队冲击班,,官方列名,https://www.3rdmardiv.marines.mil/units/4th-marine-regiment/,https://www.3rdmardiv.marines.mil/About/
@@ -273,37 +273,37 @@ US-MAW1,条件蓝,美国,US,III MEF,陆战航空兵,第1陆战航空联队,联�
 US-MAG12,条件蓝,美国,US,第1陆战航空联队,陆战航空兵,第12陆战航空群,群,远征队,介入,棋子,短距起降战机中队,F-35B,,官方列名,https://www.1stmaw.marines.mil/Portals/65/Docs/MAG-12/VMFA-121/VMFA121_Welcome_Aboard.pdf#page=60,
 US-MAG36,条件蓝,美国,US,第1陆战航空联队,陆战航空兵,第36陆战航空群,群,远征队,介入,棋子,倾转旋翼运输中队,MV-22B,,官方列名,https://www.1stmaw.marines.mil/Subordinate-Units/Marine-Aircraft-Group-36/,
 US-MRFD,条件蓝,美国,US,达尔文轮驻部队,陆战队,第1陆战团第2营,营,巴丹救援,扩展,备选,与澳菲联合演习支线联动,海军陆战队冲击班,2025年演训编组,轮换样本,https://www.dvidshub.net/video/961517/balikatan-25-mrf-d-253-pmc-conduct-counter-landing-live-fire-no-music-audio,
-US-CSG5,条件蓝,美国,US,第7舰队参考,海军,第5航母打击群,打击群,第七舰队与增援,介入,棋子,乔治·华盛顿号作背景，护航群上图,Arleigh Burke Flight IIA,,官方列名,https://www.c7f.navy.mil/Media/News/Display/Article/4278228/uss-george-washington-strike-group-arrives-in-guam-saipan/,
+US-CSG5,条件蓝,美国,US,第7舰队参考,海军,第5航母打击群,打击群,第七舰队与增援,介入,棋子,乔治·华盛顿号作背景，护航群上图,阿利·伯克级 Flight IIA,,官方列名,https://www.c7f.navy.mil/Media/News/Display/Article/4278228/uss-george-washington-strike-group-arrives-in-guam-saipan/,
 US-CVW5,条件蓝,美国,US,第5航母打击群,海航,第5舰载机联队,联队,第七舰队与增援,介入,棋子,战斗与电子战机种共享出动额度,F/A-18E/F,,官方列名,https://www.airpac.navy.mil/organization/carrier-air-wing-cvw-5/,https://www.c7f.navy.mil/Media/News/Display/Article/4278228/uss-george-washington-strike-group-arrives-in-guam-saipan/
-US-DD15,条件蓝,美国,US,第7舰队参考,海军,第15驱逐舰中队,中队,第七舰队与增援,介入,合编,护航舰并入 US-CSG5，避免另计水面特遣队,Arleigh Burke Flight IIA,,官方列名,https://www.c7f.navy.mil/Media/News/Display/Article/4278228/uss-george-washington-strike-group-arrives-in-guam-saipan/,https://www.c7f.navy.mil/Media/News/Display/Article/2641477/ctf-71-establishment-enhances-readiness-in-7th-fleet/
-US-CSG1,条件蓝,美国,US,太平洋舰队,海军,第1航母打击群,打击群,第七舰队与增援,扩展,棋子,卡尔·文森号护航群，作为远洋增援,Arleigh Burke Flight III,,官方列名,https://www.airpac.navy.mil/organization/uss-carl-vinson-cvn-70/csg-1/,https://www.msc.usff.navy.mil/Press-Room/Photo-Gallery/igphoto/2003652855/
+US-DD15,条件蓝,美国,US,第7舰队参考,海军,第15驱逐舰中队,中队,第七舰队与增援,介入,合编,护航舰并入 US-CSG5，避免另计水面特遣队,阿利·伯克级 Flight IIA,,官方列名,https://www.c7f.navy.mil/Media/News/Display/Article/4278228/uss-george-washington-strike-group-arrives-in-guam-saipan/,https://www.c7f.navy.mil/Media/News/Display/Article/2641477/ctf-71-establishment-enhances-readiness-in-7th-fleet/
+US-CSG1,条件蓝,美国,US,太平洋舰队,海军,第1航母打击群,打击群,第七舰队与增援,扩展,棋子,卡尔·文森号护航群，作为远洋增援,阿利·伯克级 Flight III,,官方列名,https://www.airpac.navy.mil/organization/uss-carl-vinson-cvn-70/csg-1/,https://www.msc.usff.navy.mil/Press-Room/Photo-Gallery/igphoto/2003652855/
 US-CVW2,条件蓝,美国,US,第1航母打击群,海航,第2舰载机联队,联队,第七舰队与增援,扩展,棋子,随增援编队解锁舰载机分队,F-35C,,官方列名,https://www.airpac.navy.mil/organization/uss-carl-vinson-cvn-70/csg-1/,
 US-DD1,条件蓝,美国,US,第1航母打击群,海军,第1驱逐舰中队,中队,第七舰队与增援,扩展,合编,计入 US-CSG1 的护航卡,,,官方列名,https://www.airpac.navy.mil/organization/uss-carl-vinson-cvn-70/csg-1/,
-US-DD7,条件蓝,美国,US,第7舰队参考,海军,第7驱逐舰中队,中队,第七舰队与增援,扩展,棋子,抽调小型水面任务群,LCS Independence,,演训记录,https://www.navy.mil/DesktopModules/ArticleCS/Print.aspx?Article=4471124&ModuleId=3760&PortalId=1,
+US-DD7,条件蓝,美国,US,第7舰队参考,海军,第7驱逐舰中队,中队,第七舰队与增援,扩展,棋子,抽调小型水面任务群,独立级濒海战斗舰,,演训记录,https://www.navy.mil/DesktopModules/ArticleCS/Print.aspx?Article=4471124&ModuleId=3760&PortalId=1,
 US-ID25,条件蓝,美国,US,太平洋陆军,陆军,第25步兵师,师,太平洋增援,扩展,棋子,抽编轻步兵营，限制重装备,轻型摩托化步兵,,官方列名,https://www.usarpac.army.mil/Portals/113/PDF%20Files/USARPAC%20FY26%20Glossy.pdf?ver=4_qfOzKmttDZ6muOL5tZpQ%3D%3D#page=10,
 US-AB11,条件蓝,美国,US,太平洋陆军,陆军,第11空降师,师,太平洋增援,扩展,棋子,抽编空降营，共用空运额度,空降步兵,,官方列名,https://www.usarpac.army.mil/Portals/113/PDF%20Files/USARPAC%20FY26%20Glossy.pdf?ver=4_qfOzKmttDZ6muOL5tZpQ%3D%3D#page=10,
 US-MDTF3,条件蓝,美国,US,太平洋陆军,陆军,第3多域特遣队,特遣队,太平洋增援,扩展,棋子,抽编独立火力连,M142 HIMARS,,官方列名,https://www.usarpac.army.mil/Portals/113/PDF%20Files/USARPAC%20FY26%20Glossy.pdf?ver=4_qfOzKmttDZ6muOL5tZpQ%3D%3D#page=10,
 US-AD94,条件蓝,美国,US,太平洋陆军,防空,第94陆军防空反导司令部,司令部,太平洋增援,介入,棋子,抽编区域防空连,Patriot PAC-3,,官方列名,https://www.army.mil/94thaamdc,
 US-TSC8,条件蓝,美国,US,太平洋陆军,后勤,第8战区保障司令部,司令部,太平洋增援,扩展,事件,给予一次陆军装备补充,HEMTT重型补给车,,官方列名,https://www.usarpac.army.mil/Portals/113/PDF%20Files/USARPAC%20FY26%20Glossy.pdf?ver=4_qfOzKmttDZ6muOL5tZpQ%3D%3D#page=10,
 US-MED18,条件蓝,美国,US,太平洋陆军,医疗,第18战区医疗司令部,司令部,太平洋增援,扩展,事件,加快一个单位的人员恢复,,,官方列名,https://www.usarpac.army.mil/Portals/113/PDF%20Files/USARPAC%20FY26%20Glossy.pdf?ver=4_qfOzKmttDZ6muOL5tZpQ%3D%3D#page=10,
-US-MI500,条件蓝,美国,US,太平洋陆军,情报,第500军事情报旅,旅,太平洋增援,介入,事件,追加一份不完整战报,,,官方列名,https://www.usainscom.army.mil/MSCs/500th-MI/,https://www.usarpac.army.mil/Portals/113/PDF%20Files/USARPAC%20FY26%20Glossy.pdf?ver=4_qfOzKmttDZ6muOL5tZpQ%3D%3D#page=10
-US-AF18,条件蓝,美国,US,第5航空队,空军,第18联队,联队,太平洋增援,介入,上级,仅按下属及轮驻中队计,,,官方列名,https://www.pacaf.af.mil/5th-Air-Force/5th-AF-Units/,https://www.kadena.af.mil/Units/18th-Operations-Group/
+US-MI500,条件蓝,美国,US,太平洋陆军,情报,第500军事情报旅,旅,太平洋增援,介入,事件,追加一份不完整战报,EA-37B Compass Call,,官方列名,https://www.usainscom.army.mil/MSCs/500th-MI/,https://www.usarpac.army.mil/Portals/113/PDF%20Files/USARPAC%20FY26%20Glossy.pdf?ver=4_qfOzKmttDZ6muOL5tZpQ%3D%3D#page=10
+US-AF18,条件蓝,美国,US,第5航空队,空军,第18联队,联队,太平洋增援,介入,上级,仅按下属及轮驻中队计,MQ-9 Reaper,,官方列名,https://www.pacaf.af.mil/5th-Air-Force/5th-AF-Units/,https://www.kadena.af.mil/Units/18th-Operations-Group/
 US-FS67,条件蓝,美国,US,第18作战大队,空军,第67战斗机中队,中队,太平洋增援,介入,棋子,空优中队，换装按剧本决定,F-15EX,,官方列名,https://www.kadena.af.mil/Units/18th-Operations-Group/,
 US-EFS4,条件蓝,美国,US,第18作战大队参考,空军,第4远征战斗机中队,中队,太平洋增援,介入,备选,替换轮驻机组,F-35A,,轮换样本,https://www.kadena.af.mil/Units/18th-Operations-Group/,
-US-ARS909,条件蓝,美国,US,第18作战大队,空军,第909空中加油中队,中队,太平洋增援,介入,事件,增加航空编队续航奖励,,,官方列名,https://www.kadena.af.mil/Units/18th-Operations-Group/,
-US-RS33,条件蓝,美国,US,第18作战大队,空军,第33救援中队,中队,太平洋增援,介入,事件,飞行员回收支线,,,官方列名,https://www.kadena.af.mil/Units/18th-Operations-Group/,
+US-ARS909,条件蓝,美国,US,第18作战大队,空军,第909空中加油中队,中队,太平洋增援,介入,事件,增加航空编队续航奖励,KC-135R,,官方列名,https://www.kadena.af.mil/Units/18th-Operations-Group/,
+US-RS33,条件蓝,美国,US,第18作战大队,空军,第33救援中队,中队,太平洋增援,介入,事件,飞行员回收支线,HH-60W Jolly Green II,,官方列名,https://www.kadena.af.mil/Units/18th-Operations-Group/,
 US-FW35,条件蓝,美国,US,第5航空队,空军,第35战斗机联队,联队,太平洋增援,介入,棋子,多用途战斗机中队,F-16C Blk50,,官方列名,https://www.pacaf.af.mil/5th-Air-Force/5th-AF-Units/,
-US-AW374,条件蓝,美国,US,第5航空队,空军,第374空运联队,联队,太平洋增援,介入,事件,赋予一次战区空运,,,官方列名,https://www.pacaf.af.mil/5th-Air-Force/5th-AF-Units/,
+US-AW374,条件蓝,美国,US,第5航空队,空军,第374空运联队,联队,太平洋增援,介入,事件,赋予一次战区空运,C-130J-30,,官方列名,https://www.pacaf.af.mil/5th-Air-Force/5th-AF-Units/,
 US-W36,条件蓝,美国,US,太平洋空军,空军,第36联队,联队,太平洋增援,扩展,事件,接收轮驻航空队，单独记录保障额度,,,官方列名,https://www.andersen.af.mil/units/36thwing/,
-US-SO353,条件蓝,美国,US,空军特种作战司令部,特战,第353特种作战联队,联队,太平洋增援,介入,事件,失事机组救援分支,,,官方列名,https://www.socom.mil/FactBook/2025%20Fact%20Book.pdf#page=17,https://www.afsoc.af.mil/News/Article-Display/Article/163048/celebrating-20-years-at-kadena/
-US-CG,条件蓝,美国,US,海岸警卫队,海警,斯特拉顿号巡逻舰,单舰,海上接触,介入,事件,三方搜救演练的回忆支线,,,演训记录,https://www.news.uscg.mil/Press-Releases/Article/3414556/us-philippine-japan-coast-guards-to-conduct-trilateral-engagements/,
+US-SO353,条件蓝,美国,US,空军特种作战司令部,特战,第353特种作战联队,联队,太平洋增援,介入,事件,失事机组救援分支,陆军游骑兵,,官方列名,https://www.socom.mil/FactBook/2025%20Fact%20Book.pdf#page=17,https://www.afsoc.af.mil/News/Article-Display/Article/163048/celebrating-20-years-at-kadena/
+US-CG,条件蓝,美国,US,海岸警卫队,海警,斯特拉顿号巡逻舰,单舰,海上接触,介入,事件,三方搜救演练的回忆支线,传奇级国家安全舰,,演训记录,https://www.news.uscg.mil/Press-Releases/Article/3414556/us-philippine-japan-coast-guards-to-conduct-trilateral-engagements/,
 US-TF70,条件蓝,美国,US,第7舰队,海军,第70特遣部队 CTF 70,任务编组,第七舰队与增援,介入,上级,仅归类航母与水面编队,,职能编组，可能与行政序列重合,官方列名,https://d34w7g4gy10iej.cloudfront.net/pubs/pdf_76226.pdf#page=7,https://www.secnav.navy.mil/doni/SECNAV%20Manuals1/8000.16.pdf#page=55
-US-TF71,条件蓝,美国,US,第7舰队,海军,第71特遣部队 CTF 71,任务编组,第七舰队与增援,介入,上级,仅归类水面舰任务,,职能编组，可能与行政序列重合,官方列名,https://www.c7f.navy.mil/Media/News/Display/Article/2641477/ctf-71-establishment-enhances-readiness-in-7th-fleet/,
-US-TF72,条件蓝,美国,US,第7舰队,海军,第72特遣部队 CTF 72,任务编组,第七舰队与增援,介入,事件,一次海上巡逻事件,,职能编组，可能与行政序列重合,官方列名,https://d34w7g4gy10iej.cloudfront.net/pubs/pdf_76226.pdf#page=7,https://www.secnav.navy.mil/doni/SECNAV%20Manuals1/8000.16.pdf#page=55
-US-TF73,条件蓝,美国,US,第7舰队,海军,第73特遣部队 CTF 73,任务编组,第七舰队与增援,介入,事件,解锁一次舰队补给,,职能编组，可能与行政序列重合,官方列名,https://d34w7g4gy10iej.cloudfront.net/pubs/pdf_76226.pdf#page=7,https://www.secnav.navy.mil/doni/SECNAV%20Manuals1/8000.16.pdf#page=55
+US-TF71,条件蓝,美国,US,第7舰队,海军,第71特遣部队 CTF 71,任务编组,第七舰队与增援,介入,上级,仅归类水面舰任务,Sea Hunter,职能编组，可能与行政序列重合,官方列名,https://www.c7f.navy.mil/Media/News/Display/Article/2641477/ctf-71-establishment-enhances-readiness-in-7th-fleet/,
+US-TF72,条件蓝,美国,US,第7舰队,海军,第72特遣部队 CTF 72,任务编组,第七舰队与增援,介入,事件,一次海上巡逻事件,RQ-4 Global Hawk,职能编组，可能与行政序列重合,官方列名,https://d34w7g4gy10iej.cloudfront.net/pubs/pdf_76226.pdf#page=7,https://www.secnav.navy.mil/doni/SECNAV%20Manuals1/8000.16.pdf#page=55
+US-TF73,条件蓝,美国,US,第7舰队,海军,第73特遣部队 CTF 73,任务编组,第七舰队与增援,介入,事件,解锁一次舰队补给,刘易斯与克拉克级 T-AKE,职能编组，可能与行政序列重合,官方列名,https://d34w7g4gy10iej.cloudfront.net/pubs/pdf_76226.pdf#page=7,https://www.secnav.navy.mil/doni/SECNAV%20Manuals1/8000.16.pdf#page=55
 US-TF74,条件蓝,美国,US,第7舰队,海军,第74特遣部队 CTF 74,任务编组,第七舰队与增援,介入,事件,处理水下接触事件,,职能编组，可能与行政序列重合,官方列名,https://d34w7g4gy10iej.cloudfront.net/pubs/pdf_76226.pdf#page=7,https://www.secnav.navy.mil/doni/SECNAV%20Manuals1/8000.16.pdf#page=55
-US-TF75,条件蓝,美国,US,第7舰队,海军,第75特遣部队 CTF 75,任务编组,第七舰队与增援,介入,合编,给陆战营增配远征工兵,,职能编组，可能与行政序列重合,官方列名,https://d34w7g4gy10iej.cloudfront.net/pubs/pdf_76226.pdf#page=7,https://www.secnav.navy.mil/doni/SECNAV%20Manuals1/8000.16.pdf#page=55
-US-TF76,条件蓝,美国,US,第7舰队,海军,第76特遣部队 CTF 76,任务编组,第七舰队与增援,介入,事件,分配海运形态，避免另计两栖兵力,,职能编组，可能与行政序列重合,官方列名,https://www.c7f.navy.mil/Media/News/Display/Article/1422047/amphibious-force-7th-fleet-welcomes-new-commander/,
+US-TF75,条件蓝,美国,US,第7舰队,海军,第75特遣部队 CTF 75,任务编组,第七舰队与增援,介入,合编,给陆战营增配远征工兵,海豹蛙人分队,职能编组，可能与行政序列重合,官方列名,https://d34w7g4gy10iej.cloudfront.net/pubs/pdf_76226.pdf#page=7,https://www.secnav.navy.mil/doni/SECNAV%20Manuals1/8000.16.pdf#page=55
+US-TF76,条件蓝,美国,US,第7舰队,海军,第76特遣部队 CTF 76,任务编组,第七舰队与增援,介入,事件,分配海运形态，避免另计两栖兵力,LCAC,职能编组，可能与行政序列重合,官方列名,https://www.c7f.navy.mil/Media/News/Display/Article/1422047/amphibious-force-7th-fleet-welcomes-new-commander/,
 US-TF79,条件蓝,美国,US,第7舰队,海军,第79特遣部队 CTF 79,任务编组,第七舰队与增援,介入,上级,与 III MEF 共用登陆部队,,职能编组，可能与行政序列重合,官方列名,https://www.secnav.navy.mil/doni/SECNAV%20Manuals1/8000.16.pdf#page=55,
 US-BW2,条件蓝,美国,US,第8航空队,空军,第2轰炸机联队,联队,太平洋增援,扩展,备选,抽一个远程任务分队，需消耗战略支援点,B-52H,五选一，仅常规任务,官方列名,https://www.afgsc.af.mil/About/Fact-Sheets/Display/Article/4321542/eighth-air-forcej-gsoc/,
 US-BW5,条件蓝,美国,US,第8航空队,空军,第5轰炸机联队,联队,太平洋增援,扩展,备选,抽一个远程任务分队，需消耗战略支援点,B-52H,五选一，仅常规任务,官方列名,https://www.afgsc.af.mil/About/Fact-Sheets/Display/Article/4321542/eighth-air-forcej-gsoc/,

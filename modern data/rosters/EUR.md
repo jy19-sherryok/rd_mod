@@ -1,8 +1,8 @@
 # 欧洲：2030装备名录
 
-规划主表191，完整候选198。数值初稿已进入brainstorm。
+规划主表191，完整候选198。新条目可按编号在 Brainstorm 查询。
 
-⌖ 为对地侦察≥Very Good；特种优先归栏，其他海军航空归NAV并保留air/heli类型。
+⌖ 表示对地侦察达到 Very Good。美国和台军的编制关联用于剧本选角。
 
 ## 后勤与指挥
 
@@ -34,6 +34,7 @@
 | 英国·装甲步兵 | INFANTRY | ground | 主表 | false | 主动烟雾 ×8 |
 | 英国·轻步兵 | INFANTRY | ground | 主表 | false | 主动烟雾 ×8 |
 | 英国·皇家海军陆战队 | INFANTRY | ground | 主表 | false | 主动烟雾 ×8 |
+| 英国·特种作战旅步兵 ⌖ | INFANTRY | ground | 主表 | false | 主动烟雾 ×8 |
 | 法国·机械化步兵 | INFANTRY | ground | 主表 | false | 主动烟雾 ×8 |
 | 法国·外籍军团步兵 | INFANTRY | ground | 主表 | false | 主动烟雾 ×8 |
 | 法国·海军陆战步兵 | INFANTRY | ground | 主表 | false | 主动烟雾 ×8 |
@@ -58,6 +59,8 @@
 | 欧洲·Mistral防空组 | INF_AA | ground | 主表 | false | 主动烟雾 ×8 |
 | 欧洲·RBS 70防空组 | INF_AA | ground | 主表 | false | 主动烟雾 ×8 |
 | 欧洲·Starstreak防空组 | INF_AA | ground | 主表 | false | 主动烟雾 ×8 |
+| 欧洲·战斗工兵 | INF_SUPPORT | ground | 主表 | false | 主动烟雾 ×8；工兵 |
+| 欧洲·突击工兵 | INF_SUPPORT | ground | 主表 | false | 主动烟雾 ×8；工兵 |
 | 欧洲·榴弹发射器组 | INF_SUPPORT | ground | 主表 | false | 主动烟雾 ×8 |
 | 欧洲·重机枪组 | INF_SUPPORT | ground | 主表 | false | 主动烟雾 ×8 |
 
@@ -118,9 +121,6 @@
 | Patria 6x6 | APC | ground | 主表 | false | 主动烟雾 ×8 |
 | BvS10 | APC | ground | 主表 | false | 主动烟雾 ×8 |
 | XA-203 | APC | ground | 主表 | false | 主动烟雾 ×8 |
-| Jaguar ⌖ | SCOUT_VEH | ground | 主表 | false | 主动烟雾 ×8 |
-| Fennek ⌖ | SCOUT_VEH | ground | 主表 | false | 主动烟雾 ×8 |
-| Jackal 2 ⌖ | SCOUT_VEH | ground | 主表 | false | 主动烟雾 ×8 |
 | Wiesel 1 MELLS | ATGM_VEH | ground | 主表 | false | 主动烟雾 ×8 |
 | VBL反坦克型 | ATGM_VEH | ground | 主表 | false | 主动烟雾 ×8 |
 | Freccia反坦克型 | ATGM_VEH | ground | 主表 | false | 主动烟雾 ×8 |
@@ -131,16 +131,17 @@
 | Serval火力支援型 | FIRE_SUPPORT | ground | 主表 | false | 主动烟雾 ×8 |
 | 欧洲无线电FPV无人机 ⌖ | FPV | air | 主表 | false | FPV；攻顶 |
 | 欧洲巡飞反装甲弹 ⌖ | LOITERING | air | 主表 | false | 攻顶 |
+| Fuchs CG20+ sUAS电子战车 ⌖ | EW_GROUND | ground | 主表 | false | 主动烟雾 ×8；电子战 |
 
 ## 支援
 
 | 平台/角色 | 类别 | 平台类型 | 位置 | prototype | 说明 |
 |---|---|---|---|---|---|
-| PzH 2000（欧洲） | SPG | ground | 主表 | false | 主动烟雾 ×8；攻顶；烟幕弹；末敏 |
+| PzH 2000（欧洲） | SPG | ground | 主表 | false | 主动烟雾 ×8；烟幕弹；攻顶；末敏 |
 | RCH 155 | SPG | ground | 主表 | false | 主动烟雾 ×8；烟幕弹 |
-| CAESAR 6x6 | SPG | ground | 主表 | false | 主动烟雾 ×8；攻顶；烟幕弹；末敏 |
-| CAESAR MkII | SPG | ground | 主表 | false | 主动烟雾 ×8；攻顶；烟幕弹；末敏 |
-| Archer（英瑞合并） | SPG | ground | 主表 | false | 主动烟雾 ×8；攻顶；烟幕弹；末敏 |
+| CAESAR 6x6 | SPG | ground | 主表 | false | 主动烟雾 ×8；烟幕弹；攻顶；末敏 |
+| CAESAR MkII | SPG | ground | 主表 | false | 主动烟雾 ×8；烟幕弹；攻顶；末敏 |
+| Archer（英瑞合并） | SPG | ground | 主表 | false | 主动烟雾 ×8；烟幕弹；攻顶；末敏 |
 | M109A5E | SPG | ground | 主表 | false | 主动烟雾 ×8；烟幕弹 |
 | K9 FIN Moukari | SPG | ground | 主表 | false | 主动烟雾 ×8；烟幕弹 |
 | K9 VIDAR | SPG | ground | 主表 | false | 主动烟雾 ×8；烟幕弹 |
@@ -157,6 +158,10 @@
 | M270 MLRS（芬兰） | MLRS | ground | 主表 | false | 主动烟雾 ×8；双向数据链 |
 | PULS（丹麦） | MLRS | ground | 主表 | false | 主动烟雾 ×8 |
 | SILAM（西班牙） | MLRS | ground | 主表 | false | 主动烟雾 ×8 |
+| Tornado ECR（过渡） | EW_AIR | air | 备选 | false | 电子战 |
+| DHC-515灭火任务型（欧洲） | FIREFIGHTER | air | 主表 | false | 灭火 |
+| E-7A Wedgetail（英国） | AWACS | air | 主表 | false | 预警 |
+| GlobalEye（瑞典） | AWACS | air | 主表 | false | 预警 |
 
 ## 防空
 
@@ -206,11 +211,6 @@
 | Gripen C（储备） | FIGHTER | air | 主表 | false | 双向数据链 |
 | F-35A（欧洲） | FIGHTER | air | 主表 | false | 双向数据链 |
 | EF-18M（西班牙过渡） | MULTIROLE | air | 备选 | false | 双向数据链 |
-| MQ-9A（欧洲） | UCAV | air | 主表 | false | 双向数据链 |
-| Protector RG Mk1 | UCAV | air | 主表 | false | 双向数据链 |
-| Patroller ⌖ | UAV_ISR | air | 主表 | false |  |
-| Watchkeeper WK450 ⌖ | UAV_ISR | air | 主表 | false |  |
-| RQ-20 Puma（欧洲） ⌖ | UAV_SMALL | air | 主表 | false |  |
 
 ## 海军
 
@@ -237,17 +237,17 @@
 | CB90 | LANDING | sea | 主表 | false | 主动烟雾 ×16 |
 | LCU Mk10 | LANDING | sea | 主表 | false | 主动烟雾 ×16 |
 
-## 特种
+## 侦察
 
 | 平台/角色 | 类别 | 平台类型 | 位置 | prototype | 说明 |
 |---|---|---|---|---|---|
-| Tornado ECR（过渡） | EW_AIR | air | 备选 | false | 电子战 |
-| 英国·特种作战旅步兵 ⌖ | INFANTRY | ground | 主表 | false | 主动烟雾 ×8 |
-| 欧洲·战斗工兵 | INF_SUPPORT | ground | 主表 | false | 主动烟雾 ×8；工兵 |
-| 欧洲·突击工兵 | INF_SUPPORT | ground | 主表 | false | 主动烟雾 ×8；工兵 |
+| Jaguar ⌖ | SCOUT_VEH | ground | 主表 | false | 主动烟雾 ×8 |
+| Fennek ⌖ | SCOUT_VEH | ground | 主表 | false | 主动烟雾 ×8 |
+| Jackal 2 ⌖ | SCOUT_VEH | ground | 主表 | false | 主动烟雾 ×8 |
+| MQ-9A（欧洲） | UCAV | air | 主表 | false | 双向数据链 |
+| Protector RG Mk1 | UCAV | air | 主表 | false | 双向数据链 |
+| Patroller ⌖ | UAV_ISR | air | 主表 | false |  |
+| Watchkeeper WK450 ⌖ | UAV_ISR | air | 主表 | false |  |
 | 欧洲·特战侦察组 ⌖ | INF_SUPPORT | ground | 主表 | false | 主动烟雾 ×8；打击FPV |
-| DHC-515灭火任务型（欧洲） | FIREFIGHTER | air | 主表 | false | 灭火 |
 | 欧洲打击FPV操作组 ⌖ | INF_SUPPORT | ground | 主表 | false | 主动烟雾 ×8；打击FPV |
-| E-7A Wedgetail（英国） | AWACS | air | 主表 | false | 预警 |
-| GlobalEye（瑞典） | AWACS | air | 主表 | false | 预警 |
-| Fuchs CG20+ sUAS电子战车 ⌖ | EW_GROUND | ground | 主表 | false | 主动烟雾 ×8；电子战 |
+| RQ-20 Puma（欧洲） ⌖ | UAV_SMALL | air | 主表 | false |  |

@@ -64,7 +64,7 @@ def ready(pid=None):
 
 
 def launch(args):
-    for relative in ['data/brainstorm.json', 'references/retail.json', 'brainstorm/server.py',
+    for relative in ['data/brainstorm_2030.json', 'references/retail.json', 'brainstorm/server.py',
                      'brainstorm/web/app.js', 'brainstorm/web/ratings.js', 'brainstorm/web/index.html']:
         if not (ROOT/relative).is_file():
             raise SystemExit('缺少文件 ' + relative + '。请完整解压 modern data 文件夹。')

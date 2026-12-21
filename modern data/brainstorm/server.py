@@ -95,16 +95,16 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         origin=f'http://127.0.0.1:{self.server.server_port}'
-        if not self.allowed_host() or self.headers.get('Origin')!=origin or self.headers.get('X-Brainstorm-Token')!=TOKEN:
-            # 读取有界请求体再回403，避免Windows在大草案尚在发送时关闭连接而丢失响应。
-            try:length=int(self.headers.get('Content-Length',0))
-            except ValueError:length=0
-            if 0<length<=LIMIT:self.rfile.read(length)
-            return self.respond(403,{'error':'Origin/Host/token rejected'})
+        # Windows 发送大草案时，提前关闭连接可能丢掉 403 或 404 响应。
+        try:length=int(self.headers.get('Content-Length',0))
+        except ValueError:length=0
         path=urlsplit(self.path).path
-        if path not in ('/api/save','/api/validate','/api/refresh-reference'):return self.respond(404,{'error':'Not found'})
+        authorized=self.allowed_host() and self.headers.get('Origin')==origin and self.headers.get('X-Brainstorm-Token')==TOKEN
+        if not authorized or path not in ('/api/save','/api/validate','/api/refresh-reference'):
+            if 0<length<=LIMIT:self.rfile.read(length)
+            if not authorized:return self.respond(403,{'error':'Origin/Host/token rejected'})
+            return self.respond(404,{'error':'Not found'})
         try:
-            length=int(self.headers.get('Content-Length',0))
             if not 0<length<=LIMIT:raise ValueError('请求大小无效')
             payload=json.loads(self.rfile.read(length))
             if not isinstance(payload,dict) or set(payload)-{'document','revision'}:raise ValueError('请求包含未知字段/路径')

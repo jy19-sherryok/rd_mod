@@ -1,8 +1,8 @@
 # 俄罗斯：2030装备名录
 
-规划主表196，完整候选218。数值初稿已进入brainstorm。
+规划主表196，完整候选218。新条目可按编号在 Brainstorm 查询。
 
-⌖ 为对地侦察≥Very Good；特种优先归栏，其他海军航空归NAV并保留air/heli类型。
+⌖ 表示对地侦察达到 Very Good。美国和台军的编制关联用于剧本选角。
 
 ## 后勤与指挥
 
@@ -44,6 +44,7 @@
 | 预备役步兵 | INFANTRY | ground | 主表 | false | 主动烟雾 ×8 |
 | 动员步兵 | INFANTRY | ground | 主表 | false | 主动烟雾 ×8 |
 | 国民近卫军步兵 | INFANTRY | ground | 主表 | false | 主动烟雾 ×8 |
+| 特种作战分队 ⌖ | INFANTRY | ground | 主表 | false | 主动烟雾 ×8 |
 | RPG反坦克组 | INF_AT | ground | 主表 | false | 主动烟雾 ×8；攻顶；双向数据链 |
 | Metis-M反坦克组 | INF_AT | ground | 主表 | false | 主动烟雾 ×8；攻顶；双向数据链 |
 | Konkurs-M反坦克组 | INF_AT | ground | 主表 | false | 主动烟雾 ×8；攻顶；双向数据链 |
@@ -51,6 +52,8 @@
 | 空降反坦克组 | INF_AT | ground | 主表 | false | 主动烟雾 ×8；攻顶；双向数据链 |
 | Igla-S防空组 | INF_AA | ground | 主表 | false | 主动烟雾 ×8 |
 | Verba防空组 | INF_AA | ground | 主表 | false | 主动烟雾 ×8 |
+| 战斗工兵 | INF_SUPPORT | ground | 主表 | false | 主动烟雾 ×8；工兵 |
+| 突击工兵 | INF_SUPPORT | ground | 主表 | false | 主动烟雾 ×8；工兵 |
 | RPO火力组 | INF_SUPPORT | ground | 主表 | false | 主动烟雾 ×8；温压；燃烧 |
 | AGS榴弹发射器组 | INF_SUPPORT | ground | 主表 | false | 主动烟雾 ×8 |
 | Kord重机枪组 | INF_SUPPORT | ground | 主表 | false | 主动烟雾 ×8 |
@@ -109,11 +112,6 @@
 | Akhmat | APC | ground | 主表 | false | 主动烟雾 ×8 |
 | Tigr-M | APC | ground | 主表 | false | 主动烟雾 ×8 |
 | Typhoon-U | APC | ground | 主表 | false | 主动烟雾 ×8 |
-| BRM-1K ⌖ | SCOUT_VEH | ground | 主表 | false | 主动烟雾 ×8 |
-| BRM-3K ⌖ | SCOUT_VEH | ground | 主表 | false | 主动烟雾 ×8 |
-| BRDM-2M ⌖ | SCOUT_VEH | ground | 备选 | false | 主动烟雾 ×8 |
-| Tigr侦察车 ⌖ | SCOUT_VEH | ground | 主表 | false | 主动烟雾 ×8 |
-| PRP-4A ⌖ | SCOUT_VEH | ground | 备选 | false | 主动烟雾 ×8 |
 | Kornet-D | ATGM_VEH | ground | 主表 | false | 主动烟雾 ×8 |
 | Khrizantema-S | ATGM_VEH | ground | 主表 | false | 主动烟雾 ×8 |
 | Shturm-SM | ATGM_VEH | ground | 主表 | false | 主动烟雾 ×8 |
@@ -123,6 +121,7 @@
 | BTR-D ZU-23 | FIRE_SUPPORT | ground | 主表 | false | 主动烟雾 ×8 |
 | Tigr AGS | FIRE_SUPPORT | ground | 备选 | false | 主动烟雾 ×8 |
 | MT-LB ZU-23 | FIRE_SUPPORT | ground | 备选 | false | 主动烟雾 ×8 |
+| Krasukha-4 ⌖ | EW_GROUND | ground | 主表 | false | 主动烟雾 ×8；电子战 |
 | 俄罗斯无线电FPV无人机 ⌖ | FPV | air | 主表 | false | FPV；攻顶 |
 | 俄罗斯巡飞反装甲弹 ⌖ | LOITERING | air | 主表 | false | 攻顶 |
 
@@ -159,6 +158,9 @@
 | 2S3M2 | SPG | ground | 主表 | false | 主动烟雾 ×8；烟幕弹 |
 | Uragan-1M | MLRS | ground | 备选 | false | 主动烟雾 ×8 |
 | Zemledeliye（常规支援适配） | MLRS | ground | 备选 | false | 主动烟雾 ×8 |
+| Be-200灭火任务型 | FIREFIGHTER | air | 主表 | false | 灭火 |
+| A-50U | AWACS | air | 主表 | false | 预警 |
+| Il-22PP | EW_AIR | air | 主表 | false | 电子战 |
 
 ## 防空
 
@@ -216,21 +218,14 @@
 | MiG-29SMT | FIGHTER | air | 主表 | false | 双向数据链 |
 | MiG-29 | FIGHTER | air | 主表 | false | 双向数据链 |
 | Su-30SM | MULTIROLE | air | 主表 | false | 双向数据链 |
-| Su-34 | MULTIROLE | air | 主表 | false | 攻顶；双向数据链；集束 |
-| Su-24M | MULTIROLE | air | 主表 | false | 攻顶；双向数据链；集束 |
+| Su-34 | MULTIROLE | air | 主表 | false | 攻顶；集束；双向数据链 |
+| Su-24M | MULTIROLE | air | 主表 | false | 攻顶；集束；双向数据链 |
 | Su-24MR ⌖ | ISR_AIR | air | 备选 | false |  |
 | Su-25SM3 | ATTACKER | air | 主表 | false | 双向数据链 |
 | Su-25 | ATTACKER | air | 主表 | false | 双向数据链 |
 | Tu-160M | BOMBER | air | 主表 | false | 双向数据链 |
 | Tu-95MS | BOMBER | air | 主表 | false | 双向数据链 |
 | Tu-22M3 | BOMBER | air | 主表 | false | 双向数据链 |
-| S-70 Okhotnik | UCAV | air | 备选 | false | 双向数据链 |
-| Orion | UCAV | air | 主表 | false | 双向数据链 |
-| Sirius ⌖ | UAV_ISR | air | 主表 | false |  |
-| Forpost-R | UCAV | air | 主表 | false | 双向数据链 |
-| Orlan-10（战术侦察适配） ⌖ | UAV_ISR | air | 主表 | false |  |
-| Orlan-10 ⌖ | UAV_SMALL | air | 主表 | false |  |
-| ZALA 421-16 ⌖ | UAV_SMALL | air | 主表 | false |  |
 
 ## 海军
 
@@ -255,19 +250,24 @@
 | Dyugon | LANDING | sea | 主表 | false | 主动烟雾 ×16 |
 | Zubr | LANDING | sea | 主表 | false | 主动烟雾 ×16 |
 
-## 特种
+## 侦察
 
 | 平台/角色 | 类别 | 平台类型 | 位置 | prototype | 说明 |
 |---|---|---|---|---|---|
-| 特种作战分队 ⌖ | INFANTRY | ground | 主表 | false | 主动烟雾 ×8 |
+| S-70 Okhotnik | UCAV | air | 备选 | false | 双向数据链 |
+| Orion | UCAV | air | 主表 | false | 双向数据链 |
+| Sirius ⌖ | UAV_ISR | air | 主表 | false |  |
+| BRM-1K ⌖ | SCOUT_VEH | ground | 主表 | false | 主动烟雾 ×8 |
+| BRM-3K ⌖ | SCOUT_VEH | ground | 主表 | false | 主动烟雾 ×8 |
+| BRDM-2M ⌖ | SCOUT_VEH | ground | 备选 | false | 主动烟雾 ×8 |
+| Tigr侦察车 ⌖ | SCOUT_VEH | ground | 主表 | false | 主动烟雾 ×8 |
+| PRP-4A ⌖ | SCOUT_VEH | ground | 备选 | false | 主动烟雾 ×8 |
+| Forpost-R | UCAV | air | 主表 | false | 双向数据链 |
+| Orlan-10（战术侦察适配） ⌖ | UAV_ISR | air | 主表 | false |  |
 | GRU侦察组 ⌖ | INFANTRY | ground | 主表 | false | 主动烟雾 ×8；打击FPV |
 | 空降侦察组 ⌖ | INFANTRY | ground | 主表 | false | 主动烟雾 ×8；打击FPV |
 | 海军侦察组 ⌖ | INFANTRY | ground | 主表 | false | 主动烟雾 ×8；打击FPV |
 | 摩步侦察组 ⌖ | INFANTRY | ground | 主表 | false | 主动烟雾 ×8；打击FPV |
-| 战斗工兵 | INF_SUPPORT | ground | 主表 | false | 主动烟雾 ×8；工兵 |
-| 突击工兵 | INF_SUPPORT | ground | 主表 | false | 主动烟雾 ×8；工兵 |
-| Krasukha-4 ⌖ | EW_GROUND | ground | 主表 | false | 主动烟雾 ×8；电子战 |
-| Be-200灭火任务型 | FIREFIGHTER | air | 主表 | false | 灭火 |
 | 俄罗斯打击FPV操作组 ⌖ | INF_SUPPORT | ground | 主表 | false | 主动烟雾 ×8；打击FPV |
-| A-50U | AWACS | air | 主表 | false | 预警 |
-| Il-22PP | EW_AIR | air | 主表 | false | 电子战 |
+| Orlan-10 ⌖ | UAV_SMALL | air | 主表 | false |  |
+| ZALA 421-16 ⌖ | UAV_SMALL | air | 主表 | false |  |

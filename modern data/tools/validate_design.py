@@ -23,20 +23,47 @@ def main():
     doc=model.load_document();ref=json.loads(model.REFERENCE.read_text(encoding='utf-8'))
     report=model.evaluate(doc,ref)
     assert report['valid'],report['errors']
-    assert all(c['passed'] for c in report['checks'])
+    assert all(c['passed'] for c in report['checks']),[c for c in report['checks'] if not c['passed']]
     by_name={u.get('base_name',u['name']):u for u in doc['units']};weapons={w['id']:w for w in doc['weapons']}
     assert set(u['country'] for u in doc['units'])==set(model.COUNTRIES)
     catalog=json.loads((ROOT/'data/catalog_2030.json').read_text(encoding='utf-8'))
     assert set(u['id'] for u in doc['units'])=={u['id'] for u in catalog['units']}
+    campaign={u['campaign']['code']:u for u in doc['units'] if u.get('campaign')}
+    assert len(campaign)==432
+    for side,planned,reserves in [('CHI',154,0),('US',154,47),('TW',77,0)]:
+        units=[u for u in campaign.values() if u['country']==side]
+        assert len(units)==planned+reserves and sum(u['planning_roster'] for u in units)==planned
+    live=[l for u in campaign.values() if u['country']=='CHI' for l in u['loadouts'] if l.get('unit')]
+    assert len(live)==len({l['unit'] for l in live})==249
+    assert len(doc['scenario_cards'])==14
+    assert not any(u['branch']=='SPECIAL' for u in doc['units'])
+    assert all(v['campaign']['code'] in campaign for v in catalog['units'] if 'campaign' in v)
+    story=ROOT.parent/'compaign/story'
+    if story.is_dir():
+        import csv
+        def table(name):
+            with (story/name).open(encoding='utf-8-sig',newline='') as source:
+                return list(csv.DictReader(source))
+        formations={r['编号'] for r in table('formations.csv')}
+        main=table('equipment.csv')
+        assert len(main)==231 and len({r['编号'] for r in main})==231
+        for r in main:
+            u=campaign[r['编号']]
+            assert u['planning_roster'] and u['id']==r['Brainstorm_ID']
+            assert u['campaign']['formation']==r['编制编号'] and r['编制编号'] in formations
+        missing=table('model_gaps.csv')
+        assert len(missing)==54
+        assert {key for row in missing for key in row['单位编号'].split('、')}=={r['编号'] for r in main if r['模型判断']=='需新主体'}
     for country in ('URSS','EUR','JKR','NK'):
         assert 170<=sum(u['planning_roster'] and u['country']==country for u in doc['units'])<=206
         assert any(u['country']==country and any(a['mechanism_id']=='ground_ew' for a in u['abilities']) for u in doc['units'])
-    assert all(u['name'].endswith(' ⌖')==(u['fields']['optics']>=170) for u in doc['units'])
-    assert by_name['KJ-600']['branch']=='NAV' and by_name['J-15D（舰载电子战）']['branch']=='SPECIAL'
-    assert all(u['branch']=='SPECIAL' for u in doc['units'] if u['class'] in ('EW_GROUND','EW_AIR','FIREFIGHTER'))
-    assert all(u['active_smoke_count']==8 for u in doc['units'] if u['class'].startswith('INF'))
+    assert all(u['name'].endswith(' ⌖')==((u['fields']['optics'] or 0)>=170) for u in doc['units'])
+    assert by_name['KJ-600']['branch']=='NAV' and by_name['J-15D（舰载电子战）']['branch']=='SUP'
+    assert all(u['branch']==('VHC' if u['class']=='EW_GROUND' else 'SUP') for u in doc['units'] if u['class'] in ('EW_GROUND','EW_AIR','FIREFIGHTER'))
+    assert all(u['active_smoke_count']==8 for u in doc['units'] if u['class'].startswith('INF') and u['status']!='roster_only')
     assert all(u['fields']['hp']==5 and all(u['fields']['armor_'+s]==1 for s in ('front','sides','rear','top')) for u in doc['units'] if u['class']=='FPV' and u['country']=='NK')
     for country in model.COUNTRIES:
+        if country=='TW':continue
         assert any(u['country']==country and u['class']=='FIREFIGHTER' for u in doc['units'])
         assert any(u['country']==country and '打击FPV' in u['tags'] for u in doc['units'])
         assert any(u['country']==country and '双向数据链' in u['tags'] for u in doc['units'])
@@ -63,7 +90,7 @@ def main():
     m1=by_name['M1A2']['loadouts'][0]
     assert m1['slots'][0]['magazine']==m1['slots'][1]['magazine']=='gun' and m1['magazines']['gun']==30
     for u in doc['units']:
-        if u['domain']=='air' and u['class']!='AWACS' and not any(k in u['name'] for k in ['J-36','J-XDS','F-47']):assert u['fields']['air_optics']<=450
+        if u['domain']=='air' and u['class']!='AWACS' and not any(k in u['name'] for k in ['J-36','J-XDS','F-47']):assert (u['fields']['air_optics'] or 0)<=450
     assert any(a['mechanism_id']=='air_ew' for a in by_name['J-16D']['abilities'])
     assert all(m['parameters']==m['reference_parameters'] for m in doc['mechanisms'])
     # 挂载局部覆盖不修改共享武器，也不影响另一个挂载。
@@ -91,7 +118,7 @@ def main():
     before={str(p):digest(p) for p in external if p.exists()}
     production_before=digest(model.DATA)
     with tempfile.TemporaryDirectory(dir=local) as temporary:
-        workspace=Path(temporary);target=workspace/'data/brainstorm.json';target.parent.mkdir()
+        workspace=Path(temporary);target=workspace/'data/brainstorm_2030.json';target.parent.mkdir()
         assert ROOT in workspace.resolve().parents
         target.write_text(json.dumps(doc,ensure_ascii=False),encoding='utf-8')
         original_root,original_data=server.ROOT,server.DATA
@@ -124,6 +151,6 @@ def main():
     assert digest(model.DATA)==production_before
     assert before=={str(p):digest(p) for p in external if p.exists()}
     (ROOT/'VALIDATION.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
-    print(f'PASS: {len(doc["units"])}个平台、六国覆盖、特种归栏、侦察图标、数据链模式、原版锚点、{len(report["checks"])}项约束、共享库存与HTTP保存隔离；外部参考及游戏文件哈希未变。')
+    print(f'PASS: {len(doc["units"])}个平台、七方覆盖、用途分栏、侦察图标、数据链模式、原版锚点、{len(report["checks"])}项约束、共享库存与HTTP保存隔离；外部参考及游戏文件哈希未变。')
 
 if __name__=='__main__':main()

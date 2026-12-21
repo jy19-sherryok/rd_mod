@@ -8,7 +8,7 @@ ROOT=Path(__file__).resolve().parents[1]
 OUTPUT=ROOT/'.local/distribution/modern-data-brainstorm-windows-x64.zip'
 
 def package():
-    for name in ['runtime/python/python.exe','runtime/python/python313.zip','runtime/python/LICENSE.txt','references/retail.json','data/brainstorm.json']:
+    for name in ['runtime/python/python.exe','runtime/python/python313.zip','runtime/python/LICENSE.txt','references/retail.json','data/brainstorm_2030.json']:
         if not (ROOT/name).is_file():raise FileNotFoundError('分发缺少：'+name)
     OUTPUT.parent.mkdir(parents=True,exist_ok=True)
     files=[]

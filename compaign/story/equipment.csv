@@ -1,0 +1,232 @@
+﻿编号,单位名称,栏位,战役用途,模型判断,可用原型或组员,模型系列,外观工作,出场建议,编制编号,参考编制,Brainstorm_ID,资料链接
+US015,M1130 CV,后勤,机动指挥,局部复用,LAV-III TUA (18874),Stryker,重做指挥舱与天线,条件增援,US-TSC8,第8战区保障司令部,US_ad0243d067,
+US141,营指挥班,后勤,营级指挥,同型改造,TACOM (20109),指挥班,换背负电台,扩展,US-ID25,第25步兵师,US_9534ac333c,
+US142,M1152指挥车,后勤,轻型指挥,同型改造,M1025 HUMVEE CP (19307),HMMWV,更新装甲和电台,扩展,US-ID25,第25步兵师,US_e3a413f101,
+US143,JLTV指挥车,后勤,轻型指挥,需新主体,,JLTV,新车体加指挥天线,介入,US-MLR12,第12滨海团,US_b542646705,
+US144,M1286 AMPV指挥车,后勤,履带指挥,局部复用,M2A2 BRADLEY IFV (19405),AMPV,借负重轮，重做指挥舱,条件增援,US-TSC8,第8战区保障司令部,US_c153dd7118,
+US145,LAV-C2,后勤,陆战指挥,直接复用,LAV-C2 (19247),LAV,保留指挥舱,介入,US-MD3,第3陆战师,US_92ae7402c4,
+US146,前沿补给站（FOB）,后勤,固定补给,直接复用,FOB (20848),FOB,保留补给站,条件增援,US-TSC8,第8战区保障司令部,US_b23893184c,
+US147,M1152轻型补给车,后勤,轻型补给,同型改造,M998 HUMVEE (19487),HMMWV,改货台和货物,扩展,US-ID25,第25步兵师,US_483a2a2c07,
+US148,JLTV补给车,后勤,轻型补给,需新主体,,JLTV,同族货运车,介入,US-LLB12,第12滨海后勤营,US_5cf4ae726d,
+US149,FMTV补给车,后勤,中型补给,需新主体,,FMTV,独立平头驾驶室及六轮底盘,条件增援,US-TSC8,第8战区保障司令部,US_b95f961c0f,
+US150,HEMTT重型补给车,后勤,重型补给,直接复用,HEMTT (19075),HEMTT,沿用八轮车,条件增援,US-TSC8,第8战区保障司令部,US_9c4b2863d3,
+US151,PLS重型补给车,后勤,托盘补给,局部复用,HEMTT (19075),PLS,改五轴底盘和托盘架,条件增援,US-TSC8,第8战区保障司令部,US_a1bd37ccde,
+US152,M978油料补给车,后勤,油料补给,同型改造,HEMTT (19075),HEMTT,换油罐,条件增援,US-TSC8,第8战区保障司令部,US_c6c737f53b,
+US153,MTVR补给车,后勤,陆战队中型补给,需新主体,,MTVR,独立三轴长头车体,介入,US-LLB12,第12滨海后勤营,US_00190429b4,
+US154,M992A3装甲弹药补给车,后勤,履带弹药车,局部复用,M109A6 PALADIN (19330),M992,仅借行走系，换高舱,条件增援,US-TSC8,第8战区保障司令部,US_5dd74729e7,
+US155,LVSR重型补给车,后勤,陆战队重型补给,需新主体,,LVSR,五轴车体与装卸系统独立,介入,US-MLG3,第3陆战后勤群,US_616d443712,
+US156,UH-60M补给型,后勤,空中补给,同型改造,UH-60A BLACKHAWK (20533),Black Hawk,改桨尖与吊具,扩展,US-ID25,第25步兵师,US_6d30c45a2d,
+US157,CH-47F补给型,后勤,空中补给,同型改造,CH-47C SUPER CHINOOK (20360),Chinook,改发动机与挂钩,扩展,US-ID25,第25步兵师,US_8774fa7f74,
+US191,ACV-C,后勤,两栖指挥,需新主体,,ACV,同族改指挥舱,介入,US-MEU31,第31陆战远征队,US_ST_191,https://www.marcorsyscom.marines.mil/Portals/105/OSBP/Industry%20Briefs/MDM%202024/Day%202/002_MDM%202024_PEO%20LS_PM%20AAA.pdf?ver=IskmLlOBgLNGa9VUx1UiTQ%3D%3D#page=8
+US111,机械化步兵,步兵,机械化步兵,同型改造,RIFLEMEN '90 (20107),陆军步兵,更新装具和班用武器,条件增援,US-TSC8,第8战区保障司令部,US_41215edce1,
+US112,Stryker 摩托化步兵,步兵,轮式步兵,同型改造,RIFLEMEN '90 (20107),陆军步兵,加现代头盔与携行具,条件增援,US-TSC8,第8战区保障司令部,US_360111e565,
+US113,轻型摩托化步兵,步兵,轻步兵,同型改造,LIGHT RIFLEMEN '90 (20108),陆军步兵,换卡宾枪,扩展,US-ID25,第25步兵师,US_4fc8dde7f5,
+US114,空降步兵,步兵,空降步兵,同型改造,LIGHT RIFLEMEN '90 (20108),陆军步兵,加空降装具,扩展,US-AB11,第11空降师,US_f1eba530db,
+US115,空中突击步兵,步兵,空中突击步兵,同型改造,LIGHT RIFLEMEN '90 (20108),陆军步兵,换装具,扩展,US-ID25,第25步兵师,US_43d8a77275,
+US117,海军陆战队冲击班,步兵,陆战队冲击班,同型改造,US MARINES '90 (20106),陆战步兵,更新步枪和防护,介入,US-BLT,第5陆战团第1营登陆队,US_43d415ea1e,
+US118,陆战队滨海步兵,步兵,滨海团步兵,同型改造,US MARINES '90 (20106),陆战步兵,轻装与通信器材,介入,US-MLR12,第12滨海团,US_f3bc7283d2,
+US129,AT4反坦克组,步兵,轻反坦克组,同型改造,LIGHT RIFLEMEN '90 (20108),陆军步兵,更换筒具,扩展,US-ID25,第25步兵师,US_11b30b7dae,
+US130,Javelin反坦克组,步兵,标枪组,同型改造,LIGHT RIFLEMEN '90 (20108),陆军步兵,须新做标枪瞄准组件与筒具,扩展,US-ID25,第25步兵师,US_1114f3a2ad,
+US131,TOW反坦克组,步兵,陶式组,同型改造,LIGHT RIFLEMEN '90 (20108),陆军步兵,单独安装三脚架,扩展,US-ID25,第25步兵师,US_24aa6112a7,
+US132,海军陆战队反坦克组,步兵,陆战反坦克,同型改造,SMAW (20112),陆战步兵,改筒具,介入,US-MLR12,第12滨海团,US_b6010b82e4,
+US133,Stinger防空组,步兵,单兵防空,直接复用,LAAD STINGER C (19239),毒刺组,保留筒具和人物绑定,介入,US-AD94,第94陆军防空反导司令部,US_dd81b82ee3,
+US134,陆战队Stinger组,步兵,陆战防空,同型改造,LAAD STINGER C (19239),毒刺组,改装具和迷彩,介入,US-MLR12,第12滨海团,US_e00939f0a8,
+US135,战斗工兵,步兵,战斗工兵,同型改造,ASSAULT ENGINEERS (18731),工兵,改排障背具,扩展,US-ID25,第25步兵师,US_27210a3ba8,
+US136,突击工兵,步兵,突击工兵,同型改造,ASSAULT ENGINEERS (18731),工兵,增设破障器材,介入,US-MEU31,第31陆战远征队,US_549bf7ca77,
+US137,综合火力支援班,步兵,火力支援,同型改造,US MARINES '90 (20106),陆战步兵,配重机枪和榴弹器,介入,US-MLR12,第12滨海团,US_c7f17cc842,
+US138,M2重机枪组,步兵,重机枪组,同型改造,RIFLEMEN (19752),陆军步兵,另配三脚架,扩展,US-ID25,第25步兵师,US_a7056c74c8,
+US139,Mk19榴弹发射器组,步兵,榴弹发射器组,同型改造,US MARINES '90 (20106),陆战步兵,配 Mk19,介入,US-BLT,第5陆战团第1营登陆队,US_b02694e6e9,
+US014,M1129 MC,支援,自行迫击炮,局部复用,LAV-III TUA (18874),Stryker,拆塔并重做后舱,条件增援,US-TSC8,第8战区保障司令部,US_3d51d4672f,
+US021,M109A7,支援,履带榴弹炮,局部复用,M109A6 PALADIN (19330),M109,沿用炮塔，重做底盘,条件增援,US-TSC8,第8战区保障司令部,US_be1815e680,
+US022,M109A6,支援,履带榴弹炮,直接复用,M109A6 PALADIN (19330),M109,原版帕拉丁,条件增援,US-TSC8,第8战区保障司令部,US_72ba8525ea,
+US023,M270A2,支援,重型火箭炮,同型改造,M270 ATACMS (19399),M270,换双箱和驾驶室,扩展,US-MDTF3,第3多域特遣队,US_b7aff35937,
+US025,M142 HIMARS,支援,轮式火箭炮,需新主体,,HIMARS,单箱与 FMTV 车体整套新做,扩展,US-MDTF3,第3多域特遣队,US_16086dc2cb,
+US050,EA-18G,支援,舰载电子战,同型改造,F/A-18E SUPER HORNET (20666),Super Hornet,双座、翼尖接收机与吊舱,介入,US-CVW5,第5舰载机联队,US_7083fcbf73,https://www.airpac.navy.mil/organization/carrier-air-wing-cvw-5/
+US090,M1287 AMPV,支援,履带迫击炮,局部复用,M2A2 BRADLEY IFV (19405),AMPV,行走系复用，重做顶舱,条件增援,US-TSC8,第8战区保障司令部,US_ac8ba9869b,
+US091,M1064A3,支援,履带迫击炮,同型改造,M106A2 (19314),M113,更换炮口与舱盖,条件增援,US-TSC8,第8战区保障司令部,US_9d58c11f16,
+US094,NMESIS 岸防系统,支援,岸防反舰,需新主体,,JLTV,无人底盘与双联导弹箱,介入,US-MLR12,第12滨海团,US_a460ef3b7c,https://www.marines.mil/News/News-Display/Article/4524127/nmesis-and-madis-arrival-on-okinawa/
+US168,EA-37B Compass Call,支援,电子战支援,需新主体,,G550,公务机机体与整流罩,条件增援,US-MI500,第500军事情报旅,US_e845b65a89,
+US169,RC-135V/W Rivet Joint,支援,电子侦察,需新主体,,C-135,长鼻与机侧整流罩,介入,US-MI500,第500军事情报旅,US_21da7271d1,
+US172,E-2D Advanced Hawkeye,支援,舰载预警,需新主体,,Hawkeye,空警600仅圆盘可参考，机体与尾翼需另做,介入,US-CVW5,第5舰载机联队,US_6f318748f2,https://www.airpac.navy.mil/organization/carrier-air-wing-cvw-5/
+US173,LRHW Dark Eagle 发射车,支援,远程支援候选,需新主体,,Dark Eagle,独立牵引车和半挂双筒,战役事件,US-MDTF3,第3多域特遣队,US_52cfb992c6,
+US174,MRC Typhon 发射车,支援,远程常规支援,需新主体,,Typhon,独立集装箱发射半挂,条件增援,US-MDTF3,第3多域特遣队,US_23c2921a8e,https://www.army.mil/e2/downloads/rv7/aps/aps_2025.pdf#page=2
+US190,LAV-M,支援,陆战迫击炮,直接复用,LAV-M (19248),LAV,沿用原车,介入,US-MD3,第3陆战师,US_ST_190,
+US195,KC-135R,支援,空中加油,需新主体,,C-135,同族换尾部加油装置,战役事件,US-ARS909,第909空中加油中队,US_ST_195,https://www.af.mil/About-Us/Fact-Sheets/Display/Article/977523/kc-135-stratotanker/
+US026,Patriot PAC-3 MSE,防空,区域防空,同型改造,PATRIOT (19664),Patriot,按 MSE 改筒阵,介入,US-AD94,第94陆军防空反导司令部,US_28d68c45c4,
+US027,Patriot PAC-3,防空,区域防空,同型改造,PATRIOT (19664),Patriot,按 PAC-3 改筒阵,介入,US-AD94,第94陆军防空反导司令部,US_e420b8b87d,
+US028,Patriot PAC-2,防空,远程防空,直接复用,PATRIOT (19664),Patriot,沿用四联发射架,介入,US-AD94,第94陆军防空反导司令部,US_0cddbf3cb5,
+US029,NASAMS,防空,中程防空,需新主体,,NASAMS,六联倾斜发射架及基座,介入,US-AD94,第94陆军防空反导司令部,US_8505710124,
+US030,Avenger,防空,野战防空,直接复用,M1097 AVENGER (19319),Avenger,沿用原版悍马防空车,介入,US-AD94,第94陆军防空反导司令部,US_5c516126ea,
+US031,M-SHORAD Sgt Stout,防空,伴随防空,局部复用,LAV-III TUA (18874),Stryker,换防空炮塔和四面雷达,介入,US-AD94,第94陆军防空反导司令部,US_8f34f44e90,https://www.army.mil/article-amp/277091/army_renames_air_defense_system_after_vietnam_war_medal_of_honor_recipient
+US032,Centurion C-RAM,防空,基地近防,需新主体,,Centurion,陆基密集阵拖架与整流罩,介入,US-AD94,第94陆军防空反导司令部,US_d8d6e1bc2e,
+US095,IFPC Enduring Shield,防空,基地防空,需新主体,,IFPC,独立多联装发射架,条件增援,US-AD94,第94陆军防空反导司令部,US_a7f212f89b,
+US096,JLTV 防空型 MADIS Mk1,防空,陆战队防空,需新主体,,JLTV,按 MADIS Mk1 换炮塔与雷达,介入,US-MLR12,第12滨海团,US_2bab19550b,https://www.marines.mil/News/News-Display/Article/4524127/nmesis-and-madis-arrival-on-okinawa/
+US192,THAAD 发射车,防空,反导支援,需新主体,,THAAD,机动八筒车需独立底盘,战役事件,US-AD94,第94陆军防空反导司令部,US_ST_192,https://www.army.mil/article/274693/thaad_battery_in_guam_successfully_completes_table_viii_evaluation
+US001,M1A2 SEPv3,坦克,重装增援,同型改造,M1A2 ABRAMS (19391),M1,加装车长武器站和侧裙,条件增援,US-TSC8,第8战区保障司令部,US_e645c1696f,
+US002,M1A2 SEPv2,坦克,重装增援,同型改造,M1A2 ABRAMS (19391),M1,换瞄具和车顶防护,条件增援,US-TSC8,第8战区保障司令部,US_ea46614ea9,
+US009,M3A3 CFV,侦察,装甲侦察,同型改造,M3A2 BRADLEY CFV (19416),Bradley,侦察桅杆和炮塔观瞄,条件增援,US-TSC8,第8战区保障司令部,US_716a0226df,
+US013,M1127 RV,侦察,轮式侦察,局部复用,LAV-III TUA (18874),Stryker,拆陶式塔，补侦察传感器,条件增援,US-TSC8,第8战区保障司令部,US_d18895bbb7,
+US058,MQ-9 Reaper,侦察,无人侦察打击,需新主体,,MQ-9,翼龙仅轮廓类似，机身尾翼不同,介入,US-AF18,第18联队,US_9e5b3d8c99,
+US059,MQ-1C Gray Eagle,侦察,陆军无人侦察,需新主体,,MQ-1C,机身和尾翼独立,扩展,US-ID25,第25步兵师,US_4a1a37d57c,
+US060,RQ-4 Global Hawk,侦察,高空侦察,需新主体,,Global Hawk,背负发动机和大展弦比机翼,介入,US-TF72,第72特遣部队 CTF 72,US_45f1769820,
+US082,JLTV侦察型,侦察,轻型侦察,需新主体,,JLTV,同族加侦察桅杆,扩展,US-MDTF3,第3多域特遣队,US_419505db2c,
+US084,M7A4 BFIST,侦察,装甲火力观察,同型改造,M2A2 BRADLEY IFV (19405),Bradley,换火力观察组件,条件增援,US-TSC8,第8战区保障司令部,US_3d830b8525,
+US119,陆军游骑兵,侦察,游骑兵,同型改造,RANGERS (19733),特战步兵,换现代装具,介入,US-SO353,第353特种作战联队,US_0abc91a6fd,
+US120,绿色贝雷帽分队,侦察,特战分队,同型改造,DELTA FORCE (18965),特战步兵,增加通信设备,介入,US-SO353,第353特种作战联队,US_4cd2666d64,
+US121,海豹蛙人分队,侦察,两栖特战,同型改造,NAVY SEALS (20111),海军特战,换装具和武器,介入,US-TF75,第75特遣部队 CTF 75,US_9532551a3a,
+US122,三角洲特战突击队,侦察,特战突击,同型改造,DELTA FORCE (18965),特战步兵,改近战装具,介入,US-SO353,第353特种作战联队,US_6b385be221,
+US123,陆军侦察班,侦察,陆军侦察,同型改造,CAVALRY SCOUTS (18718),陆军步兵,换观测器材,扩展,US-ID25,第25步兵师,US_46c2187245,
+US124,海军陆战队侦察班,侦察,陆战侦察,同型改造,US MARINES '90 (20106),陆战步兵,加观测器材,介入,US-RB3,第3侦察营,US_1cf140a0f4,
+US140,双人精英狙击组,侦察,精英狙击,同型改造,CAVALRY SCOUTS (18718),陆军步兵,长枪与观察镜,介入,US-RB3,第3侦察营,US_0b61d6a691,
+US178,MQ-4C Triton,侦察,海上无人侦察,需新主体,,Global Hawk,改机腹雷达和机翼,介入,US-TF72,第72特遣部队 CTF 72,US_e3bca73ff2,
+US179,RQ-20 Puma,侦察,小型无人侦察,需新主体,,Puma AE,独立手抛机翼与机身,介入,US-MLR12,第12滨海团,US_d3beb332f3,
+US180,ScanEagle,侦察,无人侦察,需新主体,,ScanEagle,无尾后掠构型,扩展,US-MLR3,第3滨海团,US_210b7efd88,
+US181,FPV 无人机（无线电）,侦察,短程无人机,同型改造,FPV RF HE (139686),四旋翼,改相机和载荷,介入,US-MLR12,第12滨海团,US_d140f06214,
+US187,打击 FPV 飞手班,侦察,无人机飞手,同型改造,US MARINES '90 (20106),陆战步兵,加控制台与无人机,介入,US-MLR12,第12滨海团,US_235bc3b8ba,
+US188,LAV-25A2,侦察,陆战轻装甲侦察,同型改造,LAV-25 SCOUT (19245),LAV,改瞄具与轮胎,介入,US-MD3,第3陆战师,US_ST_188,
+US005,M2A4,车辆,重装步兵战车,同型改造,M2A2 BRADLEY IFV (19405),Bradley,更新附甲和光电设备,条件增援,US-TSC8,第8战区保障司令部,US_f7aeba098b,
+US006,M2A3,车辆,机械化运输,同型改造,M2A2 BRADLEY IFV (19405),Bradley,更换车长镜,条件增援,US-TSC8,第8战区保障司令部,US_8d5be3f90b,
+US010,M1296 Stryker Dragoon,车辆,轮式步战车,局部复用,LAV-III TUA (18874),Stryker,核对加军车体，换无人炮塔,条件增援,US-TSC8,第8战区保障司令部,US_4bf562dda0,
+US011,M1134 ATGM,车辆,轮式反坦克,局部复用,LAV-III TUA (18874),Stryker,改车首和双联发射架,条件增援,US-TSC8,第8战区保障司令部,US_da6d171ffd,
+US012,M1126 Stryker,车辆,轮式输送,局部复用,LAV-III TUA (18874),Stryker,拆陶式塔，改后舱与遥控站,条件增援,US-TSC8,第8战区保障司令部,US_2b4e76d156,
+US019,M1278 JLTV,车辆,轻型战术车,需新主体,,JLTV,高底盘与装甲驾驶室,介入,US-MLR12,第12滨海团,US_ed7f8574a9,
+US076,M1283 AMPV,车辆,履带输送,局部复用,M2A2 BRADLEY IFV (19405),AMPV,保留行走系，重做无塔车体,条件增援,US-TSC8,第8战区保障司令部,US_c4e853971d,
+US077,ACV-P,车辆,两栖输送,需新主体,,ACV,独立高艏八轮车体,介入,US-MEU31,第31陆战远征队,US_4a0a2d166e,https://www.marcorsyscom.marines.mil/Portals/105/OSBP/Industry%20Briefs/MDM%202024/Day%202/002_MDM%202024_PEO%20LS_PM%20AAA.pdf?ver=IskmLlOBgLNGa9VUx1UiTQ%3D%3D#page=8
+US078,AAVP7A1（储备）,车辆,两栖输送储备,同型改造,LVTP-7A1 (19262),AAV7,加附甲与新武器站,介入,US-MEU31,第31陆战远征队,US_6815fa4102,
+US080,M1151 HMMWV,车辆,装甲运输,同型改造,M998 HUMVEE (19487),HMMWV,加装甲及防盾,条件增援,US-TSC8,第8战区保障司令部,US_86055ecc88,
+US085,M1167 TOW,车辆,反坦克,同型改造,M966 HUMVEE TOW-2 (19486),HMMWV,更换装甲舱和陶式发射架,扩展,US-ID25,第25步兵师,US_a73dba2709,
+US086,JLTV反坦克型,车辆,反坦克,需新主体,,JLTV,同族加双联反坦克架,介入,US-MLR12,第12滨海团,US_c7c899133c,
+US087,ACV-30,车辆,两栖火力支援,需新主体,,ACV,输送型增设无人炮塔,介入,US-MEU31,第31陆战远征队,US_1af34564ae,https://www.marcorsyscom.marines.mil/Portals/105/OSBP/Industry%20Briefs/MDM%202024/Day%202/002_MDM%202024_PEO%20LS_PM%20AAA.pdf?ver=IskmLlOBgLNGa9VUx1UiTQ%3D%3D#page=8
+US088,M1151重机枪型,车辆,机枪车,同型改造,M998 HUMVEE (19487),HMMWV,加车顶防盾,扩展,US-ID25,第25步兵师,US_95361ce4e3,
+US089,M1151榴弹发射器型,车辆,榴弹发射车,同型改造,M1025 HUMVEE Mk.19 (19309),HMMWV,加装甲防盾,扩展,US-ID25,第25步兵师,US_6045c05049,
+US183,Switchblade 300,车辆,小型巡飞弹,需新主体,,Switchblade 300,折翼弹体单独做,条件增援,US-MLR12,第12滨海团,US_ce7762e9cc,
+US184,Switchblade 600,车辆,反装甲巡飞弹,需新主体,,Switchblade 600,新弹体与折翼,条件增援,US-ID25,第25步兵师,US_dda476f48a,
+US185,TLS-BCT电子战车,车辆,电子战车辆,局部复用,LAV-III TUA (18874),Stryker,重做天线与设备舱,条件增援,US-MI500,第500军事情报旅,US_3def5e3c97,
+US189,LAV-AT A2,车辆,陆战反坦克,同型改造,LAV-AT (19246),LAV,更换导弹塔,介入,US-MD3,第3陆战师,US_ST_189,
+US033,AH-64E,直升机,攻击直升机,同型改造,AH-64D LONGBOW (20316),Apache,更新旋翼、机鼻和传感器,扩展,US-ID25,第25步兵师,US_f1db0b92f9,
+US034,AH-64D,直升机,攻击直升机,直接复用,AH-64D LONGBOW (20316),Apache,沿用长弓,扩展,US-ID25,第25步兵师,US_eeb94445cb,
+US036,AH-6M,直升机,特战火力支援,同型改造,AH-6C LITTLE BIRD (20319),Little Bird,调整旋翼与武器梁,介入,US-SO353,第353特种作战联队,US_f52d91ea5a,
+US037,UH-60M,直升机,空中突击运输,同型改造,UH-60A BLACKHAWK (20533),Black Hawk,改桨尖与排气罩,扩展,US-ID25,第25步兵师,US_93b1dff3d5,
+US041,CH-47F,直升机,重型运输,同型改造,CH-47C CHINOOK (20358),Chinook,改机鼻和发动机,扩展,US-ID25,第25步兵师,US_1143286a00,
+US100,MH-60M,直升机,特战运输,同型改造,MH-60L DAP (20415),Black Hawk,拆短翼，增设加油管,介入,US-SO353,第353特种作战联队,US_f20ee0852b,
+US101,MH-47G,直升机,特战重型运输,同型改造,CH-47C CHINOOK (20358),Chinook,扩油箱、加装受油管,介入,US-SO353,第353特种作战联队,US_4f4349f457,
+US163,MH-6M,直升机,特战轻运输,同型改造,AH-6C LITTLE BIRD (20319),Little Bird,加机外座椅,介入,US-SO353,第353特种作战联队,US_5f4977aa9e,
+US164,CV-22B Osprey,直升机,特战运输,需新主体,,V-22,加雷达与天线,介入,US-SO353,第353特种作战联队,US_7bd7508023,
+US165,MH-60M DAP,直升机,特战火力,同型改造,MH-60L DAP (20415),Black Hawk,更新尾梁与挂架,介入,US-SO353,第353特种作战联队,US_02517f2e00,
+US166,HH-60W Jolly Green II,直升机,战斗搜救,同型改造,UH-60A BLACKHAWK (20533),Black Hawk,加机鼻与受油管,介入,US-RS33,第33救援中队,US_b547d41c46,
+US043,F-22A,空军,制空,需新主体,,F-22,独立隐身机体与喷口,介入,US-AF18,第18联队,US_76235bba68,https://www.af.mil/News/Article-Display/Article/4479095/f-22-raptors-arrive-in-japan-strengthen-indo-pacific-airpower/
+US044,F-35A,空军,多用途战斗机,需新主体,,F-35,先做常规起降机体,介入,US-EFS4,第4远征战斗机中队,US_c4869c2eeb,https://www.kadena.af.mil/News/Display/Article/4350162/f-35s-strengthen-indo-pacific-airpower-at-kadena/
+US045,F-15EX,空军,空优增援,同型改造,F-15D EAGLE (20619),Eagle,改双座舱、挂架及尾部,介入,US-FS67,第67战斗机中队,US_8d7021578b,
+US046,F-16C Blk50,空军,压制防空,同型改造,F-16C BLOCK 52 (20635),Falcon,改进气口与外挂,介入,US-FW35,第35战斗机联队,US_34616410ec,
+US051,F-15E,空军,远程打击,同型改造,F-15D EAGLE (20619),Eagle,保形油箱与对地挂架,介入,US-AF18,第18联队,US_edc9b9fd4b,
+US053,AC-130J,空军,特战支援,需新主体,,C-130,侧射舱门与光电头,介入,US-SO353,第353特种作战联队,US_0ab3d88709,
+US055,B-2A,空军,常规远程打击,需新主体,,B-2,独立飞翼与锯齿后缘,扩展,US-BW509,第509轰炸机联队,US_0304c29e0f,
+US056,B-1B,空军,常规远程打击,需新主体,,B-1,变后掠翼与四发机身,扩展,US-BW7,第7轰炸机联队,US_cf435cb04c,
+US057,B-52H,空军,常规远程打击,需新主体,,B-52,八发布局与自行车式起落架,扩展,US-BW2,第2轰炸机联队,US_28f187152e,
+US161,MC-130J Commando II,空军,特战运输,需新主体,,C-130,加受油管与传感器,介入,US-SO353,第353特种作战联队,US_feef14178a,
+US162,HC-130J Combat King II,空军,救援保障,需新主体,,C-130,改机鼻与翼下吊舱,介入,US-RS33,第33救援中队,US_cd3fce5e29,
+US035,AH-1Z,海军,陆战队攻击直升机,局部复用,AH-1W SUPERCOBRA (20314),Cobra,四叶旋翼、短翼及瞄准具,介入,US-MAG36,第36陆战航空群,US_b36205c6f7,
+US039,UH-1Y,海军,陆战队通用直升机,局部复用,UH-1N TWIN HUEY (20532),Huey,重做四叶桨、机舱与发动机罩,介入,US-MAG36,第36陆战航空群,US_f344a68ac8,
+US042,CH-53K,海军,陆战队重型运输,局部复用,CH-53E SUPER STALLION (20361),CH-53K,重做宽舱和两侧短舱,介入,US-MAG36,第36陆战航空群,US_5819a41672,
+US047,F-35B,海军,短距起降,需新主体,,F-35,另需升力风扇舱和尾喷口,介入,US-MAG12,第12陆战航空群,US_edc795a154,
+US048,F-35C,海军,航母舰载机,需新主体,,F-35,重做大翼、折翼和起落架,扩展,US-CVW2,第2舰载机联队,US_4398c148b3,
+US049,F/A-18E/F,海军,舰载制空与打击,直接复用,F/A-18E SUPER HORNET (20666),Super Hornet,E 型可用，F 型改双座,介入,US-CVW5,第5舰载机联队,US_9c2e611bd5,https://www.airpac.navy.mil/organization/carrier-air-wing-cvw-5/
+US062,Sea Hunter,海军,无人海上侦察,需新主体,,Sea Hunter,细长三体船体,条件增援,US-TF71,第71特遣部队 CTF 71,US_4e98a3db6f,
+US064,阿利·伯克级 Flight III,海军,舰队防空,局部复用,KONGO (20268),Burke,借金刚级水下线型，重做上层建筑,扩展,US-CSG1,第1航母打击群,US_f9c2f83cfc,https://www.surfpac.navy.mil/Portals/54/Documents/CNSP/Roadshow/Destroyers-Fact-File.pdf#page=2
+US065,阿利·伯克级 Flight IIA,海军,编队护航,局部复用,KONGO (20268),Burke,改舰尾机库与桅杆，复核舰体,介入,US-DD15,第15驱逐舰中队,US_bbe271b021,https://www.surfpac.navy.mil/Portals/54/Documents/CNSP/Roadshow/Destroyers-Fact-File.pdf#page=2
+US066,朱姆沃尔特级,海军,大型驱逐舰,需新主体,,Zumwalt,内倾舰体和封闭上层建筑,条件增援,US-TF71,第71特遣部队 CTF 71,US_429888d5ef,
+US069,独立级濒海战斗舰,海军,近海巡逻,需新主体,,Independence,宽尾铝合金三体舰,扩展,US-DD7,第7驱逐舰中队,US_b1a243ba08,
+US103,MV-22B,海军,倾转旋翼运输,需新主体,,V-22,独立机身与旋转短舱,介入,US-MAG36,第36陆战航空群,US_3d5146e610,
+US108,Riverine Command Boat,海军,近岸巡逻,同型改造,STRB 90 H (20262),CB90,改舱顶布置与武器座,介入,US-TF75,第75特遣部队 CTF 75,US_1aa9c60267,
+US109,LCAC,海军,气垫登陆,需新主体,,LCAC,围裙、风扇及甲板,介入,US-TF76,第76特遣部队 CTF 76,US_bb37961ff0,
+US110,LCU-1700,海军,通用登陆艇,局部复用,LCU 1610 (20270),LCU,可借跳板和甲板，重做船体比例,介入,US-TF76,第76特遣部队 CTF 76,US_96b6ccd67e,
+US158,CH-53K补给型,海军,陆战航空补给,局部复用,CH-53E SUPER STALLION (20361),CH-53K,同族宽舱与挂钩,介入,US-MAG36,第36陆战航空群,US_2d2aa37571,
+US159,MV-22B补给型,海军,倾转旋翼补给,需新主体,,V-22,同族补货钩,介入,US-MAG36,第36陆战航空群,US_355acdd235,
+US175,MH-60R,海军,反潜直升机,同型改造,SH-60B SEA HAWK (20508),Seahawk,换机鼻和吊放设备,介入,US-CVW5,第5舰载机联队,US_162909756a,https://www.airpac.navy.mil/organization/carrier-air-wing-cvw-5/
+US176,MH-60S,海军,舰队运输,同型改造,UH-60A BLACKHAWK (20533),Black Hawk,海军机门与折尾,介入,US-TF76,第76特遣部队 CTF 76,US_31a02678e3,
+US177,P-8A Poseidon,海军,海上巡逻,需新主体,,737 NG,客机改型与腹舱,介入,US-TF72,第72特遣部队 CTF 72,US_b01d3032e0,
+US196,圣安东尼奥级 LPD-17,海军,两栖船坞运输,需新主体,,San Antonio,独立舰体、机库与桅杆,介入,US-TF76,第76特遣部队 CTF 76,US_ST_196,
+US197,美利坚级 LHA-6,海军,航空突击舰,需新主体,,America,可借全通甲板棋子，实战重做舰岛舰体,战役事件,US-TF76,第76特遣部队 CTF 76,US_ST_197,
+US198,黄蜂级 LHD-1,海军,两栖攻击舰,需新主体,,Wasp,可借贝劳伍德号棋子，实战重做舰体,战役事件,US-TF76,第76特遣部队 CTF 76,US_ST_198,
+US199,尼米兹级 CVN,海军,航母编队棋子,同型改造,战役 Nimitz_pion (GFX 114319),Nimitz,棋子可直接用，实战补近景和甲板绑定,战役事件,US-CSG5,第5航母打击群,US_ST_199,
+US200,刘易斯与克拉克级 T-AKE,海军,远洋补给,需新主体,,Lewis and Clark,专用补给舰体与吊机,战役事件,US-TF73,第73特遣部队 CTF 73,US_ST_200,
+US201,传奇级国家安全舰,海军,海岸警卫队巡逻,需新主体,,Legend,独立大巡逻舰体,战役事件,US-CG,斯特拉顿号巡逻舰,US_ST_201,
+US193,C-130J-30,空降,战术空运,需新主体,,C-130,运输型母机,介入,US-AW374,第374空运联队,US_ST_193,https://www.yokota.af.mil/About-Us/Fact-Sheets/Display/Article/1327644/c-130j-super-hercules/
+US194,C-17A 环球霸王 III,空降,战略运输,需新主体,,C-17,四发大型运输机,条件增援,US-AW374,第374空运联队,US_ST_194,
+TW001,联兵旅指挥班,后勤,旅级指挥,同型改造,TACOM (20109),指挥班,更换电台和装具,首发,TW-C6,第6军团指挥部,TW_ST_001,
+TW002,M998 指挥车,后勤,机动指挥,同型改造,M1025 HUMVEE CP (19307),HMMWV,更换电台和车顶天线,首发,TW-C10,第10军团指挥部,TW_ST_002,
+TW003,CM-26 指挥车,后勤,履带指挥,局部复用,M577 CPC (19441),CM21,修改车体与指挥舱,首发,TW-B269,联合兵种第269旅,TW_ST_003,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D
+TW004,CM-32 云豹指挥车,后勤,轮式指挥,需新主体,,云豹,新做八轮车体及加高车顶,首发,TW-B234,联合兵种第234旅,TW_ST_004,https://www.mnd.gov.tw/NewUpload/202011/3.%E7%95%A2%E5%AE%B6%E9%BA%9F-%E6%B7%BA%E8%AB%96%E6%88%91%E5%9C%8B%E8%BC%AA%E5%9E%8B%E8%A3%9D%E7%94%B2%E8%BB%8A%E6%A7%8B%E5%9E%8B%E8%88%87%E9%99%B8%E8%BB%8D%E9%98%B2%E8%A1%9B%E4%BD%9C%E6%88%B0%E9%81%8B%E7%94%A8%E8%88%87%E5%BD%B1%E9%9F%BF_250078.pdf#page=5
+TW005,M35A2 补给车,后勤,地区补给,同型改造,M35 CARGO (19410),M35,调整货厢篷布,主线,TW-LOG1,第1地区支援指挥部,TW_ST_005,
+TW006,M998 轻型补给车,后勤,轻型补给,同型改造,M998 HUMVEE (19487),HMMWV,后部货台,主线,TW-LOG2,第2地区支援指挥部,TW_ST_006,
+TW007,前进补给站,后勤,固定补给,直接复用,FOB (20848),FOB,改阵营标识,主线,TW-LOG3,第3地区支援指挥部,TW_ST_007,
+TW008,机械化步兵班,步兵,履带步兵,同型改造,RIFLEMEN '90 (20107),台军步兵,换 T91 和数码迷彩,首发,TW-B542,联合兵种第542旅,TW_ST_008,
+TW009,云豹机步班,步兵,轮式步兵,同型改造,RIFLEMEN '90 (20107),台军步兵,换 T91 和单兵装具,首发,TW-B269,联合兵种第269旅,TW_ST_009,
+TW010,步兵旅步枪班,步兵,常备步兵,同型改造,RIFLEMEN (19752),台军步兵,换 T91 与头盔,首发,TW-I109,步兵第109旅,TW_ST_010,
+TW011,后备动员步兵班,步兵,后备步兵,同型改造,RIFLEMEN (19752),台军步兵,改 T65K2 与携行具,主线,TW-R0,北部地区后备指挥部,TW_ST_011,
+TW012,外岛守备班,步兵,外岛守备,同型改造,RIFLEMEN (19752),台军步兵,换步枪与旧式装具,首发,TW-GD0,金门守备大队,TW_ST_012,
+TW013,陆战队步兵班,步兵,两栖步兵,同型改造,US MARINES '90 (20106),陆战步兵,改陆战迷彩和 T91,首发,TW-M0,陆战第66旅,TW_ST_013,https://navy.mnd.gov.tw/aboutus/Other_List.aspx?ID=2
+TW014,宪兵警卫班,步兵,宪兵警卫,同型改造,LIGHT RIFLEMEN '90 (20108),台军步兵,改头盔与臂章,主线,TW-MP0,宪兵第202指挥部,TW_ST_014,
+TW015,战斗工兵班,步兵,工程支援,同型改造,ASSAULT ENGINEERS (18731),工兵,改携行具和工程工具,主线,TW-EN53,工兵第53群,TW_ST_015,
+TW016,红隼反装甲组,步兵,轻型反装甲,同型改造,LIGHT RIFLEMEN '90 (20108),台军步兵,改国产发射筒,首发,TW-B586,联合兵种第586旅,TW_ST_016,
+TW017,标枪反装甲组,步兵,反装甲,同型改造,LIGHT RIFLEMEN '90 (20108),台军步兵,单做标枪筒与瞄具,首发,TW-B542,联合兵种第542旅,TW_ST_017,https://www.cna.com.tw/news/aipl/202604220317.aspx
+TW018,陶式反装甲组,步兵,重型反装甲,同型改造,LIGHT RIFLEMEN '90 (20108),台军步兵,加三脚架和陶式,主线,TW-B584,联合兵种第584旅,TW_ST_018,
+TW019,毒刺防空组,步兵,便携防空,同型改造,LAAD STINGER C (19239),毒刺组,调整服装与头盔,主线,TW-M3,防空警卫群,TW_ST_019,
+TW020,混合火力支援组,步兵,火力支援,同型改造,US MARINES '90 (20106),陆战步兵,补重机枪和榴弹器,首发,TW-M1,陆战第99旅,TW_ST_020,
+TW040,CM-22 107 毫米迫击炮车,支援,自行迫击炮,局部复用,M106A2 (19314),CM21,改 CM-21 舱体及炮口,首发,TW-B269,联合兵种第269旅,TW_ST_040,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D
+TW041,CM-23 81 毫米迫击炮车,支援,自行迫击炮,局部复用,M125A1 (19369),CM21,改车体与顶盖,首发,TW-B234,联合兵种第234旅,TW_ST_041,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D
+TW042,M109A2 自行榴弹炮,支援,自行榴弹炮,直接复用,M109A2 (19328),M109,换涂装,主线,TW-ART21,炮兵第21指挥部,TW_ST_042,https://www.mnd.gov.tw/en/File/25921#page=10
+TW043,M109A5 自行榴弹炮,支援,自行榴弹炮,同型改造,M109A5 NL (19324),M109,去荷兰附件，改涂装,主线,TW-ART58,炮兵第58指挥部,TW_ST_043,https://www.mnd.gov.tw/en/File/25921#page=10
+TW044,M110A2 自行榴弹炮,支援,重型自行炮,直接复用,M110A2 (19333),M110,改识别标记,主线,TW-ART43,炮兵第43指挥部,TW_ST_044,https://www.mnd.gov.tw/en/File/25921#page=10
+TW045,雷霆 2000,支援,多管火箭炮,需新主体,,雷霆2000,独立八轮车辆和发射框,主线,TW-ART21,炮兵第21指挥部,TW_ST_045,https://www.ncsist.org.tw/csistdup/products/product.aspx?catalog=8&product_Id=282
+TW046,M142 海马斯,支援,轮式火箭炮,需新主体,,HIMARS,与美军共用母模,主线,TW-ART58,炮兵第58指挥部,TW_ST_046,https://www.cna.com.tw/news/aipl/202604220317.aspx
+TW047,雄风二型岸防车,支援,岸基反舰,需新主体,,雄风岸防,新做卡车、发射箱与基座,主线,TW-HF,海锋大队,TW_ST_047,https://www.ncsist.org.tw/csistdup/products/productsType.aspx?catelog_Id=30
+TW048,雄风三型岸防车,支援,岸基反舰,需新主体,,雄风岸防,共用车系，另做大号发射箱,主线,TW-HF,海锋大队,TW_ST_048,https://www.ncsist.org.tw/csistdup/products/productRelated.aspx?id=148
+TW066,E-2K 鹰眼,支援,空中预警,需新主体,,Hawkeye,空警600仅圆盘可参考，机体与尾翼需另做,主线,TW-W6,空军第6混合联队,TW_ST_066,https://air.mnd.gov.tw/TW/Weapon/Weapon_Detail.aspx?CID=57&ID=92
+TW049,爱国者 PAC-3,防空,区域防空,同型改造,PATRIOT (19664),Patriot,重排导弹筒,主线,TW-AA791,空军防空第791旅,TW_ST_049,
+TW050,天弓三型,防空,区域防空,需新主体,,天弓,独立垂发拖车和支架,首发,TW-AA792,空军防空第792旅,TW_ST_050,https://www.ncsist.org.tw/csistdup/products/product.aspx?catalog=28&product_id=11
+TW051,天弓二型,防空,区域防空,需新主体,,天弓,按二型调整箱组,主线,TW-AA793,空军防空第793旅,TW_ST_051,https://www.ncsist.org.tw/csistdup/products/product.aspx?catalog=28&product_id=11
+TW052,陆射剑二,防空,野战防空,需新主体,,陆剑二,独立轮式斜发车和雷达,主线,TW-AA794,空军防空第794旅,TW_ST_052,https://www.cna.com.tw/news/aipl/202404040068.aspx
+TW053,M1097 复仇者,防空,伴随防空,直接复用,M1097 AVENGER (19319),Avenger,换涂装标识,主线,TW-AA795,空军防空第795旅,TW_ST_053,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D
+TW054,M48 榭树防空车,防空,近程防空储备,同型改造,M48A3 CHAPARRAL (19428),Chaparral,核对发射弹与光电头,条件增援,TW-AA794,空军防空第794旅,TW_ST_054,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D
+TW055,NASAMS 防空系统,防空,防空增援,需新主体,,NASAMS,六联发射架与美军共用,条件增援,TW-AA791,空军防空第791旅,TW_ST_055,https://www.cna.com.tw/news/aipl/202307180236.aspx
+TW026,M1A2T 艾布拉姆斯,坦克,新型主战坦克,同型改造,M1A2 ABRAMS (19391),M1,改车顶武器站与外部附件,主线,TW-B584,联合兵种第584旅,TW_ST_026,https://www.cna.com.tw/news/aipl/202612160198.aspx
+TW027,M60A3 TTS,坦克,主战坦克,直接复用,M60A3 PATTON (19454),M60,改台军涂装,首发,TW-B564,联合兵种第564旅,TW_ST_027,https://www.cna.com.tw/news/aipl/202612160198.aspx
+TW028,CM-11 勇虎,坦克,储备战车,局部复用,M60A3 PATTON (19454),勇虎,M60 底盘接 M48 炮塔 19430,条件增援,TW-B586,联合兵种第586旅,TW_ST_028,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D
+TW029,CM-12 战车,坦克,旧式战车储备,同型改造,M48A5 USMC (19430),M48,改测距与火控,条件增援,TW-D4,澎湖防卫指挥部,TW_ST_029,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D
+TW030,M41D 轻型战车,坦克,外岛轻型战车,同型改造,M41A1 (19419),M41,改柴油动力舱和炮塔外设,条件增援,TW-D5,金门防卫指挥部,TW_ST_030,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D
+TW021,联兵营侦察班,侦察,地面侦察,同型改造,CAVALRY SCOUTS (18718),台军步兵,换观测器材,首发,TW-B333,联合兵种第333旅,TW_ST_021,
+TW022,陆军特战分队,侦察,特战侦察,同型改造,DELTA FORCE (18965),特战步兵,换步枪与装具,主线,TW-AV2,特种作战指挥部,TW_ST_022,
+TW023,海龙蛙兵,侦察,两栖侦察,同型改造,NAVY SEALS (20111),海军特战,黑色潜水装具,主线,TW-AV3,陆军第101两栖侦察营,TW_ST_023,
+TW024,两栖侦搜分队,侦察,陆战队侦搜,同型改造,NAVY SEALS (20111),海军特战,改水陆携行具,主线,TW-M2,两栖侦搜大队,TW_ST_024,
+TW025,双人狙击组,侦察,狙击观察,同型改造,CAVALRY SCOUTS (18718),台军步兵,加长枪与观察镜,主线,TW-M2,两栖侦搜大队,TW_ST_025,
+TW039,悍马侦察车,侦察,机动侦察,同型改造,M1025 HUMVEE M134 (19308),HMMWV,改车顶机枪和电台,主线,TW-D1,兰阳地区指挥部,TW_ST_039,
+TW058,OH-58D 奇奥瓦,侦察,侦察直升机,直接复用,OH-58D KIOWA (20482),Kiowa,沿用桅顶球,主线,TW-AV0,航空第601旅,TW_ST_058,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D
+TW068,红雀二型无人机,侦察,小型无人侦察,需新主体,,红雀,单独制作轻型手抛机,首发,TW-B333,联合兵种第333旅,TW_ST_068,https://www.cna.com.tw/news/aipl/201904190149.aspx
+TW069,锐鸢无人机,侦察,海上侦察,需新主体,,锐鸢,双尾撑与光电球独立,主线,TW-MS,海上战术侦搜大队,TW_ST_069,https://www.cna.com.tw/news/aipl/201904190149.aspx
+TW031,CM-21 装甲输送车,车辆,履带输送,局部复用,M113A1 (19352),CM21,改车首、侧面附甲和尾门,首发,TW-B542,联合兵种第542旅,TW_ST_031,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D
+TW032,CM-25 陶式导弹车,车辆,履带反装甲,局部复用,KM113A1 I-TOW (19188),CM21,保留陶式架，改车体,主线,TW-B584,联合兵种第584旅,TW_ST_032,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D
+TW033,CM-33 云豹装甲车,车辆,轮式输送,需新主体,,云豹,高车体和遥控榴弹站,首发,TW-B269,联合兵种第269旅,TW_ST_033,https://www.mnd.gov.tw/NewUpload/202011/3.%E7%95%A2%E5%AE%B6%E9%BA%9F-%E6%B7%BA%E8%AB%96%E6%88%91%E5%9C%8B%E8%BC%AA%E5%9E%8B%E8%A3%9D%E7%94%B2%E8%BB%8A%E6%A7%8B%E5%9E%8B%E8%88%87%E9%99%B8%E8%BB%8D%E9%98%B2%E8%A1%9B%E4%BD%9C%E6%88%B0%E9%81%8B%E7%94%A8%E8%88%87%E5%BD%B1%E9%9F%BF_250078.pdf#page=5
+TW034,CM-34 云豹步战车,车辆,轮式步战车,需新主体,,云豹,同车体配双人炮塔,首发,TW-B234,联合兵种第234旅,TW_ST_034,https://www.mnd.gov.tw/NewUpload/202011/3.%E7%95%A2%E5%AE%B6%E9%BA%9F-%E6%B7%BA%E8%AB%96%E6%88%91%E5%9C%8B%E8%BC%AA%E5%9E%8B%E8%A3%9D%E7%94%B2%E8%BB%8A%E6%A7%8B%E5%9E%8B%E8%88%87%E9%99%B8%E8%BB%8D%E9%98%B2%E8%A1%9B%E4%BD%9C%E6%88%B0%E9%81%8B%E7%94%A8%E8%88%87%E5%BD%B1%E9%9F%BF_250078.pdf#page=5
+TW035,AAV7A1 两栖突击车,车辆,两栖输送,同型改造,LVTP-7A1 (19262),AAV7,改附甲与机枪塔,首发,TW-M1,陆战第99旅,TW_ST_035,https://navy.mnd.gov.tw/aboutus/Other_List.aspx?ID=2
+TW036,V-150 装甲车,车辆,轮式警戒,同型改造,V-150 (20122),V-150,按本地炮塔调整,主线,TW-MP0,宪兵第202指挥部,TW_ST_036,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D
+TW037,M998 悍马运输车,车辆,轻型运输,直接复用,M998 HUMVEE (19487),HMMWV,换涂装,主线,TW-I153,步兵第153旅,TW_ST_037,
+TW038,悍马陶式导弹车,车辆,机动反装甲,同型改造,M966 HUMVEE TOW-2 (19486),HMMWV,换装甲和陶式架,首发,TW-B564,联合兵种第564旅,TW_ST_038,
+TW056,AH-64E 阿帕奇,直升机,攻击直升机,同型改造,AH-64D LONGBOW (20316),Apache,改桨叶、机鼻和挂架,主线,TW-AV0,航空第601旅,TW_ST_056,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D
+TW057,AH-1W 超级眼镜蛇,直升机,攻击直升机,直接复用,AH-1W SUPERCOBRA (20314),Cobra,台军标识,主线,TW-AV1,航空第602旅,TW_ST_057,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D
+TW059,UH-60M 黑鹰,直升机,空中运输,同型改造,UH-60A BLACKHAWK (20533),Black Hawk,改排气与桨尖,主线,TW-AV1,航空第602旅,TW_ST_059,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D
+TW060,CH-47SD 支奴干,直升机,重型空运,同型改造,CH-47C CHINOOK (20358),Chinook,改发动机与机鼻,主线,TW-AV1,航空第602旅,TW_ST_060,https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E9%99%B8%E8%BB%8D
+TW061,F-16V 凤展升级型,空军,多用途战斗机,同型改造,F-16A MLU (20630),Falcon,改机背天线、挂架与吊舱,首发,TW-W4,空军第4战术战斗机联队,TW_ST_061,https://air.mnd.gov.tw/TW/Weapon/Weapon_Detail.aspx?CID=55&ID=88
+TW062,F-16C Block 70,空军,新机增援,同型改造,F-16C BLOCK 52 (20635),Falcon,补机背天线与外部设备,条件增援,TW-W7,空军第7战术战斗机联队,TW_ST_062,https://www.cna.com.tw/news/aipl/202611080053.aspx
+TW063,幻影 2000-5EI,空军,截击战斗机,同型改造,MIRAGE 2000C RDI (20756),Mirage,改导弹和天线,首发,TW-W2,空军第2战术战斗机联队,TW_ST_063,https://air.mnd.gov.tw/tw/weapon/weapon_detail.aspx?cid=55&id=7
+TW064,F-CK-1C 经国号,空军,多用途战斗机,需新主体,,经国号,双发单垂尾和进气道独立,首发,TW-W1,空军第1战术战斗机联队,TW_ST_064,https://air.mnd.gov.tw/TW/Weapon/Weapon_Detail.aspx?CID=55&ID=89
+TW067,P-3C 猎户座,海军,反潜巡逻,需新主体,,Orion,低翼四发与磁探尾杆,主线,TW-W6,空军第6混合联队,TW_ST_067,https://air.mnd.gov.tw/TW/Weapon/Weapon_Detail.aspx?CID=57&ID=9
+TW070,S-70C(M) 反潜直升机,海军,舰载反潜,同型改造,SH-60B SEA HAWK (20508),Seahawk,更换机腹雷达和舷侧器材,主线,TW-NB0,反潜航空指挥部,TW_ST_070,https://navy.mnd.gov.tw/AboutUs/Other_Info.aspx?AID=10006&ID=3
+TW071,基隆级驱逐舰,海军,舰队防空,需新主体,,Kidd,斯普鲁恩斯系舰体与双臂架独立,主线,TW-N168,海军第168舰队,TW_ST_071,https://navy.mnd.gov.tw/AboutUs/Other_Info.aspx?AID=30035&ID=1
+TW072,成功级巡防舰,海军,护航,同型改造,OLIVER HAZARD PERRY (20275),Perry,改反舰箱和舰桥附件,首发,TW-N146,海军第146舰队,TW_ST_072,https://navy.mnd.gov.tw/AboutUs/Other_Info.aspx?AID=30033&ID=1
+TW073,康定级巡防舰,海军,护航,同型改造,LA FAYETTE (20271),La Fayette,更换舰炮、防空系统与传感器,首发,TW-N124,海军第124舰队,TW_ST_073,https://navy.mnd.gov.tw/AboutUs/Other_Info.aspx?AID=30041&ID=1
+TW074,沱江级导弹巡逻舰,海军,近海巡逻,需新主体,,沱江,穿浪双体船和倾斜上层建筑,首发,TW-N131,海军第131舰队,TW_ST_074,https://navy.mnd.gov.tw/AboutUs/Other_Info.aspx?AID=30034&ID=1
+TW075,光华六号导弹快艇,海军,导弹快艇,需新主体,,光华六号,独立小艇船型和四联弹箱,首发,TW-N131,海军第131舰队,TW_ST_075,https://navy.mnd.gov.tw/AboutUs/Other_Info.aspx?AID=30040&ID=1
+TW076,玉山级船坞运输舰,海军,两栖运补,需新主体,,玉山,独立坞舱舰体与直升机甲板,主线,TW-N151,海军第151舰队,TW_ST_076,https://navy.mnd.gov.tw/AboutUs/Other_Info.aspx?AID=63394&ID=1
+TW077,磐石号快速油弹补给舰,海军,舰队补给,需新主体,,磐石,专用双补给架及舰尾机库,战役事件,TW-N151,海军第151舰队,TW_ST_077,https://navy.mnd.gov.tw/PolicyRoom/Policy_Info.aspx?CID=30163&ID=8&PID=89
+TW065,C-130H 力士,空降,战术空运,需新主体,,C-130,可与美军 J 型共享新制基础机身,主线,TW-W6,空军第6混合联队,TW_ST_065,

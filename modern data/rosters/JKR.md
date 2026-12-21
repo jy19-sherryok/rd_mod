@@ -1,8 +1,8 @@
 # 日韩：2030装备名录
 
-规划主表180，完整候选183。数值初稿已进入brainstorm。
+规划主表180，完整候选183。新条目可按编号在 Brainstorm 查询。
 
-⌖ 为对地侦察≥Very Good；特种优先归栏，其他海军航空归NAV并保留air/heli类型。
+⌖ 表示对地侦察达到 Very Good。美国和台军的编制关联用于剧本选角。
 
 ## 后勤与指挥
 
@@ -38,11 +38,13 @@
 | 日本·水陆机动团 | INFANTRY | ground | 主表 | false | 主动烟雾 ×8 |
 | 日本·第1空挺团 | INFANTRY | ground | 主表 | false | 主动烟雾 ×8 |
 | 日本·冬季战步兵 | INFANTRY | ground | 主表 | false | 主动烟雾 ×8 |
+| 日本·特殊作战群 ⌖ | INFANTRY | ground | 主表 | false | 主动烟雾 ×8 |
 | 日本·即应预备自卫官步兵 | INFANTRY | ground | 主表 | false | 主动烟雾 ×8 |
 | 韩国·机械化步兵 | INFANTRY | ground | 主表 | false | 主动烟雾 ×8 |
 | 韩国·摩托化步兵 | INFANTRY | ground | 主表 | false | 主动烟雾 ×8 |
 | 韩国·山地步兵 | INFANTRY | ground | 主表 | false | 主动烟雾 ×8 |
 | 韩国·海军陆战队 | INFANTRY | ground | 主表 | false | 主动烟雾 ×8 |
+| 韩国·特殊任务分队 ⌖ | INFANTRY | ground | 主表 | false | 主动烟雾 ×8 |
 | 韩国·预备役步兵 | INFANTRY | ground | 主表 | false | 主动烟雾 ×8 |
 | 日本·Type 01反坦克组 | INF_AT | ground | 主表 | false | 主动烟雾 ×8；攻顶；双向数据链 |
 | 日本·Type 87反坦克组 | INF_AT | ground | 主表 | false | 主动烟雾 ×8；攻顶；双向数据链 |
@@ -54,6 +56,8 @@
 | 日韩·Type 91防空组 | INF_AA | ground | 主表 | false | 主动烟雾 ×8 |
 | 日韩·Chiron防空组 | INF_AA | ground | 主表 | false | 主动烟雾 ×8 |
 | 日韩·Mistral防空组（韩国） | INF_AA | ground | 主表 | false | 主动烟雾 ×8 |
+| 日韩·日本战斗工兵 | INF_SUPPORT | ground | 主表 | false | 主动烟雾 ×8；工兵 |
+| 日韩·韩国战斗工兵 | INF_SUPPORT | ground | 主表 | false | 主动烟雾 ×8；工兵 |
 | 日韩·日本机枪组 | INF_SUPPORT | ground | 主表 | false | 主动烟雾 ×8 |
 | 日韩·韩国机枪组 | INF_SUPPORT | ground | 主表 | false | 主动烟雾 ×8 |
 | 日韩·韩国榴弹发射器组 | INF_SUPPORT | ground | 主表 | false | 主动烟雾 ×8 |
@@ -94,12 +98,6 @@
 | K151 KLTV | APC | ground | 主表 | false | 主动烟雾 ×8 |
 | K152 KLTV | APC | ground | 主表 | false | 主动烟雾 ×8 |
 | Barracuda | APC | ground | 主表 | false | 主动烟雾 ×8 |
-| Type 87侦察警戒车 ⌖ | SCOUT_VEH | ground | 主表 | false | 主动烟雾 ×8 |
-| Type 25侦察警戒车 ⌖ | SCOUT_VEH | ground | 主表 | false | 主动烟雾 ×8 |
-| 轻装甲机动车侦察型 ⌖ | SCOUT_VEH | ground | 主表 | false | 主动烟雾 ×8 |
-| K21侦察角色卡 ⌖ | SCOUT_VEH | ground | 主表 | false | 主动烟雾 ×8 |
-| KLTV侦察型 ⌖ | SCOUT_VEH | ground | 主表 | false | 主动烟雾 ×8 |
-| K200侦察角色卡 ⌖ | SCOUT_VEH | ground | 主表 | false | 主动烟雾 ×8 |
 | Type 96多用途导弹车 | ATGM_VEH | ground | 主表 | false | 主动烟雾 ×8 |
 | 中距离多用途导弹车 | ATGM_VEH | ground | 主表 | false | 主动烟雾 ×8 |
 | Type 87反坦克导弹车 | ATGM_VEH | ground | 主表 | false | 主动烟雾 ×8 |
@@ -110,6 +108,7 @@
 | 高机动车机枪型 | FIRE_SUPPORT | ground | 主表 | false | 主动烟雾 ×8 |
 | K151重机枪型 | FIRE_SUPPORT | ground | 主表 | false | 主动烟雾 ×8 |
 | K151榴弹发射器型 | FIRE_SUPPORT | ground | 主表 | false | 主动烟雾 ×8 |
+| NEWS电子战系统车辆（日本） ⌖ | EW_GROUND | ground | 主表 | false | 主动烟雾 ×8；电子战 |
 | 日韩无线电FPV无人机 ⌖ | FPV | air | 主表 | false | FPV；攻顶 |
 | 日韩巡飞反装甲弹 ⌖ | LOITERING | air | 主表 | false | 攻顶 |
 
@@ -131,9 +130,13 @@
 | K281A1 | MORTAR | ground | 主表 | false | 主动烟雾 ×8；闪光照明 |
 | KSM-120 | MORTAR | ground | 主表 | false | 主动烟雾 ×8；闪光照明 |
 | K200迫击炮角色卡 | MORTAR | ground | 主表 | false | 主动烟雾 ×8；闪光照明 |
-| M270 MLRS（日本） | MLRS | ground | 主表 | false | 主动烟雾 ×8；攻顶；双向数据链；集束 |
+| M270 MLRS（日本） | MLRS | ground | 主表 | false | 主动烟雾 ×8；攻顶；集束；双向数据链 |
 | K239 Chunmoo | MLRS | ground | 主表 | false | 主动烟雾 ×8；攻顶；集束 |
 | K136 Kooryong | MLRS | ground | 主表 | false | 主动烟雾 ×8 |
+| US-2灭火任务适配 | FIREFIGHTER | air | 主表 | false | 灭火 |
+| E-767（日本） | AWACS | air | 主表 | false | 预警 |
+| E-737 Peace Eye（韩国） | AWACS | air | 主表 | false | 预警 |
+| EC-2电子战机（2030候选） | EW_AIR | air | 备选 | false | 电子战 |
 
 ## 防空
 
@@ -181,16 +184,12 @@
 | F-35A（日韩） | FIGHTER | air | 主表 | false | 双向数据链 |
 | F-15J改进型 | FIGHTER | air | 主表 | false | 双向数据链 |
 | F-15J | FIGHTER | air | 主表 | false | 双向数据链 |
-| F-2A | FIGHTER | air | 主表 | false | 攻顶；双向数据链；集束 |
+| F-2A | FIGHTER | air | 主表 | false | 攻顶；集束；双向数据链 |
 | KF-21 Block I | FIGHTER | air | 主表 | false | 双向数据链 |
-| KF-16U | FIGHTER | air | 主表 | false | 攻顶；双向数据链；集束 |
-| F-15K | MULTIROLE | air | 主表 | false | 攻顶；双向数据链；集束 |
+| KF-16U | FIGHTER | air | 主表 | false | 攻顶；集束；双向数据链 |
+| F-15K | MULTIROLE | air | 主表 | false | 攻顶；集束；双向数据链 |
 | KF-21 Block II | MULTIROLE | air | 主表 | false | 双向数据链 |
 | FA-50 | MULTIROLE | air | 主表 | false | 双向数据链 |
-| 韩国中高空无人机武装适配 | UCAV | air | 主表 | false | 双向数据链 |
-| RQ-4（日韩） ⌖ | UAV_ISR | air | 主表 | false | 同型运营方合并，库存与可用量统一管理 |
-| MUAV（韩国） ⌖ | UAV_ISR | air | 主表 | false |  |
-| RQ-11 Raven任务组（韩国） ⌖ | UAV_SMALL | air | 主表 | false |  |
 
 ## 海军
 
@@ -198,7 +197,6 @@
 |---|---|---|---|---|---|
 | MUH-1 Marineon | HEL_TRN | heli | 主表 | false | 主动烟雾 ×2 |
 | F-35B（日本） | MULTIROLE | air | 主表 | false | 双向数据链 |
-| MQ-9B（日本候选） | UCAV | air | 主表 | false | 双向数据链 |
 | Maya | DESTROYER | sea | 主表 | false | 主动烟雾 ×16 |
 | Atago | DESTROYER | sea | 主表 | false | 主动烟雾 ×16 |
 | Akizuki | DESTROYER | sea | 主表 | false | 主动烟雾 ×16 |
@@ -218,21 +216,23 @@
 | LCM（日韩） | LANDING | sea | 主表 | false | 主动烟雾 ×16 |
 | E-2D（日本） | AWACS | air | 主表 | false | 预警 |
 
-## 特种
+## 侦察
 
 | 平台/角色 | 类别 | 平台类型 | 位置 | prototype | 说明 |
 |---|---|---|---|---|---|
-| 日本·特殊作战群 ⌖ | INFANTRY | ground | 主表 | false | 主动烟雾 ×8 |
+| Type 87侦察警戒车 ⌖ | SCOUT_VEH | ground | 主表 | false | 主动烟雾 ×8 |
+| Type 25侦察警戒车 ⌖ | SCOUT_VEH | ground | 主表 | false | 主动烟雾 ×8 |
+| 轻装甲机动车侦察型 ⌖ | SCOUT_VEH | ground | 主表 | false | 主动烟雾 ×8 |
+| K21侦察角色卡 ⌖ | SCOUT_VEH | ground | 主表 | false | 主动烟雾 ×8 |
+| KLTV侦察型 ⌖ | SCOUT_VEH | ground | 主表 | false | 主动烟雾 ×8 |
+| K200侦察角色卡 ⌖ | SCOUT_VEH | ground | 主表 | false | 主动烟雾 ×8 |
+| MQ-9B（日本候选） | UCAV | air | 主表 | false | 双向数据链 |
+| 韩国中高空无人机武装适配 | UCAV | air | 主表 | false | 双向数据链 |
+| RQ-4（日韩） ⌖ | UAV_ISR | air | 主表 | false | 同型运营方合并，库存与可用量统一管理 |
+| MUAV（韩国） ⌖ | UAV_ISR | air | 主表 | false |  |
 | 日本·普通科侦察组 ⌖ | INFANTRY | ground | 主表 | false | 主动烟雾 ×8；打击FPV |
 | 韩国·空降特战旅 ⌖ | INFANTRY | ground | 主表 | false | 主动烟雾 ×8；打击FPV |
-| 韩国·特殊任务分队 ⌖ | INFANTRY | ground | 主表 | false | 主动烟雾 ×8 |
 | 韩国·搜索侦察组 ⌖ | INFANTRY | ground | 主表 | false | 主动烟雾 ×8；打击FPV |
-| 日韩·日本战斗工兵 | INF_SUPPORT | ground | 主表 | false | 主动烟雾 ×8；工兵 |
-| 日韩·韩国战斗工兵 | INF_SUPPORT | ground | 主表 | false | 主动烟雾 ×8；工兵 |
 | 日韩·联合特战侦察组 ⌖ | INF_SUPPORT | ground | 主表 | false | 主动烟雾 ×8；打击FPV |
-| NEWS电子战系统车辆（日本） ⌖ | EW_GROUND | ground | 主表 | false | 主动烟雾 ×8；电子战 |
-| US-2灭火任务适配 | FIREFIGHTER | air | 主表 | false | 灭火 |
 | 日韩打击FPV操作组 ⌖ | INF_SUPPORT | ground | 主表 | false | 主动烟雾 ×8；打击FPV |
-| E-767（日本） | AWACS | air | 主表 | false | 预警 |
-| E-737 Peace Eye（韩国） | AWACS | air | 主表 | false | 预警 |
-| EC-2电子战机（2030候选） | EW_AIR | air | 备选 | false | 电子战 |
+| RQ-11 Raven任务组（韩国） ⌖ | UAV_SMALL | air | 主表 | false |  |

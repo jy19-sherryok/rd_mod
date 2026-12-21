@@ -2,9 +2,9 @@
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clone=o=>structuredClone(o);
-const cats={ALL:'全部装备',TNK:'坦克',VHC:'车辆与无人',SUP:'支援',AA:'防空',HEL:'直升机',AIR:'空军',NAV:'海军',SPECIAL:'特种',INF:'步兵',LOG:'后勤指挥'};
-const nations={CHI:'中国',US:'美国',URSS:'俄罗斯',EUR:'欧洲',JKR:'日韩',NK:'朝鲜'};
-const countryCodes={CHI:'CN',US:'US',URSS:'RU',EUR:'EU',JKR:'JK',NK:'NK'};
+const cats={ALL:'全部装备',TNK:'坦克',VHC:'车辆与无人',SUP:'支援',AA:'防空',HEL:'直升机',AIR:'空军',NAV:'海军',REC:'侦察',AIRBORNE:'空降',INF:'步兵',LOG:'后勤指挥'};
+const nations={CHI:'中国',US:'美国',TW:'台军',URSS:'俄罗斯',EUR:'欧洲',JKR:'日韩',NK:'朝鲜'};
+const countryCodes={CHI:'CN',US:'US',TW:'TW',URSS:'RU',EUR:'EU',JKR:'JK',NK:'NK'};
 let compareIds=[],compareLoads={};
 let doc,initial,meta,reference,revision,token,selected,category='ALL',country='',tab='card',dirty=false,loadoutIndex=0,editApply=null,preview=false,netEW=0;
 let weaponMap,mechanismMap;
@@ -33,9 +33,7 @@ function syncUnit(u){
  for(const a of u.abilities.filter(a=>a.enabled)){const p={...mechanismMap[a.mechanism_id]?.parameters,...a.overrides},id=a.mechanism_id;if(id.startsWith('smoke_')){u.active_smoke_count=p.capacity;tags.push(`主动烟雾 ×${p.capacity}`);}else{const label={air_ew:'电子战',ground_ew:'电子战',awacs:'预警',fpv:u.class.startsWith('INF')?(p.variant==='recon'?'侦察FPV':'打击FPV'):'FPV',engineer:'工兵',illumination:'闪光照明',firefighter:'灭火'}[id];if(label)tags.push(label);}}
  for(const l of u.loadouts)for(const s of l.slots){const f={...weaponMap[s.weapon_id]?.fields,...s.overrides};if(f.datalink_enabled)tags.push('双向数据链');if(f.attack_profile?.includes('top'))tags.push('攻顶');const effect={smoke:'烟幕弹',incendiary:'燃烧',thermobaric:'温压',canister:'榴霰',airburst:'空爆',cluster:'集束',sensor_fuzed:'末敏'}[f.effect_kind];if(effect)tags.push(effect);}
  u.tags=[...new Set(tags)];
- const operator=u.class.startsWith('INF')&&u.abilities.some(a=>a.enabled&&a.mechanism_id==='fpv'&&a.overrides.actor_role==='operator');
- const special=['精英狙击','蛙人特种','反人员特种','侦察','专业飞手','特战','工兵'].includes(u.infantry_role)||['EW_GROUND','EW_AIR','FIREFIGHTER'].includes(u.class)||(u.class==='AWACS'&&(u.original_branch||u.branch)!=='NAV')||u.name.includes('工兵')||operator||u.class.startsWith('INF')&&['特战','特种','海豹','贝雷','三角洲','GRU','Spetsnaz','特殊作战','特殊任务','空降特战','渗透','狙击','游骑兵','轻步兵侦察'].some(t=>u.name.includes(t));
- if(special){u.original_branch??=u.branch;u.branch='SPECIAL';}else if(u.original_branch){u.branch=u.original_branch;}
+
 }
 function chips(tags){return tags.map(t=>`<span class="chip">${esc(t)}</span>`).join('');}
 function current(){return doc.units.find(u=>u.id===selected);}
@@ -162,12 +160,33 @@ function renderCategories(){$('#categories').innerHTML=Object.entries(cats).map(
 function renderList(){
  if(!doc)return;
  const search=$('#search').value.trim().toLocaleLowerCase();const all=$('#alternatives').checked;
- const list=doc.units.filter(u=>(category==='ALL'||u.branch===category)&&(!country||u.country===country)&&(all||u.planning_roster)&&(!search||[u.name,u.class,...u.tags,rides(u)].join(' ').toLocaleLowerCase().includes(search)));
- $('#count').textContent=list.length;
- $('#unitList').innerHTML=list.map(u=>`<button class="unit-option ${selected===u.id?'active':''}" data-unit="${u.id}"><span class="country-label">${countryCodes[u.country]}</span><span><strong class="unit-name">${esc(u.name)}${compareIds.includes(u.id)?' <b class="compare-pin">＋</b>':''}</strong><small class="unit-caption">${esc(u.branch+' / '+u.class)} ${u.prototype?'<b class="prototype">PROTOTYPE</b>':''}${u.planning_roster?'':' · 备选'}</small><small class="list-tags">${esc(u.tags.join(' · '))}</small></span></button>`).join('')||'<div class="empty">没有匹配单位</div>';
- $('#totals').textContent=`${doc.units.length} 个条目 · ${doc.weapons.length} 条武器定义 · 无购买分数`;
+ const list=doc.units.filter(u=>(category==='ALL'||u.branch===category)&&(!country||u.country===country)&&(all||u.planning_roster)&&(!search||[u.name,u.id,u.previous_name,u.class,...u.tags,rides(u),...Object.values(u.campaign||{}),...u.loadouts.map(l=>l.name)].join(' ').toLocaleLowerCase().includes(search)));
+ const extras=country&&country!=='CHI'?[]:(doc.scenario_cards||[]).filter(v=>
+  (category==='ALL'||category===v.branch)&&(!search||[v.code,v.name,v.role,v.parent,v.unit].join(' ').toLocaleLowerCase().includes(search)));
+ const aux=extras.length?'<details class="campaign-extra" '+(search?'open':'')+'><summary>中国独立选项 · '+extras.length+'</summary>'+
+  extras.map(v=>'<p>'+esc(v.code+' · '+v.role)+'<br>'+esc(v.name+' · '+v.price+' 分 · #'+v.unit)+'</p>').join('')+'</details>':'';
+ $('#count').textContent=list.length+(extras.length?' + '+extras.length:'');
+ $('#unitList').innerHTML=(list.map(u=>`<button class="unit-option ${selected===u.id?'active':''}" data-unit="${u.id}"><span class="country-label">${countryCodes[u.country]}</span><span><strong class="unit-name">${esc(u.name)}${compareIds.includes(u.id)?' <b class="compare-pin">＋</b>':''}</strong><small class="unit-caption">${esc((u.campaign?.code?u.campaign.code+' · ':'')+u.branch+' / '+u.class)} ${u.prototype?'<b class="prototype">PROTOTYPE</b>':''}${u.planning_roster?'':' · 备选'}</small><small class="list-tags">${esc(u.tags.join(' · '))}</small></span></button>`).join('')+aux)||'<div class="empty">没有匹配单位</div>';
+ $('#totals').textContent=`${doc.units.length} 个条目 · ${doc.weapons.length} 条武器定义 · 实装价格只读`;
 }
 function silhouette(domain){return `<div class="silhouette" aria-hidden="true"><svg viewBox="0 0 180 85">${domain==='air'?'<path d="M88 4h7l6 29 64 22v7l-65-9-1 20 17 7v4l-26-3-26 3v-4l17-7-1-20-65 9v-7l64-22z"/>':domain==='heli'?'<path d="M19 20h137v3H19zM86 23h5v13l33 8 35-2 12 6-50 7-16 12H55L37 57 8 53v-6l32 2 15-10 31-3zM56 71h61v4H56z"/>':domain==='sea'?'<path d="M10 54h157l-25 22H36zM52 38h74l11 16H39zM79 20h24v18H67V27h12zM88 8h4v18h-4z"/>':'<path d="M22 56h136l12 14-12 9H23L10 68zM35 38h94l18 18H22zM70 23h45l10 17H62zM107 27h65v6h-65z"/>'}</svg></div>`;}
+function campaignInfo(u,load){
+ const m=u.campaign;
+ if(!m)return '';
+ const head=[m.code,m.role,m.stage,m.formation,m.group].filter(Boolean).join(' · ');
+ const records=[m.model,m.donor,m.work].filter(Boolean);
+ if(u.status==='roster_only'&&!load.slots.length)records.push('名录初稿，数值和武器待配置');
+ if(u.status==='live_partial'&&load.unit!=null){
+  records.push('实装快照 0.51.2',load.name,load.price+' 分','单位 '+load.unit);
+  const inventory=new Map();
+  for(const item of load.equipment||[]){
+   const k=item.name+' ×'+item.stock;
+   inventory.set(k,k);
+  }
+  if(inventory.size)records.push('武器种类及单仓库存 '+[...inventory.values()].join('、'));
+ }
+ return '<p class="campaign-info">'+esc(head)+'<br>'+esc(records.join(' · '))+'</p>';
+}
 function card(u){
  const fields=Object.fromEntries(meta.unit.map(f=>[f.key,f]));
  const groups=[
@@ -176,9 +195,9 @@ function card(u){
   ['侦察与保障',['optics','ground_vision_m','air_optics','air_vision_m','sea_optics','sea_vision_m','year','packs',u.fields.squad_size?'squad_size':'transport_capacity','supply_capacity']]
  ];
  const load=u.loadouts[Math.min(loadoutIndex,u.loadouts.length-1)];loadoutIndex=u.loadouts.indexOf(load);
- return `<div class="sheet"><div class="sheet-head">${silhouette(u.domain)}<div class="unit-summary"><strong>${esc(u.name)}</strong><p>${esc((nations[u.country])+' / '+u.branch+' / '+u.class+' / '+u.domain)}<br>原版数值参考：${esc(u.retail_name)} #${u.retail_unit_id}</p>${squadInfo(u)}<div class="chips"><span class="chip">${u.planning_roster?'规划主表':'备选池'}</span>${u.prototype?'<span class="chip prototype">prototype</span>':''}${chips(u.tags)}</div></div><div class="sheet-actions"><button data-action="compare-unit">${compareIds.includes(u.id)?'移出对比':'加入对比'}</button><button data-action="unit-fields">全部平台字段</button></div></div>
+ return `<div class="sheet"><div class="sheet-head">${silhouette(u.domain)}<div class="unit-summary"><strong>${esc(u.name)}</strong><p>${esc((nations[u.country])+' / '+u.branch+' / '+u.class+' / '+u.domain)}${u.retail_unit_id?'<br>原版数值参考 '+esc(u.retail_name)+' #'+esc(u.retail_unit_id):''}</p>${campaignInfo(u,load)}${squadInfo(u)}<div class="chips"><span class="chip">${u.planning_roster?'规划主表':'备选池'}</span>${u.prototype?'<span class="chip prototype">prototype</span>':''}${chips(u.tags)}</div></div><div class="sheet-actions"><button data-action="compare-unit">${compareIds.includes(u.id)?'移出对比':'加入对比'}</button><button data-action="unit-fields">全部平台字段</button></div></div>
  <div class="stats-grid">${groups.map(([name,keys])=>`<section class="stats-group"><h3>${name}</h3>${keys.map(key=>unitStat(fields[key],u)).join('')}</section>`).join('')}</div>
- <div class="weapons-head"><h3>武器与载荷</h3><select id="loadoutSelect" aria-label="替代挂载套装">${u.loadouts.map((l,i)=>`<option value="${i}" ${i===loadoutIndex?'selected':''}>${esc(l.name)}</option>`).join('')}</select><button data-action="add-slot">添加武器</button><button data-action="copy-loadout">复制套装</button><span class="small-note">套装互斥 · 同弹仓库存共享</span></div>
+ <div class="weapons-head"><h3>武器与载荷</h3><select id="loadoutSelect" aria-label="替代挂载套装">${u.loadouts.map((l,i)=>`<option value="${i}" ${i===loadoutIndex?'selected':''}>${esc(l.name)}${l.price!=null?' · '+l.price+' 分':''}</option>`).join('')}</select><button data-action="add-slot">添加武器</button><button data-action="copy-loadout">复制套装</button><span class="small-note">套装互斥 · 同弹仓库存共享</span></div>
  <div class="toolbar"><label><input id="awacsPreview" type="checkbox" ${preview?'checked':''}> 预览空警增强</label><label>敌方净电战系数 C <input id="netEW" type="number" min="0" max="10" step="0.1" value="${netEW}" aria-label="敌方净电战系数" size="4"></label></div>
  <div class="weapon-row">${load.slots.length?load.slots.map((s,i)=>weaponCard(s,i,load,u)).join(''):'<div class="empty">此套装明确无攻击武器。<br>专用预警、侦察、运输或补给能力在“新机制挂接”页登记。</div>'}</div>
  </div>`;
@@ -239,7 +258,7 @@ function inlineEdit(el){
  done=true;if(save){set(input.value===''?null:Number(input.value));changed();}render();}
  input.addEventListener('keydown',e=>{if(e.key==='Enter')finish(true);if(e.key==='Escape')finish(false);});input.addEventListener('blur',()=>finish(true));
 }
-async function save(){try{maps();doc.units.forEach(syncUnit);$('#save').disabled=true;const result=await post('/api/save',{document:doc,revision});revision=result.revision;initial=clone(doc);dirty=false;$('#dirty').className='';$('#dirty').textContent='已保存';$('#status').textContent='本地草案已保存 · '+new Date().toLocaleTimeString();toast('已保存到 modern data/data/brainstorm.json');}catch(e){toast(e.message,true);}finally{$('#save').disabled=false;}}
+async function save(){try{maps();doc.units.forEach(syncUnit);$('#save').disabled=true;const result=await post('/api/save',{document:doc,revision});revision=result.revision;initial=clone(doc);dirty=false;$('#dirty').className='';$('#dirty').textContent='已保存';$('#status').textContent='本地草案已保存 · '+new Date().toLocaleTimeString();toast('已保存到 modern data/data/brainstorm_2030.json');}catch(e){toast(e.message,true);}finally{$('#save').disabled=false;}}
 async function report(){try{const r=await post('/api/validate',{document:doc});$('#reportBody').innerHTML=`<p>${r.valid?'结构检查通过':'结构检查未通过'} · ${r.counts?.units||0} 个平台 · ${r.counts?.weapons||0} 条武器</p>${r.errors.map(e=>`<p class="error">${esc(e)}</p>`).join('')}${r.checks.map(c=>`<section class="check-row ${c.passed?'':'fail'}"><strong>${c.passed?'PASS':'REVIEW'} · ${esc(c.name)}</strong><pre>${esc(JSON.stringify(c.detail,null,2))}</pre></section>`).join('')}${r.warnings.length?`<section class="check-row"><strong>待精校</strong>${r.warnings.map(w=>`<p>${esc(w)}</p>`).join('')}</section>`:''}`;$('#reportDialog').showModal();}catch(e){toast(e.message,true);}}
 function showMechanisms(){
  $('#mechanismBody').innerHTML=`<button id="refreshMechanisms">刷新机制参考</button>${doc.mechanisms.map(m=>`<section class="ability"><h3>${esc(m.name)}</h3><p>${esc(m.note||'')}</p><button data-mechanism="${m.id}">编辑草案参数</button><button data-reference="${m.id}">采用参考参数</button>${m.id==='fpv'?fpvSummary(null,{}):paramsHTML(m.parameters)}<details><summary>来源与参考参数</summary><pre>${esc(JSON.stringify({sources:m.sources,reference:m.reference_parameters},null,2))}</pre></details></section>`).join('')}`;$('#mechanismDialog').showModal();
@@ -251,7 +270,7 @@ async function action(button){
  if(a==='rename-weapon')renameWeapon(l.slots[slotIndex]);
  if(a==='weapon-fields'){const slot=l.slots[slotIndex];openEditor(effective(slot).name,[{key:'mount_name',label:'本挂载名称（留空跟随武器库）',kind:'text',placeholder:weaponMap[slot.weapon_id].name},{key:'mount_fire_on_move',label:'挂载允许行进射击',kind:'boolean'},{key:'mount_rounds',label:'弹仓携弹量（共享弹仓会同步显示）',kind:'number',min:0,max:100000},...meta.weapon],{...effective(slot).fields,mount_name:slot.display_name||'',mount_fire_on_move:slot.fire_on_move,mount_rounds:l.magazines[slot.magazine]},v=>{setAlias(slot,v.mount_name);slot.fire_on_move=v.mount_fire_on_move;l.magazines[slot.magazine]=v.mount_rounds;delete v.mount_name;delete v.mount_fire_on_move;delete v.mount_rounds;slot.overrides=v;},'只覆盖当前挂载。AP显示值=矩阵等级×基础物理倍率；原始编码与伤害族须一致。');}
  if(a==='remove-slot'){l.slots.splice(slotIndex,1);changed();render();}
- if(a==='copy-loadout'){const copy=clone(l);copy.id='L_local_'+crypto.randomUUID();copy.name=l.name+'（副本）';u.loadouts.push(copy);loadoutIndex=u.loadouts.length-1;changed();render();}
+ if(a==='copy-loadout'){const copy=clone(l);copy.id='L_local_'+crypto.randomUUID();copy.name=l.name+'（副本）';for(const k of ['unit','price','equipment','variant_fields','smoke','armory_only'])delete copy[k];copy.status='draft';u.loadouts.push(copy);loadoutIndex=u.loadouts.length-1;changed();render();}
  if(a==='add-slot'||a==='rebind'){
   const choices=doc.weapons.map(w=>`${w.id} | ${w.name}`);
   openEditor(a==='add-slot'?'从草案武器库添加':'重新绑定草案武器',[{key:'choice',label:'武器',kind:'select',choices},{key:'rounds',label:'独立弹仓携弹量',kind:'number',min:0,max:100000}],{choice:choices[0],rounds:8},v=>{const wid=v.choice.split(' | ')[0];if(a==='rebind'){l.slots[slotIndex].weapon_id=wid;l.slots[slotIndex].overrides={};delete l.slots[slotIndex].display_name;}else{const id='s_'+crypto.randomUUID();l.magazines[id]=v.rounds;l.slots.push({id,weapon_id:wid,magazine:id,fire_on_move:false,hardpoint_cost:1,overrides:{}});}});
@@ -262,7 +281,7 @@ async function action(button){
  if(a==='edit-ability'){const ability=u.abilities[+button.dataset.ability],m=mechanismMap[ability.mechanism_id],p={...m.parameters,...ability.overrides};if(m.id==='fpv')return editFPV(u,ability);openEditor(m.name+' · 本单位覆盖',paramSpecs(p),p,v=>ability.overrides=v);}
 }
 async function start(){
- try{const response=await fetch('/api/bootstrap');const boot=await response.json();doc=boot.document;initial=clone(doc);meta=boot.schema;reference=boot.reference;revision=boot.revision;token=boot.token;maps();doc.units.forEach(syncUnit);initial=clone(doc);selected=doc.units.find(u=>u.name==='ZTZ-100')?.id||doc.units[0].id;renderCategories();render();$('#status').textContent='离线结构 '+(boot.report.valid?'通过':'需检查')+' · 六国数据';}catch(e){$('#title').textContent='本地数据载入失败';toast(e.message,true);}
+ try{const response=await fetch('/api/bootstrap');const boot=await response.json();doc=boot.document;initial=clone(doc);meta=boot.schema;reference=boot.reference;revision=boot.revision;token=boot.token;maps();doc.units.forEach(syncUnit);initial=clone(doc);selected=doc.units.find(u=>u.name==='ZTZ-100')?.id||doc.units[0].id;renderCategories();render();$('#status').textContent='离线结构 '+(boot.report.valid?'通过':'需检查')+' · 七方战役名录';}catch(e){$('#title').textContent='本地数据载入失败';toast(e.message,true);}
 }
 function toggleCompare(id){
  if(compareIds.includes(id))compareIds=compareIds.filter(x=>x!==id);
@@ -302,7 +321,7 @@ function renderCompare(){
   rows+=section('武器位 '+(i+1))+row('武器',ws.map(w=>w?.name))+row('携弹量',slots.map((s,j)=>s?loads[j].magazines[s.magazine]:undefined))+row('共享弹仓',slots.map(s=>s?.magazine));
   rows+=meta.weapon.map(s=>row(s.label,ws.map(w=>w?.fields[s.key]))).join('');
  }
- $('#compareBody').innerHTML=`<table class="compare-table"><thead><tr><th>字段 / 机制</th>${units.map(u=>`<th><div>${esc(u.name)}</div><small>${nations[u.country]}</small><button data-remove-compare="${u.id}" aria-label="移出对比 ${esc(u.name)}">移除</button><select data-compare-load="${u.id}" aria-label="对比挂载 ${esc(u.name)}">${u.loadouts.map((l,i)=>`<option value="${i}" ${i===(compareLoads[u.id]||0)?'selected':''}>${esc(l.name)}</option>`).join('')}</select></th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>`;
+ $('#compareBody').innerHTML=`<table class="compare-table"><thead><tr><th>字段 / 机制</th>${units.map(u=>`<th><div>${esc(u.name)}</div><small>${nations[u.country]}</small><button data-remove-compare="${u.id}" aria-label="移出对比 ${esc(u.name)}">移除</button><select data-compare-load="${u.id}" aria-label="对比挂载 ${esc(u.name)}">${u.loadouts.map((l,i)=>`<option value="${i}" ${i===(compareLoads[u.id]||0)?'selected':''}>${esc(l.name)}${l.price!=null?' · '+l.price+' 分':''}</option>`).join('')}</select></th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>`;
 }
 $('#compare').addEventListener('click',()=>{renderCompare();$('#compareDialog').showModal();});
 $('#closeCompare').addEventListener('click',()=>$('#compareDialog').close());

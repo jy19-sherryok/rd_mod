@@ -1,11 +1,12 @@
-# 六国2030装备名录
+# 2030 七方装备名录
 
-六国平台与载荷均已进入[数值初稿](DATA_DESIGN.md)。⌖ 表示对地侦察≥Very Good。
+[台海战役索引](../compaign/story/README.md) 含编制、主表和模型缺口。⌖ 表示对地侦察≥Very Good。
 
 | 国家 | 规划主表 | 备选 | 完整名录 |
 |---|---:|---:|---:|
-| [中国](rosters/CHI.md) | 138 | 12 | 150 |
-| [美国](rosters/US.md) | 185 | 2 | 187 |
+| [中国](rosters/CHI.md) | 154 | 0 | 154 |
+| [美国](rosters/US.md) | 154 | 47 | 201 |
+| [台军](rosters/TW.md) | 77 | 0 | 77 |
 | [俄罗斯](rosters/URSS.md) | 196 | 22 | 218 |
 | [欧洲](rosters/EUR.md) | 191 | 7 | 198 |
 | [日韩](rosters/JKR.md) | 180 | 3 | 183 |

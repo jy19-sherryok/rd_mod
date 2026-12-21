@@ -2,6 +2,9 @@
   "valid": true,
   "errors": [],
   "warnings": [
+    "J-20（基础型）实装隐蔽与原草案目标 3 有差异",
+    "顶级地对地攻顶弹：正甲实装快照按原版矩阵估算偏离两发设计目标",
+    "顶级固定翼非攻顶弹：正甲实装快照按原版矩阵估算偏离两发设计目标",
     "待精校：逐型挂载、航程换算，以及训练/士气/溅射对实战结果的影响。"
   ],
   "checks": [
@@ -10,6 +13,10 @@
       "passed": true,
       "detail": {
         "damage": [
+          5.25
+        ],
+        "live_reference_damage": [
+          3.5,
           5.25
         ],
         "target_hp": 10,
@@ -24,6 +31,10 @@
       "passed": true,
       "detail": {
         "damage": [
+          5.25
+        ],
+        "live_reference_damage": [
+          3.5,
           5.25
         ],
         "target_hp": 10,
@@ -98,16 +109,17 @@
       "name": "轻武器对2甲及以上无有效直伤",
       "passed": true,
       "detail": {
-        "armor1_max_damage": 0.5,
+        "armor1_max_damage": 1.5,
         "armor2_damage": 0
       }
     },
     {
-      "name": "六国均有完整平台与载荷",
+      "name": "七方均有名录和挂载编辑入口",
       "passed": true,
       "detail": {
-        "CHI": 152,
-        "US": 187,
+        "CHI": 154,
+        "US": 201,
+        "TW": 77,
         "URSS": 218,
         "EUR": 198,
         "JKR": 183,
@@ -119,21 +131,21 @@
       "passed": true,
       "detail": {
         "threshold": 170,
-        "marked": 108
+        "marked": 113
       }
     },
     {
-      "name": "特种角色统一归栏",
+      "name": "原特种单位按用途分栏",
       "passed": true,
       "detail": {
-        "required_units": 64
+        "required_units": 67
       }
     },
     {
       "name": "主动烟雾数量和标签同步",
       "passed": true,
       "detail": {
-        "equipped": 958
+        "equipped": 955
       }
     },
     {
@@ -145,7 +157,7 @@
           "guided_bomb",
           "missile"
         ],
-        "mounted_options": 196
+        "mounted_options": 212
       }
     },
     {
@@ -163,7 +175,7 @@
           "fire_radius_m",
           "fire_duration_s"
         ],
-        "weapons": 804
+        "weapons": 815
       }
     },
     {
@@ -175,9 +187,9 @@
     }
   ],
   "counts": {
-    "units": 1118,
-    "weapons": 804,
-    "loadouts": 1601,
+    "units": 1211,
+    "weapons": 815,
+    "loadouts": 1697,
     "mechanisms": 12
   }
 }

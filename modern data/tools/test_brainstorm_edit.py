@@ -19,7 +19,7 @@ def main():
     with tempfile.TemporaryDirectory() as tmp, sync_playwright() as play:
         server.ROOT = Path(tmp)
         server.DATA = model.DATA = server.ROOT / "brainstorm.json"
-        shutil.copyfile(ROOT / "data/brainstorm.json", server.DATA)
+        shutil.copyfile(ROOT / "data/brainstorm_2030.json", server.DATA)
         host = server.ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
         threading.Thread(target=host.serve_forever, daemon=True).start()
         browser = play.chromium.launch(channel="chrome", headless=True)

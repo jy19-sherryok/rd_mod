@@ -5,8 +5,8 @@ from pathlib import Path
 from schema import UNIT_FIELDS, WEAPON_FIELDS, UNIT_BY_KEY, WEAPON_BY_KEY, FPV_BY_KEY
 
 ROOT=Path(__file__).resolve().parents[1]
-COUNTRIES=['CHI','US','URSS','EUR','JKR','NK']
-DATA=ROOT/'data/brainstorm.json'
+COUNTRIES=['CHI','US','TW','URSS','EUR','JKR','NK']
+DATA=ROOT/'data/brainstorm_2030.json'
 REFERENCE=ROOT/'references/retail.json'
 
 
@@ -121,6 +121,8 @@ def evaluate(document,reference=None):
             if f['arme_code']!=f['ap_rung']+offset:error(w['name']+'Arme与AP等级不一致')
     effective=[]
     roster={u['id']:u for u in units}
+    codes=[u.get('campaign',{}).get('code') for u in units if 'campaign' in u]
+    if any(not valid_name(code) for code in codes) or len(set(codes))!=len(codes):error('战役单位编号为空或重复')
     for u in units:
         if u.get('country') not in COUNTRIES:error('未知国家')
         f=u.get('fields',{})
@@ -134,7 +136,9 @@ def evaluate(document,reference=None):
         if u.get('domain')=='air':
             exceptional=any(s in u['name'] for s in ('J-36','J-XDS','F-47')) or u['class']=='AWACS'
             if not exceptional and (f.get('air_optics') or 0)>450:error(u['name']+'基础对空侦察超过草案上限 450')
-            if any(s in u['name'] for s in ('J-36','J-XDS','F-47','J-20','F-22')) and f.get('stealth')!=3:error(u['name']+'隐蔽应锚定Exceptional=3')
+            if u['name'].startswith(('J-36','J-XDS','F-47','J-20','F-22')) and f.get('stealth')!=3:
+                if u.get('status')=='live_partial':warnings.append(u['name']+'实装隐蔽与原草案目标 3 有差异')
+                else:error(u['name']+'隐蔽应锚定Exceptional=3')
         if not u.get('loadouts'):error(u['name']+'没有显式挂载套装（无武装也需空套装）')
         for load in u.get('loadouts',[]):
             pools=load.get('magazines',{})
@@ -147,7 +151,7 @@ def evaluate(document,reference=None):
                 if slot.get('magazine') not in pools:error(u['name']+'引用未知弹仓')
                 for issue in validate_fields(slot.get('overrides',{}),WEAPON_BY_KEY,True):error(u['name']+'挂载覆盖: '+issue)
                 ef=effective_weapon(slot,wi)['fields']
-                effective.append({'id':slot['weapon_id'],'fields':ef,'owner':u['name']})
+                effective.append({'id':slot['weapon_id'],'fields':ef,'owner':u['name'],'live':u.get('status')=='live_partial'})
                 for target in ['ground','helo','air','ship']:
                     if ef[target+'_max_m'] and ef[target+'_min_m']>ef[target+'_max_m']:error(u['name']+'挂载覆盖后射程倒置')
             budget=f.get('hardpoint_capacity')
@@ -163,9 +167,12 @@ def evaluate(document,reference=None):
                 'W_ebdd7f96da36','W_031a5d25ed33','W_bcbc95ad445a','W_a2ed99c5b0b0'}
     direct_top=[w for w in effective if w['id'] in direct_ids]
     for group,label in [(heat_top,'顶级地对地攻顶弹：正甲'),(direct_top,'顶级固定翼非攻顶弹：正甲')]:
-        values=sorted({round(damage(w['fields'],25),6) for w in group})
+        # 原草案的两发目标只约束未实装的设计。另列实装值，不调高回读数据。
+        values=sorted({round(damage(w['fields'],25),6) for w in group if not w['live']})
+        observed=sorted({round(damage(w['fields'],25),6) for w in group if w['live']})
+        if any(not 5<=v<10 for v in observed):warnings.append(label+'实装快照按原版矩阵估算偏离两发设计目标')
         passed=bool(values) and all(5<=v<10 for v in values)
-        check(label,passed,{'damage':values,'target_hp':10,'front_armor':25,'hits':[math.ceil(10/v) if v>0 else None for v in values]})
+        check(label,passed,{'damage':values,'live_reference_damage':observed,'target_hp':10,'front_armor':25,'hits':[math.ceil(10/v) if v>0 else None for v in values]})
     top_values=sorted({round(damage(w['fields'],4,True),6) for w in heat_top})
     check('攻顶私有弹药独立约束',bool(top_values) and all(5<=v<10 for v in top_values),{'top_damage':top_values,'top_armor':4,'note':'通过已有私有top-ammo结构设计物理倍率；未注入验证'})
     aa=max([w['fields']['physical'] for w in effective if w['fields']['damage_type']=='HE' and w['fields']['air_max_m']>=6000 and w['fields']['ground_max_m']==0] or [0])
@@ -187,17 +194,19 @@ def evaluate(document,reference=None):
     check('伴随防空对直升机射程优势',max_helo>0 and min_aa/max_helo>=1.4,{'minimum_companion_sam_helo_range':min_aa,'maximum_helo_atgm_ground_range':max_helo,'ratio':round(min_aa/max_helo,3) if max_helo else None})
     small=[w for w in effective if w['fields']['damage_type'] in ('HMG','SMALL_ARMS') or w['fields']['arme_code']==1]
     check('轻武器对2甲及以上无有效直伤',bool(small) and all(damage(w['fields'],2)==0 for w in small),{'armor1_max_damage':max([damage(w['fields'],1) for w in small] or [0]),'armor2_damage':0})
-    check('六国均有完整平台与载荷',set(u['country'] for u in units)==set(COUNTRIES) and all(u.get('loadouts') for u in units),{c:sum(u['country']==c for u in units) for c in COUNTRIES})
-    check('侦察图标与Very Good阈值同步',all(u['name'].endswith(' ⌖')==(u['fields']['optics']>=170) for u in units),{'threshold':170,'marked':sum(u['name'].endswith(' ⌖') for u in units)})
+    check('七方均有名录和挂载编辑入口',set(u['country'] for u in units)==set(COUNTRIES) and all(u.get('loadouts') for u in units),{c:sum(u['country']==c for u in units) for c in COUNTRIES})
+    check('侦察图标与Very Good阈值同步',all(u['name'].endswith(' ⌖')==((u['fields']['optics'] or 0)>=170) for u in units),{'threshold':170,'marked':sum(u['name'].endswith(' ⌖') for u in units)})
     special=[];smoke=[]
     for u in units:
         ids={a['mechanism_id'] for a in u['abilities'] if a['enabled']}
         operator=u['class'].startswith('INF') and any(a['enabled'] and a['mechanism_id']=='fpv' and a['overrides'].get('actor_role')=='operator' for a in u['abilities'])
         required=u['class'] in ('EW_GROUND','EW_AIR','FIREFIGHTER') or u['class']=='AWACS' and (u.get('original_branch') or u['branch'])!='NAV' or '工兵' in u['name'] or operator
-        if required:special.append(u['branch']=='SPECIAL')
+        if required:
+            target='VHC' if u['class']=='EW_GROUND' else 'REC' if operator else 'INF' if '工兵' in u['name'] else 'SUP'
+            special.append(u['branch']==target or (operator and u.get('infantry_role')=='侦察' and u['branch']=='INF'))
         quantity=sum(({**mi[a['mechanism_id']]['parameters'],**a['overrides']}.get('capacity',0)) for a in u['abilities'] if a['enabled'] and a['mechanism_id'].startswith('smoke_'))
         smoke.append(u.get('active_smoke_count')==quantity and (not quantity or '主动烟雾 ×'+format(quantity,'g') in u.get('tags',[])))
-    check('特种角色统一归栏',all(special),{'required_units':len(special)})
+    check('原特种单位按用途分栏',all(special) and all(u['branch']!='SPECIAL' for u in units),{'required_units':len(special)})
     check('主动烟雾数量和标签同步',all(smoke),{'equipped':sum(bool(u.get('active_smoke_count')) for u in units)})
     links=[w['fields'] for w in effective if w['fields']['datalink_enabled']]
     modes={f['datalink_mode'] for f in links}

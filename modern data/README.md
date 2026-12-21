@@ -1,6 +1,6 @@
-# modern data：2030六国数据与brainstorm
+# modern data：2030 战役名录与 Brainstorm
 
-六国均已进入平台、武器、挂载与新机制数值初稿；购买分数暂缓。
+[台海战役名录](../compaign/story/README.md) 对齐中国 154 个实装平台、美军 154 项主选和 47 项备选、台军 77 项主选。先按单位编号编排剧情，数值可独立调整。
 
 **在用户明确说“注入游戏”前，禁止将方案推送到加载器或游戏。所有写入限于本目录；development、加载器与游戏只读。**
 
@@ -16,11 +16,11 @@
 |---|---|
 | 本轮数据设计、锚点和阈值 | [DATA_DESIGN.md](DATA_DESIGN.md) |
 | 桌面公式与游戏矩阵交叉核对 | [FORMULA_NOTES.md](FORMULA_NOTES.md) |
-| 当前可编辑六国草案 | [data/brainstorm.json](data/brainstorm.json) |
+| 当前可编辑七方草案 | [data/brainstorm_2030.json](data/brainstorm_2030.json) |
 | 编辑器操作与隔离边界 | [brainstorm/README.md](brainstorm/README.md) |
 | 离线检查结果 | [VALIDATION.json](VALIDATION.json) |
-| 六国装备名录 | [ROSTER_2030.md](ROSTER_2030.md) |
-| 六国名录源 | [data/catalog_2030.json](data/catalog_2030.json) |
+| 七方装备名录 | [ROSTER_2030.md](ROSTER_2030.md) |
+| 七方名录源 | [data/catalog_2030.json](data/catalog_2030.json) |
 | 国别强弱、归栏与prototype约定 | [DESIGN_2030.md](DESIGN_2030.md) |
 | 中美角色覆盖 | [BALANCE_CHI_US_2030.md](BALANCE_CHI_US_2030.md) |
 | 中美步兵编成与六国地面运兵 | [INFANTRY_CHI_US.md](INFANTRY_CHI_US.md) |
@@ -30,7 +30,11 @@
 
 ## 数据范围
 
-1118个平台/编制条目、804条武器定义、1601套替代挂载、12类机制参考。全字段初稿包含按数值族继承的估值，并不代表逐型武器整合、口径、年代与性能都已经最终审订。
+共有 1,211 个条目、815 条武器定义、1,697 个挂载编辑入口与 12 类机制参考。91 个新条目只录基本信息并预留空挂载。原有美军草案保留 187 个 ID，主表新增 14 个 ID。台军代码 TW 只用于名录和剧本。
+
+中国条目按 0.51.2 回读兵牌名称、价格、栏位、部署、机动、防护、观瞄、库存、烟雾与能识别的武器字段。平台字段取首个实装挂载，其他型号差异记在 variant_fields。游戏内的武器名与单仓库存另存于 equipment，未能逐项对应的武器参数和机制仍沿用草案。额外 14 条独立机制记录见 scenario_cards。汇总以首次同步为准，手动编辑不会改写编制表。
+
+编辑器读写 [brainstorm_2030.json](data/brainstorm_2030.json)。[brainstorm.json](data/brainstorm.json) 保持旧构建器要求的 150 平台和 242 套挂载，内容未改。旧版另存于本机 .local/strait512/before。旧六方生成器和历史模型审计以旧输入为准，不能用于重建七方名录。
 
 原版锚点来自131544 SQLite只读提取；桌面Red Dragon公式作辅助，有冲突以游戏内为准。新机制参数来自项目机制源码与配方，不采用纯数据改装作为原版基线。
 
