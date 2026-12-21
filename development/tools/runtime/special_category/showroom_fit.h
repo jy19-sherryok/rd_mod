@@ -10,6 +10,29 @@ struct DisplayUnit {
     unsigned extent;
     float body[6];
 };
+// The waterline and the deck extend to both ends. The high point is a
+// mast, not a wall running the length of the ship.
+inline Point fitShip(const DisplayUnit& ship,Point center,Point eye,Point dir) {
+    const float h=std::hypot(dir.x,dir.y);
+    if(!(h>.01f))return eye;
+    const float x=dir.x/h,y=dir.y/h;
+    const float top=ship.body[5],lift=.39f*top;
+    float distance=std::max(.87f*ship.extent,2.95f*top);
+    for(unsigned i=0;i<4;++i) {
+        const float px=ship.body[(i&1)?3:0],py=ship.body[(i&2)?4:1];
+        const float along=px*x+py*y,across=std::abs(px*y-py*x);
+        for(float z:{-lift,.24f*top-lift}) {
+            const float depth=along*h+z*dir.z;
+            const float up=-along*dir.z+z*h;
+            const float vertical=up*(up>0 ? 4.5f : -2.7f);
+            distance=std::max(distance,std::max(2.72f*across,vertical)-depth);
+        }
+    }
+    // Keep the long end of the native wheel range available beyond the fit.
+    const float raw=std::hypot(std::hypot(center.x-eye.x,center.y-eye.y),center.z-eye.z);
+    distance=std::max(raw,distance+.8f*std::clamp(raw-13000.f,0.f,11000.f));
+    return {center.x-distance*dir.x,center.y-distance*dir.y,center.z+lift-distance*dir.z};
+}
 struct Selection {
     const DisplayUnit *primary, *comparison;
     bool paired;

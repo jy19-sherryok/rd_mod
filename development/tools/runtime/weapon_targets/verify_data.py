@@ -59,6 +59,12 @@ def verify():
     if expected_apron:
         assert {'FH6J','FH6K','FKJ2','Y20'} <= {c.get('mesh') for c in cards}
     print('PASS showroom GUID, span and six bounds readback',len(entries))
+    ships=apron.ships(AircraftEditor(candidate.get(MEMBER)).db,STAGE)
+    assert (STAGE/'showroom_ships.h').read_text()==apron.display_header(d,ships,"shipUnits")
+    assert len({d.read(uid)["DescriptorId"] for uid in ships})==len(ships)
+    if r.get('strait'):
+        assert {"CHI","US","SA"} <= {d.read(uid)["MotherCountry"] for uid in ships}
+    print('PASS showroom large ship GUID and complete mesh bounds',len(ships))
     assert config['integrate_top_attack'] and r['missile']
     mechanics=STAGE/'missile'
     assert digest(mechanics/'NDF_Win.dat')==r['missile']['ndf_sha256']

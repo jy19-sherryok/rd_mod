@@ -4,9 +4,46 @@
 #include <initializer_list>
 #include "showroom_fit.h"
 #include "purchase.h"
+namespace showroom {
+#include "showroom_ships.h"
+}
 
 int main() {
     using namespace showroom;
+    for(const auto& ship:shipUnits) {
+        float nearest=1e7f,farthest=0;
+        const Point center{791936.9f,896697.8f,49980.f};
+        for(float pitch:{.14f,.5f,1.2f}) for(int i=0;i<360;++i) {
+            const float yaw=i*.017453293f,x=std::cos(yaw),y=std::sin(yaw);
+            const float h=std::cos(pitch);
+            const Point dir{x*h,y*h,-std::sin(pitch)};
+            const auto range=[&](float raw) {
+                const Point start{center.x-raw*dir.x,center.y-raw*dir.y,center.z-raw*dir.z};
+                const Point end=fitShip(ship,center,start,dir);
+                const float d=((center.x-end.x)*x+(center.y-end.y)*y)/h;
+                assert(d>=raw-.5f);
+                for(unsigned j=0;j<4;++j) {
+                    const float px=ship.body[(j&1)?3:0],py=ship.body[(j&2)?4:1];
+                    for(float z:{0.f,.24f*ship.body[5]}) {
+                        const float dz=center.z+z-end.z;
+                        const float along=(center.x+px-end.x)*x+(center.y+py-end.y)*y;
+                        const float depth=h*along+dir.z*dz;
+                        const float up=h*dz-dir.z*along;
+                        assert(depth+.5f>=2.72f*std::abs(px*y-py*x));
+                        assert(depth+.5f>=std::max(4.5f*up,-2.7f*up));
+                    }
+                }
+                return d;
+            };
+            const float d=range(5000);
+            assert(range(22000)>d+7100);
+            nearest=std::min(nearest,d);
+            farthest=std::max(farthest,d);
+        }
+        assert(farthest>nearest+500);
+    }
+    std::printf("PASS complete hull fit for %u ships x 360 angles x 3 pitches x 2 zooms\n",
+                static_cast<unsigned>(shipUnits.size()));
     const DisplayUnit bomber{{},7565,{-3783,-3587,-529,3783,3587,1430}};
     const DisplayUnit transport{{},10218,{-5185,-4901,-599,5033,4884,2272}};
     const float apron[]{-93047,-119135,-2269,223486,119135,15217};

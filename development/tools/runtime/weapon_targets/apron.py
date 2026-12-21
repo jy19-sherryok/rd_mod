@@ -215,14 +215,46 @@ def registry(d, stage):
     return rows
 
 
+def ships(d, stage):
+    # Use the complete packed hull, not one of the engine's individual
+    # tracking boxes. Keep retail ships and small boats on native tracking.
+    boxes = bounds(stage)
+    rows = {}
+    for uid in range(len(d.o)):
+        if d.cls(uid) != "TUniteAuSolDescriptor":
+            continue
+        u = d.read(uid)
+        if u.get("UnitMovingType") != 9:
+            continue
+        t = appearance(d, dict(u["Modules"])["ApparenceModel"])
+        path = d.read(mesh(d, d.read(t))["ref"])["FileName"].lower()
+        if "/zz_xju9_" not in path:
+            continue
+        box = boxes[path]
+        length = math.ceil(box[3] - box[0])
+        if length < 16000:
+            continue
+        assert all(box[i] < box[i+3] for i in range(3)) and box[5] > 0, (uid, path, box)
+        rows[uid] = (length, *map(math.floor, box[:3]), *map(math.ceil, box[3:]))
+    return rows
+
+
 def header(d, stage):
+    return display_header(d, registry(d, stage), "apronUnits")
+
+
+def ship_header(d, stage):
+    return display_header(d, ships(d, stage), "shipUnits")
+
+
+def display_header(d, records, variable):
     rows = []
-    for uid, (span, *box) in registry(d, stage).items():
+    for uid, (span, *box) in records.items():
         guid = ",".join(map(str, bytes.fromhex(d.read(uid)["DescriptorId"])))
         coords = ",".join(map(str, box))
         rows.append("{{{" + guid + "}}," + str(span) + ",{" + coords + "}}")
     return (
-        f"constexpr std::array<DisplayUnit,{len(rows)}> apronUnits"
+        f"constexpr std::array<DisplayUnit,{len(rows)}> {variable}"
         + "{{\n" + ",\n".join(rows) + "\n}};\n"
     )
 

@@ -315,6 +315,7 @@ def main():
     tags=catalog(after,result,config['ammo_tags'])
     # Use the final airframe bounds for every fixed wing regardless of country or deck tab.
     (STAGE/'showroom_units.h').write_text(apron.header(after,STAGE))
+    (STAGE/'showroom_ships.h').write_text(apron.ship_header(after,STAGE))
     (STAGE/'showroom_purchases.h').write_text(card_rows.purchase_header(after,result))
     result['ammo_tags']=tags
     lines = ['#pragma once','#include <array>','#include <cstdint>',

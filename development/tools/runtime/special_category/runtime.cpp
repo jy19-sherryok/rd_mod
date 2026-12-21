@@ -231,6 +231,7 @@ int install() {
     call(0xd0693b,0xd07ea0,reinterpret_cast<unsigned>(&showroom::primary));
     call(0xd069b3,0xd07ea0,reinterpret_cast<unsigned>(&showroom::comparison));
     word(0x1980e88,0x9559d0,reinterpret_cast<unsigned>(&showroom::frame));
+    word(0x1980e7c,0x957560,reinterpret_cast<unsigned>(&showroom::navalCamera));
     call(0x958495,0x9558d0,reinterpret_cast<unsigned>(&showroom::height));
     Patch pose{0x9576db,{0xf3,0x0f,0x11,0x44,0x24,0x5c,0xff,0x50,0x04},
                        {0xe8,0,0,0,0,0x90,0x90,0x90,0x90}};
