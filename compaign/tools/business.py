@@ -44,11 +44,11 @@ ENGINE = "5eaa6d6168c9570ff9789bffb3b2cc16fd908be61263b12fcc1e8b2f09efc75d"
 UNITS = BASE / "130278/131544/ZZ_Win.dat"
 ART = BASE / "116084/130278/ZZ_4.dat"
 OVERLAY_INPUTS = {
-    UNITS: "905d6673a0b6aead5da8c97089192baaa5329ee22e693df8486b688f246c036a",
+    UNITS: "92ce6cbc4326c7e3f0f1ae06e8fbd6007c2f684f0e102e195338271b5e3cc094",
     ART: "0c85a9de6476dbd2a0233e3425cb5ee825c83fec41c92c7ec5a2813f3443fac1",
 }
 SOURCES = {
-    BASE / "131544/NDF_Win.dat": "072878b94ce4a96dd7fccd2ff0f4a6deecbbdb7f05f61f1170c0672030be997d",
+    BASE / "131544/NDF_Win.dat": "98ff4395bdc2bfa799b48c63d330dac1ddd72d605ed1522566c2d18d96703776",
     PC / "48574/DataMap.dat": "2377b308e221db92d9b15ff55a9783904fbb874bd3fc1fa0de2e8803d61fb975",
     PC / "49964/58710/ZZ_Win.dat": "093d7f3ab105233559d90147403a8fc227cdee03894561cf927a9eb54e5c7573",
     BASE
@@ -233,6 +233,48 @@ CAMPAIGN_CONTEXT = "$/M3D/Scene/RenderTreeContext_InGame_DynamicCampaign"
 UB_CONTEXT = "RenderTreeContext_InGame_UB"
 
 
+def private_postprocess(b):
+    """Clone the local post-process graph, including its mutable frame counter."""
+    import taipei
+
+    a = b.template
+    root = 632
+    copies = {}
+
+    def dependencies(value):
+        if isinstance(value, dict):
+            if "ref" in value:
+                yield value["ref"]
+            else:
+                for item in value.values():
+                    yield from dependencies(item)
+        elif isinstance(value, list):
+            for item in value:
+                yield from dependencies(item)
+
+    def clone(source):
+        if source in copies:
+            return copies[source]
+        fields = {}
+        if source == root:
+            fields["_ShortDatabaseName"] = taipei.string(b, "Scene_PostProcess_UB")
+        index = copies[source] = taipei.copy(b, source, **fields)
+        raw = b.objects[index]
+        for dep in sorted(set(dependencies(a.read(source)[0]))):
+            # In this scene build the earlier resources and top-level providers
+            # are shared. Reusing the local layers breaks ShowRoom rendering.
+            if dep < root or dep in b.topos:
+                continue
+            target = 748 if (source, dep) == (643, 698) else dep
+            old = taipei.ref(b, dep)
+            assert old in raw
+            raw = raw.replace(old, taipei.ref(b, clone(target)))
+        b.objects[index] = raw
+        return index
+
+    return clone(root)
+
+
 def campaign_postprocess(member):
     """Use the game's neutral speed texture only in the UB render context."""
     import taipei
@@ -254,13 +296,8 @@ def campaign_postprocess(member):
 
     flag = taipei.copy(b, 44, Name=taipei.string(b, "UBNoMotionBlur"))
     context = taipei.copy(b, 998, Flags=refs([44, flag]))
-    layer = len(b.objects)
-    b.topos.append(layer)
     assert a.objects[643].count(taipei.ref(b, 698)) == 1
-    b.objects.append(a.objects[643].replace(taipei.ref(b, 698), taipei.ref(b, 748)))
-    layers = [layer if i == 643 else i for i in ids(632, "RenderLayers")]
-    post = taipei.copy(b, 632, RenderLayers=refs(layers),
-                       _ShortDatabaseName=taipei.string(b, "Scene_PostProcess_UB"))
+    post = private_postprocess(b)
     b.objects[779] = edit(b, 779, {
         key: refs(ids(779, key) + [index]) for key, index in (("ContextFlag", flag), ("SceneSwitch", post))
     })

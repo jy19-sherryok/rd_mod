@@ -59,8 +59,6 @@ class CampaignTests(unittest.TestCase):
         )
 
     def test_campaign_rendering(self):
-        import taipei
-
         arc = ub.Edat(ub.DIST / ub.TIER / "NDF_Win.dat")
 
         def member(name):
@@ -85,26 +83,72 @@ class CampaignTests(unittest.TestCase):
         self.assertTrue(terrain.read(20)[0]["Enabled"])
         self.assertEqual(terrain.read(20)[0]["CaseSize"] * 24, GRID)
         self.assertIn("$/M3D/Scene/" + ub.UB_CONTEXT, member(r"scenarioalternative1\clustermap").strings)
-        exports = taipei.symbols(arc.get(ub.SCENE), "EXPR", namespace=("M3D", "Scene"))
-        scene = ub.editor(arc.get(ub.SCENE))
+
+    def test_postprocess_isolated_from_showroom(self):
+        import taipei
+
+        source = ub.Edat(ub.BASE / "131544/NDF_Win.dat").get(ub.SCENE)
+        built = ub.Edat(ub.DIST / ub.TIER / "NDF_Win.dat").get(ub.SCENE)
+        self.assertEqual(ub.campaign_postprocess(source), built)
+        baseline, scene = ub.editor(source), ub.editor(built)
+        exports = taipei.symbols(built, "EXPR", namespace=("M3D", "Scene"))
+
         def read(i):
             return scene.template.read(i)[0]
 
+        for i, obj in enumerate(baseline.objects):
+            if i != 779:
+                self.assertEqual(scene.objects[i], obj, i)
+        showroom = read(exports["RenderTreeContext_InGame_ShowRoom"])["Flags"]
+        self.assertEqual([read(f["ref"])["Name"] for f in showroom], ["InGame", "ShowRoom"])
         self.assertEqual(read(998)["Flags"], [{"ref": 44}])
         flags = read(exports[ub.UB_CONTEXT])["Flags"]
         self.assertEqual(flags[0], {"ref": 44})
         chooser = read(779)
         self.assertEqual(chooser["SceneDefault"], {"ref": 632})
+        for key in ("ContextFlag", "SceneSwitch"):
+            self.assertEqual(chooser[key][:-1], baseline.template.read(779)[0][key])
+        self.assertNotIn(flags[1], showroom)
         index = chooser["ContextFlag"].index(flags[1])
         custom = read(chooser["SceneSwitch"][index]["ref"])
-        layers = custom["RenderLayers"]
-        native = read(632)["RenderLayers"]
-        self.assertEqual([i for i, (x, y) in enumerate(zip(layers, native, strict=True)) if x != y], [7])
-        self.assertIn(layers[7]["ref"], scene.topos)
-        original = dict(read(643)["AdditionalTextures"])
-        self.assertEqual(original["ScreenSpeedAndDistortion"], {"ref": 698})
-        original["ScreenSpeedAndDistortion"] = read(698)["Param2"]
-        self.assertEqual(dict(read(layers[7]["ref"])["AdditionalTextures"]), original)
+        self.assertEqual(custom["_ShortDatabaseName"], "Scene_PostProcess_UB")
+        self.assertNotEqual(custom["FrameIndex"], read(632)["FrameIndex"])
+        self.assertEqual(dict(read(643)["AdditionalTextures"])["ScreenSpeedAndDistortion"], {"ref": 698})
+        copies = {}
+
+        def compare(original, actual):
+            if isinstance(original, dict) and "ref" in original:
+                src, dst = original["ref"], actual["ref"]
+                if src < 632 or src in baseline.topos:
+                    self.assertEqual(src, dst)
+                    return
+                self.assertGreaterEqual(dst, len(baseline.objects))
+                self.assertNotIn(dst, scene.topos)
+                self.assertEqual(scene.template.cls(dst), scene.template.cls(src))
+                if src in copies:
+                    self.assertEqual(dst, copies[src])
+                    return
+                copies[src] = dst
+                expected = read(src)
+                if src == 643:
+                    textures = dict(expected["AdditionalTextures"])
+                    textures["ScreenSpeedAndDistortion"] = read(698)["Param2"]
+                    expected["AdditionalTextures"] = [[k, v] for k, v in textures.items()]
+                compare(expected, read(dst))
+            elif isinstance(original, dict):
+                self.assertEqual(original.keys(), actual.keys())
+                for key in original:
+                    compare(original[key], actual[key])
+            elif isinstance(original, list):
+                for x, y in zip(original, actual, strict=True):
+                    compare(x, y)
+            else:
+                self.assertEqual(original, actual)
+
+        native = read(632)
+        native["_ShortDatabaseName"] = custom["_ShortDatabaseName"]
+        compare(native, custom)
+        self.assertEqual(len(copies), len(set(copies.values())))
 
     def test_grid_at_frame(self):
         data = ub.Edat(ub.DIST / ub.MAP).get(r"output\staticlevelbuildverylow.spkpc")
