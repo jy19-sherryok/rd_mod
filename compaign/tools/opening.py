@@ -15,6 +15,25 @@ from ndf_source import Builder
 from regions import main, preview, sh
 from project import template, shape
 from relief import SEA, surface
+from terrain import OFFSET
+from shapely.affinity import translate
+
+# Retail areas sit about 2,000 units back from a shared edge, on each side.
+INSET = 4000
+
+
+def engine_xy(point):
+    return [v + OFFSET for v in point]
+
+
+def link_fields(link):
+    # LinkCost belongs to the edge. APCostMove belongs to a battlegroup.
+    raw = ints(8, 3, link["cost"], 9, 0) + b"\1"
+    if link["ground"]:
+        raw += ints(25, 0) + b"\1"
+    if link["kind"] == "sea":
+        raw += ints(10, 0) + b"\1"
+    return raw + ints(11, 0) + b"\1"
 
 
 def ints(*v):
@@ -108,9 +127,13 @@ def drawing(part, rows, zones, sample):
             name = areas[i]["name"].encode()
         else:
             name = ("zone_{" + str(uuid5(NAMESPACE_URL, "CampDyn_UB/" + row["id"])) + "}").encode()
-        height = sample(row["center"])[0]
+        anchor = engine_xy(row["center"])
+        height = sample(anchor)[0]
+        poly = translate(poly.buffer(-INSET, quad_segs=2), OFFSET, OFFSET)
+        if poly.is_empty or not poly.contains(sh.Point(anchor)):
+            raise ValueError("渲染留缝后战区中心不在区内 " + title)
         out.extend(b"AREA" + ints(2, i, len(name)) + name + bytes(-len(name) % 4))
-        out.extend(b"AREA" + struct.pack("<3f", *row["center"], height))
+        out.extend(b"AREA" + struct.pack("<3f", *anchor, height))
         # Long straight boundaries need intermediate samples to follow ridges.
         if row["terrain"] == "land":
             poly = sh.segmentize(poly, 60000)
@@ -230,19 +253,17 @@ def opening(data, work, dev, extra_scenario, extra_dev, field, plan=None):
                 raw += ints(prop, 0) + b"\1"
         if oid == 212:
             raw += ints(29, 0) + b"\1"
-        records.append((oid, raw, [*row["center"], sample(row["center"])[0]], None))
+        pos = engine_xy(row["center"])
+        records.append((oid, raw, [*pos, sample(pos)[0]], None))
 
     for j, link in enumerate(plan["links"], 1):
-        # Coastal approaches have a tactical entrance and allow air movement,
-        # without a through road for tanks or a naval route into a land area.
-        oid = {"land": 166, "sea": 146, "coast": 272}[link["kind"]]
-        raw = prefix(oid, f"Link_{j}", "link/" + link["id"]) + a.objects[oid][52:]
-        if link["kind"] == "coast":
-            raw += ints(11, 0) + b"\1"
-        pos = link["xy"]
+        oid = 166
+        raw = prefix(oid, f"Link_{j}", "link/" + link["id"]) + link_fields(link)
+        pos = engine_xy(link["xy"])
         records.append((oid, raw, [*pos, sample(pos)[0]], link["angle"]))
 
     for j, (site, (kind, title, pos)) in enumerate(zip(plan["sites"], facilities), 1):
+        pos = engine_xy(pos)
         side = rows[title]["side"]
         oid = {
             "airport": 225 if title == "Hawaii" else 175,

@@ -3,13 +3,35 @@
 import json
 from pathlib import Path
 
-from project import check, fill_defaults, lookup, shape, sh
+from project import add_link, check, fill_defaults, lookup, mapping, shape, sh
 
 
 def vertices(doc):
     # Coastlines are supplied by the geographic build. Only the new junctions
     # and sequences of shared vertex indices belong to the map recipe.
     return sorted({tuple(p) for z in doc["zones"] for p in sh.get_coordinates(shape(z["geometry"]))})
+
+
+def expand_okinawa(doc):
+    """Apply the same offshore buffer after replaying the original coast cuts."""
+    from eastern import WIDTH, WORLD, coastlines, envelope, world
+
+    zones = lookup(doc, "zones")
+    raw = coastlines()[0]["z20"]
+    expanded = world(envelope(raw)) & sh.box(0, 0, WIDTH, WORLD)
+    island = zones["z20"]
+    coast = shape(island["geometry"])
+    island["geometry"] = mapping(expanded)
+    doc["islandWater"] = mapping(shape(doc["islandWater"]) | (expanded - coast))
+    for z in zones.values():
+        poly = shape(z["geometry"])
+        if z["terrain"] == "sea" and poly.intersects(expanded):
+            z["geometry"] = mapping(poly - expanded)
+    for link in list(doc["links"]):
+        if "z20" in (link["a"], link["b"]):
+            add_link(doc, link["a"], link["b"], link["xy"])
+            moved = doc["links"].pop()
+            link.update(xy=moved["xy"], angle=moved["angle"])
 
 
 def apply_plan(doc):
@@ -37,6 +59,7 @@ def apply_plan(doc):
             id="g" + group, template=group, zone=zone, name=label, side="blue",
             category=category, arrival="start", units=[], notes="", ap=ap, maxAP=ap,
         ))
+    expand_okinawa(doc)
     fill_defaults(doc)
     lookup(doc, "groups")["g150"]["transport"].update(mode="air", initial="loaded", unloadAP="yes", unloadAlamo="yes")
     return check(doc)

@@ -7,6 +7,8 @@ import numpy as np
 
 from formats import u32
 from scenario_io import Scenario, read_areas
+from regions import sh
+from terrain import OFFSET
 
 
 def uint(n):
@@ -19,14 +21,23 @@ def compress(data):
     return uint(len(raw) + 4) + uint(len(data)) + raw
 
 
-def spatial_index(template, scenario):
+def spatial_index(template, scenario, zones):
     areas = read_areas(Scenario(scenario).parts[0])[3]
     triangles = []
-    for area in areas:
-        v = np.array(area["vertices"])[:, :3]
-        v[:, 2] = 1000 * area["id"]
-        faces = np.array(area["triangles"])[: area["border_triangles"][0]]
-        triangles.extend(v[faces])
+    # Slot zero is the stock off-map sentinel. Visible areas have a gap,
+    # but the picking mesh must continue to meet at each link.
+    assert len(areas) == len(zones) + 1
+    sentinel = areas[0]
+    v = np.array(sentinel["vertices"])[:, :3]
+    v[:, 2] = 0
+    triangles.extend(v[np.array(sentinel["triangles"])[:sentinel["border_triangles"][0]]])
+    for area, poly in zip(areas[1:], zones.values(), strict=True):
+        cells = sh.get_parts(sh.constrained_delaunay_triangles(poly))
+        points = sh.get_coordinates(cells).reshape(-1, 4, 2)[:, :3, :]
+        faces = np.empty((*points.shape[:2], 3))
+        faces[:, :, :2] = points + OFFSET
+        faces[:, :, 2] = 1000 * area["id"]
+        triangles.extend(faces)
     tris = np.array(triangles)
     lo = tris.min(axis=(0, 1))
     hi = tris.max(axis=(0, 1))

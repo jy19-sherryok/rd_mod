@@ -16,7 +16,7 @@ from regions import sh, WORLD
 from opening import strategic_plan
 from eastern import WIDTH, world
 from scenario_io import Scenario, read_areas
-from terrain import pixel, GRID, PLAY_WIDTH
+from terrain import pixel, GRID, PLAY_WIDTH, OFFSET
 
 
 class CampaignTests(unittest.TestCase):
@@ -42,14 +42,17 @@ class CampaignTests(unittest.TestCase):
             self.assertEqual(info["NbCaseX"] * info["CaseSize"], GRID)
             self.assertEqual(struct.unpack_from("<2f", tms, 28), (info["CaseSize"],) * 2)
             self.assertEqual(struct.unpack_from("<2f", tms, 584), (GRID, GRID))
-        self.assertEqual(read("mapconstante", 34)["MapSizeX"], PLAY_WIDTH)
+        self.assertEqual(read("mapconstante", 34)["MapSizeX"], GRID)
+        self.assertGreater(read("mapia", 9)["MaxZForCameraHeight"], 3010000)
+        self.assertGreater(read("mapia", 12)["TransitionHeight"], 3010000)
+        self.assertGreater(read("mapfin", 26)["TransitionHeight"], 3010000)
         self.assertEqual(read("mapconstante", 35)["CaseSize"], 40000)
         self.assertEqual(read("mapconstante", 29)["Min"], [-160000, -160000, 6450])
         for name, start in (("mapconstante", 2), ("mapterrain", 47), ("mapwaterconstante", 3),
                             ("skyloader", 2), ("hqloader", 2)):
             self.assertEqual(read(name, start + 4)["Value"], 6000000)
-        self.assertEqual(read("mapconstante", 35)["VisibleAreaMax"], [PLAY_WIDTH, WORLD, 0])
-        self.assertEqual(read("hqloader", 14)["Position"], [PLAY_WIDTH / 2, WORLD / 2, 0])
+        self.assertEqual(read("mapconstante", 35)["VisibleAreaMax"], [GRID, GRID, 0])
+        self.assertEqual(read("hqloader", 14)["Position"], [OFFSET + PLAY_WIDTH / 2, OFFSET + WORLD / 2, 0])
         self.assertEqual(
             struct.unpack_from("<2f", terrain.get(r"output\occlusioninfo_terrainonly.kdt"), 84),
             (GRID, GRID),
@@ -86,7 +89,7 @@ class CampaignTests(unittest.TestCase):
                 self.assertLess(depth, 5000000)
             for key in ("VitesseMax", "FacteurZoomIn", "DistanceMaxZoomIn", "DistanceMaxZoomOut"):
                 if key != "DistanceMaxZoomOut" or i != 52:
-                    expected[key] *= 4
+                    expected[key] *= 8 if key == "VitesseMax" else 4
             self.assertEqual(after.read(level["ref"])[0], expected)
 
     def test_build_manifest(self):
@@ -212,6 +215,7 @@ class CampaignTests(unittest.TestCase):
             [[0, "4dc6010000000000"], [1, "93d4000000000000"]],
         )
         ui = ub.editor(arc.get(t.UI)).template
+        self.assertGreater(ui.read(2437)[0]["HeightShowEverything"], 3010000)
         for kind, path in t.FLAGS.items():
             links = dict(ui.read(92)[0]["MapCountryFlag_" + kind])
             self.assertNotEqual(links["SA"], links["ROC"])
@@ -287,7 +291,12 @@ class CampaignTests(unittest.TestCase):
             for start, count, _, _ in area["clipped"]:
                 faces = vertices[area["triangles"][start:start+count], :2]
                 self.assertLessEqual(np.ptp(faces, axis=1).max(), 230401)
-            self.assertTrue(poly.contains(sh.Point(items[i]["Position"][:2])))
+            self.assertTrue(poly.contains(sh.Point(np.array(items[i]["Position"][:2]) - OFFSET)))
+            start, length = area["border_vertices"]
+            rim = sh.LineString(vertices[start:start+length, :2] - OFFSET)
+            self.assertTrue(poly.contains(rim), title)
+            expected = poly.buffer(-4000, quad_segs=2).boundary
+            self.assertTrue(expected.buffer(4).covers(rim), title)
             self.assertTrue(np.allclose(items[i]["Position"], area["attachment"]))
             self.assertTrue(area["border_triangles"][1])
             self.assertLess(np.max(area["triangles"]), len(area["vertices"]))
@@ -315,11 +324,12 @@ class CampaignTests(unittest.TestCase):
         self.assertEqual(addons[list(zones).index("Fuzhou")]["SectorName"], "Thaechon")
         for i, (a, b, xy, angle) in enumerate(layout["paths"], n):
             self.assertTrue(addons[i]["HasTacticalZone"])
+            self.assertEqual(addons[i]["LinkCost"], 100)
             kind = layout["kinds"][i - n]
             self.assertEqual(addons[i].get("Deplacement_Terrestre", False), kind == "land")
             self.assertTrue(addons[i]["Deplacement_Aerien"])
             self.assertEqual(addons[i].get("Deplacement_Naval", False), kind == "sea")
-            self.assertTrue(np.allclose(items[i]["Position"][:2], xy))
+            self.assertTrue(np.allclose(items[i]["Position"][:2], np.array(xy) + OFFSET))
             v = 12000 * np.array([-math.sin(angle), math.cos(angle)])
             for title in [a, b]:
                 self.assertTrue(
@@ -327,7 +337,7 @@ class CampaignTests(unittest.TestCase):
                 )
         for i, (kind, title, xy) in enumerate(layout["sites"], n + len(self.paths)):
             self.assertTrue(zones[title].contains(sh.Point(xy)))
-            np.testing.assert_allclose(items[i]["Position"][:2], xy)
+            np.testing.assert_allclose(items[i]["Position"][:2], np.array(xy) + OFFSET)
             if title in ("Hawaii", "Guam"):
                 expected = "CN_AERO_NAGASAKI" if title == "Hawaii" else "CN_AERO_SPAWN_RUSSE"
                 self.assertEqual(addons[i]["Private_UnitDescriptor"], "$/GFX/Everything/" + expected)
@@ -339,6 +349,40 @@ class CampaignTests(unittest.TestCase):
             self.assertEqual(
                 addons[i].get("IsPacte", False), self.rows[title]["side"] == "red"
             )
+
+    def test_modified_crossings(self):
+        from project import template
+        from terrain import art_key
+
+        plan = template()
+        marks = art_key(plan)
+        modified = []
+        for kind, ground, cost in (("land", False, 75), ("sea", True, 120), ("coast", True, 125)):
+            i = next(i for i, link in enumerate(plan["links"]) if link["kind"] == kind)
+            plan["links"][i].update(ground=ground, cost=cost)
+            modified.append((len(plan["zones"]) + i, kind, ground, cost))
+        self.assertNotEqual(marks, art_key(plan))
+        arc = ub.Edat(ub.PC / "48574/DataMap.dat")
+        stock = ub.Edat(list(ub.SOURCES)[-1])
+        scene = next(k for k in arc.entries if ub.OLD.lower() in k and k.endswith("leveldesign.scenario"))
+        dev = next(k for k in stock.entries if ub.OLD.lower() in k and "\\dev\\" in k
+                   and k.endswith("leveldesignlocalisation.dic"))
+        donor = "campdyn_2nd_korean_war"
+        image = ub.Edat(ub.DIST / ub.MAP).get(r"output\heightfieldhighdef.tgv_pc")
+        field = np.frombuffer(zlib.decompress(image[image.index(b"ZIPO") + 8:]), "<u2")
+        with tempfile.TemporaryDirectory() as tmp:
+            raw, _ = ub.opening(
+                arc.get(scene), Path(tmp), stock.get(dev), arc.get(scene.replace(ub.OLD.lower(), donor)),
+                stock.get(dev.replace(ub.OLD.lower(), donor)), field.reshape(3840, 3840), plan,
+            )
+        db = Scenario(raw).ndf
+        for i, kind, ground, cost in modified:
+            item = db.read(0)[0]["GameDesignItemList"][i]["ref"]
+            link = db.read(db.read(item)[0]["AddOn"]["ref"])[0]
+            self.assertTrue(link["Deplacement_Aerien"])
+            self.assertEqual(link.get("Deplacement_Terrestre", False), ground)
+            self.assertEqual(link.get("Deplacement_Naval", False), kind == "sea")
+            self.assertEqual(link["LinkCost"], cost)
 
     def test_offshore_airfields(self):
         arc = ub.Edat(ub.DIST / ub.TIER / "NDF_Win.dat")
@@ -390,7 +434,7 @@ class CampaignTests(unittest.TestCase):
         self.assertEqual(set(ids[:, 0]), set(range(len(self.zones) + 1)))
         self.assertEqual(len(np.unique(triangles, axis=0)), ub.u32(k, 104))
         for i, poly in enumerate(self.zones.values(), 1):
-            shapes = sh.polygons(triangles[ids[:, 0] == i, :, :2])
+            shapes = sh.polygons(triangles[ids[:, 0] == i, :, :2] - OFFSET)
             real = sh.union_all(shapes)
             self.assertTrue(real.covers(sh.point_on_surface(poly)))
             row = list(self.rows.values())[i - 1]

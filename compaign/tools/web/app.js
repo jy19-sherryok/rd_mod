@@ -281,7 +281,7 @@ function draw() {
       marker(
         r,
         r.xy,
-        `<g transform="scale(${Math.min(1, 0.52 * zoom)}) rotate(${(r.angle * 180) / Math.PI + 90})"><rect x="-11" y="-7" width="22" height="14" fill="transparent"/><path d="M-7 0H7" stroke="#0c1e26" stroke-width="6"/><path d="M-7 -3V3M7 -3V3M-7 0H7" stroke="${item === r.id ? "white" : "#ffc777"}" stroke-width="2.5"/></g>`,
+        `<g transform="scale(${Math.min(1, 0.52 * zoom)}) rotate(${(r.angle * 180) / Math.PI + 90})"><rect x="-11" y="-7" width="22" height="14" fill="transparent"/><path d="M-7 0H7" stroke="#0c1e26" stroke-width="6"/><path d="M-7 -3V3M7 -3V3M-7 0H7" stroke="${item === r.id ? "white" : r.ground ? "#ffc777" : r.kind === "sea" ? "#70c9fa" : "#80f3d6"}" stroke-width="2.5"/></g>`,
       );
     }
   if (visible.has("sites"))
@@ -361,7 +361,7 @@ function tools() {
     pick: "",
     cut: `在图上依次点出切线 · ${points.length} 点　${button("pop", "退一点")} ${button("cut", "确认切割", "", "primary")}`,
     merge: "点击相邻同地形区，保留当前名称、阵营和通行限制，分数相加",
-    link: "在相邻区靠近交界处点击，通路自动吸附到边界",
+    link: "点击相邻区添加地面和空中通路，选中后可关闭地面通行",
     airport: "点击陆区放置机场",
     navalRefit: "点击海区放置海军修复点",
     seaAirport: "点击海区放置运输机出生和驻扎用的机场",
@@ -392,6 +392,9 @@ function field(obj, key, label, choices = null, prefix = "") {
   else
     html = `<input ${attr} ${key === "unit" ? 'list="catalog" placeholder="搜索或填自定义名称"' : ""} type="${typeof val === "number" ? "number" : "text"}" value="${esc(val)}" min="${key === "count" ? 1 : 0}">`;
   return `<label>${label}${html}</label>`;
+}
+function routeModes(link) {
+  return [link.ground && "地面", "空中", link.kind === "sea" && "海军"].filter(Boolean).join(" + ");
 }
 function zoneView() {
   const z = selected(),
@@ -432,8 +435,18 @@ function zoneView() {
   if (!sites.length) html += note(z.terrain === "sea" ? "可放置海军修复点或海上机场" : "可放置机场或港口");
   html += `<h3>通路 · ${links.length}</h3>`;
   for (const l of links) {
-    let other = l.a === zone ? l.b : l.a;
-    html += `<div class="row">${button("mark", types[l.kind] + " · " + esc(find("zones", other).name), l.id, l.id === item ? "active" : "")}<span style="flex:0 0 auto">${button("delete", "移除", "links/" + l.id, "danger")}</span></div>`;
+    const other = l.a === zone ? l.b : l.a;
+    const active = l.id === item;
+    const title = esc(find("zones", other).name) + " · " + routeModes(l);
+    html += `<div class="row">${button("mark", title, l.id, active ? "active" : "")}<span style="flex:0 0 auto">${button("delete", "移除", "links/" + l.id, "danger")}</span></div>`;
+    if (active)
+      html += `<div class="card link-options">
+        <div class="kicker">${types[l.kind]} · 双向</div>
+        <label><input type="checkbox" data-key="link/ground" ${l.ground ? "checked" : ""}>地面通行</label>
+        ${note(l.kind === "sea" ? "保留空中与海军通行。海区本身仍有地形限制。" : "关闭地面通行后仍可从空中通过。")}
+        <label>通路费用（LinkCost）<input data-key="link/cost" type="number" min="1" max="2147483647" step="1" value="${l.cost}"></label>
+        ${note("原版为 100。整条通路共用此值，不能单独设置地面行动点。")}
+      </div>`;
   }
   return (
     html +
@@ -789,11 +802,12 @@ function updateField(input) {
     reset();
     return;
   }
-  let obj = current();
+  const route = tab === "zones" && key.startsWith("link/");
+  let obj = route ? { link: find("links", item) } : current();
   const keys = key.split("/"),
     last = keys.pop();
   for (const k of keys) obj = obj[k];
-  let val = input.value;
+  let val = input.type === "checkbox" ? input.checked : input.value;
   const numeric =
     key === "ai/mode" || (tab === "groups" && [...statKeys, "loadCost", "unloadCost"].includes(last));
   if (numeric && val === "") val = null;
@@ -826,7 +840,7 @@ function updateField(input) {
   if (last === "action" && val !== "spawn") obj.group = "";
   if (last === "action" && !["lock", "unlock"].includes(val)) obj.offer = "";
   if (tab === "groups" && last === "zone") zone = val;
-  if (input.tagName === "SELECT") render(true);
+  if (input.tagName === "SELECT" || input.type === "checkbox") render(true);
   else {
     if (last === "title") $("title").value = val;
     if (tab === "zones" && last === "name")
@@ -865,7 +879,10 @@ async function spatial(action, extra = {}) {
   reset();
   if (action === "link") {
     item = doc.links.at(-1).id;
+    visible.add("links");
+    $("options").querySelector("[value=links]").checked = true;
     render();
+    panel.querySelector(".link-options")?.scrollIntoView({ block: "nearest" });
   }
   toast(
     { cut: "已切开，当前选中新增区块", merge: "区块已合并，关联记录已更新", link: "已在公共边界放置通路" }[
@@ -1039,6 +1056,7 @@ async function act(action, arg) {
     case "mark":
       item = arg;
       render(true);
+      panel.querySelector(".link-options")?.scrollIntoView({ block: "nearest" });
       break;
     case "move":
       moving = arg;
@@ -1123,7 +1141,7 @@ async function place(id, marker, xy) {
     tab = "zones";
     item = marker;
     render();
-    panel.querySelector(".active")?.scrollIntoView({ block: "nearest" });
+    (panel.querySelector(".link-options") || panel.querySelector(".active"))?.scrollIntoView({ block: "nearest" });
     return;
   }
   if (!id) return;
@@ -1208,7 +1226,7 @@ board.onpointermove = (e) => {
     (s
       ? modes[s.kind] + " · " + find("zones", s.zone).name
       : a
-        ? find("zones", a.a).name + " ↔ " + find("zones", a.b).name
+        ? find("zones", a.a).name + " ↔ " + find("zones", a.b).name + " · " + routeModes(a)
         : z
           ? z.name +
             " · " +

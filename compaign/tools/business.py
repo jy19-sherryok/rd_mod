@@ -20,8 +20,8 @@ from edat_create import create
 from scenario_io import Ndf, Edat
 from formats import pack_ndf, unpack_ndf, dictionary, extend_dictionary, u32
 from ndf_source import Builder
-from opening import opening, localisation, briefing
-from terrain import GRID, GRID_SCALE, PLAY_WIDTH, SCALE, WORLD
+from opening import opening, localisation, briefing, strategic_plan
+from terrain import GRID, GRID_SCALE, PLAY_WIDTH, SCALE, WORLD, OFFSET
 
 GAME = Path("D:/SteamLibrary/steamapps/common/Wargame Red Dragon")
 PC = GAME / "Data/WarGame/PC"
@@ -205,6 +205,7 @@ def campaign_camera(member):
         if i != levels[0]:
             keys.append("AltitudeInMeter")
         fields = {k: values[k] * SCALE for k in keys}
+        fields["VitesseMax"] *= 2
         # Keep the top of the viewport inside the engine's 5M far plane.
         if i != levels[0]:
             pitch = -56.0 if i == levels[1] else -59.0
@@ -249,10 +250,10 @@ def branch(member):
                     set_fields(i, Value=distance * SCALE)
     if len(a.objects) > 12 and a.cls(9) == "TAreaManager":
         assert "CampagneDynamiqueZone" in a.read(9)[0]["StreamedMeshKdTreeFileName"]
-        set_fields(9, MaxZForCameraHeight=430000 * SCALE)
-        set_fields(12, TransitionHeight=600000 * SCALE)
+        set_fields(9, MaxZForCameraHeight=4000000)
+        set_fields(12, TransitionHeight=4800000)
     if len(a.objects) > 26 and a.cls(26) == "TDualStateActivableControlUsingCameraHeight":
-        set_fields(26, TransitionHeight=400000 * SCALE, TransitionHysteresis=10000 * SCALE)
+        set_fields(26, TransitionHeight=4000000, TransitionHysteresis=10000 * SCALE)
     if "TMapInfoGeneratorInfo" in a.classes:
         for i in [14, 15]:
             set_fields(i, Value=GRID)
@@ -265,19 +266,19 @@ def branch(member):
             extra = {"Min": [-margin, -margin, 6450]} if margin else {}
             set_fields(i, Max=[GRID + margin, GRID + margin, 6450], **extra)
         set_fields(33, Value=5000000 * SCALE)
-        set_fields(34, MapSizeX=PLAY_WIDTH, MapSizeY=WORLD, MaxPickDistance=5000000 * SCALE)
+        set_fields(34, MapSizeX=GRID, MapSizeY=GRID, MaxPickDistance=5000000 * SCALE)
         set_fields(
             35,
             CaseSize=10000 * SCALE,
             AreaMin=[-34050 * SCALE, -34050 * SCALE, 0],
             AreaMax=[GRID + 34050 * SCALE, GRID + 34050 * SCALE, 0],
-            VisibleAreaMax=[PLAY_WIDTH, WORLD, 0],
+            VisibleAreaMax=[GRID, GRID, 0],
         )
         set_fields(36, AreaMaxX=GRID, AreaMaxY=GRID, AutoCompressCaseSize=81920 * GRID_SCALE)
         set_fields(59, MapSize=[GRID, GRID])
     if len(a.objects) > 16 and a.cls(14) == a.cls(16) == "TMultiMobileMesh":
         for i in [14, 16]:
-            set_fields(i, Position=[PLAY_WIDTH / 2, WORLD / 2, 0])
+            set_fields(i, Position=[OFFSET + PLAY_WIDTH / 2, OFFSET + WORLD / 2, 0])
     if len(a.objects) > 903 and a.cls(719) == "TModularUnitDescriptor":
         assert a.read(719)[0]["_ShortDatabaseName"] == "CN_AERO_SPAWN_RUSSE"
         # Retain the stock airlift and disembarkation behaviour. Both forms
@@ -401,9 +402,23 @@ def check_inputs():
             raise ValueError(f"Unrecognized input: {path}")
 
 
+def prepare_terrain(plan, force=False):
+    from terrain import art_key, build_map
+
+    stamp = WORK / "terrain.sha256"
+    if force or not (WORK / MAP.name).exists() or not stamp.exists() or stamp.read_text() != art_key(plan):
+        stamp.unlink(missing_ok=True)
+        build_map(Edat(GAME / MAP.parent / (OLD + "_v11.dat")), WORK / MAP.name, WORK, plan)
+
+
 def build(plan=None):
     import taipei
+    from project import template
+
     check_inputs()
+    if plan is None:
+        plan = template()
+    prepare_terrain(plan)
     ndf, data, scripts, loc, stock = [Edat(p) for p in SOURCES]
     tier = DIST / TIER
     tier.mkdir(parents=True, exist_ok=True)
@@ -449,7 +464,7 @@ def build(plan=None):
     from spatial import spatial_index
 
     index = next(k for k in scenes if "campagnedynamiquezone" in k)
-    scenes[index] = spatial_index(scenes[index], scenes[scene])
+    scenes[index] = spatial_index(scenes[index], scenes[scene], strategic_plan(plan)[1])
     assert len(scenes) == 14
     create(tier / "DataMap.dat", scenes, PC / "48574/DataMap.dat")
     lang = {rename(k): a.get(k) for a in [stock, scripts] for k in a.entries if OLD.lower() in k}
@@ -580,16 +595,17 @@ def deploy(restore):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("action", choices=["terrain", "build", "install", "restore"])
-    parser.add_argument("--project", type=Path, help="编辑器地图项目，仅用于 build")
+    parser.add_argument("--project", type=Path, help="编辑器地图项目，适用于 terrain 和 build")
     args = parser.parse_args()
     action = args.action
     WORK.mkdir(exist_ok=True, parents=True)
-    if action == "terrain":
-        from terrain import build_map
+    if action in ("terrain", "build"):
+        from project import check, template
 
-        build_map(Edat(GAME / MAP.parent / (OLD + "_v11.dat")), WORK / MAP.name, WORK)
-    elif action == "build":
-        from project import check
-        build(check(json.loads(args.project.read_bytes())) if args.project else None)
+        plan = check(json.loads(args.project.read_bytes())) if args.project else template()
+        if action == "terrain":
+            prepare_terrain(plan, force=True)
+        else:
+            build(plan)
     else:
         deploy(action == "restore")

@@ -124,6 +124,39 @@ class ProjectTests(unittest.TestCase):
         self.assertEqual(z["score"], 15)
         self.assertLess(sh.symmetric_difference(poly, shape(z["geometry"])).area, 1)
 
+    def test_link_defaults_and_limits(self):
+        d = json.loads(encode(template()))
+        for link in d["links"]:
+            del link["ground"], link["cost"]
+        for link in check(d)["links"]:
+            self.assertEqual(link["ground"], link["kind"] == "land")
+            self.assertEqual(link["cost"], 100)
+        old = {link["kind"]: link for link in d["links"]}
+        for kind in ("land", "coast", "sea"):
+            base = old[kind]
+            add_link(d, base["a"], base["b"], base["xy"])
+            link = d["links"][-1]
+            self.assertTrue(link["ground"])
+            self.assertEqual(link["cost"], 100)
+            link.update(ground=False, cost=75)
+            self.assertEqual(check(json.loads(encode(d)))["links"][-1], link)
+        for key, value in (("cost", 0), ("cost", True), ("cost", 3.5),
+                           ("cost", 2147483648), ("ground", 1)):
+            with self.subTest(key=key, value=value), self.assertRaises(ValueError):
+                check({**d, "links": [{**link, key: value}]})
+
+    def test_okinawa(self):
+        from eastern import WIDTH, WORLD, coastlines, envelope, world
+
+        d = template()
+        island = shape(lookup(d, "zones")["z20"]["geometry"])
+        raw = coastlines()[0]["z20"]
+        expected = world(envelope(raw)) & sh.box(0, 0, WIDTH, WORLD)
+        self.assertLess(island.symmetric_difference(expected).area, 1)
+        self.assertGreater(island.area, 1.4 * world(raw).area)
+        self.assertLess(((island - world(raw)) - shape(d["islandWater"])).area, 1)
+        self.assertEqual(sum("z20" in (r["a"], r["b"]) for r in d["links"]), 3)
+
     def test_sea(self):
         self.doc["zones"][28]["access"] = "closed"
         d = self.doc

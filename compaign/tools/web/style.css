@@ -355,6 +355,15 @@ nav button.active {
   color: var(--accent);
   font-weight: 600;
 }
+.link-options input[type="checkbox"] {
+  vertical-align: middle;
+  margin: 0 8px 0 0;
+  accent-color: var(--accent);
+}
+.link-options label {
+  font-size: 14px;
+  color: var(--text);
+}
 #panel {
   padding: 18px 19px 40px;
   overflow: auto;

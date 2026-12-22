@@ -18,7 +18,8 @@ int main() {
                 }
                 ub::constrain(v,aspect);
                 const float x=v[7], y=v[8];
-                assert(x>0 && x<=ub::width && v[2]>0 && v[2]<=ub::height);
+                assert(std::abs(v[1]-ub::offset-(sx>0 ? ub::width : 0))<4);
+                assert(std::abs(v[2]-ub::offset-(sy>0 ? ub::height : 0))<4);
                 assert(v[1]==x && v[4]==x && std::abs(y-v[2]-h/std::tan(pitch))<4);
                 // Independent ray intersections at both vertical extremes.
                 for (float angle : {-.39269908f,.39269908f}) {
@@ -28,7 +29,7 @@ int main() {
                     assert(farY>0 && farY<ub::terrain);
                 }
                 ub::constrain(v,aspect);
-                assert(std::abs(x-v[7])<2 && std::abs(y-v[8])<2);
+                assert(std::abs(x-v[7])<4 && std::abs(y-v[8])<4);
                 for (int i : {1,4,7}) {
                     v[i]-=sx*1024;
                     v[i+1]-=sy*1024;

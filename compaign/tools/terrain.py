@@ -2,6 +2,8 @@
 
 import hashlib
 import io
+import json
+import math
 import struct
 import zipfile
 import zlib
@@ -16,8 +18,10 @@ WORLD = 1966080 * SCALE
 # Square terrain, rounded up to a multiple of 24 for the 6x6 and 3x3
 # geometry grids and the 24x24 spatial state database.
 PLAY_WIDTH = 2799888 * SCALE
-# Extend only the terrain. Keep Okinawa out of the shader's edge falloff.
-GRID = PLAY_WIDTH + 1920000
+# Keep project coordinates local. Translate the playable rectangle into a
+# larger terrain so the camera can aim at any edge without exposing the void.
+OFFSET = 4608000
+GRID = PLAY_WIDTH + 2 * OFFSET
 GRID_SCALE = GRID / 1966080
 SOURCE_HASH = "e547d749445eaa0964aba76738090ec88f5e63c4585122170f98c67a7ea922dc"
 MAP_HASH = "fd9d993acc0e36b3ae9b4021b338810cc3bf66d4c642ed14cdee5f5104172cd4"
@@ -99,16 +103,60 @@ def wide_mask(physical, rings):
     return np.asarray(ownership)
 
 
-def artwork(work):
+def art_key(plan):
+    """Invalidate the cached tiles when a crossing or boundary changes."""
+    from pathlib import Path
+
+    inputs = [
+        [z["geometry"] for z in plan["zones"]],
+        [(r["xy"], r["angle"], r["ground"], r["kind"]) for r in plan["links"]],
+    ]
+    digest = hashlib.sha256(json.dumps(inputs, sort_keys=True).encode())
+    for module in (__file__, Path(__file__).with_name("relief.py")):
+        digest.update(Path(module).read_bytes())
+    return digest.hexdigest()
+
+
+def draw_links(surface, links, height):
+    """Keep the bridge symbol visible beyond the native icon's draw distance."""
+    scale = surface.width / GRID
+    # Only supersample the small glyph. Its long axis crosses the shared edge.
+    for link in links:
+        xy = [v + OFFSET for v in link["xy"]]
+        x, y = (v * scale for v in xy)
+        # Project the raised crossing onto the base texture at the middle
+        # camera pitch. This affects only the painted mark, never the link.
+        y -= height(xy)[0] * scale / math.tan(math.radians(56))
+        left, top = int(x) - 10, int(y) - 10
+        angle = link["angle"]
+        dx, dy = -math.sin(angle), math.cos(angle)
+
+        def pt(u, v):
+            return round(4 * (x-left + u*dx - v*dy)), round(4 * (y-top + u*dy + v*dx))
+
+        mark = Image.new("RGBA", (84, 84))
+        pen = ImageDraw.Draw(mark)
+        ink = "#ffe2a8" if link["ground"] else "#bfe7ff" if link["kind"] == "sea" else "#bdfcf2"
+        for color, width in (("#101a24", 20), (ink, 10)):
+            pen.line([pt(-5, 0), pt(5, 0)], fill=color, width=width)
+            for u in (-5, 5):
+                pen.line([pt(u, -3), pt(u, 3)], fill=color, width=width)
+        mark = mark.resize((21, 21), Image.Resampling.LANCZOS)
+        surface.paste(mark, (left, top), mark)
+
+
+def artwork(work, plan):
     from eastern import coastlines
 
     mask = wide_mask(*coastlines())
     h, w = mask.shape
     Image.fromarray(mask).save(work / "regions.png")
-    from relief import render
+    from relief import render, surface as height_sampler
 
-    surface, field = render(mask)
-    img = surface.crop((0, 0, w, h))
+    surface, field, frame = render(mask, plan["zones"])
+    draw_links(surface, plan["links"], height_sampler(field))
+    surface.resize((1536, 1536)).save(work / "apron.png")
+    img = surface.crop(frame).resize((w, h))
     draw = ImageDraw.Draw(img)
     for lon, lat, name, anchor in [
         (120.66, 28.0, "WENZHOU", "lm"),
@@ -132,7 +180,7 @@ def artwork(work):
         )
     img.resize((1458, 1024), Image.Resampling.LANCZOS).save(work / "preview.png")
     # Multiple of 12 for both tile hierarchies. Labels belong to the briefing only.
-    return surface.resize((4380, 4380)), field
+    return surface, field
 
 
 def bc1(image):
@@ -247,10 +295,10 @@ def scale_geometry(archive):
     return changes
 
 
-def build_map(archive, target, work):
+def build_map(archive, target, work, plan):
     if hashlib.sha256(archive.data).hexdigest() != MAP_HASH:
         raise ValueError("Wrong strategic terrain template")
-    img, height = artwork(work)
+    img, height = artwork(work, plan)
     changes, cache = scale_geometry(archive), {}
     for level in ["highdef", "lowdef"]:
         a, b = [f"output\\{level}.tmst{suffix}_pc" for suffix in ("", "_chunk")]
@@ -278,4 +326,5 @@ def build_map(archive, target, work):
     check = type(archive)(target)
     for key in archive.entries:
         assert check.get(key) == changes.get(key, archive.get(key))
+    (work / "terrain.sha256").write_text(art_key(plan))
     print("Verified 371 terrain entries", target)

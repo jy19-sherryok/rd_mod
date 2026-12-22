@@ -3,7 +3,7 @@
 #include <cmath>
 
 namespace ub {
-constexpr float width=11199552, height=7864320, terrain=13119552;
+constexpr float width=11199552, height=7864320, offset=4608000, terrain=width+2*offset;
 
 // Project the four viewport corners onto the sea plane. Clip the view, not
 // just its aim point. The NDF fixes vertical FOV at 45 degrees with no roll.
@@ -26,14 +26,13 @@ inline void constrain(float* v, float aspect) {
             bottom=std::max(bottom,py);
         }
     }
-    // Clear the shader's fade at the outer rim. Permit the player to
-    // approach coastal sectors more closely as the camera descends.
-    const float rim=std::min(420000.f,100000.f+h*.16f);
+    // Aim may reach the last playable point on all sides. Only extremely
+    // wide views need the additional constraint at the outer terrain edge.
     const float cx=h*fx/down, cy=h*fy/down;
-    const float minX=rim-left, minY=rim-top;
-    // Leave room to select the easternmost island beside the order panel.
-    const float maxX=std::min(terrain-rim-right,width-cx-.22f*(right-cx));
-    const float maxY=std::min(terrain-rim-bottom,height-cy-.70f*(bottom-cy));
+    const float minX=std::max(1-left,offset-cx);
+    const float minY=std::max(1-top,offset-cy);
+    const float maxX=std::min(terrain-1-right,offset+width-cx);
+    const float maxY=std::min(terrain-1-bottom,offset+height-cy);
     auto shift=[](float pos,float low,float high) {
         return (low<high ? std::clamp(pos,low,high) : (low+high)*.5f)-pos;
     };

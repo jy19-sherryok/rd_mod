@@ -18,7 +18,7 @@ from business import (
     extend_dictionary,
     integer,
 )
-from formats import pack_ndf, replace_sections, unpack_ndf
+from formats import pack_ndf, replace_sections, unpack_ndf, u32
 from scenario_io import names
 
 GFX = r"pc\ndf\patchable\gfx\everything.ndfbin"
@@ -164,6 +164,14 @@ def patch_ui(member):
                     label = name.encode("utf-16le")
                     data += integer(8, len(label)) + label + ref(b, value["ref"])
                 b.objects[i] = edit(b, i, {"Commands": data})
+    # The strategic HUD is shared. Keep its thresholds in their original
+    # order, above UB's 3,010,000-unit maximum camera altitude.
+    assert b.template.cls(2437) == "TUIWargame2StrategicMapZoneLabelResources"
+    labels, spans = b.template.read(2437)
+    b.objects[2437] = edit(b, 2437, {
+        key: b.encode((u32(b.template.data, spans[key][0]), labels[key] * 6))
+        for key in ("HeightShowCapitals", "HeightShowLandmarks", "HeightShowEverything")
+    })
     b.objects[92] = edit(b, 92, fields)
     return symbols(emit(b), "EXPR", additions=exports, namespace=("UI", "Components"))
 

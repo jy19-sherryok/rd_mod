@@ -18,7 +18,7 @@ unsigned char* mapProfile(unsigned char* mover) {
     auto proxy = field<unsigned char*>(mover,0xcc);
     auto helper = proxy ? field<unsigned char*>(proxy,0xc) : nullptr;
     if (!helper || field<unsigned>(helper,0)!=helperTable ||
-        field<float>(helper,0x1c)!=ub::width || field<float>(helper,0x20)!=ub::height)
+        field<float>(helper,0x1c)!=ub::terrain || field<float>(helper,0x20)!=ub::terrain)
         return nullptr;
     auto profile = field<unsigned char*>(helper,0x14);
     if (!profile || field<unsigned>(profile,0)!=moverTable || field<float>(profile,0x118)!=9001.f)

@@ -13,7 +13,7 @@ GOLD = "#ffd48a"
 ICE = "#9be4ee"
 WHITE = "#fff8e9"
 NAVY = "#102b3d"
-ISLANDS = ("z21", "z23", "z51", "z52", "z54", "z55", "z53", "z22")
+ISLANDS = ("z20", "z21", "z23", "z51", "z52", "z54", "z55", "z53", "z22")
 
 
 @lru_cache
@@ -96,7 +96,8 @@ def overview(zones, physical, rings):
 
 
 def detail(zones, physical):
-    panel = Image.new("RGB", (3200, 1736), NAVY)
+    rows = (len(ISLANDS) + 2) // 3
+    panel = Image.new("RGB", (3200, 232 + rows * 752), NAVY)
     draw = ImageDraw.Draw(panel)
     label(draw, (70, 90), "岛屿战区", 64, anchor="lm")
     label(draw, (590, 97), "陆地海岸线", 37, ICE, "lm")
@@ -105,8 +106,8 @@ def detail(zones, physical):
     for x, color in [(482, ICE), (912, GOLD)]:
         draw.line((x, 98, x + 77, 98), color, 6)
     for i, key in enumerate(ISLANDS):
-        x, y = 62 + (i // 2) * 777, 190 + (i % 2) * 752
-        w, h = 745, 720
+        x, y = 62 + (i % 3) * 1036, 190 + (i // 3) * 752
+        w, h = 1004, 720
         draw.rounded_rectangle((x, y, x + w, y + h), 25, fill="#193e54", outline="#385f73", width=2)
         z = zones[key]
         label(draw, (x + 42, y + 61), z["name"], 44, WHITE, "lm")
@@ -131,7 +132,7 @@ def detail(zones, physical):
                     33,
                     stroke=3,
                 )
-    panel.resize((1600, 868), Image.Resampling.LANCZOS).save(OUT / "islands.png")
+    panel.resize((1600, panel.height // 2), Image.Resampling.LANCZOS).save(OUT / "islands.png")
 
 
 def fujian(doc, zones):

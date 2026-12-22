@@ -35,6 +35,17 @@ def exercise(page, origin, path):
 
     page.locator("#island-water").wait_for()
     assert page.locator(".zone").count() == 64
+    click_zone("z885defc8ac")
+    button("mode", "link")
+    click_zone("z7ebf119feb")
+    ground = page.locator('[data-key="link/ground"]')
+    ground.wait_for()
+    assert ground.is_checked()
+    ground.uncheck()
+    cost = page.locator('[data-key="link/cost"]')
+    assert cost.input_value() == "100"
+    cost.fill("75")
+    cost.press("Tab")
     button("mode", "navalRefit")
     click_zone("z0b6ffde27c")
     assert "海军修复点" in page.locator("#panel").inner_text()
@@ -43,7 +54,10 @@ def exercise(page, origin, path):
     assert "海上机场" in page.locator("#panel").inner_text()
     button("save")
     page.locator("#status").filter(has_text="已保存").wait_for()
-    sites = json.loads(path.read_bytes())["sites"]
+    saved = json.loads(path.read_bytes())
+    route = saved["links"][-1]
+    assert route["kind"] == "sea" and not route["ground"] and route["cost"] == 75
+    sites = saved["sites"]
     assert [s["kind"] for s in sites[-2:]] == ["navalRefit", "seaAirport"]
     assert all(s["zone"] == "z0b6ffde27c" for s in sites[-2:])
     # The physical water drawn between Iriomote and Ishigaki passes clicks
@@ -114,6 +128,9 @@ def exercise(page, origin, path):
     page.reload()
     page.locator("#island-water").wait_for()
     assert page.locator('[data-zone="z54"], [data-zone="z55"]').count() == 2
+    click_zone("z885defc8ac")
+    button("mark", route["id"])
+    assert not ground.is_checked() and cost.input_value() == "75"
     button("tab", "ai")
     button("aiEditPurchase", "g95/0")
     assert page.locator(".purchase.editing").count() == 1

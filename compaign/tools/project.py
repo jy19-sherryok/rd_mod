@@ -67,6 +67,10 @@ def group_defaults(group):
 
 
 def fill_defaults(doc):
+    # Preserve legacy permissions, including sea routes and coastal approaches.
+    for link in doc["links"]:
+        link.setdefault("ground", link["kind"] == "land")
+        link.setdefault("cost", 100)
     for z in doc["zones"]:
         z.setdefault("access", "open")
     for g in doc["groups"]:
@@ -286,6 +290,8 @@ def check(doc):
         )
     for r in doc["links"]:
         a, b = r["a"], r["b"]
+        require(type(r["ground"]) is bool, "地面通行设置无效")
+        integer(r["cost"], 1)
         require(
             a in zones and b in zones and a != b and math.isfinite(r["angle"]),
             "通路端点或角度无效",
@@ -481,6 +487,8 @@ def add_link(doc, a, b, xy):
             a=a,
             b=b,
             kind=link_kind(left, right),
+            ground=True,
+            cost=100,
             xy=list(line.interpolate(at).coords[0]),
             angle=math.atan2(v - y, u - x),
         )
