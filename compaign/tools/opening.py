@@ -156,7 +156,7 @@ ENGLISH.update(GreenIsland="Green Island", Lanyu="Lanyu")
 ENGLISH.update({
     "新北西": "West New Taipei", "新北东": "East New Taipei", "淡水河口": "Tamsui Estuary",
     "马祖列岛": "Matsu", "日本方向": "Japan", "太平洋方向": "Pacific", "关岛方向": "Guam",
-    "宫古北": "North Miyako", "宫古南": "South Miyako", "温州海域": "Wenzhou",
+    "东沙群岛": "Pratas Islands", "宫古北": "North Miyako", "宫古南": "South Miyako", "温州海域": "Wenzhou",
     "东海": "East China Sea", "南海方向": "South China Sea",
 })
 

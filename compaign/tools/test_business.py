@@ -58,6 +58,79 @@ class CampaignTests(unittest.TestCase):
             (GRID, GRID),
         )
 
+    def test_campaign_rendering(self):
+        import taipei
+
+        arc = ub.Edat(ub.DIST / ub.TIER / "NDF_Win.dat")
+
+        def member(name):
+            return ub.editor(arc.get(next(k for k in arc.entries if k.endswith("\\" + name + ".ndfbin"))))
+
+        arrows = member("mapia")
+        mgr = arrows.template.read(26)[0]
+        self.assertEqual(mgr["ArrowSize"], [32000, 12000])
+        material = mgr["MeshMaterial"]["ref"]
+        self.assertIn(material, arrows.topos)
+        shader = arrows.template.read(material)[0]
+        self.assertEqual(shader["MaterialType"], "DynamicCampaign_Arrow_Reinforcement")
+        self.assertIn("arrow_45_A.png", dict(shader["Textures"])["ArrowMap"][0])
+        self.assertEqual(dict(shader["AutoSubstitutions"])["GENVS_GetAlphaTransition"],
+                         "GENVS_GetAlphaTransition_NoFade")
+        control = member("mapfin").template
+        self.assertEqual(control.read(24)[0]["TransitionHeight"], 480000)
+        self.assertEqual(control.read(14)[0]["SwitchRangeMin"], 1548000)
+        self.assertEqual(control.read(14)[0]["SwitchRangeMax"], 2494000)
+        terrain = member("mapterrain").template
+        self.assertFalse(terrain.read(16)[0]["Actif"])
+        self.assertTrue(terrain.read(20)[0]["Enabled"])
+        self.assertEqual(terrain.read(20)[0]["CaseSize"] * 24, GRID)
+        self.assertIn("$/M3D/Scene/" + ub.UB_CONTEXT, member(r"scenarioalternative1\clustermap").strings)
+        exports = taipei.symbols(arc.get(ub.SCENE), "EXPR", namespace=("M3D", "Scene"))
+        scene = ub.editor(arc.get(ub.SCENE))
+        read = lambda i: scene.template.read(i)[0]
+        self.assertEqual(read(998)["Flags"], [{"ref": 44}])
+        flags = read(exports[ub.UB_CONTEXT])["Flags"]
+        self.assertEqual(flags[0], {"ref": 44})
+        chooser = read(779)
+        self.assertEqual(chooser["SceneDefault"], {"ref": 632})
+        index = chooser["ContextFlag"].index(flags[1])
+        custom = read(chooser["SceneSwitch"][index]["ref"])
+        layers = custom["RenderLayers"]
+        native = read(632)["RenderLayers"]
+        self.assertEqual([i for i, (x, y) in enumerate(zip(layers, native, strict=True)) if x != y], [7])
+        self.assertIn(layers[7]["ref"], scene.topos)
+        original = dict(read(643)["AdditionalTextures"])
+        self.assertEqual(original["ScreenSpeedAndDistortion"], {"ref": 698})
+        original["ScreenSpeedAndDistortion"] = read(698)["Param2"]
+        self.assertEqual(dict(read(layers[7]["ref"])["AdditionalTextures"]), original)
+
+    def test_grid_at_frame(self):
+        data = ub.Edat(ub.DIST / ub.MAP).get(r"output\staticlevelbuildverylow.spkpc")
+        parts, _, count = struct.unpack_from("<3I", data, 124)
+        it, _, _, ibase, _, vt, _, _, vbase = struct.unpack_from("<9I", data, 136)
+        grids = {0: [], 8: []}
+        for i in range(count):
+            _, material, indices, vertices, _, _ = struct.unpack_from("<6H", data, parts + i * 12)
+            offset, size = struct.unpack_from("<II", data, it + indices * 16)
+            if not any(data[ibase + offset:ibase + offset + size]):
+                continue
+            self.assertIn(material, grids, "donor decals still visible")
+            offset, _, n = struct.unpack_from("<3I", data, vt + vertices * 16)
+            grids[material].append(np.ndarray((n, 6), "<f4", data, vbase + offset))
+
+        for material, spacing in [(0, 172000), (8, 655360)]:
+            self.assertEqual(len(grids[material]), 9)
+            points = np.concatenate(grids[material])
+            xy, uv = points[:, :2], points[:, 4:6]
+            np.testing.assert_array_equal(xy.min(axis=0), [OFFSET, OFFSET])
+            np.testing.assert_array_equal(xy.max(axis=0), [OFFSET + PLAY_WIDTH, OFFSET + WORLD])
+            # A common affine map across all tiles also checks the clipped edge cells.
+            axes = np.column_stack((xy, np.ones(len(xy))))
+            fit = np.linalg.lstsq(axes, uv, rcond=None)[0]
+            np.testing.assert_allclose(axes @ fit, uv, atol=0.0001, rtol=0)
+            rotation = fit[:2] * spacing
+            np.testing.assert_allclose(rotation.T @ rotation, np.eye(2), atol=0.0002)
+
     def test_campaign_camera(self):
         base = ub.Edat(ub.BASE / "131544/NDF_Win.dat")
         arc = ub.Edat(ub.DIST / ub.TIER / "NDF_Win.dat")
@@ -253,8 +326,10 @@ class CampaignTests(unittest.TestCase):
         self.assertEqual({n for n in zones if n.startswith("STRAIT ")},
                          {"STRAIT " + k for k in ("1A", "1B", "1C", "2A", "2B", "2C", "2D")})
         self.assertFalse(any("Hawaii" in p[:2] for p in self.paths))
-        self.assertEqual(len(self.paths), 125)
-        self.assertEqual(len(self.sites), 34)
+        from project import template
+        links = template()["links"]
+        self.assertEqual(len(self.paths), 144)
+        self.assertEqual(len(self.sites), 47)
         self.assertLess(
             sh.box(0, 0, WIDTH, WORLD)
             .symmetric_difference(sh.union_all(list(zones.values())))
@@ -324,9 +399,9 @@ class CampaignTests(unittest.TestCase):
         self.assertEqual(addons[list(zones).index("Fuzhou")]["SectorName"], "Thaechon")
         for i, (a, b, xy, angle) in enumerate(layout["paths"], n):
             self.assertTrue(addons[i]["HasTacticalZone"])
-            self.assertEqual(addons[i]["LinkCost"], 100)
+            self.assertEqual(addons[i]["LinkCost"], links[i - n]["cost"])
             kind = layout["kinds"][i - n]
-            self.assertEqual(addons[i].get("Deplacement_Terrestre", False), kind == "land")
+            self.assertEqual(addons[i].get("Deplacement_Terrestre", False), links[i - n]["ground"])
             self.assertTrue(addons[i]["Deplacement_Aerien"])
             self.assertEqual(addons[i].get("Deplacement_Naval", False), kind == "sea")
             self.assertTrue(np.allclose(items[i]["Position"][:2], np.array(xy) + OFFSET))
@@ -338,16 +413,16 @@ class CampaignTests(unittest.TestCase):
         for i, (kind, title, xy) in enumerate(layout["sites"], n + len(self.paths)):
             self.assertTrue(zones[title].contains(sh.Point(xy)))
             np.testing.assert_allclose(items[i]["Position"][:2], np.array(xy) + OFFSET)
-            if title in ("Hawaii", "Guam"):
+            if kind != "navalRefit" and title in ("Hawaii", "Guam"):
                 expected = "CN_AERO_NAGASAKI" if title == "Hawaii" else "CN_AERO_SPAWN_RUSSE"
                 self.assertEqual(addons[i]["Private_UnitDescriptor"], "$/GFX/Everything/" + expected)
                 self.assertTrue(addons[i]["IsOtan"])
             self.assertIn(
-                "PORT" if kind == "port" else "AERO",
+                {"port": "PORT", "navalRefit": "REFIT"}.get(kind, "AERO"),
                 addons[i]["Private_UnitDescriptor"],
             )
             self.assertEqual(
-                addons[i].get("IsPacte", False), self.rows[title]["side"] == "red"
+                addons[i].get("IsPacte", False), kind != "navalRefit" and self.rows[title]["side"] == "red"
             )
 
     def test_modified_crossings(self):
@@ -361,7 +436,7 @@ class CampaignTests(unittest.TestCase):
             i = next(i for i, link in enumerate(plan["links"]) if link["kind"] == kind)
             plan["links"][i].update(ground=ground, cost=cost)
             modified.append((len(plan["zones"]) + i, kind, ground, cost))
-        self.assertNotEqual(marks, art_key(plan))
+        self.assertEqual(marks, art_key(plan))
         arc = ub.Edat(ub.PC / "48574/DataMap.dat")
         stock = ub.Edat(list(ub.SOURCES)[-1])
         scene = next(k for k in arc.entries if ub.OLD.lower() in k and k.endswith("leveldesign.scenario"))

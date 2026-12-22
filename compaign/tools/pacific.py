@@ -1,6 +1,7 @@
 """Replay the authored map edits on top of the geographic island template."""
 
 import json
+import math
 from pathlib import Path
 
 from project import add_link, check, fill_defaults, lookup, mapping, shape, sh
@@ -34,6 +35,22 @@ def expand_okinawa(doc):
             link.update(xy=moved["xy"], angle=moved["angle"])
 
 
+def round_hawaii(doc):
+    """Keep the isolated base's footprint and airport, flush with the east frame."""
+    zones = lookup(doc, "zones")
+    base, ocean = zones["z56"], zones["zb914ec2c75"]
+    old = shape(base["geometry"])
+    _, top, east, bottom = old.bounds
+    cy = (top + bottom) / 2
+    radius = math.sqrt(2 * old.area / math.pi)
+    arc = [(east - radius * math.sin(i * math.pi / 64),
+            cy - radius * math.cos(i * math.pi / 64)) for i in range(65)]
+    arc[-1] = (east, cy + radius)
+    island = sh.Polygon(arc)
+    ocean["geometry"] = mapping((shape(ocean["geometry"]) | old) - island)
+    base["geometry"] = mapping(island)
+
+
 def apply_plan(doc):
     plan = json.loads(Path(__file__).with_name("pacific.json").read_bytes())
     points = vertices(doc) + plan["junctions"]
@@ -60,6 +77,7 @@ def apply_plan(doc):
             category=category, arrival="start", units=[], notes="", ap=ap, maxAP=ap,
         ))
     expand_okinawa(doc)
+    round_hawaii(doc)
     fill_defaults(doc)
     lookup(doc, "groups")["g150"]["transport"].update(mode="air", initial="loaded", unloadAP="yes", unloadAlamo="yes")
     return check(doc)

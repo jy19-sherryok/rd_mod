@@ -32,7 +32,14 @@ def spatial_index(template, scenario, zones):
     v[:, 2] = 0
     triangles.extend(v[np.array(sentinel["triangles"])[:sentinel["border_triangles"][0]]])
     for area, poly in zip(areas[1:], zones.values(), strict=True):
-        cells = sh.get_parts(sh.constrained_delaunay_triangles(poly))
+        # Long fans on circular coastlines can overlap more than 32
+        # bounding boxes in one leaf. Split before triangulating.
+        x0, y0, x1, y1 = poly.bounds
+        step = 150000
+        x, y = np.meshgrid(np.arange(x0, x1, step), np.arange(y0, y1, step))
+        boxes = sh.box(x.ravel(), y.ravel(), x.ravel() + step, y.ravel() + step)
+        pieces = sh.intersection(poly, boxes)
+        cells = sh.get_parts(sh.constrained_delaunay_triangles(pieces))
         points = sh.get_coordinates(cells).reshape(-1, 4, 2)[:, :3, :]
         faces = np.empty((*points.shape[:2], 3))
         faces[:, :, :2] = points + OFFSET

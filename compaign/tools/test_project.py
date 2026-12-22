@@ -38,6 +38,48 @@ class ProjectTests(unittest.TestCase):
     def setUp(self):
         self.doc = copy.deepcopy(self.base)
 
+    def test_main_island_coast(self):
+        from project import border
+
+        plan = template()
+        zones = lookup(plan, "zones")
+        areas = {k: shape(z["geometry"]) for k, z in zones.items()}
+        dry = sh.union_all([areas[k] for k, z in zones.items() if z["terrain"] == "land"])
+        island = next(p for p in sh.get_parts(dry) if p.contains(sh.Point(zones["z25"]["center"])))
+        limit = border(areas["zab6c1cc359"], areas["z3458424cc2"]).length
+        self.assertAlmostEqual(limit, 38850.69, delta=0.01)
+        ground = air = skipped = 0
+        for k, z in zones.items():
+            if z["terrain"] != "land" or not island.contains(sh.Point(z["center"])):
+                continue
+            for q, water in zones.items():
+                if water["terrain"] != "sea":
+                    continue
+                length = border(areas[k], areas[q]).length
+                links = [l for l in plan["links"] if {l["a"], l["b"]} == {k, q}]
+                self.assertEqual(len(links), int(length > limit), (z["name"], water["name"]))
+                if links:
+                    self.assertEqual(links[0]["kind"], "coast")
+                    if links[0]["ground"]:
+                        ground += 1
+                    else:
+                        air += 1
+                elif length > 1:
+                    skipped += 1
+        self.assertEqual((ground, air, skipped), (8, 11, 5))
+
+    def test_hawaii_semicircle(self):
+        from eastern import WIDTH
+
+        base = shape(lookup(template(), "zones")["z56"]["geometry"])
+        west, top, east, bottom = base.bounds
+        self.assertAlmostEqual(east, WIDTH)
+        self.assertAlmostEqual(east - west, (bottom - top) / 2)
+        centre = sh.Point(east, (top + bottom) / 2)
+        for point in base.exterior.coords:
+            self.assertAlmostEqual(centre.distance(sh.Point(point)), east - west)
+        self.assertTrue(base.covers(sh.LineString([(east, top), (east, bottom)])))
+
     def test_roundtrip(self):
         d = self.doc
         d["groups"][0]["units"] = [dict(unit="测试单位", count=2, level=3)]

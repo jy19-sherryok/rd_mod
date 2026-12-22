@@ -3,7 +3,6 @@
 import hashlib
 import io
 import json
-import math
 import struct
 import zipfile
 import zlib
@@ -104,45 +103,14 @@ def wide_mask(physical, rings):
 
 
 def art_key(plan):
-    """Invalidate the cached tiles when a crossing or boundary changes."""
+    """The static terrain follows the frame divisions, never the road network."""
     from pathlib import Path
 
-    inputs = [
-        [z["geometry"] for z in plan["zones"]],
-        [(r["xy"], r["angle"], r["ground"], r["kind"]) for r in plan["links"]],
-    ]
+    inputs = [z["geometry"] for z in plan["zones"]]
     digest = hashlib.sha256(json.dumps(inputs, sort_keys=True).encode())
     for module in (__file__, Path(__file__).with_name("relief.py")):
         digest.update(Path(module).read_bytes())
     return digest.hexdigest()
-
-
-def draw_links(surface, links, height):
-    """Keep the bridge symbol visible beyond the native icon's draw distance."""
-    scale = surface.width / GRID
-    # Only supersample the small glyph. Its long axis crosses the shared edge.
-    for link in links:
-        xy = [v + OFFSET for v in link["xy"]]
-        x, y = (v * scale for v in xy)
-        # Project the raised crossing onto the base texture at the middle
-        # camera pitch. This affects only the painted mark, never the link.
-        y -= height(xy)[0] * scale / math.tan(math.radians(56))
-        left, top = int(x) - 10, int(y) - 10
-        angle = link["angle"]
-        dx, dy = -math.sin(angle), math.cos(angle)
-
-        def pt(u, v):
-            return round(4 * (x-left + u*dx - v*dy)), round(4 * (y-top + u*dy + v*dx))
-
-        mark = Image.new("RGBA", (84, 84))
-        pen = ImageDraw.Draw(mark)
-        ink = "#ffe2a8" if link["ground"] else "#bfe7ff" if link["kind"] == "sea" else "#bdfcf2"
-        for color, width in (("#101a24", 20), (ink, 10)):
-            pen.line([pt(-5, 0), pt(5, 0)], fill=color, width=width)
-            for u in (-5, 5):
-                pen.line([pt(u, -3), pt(u, 3)], fill=color, width=width)
-        mark = mark.resize((21, 21), Image.Resampling.LANCZOS)
-        surface.paste(mark, (left, top), mark)
 
 
 def artwork(work, plan):
@@ -151,10 +119,9 @@ def artwork(work, plan):
     mask = wide_mask(*coastlines())
     h, w = mask.shape
     Image.fromarray(mask).save(work / "regions.png")
-    from relief import render, surface as height_sampler
+    from relief import render
 
     surface, field, frame = render(mask, plan["zones"])
-    draw_links(surface, plan["links"], height_sampler(field))
     surface.resize((1536, 1536)).save(work / "apron.png")
     img = surface.crop(frame).resize((w, h))
     draw = ImageDraw.Draw(img)
@@ -264,6 +231,69 @@ def tiles(img, table, chunk, cache):
     return bytes(index), bytes(out)
 
 
+def table_grid(source):
+    """Retain the two native TableGrid passes of the hash-locked v11 terrain."""
+    data = bytearray(source)
+    assert data[:8] == b"MESHPCPC" and struct.unpack_from("<II", data, 8) == (7, len(data))
+
+    def table(at, stride):
+        start, size, count = struct.unpack_from("<III", data, at)
+        assert size == stride * count
+        return start, count
+
+    # Only materials 0 and 8 use TableGrid. The intervening passes are
+    # donor-specific labels, boundaries and hatching. Drop their triangles.
+    from scenario_io import Ndf
+
+    start, length, count = struct.unpack_from("<III", data, 76)
+    materials = Ndf(bytes(data[start:start+length]))
+    grid = [i for i in range(count) if "TableGrid.png" in str(materials.read(i+1)[0])]
+    assert grid == [0, 8]
+    parts, count = table(124, 12)
+    itable, _ = table(136, 16)
+    vtable, _ = table(156, 16)
+    ibase, ilen = struct.unpack_from("<II", data, 148)
+    vbase, vlen = struct.unpack_from("<II", data, 168)
+    retained, hidden = set(), set()
+    for i in range(count):
+        _, material, indices, vertices, _, _ = struct.unpack_from("<6H", data, parts + 12*i)
+        off, size, n, fmt = struct.unpack_from("<4I", data, vtable + 16*vertices)
+        assert off + size <= vlen and fmt == 0 and size == n * 24
+        points = np.ndarray((n, 6), "<f4", data, vbase + off)
+        points[:, :2] *= GRID_SCALE
+        if material in grid:
+            retained.add(indices)
+            # The opaque grid backing must stop at the frame. Reproject UVs
+            # on the clipped coordinates so the last cells don't get squeezed.
+            xy = points[:, :2]
+            axes = np.column_stack((xy, np.ones(n)))
+            uv = np.linalg.lstsq(axes, points[:, 4:6], rcond=None)[0]
+            assert np.max(np.abs(axes @ uv - points[:, 4:6])) < 0.0001
+            np.clip(xy, OFFSET, (OFFSET + PLAY_WIDTH, OFFSET + WORLD), out=xy)
+            points[:, 4:6] = xy @ uv[:2] + uv[2]
+            # Preserve the original phase and orthogonal texel axes, with
+            # the same fourfold scale as the playable map, not its padding.
+            points[:, 4:6] *= GRID_SCALE / SCALE
+        else:
+            hidden.add(indices)
+    assert not retained & hidden
+    for i in hidden:
+        off, size, n, fmt = struct.unpack_from("<4I", data, itable + 16*i)
+        assert fmt == 1 and size == n * 2 and off + size <= ilen
+        data[ibase + off:ibase + off + size] = bytes(size)
+
+    # Per-cell bounds and the five roots of the StickerVeryLow directory.
+    cells, count = table(88, 48)
+    assert count == 1661
+    boxes = np.ndarray((count, 6), "<f4", data, cells, strides=(48, 4))
+    boxes[:, [0, 1, 3, 4]] *= GRID_SCALE
+    for i, at in enumerate((262, 314, 356, 398, 440)):
+        assert struct.unpack_from("<H", data, at+28)[0] == i
+        box = np.frombuffer(data, "<f4", 6, at)
+        box[[0, 1, 3, 4]] *= GRID_SCALE
+    return bytes(data)
+
+
 def scale_geometry(archive):
     """XY only. Table offsets refer to the hash-locked ClimbNarodnaia v11."""
     changes = {}
@@ -300,6 +330,8 @@ def build_map(archive, target, work, plan):
         raise ValueError("Wrong strategic terrain template")
     img, height = artwork(work, plan)
     changes, cache = scale_geometry(archive), {}
+    stickers = r"output\staticlevelbuildverylow.spkpc"
+    changes[stickers] = table_grid(archive.get(stickers))
     for level in ["highdef", "lowdef"]:
         a, b = [f"output\\{level}.tmst{suffix}_pc" for suffix in ("", "_chunk")]
         changes[a], changes[b] = tiles(img, archive.get(a), archive.get(b), cache)

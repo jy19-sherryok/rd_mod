@@ -228,6 +228,62 @@ def campaign_camera(member):
     return taipei.symbols(emit(b), "EXPR", {"CameraMoverUB4": profile}, ("Camera",))
 
 
+SCENE = r"pc\ndf\nonpatchable\system3d\scene.ndfbin"
+CAMPAIGN_CONTEXT = "$/M3D/Scene/RenderTreeContext_InGame_DynamicCampaign"
+UB_CONTEXT = "RenderTreeContext_InGame_UB"
+
+
+def campaign_postprocess(member):
+    """Use the game's neutral speed texture only in the UB render context."""
+    import taipei
+
+    b = editor(member)
+    a = b.template
+    assert a.read(998)[0]["Flags"] == [{"ref": 44}]
+    assert a.read(44)[0]["Name"] == "DynamicCampaign"
+    assert a.read(779)[0]["SceneDefault"] == {"ref": 632}
+    assert dict(a.read(643)[0]["AdditionalTextures"])["ScreenSpeedAndDistortion"] == {"ref": 698}
+    assert a.read(698)[0]["Param2"] == {"ref": 748}
+    assert a.read(748)[0]["Value"] == "VirtualData:ToutGris128"
+
+    def refs(indices):
+        return b.encode((17, [b.ref(i, b.classes[u32(b.objects[i], 0)]) for i in indices]))
+
+    def ids(i, key):
+        return [entry["ref"] for entry in a.read(i)[0][key]]
+
+    flag = taipei.copy(b, 44, Name=taipei.string(b, "UBNoMotionBlur"))
+    context = taipei.copy(b, 998, Flags=refs([44, flag]))
+    layer = len(b.objects)
+    b.topos.append(layer)
+    assert a.objects[643].count(taipei.ref(b, 698)) == 1
+    b.objects.append(a.objects[643].replace(taipei.ref(b, 698), taipei.ref(b, 748)))
+    layers = [layer if i == 643 else i for i in ids(632, "RenderLayers")]
+    post = taipei.copy(b, 632, RenderLayers=refs(layers),
+                       _ShortDatabaseName=taipei.string(b, "Scene_PostProcess_UB"))
+    b.objects[779] = edit(b, 779, {
+        key: refs(ids(779, key) + [index]) for key, index in (("ContextFlag", flag), ("SceneSwitch", post))
+    })
+    return taipei.symbols(emit(b), "EXPR", {UB_CONTEXT: context}, ("M3D", "Scene"))
+
+
+def crossing_material(b):
+    """Map-local variant of the native reinforcement arrow with NoFade."""
+    cls = "TMeshMaterial"
+    b.ensure_class(cls, ["Textures", "MaterialType", "AutoSubstitutions"])
+    props = lambda name: integer(b.props[(cls, name)])
+    string = lambda value, kind=7: b.encode(b.string(value, kind))
+    raw = integer(b.classes.index(cls))
+    raw += props("Textures") + integer(18, 1) + string("ArrowMap") + integer(34)
+    raw += string("CommonData:/Assets/2D/Decors/CampagneDynamique/arrows/arrow_45_A.png", 28)
+    raw += integer(3, 0) + props("MaterialType") + string("DynamicCampaign_Arrow_Reinforcement")
+    raw += props("AutoSubstitutions") + integer(18, 1) + string("GENVS_GetAlphaTransition")
+    raw += string("GENVS_GetAlphaTransition_NoFade")
+    b.topos.append(len(b.objects))
+    b.objects.append(raw)
+    return b.ref(len(b.objects) - 1, cls)
+
+
 def branch(member):
     b = editor(member)
     a = b.template
@@ -252,8 +308,19 @@ def branch(member):
         assert "CampagneDynamiqueZone" in a.read(9)[0]["StreamedMeshKdTreeFileName"]
         set_fields(9, MaxZForCameraHeight=4000000)
         set_fields(12, TransitionHeight=4800000)
+        assert a.cls(26) == "TStrategicMapReinforcementArrowManager"
+        size = a.read(26)[0]["ArrowSize"]
+        b.objects[26] = edit(b, 26, {
+            "ArrowSize": b.encode((33, [v * 2 for v in size])),
+            "MeshMaterial": b.encode(crossing_material(b)),
+        })
     if len(a.objects) > 26 and a.cls(26) == "TDualStateActivableControlUsingCameraHeight":
         set_fields(26, TransitionHeight=4000000, TransitionHysteresis=10000 * SCALE)
+        set_fields(14, SwitchRangeMin=387000 * SCALE, SwitchRangeMax=623500 * SCALE)
+        control = a.read(24)[0]
+        set_fields(24, **{key: control[key] * SCALE for key in (
+            "TransitionHeight", "TransitionHysteresis", "TransitionUpperRange", "TransitionLowerRange"
+        )})
     if "TMapInfoGeneratorInfo" in a.classes:
         for i in [14, 15]:
             set_fields(i, Value=GRID)
@@ -331,7 +398,9 @@ def branch(member):
             set_fields(i, Actif=False, **extra)
         for i in [60, 61]:
             set_fields(i, CaseSize=a.read(i)[0]["CaseSize"] * GRID_SCALE)
-        b.objects[20] = edit(b, 20, {"Enabled": b.encode((0, False))})
+        # Only the static sticker package is needed. The generic scenery
+        # harvesters refer to the donor world and must remain inactive.
+        set_fields(20, CaseSize=a.read(20)[0]["CaseSize"] * GRID_SCALE)
         b.objects[24] = edit(b, 24, {"Enabled": b.encode((0, False))})
         b.objects[86] = edit(
             b,
@@ -343,6 +412,8 @@ def branch(member):
         )
     # Keep the existing common sound, sky and scripting texture pack references.
     b.strings = [s if s.lower().startswith("pack/") else rename(s) for s in b.strings]
+    if CAMPAIGN_CONTEXT in b.strings:
+        b.strings[b.strings.index(CAMPAIGN_CONTEXT)] = "$/M3D/Scene/" + UB_CONTEXT
     if "TMapInfoGeneratorInfo" in a.classes:
         raw, _ = unpack_ndf(emit(b))
         assert raw.count(b"CameraMoverCoC") == 1
@@ -431,6 +502,7 @@ def build(plan=None):
             files[rename(key)] = branch(ndf.get(key))
     assert len(files) == 24
     files[CAMERA] = campaign_camera(ndf.get(CAMERA))
+    files[SCENE] = campaign_postprocess(ndf.get(SCENE))
     taipei.inject(files, ndf)
     create(tier / "NDF_Win.dat", files, BASE / "131544/NDF_Win.dat")
     scenes = {rename(k): data.get(k) for k in data.entries if OLD.lower() in k}

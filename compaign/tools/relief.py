@@ -130,7 +130,9 @@ def render(mask, zones):
         rgb[:, :, c] = np.clip((colour + 36*lines) * vignette, 0, 255)
     surface = Image.fromarray(rgb)
     draw = ImageDraw.Draw(surface)
-    for inset, thickness in ((0, 4), (10, 3)):
+    # Draw both strokes outside the opaque TableGrid backing, including
+    # the full inner stroke at high magnification.
+    for inset, thickness in ((5, 4), (14, 3)):
         draw.rectangle((left-inset, top-inset, right+inset, bottom+inset),
                        outline=(240, 242, 244), width=thickness)
     return surface, field, frame
