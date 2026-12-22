@@ -33,7 +33,10 @@ def register_order(profile,game,work):
         path=(overlay/name).resolve()
         if not path.is_relative_to(overlay.resolve()) or deck.optional_digest(path)!=expected:
             raise RuntimeError(f'Stale campaign overlay: {name}')
-    if 'mod.json' not in manifest or set(manifest)!={'mod.json',*json.loads((overlay/'mod.json').read_bytes())['packs']}:
+    expected={'mod.json',*json.loads((overlay/'mod.json').read_bytes())['packs']}
+    if (overlay/'ub_camera.wrgp.dll').exists():
+        expected.add('ub_camera.wrgp.dll')
+    if set(manifest)!=expected:
         raise RuntimeError('Incomplete campaign manifest')
     node.set('sha256',current)
     return True
@@ -73,10 +76,27 @@ def deploy(action):
     current=json.loads(state.read_text()) if state.exists() else None
     if action=='restore':
         if not current or current['status']!='installed':raise RuntimeError('No installed weapon-targets')
-        for p,r in current['files'].items():
+        records=current['files'].copy()
+        # A later map deployment has its own receipt. Restore only the unit layer
+        # when the live overlay and its independent build still agree exactly.
+        work=ROOT/'compaign/build/unfinished-business'
+        overlay=fpv.GAME/'mods/unfinished_business'
+        separate={work/'build.json',work/'installed.json'}
+        separate.update(base/name for base in (overlay,work/'unfinished_business')
+                        for name in ('131547/NDF_Win.dat','131547/ZZ_Win.dat','131547/ZZ_4.dat'))
+        if any(Path(p) in separate and deck.optional_digest(Path(p))!=r['installed']
+               for p,r in records.items()):
+            if not register_order(ET.parse(fpv.PROFILE).getroot(),fpv.GAME,work):
+                raise RuntimeError('Unverified independent campaign')
+            receipt=json.loads((work/'installed.json').read_bytes())
+            if (receipt!=json.loads((work/'build.json').read_bytes()) or
+                any(deck.optional_digest(work/'unfinished_business'/name)!=sha for name,sha in receipt.items())):
+                raise RuntimeError('Campaign workspace differs from installed map')
+            records={p:r for p,r in records.items() if Path(p) not in separate}
+        for p,r in records.items():
             if deck.optional_digest(Path(p))!=r['installed'] or deck.optional_digest(Path(r['backup']) if r['backup'] else None)!=r['original']:
                 raise RuntimeError(f'External change: {p}')
-        deck.transaction({Path(p):Path(r['backup']) if r['backup'] else None for p,r in current['files'].items()},'restored')
+        deck.transaction({Path(p):Path(r['backup']) if r['backup'] else None for p,r in records.items()},'restored')
         return
     if current and current['status']=='installed':raise RuntimeError('Restore weapon-targets before reinstalling')
     lower=LOWER/'deployment.json';before=deck.digest(lower);old=json.loads(lower.read_text());assert old['status']=='installed'
@@ -101,6 +121,7 @@ def deploy(action):
                   artillery_fx=report['artillery_fx'],bomb_fx=report['bomb_fx'],
                   china=report.get('china'),deck_tabs=report.get('deck_tabs'),
                   naval=report['naval'],fpv_control=report['fpv_control'],sx250_aura=report['sx250_aura'],
+                  ew_balance={k:v for k,v in report.get('ew_balance',{}).items() if k!='variants'},
                   full_salvo=report['full_salvo'],infantry_fire=report['infantry_fire'],cruise=report['cruise'],
                   interception_policy=report.get('interceptor_permissions'),
                   interception=report.get('interception'),fixed_wing=report.get('fixed_wing'),

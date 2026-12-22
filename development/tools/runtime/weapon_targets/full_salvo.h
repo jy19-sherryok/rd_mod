@@ -2,6 +2,7 @@
 #include "../multiplayer/protocol.h"
 #include "salvo_policy.h"
 #include "weapon_targets_data.h"
+#include "tag_index.h"
 #include "../missile/native_targeting.h"
 #include "../fpv/live.h"
 #include <map>
@@ -30,8 +31,14 @@ inline const wt::SalvoPlane* profile(const void* descriptor) {
 }
 inline bool linked(const void* ammo){
     if(!ammo || field<unsigned>(ammo)!=0x19b00ac)return false;
-    for(const auto& key:wt::salvo_links)if(matches(ammo,key))return true;
-    return false;
+    // LINK belongs to the round. The carrier and the chosen order play no
+    // role in whether an airborne observer is registered.
+    namespace tags=rd::weapon_targets::tags;
+    const auto guid=field<wt::Guid>(ammo,12);
+    const auto* row=tags::find(wt::ammo,guid);
+    if(!row || row->kind!=static_cast<unsigned>(rd::weapon_targets::Kind::RadarAAM))return false;
+    const auto* traits=tags::find(wt::panel_traits,guid);
+    return traits && traits->link && tags::has(row->tags,wt::Tag::T_OWN_VISION);
 }
 // AWACS swaps mount pointers as suppression changes. Read the adjoining
 // live weapon each time, including while a multi-shot order is in progress.
@@ -52,6 +59,15 @@ inline void* find_round(void* unit){
     auto n=field<unsigned>(wm,0x24);
     if(turrets && n<=64)for(unsigned i=0;i<n;++i)if(auto* a=live_round(turrets[i]))return a;
     return nullptr;
+}
+// C9FFF0 rolls before CE1830 creates the missile. The picker shares a
+// rack, but its +CC hit rule is fixed. Fetch both real inputs on every shot.
+inline void roll_inputs(const void*& ammo,void*& rule,const void* real){
+    if(!real || field<unsigned>(real)!=0x19b00ac)return;
+    void* hit=field<void*>(real,0xcc);
+    if(!hit || field<unsigned>(hit)!=0x19b4808)return;
+    ammo=real;
+    rule=hit;
 }
 inline bool order_point(void* target,const Float3& plane,Float3& point,const wt::SalvoPlane& spec,void* round) {
     if(!target || field<unsigned>(target)!=0x19a94e4)return false;
@@ -241,6 +257,11 @@ struct Flight {
         point=pending->point;
         coordinates(guided,point);
         return true;
+    }
+    // All LINK air-to-air rounds join the team's observation list.
+    // Only an explicit point order changes guidance and flight budget.
+    void begin(void* guided){
+        if(!start(guided))state.phase=Phase::Native;
     }
     static bool cone(void* guided,Float3 target) {
         const auto origin=field<Float3>(field<void*>(guided,0xb0),0x30);

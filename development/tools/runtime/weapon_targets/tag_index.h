@@ -1,6 +1,7 @@
 #pragma once
 #include "policy.h"
 #include "weapon_targets_data.h"
+#include "../airborne_ew/spectrum.h"
 
 namespace rd::weapon_targets::tags {
 using data::Tag;
@@ -12,9 +13,7 @@ constexpr bool matches(Mask m,Mask required,Mask excluded=0){
 }
 template<class Table>
 inline const typename Table::value_type* find(const Table& rows,const data::Guid& guid) {
-    const auto it=std::lower_bound(rows.begin(),rows.end(),guid,
-        [](const auto& row,const auto& key){return row.guid<key;});
-    return it!=rows.end() && it->guid==guid ? &*it : nullptr;
+    return rd::spectrum::lookup(rows,rd::spectrum::canonical(guid));
 }
 inline Kind target_kind(const data::Target* row) {
     if(!row)return Kind::Other;

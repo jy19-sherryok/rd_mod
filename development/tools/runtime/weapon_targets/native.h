@@ -508,7 +508,7 @@ class Manager {
         }
         rises_.erase(m);
         auto* ammo=field<const unsigned char*>(g,0x14);
-        if(!ammo || !data::matches(ammo+12,data::chi_asm) || !clock())return;
+        if(!ammo || rd::spectrum::canonical(field<data::Guid>(ammo,12))!=data::chi_asm || !clock())return;
         void* source=resolve(field<unsigned>(g,0x18));
         if(!live(source))return;
         const auto* desc=field<const unsigned char*>(source,0x28);

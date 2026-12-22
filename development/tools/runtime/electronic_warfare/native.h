@@ -130,11 +130,31 @@ public:
 #endif
     std::vector<std::pair<Float3,float>> circles() const {
         std::vector<std::pair<Float3,float>> result;
+#ifdef RD_WEAPON_TARGETS
+        // Same local observer and discovery query as the native unit display.
+        // This runs on the simulation side. A hidden source still contributes
+        // fully to the game and masks nearby circles in the render snapshot.
+        using Viewer=const void* (__thiscall*)(void*);
+        using Discovery=int (__thiscall*)(void*,const void*);
+        const auto* viewer=world_?at<Viewer>(0x70ac20)(world_):nullptr;
+        if(!viewer || field<unsigned>(viewer)!=kTeamVtable || field<unsigned>(viewer,0x5c)>=32)return result;
+#endif
         for(const auto& source:sources_) {
             UnitPose current;
             if(resolve_entity(source.entity,current,false) && current.unit==source.identity &&
-               field<unsigned char>(current.unit,0x40) && !embarked(current.unit))
+               current.team==source.owner && field<unsigned char>(current.unit,0x40) && !embarked(current.unit)){
+#ifdef RD_WEAPON_TARGETS
+                if(!rd::awacs::native::allied(viewer,source.owner)){
+                    void* visibility=field<void*>(current.unit,0x140);
+                    if(!visibility || !enemy(viewer,source.owner) ||
+                       at<Discovery>(0xba5850)(visibility,viewer)<1){
+                        result.push_back({current.position,0.f});
+                        continue;
+                    }
+                }
+#endif
                 result.push_back({current.position,(radius_scale?radius_scale(source.owner):1.0f)*source.radius/data::radius_units});
+            }
         }
         return result;
     }

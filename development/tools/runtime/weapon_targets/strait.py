@@ -778,7 +778,8 @@ def verify(d,r,stage):
         assert u['MotherCountry']==c['nation'] and u['ProductionPrice']==[c['price']]*5
         assert u['Factory']==(14 if c['branch']=='AA' else BRANCH[c['branch']]),c['code']
         assert all(u['ShowInMenu']) and serial[c['serializer_id']]=={'ref':uid}
-        assert all(lang[bytes.fromhex(c['name_token'])].decode('utf-16le')==' '+c['name'] for lang in languages),c['code']
+        from weapon_targets.ew_balance import display
+        assert all(lang[bytes.fromhex(c['name_token'])].decode('utf-16le')==display(r,c['name_token'],' '+c['name']) for lang in languages),c['code']
         if c['nation']=='SA':
             assert d.read(u['TextureMotherCountryForInterface']['ref'])['FileName'].endswith('ROC_FLAG.png')
         strait_stores.verify(d,c)

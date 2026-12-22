@@ -1735,7 +1735,8 @@ def verify(d, report, stage, packed):
             assert body(d, mods['MouvementHandler']) != body(d, dict(d.read(c['donor'])['Modules'])['MouvementHandler'])
         assert unit['NameInMenuToken']==d.read(body(d,mods['TypeUnit']))['NameInMenuToken']==c['name_token']
         displayed = report.get('strait',{}).get('chi_names',{}).get(c['name_token'], c['name'])
-        assert all(lang[bytes.fromhex(c['name_token'])].decode('utf-16le')==' '+displayed for lang in languages)
+        from weapon_targets.ew_balance import display
+        assert all(lang[bytes.fromhex(c['name_token'])].decode('utf-16le')==display(report,c['name_token'],' '+displayed) for lang in languages)
         assert d.read(body(d,mods['CompanyUnit']))['CompanyDescriptor']=={'ref':c['company']}
         if c['donor']==20837:
             assert 'Building' in mods and 'WeaponManager' not in mods and not c['smoke']

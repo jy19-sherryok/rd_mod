@@ -21,7 +21,7 @@ inline bool point_order(const void* mount){
 inline float range_bar(const void* mount,unsigned slot,float value,float maximum){
     if(slot!=0xc8 || value<=0)return value;
     const auto* ammo=ammunition(mount);
-    if(ammo && field<data::Guid>(ammo,0xc)==data::salvo_source &&
+    if(ammo && rd::spectrum::canonical(field<data::Guid>(ammo,0xc))==data::salvo_source &&
        field<float>(ammo,0x7c)>=static_cast<float>(7700*kUnitsPerMetre))return maximum;
     return value;
 }

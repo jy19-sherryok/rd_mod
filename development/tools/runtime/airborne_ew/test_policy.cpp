@@ -19,6 +19,11 @@ int main(){
     assert(near(attenuate(.8f,.9f,2),.8f+.1f/3));
     assert(near(2000*scale(2),2000.0f/3));
     CircleSnapshot circles;
+    assert(circles.at(0,0)==0.f);
+    circles.publish({{100,200,1.f},{110,200,0.f}},1300.f,0.f);
+    assert(circles.at(101,200)==1.f && circles.at(109,200)==0.f);
+    circles.publish({{100,200,1.f},{110,200,1.f}},1300.f,0.f);
+    assert(circles.at(109,200)==1.f);
     circles.publish({},1300.f,0.f);
     assert(circles.at(100,200)==0.f);
     circles.publish({{100,200,.25f},{200,200,.75f}},1300.f,0.f);

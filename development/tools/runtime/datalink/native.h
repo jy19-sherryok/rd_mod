@@ -19,11 +19,11 @@ inline void* module(void* u,unsigned vt){return rd::fpv::native::module_by_vtabl
 inline void* resolve(unsigned id){if(id==none)return nullptr;using Get=void* (__thiscall*)(const unsigned*);void* u=at<Get>(0xB00690)(&id);return u&&field<unsigned>(u,0x20)==id?u:nullptr;}
 #ifdef RD_WEAPON_TARGETS
 // A native, non-ballistic LINK round. Ground reservations never apply.
-inline const data::Profile salvo_profile{rd::weapon_targets::data::salvo_ammo,0,0,{},false,0,false};
+inline const data::Profile air_link_profile{rd::weapon_targets::data::salvo_ammo,0,0,{},false,0,false};
 #endif
 inline const data::Profile* profile(const void* a){
 #ifdef RD_WEAPON_TARGETS
-    if(rd::salvo::linked(a))return &salvo_profile;
+    if(rd::salvo::linked(a))return &air_link_profile;
 #endif
     if(a&&field<unsigned>(a)==0x19b00ac)for(const auto& p:data::profiles)
         if(!std::memcmp(static_cast<const unsigned char*>(a)+0xc,p.ammunition.data(),16))return &p;
@@ -189,6 +189,12 @@ public:
             auto* r=&entry->second;
             void* u=resolve(r->entity);if(!u||!module(u,0x19aabfc)||!module(u,0x19b7044)||!module(u,0x19a1bb8))continue;
             const unsigned team_index=field<unsigned>(r->team,0x5c);if(team_index>=25)continue;
+#ifdef RD_WEAPON_TARGETS
+            if(r->config==&air_link_profile && u==r->identity){
+                const float m=rd::awacs::native::ratio(r->team);
+                rd::awacs::native::scale_scanner(module(u,0x19a1bb8),m*m);
+            }
+#endif
             auto* list=static_cast<unsigned char*>(lists)+team_index*16;
             unsigned n=field<unsigned>(list,0xc),capacity=field<unsigned>(list);
             if(n>capacity||capacity>65536)continue;
@@ -207,7 +213,7 @@ public:
             auto& r=pair.second;
             if(r.entity!=id)continue;
 #ifdef RD_WEAPON_TARGETS
-            if(r.config==&salvo_profile && !r.salvo.detects(r.guided,*target))return 0;
+            if(r.config==&air_link_profile && !r.salvo.detects(r.guided,*target))return 0;
 #endif
             if(!r.sensor_logged && log)log("datalink: native sensor munition=%08x target=%08x strength=%.1f",id,*target,strength);
             r.sensor_logged=true;
@@ -229,15 +235,13 @@ public:
         void* source=resolve(r.source);r.team=source?rd::awacs::native::team(source):nullptr;if(!r.team)return;
         r.origin=vector(field<Float3>(position,0x30));r.last=vector(field<Float3>(guided,0x28));
 #ifdef RD_WEAPON_TARGETS
-        if(r.config==&salvo_profile){
-            if(!r.salvo.start(guided)){
-                // Normal locked launches keep native tracking and distance.
-                // Register the missile as an airborne LINK observer only.
-                r.salvo.state.phase=rd::salvo::Phase::Native;
-            }
+        if(r.config==&air_link_profile){
+            r.salvo.begin(guided);
             r.identity=resolve(r.entity);
             records_[movement]=r;
-            if(log)log("full salvo: launch entity=%08x source=%08x tick=%u budget=%.1f plane=%.1f,%.1f,%.1f",r.entity,r.source,tick_,field<float>(guided,0x44),r.salvo.plane.x,r.salvo.plane.y,r.salvo.plane.z);
+            if(log)log("air LINK: launch entity=%08x source=%08x tick=%u budget=%.1f point_order=%u",
+                       r.entity,r.source,tick_,field<float>(guided,0x44),
+                       r.salvo.state.phase==rd::salvo::Phase::Search?1u:0u);
             return;
         }
 #endif
@@ -289,7 +293,7 @@ public:
     bool refresh(void* guided){
         auto* r=find(guided);if(!r)return false;
 #ifdef RD_WEAPON_TARGETS
-        if(r->config==&salvo_profile)return r->salvo.refresh(guided,r->team,log);
+        if(r->config==&air_link_profile)return r->salvo.refresh(guided,r->team,log);
 #endif
         target(*r);
         // Returning false calls the game's original target refresh exactly once.
@@ -298,7 +302,7 @@ public:
     }
     bool maintain(void* guided){auto* r=find(guided);if(!r)return false;
 #ifdef RD_WEAPON_TARGETS
-        if(r->config==&salvo_profile)return r->salvo.maintain(guided);
+        if(r->config==&air_link_profile)return r->salvo.maintain(guided);
 #endif
         if(!r->config->ballistic)return false;
         // Retail CED810 deliberately loses a coordinate-only target. The
@@ -307,7 +311,7 @@ public:
     }
     bool collision(void* guided){using Original=bool (__thiscall*)(void*);auto* r=find(guided);if(!r)return at<Original>(0xCED210)(guided);
 #ifdef RD_WEAPON_TARGETS
-        if(r->config==&salvo_profile)return at<Original>(0xced210)(guided);
+        if(r->config==&air_link_profile)return at<Original>(0xced210)(guided);
 #endif
         if(!r->config->ballistic){
             const unsigned id=r->entity,age=tick_-r->born,selected=r->target;

@@ -1,6 +1,14 @@
 {
   "schema": 1,
-  "version": "0.52.0-strait",
+  "version": "0.53.0-electronic-warfare",
+  "electronic_warfare": {
+    "awacs": 20,
+    "jammer": 20,
+    "jammer_by_airframe": {"J-15D": 18},
+    "agi815": {"awacs": 20, "jammer": 30},
+    "modern_sead_half_angle_deg": 60,
+    "passive_asm": ["NSM"]
+  },
   "armor": [
     {"platform":"CHI_bc1a4bb217","serializer_id":1048,"vehicle":"Q15"},
     {"platform":"CHI_d740002efb","serializer_id":1049,"vehicle":"Z99A"},

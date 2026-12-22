@@ -21,6 +21,8 @@ def verify():
     import pefile
     r=json.loads((STAGE/'report.json').read_text());config=json.loads(CONFIG.read_text())
     loit=r['loitering'];config=dict(config,loitering_ammunition=[loit['ammo'],loit['heat_ammo']],loitering_units=[loit['entity']])
+    assert r['version']==config['version']
+    assert f'char version[]="{r["version"]}"' in (STAGE/'weapon_targets_data.h').read_text()
     assert digest(STAGE/'source-NDF_Win.dat')==r['source_sha256']
     assert digest(STAGE/'NDF_Win.dat')==r['ndf_sha256']
     assert digest(STAGE/'ZZ_Win.dat')==r['loc_sha256']
@@ -39,7 +41,10 @@ def verify():
     from weapon_targets import deck_tabs
     before_tabs=(STAGE/'before-tabs.ndfbin').read_bytes()
     icon_objects=weapon_icons.verify(before_icons,before_tabs,r,STAGE)
-    tab_objects=deck_tabs.verify(before_tabs,candidate.get(MEMBER),r)
+    from weapon_targets import ew_balance
+    before_ew=(STAGE/'before-ew.ndfbin').read_bytes()
+    tab_objects=deck_tabs.verify(before_tabs,before_ew,r)
+    ew_balance.verify(before_ew,candidate.get(MEMBER),r,STAGE,config['electronic_warfare'])
     from weapon_targets import deck_visitors
     before_visitors=(STAGE/'before-visitors.ndfbin').read_bytes()
     deck_objects=deck_visitors.verify(before_visitors,before_icons,r,STAGE)

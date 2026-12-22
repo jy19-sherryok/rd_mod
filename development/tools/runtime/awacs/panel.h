@@ -11,13 +11,14 @@ struct Panel { const void* descriptor; const void* company; bool boosted; float 
 inline std::map<void*,Panel> panels;
 inline bool render_boost=false;
 inline unsigned render_kind=~0u;
+inline bool render_scanner=false;
 inline float render_vision=1,render_suppression=0;
 inline unsigned __fastcall air_optics(void* self,void*,float strength) {
     // 11ED509 reads ScannerConfiguration.OpticalStrengthAltitude (+2C).
     // Scope the classifier input to this selected allied aircraft's panel.
     using Original=unsigned (__thiscall*)(void*,float);
     const auto original=at<Original>(0x135f0f0);
-    if(!render_boost || render_kind!=1)return original(self,strength);
+    if(!render_boost || !render_scanner)return original(self,strength);
     const float boosted_strength=strength*render_vision;
     const unsigned base=original(self,strength),enhanced=original(self,boosted_strength);
     api->log("awacs: panel air optics %.1f -> %.1f category=%u -> %u",strength,boosted_strength,base,enhanced);
@@ -28,7 +29,7 @@ inline bool boosted(const void* descriptor) {
     const auto* p=rd::awacs::native::platform(descriptor);
     if(!p || p->kind>3)return false;
     for(const auto& s:selected)
-        if(s.descriptor==descriptor && s.bonus.range>1)return true;
+        if(s.descriptor==descriptor && s.bonus.range!=1)return true;
     return false;
 }
 inline Selection state(const void* descriptor) {
@@ -40,7 +41,13 @@ inline void publish(unsigned ui_id) {
     unsigned entity=~0u;at<Convert>(0xb07460)(&entity,ui_id);
     UnitPose pose;
     if(resolve_entity(entity,pose,false)) {
+#ifdef RD_WEAPON_TARGETS
+        const auto* p=rd::awacs::native::platform(pose.descriptor);
+        if(!p)return;
+        const float incoming=rd::awacs::native::effective(pose.unit,pose.team,p->kind);
+#else
         const float incoming=rd::awacs::native::suppression(pose.descriptor,pose.team);
+#endif
         selected.push_back({pose.descriptor,awacs.bonus(pose.team,incoming),incoming});
     }
 }
@@ -49,14 +56,19 @@ inline void build(void* root,const void* descriptor,const void* company,bool cle
     const bool active=p && p->kind<=3 && boosted(descriptor);
     const auto current=state(descriptor);
     panels[root]={descriptor,company,active,current.bonus.vision,current.suppression};
-    const bool previous=render_boost;
+    const bool previous=render_boost,previous_scanner=render_scanner;
+#ifdef RD_WEAPON_TARGETS
+    render_scanner=p && p->scanner;
+#else
+    render_scanner=p && p->kind==1;
+#endif
     const unsigned previous_kind=render_kind;
     const float previous_vision=render_vision,previous_suppression=render_suppression;
     render_boost=active;render_kind=p?p->kind:~0u;
     render_vision=current.bonus.vision;render_suppression=current.suppression;
     using Original=void (__thiscall*)(void*,const void*,const void*,bool);
     at<Original>(0x11ec740)(root,descriptor,company,clear);
-    render_boost=previous;render_kind=previous_kind;
+    render_boost=previous;render_kind=previous_kind;render_scanner=previous_scanner;
     render_vision=previous_vision;render_suppression=previous_suppression;
 }
 inline void __fastcall info(void* root,void*,const void* descriptor,const void* company,bool clear) {

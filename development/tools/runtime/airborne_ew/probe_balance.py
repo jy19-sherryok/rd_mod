@@ -104,13 +104,17 @@ def audit():
     if digest(archive) != report["ndf_sha256"]:
         raise ValueError("Build report and archive differ")
     db = APSEditor(Edat(archive).get(MEMBER)).db
-    header = (STAGE / "awacs_data.h").read_text()
+    current = "ew_balance" in report
+    header = (STAGE / ("spectrum_data.h" if current else "awacs_data.h")).read_text()
+    entry = "Round" if current else "Ammo"
     # Full Salvo uses a second pair of braces around each GUID.
     bases = {
         bytes(map(int, re.search(r"\{([0-9,]+)\}", row)[1].split(","))).hex()
-        for row in header.splitlines() if row.strip().startswith("Ammo{")
+        for row in header.splitlines() if row.strip().startswith(entry + "{")
     }
-    assert len(bases) == int(re.search(r"array<Ammo,\s*(\d+)>", header)[1])
+    assert len(bases) == int(re.search(r"array<" + entry + r",\s*(\d+)>", header)[1])
+    if current:
+        assert bases == {db.read(i)["DescriptorId"] for i,_ in report["ew_balance"]["ammo"]}
     kinds = {t["id"]: t["kind"] for t in report["ammo_tags"]["ammo"]}
     print(report["version"], len(bases), "AWACS base GUIDs")
 
@@ -156,7 +160,7 @@ def audit():
               f"ECM {-unit['HitRollECMModifier']:.0%}")
         return speed, reach, aim
 
-    if report["version"] == "0.52.0-strait":
+    if current or report["version"] == "0.52.0-strait":
         flight_data(db, 136868, 147213)
         flight_data(db, 149139, 149180)
     retail = GAME / "Data/WarGame/PC/131544/NDF_Win.dat"
@@ -178,7 +182,7 @@ def audit():
                           f" horizontal arc {yaw:.1f} degrees")
 
     sead_data(base, 20596)
-    if report["version"] == "0.52.0-strait":
+    if current or report["version"] == "0.52.0-strait":
         for unit in (137100, 136810, 150734):
             sead_data(db, unit)
     assert 81406 in mounts(base, 18658)

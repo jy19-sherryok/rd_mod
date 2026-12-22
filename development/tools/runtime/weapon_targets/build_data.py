@@ -310,14 +310,16 @@ def main():
     from weapon_targets import deck_tabs
     (STAGE/'before-tabs.ndfbin').write_bytes(packed)
     packed,after=deck_tabs.apply(packed,result)
+    from weapon_targets import ew_balance
+    (STAGE/'before-ew.ndfbin').write_bytes(packed)
+    tags=result['ammo_tags']=catalog(after,result,config['ammo_tags'])
+    packed,after=ew_balance.build(packed,result,STAGE,config['electronic_warfare'])
     archive.write(STAGE/'NDF_Win.dat', {MEMBER:packed,FX_MEMBER:effects,link_fx.BANK:bank})
     result['c625']['resources'] = c625.resources(STAGE,after,result['china']['cards']+result['strait']['cards'],result['weapon_icons']['textures'])
-    tags=catalog(after,result,config['ammo_tags'])
     # Use the final airframe bounds for every fixed wing regardless of country or deck tab.
     (STAGE/'showroom_units.h').write_text(apron.header(after,STAGE))
     (STAGE/'showroom_ships.h').write_text(apron.ship_header(after,STAGE))
     (STAGE/'showroom_purchases.h').write_text(card_rows.purchase_header(after,result))
-    result['ammo_tags']=tags
     lines = ['#pragma once','#include <array>','#include <cstdint>',
              'namespace rd::weapon_targets::data {','using Guid=std::array<std::uint8_t,16>;']
     lines += header(tags)
@@ -394,7 +396,7 @@ def main():
                               'illumination','datalink-revision','engineer','fpv-variants',
                               'hj9-hj8-top-attack-retarget','weapon-targets','ztz99a-aps','vasilek-loitering','ammo-tags','c625e','artillery-fx','bomb-fx','link-fx','fpv-control-radius','sx250-ecm'],
                   status='offline-candidate',combat_tested=False)
-    result['components'].extend(['airdrop','landing','infantry-fire','cruise','weapon-icons'])
+    result['components'].extend(['airdrop','landing','infantry-fire','cruise','weapon-icons','ew-balance'])
     if 'chi46' in result:result['components'].extend(['chi46','vertical-launch','ground-cruise','mp045'])
     result['components'].append('mp050')
     result['components'].append('china-test-only' if c625.TEST_ONLY else 'china-cards')

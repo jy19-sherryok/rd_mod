@@ -1,10 +1,105 @@
 // Exercise the real adapter against local buffers without a game process.
 // No engine routine may run in this test.
 #include "full_salvo.h"
+#include "tag_index.h"
+#include "../awacs/native.h"
 #include <cassert>
 #include <iostream>
 
+static void spectrum_test(){
+    using namespace rd::salvo;
+    namespace ew=rd::spectrum;
+    namespace tags=rd::weapon_targets::tags;
+    ew::Network net;
+    net.add(20,0);net.add(20,0);
+    assert(net.ratio()==1.2f);
+    net.add(0,20);
+    assert(net.ratio()==1.f);
+    for(unsigned i=0;i<4;++i)net.add(0,20);
+    assert(std::abs(net.ratio()-120.f/132.f)<1e-6f);
+    net.add(0,30);
+    assert(std::abs(net.ratio()-120.f/142.f)<1e-6f);
+    assert(ew::local(.8f,2,true)==.9f && ew::local(.8f,1,true)==.8f);
+    assert(ew::local(1.2f,0,true)==1.2f);
+    unsigned ship=0;
+    for(const auto& p:ew::data::sources){
+        const auto* unit=ew::lookup(ew::data::units,p.guid);
+        assert(unit && unit->provider && unit->scanner);
+        if(p.ship){++ship;assert(p.ew==30 && p.awacs==20 && unit->kind==2);}
+    }
+    assert(ship==1);
+    // A real and a picker cursor on a common turret. Change the real
+    // round between shots and verify its hit rule, detection and budget.
+    std::array<unsigned char,0x40> turret{},primary{},picker{},order{};
+    std::array<unsigned char,0xe0> cursors{},real{};
+    std::array<unsigned char,0x100> scanner{},desc{},guided{};
+    std::array<unsigned char,0x210> motion{};
+    unsigned hit=0x19b4808;
+    store(turret.data(),0x20,cursors.data());store(turret.data(),0x24,2u);
+    store(cursors.data(),0x14,primary.data());store(cursors.data(),0x84,picker.data());
+    store(primary.data(),12,real.data());store(picker.data(),12,order.data());
+    store(order.data(),12,wt::salvo_command);
+    store(real.data(),0,0x19b00acu);store(real.data(),0xcc,&hit);
+    store(scanner.data(),4,desc.data());store(desc.data(),0,0x19a1c10u);
+    store(desc.data(),0x74,5000.f);store(desc.data(),0x2c,170.f);
+    store(guided.data(),0xa8,motion.data());store(guided.data(),0x18,123u);
+    unsigned families=0;
+    for(unsigned i=0;i<ew::data::rounds.size();++i){
+        const auto& guid=ew::data::rounds[i].guid;
+        const auto* row=tags::find(wt::ammo,guid);
+        assert(row);
+        const bool salvo=std::find(wt::salvo_links.begin(),wt::salvo_links.end(),guid)!=wt::salvo_links.end();
+        if(salvo)++families;
+        for(float m:ew::data::tiers){
+            const unsigned level=ew::tier(m);
+            assert(ew::data::tiers[level]==m);
+            const auto key=m==1.f?guid:ew::variant(i,level);
+            assert(tags::find(wt::ammo,key)==row);
+            assert(tags::find(wt::permissions,key)==tags::find(wt::permissions,guid));
+            assert(tags::find(wt::panel_traits,key)==tags::find(wt::panel_traits,guid));
+            store(real.data(),12,key);
+            store(real.data(),0x7c,8400.f*m);
+            void* round=live_round(turret.data());
+            assert(bool(round)==salvo);
+            if(!salvo)continue;
+            const void* ammo=order.data();void* rule=nullptr;
+            roll_inputs(ammo,rule,round);
+            assert(ammo==real.data() && rule==&hit);
+            // A locked launch has no point context or active salvo order.
+            // It retains its target and the native distance, with LINK active.
+            assert(!pending && linked(round));
+            Flight normal;
+            store(guided.data(),0x1c,42u);
+            store(guided.data(),0x44,field<float>(round,0x7c));
+            normal.begin(guided.data());
+            assert(normal.state.phase==Phase::Native && !normal.maintain(guided.data()));
+            assert(field<unsigned>(guided.data(),0x1c)==42u);
+            assert(field<float>(guided.data(),0x44)==8400.f*m);
+            rd::awacs::native::scale_scanner(scanner.data(),m*m,0.f);
+            assert(std::abs(field<float>(scanner.data(),0x34)-170*m*m)<.001f);
+            assert(std::abs(field<float>(scanner.data(),0x80)-5000*m*m)<.002f);
+            Launch launch{{0,0,10},{4000,0,10},123};
+            pending=&launch;Flight flight;
+            store(guided.data(),0x44,field<float>(round,0x7c));
+            flight.begin(guided.data());
+            assert(flight.state.phase==Phase::Search && launch.created==1);
+            pending=nullptr;
+            const float budget=field<float>(guided.data(),0x44);
+            assert(std::abs(budget-12600.f*m)<.002f);
+            assert(in_envelope(launch.plane,Float3{budget-1,0,10},100,field<float>(round,0x7c)));
+            assert(!in_envelope(launch.plane,Float3{budget+1,0,10},100,field<float>(round,0x7c)));
+        }
+    }
+    assert(families==3);
+    for(const auto& guid:wt::salvo_links){
+        store(real.data(),12,guid);
+        assert(linked(real.data()));
+    }
+    std::cout<<"PASS: EW roles, aliases and Full Salvo live round, hit rule, vision and budget\n";
+}
+
 int main(){
+    spectrum_test();
     using namespace rd::salvo;
     static_assert(sizeof(void*)==4);
     const unsigned ids[]={31,45,~0u};

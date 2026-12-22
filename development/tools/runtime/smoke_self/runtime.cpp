@@ -645,6 +645,24 @@ void __fastcall fpv_hit_roll(void* rule,void*,const void* ammo,const unsigned* s
     if (fpv) owner=drones.shot_source(owner);
     using Original=void (__thiscall*)(void*,const void*,const unsigned*,const void*,float,void*);
 #ifdef RD_WEAPON_TARGETS
+    if(ammo && field<unsigned>(ammo)==0x19b00ac){
+        const auto guid=field<rd::spectrum::Guid>(ammo,12);
+        if(guid==rd::salvo::wt::salvo_command && shooter){
+            void* plane=rd::salvo::targeting::resolve(*shooter);
+            if(plane && field<unsigned>(plane)==0x199440c && rd::salvo::profile(field<void*>(plane,0x28)))
+                rd::salvo::roll_inputs(ammo,rule,rd::salvo::find_round(plane));
+        }else if(const auto* row=rd::spectrum::base(guid);row && row->defence && target){
+            // Dual-purpose radar guns retain the base roll against surface
+            // targets and projectiles. Their AA range channels are separate.
+            void* victim=rd::salvo::targeting::resolve(field<unsigned>(target,0x60));
+            if(!victim || field<unsigned>(victim)!=0x199440c ||
+               rd::weapon_targets::native::unit_rank(victim)==rd::weapon_targets::Rank::Unit){
+                using Find=void* (__cdecl*)(const void*,int);
+                alignas(4) const auto original=row->guid;
+                rd::salvo::roll_inputs(ammo,rule,at<Find>(0xb59d70)(original.data(),0));
+            }
+        }
+    }
     RollTarget context(ammo,target);
 #endif
     // Let retail calculate all modifiers, including the effective target ECM.
@@ -832,7 +850,7 @@ void reset() {
 #endif
 #ifdef RD_AIR_EW
     airborne_ew.reset();
-    ew_circles.publish({});
+    ew_circles.publish({},13.f,0.f);
 #endif
 #ifdef RD_EW
     electronic_warfare.reset();
@@ -900,7 +918,9 @@ bool clock(std::uint64_t& ms,bool advance=false) {
     illumination.pump(tick);
 #endif
 #ifdef RD_AIR_EW
+#ifndef RD_WEAPON_TARGETS
     airborne_ew.pump(tick,api->log);
+#endif
 #endif
 #ifdef RD_EW
     electronic_warfare.pump(tick);
@@ -2050,10 +2070,14 @@ extern "C" __declspec(dllexport) int WrgPluginInit(const WrgApi* host, WrgPlugin
     illumination.log=host->log;
 #endif
 #ifdef RD_AIR_EW
+#ifdef RD_WEAPON_TARGETS
+    rd::awacs::native::covered=[](const UnitPose& pose){return electronic_warfare.covers(pose,false);};
+#else
     rd::awacs::native::suppression_against=&air_suppression;
     rd::awacs::native::attenuation_tier=&rd::air_ew::native::tier;
     rd::awacs::native::attenuated_ammunition=&rd::air_ew::native::ammunition;
     rd::ew::native::radius_scale=&ew_radius_scale;
+#endif
     rd::ew::halo::circle_scale=&ew_circle_scale;
 #endif
 #ifdef RD_EW
