@@ -176,7 +176,7 @@ def preview(zones, paths, facilities, work, rows):
         draw.rectangle((x - 10, y - 11, x + 10, y + 11), fill="#f9d391")
         draw.text(
             (x, y),
-            kind[0],
+            {"seaAirport": "T", "navalRefit": "R"}.get(kind, kind[0].upper()),
             font=ImageFont.truetype("arialbd.ttf", 15),
             anchor="mm",
             fill="#192c3b",

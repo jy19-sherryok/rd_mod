@@ -34,7 +34,18 @@ def exercise(page, origin, path):
         page.mouse.click(x, y)
 
     page.locator("#island-water").wait_for()
-    assert page.locator(".zone").count() == 53
+    assert page.locator(".zone").count() == 64
+    button("mode", "navalRefit")
+    click_zone("z0b6ffde27c")
+    assert "海军修复点" in page.locator("#panel").inner_text()
+    button("mode", "seaAirport")
+    click_zone("z0b6ffde27c")
+    assert "海上机场" in page.locator("#panel").inner_text()
+    button("save")
+    page.locator("#status").filter(has_text="已保存").wait_for()
+    sites = json.loads(path.read_bytes())["sites"]
+    assert [s["kind"] for s in sites[-2:]] == ["navalRefit", "seaAirport"]
+    assert all(s["zone"] == "z0b6ffde27c" for s in sites[-2:])
     # The physical water drawn between Iriomote and Ishigaki passes clicks
     # through to their continuous strategic area, even at the initial zoom.
     page.locator('[data-zone="z51"]').click()
@@ -45,6 +56,9 @@ def exercise(page, origin, path):
     coasts.uncheck()
     assert page.locator("#island-water").count() == 0
     coasts.check()
+    # Multiple approaches and facilities now cover small islands at overview scale.
+    for layer in ("links", "sites"):
+        page.locator(f'[value="{layer}"]').uncheck()
     button("layers")
     selector.select_option("z52")
     board = page.locator("#board").bounding_box()
@@ -62,14 +76,14 @@ def exercise(page, origin, path):
     page.locator("#scale").click()
     page.locator('[data-key="side"]').select_option("neutral")
     button("paint", "neutral")
-    click_zone("z29")
-    click_zone("z30")
+    click_zone("z885defc8ac")
+    click_zone("z7ebf119feb")
     button("paint", "red")
-    click_zone("z30")
+    click_zone("z7ebf119feb")
     page.keyboard.press("Escape")
     button("tab", "ai")
     page.locator('[data-marker="g95"]').click()
-    click_zone("z29")
+    click_zone("z885defc8ac")
     page.locator('[data-marker="g152"]').click()
     button("aiFollow", "stacked")
     button("aiRepeat", 0)
@@ -79,7 +93,7 @@ def exercise(page, origin, path):
     assert page.locator(".step").count() == 3
     page.locator('[data-key="ai/mode"]').fill("1")
     button("aiBuy")
-    click_zone("z30")
+    click_zone("z7ebf119feb")
     button("aiDropZone", "0/z15")
     page.locator('[data-key="ai/purchases/0/turn"]').fill("3")
     page.get_by_role("button", name="完成选区").click()
@@ -87,15 +101,15 @@ def exercise(page, origin, path):
     page.locator("#status").filter(has_text="已保存").wait_for()
     ai = json.loads(path.read_bytes())["groups"][1]["ai"]
     owners = {z["id"]: z["side"] for z in json.loads(path.read_bytes())["zones"]}
-    assert owners["z02"] == owners["z29"] == "neutral" and owners["z30"] == "red"
+    assert owners["z02"] == owners["z885defc8ac"] == "neutral" and owners["z7ebf119feb"] == "red"
     assert ai == dict(
         mode=1,
         targets=[
-            dict(kind="zone", ref="z29"),
+            dict(kind="zone", ref="z885defc8ac"),
             dict(kind="follow", ref="stacked"),
-            dict(kind="zone", ref="z29"),
+            dict(kind="zone", ref="z885defc8ac"),
         ],
-        purchases=[dict(turn=3, zones=["z30"])],
+        purchases=[dict(turn=3, zones=["z7ebf119feb"])],
     ), ai
     page.reload()
     page.locator("#island-water").wait_for()
@@ -140,7 +154,7 @@ def main():
         doc = template()
         extra = copy.deepcopy(doc["groups"][0])
         extra.update(id="stacked", name="同区预备", arrival="reserve")
-        doc["groups"].append(extra)
+        doc["groups"].insert(2, extra)
         save(path, doc, "")
         with server(path=path) as http, sync_playwright() as pw:
             thread = threading.Thread(target=http.serve_forever, daemon=True)

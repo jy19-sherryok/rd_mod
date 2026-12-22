@@ -5,7 +5,7 @@ import json
 import unittest
 
 from eastern import CITIES, WIDTH, WORLD, coastlines, envelope, world
-from project import check, cut, legacy_template, lookup, merge, sh, shape, template
+from project import check, cut, legacy_template, lookup, merge, sh, shape, islands_template as template
 
 
 class EasternTests(unittest.TestCase):

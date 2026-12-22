@@ -134,7 +134,7 @@ class CampaignTests(unittest.TestCase):
                 params = db.read(instance["InitialisationParameters"]["ref"])[0]
                 zones.append((side, params["DepartureZone"]))
         self.assertEqual(
-            zones, [(0, "Iyo"), (1, "Osaka")]
+            zones, [(0, "Iyo"), (0, "Nagasaki"), (0, "Naval Sector Bravo"), (1, "Osaka")]
         )
 
     def test_hidden_units_without_test_decks(self):
@@ -246,10 +246,11 @@ class CampaignTests(unittest.TestCase):
         zones = self.zones
         layout = json.loads((ub.WORK / "layout.json").read_text())
         self.assertEqual(list(zones), layout["sectors"])
-        self.assertEqual(
-            list(zones)[25:37],
-            [f"Strait {row}{c}" for row in "ABC" for c in range(1, 5)],
-        )
+        self.assertEqual({n for n in zones if n.startswith("STRAIT ")},
+                         {"STRAIT " + k for k in ("1A", "1B", "1C", "2A", "2B", "2C", "2D")})
+        self.assertFalse(any("Hawaii" in p[:2] for p in self.paths))
+        self.assertEqual(len(self.paths), 125)
+        self.assertEqual(len(self.sites), 34)
         self.assertLess(
             sh.box(0, 0, WIDTH, WORLD)
             .symmetric_difference(sh.union_all(list(zones.values())))
@@ -262,14 +263,14 @@ class CampaignTests(unittest.TestCase):
         ]
         addons = [sc.ndf.read(obj["AddOn"]["ref"])[0] for obj in items]
         n = len(zones)
-        self.assertEqual(n, 53)
-        self.assertEqual(len(items), n + 51 + 3 + 4)
+        self.assertEqual(n, 64)
+        self.assertEqual(len(items), n + len(self.paths) + len(self.sites))
         areas = read_areas(sc.parts[0])[3]
         self.assertEqual([a["id"] for a in areas], list(range(n + 1)))
         self.assertEqual(len({a["name"] for a in areas}), n + 1)
         for key in ("GUID", "SectorName", "Name", "MapGUID"):
             self.assertEqual(len({a[key] for a in addons[:n]}), n)
-        self.assertEqual(sum(a.get("IsMer", False) for a in addons[:n]), 15)
+        self.assertEqual(sum(a.get("IsMer", False) for a in addons[:n]), 23)
         from relief import surface, SEA
 
         image = ub.Edat(ub.DIST / ub.MAP).get(r"output\heightfieldhighdef.tgv_pc")
@@ -301,31 +302,64 @@ class CampaignTests(unittest.TestCase):
                 addons[i].get("OtanOwningZone", False),
                 self.rows[title]["side"] == "blue",
             )
+            for block, prop in (("redBlocked", "PactInterdiction"), ("blueBlocked", "OtanInterdiction")):
+                self.assertEqual(addons[i].get(prop, False), self.rows[title]["access"] in (block, "closed"))
+        self.assertEqual(len({o["GUID"] for o in addons}), len(items))
+        self.assertEqual(addons[list(zones).index("Hawaii")]["SectorName"], "Nagasaki")
+        self.assertEqual(addons[list(zones).index("Guam")]["SectorName"], "Naval Sector Bravo")
         self.assertEqual(addons[1]["SectorName"], "Osaka")
         self.assertEqual(addons[list(zones).index("Hualien")]["SectorName"], "Iyo")
         self.assertEqual(
             addons[list(zones).index("Taipei City")]["SectorName"], "Karatsu"
         )
         self.assertEqual(addons[list(zones).index("Fuzhou")]["SectorName"], "Thaechon")
-        for i, (a, b, xy, angle) in enumerate(layout["paths"] + layout["air"], n):
-            self.assertEqual(addons[i].get("Deplacement_Terrestre", False), i < n + 51)
+        for i, (a, b, xy, angle) in enumerate(layout["paths"], n):
+            self.assertTrue(addons[i]["HasTacticalZone"])
+            kind = layout["kinds"][i - n]
+            self.assertEqual(addons[i].get("Deplacement_Terrestre", False), kind == "land")
             self.assertTrue(addons[i]["Deplacement_Aerien"])
-            self.assertFalse(addons[i].get("Deplacement_Naval", False))
+            self.assertEqual(addons[i].get("Deplacement_Naval", False), kind == "sea")
             self.assertTrue(np.allclose(items[i]["Position"][:2], xy))
             v = 12000 * np.array([-math.sin(angle), math.cos(angle)])
             for title in [a, b]:
                 self.assertTrue(
                     any(zones[title].contains(sh.Point(xy + s * v)) for s in [-1, 1])
                 )
-        for i, (kind, title, xy) in enumerate(layout["sites"], n + 54):
+        for i, (kind, title, xy) in enumerate(layout["sites"], n + len(self.paths)):
             self.assertTrue(zones[title].contains(sh.Point(xy)))
+            np.testing.assert_allclose(items[i]["Position"][:2], xy)
+            if title in ("Hawaii", "Guam"):
+                expected = "CN_AERO_NAGASAKI" if title == "Hawaii" else "CN_AERO_SPAWN_RUSSE"
+                self.assertEqual(addons[i]["Private_UnitDescriptor"], "$/GFX/Everything/" + expected)
+                self.assertTrue(addons[i]["IsOtan"])
             self.assertIn(
-                "PORT" if kind == "Port" else "AERO",
+                "PORT" if kind == "port" else "AERO",
                 addons[i]["Private_UnitDescriptor"],
             )
             self.assertEqual(
                 addons[i].get("IsPacte", False), self.rows[title]["side"] == "red"
             )
+
+    def test_offshore_airfields(self):
+        arc = ub.Edat(ub.DIST / ub.TIER / "NDF_Win.dat")
+        key = next(k for k in arc.entries if k.endswith("\\ndfscripting.ndfbin"))
+        db = ub.editor(arc.get(key)).template
+
+        def module(i, key):
+            ref = dict(db.read(i)[0]["Modules"])[key]
+            return db.read(ref["ref"])[0]
+
+        for airfield, aircraft in ((475, 4147), (719, 734)):
+            self.assertEqual(module(airfield, "DynamicCampaignTransformerModule")["TransformerType"], 2)
+            tags = module(airfield, "DynamicCampaignRefitModule")["RefitUnitType"]
+            self.assertIn(module(aircraft, "TypeUnit")["TagSet"][0], tags)
+            self.assertEqual(module(aircraft, "TypeUnit")["MotherCountry"], "US")
+        self.assertEqual(module(719, "DynamicCampaignProducerModule")["ProductiblePawnList"], [{"ref": 734}])
+        transform = module(734, "DynamicCampaignTransformableModule")
+        self.assertEqual(transform["TransformationType"], 2)
+        infantry = transform["TransformationResult"]["ref"]
+        self.assertEqual(module(infantry, "TypeUnit")["MotherCountry"], "US")
+        self.assertEqual(module(734, "BattleGroupUnitList"), module(infantry, "BattleGroupUnitList"))
 
     def test_picking_mesh(self):
         arc = ub.Edat(ub.DIST / ub.TIER / "DataMap.dat")
@@ -363,16 +397,16 @@ class CampaignTests(unittest.TestCase):
             self.assertTrue(real.covers(sh.Point(row["center"])))
             for x, y, name in [
                 (121.84, 20.76, "Batan North"),
-                (121.9, 20.59, "South"),
+                (121.9, 20.59, "TAIWAN SOUTH 2"),
                 (121.86, 20.31, "Batan South"),
                 (124, 24.4, "Iriomote-Ishigaki"),
                 (125.33, 24.77, "Miyako"),
                 (121.48, 22.66, "Green Island"),
                 (121.51, 22.66, "Green Island"),
-                (121.55, 22.66, "East"),
+                (121.55, 22.66, "TAIWAN EAST"),
                 (121.54, 22.04, "Lanyu"),
                 (121.54, 22.09, "Lanyu"),
-                (121.54, 22.12, "South"),
+                (121.54, 22.12, "TAIWAN EAST"),
             ]:
                 self.assertEqual(real.covers(world(sh.Point(x, y))), list(self.zones)[i - 1] == name)
 
@@ -385,10 +419,10 @@ class CampaignTests(unittest.TestCase):
         for k in files:
             values = {v.decode("utf-16-le") for v in ub.dictionary(arc.get(k)).values()}
             labels = (
-                {"巴丹北岛", "巴丹南岛", "三明", "宫古岛", "西表·石垣", "绿岛", "兰屿"}
+                {"巴丹北岛", "巴丹南岛", "三明", "宫古岛", "西表·石垣", "绿岛", "兰屿", "关岛方向", "夏威夷", "新北东", "新北西", "淡水河口"}
                 if "\\tc\\" in k
                 else {"Batan North", "Batan South", "Sanming", "Miyako", "Iriomote-Ishigaki",
-                      "Green Island", "Lanyu"}
+                      "Green Island", "Lanyu", "Guam", "Hawaii"}
             )
             self.assertTrue(labels <= values, k)
 

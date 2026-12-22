@@ -112,6 +112,12 @@ def geometry(poly):
 
 
 def template():
+    from pacific import apply_plan
+
+    return apply_plan(islands_template())
+
+
+def islands_template():
     from eastern import expand
 
     return expand(legacy_template())
@@ -195,6 +201,9 @@ def resize_project(doc):
     doc["world"] = WORLD
 
 
+SITE_TERRAIN = {"airport": "land", "port": "land", "navalRefit": "sea", "seaAirport": "sea"}
+
+
 def check(doc):
     if doc["format"] == LEGACY:
         require(
@@ -271,10 +280,9 @@ def check(doc):
     for s in doc["sites"]:
         require(
             s["zone"] in zones
-            and s["kind"] in ("airport", "port")
-            and zones[s["zone"]]["terrain"] == "land"
+            and SITE_TERRAIN.get(s["kind"]) == zones[s["zone"]]["terrain"]
             and polys[s["zone"]].contains(point(s["xy"])),
-            "设施须放在所属陆区内",
+            "机场和港口须在陆区内，海军修复点和运输机机场须在海区内",
         )
     for r in doc["links"]:
         a, b = r["a"], r["b"]

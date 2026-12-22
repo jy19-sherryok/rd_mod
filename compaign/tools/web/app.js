@@ -15,6 +15,8 @@ const modes = {
   link: "通路",
   airport: "机场",
   port: "港口",
+  navalRefit: "海军修复点",
+  seaAirport: "海上机场",
   group: "编制",
 };
 const icons = {
@@ -23,6 +25,8 @@ const icons = {
   merge: "M3 5h6v14H3zM15 5h6v14h-6zM9 12h6",
   link: "M2 9v6h5V9zM17 9v6h5V9zM7 12h10",
   airport: "M12 2v20m-9-7 9-7 9 7m-14 6 5-3 5 3",
+  navalRefit: "M10 2h4v5h5v4h-5v5h-4v-5H5V7h5zM2 20q3-3 5 0t5 0 5 0 5 0",
+  seaAirport: "M12 2v14m-9-4 9-6 9 6m-19 8q3-3 5 0t5 0 5 0 5 0",
   port: "M12 8a3 3 0 1 1 .1 0M12 8v13M7 11h10M3 14q9 14 18 0M3 14l4 1m14-1-4 1",
   group: "M2 5h20v14H2zM2 5l20 14M2 19 22 5",
 };
@@ -359,6 +363,8 @@ function tools() {
     merge: "点击相邻同地形区，保留当前名称、阵营和通行限制，分数相加",
     link: "在相邻区靠近交界处点击，通路自动吸附到边界",
     airport: "点击陆区放置机场",
+    navalRefit: "点击海区放置海军修复点",
+    seaAirport: "点击海区放置运输机出生和驻扎用的机场",
     port: "点击陆区放置港口，建议选在海岸附近",
     group: "点击区块新建编制",
     aiTargets: "点区块添加地点，点棋子添加跟随 · 可重复",
@@ -423,7 +429,7 @@ function zoneView() {
       button("move", "移位", s.id),
       button("delete", "移除", "sites/" + s.id, "danger"),
     );
-  if (!sites.length) html += note("用地图工具放置机场或港口");
+  if (!sites.length) html += note(z.terrain === "sea" ? "可放置海军修复点或海上机场" : "可放置机场或港口");
   html += `<h3>通路 · ${links.length}</h3>`;
   for (const l of links) {
     let other = l.a === zone ? l.b : l.a;
@@ -1136,8 +1142,10 @@ async function place(id, marker, xy) {
     create("groups");
     return;
   }
-  if (mode === "port" || mode === "airport") {
-    if (find("zones", id).terrain !== "land") throw Error("请选择陆地区块");
+  const seaSite = mode === "navalRefit" || mode === "seaAirport";
+  if (seaSite || mode === "port" || mode === "airport") {
+    if (find("zones", id).terrain !== (seaSite ? "sea" : "land"))
+      throw Error(seaSite ? "请选择海域区块" : "请选择陆地区块");
     const s = { id: moving || uid("s"), zone: id, kind: mode, xy };
     remember();
     if (moving) Object.assign(find("sites", moving), s);

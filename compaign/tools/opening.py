@@ -12,7 +12,7 @@ from PIL import Image, ImageDraw, ImageFont
 from scenario_io import Scenario, read_areas
 from formats import dictionary, extend_dictionary
 from ndf_source import Builder
-from regions import main, preview, routes, sh, SITES
+from regions import main, preview, sh
 from project import template, shape
 from relief import SEA, surface
 
@@ -26,7 +26,6 @@ def localisation(data, names, chinese):
     values = {k: labels[int(chinese)].encode("utf-16-le") for k, labels in names.items()}
     added = {k: v for k, v in values.items() if k not in existing}
     replaced = {k: v for k, v in values.items() if k in existing}
-    assert len(added) == 13 and len(replaced) == 40
     result = extend_dictionary(data, added, replaced)
     assert dictionary(result) == {**existing, **values}
     return result
@@ -131,101 +130,136 @@ ENGLISH.update(BatanesSouth="Batan South", BatanesNorth="Batan North", Yaeyama="
 ENGLISH.update(GreenIsland="Green Island", Lanyu="Lanyu")
 
 
-def strategic_plan():
-    """Compile the checked template, without consuming arbitrary editor changes."""
-    plan = template()
-    titles = {r["id"]: ENGLISH.get(r["source"], r["source"]) for r in plan["zones"]}
+ENGLISH.update({
+    "新北西": "West New Taipei", "新北东": "East New Taipei", "淡水河口": "Tamsui Estuary",
+    "马祖列岛": "Matsu", "日本方向": "Japan", "太平洋方向": "Pacific", "关岛方向": "Guam",
+    "宫古北": "North Miyako", "宫古南": "South Miyako", "温州海域": "Wenzhou",
+    "东海": "East China Sea", "南海方向": "South China Sea",
+})
+
+
+def strategic_plan(plan=None):
+    plan = template() if plan is None else plan
+    titles = {}
+    for r in plan["zones"]:
+        label = r["source"] or r["name"]
+        titles[r["id"]] = ENGLISH.get(label, label)
     rows = {titles[r["id"]]: r for r in plan["zones"]}
-    assert len(rows) == len(plan["zones"]) == 53
+    if len(rows) != len(plan["zones"]):
+        raise ValueError("战区内部名称重复")
     zones = {name: shape(z["geometry"]) for name, z in rows.items()}
     paths = [(titles[r["a"]], titles[r["b"]], r["xy"], r["angle"]) for r in plan["links"]]
-    facilities = [(s["kind"].title(), titles[s["zone"]], s["xy"]) for s in plan["sites"]]
+    facilities = [(s["kind"], titles[s["zone"]], s["xy"]) for s in plan["sites"]]
     return rows, zones, paths, facilities
 
 
-def opening(data, work, dev, extra_scenario, extra_dev, field):
+def sector_slots(a, other, rows):
+    # Reserve the original departure keys and use sea maps only at sea.
+    slots = {i: a.read(i)[0] for i in range(146, 291) if a.cls(i) == a.cls(152)}
+    pinned = {"z02": 212, "z15": 275, "z25": 229, "z56": 230, "z0d0ea9c646": 161}
+    used = {f["MapGUID"] for f in slots.values()}
+    extra = []
+    for i in range(len(other.objects)):
+        if other.cls(i) == a.cls(152):
+            f = other.read(i)[0]
+            if f.get("IsTerre") and f.get("MapGUID") and f["MapGUID"] not in used:
+                extra.append(f)
+                used.add(f["MapGUID"])
+    # Keep the tactical maps previously assigned to Fujian and the islands.
+    fixed = {f"z{i}": f for i, f in enumerate(extra[:13], 43)}
+    pools = {"land": [], "sea": []}
+    for i, f in slots.items():
+        if i not in pinned.values():
+            pools["sea" if f.get("IsMer") else "land"].append((i, f))
+    pools["land"].extend((None, f) for f in extra[13:])
+    for row in rows.values():
+        key = row["id"]
+        if key in pinned:
+            i = pinned[key]
+            yield i, slots[i]
+        elif key in fixed:
+            yield None, fixed[key]
+        else:
+            pool = pools[row["terrain"]]
+            if not pool:
+                raise ValueError("缺少可用战术地图 " + row["name"])
+            yield pool.pop(0)
+
+
+def opening(data, work, dev, extra_scenario, extra_dev, field, plan=None):
     sample = surface(field)
     sc = Scenario(data)
     a = sc.ndf
     b = Builder(a)
-    rows, zones, paths, facilities = strategic_plan()
+    plan = template() if plan is None else plan
+    rows, zones, paths, facilities = strategic_plan(plan)
     keys = {v.decode("utf-16-le"): k for k, v in dictionary(dev).items()}
+    extra = {v.decode("utf-16-le"): k for k, v in dictionary(extra_dev).items()}
     names = {}
     records = []
-    slots = [i for i in range(146, 291) if a.cls(i) == a.cls(152)]
-    assert len(slots) == 42
-    # The two retired city IDs leave holes in the original donor sequence.
-    # Keep all other tactical maps and localisation keys attached to their IDs.
-    for title, oid in [("Sanming", 212), ("Hualien", 275)]:
-        i, j = int(rows[title]["id"][1:]) - 1, slots.index(oid)
-        slots[i], slots[j] = slots[j], slots[i]
-    # Preserve existing sector IDs and both starting keys. Use additional
-    # known localisation pairs with their own tactical references for new land.
-    other = Scenario(extra_scenario).ndf
-    extra = {v.decode("utf-16-le"): k for k, v in dictionary(extra_dev).items()}
-    donors = []
-    # Some retail sectors (Qingdao and Jinan) share a tactical map.
-    used_maps = {a.read(i)[0].get("MapGUID") for i in slots}
-    for i in range(len(other.objects)):
-        if other.cls(i) != a.cls(152):
-            continue
-        f = other.read(i)[0]
-        if (f.get("IsTerre") and f.get("MapGUID") and f["MapGUID"] not in used_maps
-                and f["SectorName"] not in keys):
-            donors.append(f)
-            used_maps.add(f["MapGUID"])
-    for title, row in rows.items():
-        j = int(row["id"][1:]) - 1
+
+    def prefix(oid, name, key):
+        guid = uuid5(NAMESPACE_URL, "CampDyn_UB/" + key).bytes_le
+        return (ints(a.classes.index(a.cls(oid)), 5) + b.encode(b.string(name))
+                + ints(6) + b.encode(b.string("Sector")) + ints(7) + b.encode((26, guid)))
+
+    donors = sector_slots(a, Scenario(extra_scenario).ndf, rows)
+    for (title, row), (oid, fields) in zip(rows.items(), donors, strict=True):
         sea = row["terrain"] == "sea"
-        oid = slots[j] if j < len(slots) else 152
-        if j < len(slots):
-            fields, spans = a.read(oid)
-            token = keys[fields["SectorName"]]
+        assert sea == bool(fields.get("IsMer"))
+        token = (keys if oid else extra)[fields["SectorName"]]
+        if oid:
+            _, spans = a.read(oid)
             raw = a.objects[oid][: spans["SectorName"][1] - a.object_offsets[oid]]
         else:
-            assert not sea
-            fields = donors[j - len(slots)]
-            token = extra[fields["SectorName"]]
+            oid = 152
             label = fields["SectorName"].encode("utf-16-le")
-            guid = uuid5(NAMESPACE_URL, "CampDyn_UB/sector/" + row["id"]).bytes_le
-            raw = (
-                ints(a.classes.index(a.cls(oid)), 5)
-                + b.encode(b.string(fields["Name"]))
-                + ints(6)
-                + b.encode(b.string("Sector"))
-                + ints(7)
-                + b.encode((26, guid))
-                + ints(12, 8, len(label))
-                + label
-            )
-        label = title.removesuffix(" City")
+            raw = prefix(oid, fields["Name"], "sector/" + row["id"]) + ints(12, 8, len(label)) + label
         assert token not in names
-        names[token] = (label, row["name"])
+        names[token] = (title.removesuffix(" City"), row["name"])
         raw += ints(13) + b.encode(b.string(fields["MapGUID"]))
         raw += ints(14, 3, 2 if sea else 1, 18 if sea else 15, 0) + b"\1"
-        raw += ints(20 if row["side"] == "red" else 16, 0) + b"\1"
+        if row["side"] != "neutral":
+            raw += ints(20 if row["side"] == "red" else 16, 0) + b"\1"
         if sea:
             raw += ints(19, 3, 1)
+        if row["score"]:
+            raw += ints(26, 3, row["score"])
+        for side, prop in (("red", 17), ("blue", 23)):
+            if row["access"] in (side + "Blocked", "closed"):
+                raw += ints(prop, 0) + b"\1"
         if oid == 212:
             raw += ints(29, 0) + b"\1"
         records.append((oid, raw, [*row["center"], sample(row["center"])[0]], None))
-    link_ids = iter(i for i in range(146, 291) if a.cls(i) == a.cls(166))
-    for left, right, pos, rotation in paths:
-        i = next(link_ids)
-        raw = a.objects[i][:52] + a.objects[166][52:]
-        records.append((i, raw, [*pos, sample(pos)[0]], rotation))
-    # Air-only retail links. The last leg into Taipei already accepts aircraft.
-    air = []
-    corridor = ["Fuzhou", "North", "East", "New Taipei City"]
-    assert a.read(164)[0]["Deplacement_Aerien"]
-    for left, right in zip(corridor, corridor[1:]):
-        (route,) = routes({k: zones[k] for k in (left, right)}, same_side=False)
-        air.append(route)
-        i = next(link_ids)
-        raw = a.objects[i][:52] + a.objects[164][52:]
-        records.append((i, raw, [*route[2], sample(route[2])[0]], route[3]))
-    for (oid, _, _), (_, _, pos) in zip(SITES, facilities):
-        records.append((oid, a.objects[oid], [*pos, sample(pos)[0]], None))
+
+    for j, link in enumerate(plan["links"], 1):
+        # Coastal approaches have a tactical entrance and allow air movement,
+        # without a through road for tanks or a naval route into a land area.
+        oid = {"land": 166, "sea": 146, "coast": 272}[link["kind"]]
+        raw = prefix(oid, f"Link_{j}", "link/" + link["id"]) + a.objects[oid][52:]
+        if link["kind"] == "coast":
+            raw += ints(11, 0) + b"\1"
+        pos = link["xy"]
+        records.append((oid, raw, [*pos, sample(pos)[0]], link["angle"]))
+
+    for j, (site, (kind, title, pos)) in enumerate(zip(plan["sites"], facilities), 1):
+        side = rows[title]["side"]
+        oid = {
+            "airport": 225 if title == "Hawaii" else 175,
+            "port": 202 if side == "red" else 216,
+            "navalRefit": 157,
+            "seaAirport": 163,
+        }[kind]
+        # Preserve the stock descriptor, but take allegiance from the editor.
+        raw = prefix(oid, f"UnitSpawnPosition_{j}", "site/" + site["id"])
+        raw += ints(21) + b.encode(b.string(a.read(oid)[0]["Private_UnitDescriptor"]))
+        if kind == "navalRefit" or side == "neutral":
+            raw += ints(22, 3, 3)
+        elif side == "red":
+            raw += ints(22, 3, 1, 24, 0) + b"\1"
+        else:
+            raw += ints(28, 0) + b"\1"
+        records.append((oid, raw, [*pos, sample(pos)[0]], None))
     size = len(records)
     b.add(
         a.cls(0),
@@ -245,7 +279,7 @@ def opening(data, work, dev, extra_scenario, extra_dev, field):
         check.ndf.read(i)
     preview(zones, paths, facilities, work, rows)
     (work / "layout.json").write_text(
-        json.dumps(dict(sectors=list(zones), paths=paths, air=air, sites=facilities), indent=2)
+        json.dumps(dict(sectors=list(zones), paths=paths, kinds=[r["kind"] for r in plan["links"]], sites=facilities), indent=2)
     )
     return bytes(result), names
 

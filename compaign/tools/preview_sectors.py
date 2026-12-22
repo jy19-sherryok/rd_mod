@@ -60,13 +60,11 @@ def overview(zones, physical, rings):
     for key in [*CITIES.values(), "z01", "z19", "z27"]:
         z = zones[key]
         label(draw, pos(z["center"]), z["name"], 45, stroke=4)
-    for x, y, text in [
-        (121.1, 23.83, "台湾"),
-        (123.2, 27.12, "北部海域"),
-        (124.25, 23.22, "东部海域"),
-        (118.12, 21.32, "南部海域"),
-    ]:
-        label(draw, pixel(x, y, h), text, 56, "#d6e9ec", stroke=3)
+    label(draw, pixel(121.1, 23.83, h), "台湾", 56, "#d6e9ec", stroke=3)
+    for z in zones.values():
+        if z["terrain"] == "sea":
+            label(draw, pos(z["center"]), z["name"], 34, "#d6e9ec", stroke=3)
+    label(draw, pos(zones["z56"]["center"]), "夏威夷", 38, GOLD, stroke=3)
     for key, dx, dy in [
         ("z20", -129, -76),
         ("z21", 90, 45),
@@ -150,7 +148,7 @@ def fujian(doc, zones):
             color = "#34819e"
         polygon(draw, shape(z["geometry"]), pos, "#eedcc1", 4, color)
     for r in doc["links"]:
-        if set(CITIES.values()).intersection((r["a"], r["b"])):
+        if r["kind"] == "land" and set(CITIES.values()).intersection((r["a"], r["b"])):
             x, y = pos(r["xy"])
             draw.ellipse((x - 13, y - 13, x + 13, y + 13), GOLD, NAVY, 4)
     for key in [*CITIES.values(), "z01", "z27", "z19", "z21", "z23"]:

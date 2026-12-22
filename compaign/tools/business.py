@@ -278,13 +278,31 @@ def branch(member):
     if len(a.objects) > 16 and a.cls(14) == a.cls(16) == "TMultiMobileMesh":
         for i in [14, 16]:
             set_fields(i, Position=[PLAY_WIDTH / 2, WORLD / 2, 0])
+    if len(a.objects) > 903 and a.cls(719) == "TModularUnitDescriptor":
+        assert a.read(719)[0]["_ShortDatabaseName"] == "CN_AERO_SPAWN_RUSSE"
+        # Retain the stock airlift and disembarkation behaviour. Both forms
+        # share the US infantry roster and identification in this branch.
+        for target, source in [(768, 127), (769, 128), (773, 72)]:
+            assert a.cls(target) == a.cls(source)
+            b.objects[target] = a.objects[source]
+        for i in (775, 903):
+            b.objects[i] = edit(b, i, {"MotherCountry": b.encode(b.string("US"))})
+        b.objects[724] = edit(b, 724, {
+            "ProductiblePawnList": b.encode((17, [b.ref(734, a.cls(734))]))
+        })
     if "TBattleGroupDescriptorManager" in a.classes:
         empty = integer(18, 2, 2, 0, 17, 0, 2, 1, 17, 0)
         start = integer(18, 2)
-        for side, group, zone in [(0, 95, "Iyo"), (1, 152, "Osaka")]:
-            params = a.read(group)[0]["InitialisationParameters"]["ref"]
-            assert a.read(params)[0]["DepartureZone"] == zone
-            start += integer(2, side, 17, 1) + b.encode(b.ref(group, a.cls(group)))
+        # Original blue US aircraft at Nagasaki (Hawaii) and the northern
+        # transport spawn in Naval Sector Bravo (Guam), reassigned to blue.
+        for side, entries in [(0, [(95, "Iyo"), (132, "Nagasaki"), (150, "Naval Sector Bravo")]),
+                              (1, [(152, "Osaka")])]:
+            start += integer(2, side, 17, len(entries))
+            for group, zone in entries:
+                params = a.read(group)[0]["InitialisationParameters"]["ref"]
+                assert a.read(params)[0]["DepartureZone"] == zone
+                start += b.encode(b.ref(group, a.cls(group)))
+        b.objects[251] = edit(b, 251, {"ObjectivesList": integer(17, 0)})
         b.objects[92] = edit(
             b,
             92,
@@ -383,7 +401,7 @@ def check_inputs():
             raise ValueError(f"Unrecognized input: {path}")
 
 
-def build():
+def build(plan=None):
     import taipei
     check_inputs()
     ndf, data, scripts, loc, stock = [Edat(p) for p in SOURCES]
@@ -426,7 +444,7 @@ def build():
         stock.get(dev),
         data.get(scene.replace(NEW.lower(), donor)),
         stock.get(dev.replace(OLD.lower(), donor)),
-        field,
+        field, plan,
     )
     from spatial import spatial_index
 
@@ -562,13 +580,16 @@ def deploy(restore):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("action", choices=["terrain", "build", "install", "restore"])
-    action = parser.parse_args().action
+    parser.add_argument("--project", type=Path, help="编辑器地图项目，仅用于 build")
+    args = parser.parse_args()
+    action = args.action
     WORK.mkdir(exist_ok=True, parents=True)
     if action == "terrain":
         from terrain import build_map
 
         build_map(Edat(GAME / MAP.parent / (OLD + "_v11.dat")), WORK / MAP.name, WORK)
     elif action == "build":
-        build()
+        from project import check
+        build(check(json.loads(args.project.read_bytes())) if args.project else None)
     else:
         deploy(action == "restore")
