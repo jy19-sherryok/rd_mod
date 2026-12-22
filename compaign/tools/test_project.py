@@ -56,7 +56,7 @@ class ProjectTests(unittest.TestCase):
                 if water["terrain"] != "sea":
                     continue
                 length = border(areas[k], areas[q]).length
-                links = [l for l in plan["links"] if {l["a"], l["b"]} == {k, q}]
+                links = [link for link in plan["links"] if {link["a"], link["b"]} == {k, q}]
                 self.assertEqual(len(links), int(length > limit), (z["name"], water["name"]))
                 if links:
                     self.assertEqual(links[0]["kind"], "coast")
@@ -66,7 +66,35 @@ class ProjectTests(unittest.TestCase):
                         air += 1
                 elif length > 1:
                     skipped += 1
-        self.assertEqual((ground, air, skipped), (8, 11, 5))
+        self.assertEqual((ground, air, skipped), (8, 10, 6))
+        self.assertEqual(areas["z10"].geom_type, "Polygon")
+        self.assertTrue(areas["za0f4d79618"].contains(sh.Point(3808020, 4627500)))
+        self.assertTrue(areas["z7ebf119feb"].contains(sh.Point(3852000, 4577000)))
+
+    def test_formation_templates(self):
+        d = self.doc
+        g = d["groups"][0]
+        for key in ("minUnitPoints", "canSurviveWithoutUC", "appearance"):
+            del g[key]
+        del d["formationTemplates"]
+        check(d)
+        self.assertIsNone(g["canSurviveWithoutUC"])
+        g.update(minUnitPoints=0, canSurviveWithoutUC=False, appearance=dict(kind="unit", id=18881, name="步兵"),
+                 units=[dict(unit="步兵 ＋ 载具", unitId=18881, transportId=20160, count=2, level=1)])
+        preset = {k: v for k, v in g.items() if k not in ("zone", "ai", "arrival")}
+        preset.update(id="tpl1", name="空突", canSurviveWithoutUC=True)
+        d["formationTemplates"].append(preset)
+        restored = check(json.loads(encode(d)))
+        self.assertEqual(restored["formationTemplates"], [preset])
+        self.assertIs(restored["groups"][0]["canSurviveWithoutUC"], False)
+        for change in (dict(minUnitPoints=-1), dict(canSurviveWithoutUC=1), dict(appearance={"kind": "unit"}),
+                       dict(minUnitPercent=101), dict(minUnitPercent=True), dict(survivalBase="typo"),
+                       dict(units=[dict(unit="步兵", transportId=20160, count=1, level=0)]),
+                       dict(zone="z10"), dict(transport=dict(preset["transport"], returnGroup="g95"))):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                check(dict(d, formationTemplates=[dict(preset, **change)]))
+        with self.assertRaisesRegex(ValueError, "名称重复"):
+            check(dict(d, formationTemplates=[preset, dict(preset, id="tpl2")]))
 
     def test_hawaii_semicircle(self):
         from eastern import WIDTH

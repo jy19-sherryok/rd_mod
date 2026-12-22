@@ -12,7 +12,7 @@ from shapely.ops import split
 
 VERSION = "rd.campaign/2"
 LEGACY = "rd.campaign/1"
-KINDS = ("zones", "links", "sites", "groups", "objectives", "events", "shop")
+KINDS = ("zones", "links", "sites", "groups", "objectives", "events", "shop", "formationTemplates")
 SIDES = ("red", "blue")
 ZONE_SIDES = (*SIDES, "neutral")
 GROUP_TYPES = (
@@ -67,6 +67,7 @@ def group_defaults(group):
 
 
 def fill_defaults(doc):
+    doc.setdefault("formationTemplates", [])
     # Preserve legacy permissions, including sea routes and coastal approaches.
     for link in doc["links"]:
         link.setdefault("ground", link["kind"] == "land")
@@ -74,6 +75,11 @@ def fill_defaults(doc):
     for z in doc["zones"]:
         z.setdefault("access", "open")
     for g in doc["groups"]:
+        g.setdefault("minUnitPoints", None)
+        g.setdefault("minUnitPercent", None)
+        g.setdefault("survivalBase", "total")
+        g.setdefault("canSurviveWithoutUC", None)
+        g.setdefault("appearance", None)
         g.setdefault("ai", dict(mode=None, targets=[], purchases=[]))
         g.setdefault(
             "transport",
@@ -306,8 +312,6 @@ def check(doc):
             g["zone"] in zones and g["side"] in SIDES and g["arrival"] in ("start", "reserve"),
             "编制所属区域或属性无效",
         )
-        require(isinstance(g["units"], list), "编制缺少单位列表")
-        require(g["category"] in GROUP_TYPES, "未知编制大类")
         ai = g["ai"]
         require(isinstance(ai, dict), "AI 计划格式无效")
         if ai["mode"] is not None:
@@ -331,6 +335,16 @@ def check(doc):
                 and len(set(ids)) == len(ids),
                 g["name"] + " 的 AI 预购需要有效且不重复的出场区块",
             )
+    template_names = set()
+    for preset in doc["formationTemplates"]:
+        name = preset["name"].strip().casefold()
+        require(name not in template_names, "编制模板名称重复")
+        template_names.add(name)
+        require(preset.get("side") in SIDES and not preset["transport"]["returnGroup"]
+                and not {"zone", "ai", "arrival"}.intersection(preset), "编制模板不能绑定出场位置或其他棋子")
+    for g in [*groups.values(), *doc["formationTemplates"]]:
+        require(isinstance(g["units"], list), "编制缺少单位列表")
+        require(g["category"] in GROUP_TYPES, "未知编制大类")
         t = g["transport"]
         require(t["mode"] in ("none", "sea", "air"), "运输类型无效")
         require(
@@ -350,14 +364,31 @@ def check(doc):
                     integer(g[key])
             if g[initial] is not None and g[maximum] is not None:
                 require(g[initial] <= g[maximum], g["name"] + "的开局" + label + "超过上限")
-        for key in ("moveCost", "restCost"):
+        for key in ("moveCost", "restCost", "minUnitPoints"):
             if g[key] is not None:
                 integer(g[key])
+        flag = g["canSurviveWithoutUC"]
+        pct = g.get("minUnitPercent")
+        require(pct is None or (type(pct) in (float, int) and 0 <= pct <= 100),
+                "最小允许存续百分比应在 0 至 100 之间")
+        require(g.get("survivalBase", "total") in ("total", "main"), "存续百分比基数无效")
+        require(flag is None or type(flag) is bool, "无指挥存续选项必须是布尔值或留空")
+        appearance = g["appearance"]
+        if appearance is not None:
+            require(isinstance(appearance, dict) and appearance.get("kind") in ("unit", "mesh")
+                    and isinstance(appearance.get("name"), str) and appearance["name"].strip(),
+                    "棋子外形无效")
+            integer(appearance.get("id"), 1)
         for unit in g["units"]:
             require(
                 isinstance(unit["unit"], str) and unit["unit"].strip(),
                 "单位名或编号不能为空",
             )
+            if "unitId" in unit:
+                integer(unit["unitId"], 1)
+            if unit.get("transportId") is not None:
+                integer(unit["transportId"], 1)
+                require("unitId" in unit and unit["transportId"] != unit["unitId"], "载具缺少主单位或与主单位重复")
             integer(unit["count"], 1)
             integer(unit["level"])
             require(unit["level"] <= 4, "经验等级须在 0–4 之间")

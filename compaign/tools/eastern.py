@@ -93,6 +93,10 @@ def coastlines():
     unchanged = []
     for ring in land_rings(SOURCE, FRAME):
         x, y = ring[0]
+        # Only the offshore Chiayi sandbar. Leave the mainland and nearby
+        # small coastal features alone, including the Penghu group.
+        if 120.00 < x < 120.13 and 23.43 < y < 23.56 and sh.Polygon(ring).area > 0.001:
+            continue
         for key, (w, s, e, n) in windows.items():
             if w <= x <= e and s <= y <= n:
                 found[key].append(sh.Polygon(ring))

@@ -26,12 +26,23 @@ def encode(data, indent=None):
 
 
 def catalog():
+    from campaign_catalog import COUNTRIES, read_catalog
+
+    try:
+        return read_catalog()
+    except (OSError, KeyError, ValueError, IndexError) as error:
+        # A design document must remain editable away from the game PC.
+        result = dict(units=[], models=[], presets=[], countries=COUNTRIES,
+                      source="离线基线", warning=f"游戏目录读取失败，使用本地基线。{error}")
     if not CATALOG.is_file():
-        return []
+        return result
     with sqlite3.connect(CATALOG.as_uri() + "?mode=ro", uri=True) as db:
-        return db.execute(
+        rows = db.execute(
             "SELECT unit_id, country, name_en, debug FROM units WHERE factory_raw IS NOT NULL ORDER BY country, name_en"
         ).fetchall()
+        result["units"] = [dict(id=i, country=c, name=n or debug or f"#{i}",
+                                category="其他", playable=True) for i, c, n, debug in rows]
+    return result
 
 
 def revision(path):
@@ -126,6 +137,7 @@ class Handler(BaseHTTPRequestHandler):
             files = {
                 "/": ("index.html", "text/html"),
                 "/app.js": ("app.js", "text/javascript"),
+                "/formations.js": ("formations.js", "text/javascript"),
                 "/ai.js": ("ai.js", "text/javascript"),
                 "/style.css": ("style.css", "text/css"),
             }

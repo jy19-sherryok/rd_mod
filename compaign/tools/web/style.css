@@ -501,8 +501,112 @@ a {
   background: #14212b;
   color: var(--text);
 }
-#stack::backdrop {
+#stack::backdrop,
+#library::backdrop,
+#picker::backdrop {
   background: #050d16aa;
+}
+#library,
+#picker {
+  width: min(890px, 92vw);
+  padding: 22px;
+  border-radius: 12px;
+  color: var(--text);
+  border: 1px solid #456376;
+  background: #14212b;
+}
+#library {
+  width: min(720px, 90vw);
+  max-height: 80vh;
+}
+#picker[open] {
+  display: flex;
+  flex-direction: column;
+  height: min(800px, 90vh);
+}
+.picker-filters, .choice, .picker-footer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.picker-filters input, .choice > div, #picker-count {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.picker-filters select {
+  margin: 0;
+  width: auto;
+}
+#picker-list {
+  flex: 1;
+  overflow: auto;
+  border-block: 1px solid #385464;
+  scrollbar-color: #476275 transparent;
+}
+.choice {
+  padding: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.choice:hover, .choice:focus-within {
+  background: #1e3542;
+}
+.choice p {
+  margin: 5px 0;
+  font-size: 13px;
+  color: #b8d9d9;
+}
+.choice strong, .model-title {
+  color: var(--accent);
+  margin-right: 8px;
+}
+.picker-footer {
+  padding-top: 12px;
+}
+.unit-ref {
+  display: block;
+  margin-top: 4px;
+}
+.formation-score {
+  position: sticky;
+  top: -18px;
+  z-index: 1;
+  margin: -18px -19px 14px;
+  padding: 12px 19px 10px;
+  background: #19333e;
+  border-bottom: 1px solid #3a5b69;
+  box-shadow: 0 4px 10px #07121840;
+}
+.score-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.score-bar select {
+  width: auto;
+  font-size: 12px;
+  padding: 3px;
+  margin: 0;
+}
+.score-bar strong, .unit-cost {
+  color: var(--accent);
+}
+.score-bar small {
+  text-align: right;
+}
+.formation-score .row {
+  margin: 5px 0 8px;
+}
+.formation-score input[type=number] {
+  margin-top: 2px;
+  padding-block: 5px;
+}
+#panel:has(.formation-score) {
+  scroll-padding-top: 160px;
+}
+.roster-card .row button {
+  flex: 0 0 auto;
 }
 .step {
   display: grid;

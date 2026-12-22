@@ -163,6 +163,172 @@ def exercise(page, origin, path):
     assert not errors, errors
 
 
+def exercise_formations(page, origin, path):
+    page.set_default_timeout(6000)
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(origin)
+    loc = page.locator
+
+    def button(name, arg=None):
+        selector = f'[data-do="{name}"]'
+        if arg is not None:
+            selector += f'[data-arg="{arg}"]'
+        loc(selector).first.click()
+
+    def control(key):
+        return loc(f'[data-key="{key}"]')
+
+    def select(text, match, secondary=False):
+        loc("#picker-query").fill(text)
+        choices = loc(".choice").filter(has_text=match)
+        assert choices.count() == 1, (text, choices.all_inner_texts())
+        choices.locator(f'[data-secondary="{str(secondary).lower()}"]').click()
+
+    button("tab", "groups")
+    button("new", "groups")
+    assert control("health").input_value() == control("maxHealth").input_value() == "3"
+    assert control("canSurviveWithoutUC").input_value() == "true"
+    assert loc("#total-points").inner_text() == "棋子总分 0"
+    button("formationDesign")
+    assert loc(".choice").count() == 19
+    select("旅属拆分炮兵", "炮兵")
+    assert control("canSurviveWithoutUC").input_value() == "true"
+    assert control("maxAP").input_value() == "3"
+    control("canSurviveWithoutUC").select_option("false")
+    control("minUnitPoints").fill("0")
+    control("minUnitPoints").press("Tab")
+    button("unit")
+    country = loc("#picker-country")
+    country.select_option("TW")
+    loc("#picker-query").fill("M998 CV")
+    assert loc(".choice").count() > 0
+    country.select_option("SA")
+    assert loc(".choice").count() == 0
+    country.select_option("CHI")
+    loc("#picker-load").select_option("loaded")
+    select("#18881 WZ-551", "LÙ ZHÀNDUÌ '90 ＋ WZ-551")
+    button("unit", "")
+    assert country.input_value() == "CHI"
+    loc("#picker-load").select_option("loaded")
+    select("Z-9 HJ-8", "TYPE 071 ＋ 2x Z-9 HJ-8 [DECK]")
+    control("units/1/count").fill("4")
+    control("units/1/level").select_option("3")
+    button("formationModel")
+    loc("#picker-load").select_option("loaded")
+    select("Z-9 HJ-8", "TYPE 071 ＋ 2x Z-9 HJ-8 [DECK]", True)
+    assert loc(".model-title").inner_text().endswith("#162533")
+    button("formationModel")
+    country.select_option("US")
+    select("尼米兹", "尼米兹号")
+    button("save")
+    loc("#status").filter(has_text="已保存").wait_for()
+    g = json.loads(path.read_bytes())["groups"][-1]
+    assert g["appearance"] == {"kind": "mesh", "id": 114319, "name": "尼米兹号"}
+    assert g["minUnitPoints"] == 0 and g["canSurviveWithoutUC"] is False
+    assert [(u["unitId"], u["transportId"], u["count"], u["level"]) for u in g["units"]] == [
+        (18881, 20160, 1, 1), (162545, 162533, 4, 3)]
+    page.reload()
+    button("tab", "groups")
+    button("groups", g["id"])
+    assert "TYPE 071 ＋ 2x Z-9 HJ-8" in loc("#panel").inner_text()
+    assert "尼米兹号" in loc(".model-title").inner_text()
+    assert control("canSurviveWithoutUC").input_value() == "false"
+    group_count = len(json.loads(path.read_bytes())["groups"])
+    button("formationSave")
+    loc("#design-name").fill("混编测试")
+    loc("#design-submit").click()
+    loc("#library").wait_for(state="hidden")
+    saved = json.loads(path.read_bytes())
+    preset, = saved["formationTemplates"]
+    assert preset["name"] == "混编测试" and preset["units"] == g["units"]
+    assert preset["appearance"] == g["appearance"] and preset["canSurviveWithoutUC"] is False
+    assert not {"zone", "arrival", "ai"}.intersection(preset)
+    assert len(saved["groups"]) == group_count
+    page.reload()
+    button("tab", "groups")
+    button("formationNew")
+    loc("[data-apply]").click()
+    assert control("name").input_value() == "混编测试"
+    assert control("canSurviveWithoutUC").input_value() == "false"
+    control("units/1/count").fill("7")
+    button("save")
+    loc("#status").filter(has_text="已保存").wait_for()
+    saved = json.loads(path.read_bytes())
+    assert saved["groups"][-1]["id"] not in (g["id"], preset["id"])
+    assert saved["groups"][-1]["units"][1]["count"] == 7
+    assert saved["formationTemplates"][0]["units"][1]["count"] == 4
+    assert saved["groups"][-2]["units"][1]["count"] == 4
+    button("formationLibrary")
+    loc("[data-apply]").click()
+    assert control("units/1/count").input_value() == "4"
+    button("formationLibrary")
+    page.once("dialog", lambda d: d.accept())
+    loc("[data-drop]").click()
+    loc("#library-close").click()
+    button("save")
+    loc("#status").filter(has_text="已保存").wait_for()
+    assert not json.loads(path.read_bytes())["formationTemplates"]
+    button("undo")
+    assert "我的模板 · 1" in loc("#panel").inner_text()
+    total = loc("#total-points")
+    points = control("minUnitPoints")
+    percent = control("minUnitPercent")
+    assert total.inner_text() == "棋子总分 1,715"
+    assert loc("#main-points").inner_text() == "主单位 1,220"
+    percent.fill("25")
+    assert points.input_value() == "429"
+    control("units/1/count").fill("5")
+    assert total.inner_text() == "棋子总分 2,135"
+    assert points.input_value() == "534"
+    control("survivalBase").select_option("main")
+    assert points.input_value() == "380" and percent.input_value() == "25"
+    button("save")
+    loc("#status").filter(has_text="已保存").wait_for()
+    result = json.loads(path.read_bytes())["groups"][-1]
+    assert result["minUnitPoints"] == 380 and result["minUnitPercent"] == 25 and result["survivalBase"] == "main"
+    page.reload()
+    button("tab", "groups")
+    button("groups", result["id"])
+    assert percent.input_value() == "25" and points.input_value() == "380"
+    points.fill("760")
+    assert percent.input_value() == "50"
+    control("units/1/count").fill("4")
+    assert points.input_value() == "760" and percent.input_value() == "62.2951"
+    percent.fill("10")
+    button("removeUnit", "1")
+    assert total.inner_text() == "棋子总分 35" and points.input_value() == "2"
+    button("formationManual")
+    control("units/1/unit").fill("UNPRICED")
+    assert "未计价" in loc("#points-hint").inner_text() and points.input_value() == ""
+    button("removeUnit", "1")
+    assert points.input_value() == "2"
+    button("save")
+    loc("#status").filter(has_text="已保存").wait_for()
+    page.reload()
+    button("tab", "groups")
+    button("groups", g["id"])
+    button("formationStock")
+    assert "214" in loc("#picker-count").inner_text()
+    loc("#copy-roster").check()
+    select("#1268", "64. Panzer Rgt.")
+    assert control("minUnitPoints").input_value() == "1"
+    assert control("morale").input_value() == "6"
+    assert loc(".roster-card").count() > 2
+    assert "尼米兹号" in loc(".model-title").inner_text()
+    button("undo")
+    assert loc(".roster-card").count() == 2
+    button("formationClear")
+    assert "沿用" in loc(".model-title").inner_text()
+    control("canSurviveWithoutUC").select_option("")
+    control("minUnitPoints").fill("")
+    button("save")
+    loc("#status").filter(has_text="已保存").wait_for()
+    restored = next(r for r in json.loads(path.read_bytes())["groups"] if r["id"] == g["id"])
+    assert all(restored[k] is None for k in ("appearance", "minUnitPoints", "canSurviveWithoutUC"))
+    assert not errors, errors
+
+
 def main():
     from playwright.sync_api import sync_playwright
 
@@ -180,11 +346,12 @@ def main():
                 browser = pw.chromium.launch(channel="chrome", headless=True)
                 page = browser.new_page(viewport={"width": 1280, "height": 820})
                 exercise(page, f"http://127.0.0.1:{http.server_port}/", path)
+                exercise_formations(page, f"http://127.0.0.1:{http.server_port}/", path)
                 browser.close()
             finally:
                 http.shutdown()
                 thread.join()
-    print("AI editor browser checks passed")
+    print("AI and formation editor browser checks passed")
 
 
 if __name__ == "__main__":

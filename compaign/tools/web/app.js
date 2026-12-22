@@ -68,8 +68,7 @@ let zoom = 1,
   dx = 0,
   dy = 0,
   drag,
-  timer,
-  catalog = [];
+  timer;
 const find = (k, id) => doc[k].find((r) => r.id === id),
   selected = () => find("zones", zone);
 const dict = (k) => Object.fromEntries(doc[k].map((r) => [r.id, r.name]));
@@ -120,7 +119,7 @@ function restore(from, to) {
   if (!from.length) return;
   to.push(snapshot());
   doc = JSON.parse(from.pop());
-  if (tab === "ai" && (!item || find("groups", item))) {
+  if ((tab === "ai" || tab === "groups") && (!item || find("groups", item))) {
     if (item) zone = current().zone;
     else if (!selected()) zone = doc.zones[0].id;
     if (mode === "aiZones") mode = "pick";
@@ -225,7 +224,7 @@ const stats = [
   ["cohesion", "maxCohesion", "凝聚力"],
   ["health", "maxHealth", "生命值"],
 ];
-const statKeys = [...stats.flatMap((a) => a.slice(0, 2)), "moveCost", "restCost"];
+const statKeys = [...stats.flatMap((a) => a.slice(0, 2)), "moveCost", "restCost", "minUnitPoints"];
 function draw() {
   if (!doc) return;
   const { w, h, x, y, k, size, span } = screen();
@@ -390,7 +389,7 @@ function field(obj, key, label, choices = null, prefix = "") {
       .map(([k, v]) => `<option value="${esc(k)}" ${k === String(val) ? "selected" : ""}>${esc(v)}</option>`)
       .join("")}</select>`;
   else
-    html = `<input ${attr} ${key === "unit" ? 'list="catalog" placeholder="搜索或填自定义名称"' : ""} type="${typeof val === "number" ? "number" : "text"}" value="${esc(val)}" min="${key === "count" ? 1 : 0}">`;
+    html = `<input ${attr} type="${typeof val === "number" ? "number" : "text"}" value="${esc(val)}" min="${key === "count" ? 1 : 0}">`;
   return `<label>${label}${html}</label>`;
 }
 function routeModes(link) {
@@ -485,29 +484,24 @@ function transportView(g) {
 function groupView(g) {
   const stat = (key, label) =>
     `<label>${label}<input type="number" min="0" data-key="${key}" placeholder="沿用模板" value="${esc(g[key])}"></label>`;
-  let html =
+  return (
     field(g, "name", "编制名称") +
     row(
       field(g, "side", "阵营", sides),
       field(g, "arrival", "出场", { start: "开局在场", reserve: "预备 / 事件" }),
     ) +
     row(field(g, "zone", "所属区块", dict("zones")), field(g, "category", "编制大类", categories)) +
-    field(g, "template", "原版编制 ID（可留空）") +
+    formationOptions(g) +
     button("ai", `AI 行为 · ${g.ai.targets.length} 个目标 / ${g.ai.purchases.length} 条预购`, g.id, "full") +
     "<h3>开局状态</h3>" +
     stats.map(([base, max, label]) => row(stat(base, "开局" + label), stat(max, label + "上限"))).join("") +
     row(stat("moveCost", "移动消耗 · 行动力"), stat("restCost", "休整消耗 · 行动力")) +
+    field(g, "canSurviveWithoutUC", "允许无指挥单位存续", { "": "沿用模板", true: "允许", false: "不允许" }) +
     note("留空沿用模板或游戏默认值。填 0 表示明确设为零。") +
     transportView(g) +
-    note("单位列表为空时沿用模板。添加单位后以整份新清单为准。") +
-    "<hr>" +
-    heading("单位清单", button("unit", "＋ 单位"));
-  const levels = { 0: "新兵", 1: "受训", 2: "熟练", 3: "老练", 4: "精英" };
-  g.units.forEach((unit, i) => {
-    const f = (key, l, opts) => field(unit, key, l, opts, "units/" + i + "/");
-    html += `<div class="card">${f("unit", "单位 · 目录编号或名称")}${row(f("count", "数量"), f("level", "经验", levels), button("removeUnit", "移除", i, "danger"))}</div>`;
-  });
-  return html + field(g, "notes", "编制备注", "text");
+    rosterView(g) +
+    field(g, "notes", "编制备注", "text")
+  );
 }
 const conditions = {
   turn: "到达回合",
@@ -651,6 +645,7 @@ function inspector() {
   const r = find(tab, item);
   if (r)
     return (
+      (tab === "groups" ? scoreView(r) : "") +
       heading("编辑" + tabs[tab], button("tab", "返回列表", tab)) +
       `<div class="kicker">${r.id}</div>` +
       (tab === "groups" ? groupView(r) : ruleView(r)) +
@@ -663,7 +658,11 @@ function inspector() {
   );
   if (tab === "events")
     html += note("按回合、顺序升序执行，同序保留列表次序。用编制出场安排增援，用变量连接条件分支。");
-  if (tab === "groups") html += note("选中编制可编辑单位。预备编制由事件安排出场。");
+  if (tab === "groups") {
+    if (doc.formationTemplates.length)
+      html += button("formationNew", "从模板新建 · " + doc.formationTemplates.length, "", "full");
+    html += note("选中编制可编辑单位。预备编制由事件安排出场。");
+  }
   if (tab === "objectives") html += note("可设置前置目标、主线与支线、分数奖励及战役胜负。");
   let listItems = doc[tab].slice();
   if (tab === "events") listItems.sort((a, b) => a.turn - b.turn || a.order - b.order);
@@ -689,6 +688,7 @@ function render(keep = false) {
   tools();
   draw();
   panel.innerHTML = inspector();
+  if (tab === "groups" && item) showPoints(current());
   panel.scrollTop = keep ? scroll : 0;
   status();
 }
@@ -700,7 +700,7 @@ function current() {
       ? doc
       : find(tab, item);
 }
-function create(kind) {
+function create(kind, preset = null) {
   const common = {
     id: uid(kind[0]),
     name: "新" + tabs[kind],
@@ -754,6 +754,12 @@ function create(kind) {
           ai: { mode: null, targets: [], purchases: [] },
           category: "ground",
           ...Object.fromEntries(statKeys.map((k) => [k, null])),
+          health: 3,
+          maxHealth: 3,
+          minUnitPercent: null,
+          survivalBase: "total",
+          canSurviveWithoutUC: true,
+          appearance: null,
           transport: {
             mode: "none",
             initial: "base",
@@ -784,6 +790,9 @@ function create(kind) {
             points: 0,
             offer: "",
           };
+  if (kind === "groups" && preset) {
+    Object.assign(obj, portableDesign(preset), { name: preset.name, side: preset.side });
+  }
   remember();
   doc[kind].push(obj);
   tab = kind;
@@ -797,6 +806,7 @@ let moving = "";
 function updateField(input) {
   const key = input.dataset.key;
   if (!key || busy) return;
+  if (key === "minUnitPoints" || key === "minUnitPercent") return editThreshold(input);
   if (tab === "zones" && key === "zone") {
     locate(input.value);
     reset();
@@ -808,6 +818,7 @@ function updateField(input) {
     last = keys.pop();
   for (const k of keys) obj = obj[k];
   let val = input.type === "checkbox" ? input.checked : input.value;
+  if (key === "canSurviveWithoutUC") val = val === "" ? null : val === "true";
   const numeric =
     key === "ai/mode" || (tab === "groups" && [...statKeys, "loadCost", "unloadCost"].includes(last));
   if (numeric && val === "") val = null;
@@ -816,6 +827,7 @@ function updateField(input) {
     if (input.value === "" || !Number.isSafeInteger(val) || val < Number(input.min) || val > 2147483647) {
       toast("请填写有效整数", true);
       input.value = obj[last];
+      if (tab === "groups") previewPoints(input);
       return;
     }
   }
@@ -823,14 +835,7 @@ function updateField(input) {
   remember();
   obj[last] = val;
   if (mode === "paint" && key === "side") paintSide = val;
-  if (
-    tab === "groups" &&
-    last === "category" &&
-    ["amphibious", "transportShip", "transportPlane", "airborne"].includes(val)
-  ) {
-    obj.transport.mode = ["amphibious", "transportShip"].includes(val) ? "sea" : "air";
-    obj.transport.initial = ["transportShip", "transportPlane"].includes(val) ? "loaded" : "base";
-  }
+  if (tab === "groups" && last === "category") setTransportDefaults(obj);
   if (key === "transport/mode" && val === "none") {
     obj.returnGroup = "";
     obj.initial = "base";
@@ -840,6 +845,7 @@ function updateField(input) {
   if (last === "action" && val !== "spawn") obj.group = "";
   if (last === "action" && !["lock", "unlock"].includes(val)) obj.offer = "";
   if (tab === "groups" && last === "zone") zone = val;
+  if (tab === "groups" && item) showPoints(current());
   if (input.tagName === "SELECT" || input.type === "checkbox") render(true);
   else {
     if (last === "title") $("title").value = val;
@@ -852,6 +858,7 @@ function updateField(input) {
     }
   }
 }
+panel.oninput = (e) => previewPoints(e.target);
 panel.onchange = (e) => (e.target.dataset.ai ? run(() => aiChange(e.target)) : updateField(e.target));
 $("title").onchange = (e) => {
   if (!doc || busy || doc.title === e.target.value) return;
@@ -924,6 +931,7 @@ function load(project) {
 }
 async function act(action, arg) {
   if (action.startsWith("ai")) return aiAction(action, arg);
+  if (action.startsWith("formation")) return formationAction(action, arg);
   switch (action) {
     case "save": {
       const data = await request("save", { project: doc, revision });
@@ -1078,13 +1086,7 @@ async function act(action, arg) {
       break;
     }
     case "unit":
-      remember();
-      current().units.push({ unit: "", count: 1, level: 1 });
-      render(true);
-      panel
-        .querySelectorAll("input[list]")
-        .item(current().units.length - 1)
-        .focus();
+      openPicker("unit", arg);
       break;
     case "removeUnit":
       remember();
@@ -1107,7 +1109,7 @@ $("file").onchange = (e) =>
     load(data.project);
   });
 window.addEventListener("keydown", (e) => {
-  if ($("stack").open) return;
+  if (document.querySelector("dialog[open]")) return;
   let action;
   const editing = e.target.matches("input,textarea,select");
   if (e.ctrlKey || e.metaKey) {
@@ -1287,19 +1289,11 @@ window.onbeforeunload = (e) => {
 };
 request("open")
   .then((data) => {
+    if (Array.isArray(data.catalog)) throw Error("服务版本已更新，请重新打开 RDCampaignEditor.cmd");
     doc = data.project;
     revision = data.revision;
     saved = snapshot();
-    catalog = data.catalog;
-    const dataList = document.createElement("datalist");
-    dataList.id = "catalog";
-    dataList.innerHTML = catalog
-      .map(
-        ([id, country, name, debug]) =>
-          `<option value="${esc("#" + id + " " + country + " " + (name || debug))}">${esc(debug)}</option>`,
-      )
-      .join("");
-    document.body.append(dataList);
+    indexCatalog(data.catalog);
     zone = doc.zones.find((z) => z.source === "Fujian" || z.source === "350400")?.id || doc.zones[0].id;
     reset();
   })

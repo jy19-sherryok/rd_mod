@@ -87,7 +87,9 @@ class CampaignTests(unittest.TestCase):
         self.assertIn("$/M3D/Scene/" + ub.UB_CONTEXT, member(r"scenarioalternative1\clustermap").strings)
         exports = taipei.symbols(arc.get(ub.SCENE), "EXPR", namespace=("M3D", "Scene"))
         scene = ub.editor(arc.get(ub.SCENE))
-        read = lambda i: scene.template.read(i)[0]
+        def read(i):
+            return scene.template.read(i)[0]
+
         self.assertEqual(read(998)["Flags"], [{"ref": 44}])
         flags = read(exports[ub.UB_CONTEXT])["Flags"]
         self.assertEqual(flags[0], {"ref": 44})
@@ -186,6 +188,7 @@ class CampaignTests(unittest.TestCase):
                 (123.82, 24.32, 1),
                 (121.98, 20.45, 1),
                 (119, 23.5, 0),
+                (120.069, 23.49, 0),  # removed Chiayi sandbar
                 (121.84, 20.76, 1),
                 (121.9, 20.59, 0),
                 (121.86, 20.31, 1),
@@ -194,6 +197,31 @@ class CampaignTests(unittest.TestCase):
                 (124, 24.4, 0),
             ]:
                 self.assertEqual(im.getpixel(pixel(lon, lat, im.height)), label)
+
+    def test_formation_catalog(self):
+        from campaign_catalog import _read
+
+        root = ub.DIST / ub.TIER
+        catalog = _read(root / "NDF_Win.dat", root / "ZZ_Win.dat", ())
+        cards = {u["id"]: u for u in catalog["units"]}
+        presets = {p["id"]: p for p in catalog["presets"]}
+        self.assertEqual(len(presets), 214)
+        self.assertEqual(len(catalog["models"]), 7)
+        self.assertEqual(cards[156167]["country"], "TW")
+        self.assertEqual(cards[18881]["name"], "LÙ ZHÀNDUÌ '90")
+        self.assertIn(20160, cards[18881]["transports"])
+        self.assertIn(162533, cards[162545]["transports"])
+        self.assertEqual(presets[171]["stats"]["minUnitPoints"], 2500)
+        self.assertIsNone(presets[1999]["stats"]["canSurviveWithoutUC"])
+        self.assertTrue({95, 132, 150, 152}.issubset(catalog["inherited"]))
+        for preset in presets.values():
+            self.assertNotIn("SKW_", preset["name"])
+            for uid, tid, levels in preset["roster"]:
+                self.assertEqual(len(levels), 5)
+                self.assertIsNotNone(cards[uid]["price"])
+                if tid:
+                    self.assertIn(tid, cards[uid]["transports"] + cards[uid].get("campaignTransports", []))
+                    self.assertIsNotNone(cards[tid]["price"])
 
     def test_counters(self):
         arc = ub.Edat(ub.DIST / ub.TIER / "NDF_Win.dat")
@@ -328,7 +356,7 @@ class CampaignTests(unittest.TestCase):
         self.assertFalse(any("Hawaii" in p[:2] for p in self.paths))
         from project import template
         links = template()["links"]
-        self.assertEqual(len(self.paths), 144)
+        self.assertEqual(len(self.paths), 143)
         self.assertEqual(len(self.sites), 47)
         self.assertLess(
             sh.box(0, 0, WIDTH, WORLD)

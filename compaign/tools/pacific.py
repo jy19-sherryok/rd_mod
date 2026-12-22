@@ -76,6 +76,10 @@ def apply_plan(doc):
             id="g" + group, template=group, zone=zone, name=label, side="blue",
             category=category, arrival="start", units=[], notes="", ap=ap, maxAP=ap,
         ))
+    # Keep the geographic input vertices stable until the indexed cuts have
+    # been replayed. The 2C/2D boundary now continues through the old sandbar.
+    chiayi = lookup(doc, "zones")["z10"]
+    chiayi["geometry"] = mapping(max(sh.get_parts(shape(chiayi["geometry"])), key=lambda p: p.area))
     expand_okinawa(doc)
     round_hawaii(doc)
     fill_defaults(doc)
