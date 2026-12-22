@@ -1,5 +1,7 @@
 # J-16D / J-15D 空中电子战
 
+新版平衡讨论见[复杂电磁环境的 PvP 数值提案](EW_BALANCE.md)。下文记录原有机制。
+
 本地开发层最初为 `0.12.0-air-ew-dev`，位于SX250 EW上方。
 现已纳入[0.18整合分发包](FRIEND_TEST_PACKAGE.md)。
 
