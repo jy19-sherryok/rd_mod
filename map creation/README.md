@@ -30,7 +30,9 @@
 
 在单人遭遇战中选择 Conquest，地图列表末尾的 Taipei Core 为 3v3。东西两侧各一处开局部署区，各一条陆军和一条空军增援线。松山机场为独立的两分占领区，游戏显示 CENTER。地图和战役入口分开维护。
 
-[游戏地表预览](build/terrain-colour.png) 反映安装版远近景的配色。游戏内采用原版亚洲树林和城市沥青材质。网页的简化体块、彩色轮廓和公路线条用于编辑。安装版的材质、批次和检查数据见[战斗地图记录](../development/docs/combat_map_creation.md)。
+[游戏地表预览](build/terrain-colour.png) 反映安装版远近景的配色。主城区平整后再铺设道路，两岸引道共享桥面标高。游戏内引用原版亚洲住宅、竹林、柚木和茂密林。路面使用台北专用深色沥青和原版城市道路法线。网页采用简化体块、彩色轮廓和公路线条。安装版的材质、批次和检查数据见[战斗地图记录](../development/docs/combat_map_creation.md)。
+
+河岸整平版的编辑底图为 `taipei-c557ecbded9a2e4a`。上一个版本保存在本机 `build/before-grading` 中。重新打开编辑器后再画新笔触，避免把旧地形的高度编辑直接套到新图上。
 
 ## 重建
 
@@ -57,6 +59,8 @@ python -B "$tool/compat.py"
 python -B "$tool/core_scenario.py"
 ```
 
-在 WGRD Mod Toolkit 的独立 `taipei_core` 模组中导入 `imports/taipei_core/compat`，显示名称用 Taipei Core。更新时指向同一张自制图。将 `imports/taipei_core/scenario` 绑定到该图并发布。仅使用 Append。原始 Repack 可能自动启用未合并战役的输出，先还原之前的加载顺序，把本次生成的游戏目录 `mods/taipei_core` 移至本机备份。保留工作区的 `.dist`。
+在 WGRD Mod Toolkit 的独立 `taipei_core` 模组中导入 `imports/taipei_core/compat`，显示名称用 Taipei Core。更新时指向同一张自制图。将 `imports/taipei_core/scenario` 绑定到该图并发布。仅使用 Append。
+
+**Repack 会自动启用独立地图，和当前战役叠加会导致游戏启动崩溃。** 先关闭游戏，运行 `python -B "$tool/deploy.py" guard-repack`，保持该窗口开启，再在 Toolkit 点 Repack。此命令等待一次打包，最长 15 分钟。识别到本工程的独立输出后，它恢复加载顺序并将独立包和当时的列表移入 `build/isolated-map-*/`。如果打包已结束且出现重复加载，也可以直接运行该命令。确认显示 `Standalone map isolated`，保留工作区的 `.dist`。该检查不常驻，直接用 Toolkit 重打包仍可能启用重复层。
 
 在《红龙》关闭时运行 `python -B "$tool/deploy.py" assemble`。这一步读取 `compaign/build/unfinished-business` 的战役构建结果、地图打包结果和地图源清单，生成 `build/combined`。本机加载器无法同时启用两层 Append，因此地图与战役共用 `unfinished_business` 这一层。用 `python -B "$tool/deploy.py" enable` 备份并启用，`python -B "$tool/deploy.py" verify` 复核安装。`build/audit.json` 和 `build/bridges-converted.json` 为离线回读。重新发布战役后需再次执行这三步。安装前的归档及哈希清单位于 `build/install-*/`，原始战役构建结果保持独立。

@@ -1,4 +1,4 @@
-"""Remove only collapsed XY faces from the import copy of baked surface water."""
+"""Weld sub-grid edges and remove collapsed XY faces in the water import copy."""
 
 import struct
 import numpy as np
@@ -64,6 +64,14 @@ def cleaned_water(raw, expected_height=None):
         tri = np.frombuffer(
             o, dtype="<u" + str(stride), count=n, offset=ib[10][0] + 4
         ).reshape(-1, 3)
+        # Two distinct source coordinates can quantize to one native vertex.
+        # Weld the whole edge (at most 0.22 m), including neighbouring faces.
+        for left, right in zip(tri.T, np.roll(tri, 1, axis=1).T):
+            tiny = np.linalg.norm(v[left] - v[right], axis=1) <= 16
+            if tiny.any():
+                tri = tri.copy()
+                for a, b in zip(left[tiny], right[tiny]):
+                    tri[tri == max(a, b)] = min(a, b)
         a, b, c = v[tri].transpose(1, 0, 2)
         valid = np.cross(b - a, c - a)[:, 2] != 0
         dropped += int((~valid).sum())

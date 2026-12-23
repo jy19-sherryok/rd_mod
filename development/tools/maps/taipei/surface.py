@@ -50,7 +50,8 @@ def ground():
             cv2.polylines(masks["bridge"], [points], False, 255, 4, cv2.LINE_AA)
     # Map cover into the dry green / ochre range of the stock Asia maps.
     z = np.asarray(Image.open(OUT / "Taipei/HeightMap.png")) * (686 / 65535)
-    wet = cv2.resize(np.uint8(z < 35), (W, H), interpolation=cv2.INTER_NEAREST)
+    elevation = cv2.resize(z.astype("f4"), (W, H), interpolation=cv2.INTER_LINEAR)
+    wet = np.uint8(elevation < 35)
     rgb = np.asarray(Image.open(OUT / "Taipei/Div_map.webp").convert("RGB"))
     sat = np.asarray(Image.open(OUT / "satellite.jpg").convert("RGB"))
     sat = np.pad(sat, ((18, 18), (130, 130), (0, 0)), mode="reflect")
@@ -76,22 +77,39 @@ def ground():
         alpha = layer[:, :, None].astype("f4") * (strength / 255)
         src[:] += (np.float32(color) - src) * alpha
 
-    shade(cv2.GaussianBlur(masks["trees"], (0, 0), 2), [48, 64, 26], 0.84)
-    shade(masks["town"], [110, 97, 80], 0.78)
-    src += cv2.resize(detail, (W, H), interpolation=cv2.INTER_LINEAR)[:, :, None] * 0.46
-    src += np.random.default_rng(1337).standard_normal((H, W, 1), dtype="f4") * 6
+    # Stock Marine_3 uses separate soils at the treeline, in town and at the
+    # waterline. Generate transitions for the local terrain and building masks.
+    rng = np.random.default_rng(1337)
+    patches = cv2.resize(
+        rng.standard_normal((512, 768), dtype="f4"),
+        (W, H),
+        interpolation=cv2.INTER_CUBIC,
+    )
+    outskirts = cv2.GaussianBlur(masks["town"], (0, 0), 11)
+    fringe = cv2.GaussianBlur(masks["trees"], (0, 0), 10)
+    shade(outskirts, [133, 120, 93], 0.64)
+    shade(fringe, [84, 82, 46], 0.75)
+    shade(cv2.GaussianBlur(masks["trees"], (0, 0), 2), [55, 62, 32], 0.89)
+    shade(masks["town"], [114, 106, 93], 0.88)
+    # Bedrock on steep hillsides, a muted gravel strip along the low banks.
+    dy, dx = np.gradient(z.astype("f4"))
+    rock = np.clip((np.hypot(dx, dy) - 1.45) / 2, 0, 1)
+    shade(cv2.resize(rock, (W, H)) * 255, [103, 94, 78], 0.74)
+    bank = np.clip((37.6 - elevation + patches * 0.23) / 2.3, 0, 1)
+    shade(bank * 255, [145, 128, 94], 0.87)
+    src += cv2.resize(detail, (W, H), interpolation=cv2.INTER_LINEAR)[:, :, None] * 0.29
+    src += patches[:, :, None] * 4
+    src += rng.standard_normal((H, W, 1), dtype="f4") * 6
     # Dry verges frame asphalt. Roads here are clipped to the actual native bridge approaches.
     edge = cv2.dilate(
         masks["road"], cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
     )
-    shade(edge, [154, 142, 100], 0.53)
+    shade(edge, [120, 111, 90], 0.45)
     shade(masks["road"], [65, 60, 54], 0.94)
     shade(masks["airport"], [71, 73, 68])
-    shoal = cv2.distanceTransform(wet, cv2.DIST_L2, 5)
-    src[wet > 0] = np.float32([25, 49, 46]) + np.exp(
-        -shoal[wet > 0, None] / 5
-    ) * np.float32([49, 39, 20])
-    shade(masks["bridge"], [105, 98, 81])
+    shoal = cv2.GaussianBlur(cv2.distanceTransform(wet, cv2.DIST_L2, 5), (0, 0), 1.5)
+    shade(255 * (1 - np.exp(-shoal / 3.5)), [25, 49, 46])
+    shade(masks["bridge"], [65, 60, 54], 0.98)
     result = Image.fromarray(src.clip(4, 213).astype("u1"))
     result.resize((1200, 800), Image.Resampling.LANCZOS).save(
         OUT / "terrain-colour.png"

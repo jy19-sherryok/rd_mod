@@ -135,9 +135,14 @@ def terrain(groups):
                     )
     color = Image.fromarray(np.uint8(colors.clip(0, 255)))
     color.save(OUT / "terrain.jpg", quality=94, subsampling=0)
+    water.astype("u1").tofile(OUT / "water.u8")
+    return z, water, air, parks, urban, trees, color
+
+
+def editor_height(z):
     # Grid samples are at vertices, including both edge rows and columns.
     grid = cv2.remap(
-        z,
+        np.maximum(0, z),
         *np.meshgrid(
             np.linspace(-0.5, NX - 0.5, GX, dtype="f4"),
             np.linspace(-0.5, NY - 0.5, GY, dtype="f4"),
@@ -146,8 +151,6 @@ def terrain(groups):
         borderMode=cv2.BORDER_REPLICATE,
     )
     grid.astype("<f4").tofile(OUT / "terrain.f32")
-    water.astype("u1").tofile(OUT / "water.u8")
-    return z, water, air, parks, urban, trees, color
 
 
 def road_layer(groups):
@@ -167,7 +170,7 @@ def road_layer(groups):
     return roads
 
 
-def native_textures(z, water, color, roads):
+def native_textures(z, color, roads):
     # Fit the same capture inside the 3x2 grid with non-playable margins.
     def padded(im, w, h):
         pad = round(h * MARGIN / (H + MARGIN * 2))
@@ -179,10 +182,7 @@ def native_textures(z, water, color, roads):
             )
         )
 
-    bed = cv2.distanceTransform(water.astype("u1"), cv2.DIST_L2, 5)
-    heights = np.where(water, np.maximum(0, 27 - 6 * bed), 35 + z * 0.51)
-    heights = soften(heights, 1.35)
-    heights[bed > 7] = 0
+    heights = 35 + soften(z, 0.65) * 0.51
     hm = Image.fromarray(
         np.round(heights / 686 * 65535).clip(0, 65535).astype("uint16")
     )
@@ -237,7 +237,7 @@ def native_textures(z, water, color, roads):
     }
 
 
-def native_items(roads, sites, groups, trees, water):
+def native_items(roads, sites, groups, trees, water, river, spans):
     import zstandard
 
     sys.path[:0] = [
@@ -268,17 +268,7 @@ def native_items(roads, sites, groups, trees, water):
 
     zones = sites
     housing(items, world, zones)
-    from rasterio.features import shapes
-
-    river = geo.union_all(
-        [
-            geo.geometry.shape(p).simplify(6)
-            for p, k in shapes(water.astype("u1"), mask=water, transform=LOCAL)
-            if k
-        ]
-    )
-
-    bridges = roads_and_bridges(items, world, roads, river)
+    bridges = roads_and_bridges(items, world, roads, river, spans)
     for x, y in json.loads((NATIVE / "water.json").read_text()):
         items.point("WaterBody_Mark", x, y, 35 * 215)
     for track in groups["runway"] + groups["taxiway"]:
@@ -330,13 +320,26 @@ def build():
         groups[kind].extend(geo.get_parts(geo.from_wkb(hexdata)))
     roads = road_layer(groups)
     z, water, air, parks, urban, trees, color = terrain(groups)
-    from city import layout, thin_roads
+    from city import crossings, layout, thin_roads
+    from grading import earthworks
+    from rasterio.features import shapes
 
     sites = layout(roads, z, water, air, parks, urban)
     original_count = len(roads)
     roads = thin_roads(roads, sites)
-    native = native_textures(z, water, color, roads)
-    report, zones = native_items(roads, sites, groups, trees, water)
+    river = geo.union_all(
+        [
+            geo.geometry.shape(p).simplify(6)
+            for p, k in shapes(water.astype("u1"), mask=water, transform=LOCAL)
+            if k
+        ]
+    )
+    spans = crossings(roads, river)
+    decks = [d.coords for pieces in spans.values() for a, b, d in pieces]
+    z = earthworks(z, water, air, roads, decks)
+    editor_height(z)
+    native = native_textures(z, color, roads)
+    report, zones = native_items(roads, sites, groups, trees, water, river, spans)
     report.update(native)
     report["before_thinning"] = original_count
     report["stage"] = (

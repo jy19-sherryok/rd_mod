@@ -6,8 +6,11 @@ import os
 import shutil
 import struct
 import subprocess
+import sys
+import tempfile
 import time
 import uuid
+from pathlib import Path
 from bake import IMPORT, OUT
 from edat_create import create
 from ndf_source import Builder
@@ -26,6 +29,83 @@ MENU = r"pc\ndf\patchable\misc\globals.ndfbin"
 LABEL = "#3vs3 Taipei Core"
 SLOT = "TModernWarfareMultiMapInfo"
 REVISION = "131547"
+RAW = "taipei_core"
+
+
+def check_order(mods):
+    active = (mods / "load_order.txt").read_text(encoding="utf-8-sig").splitlines()
+    if RAW in active and MOD in active:
+        raise RuntimeError(
+            "Both Taipei Core and the campaign are active. Close the game and run "
+            "deploy.py guard-repack to isolate the Toolkit output."
+        )
+    if active != ["ztz85iia_model_probe", MOD]:
+        raise RuntimeError(f"Unexpected load order: {active!r}")
+
+
+def isolate_repack(mods, dist, output):
+    """Remove only the known Toolkit append, preserving the original prefix bytes."""
+    order = mods / "load_order.txt"
+    data = order.read_bytes()
+    active = data.decode("utf-8-sig").splitlines()
+    if active == ["ztz85iia_model_probe", MOD]:
+        return None
+    if active != ["ztz85iia_model_probe", MOD, RAW]:
+        raise RuntimeError(f"Unexpected load order, left intact: {active!r}")
+    raw = mods / RAW
+    if raw.resolve() != mods.resolve() / RAW:
+        raise RuntimeError("Refusing to move a redirected mod directory")
+    manifest = (raw / "mod.json").read_bytes()
+    meta = json.loads(manifest)
+    if (
+        manifest != (dist / "mod.json").read_bytes()
+        or meta.get("name") != RAW
+        or meta.get("delivery") != "append"
+    ):
+        raise RuntimeError("Unexpected standalone Taipei package, left intact")
+    folder = output / f"isolated-map-{time.time_ns()}"
+    folder.mkdir()
+    (folder / order.name).write_bytes(data)
+    prefix = b"".join(data.splitlines(keepends=True)[:-1])
+    with tempfile.NamedTemporaryFile(dir=mods, delete=False) as staged:
+        staged.write(prefix)
+    try:
+        if order.read_bytes() != data:
+            raise RuntimeError("Load order changed during repack")
+        os.replace(staged.name, order)
+    finally:
+        Path(staged.name).unlink(missing_ok=True)
+    check_order(mods)
+    raw.rename(folder / RAW)
+    return folder
+
+
+def guard_repack():
+    """One-shot guard for the explicit Toolkit Repack step, never run by tests."""
+    if (
+        "wargame3.exe"
+        in subprocess.check_output(
+            ["tasklist", "/FI", "IMAGENAME eq WarGame3.exe"], text=True
+        ).lower()
+    ):
+        raise RuntimeError("Exit Red Dragon before repacking")
+    print("Waiting for one Taipei Core Repack. Keep this window open.", flush=True)
+    deadline = time.monotonic() + 900
+    while time.monotonic() < deadline:
+        # The Toolkit writes the package and its registration in separate steps.
+        if (
+            not (GAME / "mods" / RAW / "mod.json").is_file()
+            or not (DIST / "mod.json").is_file()
+        ):
+            time.sleep(0.25)
+            continue
+        time.sleep(0.5)
+        folder = isolate_repack(GAME / "mods", DIST, OUT)
+        if folder:
+            print("Standalone map isolated:", folder)
+            return
+        time.sleep(0.25)
+    raise TimeoutError("No Taipei Core Repack detected within 15 minutes")
 
 
 def compressed_table(data):
@@ -322,12 +402,12 @@ def assemble():
     (BUNDLE / world).parent.mkdir(exist_ok=True, parents=True)
     from visual import apply, minimap
 
-    apply(maps[0], BUNDLE / world)
+    road = apply(maps[0], BUNDLE / world)
     for file in ["ZZ_1.dat", "ZZ_2.dat"]:
         archive = Edat(dist / file)
         assert archive.entries and all(maps[0].stem in k for k in archive.entries)
         if file == "ZZ_2.dat":
-            minimap(archive, folder / file)
+            minimap(dist / file, folder / file, road)
         else:
             shutil.copy2(dist / file, folder / file)
     manifest = json.loads((UB.parent / "mod.json").read_text())
@@ -473,9 +553,7 @@ def activate():
             ["tasklist", "/FI", "IMAGENAME eq WarGame3.exe"], text=True
         ).lower()
     )
-    order = GAME / "mods/load_order.txt"
-    active = order.read_text(encoding="utf-8-sig").splitlines()
-    assert active == ["ztz85iia_model_probe", MOD], active
+    check_order(GAME / "mods")
     dest = GAME / "mods" / MOD
     record = CAMPAIGN / "installed.json"
     hashes = json.loads(record.read_text())
@@ -531,11 +609,12 @@ def activate():
 
 
 if __name__ == "__main__":
-    import sys
-
-    if sys.argv[1] == "assemble":
+    if sys.argv[1] == "guard-repack":
+        guard_repack()
+    elif sys.argv[1] == "assemble":
         assemble()
     elif sys.argv[1] == "enable":
         activate()
     elif sys.argv[1] == "verify":
+        check_order(GAME / "mods")
         check(GAME / "mods" / MOD)

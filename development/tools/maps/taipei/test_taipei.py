@@ -11,6 +11,44 @@ from editor import OUT, divide, validate, write_edits
 import shapely as geo
 
 
+class RepackTests(unittest.TestCase):
+    def test_repack_only_removes_known_duplicate(self):
+        from deploy import check_order, isolate_repack
+
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp)
+            mods, dist = work / "mods", work / "dist"
+            raw = mods / "taipei_core"
+            raw.mkdir(parents=True)
+            dist.mkdir()
+            order = mods / "load_order.txt"
+            baseline = b"ztz85iia_model_probe\r\nunfinished_business\r\n"
+            order.write_bytes(baseline)
+            self.assertIsNone(isolate_repack(mods, dist, work))
+            duplicate = baseline + b"taipei_core\r\n"
+            order.write_bytes(duplicate)
+            with self.assertRaises(RuntimeError):
+                check_order(mods)
+            manifest = b'{"name":"taipei_core","delivery":"append"}'
+            (raw / "mod.json").write_bytes(manifest)
+            (dist / "mod.json").write_bytes(b"{}")
+            with self.assertRaises(RuntimeError):
+                isolate_repack(mods, dist, work)
+            self.assertEqual(order.read_bytes(), duplicate)
+            (dist / "mod.json").write_bytes(manifest)
+            order.write_bytes(duplicate + b"another_mod\r\n")
+            with self.assertRaises(RuntimeError):
+                isolate_repack(mods, dist, work)
+            self.assertEqual(order.read_bytes(), duplicate + b"another_mod\r\n")
+            order.write_bytes(duplicate)
+            archived = isolate_repack(mods, dist, work)
+            self.assertEqual((archived / order.name).read_bytes(), duplicate)
+            self.assertEqual((archived / raw.name / "mod.json").read_bytes(), manifest)
+            self.assertEqual(order.read_bytes(), baseline)
+            self.assertFalse(raw.exists())
+            check_order(mods)
+
+
 class EditTests(unittest.TestCase):
     def setUp(self):
         self.level = dict(
@@ -82,6 +120,39 @@ class EditTests(unittest.TestCase):
 
 @unittest.skipUnless((OUT / "map.json").exists(), "local draft required")
 class SourceTests(unittest.TestCase):
+    def test_profiles(self):
+        from PIL import Image
+        import cv2
+        import numpy as np
+
+        meta = json.loads((OUT / "Taipei/source.json").read_text())
+        terrain = np.array(Image.open(OUT / "Taipei/HeightMap.png")).astype("f4")
+        terrain *= 686 / 65535
+        ends = np.array(meta["bridges"])
+        axis = ends[:, 1] - ends[:, 0]
+        axis /= np.linalg.norm(axis, axis=1)[:, None]
+        cross = np.column_stack([-axis[:, 1], axis[:, 0]])
+
+        def height(t, s):
+            xy = ends + axis[:, None, :] * [[-t], [t]] + cross[:, None, :] * s
+            uv = (xy + [meta["insetXMetres"], meta["insetYMetres"]]) * meta[
+                "worldUnitsPerMeter"
+            ] / 640 - 0.5
+            return cv2.remap(terrain, uv.astype("f4"), None, cv2.INTER_LINEAR)
+
+        self.assertEqual(len(ends), 44)
+        self.assertLess(np.ptp(height(0, 0), axis=1).max(), 0.1)
+        samples = np.stack(
+            [height(t, s) for t in (-4, 0, 10, 25, 40, 50) for s in (-12, 0, 12)]
+        )
+        self.assertGreater(samples.min(), 35)
+        self.assertLess(np.ptp(samples, axis=(0, 2)).max(), 0.9)
+        slope = np.hypot(*np.gradient(terrain)) / (
+            640 / meta["worldUnitsPerMeter"] * 0.51
+        )
+        self.assertLess(np.percentile(slope[750:1180, 1300:1900], 95), 0.025)
+        self.assertLess(np.percentile(slope[abs(terrain - 35) < 2], 95), 0.32)
+
     def test_openings(self):
         from PIL import Image
         import numpy as np
@@ -230,6 +301,7 @@ class CookedTests(unittest.TestCase):
         from bake import IMPORT
         from scenario_io import Edat, Ndf
         from formats import unpack_ndf
+        from visual import batches, symbols, records
         from PIL import Image
         import numpy as np
         import struct
@@ -250,18 +322,42 @@ class CookedTests(unittest.TestCase):
             self.assertEqual(source.get(k), actual.get(k))
         key = r"output\staticstickers_v02.spkpc"
         raw = actual.get(key)
-        head = struct.unpack_from("<55I", raw)
+        head, spans = batches(source.get(key))
         self.assertEqual(
-            struct.unpack_from("<6H", raw, head[28]), (0, 0, 447, 1, 448, 29)
+            list(struct.iter_unpack("<2H", raw[head[28] : head[28] + 12])),
+            [(0, 0), *spans[1:]],
         )
+        head = struct.unpack_from("<55I", raw)
         material = Ndf(unpack_ndf(raw[head[19] : head[19] + head[20]])[0])
         slots = dict(material.read(1)[0]["Textures"])
-        self.assertTrue(slots["OARTexture0"][0].endswith("/Route_Bitume_Urbaine.png"))
+        self.assertTrue(slots["OARTexture0"][0].endswith("/TaipeiCore_Road.png"))
+        self.assertTrue(slots["NormalMap"][0].endswith("/Route_Bitume_Urbaine_NM.png"))
         self.assertTrue(slots["SeparateAlpha"][0].endswith("/Alpha_Route02.png"))
         del raw
         scenery = actual.get(r"output\save.boobspc")
         self.assertIn(b"foret_luxuriante_procedural\x00", scenery)
         self.assertIn(b"foret_bambous_procedural\x00", scenery)
+        self.assertIn(b"foret_teck_procedural\x00", scenery)
+        names = symbols(scenery)
+        from collections import Counter
+
+        houses = Counter()
+        original = source.get(r"output\save.boobspc")
+        for offsets, words in records(scenery):
+            for at, word in zip(offsets, words):
+                if word & 8191 == 752 and names[word >> 13].startswith("house_type"):
+                    houses[names[word >> 13]] += 1
+                    self.assertEqual(
+                        original[at + 4 : at + 52], scenery[at + 4 : at + 52]
+                    )
+        self.assertEqual((len(houses), sum(houses.values())), (14, 3851))
+        self.assertEqual(houses, json.loads((OUT / "residences.json").read_text()))
+        compressed = actual.get(r"output\heightfieldhighdef.tgv_pc")
+        h = np.frombuffer(zlib.decompress(compressed[68:]), "<u2").reshape(2048, 3072)
+        source_z = np.asarray(Image.open(OUT / "Taipei/HeightMap.png")).astype(float)
+        # Engine height field uses 3.2768 game units per step and a 1000 unit bias.
+        expected = (source_z * (686 * 215 / 65535) + 1000) / 3.2768
+        self.assertLess(np.max(np.abs(h - expected)), 1.1)
 
         def decode(texture, level):
             count = struct.unpack_from("<H", texture, 24)[0]
@@ -292,6 +388,20 @@ class CookedTests(unittest.TestCase):
             saturations.append(saturation)
         self.assertLess(abs(saturations[0] - saturations[1]), 0.03)
         textures = Edat(base / "131547/ZZ_2.dat")
+        road = textures.get(
+            r"pc\texture\assets\2d\decors\asie\stickers\taipeicore_road.tgv"
+        )
+        self.assertEqual(road[28:37], b"DXT5_SRGB")
+        self.assertEqual(struct.unpack_from("<H", road, 24)[0], 9)
+        off = struct.unpack_from("<I", road, 56 + 8 * 4)[0]
+        rgb = np.array(
+            Image.frombytes(
+                "RGBA", (1024, 1024), zlib.decompress(road[off + 8 :]), "bcn", 3
+            )
+        )
+        self.assertTrue(37 < rgb[:, :, :3].mean() < 64)
+        self.assertGreater(rgb[511:513, :, :3].mean(), 85)
+        self.assertEqual(rgb[:, :, 3].min(), 255)
         mini = decode(
             textures.get(
                 next(k for k in textures.entries if k.endswith(r"\minimap.tgv"))
