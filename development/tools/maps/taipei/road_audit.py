@@ -1,12 +1,25 @@
-"""Check that each bridge axis is covered by the same component of the road graph."""
+"""Check every bridge axis against the largest connected road network."""
 
+from collections import Counter
 import json
 import struct
 from bake import OUT, GAME, NAME
 import numpy as np
 import shapely as geo
 from mapinfo import chunks
-from scenario_io import Edat
+from scenario_io import Edat, Ndf
+
+
+def source_roads():
+    ndf = Ndf((OUT / "Taipei/Items.sav").read_bytes())
+    roads = []
+    for item in ndf.read(0)[0]["Items"]:
+        if ndf.cls(item["ref"]) != "TSaveDescriptorItemPath":
+            continue
+        path = ndf.read(item["ref"])[0]
+        if path.get("SegmentSceneryDescriptors", [None])[0] == "Road":
+            roads.append(geo.LineString(np.asarray(path["Positions"])[:, :2]))
+    return geo.STRtree(roads)
 
 
 def verify(archive=None):
@@ -34,8 +47,10 @@ def verify(archive=None):
 
     for x, y in edges:
         roots[parent(y)] = parent(x)
+    main = Counter(parent(i) for i in range(n)).most_common(1)[0][0]
     lines = geo.linestrings(points[edges])
     tree = geo.STRtree(lines)
+    roads = source_roads()
     metadata = json.loads((OUT / "Taipei/source.json").read_text())
     scale = metadata["worldUnitsPerMeter"]
     details = []
@@ -43,15 +58,36 @@ def verify(archive=None):
         p, q = (
             np.array(bridge) + [metadata["insetXMetres"], metadata["insetYMetres"]]
         ) * scale
-        samples = geo.points(np.linspace(p, q, 21))
+        # Check the entire exit to its first junction, not just the span.
+        # Otherwise an older bake with identical bridge axes can pass.
+        arms = []
+        for end in (p, q):
+            matches = roads.query(geo.Point(end), predicate="dwithin", distance=1)
+            if len(matches) != 1:
+                raise ValueError(
+                    f"Bridge {i} has {len(matches)} approach roads at {end}"
+                )
+            arm = roads.geometries[matches[0]]
+            arms.append(geo.get_coordinates(arm.segmentize(10 * scale)))
+        samples = geo.points(np.vstack([np.linspace(p, q, 21), *arms]))
         near = tree.nearest(samples)
-        error = float(geo.distance(samples, lines[near]).max() / scale)
-        components = len({parent(edges[k, 0]) for k in near})
-        details.append(dict(index=i, components=components, max_error_m=error))
+        errors = geo.distance(samples, lines[near]) / scale
+        components = {parent(edges[k, 0]) for k in near}
+        details.append(
+            dict(
+                index=i,
+                components=len(components),
+                on_main=components == {main},
+                max_error_m=float(errors[:21].max()),
+                approach_error_m=float(errors[21:].max()),
+            )
+        )
     name = "converted" if archive else "source"
     (OUT / f"bridges-{name}.json").write_text(json.dumps(details, indent=2))
     failed = [
-        row for row in details if row["components"] != 1 or row["max_error_m"] > 10
+        row
+        for row in details
+        if not row["on_main"] or max(row["max_error_m"], row["approach_error_m"]) >= 10
     ]
     print(
         name,
@@ -63,6 +99,8 @@ def verify(archive=None):
         "outside tolerance",
         failed[:2],
     )
+    if not details or failed:
+        raise ValueError(f"{name}: bridge or approach outside primary road network")
     return details
 
 

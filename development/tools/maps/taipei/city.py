@@ -5,7 +5,7 @@ import cv2
 import numpy as np
 import shapely as geo
 from shapely import affinity
-from shapely.ops import substring, split
+from shapely.ops import split
 from extract import WIDTH as W, HEIGHT as H
 
 
@@ -203,90 +203,17 @@ def crossings(roads, water):
     return by_id
 
 
-def cut_spurs(segments, ramps, water):
-    """Stop redundant parallel carriageways at the last junction before water."""
-    lines = [line for desc, line in segments] + ramps
-    tree = geo.STRtree(lines)
-    shores = water.buffer(50, quad_segs=2)
-    geo.prepare(shores)
-    for i, (desc, line) in enumerate(segments):
-        limits = [0, line.length]
-        for j, coord in enumerate((line.coords[0], line.coords[-1])):
-            tip = geo.Point(coord)
-            if not shores.contains(tip):
-                continue
-            nearby = tree.query(tip, predicate="dwithin", distance=16)
-            if any(k != i for k in nearby):
-                continue
-            points = []
-            for k in tree.query(tip, predicate="dwithin", distance=300):
-                if k != i:
-                    points.extend(geo.get_parts(line.intersection(lines[k])))
-            junctions = [line.project(p) for p in points if p.geom_type == "Point"]
-            if junctions:
-                t = max(junctions) if j else min(junctions)
-                if abs(t - limits[j]) < 300:
-                    limits[j] = t
-        if limits[1] - limits[0] >= 2:
-            yield desc, substring(line, *limits)
-
-
-def roads_and_bridges(items, world, roads, water, spans):
+def roads_and_bridges(items, world, routes, spans):
     preview = []
-    segments, ramps = [], []
-    exclusion = geo.union_all(
-        [water.buffer(36, quad_segs=2)]
-        + [
-            deck.buffer(52, quad_segs=8)
-            for segments in spans.values()
-            for a, b, deck in segments
-        ]
-    )
-    geo.prepare(exclusion)
-
-    def land(desc, part):
-        pieces = (
-            geo.get_parts(part.difference(exclusion))
-            if exclusion.intersects(part)
-            else [part]
-        )
-        for piece in pieces:
-            if piece.geom_type == "LineString" and piece.length >= 25:
-                segments.append((desc, piece))
-
-    for road in roads:
-        line = geo.LineString(road["points"])
-        desc = "Bezier_Road_Asphalt_Gravel_Mixed_" + (
-            "360cm" if road["width"] < 22 else "720cm"
-        )
-        at = 0
-        for a, b, deck in spans[road["id"]]:
-            if a - at > 4:
-                land(desc, substring(line, at, a))
-            # Each stock bridge includes two 2300-unit barriers extending beyond the deck.
-            # Give the ramps a straight tangent before joining the curving surface roads.
+    for pieces in spans.values():
+        for _, _, deck in pieces:
             items.path("Multiline_BridgeAsphaltRoad", world(deck.coords))
-            start, end = np.array(deck.coords)
-            tangent = (end - start) / deck.length
-            for t, origin, sign in [(a, start, -1), (b, end, 1)]:
-                axis = origin + sign * tangent * 48
-                path = [origin, axis]
-                join = line.interpolate(max(0, min(line.length, t + sign * 68)))
-                if (
-                    2 < geo.Point(axis).distance(join) < 50
-                    and (np.array(join.coords[0]) - origin) @ (sign * tangent) > 52
-                ):
-                    path.append(join.coords[0])
-                if min(axis) > 0 and axis[0] < W and axis[1] < H:
-                    ramps.append(geo.LineString(path))
-                    items.path(desc, world(path))
-                    items.path("Road", world(path))
             preview.append([list(p) for p in deck.coords])
-            at = b
-        if line.length - at > 4:
-            land(desc, substring(line, at, line.length))
-    for desc, part in cut_spurs(segments, ramps, water):
-        geometry = world(part.coords)
+    for width, line in routes:
+        geometry = world(line.coords)
+        desc = "Bezier_Road_Asphalt_Gravel_Mixed_" + (
+            "720cm" if width == 2 else "360cm"
+        )
         items.path("Road", geometry)
         items.path(desc, geometry)
     return preview

@@ -58,10 +58,13 @@ def ground():
     tone = sat.astype("f4").mean(axis=2)
     detail = tone - cv2.GaussianBlur(tone, (0, 0), 12)
     veg = rgb[:, :, 1].astype("f4") - rgb[:, :, 0]
-    urban = np.clip((14 - veg) / 13, 0, 1)
+    # The preview image has a pale shoreline of its own. Remove it here so
+    # that the only beach is the one derived from the final height field.
+    urban = np.clip((10 - veg) / 15, 0, 1)
     src = np.float32([114, 112, 61]) + urban[:, :, None] * np.float32([13, 0, 26])
     src -= np.clip((veg - 14) / 25, 0, 1)[:, :, None] * np.float32([43, 31, 22])
-    src += (rgb.mean(axis=2).astype("f4") - 120)[:, :, None] * 0.23
+    src += (rgb.mean(axis=2).astype("f4") - 120)[:, :, None] * 0.14
+    src = cv2.GaussianBlur(src, (0, 0), 1.9)
     src = cv2.resize(src, (W, H), interpolation=cv2.INTER_LINEAR)
     margin = np.minimum(np.arange(W), np.arange(W)[::-1])
     edge_y = np.minimum(np.arange(H), np.arange(H)[::-1])
@@ -95,17 +98,54 @@ def ground():
     dy, dx = np.gradient(z.astype("f4"))
     rock = np.clip((np.hypot(dx, dy) - 1.45) / 2, 0, 1)
     shade(cv2.resize(rock, (W, H)) * 255, [103, 94, 78], 0.74)
-    bank = np.clip((37.6 - elevation + patches * 0.23) / 2.3, 0, 1)
-    shade(bank * 255, [145, 128, 94], 0.87)
-    src += cv2.resize(detail, (W, H), interpolation=cv2.INTER_LINEAR)[:, :, None] * 0.29
-    src += patches[:, :, None] * 4
-    src += rng.standard_normal((H, W, 1), dtype="f4") * 6
+    # Vary dry bank width along the shoreline. Low slopes have exposed
+    # alluvium. Steeper banks retain a narrow dark stone and wet-soil edge.
+    outside = cv2.distanceTransform(1 - wet, cv2.DIST_L2, 5)
+    metres = cv2.GaussianBlur(outside, (0, 0), 1.1) * (26400 / W)
+    undulation = cv2.resize(
+        rng.standard_normal((80, 120), dtype="f4"),
+        (W, H),
+        interpolation=cv2.INTER_CUBIC,
+    )
+    width = (18 + undulation * 6 + patches * 2.1).clip(8, 34)
+    bank = np.clip(1.5 - metres / width, 0, 1)
+    meadow = np.clip((88 + undulation * 16 - metres) / 57, 0, 1)
+    shade(meadow * 255, [90, 103, 54], 0.86)
+    shade(bank * 255, [132, 120, 84], 0.88)
+    shade(bank * cv2.resize(rock, (W, H)) * 255, [94, 92, 81], 0.85)
+    shade(255 * np.clip((12 - metres + patches * 1.2) / 9, 0, 1), [81, 79, 60], 0.84)
+    soil = (
+        0.84
+        + 0.08 * patches
+        + 0.06 * undulation
+        - 0.82 * bank
+        - 0.64 * cv2.resize(rock, (W, H))
+        - 0.53 * (outskirts / np.float32(255))
+    )
+    Image.fromarray((soil.clip(0, 1) * 255).astype("u1")).save(OUT / "soil.png")
+
+    # The original field overlay is opaque. Preserve the local base colours,
+    # especially in the city, woodland and along the waterline as LOD changes.
+    def reduced(layer):
+        return cv2.resize(layer, (2048, 1365), interpolation=cv2.INTER_AREA)
+
+    coverage = np.maximum(reduced(outskirts), reduced(fringe)).astype("f4")
+    opacity = 103 - 0.20 * coverage - 49 * reduced(bank) + 6 * reduced(undulation)
+    tone = np.float32([132, 143, 138]) + (reduced(src) - [105, 104, 67]) * 0.32
+    overlay = np.dstack((tone, opacity)).clip(0, 255).astype("u1")
+    Image.fromarray(overlay).save(OUT / "land.png")
+    del soil, meadow, metres, width, outside, undulation
+    src += cv2.resize(detail, (W, H), interpolation=cv2.INTER_CUBIC)[:, :, None] * (
+        0.32 - 0.24 * bank[:, :, None]
+    )
+    src += patches[:, :, None] * 2.8
+    src += rng.standard_normal((H, W, 1), dtype="f4") * (4 + bank[:, :, None] * 5)
     # Dry verges frame asphalt. Roads here are clipped to the actual native bridge approaches.
     edge = cv2.dilate(
         masks["road"], cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
     )
-    shade(edge, [120, 111, 90], 0.45)
-    shade(masks["road"], [65, 60, 54], 0.94)
+    shade(cv2.GaussianBlur(edge, (0, 0), 1.3), [114, 107, 82], 0.38)
+    shade(masks["road"], [58, 56, 53], 0.98)
     shade(masks["airport"], [71, 73, 68])
     shoal = cv2.GaussianBlur(cv2.distanceTransform(wet, cv2.DIST_L2, 5), (0, 0), 1.5)
     shade(255 * (1 - np.exp(-shoal / 3.5)), [25, 49, 46])

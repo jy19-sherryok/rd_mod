@@ -20,7 +20,8 @@
 - [Geofabrik 台湾数据](https://download.geofabrik.de/asia/taiwan.html) 提供河道、机场、公路、公园和建成区轮廓。© [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，ODbL 1.0。道路合并连续线段、压缩折点、筛掉部分短支路与隧道，宽度依等级估算。初始房区按平地、建成区和净空抽样，非实景建筑清单。
 - [Three.js r180](https://github.com/mrdoob/three.js/tree/r180) 按 MIT 许可用于三维显示。许可文件位于 sources/LICENSE。
 - 根据公路中心线和路宽推算路缘，沿闭合街区切分 784 个驻扎区，分属 135 个街区。房区附近的街道优先保留，其他地方合并平行车道、删减短支路，设计中心线由 1,758 条减至 877 条。在建成区不足、坡度过大或包含水面与机场处保留空地。原有房区首稿保存在 sources/first-draft。网页中的房屋仍用简化体块示意。
-- 场景引用本机现有的 3,851 栋住宅、518 片森林和 44 座桥。桥头两侧的原生阻挡线延伸约 2300 游戏单位，故引道先沿桥轴线延伸，其他车道在桥侧避让。网页公路保留设计中心线，实际烘焙时切除水下普通路段。仅有桥面图示的地方才设置桥梁。
+- 场景引用本机现有的 3,851 栋住宅、524 片森林和 44 座桥。桥头两侧的原生阻挡线延伸约 2,300 游戏单位，引道先沿桥轴线延伸，其他车道在桥侧避让。网页公路保留 877 条设计中心线。构建时合并重复车道、切除水下普通路段、圆滑弯道并在交叉口分段。导航和铺装共用最终的 1,637 段，桥面本身由桥梁提供。
+- 当前底图版本为 `taipei-62938df642000586`。本机上一次底图 `taipei-c557ecbded9a2e4a` 的副本在 `build/before-junctions/`。编辑器检查版本后才会载入修改文件。
 
 ## 数据约定与下一步
 
@@ -40,11 +41,11 @@
 
 ```powershell
 $tool = 'development/tools/maps/taipei'
-python -B -m pip install --only-binary :all: --target 'map creation/lib' numpy==2.1.3 pillow==11.1.0 opencv-python==4.11.0.86 shapely==2.2.0 rasterio==1.4.4 pyproj==3.7.2 osmium==4.4.0 zstandard==0.26.0
+python -B -m pip install --only-binary :all: --target 'map creation/lib' numpy==2.1.3 pillow==11.1.0 opencv-python==4.11.0.86 shapely==2.2.0 networkx==3.4.2 rasterio==1.4.4 pyproj==3.7.2 osmium==4.4.0 zstandard==0.26.0
 python -B "$tool/prepare.py"
 python -B "$tool/extract.py"
 python -B "$tool/build.py"
-python -B "$tool/test_taipei.py"
+python -B "$tool/test_taipei.py" SourceTests
 python -B "$tool/editor.py" --open
 ```
 
@@ -59,8 +60,10 @@ python -B "$tool/compat.py"
 python -B "$tool/core_scenario.py"
 ```
 
-在 WGRD Mod Toolkit 的独立 `taipei_core` 模组中导入 `imports/taipei_core/compat`，显示名称用 Taipei Core。更新时指向同一张自制图。将 `imports/taipei_core/scenario` 绑定到该图并发布。仅使用 Append。
+在 WGRD Mod Toolkit 的独立 `taipei_core` 模组中导入 `imports/taipei_core/compat`。更新时先在 Map 列表打开原有 Taipei Core，选 Import map → WARNO editor map → Replace Taipei Core。选择目录后再填回显示名 Taipei Core，检查 Replace 仍选中，以保留原图标识。首次制作或改动区域时将 `imports/taipei_core/scenario` 绑定到该图并发布。仅使用 Append。
 
 **Repack 会自动启用独立地图，和当前战役叠加会导致游戏启动崩溃。** 先关闭游戏，运行 `python -B "$tool/deploy.py" guard-repack`，保持该窗口开启，再在 Toolkit 点 Repack。此命令等待一次打包，最长 15 分钟。识别到本工程的独立输出后，它恢复加载顺序并将独立包和当时的列表移入 `build/isolated-map-*/`。如果打包已结束且出现重复加载，也可以直接运行该命令。确认显示 `Standalone map isolated`，保留工作区的 `.dist`。该检查不常驻，直接用 Toolkit 重打包仍可能启用重复层。
 
 在《红龙》关闭时运行 `python -B "$tool/deploy.py" assemble`。这一步读取 `compaign/build/unfinished-business` 的战役构建结果、地图打包结果和地图源清单，生成 `build/combined`。本机加载器无法同时启用两层 Append，因此地图与战役共用 `unfinished_business` 这一层。用 `python -B "$tool/deploy.py" enable` 备份并启用，`python -B "$tool/deploy.py" verify` 复核安装。`build/audit.json` 和 `build/bridges-converted.json` 为离线回读。重新发布战役后需再次执行这三步。安装前的归档及哈希清单位于 `build/install-*/`，原始战役构建结果保持独立。
+
+在 assemble 后、enable 前运行 `python -B "$tool/test_taipei.py"` 做全套检查。它会将当前源文件和转换前后的地图包互相比对。如果重新生成了底图，还没转换新包，先单独运行 SourceTests。改动河湾、西侧河滩或南部山谷附近的道路时，核对 `streets.py` 中 `finish_approaches` 的四处引道路口。锚点偏移超出容差时，构建会提示对应的坐标。

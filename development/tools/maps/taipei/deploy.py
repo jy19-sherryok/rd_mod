@@ -526,9 +526,6 @@ def check(folder):
     for i in ["1", "2", "3"]:
         assert all("AerialCorridor" in key for key in coverage[i])
     bridges = verify(path)
-    assert bridges and all(
-        x["components"] == 1 and x["max_error_m"] < 10 for x in bridges
-    )
     report = dict(
         slots=items[0]["NbMaxPlayers"],
         label=LABEL,

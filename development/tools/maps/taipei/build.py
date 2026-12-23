@@ -237,7 +237,7 @@ def native_textures(z, color, roads):
     }
 
 
-def native_items(roads, sites, groups, trees, water, river, spans):
+def native_items(roads, sites, groups, trees, water, routes, spans):
     import zstandard
 
     sys.path[:0] = [
@@ -268,7 +268,7 @@ def native_items(roads, sites, groups, trees, water, river, spans):
 
     zones = sites
     housing(items, world, zones)
-    bridges = roads_and_bridges(items, world, roads, river, spans)
+    bridges = roads_and_bridges(items, world, routes, spans)
     for x, y in json.loads((NATIVE / "water.json").read_text()):
         items.point("WaterBody_Mark", x, y, 35 * 215)
     for track in groups["runway"] + groups["taxiway"]:
@@ -335,11 +335,17 @@ def build():
         ]
     )
     spans = crossings(roads, river)
+    from streets import network
+
+    routes = network(roads, river, spans, sites)
+    corridors = [
+        dict(points=list(line.coords), width=14 * width) for width, line in routes
+    ]
     decks = [d.coords for pieces in spans.values() for a, b, d in pieces]
-    z = earthworks(z, water, air, roads, decks)
+    z = earthworks(z, water, air, corridors, decks)
     editor_height(z)
-    native = native_textures(z, color, roads)
-    report, zones = native_items(roads, sites, groups, trees, water, river, spans)
+    native = native_textures(z, color, corridors)
+    report, zones = native_items(corridors, sites, groups, trees, water, routes, spans)
     report.update(native)
     report["before_thinning"] = original_count
     report["stage"] = (

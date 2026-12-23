@@ -14,6 +14,68 @@ from PIL import Image
 import numpy as np
 
 
+def ground_material(b, n, folder):
+    """Clone only the overlay shader. The airfield still needs the asphalt palette."""
+    fields, spans = n.read(6)
+    assert fields["AutoSubstitutions"] == [
+        ["GENFS_UseDetail", "GENFS_UseDetailOverlay"]
+    ]
+    base = folder + "Stickers_Fillers/"
+    # The normal and colour details use matched pairs from Marine_3. Our own
+    # selector spans the full map width once (source UV = world XY / 86016).
+    # Bright selector texels pick the FIRST detail in Red Dragon. Keep the
+    # normal pairs in the same order so gravel does not light like grass.
+    textures = {
+        "DetailSelector": folder + "Stickers/TaipeiCore_Soil.png",
+        "DiffuseDetail1": base + "Herbe_Details_2.png",
+        "DiffuseDetail2": base + "TerreSable_Details4.png",
+        "NormalMap": base + "light_noise_NM.png",
+        "NormalMapDetail1": base + "Herbe_Details_2_NM.png",
+        "NormalMapDetail2": base + "TerreSable_Details4_NM.png",
+        "OARTexture0": folder + "Stickers/TaipeiCore_Land.png",
+    }
+    floats = {}
+    for value in (0.88, 40.0, 86016 / 1966080, 0.002):
+        floats[value] = b.add("TEugBFloat", {"Value": (5, value)})
+    params = {
+        "TexDetail1TileMultiplier": floats[40.0],
+        "TexDetail2TileMultiplier": floats[40.0],
+        "TexDetailSelectorTileMultiplier": floats[86016 / 1966080],
+        "TexDiffuseTile": floats[86016 / 1966080],
+        "SpecularMultiplier": floats[0.002],
+        "DiffuseDetailInfluence": floats[0.88],
+    }
+    material = bytearray(n.objects[6])
+    for field, pairs in (
+        (
+            "ParameterDico",
+            [
+                (k, b.ref(params.get(k, v["ref"]), "TEugBFloat"))
+                for k, v in fields["ParameterDico"]
+            ],
+        ),
+        (
+            "Textures",
+            [
+                (k, (34, [b.string(textures[k], 28), (3, 0)]))
+                for k, _ in fields["Textures"]
+            ],
+        ),
+    ):
+        start, end = (pos - n.object_offsets[6] for pos in spans[field])
+        encoded = b"".join(b.encode(b.string(k)) + b.encode(v) for k, v in pairs)
+        assert end - start == 8 + len(encoded)
+        material[start + 8 : end] = encoded
+    idx = len(b.objects)
+    b.objects.append(bytes(material))
+    b.objects[0] = (
+        b.objects[0][:12]
+        + struct.pack("<I", 3)
+        + b.objects[0][16:]
+        + b.encode(b.ref(idx, n.cls(6)))
+    )
+
+
 def road_material(blob):
     n = Ndf(unpack_ndf(blob)[0])
     assert n.read(0)[0]["Value"] == [{"ref": 1}, {"ref": 6}]
@@ -50,6 +112,7 @@ def road_material(blob):
     b.objects[1] = bytes(data[:end] + extra + data[end:])
     for i, value in [(2, 50.0), (4, 0.01)]:
         b.objects[i] = b.objects[i][:-4] + struct.pack("<f", value)
+    ground_material(b, n, folder)
     out = bytearray(b.emit())
     struct.pack_into("<I", out, 12, 128)
     packed = pack_ndf(out)
@@ -62,8 +125,7 @@ def batches(data):
     header = struct.unpack_from("<55I", data)
     assert data[:8] == b"MESHPCPC" and header[3] == len(data)
     assert hashlib.md5(memoryview(data)[32:]).digest() == data[16:32]
-    # The converter creates a map-wide asphalt pass in addition to the
-    # runway masks and real road ribbons. Keep the latter two submeshes.
+    # Terrain, local airport slabs, then road ribbons.
     pos, size, count = header[28:31]
     assert count == 3 and size == 12
     spans = list(struct.iter_unpack("<2H", data[pos : pos + size]))
@@ -75,17 +137,68 @@ def batches(data):
 
 
 def paving(data):
-    header, _ = batches(data)
+    header, spans = batches(data)
     result = bytearray(data)
-    struct.pack_into("<H", result, header[28] + 2, 0)
+    for i in range(spans[0][1]):
+        group, material = struct.unpack_from("<HH", result, header[31] + 12 * i)
+        assert (group, material) == (0, 1)
+        struct.pack_into("<H", result, header[31] + 12 * i + 2, 2)
     m, old_size = header[19:21]
     material = road_material(data[m : m + old_size])
     print("Paving", len(material), old_size)
-    assert len(material) <= old_size
-    struct.pack_into("<I", result, 80, len(material))
-    result[m : m + old_size] = material.ljust(old_size, b"\0")
+    # Absolute offsets in MESHPCPC must move together. Buffer-local offsets
+    # and compressed indices do not change.
+    delta = max(0, (len(material) - old_size + 15) // 16 * 16)
+    for i in (3, 9, 10, 22, 25, 28, 31, 34, 37, 39, 42, 44, 47, 49, 52):
+        assert header[i] >= m + old_size
+        struct.pack_into("<I", result, 4 * i, header[i] + delta)
+    struct.pack_into("<II", result, 80, len(material), 3)
+    result[m : m + old_size] = material.ljust(old_size + delta, b"\0")
     result[16:32] = hashlib.md5(memoryview(result)[32:]).digest()
     return bytes(result)
+
+
+def bc3_alpha(plane):
+    """Pack a smooth opacity ramp instead of one value per 4x4 texel block."""
+    h, w = plane.shape
+    block = (
+        plane.reshape(h // 4, 4, w // 4, 4)
+        .transpose(0, 2, 1, 3)
+        .reshape(-1, 16)
+        .astype("i2")
+    )
+    lo, hi = block.min(1), block.max(1)
+    span = np.maximum(hi - lo, 1)[:, None]
+    level = ((hi[:, None] - block) * 7 + span // 2) // span
+    codes = np.array([0, 2, 3, 4, 5, 6, 7, 1], dtype="<u8")[level]
+    packed = (codes << np.arange(16, 64, 3, dtype="<u8")).sum(axis=1)
+    return packed | hi.astype("<u8") | (lo.astype("<u8") << 8)
+
+
+def landscape(template, selector):
+    # UVs use the same horizontal scale along both axes. The source map
+    # occupies only the top two thirds of a square selector.
+    mask = Image.open(OUT / ("soil.png" if selector else "land.png"))
+    # At 1024 each selector texel covered 26 metres, wider than the bank.
+    side = 4096 if selector else 2048
+    count = side.bit_length() - 2
+    template = bytearray(template[:56])
+    assert template[28:37] == b"DXT5_SRGB"
+    struct.pack_into("<4IH", template, 8, side, side, side, side, count)
+    pic = Image.new(mask.mode, (side, side))
+    pic.paste(mask.resize((side, round(side * 2 / 3)), Image.Resampling.LANCZOS))
+    levels = []
+    for i in reversed(range(count)):
+        w = side >> i
+        tile = pic.resize((w, w), Image.Resampling.LANCZOS)
+        raw = bytearray()
+        for y in range(0, w, 256):
+            strip = tile.crop((0, y, w, min(w, y + 256)))
+            rgb = np.frombuffer(bc1(strip.convert("RGB")), dtype="<u8")
+            alpha = bc3_alpha(np.asarray(strip if selector else strip.getchannel("A")))
+            raw.extend(np.column_stack([alpha, rgb]).tobytes())
+        levels.append(bytes(raw))
+    return tgv(template, levels)
 
 
 def asphalt(template):
@@ -97,10 +210,12 @@ def asphalt(template):
     rng = np.random.default_rng(20261223)
     noise = rng.standard_normal(v.shape, dtype="f4")
     grain = 9 * noise + 3 * np.cos(8 * np.pi * v)
-    # U follows the road. Keep a thin centre stripe through to the deck.
+    # Side stripes run through adjoining arms on the stock ribbon mesh.
+    # Use worn shoulders and short centre dashes, with a gap at U=0.
     base = 50 + grain + np.clip((abs(v - 0.5) - 0.39) * 260, 0, 22)
-    faded = (abs(v - 0.5) < 0.006) | (abs(abs(v - 0.5) - 0.423) < 0.005)
-    base[faded] += 61 + noise[faded] * 7
+    u = (np.arange(w, dtype="f4")[None, :] + 0.5) / w
+    dash = np.clip((0.17 - abs((u * 3) % 1 - 0.5)) * 45, 0, 1)
+    base += np.clip((0.007 - abs(v - 0.5)) * 600, 0, 1) * dash * (55 + 6 * noise)
     rgb = np.clip(base[..., None] + np.float32([2, 2, 4]), 0, 255)
     pic = Image.fromarray(rgb.astype("u1"))
     levels = []
@@ -226,7 +341,11 @@ def minimap(source, path, road):
         if ed.get(k)[28:37] == b"DXT5_SRGB"
         and struct.unpack_from("<4IH", ed.get(k), 8) == (1024, 1024, 1024, 1024, 9)
     )
-    changes = {road: asphalt(template)}
+    changes = {
+        road: asphalt(template),
+        road.replace("_road.tgv", "_soil.tgv"): landscape(template, True),
+        road.replace("_road.tgv", "_land.tgv"): landscape(template, False),
+    }
     for key in ed.entries:
         if not key.endswith(r"\minimap.tgv"):
             continue
@@ -249,7 +368,7 @@ def minimap(source, path, road):
         changes[key] = tgv(
             original, [bc1(Image.fromarray(np.uint8(color.clip(0, 255))))]
         )
-    assert len(changes) == 2
+    assert len(changes) == 4
     create(path, {k: ed.get(k) for k in ed.entries} | changes, source)
 
 

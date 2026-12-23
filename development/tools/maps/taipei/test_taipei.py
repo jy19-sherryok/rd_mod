@@ -260,19 +260,63 @@ class SourceTests(unittest.TestCase):
                 if z.get("SegmentSceneryDescriptors", [None])[0] == desc
             ]
 
-        native_roads = geo.STRtree(lines("Road"))
+        routes = lines("Road")
+        pavement = [
+            line
+            for width in ("360cm", "720cm")
+            for line in lines("Bezier_Road_Asphalt_Gravel_Mixed_" + width)
+        ]
+        self.assertEqual(sorted(r.wkb for r in routes), sorted(r.wkb for r in pavement))
+        self.assertEqual(len({r.normalize().wkb for r in routes}), len(routes))
+        self.assertTrue(geo.is_simple(routes).all())
+        self.assertFalse(geo.is_ring(routes).any())
+        native_roads = geo.STRtree(routes)
+        for predicate in ("crosses", "overlaps"):
+            self.assertEqual(native_roads.query(routes, predicate=predicate).size, 0)
+        self.assertEqual(
+            native_roads.query(
+                [
+                    geo.Polygon(
+                        np.array(world.exterior.coords) * report["worldUnitsPerMeter"]
+                        + np.array([report["insetXMetres"], report["insetYMetres"]])
+                        * report["worldUnitsPerMeter"]
+                    )
+                    for world in shapes
+                ],
+                predicate="intersects",
+            ).size,
+            0,
+        )
+        ends = geo.points([route.coords[k] for route in routes for k in (0, -1)])
+
+        def nearby(metres):
+            indexes = native_roads.query(
+                ends,
+                predicate="dwithin",
+                distance=metres * report["worldUnitsPerMeter"],
+            )[0]
+            return np.bincount(indexes)
+
+        self.assertFalse(((nearby(0.01) == 1) & (nearby(18) > 1)).any())
         for deck in lines("Multiline_BridgeAsphaltRoad"):
             for ramp in [deck, geo.reverse(deck)]:
                 a, b = np.asarray(ramp.coords)
                 d = (a - b) / ramp.length
                 normal = np.array([-d[1], d[0]])
-                self.assertTrue(
+                entry = native_roads.query(
+                    geo.Point(a), predicate="dwithin", distance=1
+                )
+                self.assertEqual(len(entry), 1)
+                arm = routes[entry[0]]
+                exit_point = max(arm.boundary.geoms, key=geo.Point(a).distance)
+                # A bridge can belong to the main component yet have one
+                # approach ending in an empty field.
+                self.assertGreater(
                     len(
-                        native_roads.query(
-                            geo.Point(a), predicate="dwithin", distance=1
-                        )
-                    )
-                    > 0
+                        native_roads.query(exit_point, predicate="dwithin", distance=1)
+                    ),
+                    1,
+                    exit_point.wkt,
                 )
                 for sign in [-1, 1]:
                     edge = a + sign * 1075 * normal
@@ -323,12 +367,29 @@ class CookedTests(unittest.TestCase):
         key = r"output\staticstickers_v02.spkpc"
         raw = actual.get(key)
         head, spans = batches(source.get(key))
-        self.assertEqual(
-            list(struct.iter_unpack("<2H", raw[head[28] : head[28] + 12])),
-            [(0, 0), *spans[1:]],
-        )
-        head = struct.unpack_from("<55I", raw)
+        original = source.get(key)
+        original_header = head
+        head, actual_spans = batches(raw)
+        self.assertEqual(actual_spans, spans)
+        self.assertEqual(head[21], 3)
+        self.assertEqual(original[original_header[10] :], raw[head[10] :])
+        for group, (first, count) in enumerate(spans):
+            for i in range(first, first + count):
+                self.assertEqual(
+                    struct.unpack_from("<HH", raw, head[31] + 12 * i),
+                    (group, [2, 1, 0][group]),
+                )
         material = Ndf(unpack_ndf(raw[head[19] : head[19] + head[20]])[0])
+        shaders = material.read(0)[0]["Value"]
+        self.assertEqual(len(shaders), 3)
+        surface = material.read(shaders[2]["ref"])[0]
+        soil = dict(surface["Textures"])
+        self.assertTrue(soil["DetailSelector"][0].endswith("/TaipeiCore_Soil.png"))
+        self.assertTrue(soil["OARTexture0"][0].endswith("/TaipeiCore_Land.png"))
+        for i, name in enumerate(("Herbe_Details_2", "TerreSable_Details4"), 1):
+            self.assertTrue(soil[f"DiffuseDetail{i}"][0].endswith(f"/{name}.png"))
+            self.assertTrue(soil[f"NormalMapDetail{i}"][0].endswith(f"/{name}_NM.png"))
+        del original
         slots = dict(material.read(1)[0]["Textures"])
         self.assertTrue(slots["OARTexture0"][0].endswith("/TaipeiCore_Road.png"))
         self.assertTrue(slots["NormalMap"][0].endswith("/Route_Bitume_Urbaine_NM.png"))
@@ -388,6 +449,24 @@ class CookedTests(unittest.TestCase):
             saturations.append(saturation)
         self.assertLess(abs(saturations[0] - saturations[1]), 0.03)
         textures = Edat(base / "131547/ZZ_2.dat")
+        selector = textures.get(
+            r"pc\texture\assets\2d\decors\asie\stickers\taipeicore_soil.tgv"
+        )
+        self.assertEqual(selector[28:37], b"DXT5_SRGB")
+        self.assertEqual(struct.unpack_from("<4IH", selector, 8), (4096,) * 4 + (11,))
+        land = textures.get(
+            r"pc\texture\assets\2d\decors\asie\stickers\taipeicore_land.tgv"
+        )
+        self.assertEqual(land[28:37], b"DXT5_SRGB")
+        self.assertEqual(struct.unpack_from("<4IH", land, 8), (2048,) * 4 + (10,))
+        offset = struct.unpack_from("<I", land, 56 + 9 * 4)[0]
+        overlay = Image.frombytes(
+            "RGBA", (2048, 2048), zlib.decompress(land[offset + 8 :]), "bcn", 3
+        )
+        alpha = np.asarray(overlay)[:1365, :, 3]
+        self.assertTrue(65 < alpha.mean() < 120 and alpha.max() < 150)
+        original_alpha = np.asarray(Image.open(OUT / "land.png"))[:, :, 3]
+        self.assertLess(np.abs(alpha.astype("i2") - original_alpha).mean(), 1)
         road = textures.get(
             r"pc\texture\assets\2d\decors\asie\stickers\taipeicore_road.tgv"
         )
@@ -400,7 +479,9 @@ class CookedTests(unittest.TestCase):
             )
         )
         self.assertTrue(37 < rgb[:, :, :3].mean() < 64)
-        self.assertGreater(rgb[511:513, :, :3].mean(), 85)
+        centre = rgb[511:513, :, :3].mean(axis=(0, 2))
+        self.assertTrue(0.22 < (centre > 78).mean() < 0.41)
+        self.assertLess(centre[:16].mean(), 63)
         self.assertEqual(rgb[:, :, 3].min(), 255)
         mini = decode(
             textures.get(
