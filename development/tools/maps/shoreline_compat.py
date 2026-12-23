@@ -16,11 +16,11 @@ from scenario_io import Ndf
 
 
 def legacy_heightfield(data):
-    """Keep all baked samples; encode R16_LIN as the older raw L16 TGV."""
+    """Keep all baked samples. Encode compressed R16_LIN or L16 as raw L16."""
     version, flags, width, height, actual_w, actual_h = struct.unpack_from('<6I', data)
     mips, name_len = struct.unpack_from('<HH', data, 24)
     assert (version, flags, mips) == (3, 2, 1)
-    assert data[28:28+name_len+1] == b'R16_LIN\0'
+    assert data[28:28+name_len+1] in (b'R16_LIN\0', b'L16\0')
     table = 28 + name_len + 1 + 16
     offset, size = struct.unpack_from('<II', data, table)
     assert data[offset:offset+4] == b'ZSTD' and offset+size <= len(data)

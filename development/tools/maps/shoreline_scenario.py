@@ -96,9 +96,9 @@ def leveldesign():
     return b.emit()
 
 
-def editor_items():
+def editor_items(playable=(.001,.001,.999,.999)):
     n=Ndf((WORK/'original-scenario-items.ndfbin').read_bytes());b=Builder(n);b.topos=[0,1]
-    shapes=[('Playable_Zone','Playable',(.001,.001,.999,.999),None,0)]
+    shapes=[('Playable_Zone','Playable',playable,None,0)]
     shapes += [('Command_Zone',name,box,'CommandPoints',points) for name,box,points in ZONES]
     shapes += [('Deployment_Zone',name,box,'DeploymentZone',alliance) for name,box,alliance in HOMES]
     shapes += [('Tag_ReinforcementAir' if kind=='AerialCorridor' else 'Tag_ReinforcementLand',name,

@@ -28,8 +28,9 @@ import shapely as geo
 
 NATIVE = OUT / "Taipei"
 CASE = 655360
-SCALE = 4 * CASE / W
-MARGIN = (3 * CASE / SCALE - H) / 2
+SCALE = 2 * CASE / 17600
+MARGIN = 180
+LEFT_PAD = 1300
 NX, NY = W // 10, H // 10
 GX, GY = 477, 346
 AFF = rasterio.transform.from_bounds(*BOUNDS, NX, NY)
@@ -66,6 +67,15 @@ def terrain(groups):
     satellite = np.nan_to_num(satellite)
     Image.fromarray(np.uint8(satellite)).save(OUT / "satellite.jpg", quality=95)
     water = mask(groups["water"] + groups["riverbank"])
+    # Keep connected waterways. Small isolated pools create unreachable navigation islands.
+    water = cv2.morphologyEx(
+        water.astype("u1"),
+        cv2.MORPH_CLOSE,
+        cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5)),
+    )
+    _, labels, stats, _ = cv2.connectedComponentsWithStats(water)
+    water = (labels > 0) & (stats[labels, cv2.CC_STAT_AREA] > 1600)
+    water = soften(water, 1.3) > 0.42
     air = mask(groups["aerodrome"])
     parks = mask(groups["park"])
     urban = mask(
@@ -147,7 +157,7 @@ def road_layer(groups):
             geo.line_merge(geo.multilinestrings(groups[kind]))
         ):
             if segment.length < (
-                540 if kind == "tertiary" else 145 if kind == "secondary" else 20
+                200 if kind == "tertiary" else 45 if kind == "secondary" else 20
             ):
                 continue
             pts = np.array(segment.simplify(8).coords).round(1).tolist()
@@ -157,58 +167,49 @@ def road_layer(groups):
     return roads
 
 
-def districts(roads, z, water, air, parks, urban):
-    # Choose sparse playable groups. Fit the entire stock district inside a clear footprint.
-    no_build = (water | air | parks).astype("u1")
-    for r in roads:
-        cv2.polylines(
-            no_build,
-            [np.int32(np.array(r["points"]) / 10)],
-            False,
-            1,
-            round(r["width"] / 10) + 1,
-        )
-    clearance = cv2.distanceTransform(1 - no_build, cv2.DIST_L2, 5)
-    slope = cv2.dilate(z, np.ones((13, 13), "u1")) - cv2.erode(
-        z, np.ones((13, 13), "u1")
-    )
-    candidates = (clearance > 7.4) & urban & (slope < 20)
-    candidates[:9, :] = candidates[-9:, :] = False
-    candidates[:, :9] = candidates[:, -9:] = False
-    rng = np.random.default_rng(40)
-    zones = []
-    # One stock two-house group per spaced site, no overlap between neighbours.
-    for j in range(0, NY, 40):
-        for i in range(0, NX, 40):
-            ys, xs = np.where(candidates[j : j + 40, i : i + 40])
-            if not len(ys):
-                continue
-            q = rng.integers(len(ys))
-            x, y = int(i + xs[q]), int(j + ys[q])
-            cv2.circle(candidates.view("u1"), (x, y), 24, 0, -1)
-            zones.append([x * 10 + 5, y * 10 + 5])
-    print("Selected", len(zones), "housing sites")
-    return zones
-
-
 def native_textures(z, water, color, roads):
-    # A 4:3 case grid needs a narrow non-playable lip above and below the requested frame.
+    # Fit the same capture inside the 3x2 grid with non-playable margins.
     def padded(im, w, h):
         pad = round(h * MARGIN / (H + MARGIN * 2))
-        a = np.asarray(im.resize((w, h - 2 * pad), Image.Resampling.BILINEAR))
+        px = round(w * LEFT_PAD / (W + 2 * LEFT_PAD))
+        a = np.asarray(im.resize((w - 2 * px, h - 2 * pad), Image.Resampling.BILINEAR))
         return Image.fromarray(
-            np.pad(a, [(pad, pad), (0, 0)] + ([(0, 0)] if a.ndim == 3 else []), "edge")
+            np.pad(
+                a, [(pad, pad), (px, px)] + ([(0, 0)] if a.ndim == 3 else []), "edge"
+            )
         )
 
     bed = cv2.distanceTransform(water.astype("u1"), cv2.DIST_L2, 5)
     heights = np.where(water, np.maximum(0, 27 - 6 * bed), 35 + z * 0.51)
+    heights = soften(heights, 1.35)
+    heights[bed > 7] = 0
     hm = Image.fromarray(
         np.round(heights / 686 * 65535).clip(0, 65535).astype("uint16")
     )
-    padded(hm, 4096, 3072).save(NATIVE / "HeightMap.png")
-    padded(color, 2048, 1536).save(NATIVE / "Div_map.webp", lossless=True)
+    raster = np.array(padded(hm, 3072, 2048))
+    # WaterBody_Mark is relative to its local bed. Give each connected pool
+    # a submerged zero datum, including shallow tributaries after resampling.
+    wet = (raster < round(35 * 65535 / 686)).astype("u1")
+    _, labels, stats, _ = cv2.connectedComponentsWithStats(wet)
+    depth = cv2.distanceTransform(wet, cv2.DIST_L2, 5)
+    marks = []
+    for i in range(1, len(stats)):
+        if stats[i, cv2.CC_STAT_AREA] < 500:
+            continue
+        y, x = np.unravel_index(np.argmax(depth * (labels == i)), depth.shape)
+        if depth[y, x] < 4 or min(x, y, 3071 - x, 2047 - y) < 4:
+            continue
+        patch = raster[y - 3 : y + 4, x - 3 : x + 4]
+        yy, xx = np.mgrid[-3:4, -3:4]
+        patch[:] = np.rint(patch * np.clip(np.hypot(yy, xx) - 2.9, 0, 1)).astype(
+            "uint16"
+        )
+        marks.append([int(x * 640 + 320), int(y * 640 + 320)])
+    Image.fromarray(raster).save(NATIVE / "HeightMap.png")
+    (NATIVE / "water.json").write_text(json.dumps(marks))
+    padded(color, 1536, 1024).save(NATIVE / "Div_map.webp", lossless=True)
     for f in ["Splat_map.png", "sdb.png"]:
-        Image.new("RGB", (4096, 3072)).save(NATIVE / f)
+        Image.new("RGB", (3072, 2048)).save(NATIVE / f)
     preview = np.array(color)
     for r in roads:
         cv2.polylines(
@@ -219,18 +220,19 @@ def native_textures(z, water, color, roads):
             max(1, round(r["width"] / 10)),
             cv2.LINE_AA,
         )
-    im = padded(Image.fromarray(preview), 1024, 768)
+    im = padded(Image.fromarray(preview), 1024, 684)
     im.save(NATIVE / "Preview.webp", quality=95)
-    im.resize((512, 384)).save(NATIVE / "Minimap.webp", lossless=True)
+    im.resize((512, 342)).save(NATIVE / "Minimap.webp", lossless=True)
     im.resize((424, 272), Image.Resampling.LANCZOS).save(
         NATIVE / "Overview.webp", quality=95
     )
     return {
-        "cases": [4, 3],
+        "cases": [3, 2],
+        "insetXMetres": LEFT_PAD,
         "worldUnitsPerMeter": SCALE,
         "insetYMetres": MARGIN,
         "WaterHeightInLBU": 35,
-        "heightmap": [4096, 3072],
+        "heightmap": [3072, 2048],
         "LBUPerMeter": 0.51,
     }
 
@@ -260,35 +262,25 @@ def native_items(roads, sites, groups, trees, water):
     items = Items(path)
 
     def world(pts):
-        return [(x * SCALE, (y + MARGIN) * SCALE) for x, y in pts]
+        return [((x + LEFT_PAD) * SCALE, (y + MARGIN) * SCALE) for x, y in pts]
 
-    source = items.ndf.read(76)[0]
-    assert source["SurfaceSceneryDescriptor"] == "Selection_Zone"
-    assert [
-        items.ndf.read(i)[0]["SceneryDescriptor"] for i in [13300, 13310, 13315]
-    ] == ["Dio_Pavilion_Urban_19", "Dio_Pavilion_Urban_15", "tag_Mid_District"]
-    shape = (np.array(source["Positions"]) - source["SurfaceCenterAxeT"])[:, :2] / SCALE
-    assert np.max(np.linalg.norm(shape, axis=1)) < 73
-    zones = []
-    for site in sites:
-        items.district(*world([site])[0])
-        zones.append(
-            {"id": f"b{len(zones) + 1}", "points": (shape + site).round(2).tolist()}
-        )
-    for r in roads:
-        points = world(r["points"])
-        items.path(
-            "MultiLine_RoadBitumen" + ("_Small" if r["width"] < 22 else ""), points
-        )
-        items.path("Road", points)
-    # Put water marks inside representative submerged samples of major water bodies.
-    parts = geo.get_parts(geo.union_all(groups["water"] + groups["riverbank"]))
-    for poly in parts:
-        if poly.area < 60000:
-            continue
-        p = poly.buffer(-20).representative_point()
-        if not p.is_empty:
-            items.point("WaterBody_Mark", *world(p.coords)[0], 35 * 215)
+    from city import housing, roads_and_bridges
+
+    zones = sites
+    housing(items, world, zones)
+    from rasterio.features import shapes
+
+    river = geo.union_all(
+        [
+            geo.geometry.shape(p).simplify(6)
+            for p, k in shapes(water.astype("u1"), mask=water, transform=LOCAL)
+            if k
+        ]
+    )
+
+    bridges = roads_and_bridges(items, world, roads, river)
+    for x, y in json.loads((NATIVE / "water.json").read_text()):
+        items.point("WaterBody_Mark", x, y, 35 * 215)
     for track in groups["runway"] + groups["taxiway"]:
         if track.length < 25:
             continue
@@ -305,8 +297,10 @@ def native_items(roads, sites, groups, trees, water):
     for r in roads:
         cv2.polylines(forest, [np.int32(np.array(r["points"]) / 10)], False, 0, 13)
     forest[water] = 0
-    for x, y in sites:
-        cv2.circle(forest, (x // 10, y // 10), 11, 0, -1)
+    for block in zones:
+        pts = np.int32(np.asarray(block["points"]) / 10)
+        cv2.fillPoly(forest, [pts], 0)
+        cv2.polylines(forest, [pts], True, 0, 11)
     # Small tiles avoid surfaces with negative rings unsupported by the source path format.
     for j in range(0, NY, 80):
         for i in range(0, NX, 80):
@@ -320,7 +314,9 @@ def native_items(roads, sites, groups, trees, water):
                 if len(pts) > 2 and geo.Polygon(pts).is_valid:
                     items.path("Multifiller_Forest", world(pts), surface=True)
     report = items.save(NATIVE / "Items.sav")
-    assert report["districts"] == len(zones)
+    assert report["districts"] == sum(len(b["cells"]) for b in zones)
+    report["bridges"] = bridges
+    report["blocks"] = len(zones)
     return report, zones
 
 
@@ -334,10 +330,15 @@ def build():
         groups[kind].extend(geo.get_parts(geo.from_wkb(hexdata)))
     roads = road_layer(groups)
     z, water, air, parks, urban, trees, color = terrain(groups)
-    sites = districts(roads, z, water, air, parks, urban)
+    from city import layout, thin_roads
+
+    sites = layout(roads, z, water, air, parks, urban)
+    original_count = len(roads)
+    roads = thin_roads(roads, sites)
     native = native_textures(z, water, color, roads)
     report, zones = native_items(roads, sites, groups, trees, water)
     report.update(native)
+    report["before_thinning"] = original_count
     report["stage"] = (
         "Source layers only. Requires an official map project, baking and bridge/nav checks."
     )
@@ -354,6 +355,7 @@ def build():
         "se": unproject.transform(LEFT + W, TOP - H),
         "roads": roads,
         "blocks": zones,
+        "bridges": report["bridges"],
         "native": native,
     }
     h = hashlib.sha256(json.dumps(level, sort_keys=True).encode())

@@ -19,13 +19,18 @@
 - [Copernicus DEM GLO-30](https://registry.opendata.aws/copernicus-dem/) 采用 N24E121 和 N25E121 两幅地表高程。城区使用形态学开运算压低屋顶尖峰，平整机场，河道按水面多边形处理。显示高程适用于地图设计，不用于测绘。Copernicus DEM. © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018 provided under COPERNICUS by the European Union and ESA. All rights reserved.
 - [Geofabrik 台湾数据](https://download.geofabrik.de/asia/taiwan.html) 提供河道、机场、公路、公园和建成区轮廓。© [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，ODbL 1.0。道路合并连续线段、压缩折点、筛掉部分短支路与隧道，宽度依等级估算。初始房区按平地、建成区和净空抽样，非实景建筑清单。
 - [Three.js r180](https://github.com/mrdoob/three.js/tree/r180) 按 MIT 许可用于三维显示。许可文件位于 sources/LICENSE。
-- 房区引用本机已安装 WARNO 的 _1x1_Urban 原有组合。每组包含两个 Dio_Pavilion_Urban 对象、Selection_Zone 轮廓和 tag_Mid_District 标记。无单独制作的地标或新模型。
+- 根据公路中心线和路宽推算路缘，沿闭合街区切分 784 个驻扎区，分属 135 个街区。房区附近的街道优先保留，其他地方合并平行车道、删减短支路，设计中心线由 1,758 条减至 877 条。在建成区不足、坡度过大或包含水面与机场处保留空地。原有房区首稿保存在 sources/first-draft。网页中的房屋仍用简化体块示意。
+- 场景引用本机现有的 3,851 栋住宅、518 片森林和 44 座桥。桥头两侧的原生阻挡线延伸约 2300 游戏单位，故引道先沿桥轴线延伸，其他车道在桥侧避让。网页公路保留设计中心线，实际烘焙时切除水下普通路段。仅有桥面图示的地方才设置桥梁。
 
 ## 数据约定与下一步
 
 `rd.map-edits/1` 带有 `baseId` 和 `frame`。`roads` 和 `blocks` 各含删除 ID 列表 `remove` 与新增或替换对象 `upsert`。`points` 是按顺序排列的二维米坐标。房区的 `cells` 是驻扎区多边形数组，省略时整个房区为一个驻扎区。`strokes` 按笔触顺序记录模式、半径、强度、整平目标和采样点。复现以 editor.js 的 dab 函数为准。预览网格 terrain.f32 采用 477 × 346 个小端浮点顶点，从北到南逐行存放，编辑间隔约 50 米。导入要求底图版本相同。不要覆盖仍有未处理修改的旧底图。
 
-原生草稿先采用 4 × 3 个地图分块。4096 × 3072 的 16 位高度源上下各留等效 305 米边带以保持横纵比例，编辑画布不包含边带。世界坐标为 X 乘 110.144537815，Y 加 305 后乘同一系数。水面 35 LBU，地面按每米 0.51 LBU 转换，河床最低为零。公路先映射为两档现有路面及配对的 Road 路径。桥面、交叉口拓扑和寻路均待处理。已回读 Items.sav 的活动对象和初始驻扎区。尚未创建官方 Map.ndf 工程、烘焙、转换红龙、接入战役或实战验证。
+原生工程使用 3 × 2 个地图分块。3072 × 2048 的 16 位高度源左右各留等效 1,300 米，上下各留 180 米以保持横纵比例，编辑画布不包含边带。世界坐标为 X 加 1,300、Y 加 180 后同乘 1,310,720 / 17,600。水面 35 LBU，地面按每米 0.51 LBU 转换，河床最低为零。公路使用通行路径和两种宽度的柏油路面，复合桥梁自带通行路径。
+
+在单人遭遇战中选择 Conquest，地图列表末尾的 Taipei Core 为 3v3。东西两侧各一处开局部署区，各一条陆军和一条空军增援线。松山机场为独立的两分占领区，游戏显示 CENTER。地图和战役入口分开维护。
+
+[游戏地表预览](build/terrain-colour.png) 反映安装版远近景的配色。游戏内采用原版亚洲树林和城市沥青材质。网页的简化体块、彩色轮廓和公路线条用于编辑。安装版的材质、批次和检查数据见[战斗地图记录](../development/docs/combat_map_creation.md)。
 
 ## 重建
 
@@ -40,3 +45,18 @@ python -B "$tool/build.py"
 python -B "$tool/test_taipei.py"
 python -B "$tool/editor.py" --open
 ```
+
+## 构建遭遇战
+
+在本机的官方地图编辑器中先建立名为 `TaipeiCore` 的独立工程。保留 `sources/official` 中首次同步的工程配置。以下操作会同步这个工程并调用 WARNO 自带的生成、烘焙、打包程序。运行前退出 WARNO 地图编辑器。
+
+```powershell
+python -B "$tool/bake.py" all
+python -B "$tool/road_audit.py"
+python -B "$tool/compat.py"
+python -B "$tool/core_scenario.py"
+```
+
+在 WGRD Mod Toolkit 的独立 `taipei_core` 模组中导入 `imports/taipei_core/compat`，显示名称用 Taipei Core。更新时指向同一张自制图。将 `imports/taipei_core/scenario` 绑定到该图并发布。仅使用 Append。原始 Repack 可能自动启用未合并战役的输出，先还原之前的加载顺序，把本次生成的游戏目录 `mods/taipei_core` 移至本机备份。保留工作区的 `.dist`。
+
+在《红龙》关闭时运行 `python -B "$tool/deploy.py" assemble`。这一步读取 `compaign/build/unfinished-business` 的战役构建结果、地图打包结果和地图源清单，生成 `build/combined`。本机加载器无法同时启用两层 Append，因此地图与战役共用 `unfinished_business` 这一层。用 `python -B "$tool/deploy.py" enable` 备份并启用，`python -B "$tool/deploy.py" verify` 复核安装。`build/audit.json` 和 `build/bridges-converted.json` 为离线回读。重新发布战役后需再次执行这三步。安装前的归档及哈希清单位于 `build/install-*/`，原始战役构建结果保持独立。

@@ -302,6 +302,15 @@ function drawMap() {
               : '#f5edda';
         paint.stroke();
       }
+    for (const deck of level.bridges || []) {
+      path(paint, deck);
+      paint.lineWidth = 32;
+      paint.strokeStyle = '#38464a';
+      paint.stroke();
+      paint.lineWidth = 19;
+      paint.strokeStyle = '#ffe7ad';
+      paint.stroke();
+    }
   }
   if ($('showBlocks').checked || ['cut', 'block'].includes(tool)) {
     for (const b of blocks.values())
