@@ -48,6 +48,7 @@ venv/
 *.sqlite-*
 *.db
 /development/build/
+/localization/snapshot/
 /compaign/build/
 /compaign/projects/
 /compaign/backups/

@@ -41,7 +41,7 @@ class InventoryTest(unittest.TestCase):
             draft_text(sample, lambda s: s.replace("%2", "%3"))
 
     def test_terms(self):
-        with (TOOLS.parent / "mod/localization/terms.csv").open(
+        with (TOOLS.parents[1] / "localization/terms.csv").open(
             encoding="utf-8-sig", newline=""
         ) as src:
             terms = list(csv.DictReader(src))
