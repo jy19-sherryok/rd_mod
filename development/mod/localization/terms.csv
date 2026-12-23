@@ -1,0 +1,26 @@
+﻿key,context,en,zh_Hant,zh_Hans,policy,notes
+order.embark,搭乘载具,EMBARK,裝載,装载,review,与运输单位的卸载配对
+order.unload,运输单位,UNLOAD,卸下,卸载,review,短标签不填充空格
+order.disembark,乘员主动下车,DISEMBARK,卸下,下车,review,仅用于地面乘员下车的语境
+deck.launch,舰载直升机,UNLOAD,起飛,起飞,review,甲板按钮与运输单位的指令分开
+order.full_salvo,发射剩余雷达导弹,Full Salvo,齊射,齐射,review,发射条件和射程写在提示中
+order.smoke_self,车辆自身烟幕,Smoke Self,施放煙幕,施放烟幕,review,与指定位置的烟幕射击分开
+order.engineer,工兵自动清障,ENGINEER,自動清障,自动清障,review,开关状态另行显示
+order.release_air,选择空投点,RELEASE,空投,空投,review,数量由程序拼接
+order.release_sea,船坞释放登陆单位,RELEASE,放出登陸部隊,放出登陆部队,review,数量由程序拼接
+airport.airborne,机场空降部队列表,Airborne Standby,空降待命,空降待命,review,数量和点数保留
+airport.landing,机场登陆部队列表,Landing Standby,登陸待命,登陆待命,review,数量和点数保留
+stat.durability,装备耐久,STRENGTH,耐久值,耐久值,review,按词典键区分兵力
+stat.manpower,部队兵力,STRENGTH,兵力,兵力,review,按词典键区分装备耐久
+stat.cohesion,战役编制,Cohesion,凝聚力,凝聚力,review,与士气分别显示
+stat.morale,战役编制,Morale,士氣,士气,review,与凝聚力分别显示
+ui.armory,主菜单,Armory,兵工廠,军械库,review,保留繁中原有菜单习惯
+ui.decks,主菜单,DECKS,軍事組合,组卡,review,短按钮标题
+role.aew,说明文字,AEW,空中預警,空中预警,review,兵牌前缀 AEW20% 等保留
+role.ew,说明文字,EW,電子戰,电子战,review,兵牌前缀 EW30% 等保留
+role.sead,说明文字,SEAD,敵軍防空壓制,压制敌方防空,review,兵牌缩写可保留
+role.link,导弹标签,LINK,LINK,LINK,keep,说明文字使用資料鏈或数据链
+role.cap,战斗空中巡逻标签,CAP,CAP,CAP,keep,说明文字使用戰鬥空中巡邏或战斗空中巡逻
+unit.us_marines_20,步兵班,US MARINES '20,美軍陸戰隊 '20,美军陆战队 '20,review,保留年份
+map.taipei_core,遭遇战地图,Taipei Core,台北市區,台北市区,review,人数标签 #3vs3 另行保留
+map.taipei,战役地块,Taipei,台北,台北,review,与遭遇战地图区分
