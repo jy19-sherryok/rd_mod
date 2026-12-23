@@ -74,6 +74,20 @@ def save(path, project, previous):
 
 
 def api(action, data, path):
+    if action == "battle-maps":
+        from tactical import catalog
+        from project import battle_links
+
+        return dict(catalog(data["zones"]), exits=battle_links(data, data["zone"]))
+    if action == "battle-check":
+        from project import check_battle
+
+        check_battle(data)
+        return dict(ok=True)
+    if action == "battle-layout":
+        from tactical import layout
+
+        return layout(data["id"])
     doc = data["project"]
     selected = data.get("id")
     if action == "save":
@@ -93,7 +107,7 @@ class Handler(BaseHTTPRequestHandler):
     def reply(self, body, status=200, mime="application/json"):
         data = body if isinstance(body, bytes) else encode(body)
         self.send_response(status)
-        self.send_header("Content-Type", mime + "; charset=utf-8")
+        self.send_header("Content-Type", mime if mime == "image/png" else mime + "; charset=utf-8")
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", "no-store")
         self.send_header(
@@ -134,10 +148,16 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(dict(project=doc, revision=rev, catalog=catalog()))
             if self.path == "/template":
                 return self.reply(template())
+            if self.path.startswith("/battle-preview/"):
+                from tactical import preview
+
+                return self.reply(preview(self.path.removeprefix("/battle-preview/")), mime="image/png")
             files = {
                 "/": ("index.html", "text/html"),
                 "/app.js": ("app.js", "text/javascript"),
                 "/formations.js": ("formations.js", "text/javascript"),
+                "/battle.js": ("battle.js", "text/javascript"),
+                "/battle.css": ("battle.css", "text/css"),
                 "/ai.js": ("ai.js", "text/javascript"),
                 "/style.css": ("style.css", "text/css"),
             }

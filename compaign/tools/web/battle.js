@@ -1,0 +1,431 @@
+"use strict";
+
+function battleButton(z, links) {
+  const required = links.filter((l) => l.ground || l.kind === "sea");
+  const b = z.battle;
+  const ready = required.filter((l) => b?.areas.some((a) => a.link === l.id &&
+    b.spawns.some((s) => s.area === a.id && s.kind === "start"))).length;
+  return button("battle", "内部战斗地图 · " + (b ? b.areas.length + " 区" : "沿用原图") +
+    " · TO " + ready + "/" + required.length, "", "full battle-open");
+}
+
+async function openBattle(z) {
+  const dialog = $("battle");
+  const { maps, defaults, exits } = await request("battle-maps", {
+    zones: doc.zones.map(({ id, name, terrain }) => ({ id, name, terrain })), links: doc.links, zone: z.id,
+  });
+  const stock = defaults[z.id];
+  const names = dict("zones"), routes = Object.keys(exits);
+  const entry = (key) => "TO " + names[exits[key][1]];
+  const kindNames = { start: "入口出生点", ground: "地面增援", air: "空中走廊", sea: "海上走廊",
+    alamo: "Alamo 孤立点", command: "初始指挥单位", fob: "初始补给基地" };
+  const symbols = { start: "S", ground: "陆", air: "空", sea: "海", alamo: "A", command: "指", fob: "补" };
+  const sort = (m) => m.id === stock ? 0 : m.terrain === z.terrain ? 1 : m.terrain === "other" ? 2 : 3;
+  maps.sort((a, b) => sort(a) - sort(b) || a.path.localeCompare(b.path, "en", { numeric: true }));
+  const byId = new Map(maps.map((m) => [m.id, m]));
+  if (!maps.length) throw Error("游戏目录中没有可用战术地图");
+  const blank = (map) => ({ map, areas: [], spawns: [] });
+  const base = z.battle || blank(stock || maps[0].id);
+  let b = structuredClone(base);
+  const orphaned = b.areas.filter((a) => a.link && !exits[a.link]);
+  for (const a of orphaned) a.link = "";
+  const initial = JSON.stringify(b);
+  const history = [], future = [];
+  let selectedArea = "", selectedSpawn = "", tool = "pick", binding = "", vertices = [], zoom = 1, pan = [0, 0];
+  let drag, pending = false;
+  const area = () => b.areas.find((a) => a.id === selectedArea);
+  const spawn = () => b.spawns.find((s) => s.id === selectedSpawn);
+  const label = (a) => a.link ? entry(a.link) : a.name;
+  const pairs = (id) => b.spawns.filter((s) => s.area === id);
+  const unique = (prefix) => prefix + crypto.randomUUID().slice(0, 12);
+  const action = (cmd, text, arg = "", cls = "") =>
+    `<button type="button" class="${cls}" data-battle="${cmd}" data-value="${esc(arg)}">${esc(text)}</button>`;
+  const options = (rows, current) => rows.map(([id, name]) =>
+    `<option value="${esc(id)}" ${id === current ? "selected" : ""}>${esc(name)}</option>`).join("");
+  dialog.innerHTML = `<div class="bt-head"><div><small>内部战斗地图</small><h2>${esc(z.name)}</h2></div>
+    <div class="bt-map-select"><input id="bt-search" aria-label="搜索地图" placeholder="搜索原战区、地图名或编号">
+    <select id="bt-map" aria-label="战术地图"></select></div>
+    ${action("undo","撤销")}${action("redo","重做")}${action("cancel","取消")}
+    ${action("apply","应用到地块","","primary")}</div>
+    <div class="bt-links"><div id="bt-required"></div><div id="bt-routes"></div></div>
+    <div class="bt-work"><div class="bt-main">
+    <div class="bt-bar">${action("pick","选择 / 移动")}${action("draw","＋ 区域")}${action("spawn","＋ 出生点")}
+    <select id="bt-kind" aria-label="新建出生点类型">${options(Object.entries(kindNames), "start")}</select>
+    <span class="grow"></span>${action("out","−")}${action("fit","全图")}${action("in","＋")}</div>
+    <div id="bt-stage"><svg id="bt-canvas" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div id="bt-draw"></div></div><div id="bt-hint" role="status"></div></div>
+    <div id="bt-panel"></div></div>`;
+  const stage = $("bt-stage"), svg = $("bt-canvas"), panel = $("bt-panel"), type = $("bt-kind");
+  const hint = (s, error = false) => {
+    $("bt-hint").textContent = s;
+    $("bt-hint").classList.toggle("gold", error);
+  };
+  function filterMaps() {
+    const term = $("bt-search").value.toLowerCase().trim();
+    const hits = maps.filter((m) => [m.path, m.root, m.source, m.id].join(" ").toLowerCase().includes(term));
+    const opts = hits.map((m) => [m.id, (m.id === stock ? "默认 · " : "") + m.source + " / " + m.root + " / " + m.path]);
+    const selected = hits.some((m) => m.id === b.map) ? b.map : "";
+    if (!selected) opts.unshift(["", hits.length ? "请选择地图" : "没有匹配的地图"]);
+    $("bt-map").innerHTML = options(opts, selected);
+  }
+  function record() {
+    history.push(structuredClone(b));
+    if (history.length > 60) history.shift();
+    future.length = 0;
+  }
+  function resetTool(mode = "pick") {
+    tool = mode;
+    vertices = [];
+    binding = "";
+    drag = null;
+  }
+  function select(id = "", point = "") {
+    resetTool();
+    selectedArea = id;
+    selectedSpawn = point;
+  }
+  function restore(from, to) {
+    if (!from.length) return;
+    to.push(b);
+    b = from.pop();
+    select();
+    $("bt-search").value = "";
+    refresh();
+  }
+  function exitsView() {
+    let count = 0;
+    $("bt-routes").innerHTML = routes.map((key) => {
+      const a = b.areas.find((r) => r.link === key);
+      const done = a && pairs(a.id).some((p) => p.kind === "start");
+      if (done) count++;
+      const [n] = exits[key], l = doc.links[n - 1];
+      const state = !a ? "待画区" : done ? "已设置" : "待放出生点";
+      const active = key === binding || key === area()?.link;
+      return `<button data-battle="exit" data-value="${esc(key)}" class="${done ? "done" : ""} ${active ? "active" : ""}">
+        <strong>${esc(entry(key))}</strong><small>Link_${n} · ${l.kind === "sea" ? "海" : "陆"} · ${state}</small></button>`;
+    }).join("");
+    $("bt-required").innerHTML = `<b>必设出口 ${count} / ${routes.length}</b>
+      <small>${routes.length ? "陆路和海路各对应一个区域与入口出生点，纯空中通路不计入。"
+      : "该地块没有陆路或海路，可自由创建区域。"}</small>`;
+    dialog.querySelector('[data-battle="apply"]').textContent = count === routes.length ? "应用到地块" : "应用草稿";
+  }
+  function view() {
+    const w = stage.clientWidth, h = stage.clientHeight;
+    const k = Math.min(w - 18, h - 18) * zoom / 10000;
+    return { w, h, k, x: w / 2 + pan[0] - 5000 * k, y: h / 2 + pan[1] - 5000 * k };
+  }
+  function position(e) {
+    const box = svg.getBoundingClientRect(), v = view();
+    return [Math.round((e.clientX - box.left - v.x) / v.k), Math.round((e.clientY - box.top - v.y) / v.k)];
+  }
+  function draw(cursor) {
+    const { x, y, k } = view();
+    const screen = ([u, v]) => [u * k + x, v * k + y];
+    const coords = (points) => points.map((p) => screen(p).join(",")).join(" ");
+    let html = `<image x="${x}" y="${y}" width="${10000*k}" height="${10000*k}"
+      href="/battle-preview/${esc(b.map)}" preserveAspectRatio="none" opacity=".84"/>`;
+    for (const a of b.areas) {
+      const active = a.id === selectedArea;
+      const color = active ? "#ffd379" : a.link ? "#6bf3d3" : "#b8dcff";
+      const n = a.polygon.length;
+      const [u,v] = screen([0,1].map((i) => a.polygon.reduce((t,p) => t+p[i]/n,0)));
+      const top = Math.min(...a.polygon.map((q) => screen(q)[1]));
+      const yLabel = pairs(a.id).length && top > 24 ? top - 8 : v;
+      html += `<polygon data-area="${a.id}" points="${coords(a.polygon)}" stroke="${color}" stroke-width="${active?3:1.7}"
+        fill="${color}" fill-opacity="${active ? .26 : .15}"/>
+        <text class="bt-label" x="${u}" y="${yLabel}" fill="${color}">${esc(label(a))} +${a.points}</text>`;
+      if (active && tool === "pick") a.polygon.forEach((p,i) => {
+        const [cx,cy]=screen(p);
+        html += `<circle data-vertex="${i}" cx="${cx}" cy="${cy}" r="4.5" stroke="#101d27" fill="${color}"/>`;
+      });
+    }
+    const priority = (p) => p.id === selectedSpawn ? 2 : ["start","alamo"].includes(p.kind) ? 1 : 0;
+    for (const p of [...b.spawns].sort((a,c) => priority(a) - priority(c))) {
+      const [u,v]=screen(p.xy);
+      const color = p.id === selectedSpawn ? "#ffd379" : p.kind === "start" ? "#6bf3d3" : "#fff";
+      const compact = zoom < 2 && !priority(p) && pairs(p.area).length > 2;
+      html += `<g data-spawn="${p.id}" transform="translate(${u} ${v}) scale(${compact ? 0.38 : 1})">
+        <title>${kindNames[p.kind]} · ${p.angle}°</title>
+        <circle r="10" fill="#0c2432" stroke="${color}" stroke-width="1.6"/>
+        <path d="M10 -4L18 0L10 4Z" fill="${color}" transform="rotate(${p.angle})"/>
+        <text y="4" text-anchor="middle" font-size="11" fill="${color}">${symbols[p.kind]}</text></g>`;
+    }
+    if (vertices.length) {
+      html += `<polyline points="${coords(cursor ? [...vertices,cursor] : vertices)}" fill="none"
+        stroke="#ffd379" stroke-width="2.2" stroke-dasharray="5 3"/>`;
+      vertices.forEach((p,i) => {
+        const [u,v]=screen(p);
+        html += `<circle data-corner="${i}" cx="${u}" cy="${v}" r="${i?4:7}" fill="#ffd379" stroke="#112431"/>`;
+      });
+    }
+    svg.innerHTML = html;
+  }
+
+  function inspect() {
+    const a = area(), s = spawn(), m = byId.get(b.map);
+    let html = `<small>战术图 · ${maps.length} 张可选</small><h3>${esc(m?.root || "本机未安装")}</h3>
+      <small>${esc(m?.source || "")} · ${esc(m?.path || b.map)}</small>
+      <div class="row">${action("import","载入原图布局")}${action("clear","清空布局")}</div>`;
+    if (binding) {
+      html += `<div class="card"><b>${esc(entry(binding))}</b><p>画新区域，或指定已有区域</p>
+        <select id="bt-bind">${options([["","选择未绑定区域"],...b.areas.filter((q)=>!q.link).map((q)=>[q.id,q.name])],"")}</select></div>`;
+    }
+    if (a) {
+      html += `<div class="card"><small>选中区域 · ${a.polygon.length} 个顶点</small>
+        <label>区域名称<input id="bt-name" value="${esc(label(a))}" ${a.link?"readonly":""}></label>
+        <label>对应战略出口<select id="bt-edge">${options([["","普通区域"], ...routes.filter((r) =>
+          !b.areas.some((p) => p !== a && p.link === r)).map((r)=>[r,entry(r)])],a.link)}</select></label>
+        <label>区域加分<input id="bt-points" type="number" value="${a.points}" min="0" max="2147483647" step="1"></label>
+        <div class="row">${action("spawn","＋ 出生点")}${action("removeArea","删除区域","","danger")}</div></div>`;
+      if (s) {
+        html += `<div class="card"><label>出生点类型<select id="bt-spawn-kind">${options(Object.entries(kindNames),s.kind)}</select></label>
+          <label>朝向（度）<input id="bt-angle" type="number" min="0" max="359" value="${s.angle}"></label>
+          ${action("removeSpawn","删除出生点","","danger full")}</div>`;
+      }
+      html += pairs(a.id).map((p) => action("chooseSpawn",kindNames[p.kind] + " · " + p.angle + "°", p.id,
+        "list" + (p===s?" active":""))).join("");
+    }
+    html += `<h3>区域 ${b.areas.length} · 出生点 ${b.spawns.length} · 合计 +${b.areas.reduce((n,q)=>n+q.points,0)}</h3>`;
+    html += b.areas.map((q) => action("choose",label(q) + "　+" + q.points + "　·　" + pairs(q.id).length + " 点",
+      q.id, "list" + (a===q?" active":""))).join("");
+    html += `<p class="meta">左键选点，滚轮缩放，右键拖动平移。选中后拖动顶点或出生点。调整分值不会改变战略区块的每日收入。</p>
+      <p class="meta">应用后请保存项目。当前仅编辑布局，尚未写入战斗场景或接管占领结算。</p>`;
+    panel.innerHTML = html;
+  }
+  function refresh() {
+    filterMaps();
+    exitsView();
+    inspect();
+    draw();
+    for (const key of ["pick","spawn","draw"])
+      dialog.querySelector(`.bt-bar [data-battle="${key}"]`).classList.toggle("active",key === tool);
+    $("bt-draw").innerHTML = tool === "draw" ? action("finish","完成区域 · " + vertices.length,"","primary") +
+      action("back","退一点") + action("pick","取消绘制") : "";
+    svg.style.cursor = tool === "pick" ? "default" : "crosshair";
+    hint(tool === "draw" ? (binding ? entry(binding)+" · " : "")+"依次点击轮廓，点首点或按 Enter 闭合。区域不能重叠。" :
+      tool === "spawn" ? "在" + (area()?label(area()):"已绘区域") + "内点击放置" + kindNames[type.value] + "。" :
+      "点击顶部 TO 出口定位或划区。选中区域可设加分，S 代表入口出生点。");
+  }
+  function focus(a) {
+    const width = (i) => Math.max(...a.polygon.map((p)=>p[i])) - Math.min(...a.polygon.map((p)=>p[i]));
+    zoom = Math.max(1, Math.min(4, 6800 / Math.max(width(0),width(1))));
+    const v = view();
+    pan = [0,1].map((i) => (5000 - a.polygon.reduce((n,p) => n + p[i]/a.polygon.length,0)) * v.k);
+  }
+  function scale(f, u = 0, v = 0) {
+    const before = zoom;
+    zoom = Math.max(1, Math.min(12,zoom * f));
+    pan = zoom === 1 ? [0,0] : [u + (pan[0]-u)*zoom/before,v + (pan[1]-v)*zoom/before];
+    draw();
+  }
+  async function valid(candidate) {
+    await request("battle-check",{ battle: candidate });
+  }
+  function bindingTo(a,key) {
+    record();
+    a.link = key;
+    select(a.id);
+    refresh();
+  }
+  async function command(cmd, val) {
+    const a = area(), s = spawn();
+    switch(cmd) {
+      case "undo":
+        if (vertices.length) { vertices.pop(); break; }
+        return restore(history,future);
+      case "redo": return restore(future,history);
+      case "in": return scale(1.35);
+      case "out": return scale(1/1.35);
+      case "fit": return scale(0);
+      case "pick": resetTool(); break;
+      case "choose": select(val); focus(area()); break;
+      case "chooseSpawn": selectedSpawn = val; resetTool(); break;
+      case "exit": {
+        const existing = b.areas.find((q) => q.link === val);
+        if (existing) {
+          select(existing.id);
+          focus(existing);
+          if (!pairs(existing.id).some((p) => p.kind === "start")) { type.value = "start"; tool = "spawn"; }
+        } else {
+          select(); tool = "draw"; binding = val;
+        }
+        break;
+      }
+      case "draw": select(); tool = "draw"; break;
+      case "back": vertices.pop(); break;
+      case "finish": {
+        if (vertices.length < 3) throw Error("请至少放置三个顶点");
+        const q = {id:unique("a"), name:"区域 " + (b.areas.length+1), polygon:vertices, points:0, link:binding};
+        await valid({...b,areas:[...b.areas,q]});
+        record();
+        b.areas.push(q);
+        select(q.id);
+        if (q.link) { type.value="start"; tool="spawn"; }
+        break;
+      }
+      case "spawn":
+        if (!b.areas.length) throw Error("请先画出一个区域");
+        resetTool("spawn");
+        break;
+      case "clear":
+        if (!b.areas.length || !confirm("清空这张图的全部区域和出生点？可撤销。")) return;
+        record(); b = blank(b.map); select(); break;
+      case "removeArea":
+        if (pairs(a.id).length && !confirm("同时移除此区域内的出生点？可撤销。")) return;
+        record();
+        b.spawns = b.spawns.filter((p) => p.area !== a.id);
+        b.areas = b.areas.filter((p) => p !== a);
+        select(); break;
+      case "removeSpawn":
+        record(); b.spawns = b.spawns.filter((p) => p !== s); select(a.id); break;
+      case "import": {
+        if (b.areas.length && !confirm("用原图的区域、分数和出生点替换当前布局？可撤销。")) return;
+        const { areas,spawns,skipped } = await request("battle-layout",{id:b.map});
+        if (!areas.length) throw Error("这张原图没有可导入的指挥区，请直接绘制区域。");
+        const loaded = { map:b.map, areas,spawns };
+        await valid(loaded);
+        record(); b = loaded; select(); scale(0); refresh();
+        return hint("已读入原图。请在顶部将 TO 出口绑定到对应区域。原图 Link 编号仅供参考。" +
+          (skipped ? " 未能匹配 " + skipped + " 个对象。" : ""),true);
+      }
+      case "cancel":
+        if (JSON.stringify(b)!==initial || vertices.length)
+          if (!confirm("放弃这次未应用的战术图编辑？")) return;
+        dialog.close(); return;
+      case "apply":
+        if (vertices.length) throw Error("请先完成或取消正在绘制的区域");
+        await valid(b);
+        remember();
+        z.battle = b;
+        dialog.close();
+        render(true);
+        toast("已应用到「"+z.name+"」，保存项目后保留。");
+        return;
+    }
+    refresh();
+    if (["choose","exit","finish"].includes(cmd)) panel.scrollTop=0;
+  }
+  async function safely(work) {
+    if (pending) return;
+    pending = true;
+    try { await work(); }
+    catch (err) { hint(err.message,true); }
+    finally { document.body.inert=false; pending=false; }
+  }
+  dialog.onclick = (e) => {
+    const el = e.target.closest("[data-battle]");
+    if (el) safely(()=>command(el.dataset.battle,el.dataset.value));
+  };
+  $("bt-search").oninput = filterMaps;
+  dialog.onchange = (e) => {
+    const el = e.target, value = el.value, a = area(), s = spawn();
+    if (el.id === "bt-search") return;
+    if (!el.validity.valid) { refresh(); hint("请填写有效整数。",true); return; }
+    switch (el.id) {
+      case "bt-map":
+        if (!byId.has(value) || value === b.map) return;
+        if ((b.areas.length || vertices.length) && !confirm("更换底图会清空当前布局，可撤销。继续？")) return filterMaps();
+        record(); b = blank(value); select(); scale(0); break;
+      case "bt-bind": if (value) return bindingTo(b.areas.find((q)=>q.id===value),binding); break;
+      case "bt-edge": return bindingTo(a,value);
+      case "bt-name": if (value.trim()) { record(); a.name = value.trim(); } break;
+      case "bt-points": record(); a.points=Number(value); break;
+      case "bt-angle": record(); s.angle=Number(value); break;
+      case "bt-spawn-kind":
+        if (value==="start" && pairs(a.id).some((p)=>p.kind==="start" && p!==s)) {
+          el.value=s.kind;
+          return hint("该区域已有入口出生点，可拖动调整。",true);
+        }
+        record(); s.kind=value; break;
+      case "bt-kind": if (tool !== "draw" && b.areas.length) resetTool("spawn"); break;
+      default: return;
+    }
+    refresh();
+  };
+
+  function hit(e) {
+    return e.target.closest("[data-spawn],[data-area],[data-vertex],[data-corner]")?.dataset || {};
+  }
+  function inside([x,y], ring) {
+    let result = false;
+    for (let i=0,j=ring.length-1;i<ring.length;j=i++) {
+      const [ax,ay]=ring[i], [bx,by]=ring[j];
+      if ((ay>y)!==(by>y) && x < (bx-ax)*(y-ay)/(by-ay)+ax) result=!result;
+    }
+    return result;
+  }
+  svg.oncontextmenu = (e)=>e.preventDefault();
+  svg.onpointerdown = (e) => {
+    if (pending) return;
+    const target = hit(e);
+    const p = position(e);
+    if (e.button !== 0 || (tool === "pick" && !Object.keys(target).length)) {
+      drag={scroll:true,x:e.clientX,y:e.clientY,pan};
+    } else if (tool === "draw") {
+      if (target.corner === "0" && vertices.length >= 3) return safely(()=>command("finish"));
+      if (p.some((v)=>v<0 || v>10000)) return hint("请在底图范围内绘制。",true);
+      vertices.push(p);
+      return refresh();
+    } else if (tool === "spawn") {
+      const a = area() || b.areas.find((q)=>inside(p,q.polygon));
+      if (!a || !inside(p,a.polygon)) return hint("出生点需要放在选中区域内。",true);
+      if (type.value==="start" && pairs(a.id).some((s)=>s.kind==="start")) return hint("该区域已有入口出生点，可拖动调整。",true);
+      const s={id:unique("s"),area:a.id,kind:type.value,xy:p,angle:0};
+      record(); b.spawns.push(s); select(a.id,s.id); refresh(); panel.scrollTop=0; return;
+    } else if (target.area) {
+      select(target.area); refresh(); panel.scrollTop=0; return;
+    } else {
+      if (target.spawn) select(b.spawns.find((s)=>s.id===target.spawn).area,target.spawn);
+      drag={before:structuredClone(b),vertex:target.vertex,pt:target.spawn,x:e.clientX,y:e.clientY};
+      refresh();
+    }
+    svg.setPointerCapture(e.pointerId);
+  };
+  svg.onpointermove = (e) => {
+    if (!drag) { if (vertices.length) draw(position(e)); return; }
+    const x=e.clientX-drag.x, y=e.clientY-drag.y;
+    if (drag.scroll) pan=[drag.pan[0]+x,drag.pan[1]+y];
+    else if (drag.moved || Math.hypot(x,y)>3) {
+      drag.moved=true;
+      const p=position(e);
+      if (drag.pt) spawn().xy=p;
+      else area().polygon[Number(drag.vertex)]=p;
+    }
+    draw();
+  };
+  svg.onpointerup = () => {
+    const previous=drag; drag=null;
+    if (!previous || previous.scroll || !previous.moved) return;
+    safely(async()=>{
+      try { await valid(b); }
+      catch (err) { b=previous.before; refresh(); throw err; }
+      history.push(previous.before); future.length=0; refresh();
+    });
+  };
+  svg.onpointercancel = () => {
+    if (drag?.before) b=drag.before;
+    drag=null; refresh();
+  };
+  svg.onwheel = (e) => {
+    e.preventDefault();
+    const rect = svg.getBoundingClientRect();
+    scale(Math.exp(-e.deltaY*.0018), e.clientX-rect.left-rect.width/2, e.clientY-rect.top-rect.height/2);
+  };
+  dialog.onkeydown = (e) => {
+    if (e.target.matches("input,select")) return;
+    const key = e.key.toLowerCase();
+    const cmd = key === "enter" && tool === "draw" ? "finish" : key === "backspace" && tool === "draw" ? "back" :
+      e.ctrlKey && key === "z" ? "undo" : e.ctrlKey && key === "y" ? "redo" : "";
+    if (cmd) { e.preventDefault(); safely(()=>command(cmd)); }
+  };
+  dialog.oncancel = (e) => {
+    e.preventDefault();
+    safely(()=>command(tool==="pick"?"cancel":"pick"));
+  };
+  const observer = new ResizeObserver(()=>draw());
+  dialog.onclose = () => { observer.disconnect(); dialog.innerHTML=""; };
+  dialog.showModal();
+  observer.observe(stage);
+  refresh();
+  if (orphaned.length) hint("有 "+orphaned.length+" 个出口的通路已移除或改为仅空中，原轮廓已保留为普通区域。",true);
+}

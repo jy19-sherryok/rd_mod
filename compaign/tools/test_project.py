@@ -38,6 +38,44 @@ class ProjectTests(unittest.TestCase):
     def setUp(self):
         self.doc = copy.deepcopy(self.base)
 
+    def test_tactical_exits_follow_links(self):
+        from project import battle_links
+
+        plan = template()
+        exits = battle_links(plan, "z25")
+        self.assertEqual({zone for i, zone in exits.values()}, {"z18", "zab6c1cc359", "z5785408646", "z7a7e1e4542"})
+        self.assertFalse(battle_links(plan, "z56"))
+        for key, (index, other) in exits.items():
+            self.assertEqual(battle_links(plan, other)[key], (index, "z25"))
+            plan["links"][index - 1]["ground"] = False
+        self.assertFalse(battle_links(plan, "z25"))
+        sea = next(r for r in plan["links"] if r["kind"] == "sea")
+        sea["ground"] = False
+        self.assertIn(sea["id"], battle_links(plan, sea["a"]))
+        plan["links"].reverse()
+        self.assertEqual(battle_links(plan, sea["b"])[sea["id"]][1], sea["a"])
+
+    def test_tactical_region_validation(self):
+        from project import check_battle
+
+        area = dict(id="a", name="区域", polygon=[[5,5],[5,50],[50,50],[50,5]], points=3, link="l1")
+        point = dict(id="p", area="a", kind="start", angle=120, xy=[25,25])
+        battle = dict(map="8e66c881-c7b4-4a0d-898f-07e2f2a83684", areas=[area], spawns=[point])
+        zone = self.doc["zones"][0]
+        zone["battle"] = battle
+        self.assertEqual(check(json.loads(encode(self.doc)))["zones"][0]["battle"], battle)
+        for key, value in [
+            ("areas", [dict(area, points=-1)]),
+            ("areas", [dict(area, polygon=[[5,5],[50,50],[5,50],[50,5]])]),
+            ("areas", [area, dict(area, id="b", link="")]),
+            ("areas", [area, dict(area, id="b", polygon=[[80,80],[80,90],[90,90]])]),
+            ("spawns", [dict(point, xy=[400,400])]),
+            ("spawns", [dict(point, area="missing")]),
+            ("spawns", [dict(point, angle=360)]),
+        ]:
+            with self.assertRaises(ValueError):
+                check_battle({"battle": {**battle, key: value}})
+
     def test_main_island_coast(self):
         from project import border
 

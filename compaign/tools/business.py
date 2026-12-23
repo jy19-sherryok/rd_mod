@@ -397,22 +397,12 @@ def branch(member):
         })
     if "TBattleGroupDescriptorManager" in a.classes:
         empty = integer(18, 2, 2, 0, 17, 0, 2, 1, 17, 0)
-        start = integer(18, 2)
-        # Original blue US aircraft at Nagasaki (Hawaii) and the northern
-        # transport spawn in Naval Sector Bravo (Guam), reassigned to blue.
-        for side, entries in [(0, [(95, "Iyo"), (132, "Nagasaki"), (150, "Naval Sector Bravo")]),
-                              (1, [(152, "Osaka")])]:
-            start += integer(2, side, 17, len(entries))
-            for group, zone in entries:
-                params = a.read(group)[0]["InitialisationParameters"]["ref"]
-                assert a.read(params)[0]["DepartureZone"] == zone
-                start += b.encode(b.ref(group, a.cls(group)))
         b.objects[251] = edit(b, 251, {"ObjectivesList": integer(17, 0)})
         b.objects[92] = edit(
             b,
             92,
             {
-                "StartingBattleGroupDescriptorList": start,
+                "StartingBattleGroupDescriptorList": empty,
                 "PurchasableBattleGroupDescriptorList": empty,
             },
         )
@@ -541,7 +531,6 @@ def build(plan=None):
     files[CAMERA] = campaign_camera(ndf.get(CAMERA))
     files[SCENE] = campaign_postprocess(ndf.get(SCENE))
     taipei.inject(files, ndf)
-    create(tier / "NDF_Win.dat", files, BASE / "131544/NDF_Win.dat")
     scenes = {rename(k): data.get(k) for k in data.entries if OLD.lower() in k}
     scene = next(k for k in scenes if k.endswith("leveldesign.scenario"))
     dev = next(
@@ -562,14 +551,19 @@ def build(plan=None):
     field = np.frombuffer(zlib.decompress(image[image.index(b"ZIPO") + 8:]), "<u2").reshape(3840, 3840)
     if field.max() <= 12100:
         raise ValueError("Rebuild terrain with elevation data first")
+    sector_names = {}
     scenes[scene], names = opening(
         scenes[scene],
         WORK,
         stock.get(dev),
         data.get(scene.replace(NEW.lower(), donor)),
         stock.get(dev.replace(OLD.lower(), donor)),
-        field, plan,
+        field, plan, sector_names,
     )
+    from formation_build import apply_groups
+
+    group_names = apply_groups(files, plan, sector_names)
+    create(tier / "NDF_Win.dat", files, BASE / "131544/NDF_Win.dat")
     from spatial import spatial_index
 
     index = next(k for k in scenes if "campagnedynamiquezone" in k)
@@ -582,6 +576,9 @@ def build(plan=None):
             lang[key] = launch_script(lang[key])
         if key.endswith("leveldesignlocalisation.dic") and "deprecated" not in key:
             lang[key] = localisation(lang[key], names, "\\tc\\" in key)
+    for key in stock.entries:
+        if group_names and key.endswith("\\battlegroup.dic") and "deprecated" not in key:
+            lang[key] = localisation(stock.get(key), group_names, "\\tc\\" in key)
     for key in loc.entries:
         if not key.endswith(r"localisation\maps.dic"):
             continue
@@ -638,6 +635,7 @@ def build(plan=None):
     subprocess.run([str(Path(__file__).with_name("camera.cmd").resolve())], check=True, cwd=WORK)
     state = {k: sha(DIST / k) for k in packs + ["mod.json", PLUGIN]}
     (WORK / "build.json").write_text(json.dumps(state, indent=2))
+    (WORK / "built-project.json").write_text(json.dumps(plan, ensure_ascii=False), encoding="utf-8")
     print("Verified menu, load transactions, language and map archives", state)
 
 

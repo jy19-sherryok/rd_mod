@@ -186,7 +186,23 @@ def exercise_formations(page, origin, path):
         choices.locator(f'[data-secondary="{str(secondary).lower()}"]').click()
 
     button("tab", "groups")
+    button("groups", "g152")
+    button("formationArrange")
+    assert loc(".roster-line").count() and "模板只读" in loc(".roster-summary").inner_text()
+    assert loc("button.roster-line").count() == 0
+    button("formationArrange")
+    button("tab", "groups")
     button("new", "groups")
+    symbols = set()
+    for category in ("ground", "helicopter", "air", "fleet", "amphibious"):
+        control("category").select_option(category)
+        symbol = loc(".group-kind svg")
+        assert symbol.get_attribute("data-type") == category
+        shape = symbol.locator("path").get_attribute("d")
+        assert loc(f'.mark [data-type="{category}"] path[d="{shape}"]').count()
+        symbols.add(shape)
+    assert len(symbols) == 5
+    control("category").select_option("ground")
     assert control("health").input_value() == control("maxHealth").input_value() == "3"
     assert control("canSurviveWithoutUC").input_value() == "true"
     assert loc("#total-points").inner_text() == "棋子总分 0"
@@ -214,6 +230,16 @@ def exercise_formations(page, origin, path):
     select("Z-9 HJ-8", "TYPE 071 ＋ 2x Z-9 HJ-8 [DECK]")
     control("units/1/count").fill("4")
     control("units/1/level").select_option("3")
+    total = loc("#total-points").inner_text()
+    button("formationArrange")
+    assert "5 个主单位" in loc(".roster-summary").inner_text()
+    assert loc(".roster-section h3").all_inner_texts() == ["步兵 · 1", "海军 · 4"]
+    rows = loc(".roster-line")
+    assert "LÙ ZHÀNDUÌ '90 ＋ WZ-551" in rows.first.inner_text()
+    assert all(s in rows.last.inner_text() for s in ("×4", "老练", "TYPE 071 ＋ 2x Z-9 HJ-8"))
+    assert loc("#total-points").inner_text() == total
+    rows.last.click()
+    assert control("units/1/count").evaluate("input => input === document.activeElement")
     button("formationModel")
     loc("#picker-load").select_option("loaded")
     select("Z-9 HJ-8", "TYPE 071 ＋ 2x Z-9 HJ-8 [DECK]", True)
@@ -329,6 +355,78 @@ def exercise_formations(page, origin, path):
     assert not errors, errors
 
 
+def exercise_battle(page, origin, path):
+    page.goto(origin)
+    errors = []
+    page.on("pageerror", lambda err: errors.append(str(err)))
+    loc = page.locator
+
+    def open_zone(zone):
+        loc('[data-key="zone"]').first.select_option(zone)
+        loc('[data-do="battle"]').click()
+        loc("#bt-map").wait_for()
+
+    def action(cmd):
+        loc(f'[data-battle="{cmd}"]').first.click()
+
+    open_zone("z25")
+    assert "TO 基隆" in loc("#bt-routes").inner_text()
+    assert loc("#bt-routes button").count() == 4
+    action("import")
+    loc("#bt-canvas polygon").first.wait_for()
+    assert loc("#bt-canvas polygon").count() == 5
+    action("exit")
+    loc("#bt-bind").select_option("a1")
+    assert "1 / 4" in loc("#bt-required").inner_text()
+    action("undo")
+    action("undo")
+    assert loc("#bt-canvas polygon").count() == 0
+    action("exit")
+    box = loc("#bt-canvas").bounding_box()
+
+    def click(x, y):
+        size = min(box["width"], box["height"]) - 18
+        page.mouse.click(box["x"] + box["width"]/2 + size * (x-.5), box["y"] + box["height"]/2 + size * (y-.5))
+
+    for xy in [(.2,.2),(.75,.2),(.75,.7),(.2,.7)]:
+        click(*xy)
+    action("finish")
+    loc("#bt-points").wait_for()
+    click(.85,.85)
+    assert "区域内" in loc("#bt-hint").inner_text()
+    click(.31,.37)
+    loc("#bt-angle").fill("35")
+    loc("#bt-angle").press("Tab")
+    loc("#bt-points").fill("7")
+    loc("#bt-points").press("Tab")
+    loc("#bt-kind").select_option("ground")
+    click(.58,.41)
+    assert "1 / 4" in loc("#bt-required").inner_text()
+    action("apply")
+    loc("#battle").wait_for(state="hidden")
+    open_zone("z56")
+    assert loc("#bt-routes button").count() == 0
+    loc("#bt-search").fill("WG3_CampDyn_CN_1")
+    selected = "8e66c881-c7b4-4a0d-898f-07e2f2a83684"
+    loc("#bt-map").select_option(selected)
+    assert loc("#bt-canvas polygon").count() == 0
+    action("apply")
+    loc("#battle").wait_for(state="hidden")
+    loc('[data-do="save"]').first.click()
+    loc("#status").filter(has_text="已保存").wait_for()
+    data = {r["id"]: r.get("battle") for r in json.loads(path.read_bytes())["zones"]}
+    assert data["z56"] == dict(map=selected, areas=[], spawns=[])
+    saved = data["z25"]
+    assert saved["areas"][0]["points"] == 7 and saved["areas"][0]["link"]
+    assert [(s["kind"], s["angle"]) for s in saved["spawns"]] == [("start", 35), ("ground", 0)]
+    page.reload()
+    open_zone("z25")
+    assert "1 / 4" in loc("#bt-required").inner_text()
+    assert "+7" in loc("#bt-canvas .bt-label").first.text_content()
+    action("cancel")
+    assert not errors, errors
+
+
 def main():
     from playwright.sync_api import sync_playwright
 
@@ -347,11 +445,12 @@ def main():
                 page = browser.new_page(viewport={"width": 1280, "height": 820})
                 exercise(page, f"http://127.0.0.1:{http.server_port}/", path)
                 exercise_formations(page, f"http://127.0.0.1:{http.server_port}/", path)
+                exercise_battle(page, f"http://127.0.0.1:{http.server_port}/", path)
                 browser.close()
             finally:
                 http.shutdown()
                 thread.join()
-    print("AI and formation editor browser checks passed")
+    print("AI, formation and tactical map editor browser checks passed")
 
 
 if __name__ == "__main__":

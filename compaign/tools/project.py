@@ -214,6 +214,52 @@ def resize_project(doc):
 SITE_TERRAIN = {"airport": "land", "port": "land", "navalRefit": "sea", "seaAirport": "sea"}
 
 
+def battle_links(doc, zone):
+    """Use persistent edge IDs. Link_N is assigned only at scenario export."""
+    return {r["id"]: (i, r["b"] if r["a"] == zone else r["a"])
+            for i, r in enumerate(doc["links"], 1)
+            if zone in (r["a"], r["b"]) and (r["ground"] or r["kind"] == "sea")}
+
+
+def check_battle(zone):
+    battle = zone.get("battle")
+    if battle is None:
+        return
+    require(isinstance(battle, dict) and
+            re.fullmatch(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", battle["map"]), "战术图编号无效")
+    areas, spawns = battle["areas"], battle["spawns"]
+    require(isinstance(areas, list) and isinstance(spawns, list), "战术区域或出生点列表无效")
+    ids, bound, polys = set(), set(), {}
+    for item in areas + spawns:
+        ident = item["id"]
+        require(re.fullmatch(r"[a-zA-Z][\w-]{0,80}", ident) and ident not in ids, "战术对象编号无效或重复")
+        ids.add(ident)
+    bounds = sh.box(0, 0, 10000, 10000)
+    for area in areas:
+        label, ring, link = area["name"], area["polygon"], area["link"]
+        require(isinstance(label, str) and label.strip(), "区域名称不能为空")
+        require(type(area["points"]) is int and 0 <= area["points"] <= 2147483647, "区域加分须为非负整数")
+        # A removed route may be restored with undo. Keep its drawing as
+        # an unassigned area until the next explicit tactical edit.
+        require(isinstance(link, str) and (not link or (re.fullmatch(r"[a-zA-Z][\w-]{0,80}", link) and link not in bound)),
+                "同一条战略通路不能绑定两个区域")
+        bound.add(link)
+        require(isinstance(ring, list) and 3 <= len(ring) <= 2048, "区域需要 3–2048 个顶点")
+        poly = sh.Polygon([point(xy) for xy in ring])
+        require(poly.is_valid and poly.area > 0 and bounds.covers(poly), label + " 的轮廓自交、越界或没有面积")
+        for other in polys.values():
+            require(not poly.relate_pattern(other, "T********"), label + " 与其他区域重叠")
+        polys[area["id"]] = poly
+    entries = set()
+    for s in spawns:
+        require(s["kind"] in ("start", "alamo", "ground", "sea", "air", "command", "fob"), "出生点类型无效")
+        require(type(s["angle"]) is int and 0 <= s["angle"] < 360, "出生点方向须为 0–359°")
+        require(s["area"] in polys and polys[s["area"]].covers(point(s["xy"])), "出生点须在所属区域内")
+        if s["kind"] == "start":
+            require(s["area"] not in entries, "同一个区域只能指定一个入口出生点")
+            entries.add(s["area"])
+
+
 def check(doc):
     if doc["format"] == LEGACY:
         require(
@@ -279,6 +325,7 @@ def check(doc):
         )
         require(z["terrain"] in ("land", "sea") and z["side"] in ZONE_SIDES, "区块属性无效")
         integer(z["score"])
+        check_battle(z)
         require(z["access"] in ("open", "redBlocked", "blueBlocked", "closed"), "区块通行限制无效")
         polys[i] = p
     total = sh.union_all(list(polys.values()))
@@ -558,7 +605,7 @@ def cut(doc, i, points):
     z.update(geometry(large))
     doc["zones"].append(
         {
-            **z,
+            **{key: value for key, value in z.items() if key != "battle"},
             **geometry(small),
             "id": new,
             "source": "",
@@ -583,6 +630,8 @@ def merge(doc, i, j):
     require(border(p, q).length > 1, "只能合并相邻区块")
     a.update(geometry(p | q))
     a["score"] += b["score"]
+    if b.get("battle") and not a.get("battle"):
+        a["battle"] = b["battle"]
     doc["zones"].remove(b)
     for group in doc["groups"]:
         ai = group.get("ai")

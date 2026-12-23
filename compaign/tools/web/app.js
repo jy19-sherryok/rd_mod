@@ -218,6 +218,36 @@ const categories = {
   transportShip: "运输船",
   other: "其他 / 自定义",
 };
+const groupSymbols = {
+  ground: "M2 6h20v12H2zM3 7l18 10M3 17 21 7",
+  helicopter: "M6 4h14M13 4v4M10 9h6q5 0 6 6H12l-3-4-7-1V7m12 8v4m5-4v4m-8 0h10",
+  air: "M12 2q2 1 2 6l8 6v2l-8-3v5l3 2v1l-5-1-5 1v-1l3-2v-5l-8 3v-2l8-6q0-5 2-6z",
+  fleet: "M2 13h20l-4 6H6zM6 13V9h11v4M10 9V6h4v3M12 6V3",
+  amphibious: "M2 11h19l-3 4H5zM6 11V7h8v4M14 8h8M2 19q2.5-3 5 0t5 0 5 0 5 0",
+  other: "M12 3 21 12 12 21 3 12z",
+};
+function groupType(g) {
+  if (g.category === "transportPlane" || (g.category === "airborne" && g.transport.initial === "loaded")) return "air";
+  if (g.category === "transportShip") return "fleet";
+  if (g.category === "airborne") return "ground";
+  return g.category;
+}
+function groupIcon(g) {
+  const type = groupType(g);
+  return `<svg class="group-icon ${g.side}" viewBox="0 0 24 24" role="img" aria-label="${categories[g.category]}" data-type="${type}">
+    <title>${categories[g.category]}</title>${path(groupSymbols[type])}</svg>`;
+}
+function groupMarker(g, count) {
+  const type = groupType(g);
+  const stroke = item === g.id ? "#ffce73" : "#fff";
+  const fill = g.side === "red" ? "#b23f3c" : "#17659b";
+  return `<g data-type="${type}" aria-label="${categories[g.category]}">
+    <rect x="-14" y="-11" width="28" height="22" rx="4" fill="${fill}" stroke="${stroke}"
+      stroke-width="${item === g.id ? 2.6 : 1.5}" ${g.arrival === "reserve" ? 'stroke-dasharray="4 2"' : ""}/>
+    <g transform="translate(-11 -11) scale(.917)" color="white">${path(groupSymbols[type])}</g>
+    ${count > 1 ? `<circle cx="13" cy="-10" r="8" fill="#0c1e26" stroke="${stroke}"/>
+      <text x="13" y="-6.5" text-anchor="middle" font-size="10" fill="white">${count}</text>` : ""}</g>`;
+}
 const stats = [
   ["morale", "maxMorale", "士气"],
   ["ap", "maxAP", "行动力"],
@@ -269,7 +299,7 @@ function draw() {
   const symbols = [];
   function marker(r, xy, body) {
     const [u, v] = pos(xy);
-    const radius = r.a ? Math.min(10, 5 * zoom) : 11;
+    const radius = r.a ? Math.min(10, 5 * zoom) : r.arrival ? 16 : 11;
     reserve(u, v, radius, radius);
     symbols.push(
       `<g transform="${move(xy)}" class="mark" data-marker="${r.id}" pointer-events="${mode === "pick" || (mode === "aiTargets" && r.arrival) ? "all" : "none"}">${body}</g>`,
@@ -295,14 +325,19 @@ function draw() {
   if (visible.has("groups") || tab === "ai")
     for (const r of doc.zones) {
       const gs = doc.groups.filter((g) => g.zone === r.id && (g.arrival === "start" || tab === "ai"));
-      if (gs.length) {
-        const g = gs.find((a) => a.id === item) || gs[0];
-        marker(
-          g,
-          r.center,
-          `<rect x="-13" y="-9" width="26" height="18" rx="2" fill="${g.side === "red" ? "#cd4e49" : "#2883c4"}" stroke="${item === g.id ? "#ffce73" : "#fff"}" stroke-width="2" ${g.arrival === "reserve" ? 'stroke-dasharray="4 2"' : ""}/><path d="M-12 -8 12 8M-12 8 12 -8" stroke="white"/>${gs.length > 1 ? '<text x="15" fill="white">' + gs.length + "</text>" : ""}`,
-        );
+      const stacks = new Map();
+      for (const g of gs) {
+        const key = [g.side, groupType(g), g.arrival].join("/");
+        if (!stacks.has(key)) stacks.set(key, []);
+        stacks.get(key).push(g);
       }
+      Array.from(stacks.values()).forEach((stack, i) => {
+        const g = stack.find((a) => a.id === item) || stack[0];
+        const columns = Math.min(stacks.size, 3);
+        const dx = (i % columns - (columns - 1) / 2) * 38;
+        const dy = (Math.floor(i / columns) - (Math.ceil(stacks.size / columns) - 1) / 2) * 32;
+        marker(g, [r.center[0] + dx / k, r.center[1] + dy / k], groupMarker(g, stack.length));
+      });
     }
   if (visible.has("labels") || visible.has("scores")) {
     const priority = [selected(), ...doc.zones.filter((z) => z.id !== zone)];
@@ -377,8 +412,10 @@ function tools() {
 const row = (...content) => '<div class="row">' + content.join("") + "</div>";
 const note = (t) => '<p class="meta">' + t + "</p>";
 const heading = (t, b = "") => `<div class="heading"><h2>${esc(t)}</h2>${b}</div>`;
-const list = (action, id, name, info = "") =>
-  button(action, `<span>${esc(name)}</span><small>${esc(info)}</small>`, id, "list");
+const list = (action, id, name, info = "") => {
+  const symbol = action === "groups" ? groupIcon(find("groups", id)) : "";
+  return button(action, `${symbol}<span>${esc(name)}</span><small>${esc(info)}</small>`, id, "list");
+};
 function field(obj, key, label, choices = null, prefix = "") {
   const val = obj[key] ?? "",
     attr = `data-key="${prefix + key}"`;
@@ -406,6 +443,7 @@ function zoneView() {
     `<div class="kicker">${z.terrain === "sea" ? "SEA / 海域" : "LAND / 陆地"}　${z.id}　${esc(z.source)}</div>` +
     field(z, "name", "显示名称") +
     row(field(z, "side", "开局控制方", owners), field(z, "score", "区块分数")) +
+    battleButton(z, links) +
     '<div class="paint">连续点选' +
     Object.entries({ red: "红", blue: "蓝", neutral: "灰" })
       .map(([key, name]) =>
@@ -442,7 +480,8 @@ function zoneView() {
       html += `<div class="card link-options">
         <div class="kicker">${types[l.kind]} · 双向</div>
         <label><input type="checkbox" data-key="link/ground" ${l.ground ? "checked" : ""}>地面通行</label>
-        ${note(l.kind === "sea" ? "保留空中与海军通行。海区本身仍有地形限制。" : "关闭地面通行后仍可从空中通过。")}
+        ${note(l.kind === "sea" ? "保留空中与海军通行。海区本身仍有地形限制。" :
+          l.ground ? "关闭地面通行后仍可从空中通过。" : "仅空中通行。游戏中无常驻箭头，编辑器保留绿色标记。")}
         <label>通路费用（LinkCost）<input data-key="link/cost" type="number" min="1" max="2147483647" step="1" value="${l.cost}"></label>
         ${note("原版为 100。整条通路共用此值，不能单独设置地面行动点。")}
       </div>`;
@@ -646,7 +685,9 @@ function inspector() {
   if (r)
     return (
       (tab === "groups" ? scoreView(r) : "") +
-      heading("编辑" + tabs[tab], button("tab", "返回列表", tab)) +
+      heading("编辑" + tabs[tab], (tab === "groups" ? button("formationSummary", "整理清单") : "") +
+        button("tab", "返回列表", tab)) +
+      (tab === "groups" ? `<div class="group-kind">${groupIcon(r)}${categories[r.category]}</div>` : "") +
       `<div class="kicker">${r.id}</div>` +
       (tab === "groups" ? groupView(r) : ruleView(r)) +
       "<hr>" +
@@ -930,6 +971,7 @@ function load(project) {
   toast("已载入画布，保存后才更新磁盘项目");
 }
 async function act(action, arg) {
+  if (action === "battle") return openBattle(selected());
   if (action.startsWith("ai")) return aiAction(action, arg);
   if (action.startsWith("formation")) return formationAction(action, arg);
   switch (action) {
@@ -1156,6 +1198,8 @@ async function place(id, marker, xy) {
     render(true);
     return;
   }
+  if (mode === "merge" && zone !== id && selected().battle && find("zones", id).battle &&
+      !confirm("两个地块都已设计内部战斗地图。合并只保留当前选中地块的布局，继续合并？")) return;
   if (mode === "merge" || mode === "link") return spatial(mode, { other: id, xy });
   if (mode === "group") {
     zone = id;
@@ -1224,7 +1268,7 @@ board.onpointermove = (e) => {
     g = find("groups", mark),
     a = find("links", mark);
   const msg =
-    g?.name ||
+    (g && g.name + " · " + categories[g.category]) ||
     (s
       ? modes[s.kind] + " · " + find("zones", s.zone).name
       : a

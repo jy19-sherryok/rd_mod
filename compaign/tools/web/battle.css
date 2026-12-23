@@ -1,0 +1,168 @@
+.battle-open {
+  color: var(--accent);
+  margin: 6px 0 12px;
+}
+#battle {
+  width: min(1600px, 97vw);
+  height: min(1120px, 96vh);
+  max-width: 97vw;
+  max-height: 96vh;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid #426174;
+  border-radius: 12px;
+  overflow: hidden;
+}
+#battle[open] {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+}
+#battle::backdrop {
+  background: #071118d9;
+}
+.bt-head, .bt-bar, #bt-routes, #bt-required, #bt-draw {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.bt-head, .bt-links, .bt-bar {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.bt-head > div:first-child {
+  min-width: 125px;
+  max-width: 190px;
+}
+.bt-head h2 {
+  overflow-wrap: anywhere;
+}
+.bt-map-select {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(150px, 1fr) minmax(170px, 2fr);
+  gap: 6px;
+  min-width: 0;
+}
+#bt-search, #bt-map {
+  width: 100%;
+  min-width: 0;
+}
+.bt-links {
+  background: #132530;
+}
+#bt-required b {
+  color: var(--accent);
+}
+#bt-routes {
+  overflow-x: auto;
+  padding-top: 6px;
+  scrollbar-width: thin;
+}
+#bt-routes:empty {
+  display: none;
+}
+#bt-routes button {
+  text-align: left;
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  border-left: 3px solid var(--gold);
+  padding: 6px 11px;
+}
+#bt-routes button.done {
+  border-left-color: var(--accent);
+}
+#bt-routes button.active {
+  background: #235052;
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+.bt-work {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) 300px;
+  min-height: 0;
+}
+.bt-main {
+  display: grid;
+  grid-template-rows: auto minmax(0,1fr) auto;
+  min-height: 0;
+}
+.bt-bar {
+  padding: 8px 12px;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+#battle button {
+  font-size: 13px;
+  padding: 6px 10px;
+}
+#bt-kind {
+  width: 139px;
+}
+#bt-stage {
+  position: relative;
+  overflow: hidden;
+  background: #09171f;
+}
+#bt-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  user-select: none;
+}
+#bt-canvas text {
+  pointer-events: none;
+}
+#bt-canvas .bt-label {
+  text-anchor: middle;
+  font: bold 13px "Segoe UI","Microsoft YaHei UI",sans-serif;
+  stroke: #0b1820;
+  stroke-width: 3.4px;
+  paint-order: stroke;
+}
+#bt-canvas [data-vertex], #bt-canvas [data-spawn] {
+  cursor: move;
+}
+#bt-draw {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #0b1820de;
+  border-radius: 7px;
+}
+#bt-draw:not(:empty) {
+  padding: 6px;
+}
+#bt-hint {
+  padding: 9px 14px;
+  color: var(--muted);
+  font-size: 13px;
+}
+#bt-hint.gold {
+  color: var(--gold);
+}
+#bt-panel {
+  min-height: 0;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  padding: 14px;
+  border-left: 1px solid var(--line);
+  scrollbar-width: thin;
+}
+#bt-panel h3 {
+  margin: 6px 0;
+}
+#bt-panel .card {
+  padding: 10px;
+  margin: 8px 0;
+}
+#bt-panel .card label {
+  margin: 6px 0;
+}
+#bt-panel .row button {
+  min-width: auto;
+}

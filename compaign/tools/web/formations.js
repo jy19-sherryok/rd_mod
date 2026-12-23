@@ -203,9 +203,52 @@ function editThreshold(input) {
   status();
 }
 
+const levels = { 0: "新兵", 1: "受训", 2: "熟练", 3: "老练", 4: "精英" };
+const rosterOrder = ["后勤", "步兵", "火炮", "防空", "坦克", "侦察", "车辆", "直升机", "固定翼", "空运", "海军", "其他"];
+let compactGroup = null;
+
+function compactRoster(g) {
+  const inherited = !g.units.length && String(g.template || "").trim();
+  const units = inherited ? catalog.inherited?.[inherited]?.flatMap(([unitId, transportId, amounts]) =>
+    amounts.flatMap((count, level) => count ? [{ unitId, transportId, count, level }] : [])) : g.units;
+  if (!units) return note("未找到对应的原版编制，无法显示继承清单。");
+  if (!units.length) return note("尚未添加单位。");
+  // Keep original indices for editing. Sorting never rewrites the project or its templates.
+  const sections = new Map(rosterOrder.map((name) => [name, []]));
+  let count = 0;
+  units.forEach((u, index) => {
+    const card = cardIndex.get(u.unitId);
+    const name = card && (!u.transportId || cardIndex.has(u.transportId))
+      ? cardName(u.unitId, u.transportId) : u.unit || cardName(u.unitId, u.transportId) || "未命名单位";
+    (sections.get(card?.category) || sections.get("其他")).push({ ...u, name, index });
+    count += u.count;
+  });
+  let html = `<div class="roster-summary"><strong>${inherited ? "继承 · " : ""}${count} 个主单位</strong>
+    <small>${inherited ? "模板只读" : "点选一行可编辑"}</small></div>`;
+  const collator = new Intl.Collator("zh-CN", { numeric: true, sensitivity: "base" });
+  for (const [name, rows] of sections) {
+    if (!rows.length) continue;
+    rows.sort((a, b) => collator.compare(a.name, b.name) || b.level - a.level);
+    html += `<section class="roster-section"><h3>${name} · ${rows.reduce((n, u) => n + u.count, 0)}</h3>`;
+    for (const u of rows) {
+      const cost = unitPoints(u).total;
+      const body = `<b>×${u.count}</b><span>${esc(u.name)}</span><small>${levels[u.level]}</small>
+        <small>${cost == null ? "—" : cost.toLocaleString("en-US") + " 分"}</small>`;
+      html += inherited ? `<div class="roster-line">${body}</div>` :
+        button("formationEditLine", body, u.index, "roster-line");
+    }
+    html += "</section>";
+  }
+  return html;
+}
+
 function rosterView(g) {
-  const levels = { 0: "新兵", 1: "受训", 2: "熟练", 3: "老练", 4: "精英" };
-  let html = "<hr>" + heading("单位清单 · " + g.units.length, button("unit", "＋ 单位", "", "primary")) +
+  const compact = compactGroup === g.id;
+  const tools = button("formationArrange", compact ? "展开编辑" : "整理") + button("unit", "＋ 单位", "", "primary");
+  let html = '<hr><div class="roster-head">' + heading("单位清单" + (g.units.length ? " · " + g.units.length : ""),
+    '<div class="roster-actions">' + tools + "</div>") + "</div>";
+  if (compact) return html + compactRoster(g);
+  html +=
     note("清单为空时沿用模板。主单位在前，配套载具或舰载机在后。") +
     button("formationManual", "手动填写单位", "", "full");
   g.units.forEach((u, i) => {
@@ -223,8 +266,23 @@ function rosterView(g) {
   return html + (g.units.length ? button("unit", "＋ 继续添加单位", "", "full") : "");
 }
 
-function formationAction(action) {
+function formationAction(action, arg) {
   switch (action) {
+    case "formationSummary":
+    case "formationArrange":
+      compactGroup = action === "formationArrange" && compactGroup === item ? null : item;
+      render(true);
+      panel.querySelector(".roster-head").scrollIntoView({ block: "start" });
+      break;
+    case "formationEditLine": {
+      compactGroup = null;
+      render(true);
+      const input = panel.querySelector(`[data-key="units/${arg}/count"]`);
+      input.scrollIntoView({ block: "center" });
+      input.focus({ preventScroll: true });
+      input.select();
+      break;
+    }
     case "formationSave": return saveDesign();
     case "formationLibrary": return designLibrary(false);
     case "formationNew": return designLibrary(true);
@@ -237,6 +295,7 @@ function formationAction(action) {
       render(true);
       break;
     case "formationManual":
+      compactGroup = null;
       remember();
       current().units.push({ unit: "", count: 1, level: 1 });
       render(true);
@@ -467,6 +526,7 @@ function openPicker(kind, replace = "") {
       const target = b.dataset.secondary === "true" ? cardIndex.get(r.tid) : r.mesh ? r : cardIndex.get(r.id);
       g.appearance = { kind: r.mesh ? "mesh" : "unit", id: target.id, name: target.name };
     } else {
+      compactGroup = null;
       const choice = cardSelection(r.id, r.tid);
       if (replace === "") g.units.push({ ...choice, count: 1, level: 1 });
       else Object.assign(g.units[replace], choice);

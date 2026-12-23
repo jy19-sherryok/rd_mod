@@ -48,6 +48,36 @@
 
 先对照正常空降、直接生成、直接生成并带 TakeAlamo，分别检查首次作战和已有战果时的部署。记录双方控制权、可部署范围、增援道路、指挥单位、战后继承和存读档。若需一次性覆盖，后续研究战斗初始化时同步这几份状态，避免覆盖无关区域。历史上已实测福州经东海区进台北开战，走的是正常进区流程，原测试旅已经撤下，见 [台北试验](compaign/docs/UNFINISHED_BUSINESS.md)。
 
+## TO 区域与战略通路的占领联动
+
+**接线的依据是通路名和战术区编号。** 地图上的「TO 基隆」是给玩家看的文字。编辑器用稳定的通路 ID 保存对应关系，邻区改名只更新显示。战役加载所用的 `Link_N` 由 [opening.py](compaign/tools/opening.py) 按导出时的通路次序从 1 开始编号。删除或调整前面的通路会使后续编号改变。构建时必须从同一份通路表生成两端的引用，不能把旧图上的编号直接沿用。
+
+### 从原版数据确认的关系
+
+1. 战略 `LevelDesign.scenario` 中的通路有 `Name`、`HasTacticalZone` 和各类移动权限。四个正式战役共 293 条，74 条仅写空中移动，都没有战术入口标记。当前编辑器按用户规则为每条地面或海军通路在两端各列一个必设区域。纯空中通路不占名额。该规则在 [project.py 的 battle_links](compaign/tools/project.py) 中实现。
+2. 从两端战区的 `MapGUID` 经 `mapinfo.ndfbin` 的 `TMapLoadInfo.GUID` 找到场景 `Path`。战术图里，`TGameDesignAddOn_TacticalStartingPoint.RenfortName` 写入通路名。出生点的 `TGameDesignItem.Position` 落在指挥区内。按场景 AREA 第 1 层的轮廓检查其所属区，同时核对运行时的 `commandzone/leveldesign.kdt`。后者需要与轮廓、区域 ID 同步。坐标匹配是编辑器的离线校验，尚未证明引擎的取区顺序。
+3. 战术图里的 `TGameDesignAddOn_CommandPoints.Points` 属于该战术区。地面增援、空中与海上走廊分别由 `ReinforcementLocation`、`AerialCorridor`、`MaritimeCorridor` 描述。它们和入口出生点各自独立。战略战区每日政治点是另一字段 `NbPoliticPointsPerTour`。
+4. 战役脚本另有 `TTacticalScreenshotDefinitionList`。其预览区 `TTacticalScreenshotZone` 记录 `Id`、`RoadLink`、`GeneratedCommandPoints`、各类增援能力和截图位置。预览与实战引用需要分别更新。仅改预览里的地名、图像和箭头无法证明战后归属会改变。
+
+攀登纳罗达峰中 `Link_1` 同时出现在 Karatsu 的 `CN_1` 对象 49 和 Kytakyushu 的 `CN_6` 对象 43。两侧预览区编号分别为 4 和 3，收益分别为 0 和 2。`Link_2` 对应 Karatsu 的对象 29 和 Nagasaki 的 `CN_2` 对象 50，两侧编号都是 2、收益都是 1。海陆间的 `Link_83` 连接 Karatsu 的对象 37 和 Naval Sector Juliet 的对象 24。其战略记录只标战术入口，预览里有海空走廊。由此可见，同一通路两端的区域编号、分值和兵种权限需要分别核对。
+
+| 原版战役 | 有战术入口的通路 | 两个同名战术出生点 | 一个 | 零个 |
+|---|---:|---:|---:|---:|
+| 二次朝战 | 62 | 57 | 5 | 0 |
+| 攀登纳罗达峰 | 65 | 56 | 9 | 0 |
+| 王冠宝石 | 40 | 40 | 0 | 0 |
+| 釜山防御圈 | 35 | 7 | 12 | 16 |
+
+统计按每个战役引用的不同地图 GUID 扫描原版战术场景，匹配 `RenfortName == 通路.Name`，不把 Alamo 算成出口。王冠宝石另有 15 条未标战术入口的通路仍有同名战术出生点。二次朝战有 3 个通路名在预览中出现 3 次。原版数据存在例外，不能只数箭头来判断入口是否可用。
+
+### 归属、继承与下一步验证
+
+本次项目的 150 条通路中有 82 条地面、44 条海军、24 条仅空中，需安排 252 个端点。台北的出口在本次快照为 `Link_38` 淡水河口、`Link_39` 基隆、`Link_40` 新北东、`Link_41` 新北西。默认战术图仍是上表中的原版 Karatsu，只能作为布局起点。澎湖、巴丹北岛和夏威夷没有地面或海军出口，孤立部署需单独考虑 Alamo。
+
+在战役的 `TBattleGroupOrderableModuleDescriptor` 中，开局地面棋子 95、152 显式开启 `CanTakeLinkOwnership` 和 `CanTakeCityOwnership`，固定翼 132 和空运 150 未显式写这两项。攀登纳罗达峰的 `effetmap.xyz` 顶层名称表中能找到战区控制条件 `ConditionDynamicCampaignIsSectorControlledByAllegiance`，未找到直接设置通路归属的脚本动作。教程支持后续战斗继承控制区，尚未定位引擎写回函数。不能据此断言占领 TO 区会立即翻转对面地块、给予该方向通行权或切断撤退。
+
+后续先给同一地块分配两个独立的 TO 区，另设一个普通计分区和 Alamo。分别测试只夺取其中一个出口、只夺普通区、夺取后失守。每轮记录进入战斗的方向、最后持有区、双方战后结果、战略箭头归属、原地再战及从邻区反攻的部署范围。再分别测试主动撤退、溃退、无路可退、存读档和空降。对照时固定兵力和地图，只改变一个条件。当前仅完成静态数据核对和编辑器设计，尚未改写运行时控制权。
+
 ## 台北自制作战地图的范围
 
 原版 `Maps/WarGame/PC/_2x2_port_Wonsan_v11.dat` 中的地表图保留港湾、码头、山脊和道路，大幅简化连续城区。可用 [元山港](https://www.arcgis.com/apps/mapviewer/index.html?center=127.45,39.16&level=13) 与 [台北](https://www.arcgis.com/apps/mapviewer/index.html?center=121.54,25.055&level=13) 的 Imagery 底图对照。台北只要求辨认淡水河、基隆河、松山机场。保留西侧宽河、北侧河弯与机场跑道的相对关系。城区采用可驻军组合，桥梁数量依寻路调整。无需单建其他地标。

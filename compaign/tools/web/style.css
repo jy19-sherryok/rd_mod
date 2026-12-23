@@ -451,6 +451,69 @@ hr {
 .list small {
   white-space: nowrap;
 }
+.group-icon {
+  width: 25px;
+  height: 22px;
+  flex: none;
+  border-radius: 4px;
+  color: white;
+  background: #17659b;
+}
+.group-icon.red {
+  background: #b23f3c;
+}
+.group-icon + span {
+  flex: 1;
+}
+.group-kind,
+.roster-actions,
+.roster-summary {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.group-kind {
+  margin-bottom: 6px;
+}
+.roster-actions button {
+  padding: 6px 9px;
+}
+.roster-summary {
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.roster-section h3 {
+  color: var(--accent);
+  font-size: 12px;
+  background: #19333e;
+  padding: 3px 7px;
+  margin: 8px 0 0;
+}
+.roster-line {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) 28px 51px;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 4px;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  white-space: normal;
+  text-align: left;
+  font-size: 12px;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+.roster-line b {
+  color: var(--gold);
+}
+.roster-line small {
+  font-size: 11px;
+  text-align: right;
+  white-space: nowrap;
+}
 .danger {
   color: #ff9a93;
 }

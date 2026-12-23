@@ -22,7 +22,11 @@ from terrain import pixel, GRID, PLAY_WIDTH, OFFSET
 class CampaignTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.rows, cls.zones, cls.paths, cls.sites = strategic_plan()
+        from project import template
+
+        project = ub.WORK / "built-project.json"
+        cls.plan = json.loads(project.read_bytes()) if project.exists() else template()
+        cls.rows, cls.zones, cls.paths, cls.sites = strategic_plan(cls.plan)
 
     def test_world_extent(self):
         self.assertEqual(WORLD, 7864320)
@@ -268,6 +272,11 @@ class CampaignTests(unittest.TestCase):
                     self.assertIsNotNone(cards[tid]["price"])
 
     def test_counters(self):
+        from campaign_catalog import inherited_rosters
+        from formation_build import STATS, starts
+        from korea_guide import imports, entry
+        import taipei as tp
+
         arc = ub.Edat(ub.DIST / ub.TIER / "NDF_Win.dat")
         key = next(
             k for k in arc.entries if k.endswith("ndfscriptingforalternative1.ndfbin")
@@ -275,15 +284,54 @@ class CampaignTests(unittest.TestCase):
         db = ub.editor(arc.get(key)).template
         self.assertEqual(db.read(2)[0]["StartingAllegiance"], 1)
         start = db.read(92)[0]["StartingBattleGroupDescriptorList"]
-        zones = []
+        data = ub.Edat(ub.DIST / ub.TIER / "DataMap.dat")
+        scene = Scenario(entry(data, "leveldesign.scenario")).ndf
+        items = scene.read(0)[0]["GameDesignItemList"]
+        sectors = {r["id"]: scene.read(scene.read(o["ref"])[0]["AddOn"]["ref"])[0]["SectorName"]
+                   for r, o in zip(self.plan["zones"], items)}
+        raw = arc.get(tp.GFX)
+        graph = ub.editor(raw).template
+        rosters = inherited_rosters(arc, graph, tp.symbols(raw, "EXPR"))
+        script = ub.editor(entry(arc, "campdyn_ub\\ndfscripting.ndfbin")).template
+        descriptors = {script.read(i)[0].get("_ShortDatabaseName"): i
+                       for i in range(len(script.objects)) if script.cls(i) == "TModularUnitDescriptor"}
+        expected = dict(starts(self.plan))
+        self.assertCountEqual([g["ref"] for _, groups in start for g in groups], list(expected))
         for side, groups in start:
             for link in groups:
+                group = expected[link["ref"]]
+                self.assertEqual(group["side"], ("blue", "red")[side])
                 instance = db.read(link["ref"])[0]
                 params = db.read(instance["InitialisationParameters"]["ref"])[0]
-                zones.append((side, params["DepartureZone"]))
-        self.assertEqual(
-            zones, [(0, "Iyo"), (0, "Nagasaki"), (0, "Naval Sector Bravo"), (1, "Osaka")]
-        )
+                self.assertEqual(params["DepartureZone"], sectors[group["zone"]])
+                pawn = descriptors[imports(db)[instance["Descriptor"]["import"]]]
+                modules = dict(script.read(pawn)[0]["Modules"])
+                for key, stats in STATS.items():
+                    obj = script.read(modules[key]["ref"])[0]
+                    for name, (prop, _) in stats.items():
+                        if group.get(name) is not None:
+                            self.assertEqual(obj.get(prop, 0), group[name], name)
+                if group["units"]:
+                    rows = {}
+                    for u in group["units"]:
+                        pair = (u["unitId"], u.get("transportId"))
+                        rows.setdefault(pair, [0] * 5)[u["level"]] += u["count"]
+                    self.assertEqual(rosters[link["ref"]], [(k, t, v) for (k, t), v in rows.items()])
+
+    def test_battle_maps(self):
+        import tactical
+        from project import check_battle
+
+        selection = tactical.catalog(self.plan["zones"])
+        ids = {row["id"] for row in selection["maps"]}
+        self.assertEqual(set(selection["defaults"]), {r["id"] for r in self.plan["zones"]})
+        self.assertTrue(set(selection["defaults"].values()) <= ids)
+        taipei = selection["defaults"]["z25"]
+        self.assertEqual(tactical.maps()[taipei]["path"], "WG3_CampDyn_CN_1")
+        self.assertEqual([r["points"] for r in tactical.layout(taipei)["areas"]], [4,0,1,8,0])
+        for uid in ids:
+            self.assertTrue(tactical.preview(uid).startswith(b"\x89PNG"))
+            check_battle({"battle": dict(map=uid, **tactical.layout(uid))})
 
     def test_hidden_units_without_test_decks(self):
         import taipei as t
@@ -397,11 +445,10 @@ class CampaignTests(unittest.TestCase):
         self.assertEqual(list(zones), layout["sectors"])
         self.assertEqual({n for n in zones if n.startswith("STRAIT ")},
                          {"STRAIT " + k for k in ("1A", "1B", "1C", "2A", "2B", "2C", "2D")})
-        self.assertFalse(any("Hawaii" in p[:2] for p in self.paths))
-        from project import template
-        links = template()["links"]
-        self.assertEqual(len(self.paths), 143)
-        self.assertEqual(len(self.sites), 47)
+        self.assertFalse(any(link["ground"] for link in self.plan["links"] if "z56" in (link["a"], link["b"])))
+        links = self.plan["links"]
+        self.assertEqual(len(self.paths), len(links))
+        self.assertEqual(len(self.sites), len(self.plan["sites"]))
         self.assertLess(
             sh.box(0, 0, WIDTH, WORLD)
             .symmetric_difference(sh.union_all(list(zones.values())))
@@ -414,14 +461,16 @@ class CampaignTests(unittest.TestCase):
         ]
         addons = [sc.ndf.read(obj["AddOn"]["ref"])[0] for obj in items]
         n = len(zones)
-        self.assertEqual(n, 64)
+        self.assertEqual(n, len(self.plan["zones"]))
         self.assertEqual(len(items), n + len(self.paths) + len(self.sites))
         areas = read_areas(sc.parts[0])[3]
         self.assertEqual([a["id"] for a in areas], list(range(n + 1)))
         self.assertEqual(len({a["name"] for a in areas}), n + 1)
         for key in ("GUID", "SectorName", "Name", "MapGUID"):
             self.assertEqual(len({a[key] for a in addons[:n]}), n)
-        self.assertEqual(sum(a.get("IsMer", False) for a in addons[:n]), 23)
+        for a, row in zip(addons, self.plan["zones"]):
+            self.assertEqual(a.get("IsMer", False), row["terrain"] == "sea")
+            self.assertEqual(a.get("NbPoliticPointsPerTour", 0), row["score"])
         from relief import surface, SEA
 
         image = ub.Edat(ub.DIST / ub.MAP).get(r"output\heightfieldhighdef.tgv_pc")
@@ -470,9 +519,9 @@ class CampaignTests(unittest.TestCase):
         )
         self.assertEqual(addons[list(zones).index("Fuzhou")]["SectorName"], "Thaechon")
         for i, (a, b, xy, angle) in enumerate(layout["paths"], n):
-            self.assertTrue(addons[i]["HasTacticalZone"])
             self.assertEqual(addons[i]["LinkCost"], links[i - n]["cost"])
             kind = layout["kinds"][i - n]
+            self.assertEqual(addons[i].get("HasTacticalZone", False), links[i - n]["ground"] or kind == "sea")
             self.assertEqual(addons[i].get("Deplacement_Terrestre", False), links[i - n]["ground"])
             self.assertTrue(addons[i]["Deplacement_Aerien"])
             self.assertEqual(addons[i].get("Deplacement_Naval", False), kind == "sea")
@@ -504,8 +553,9 @@ class CampaignTests(unittest.TestCase):
         plan = template()
         marks = art_key(plan)
         modified = []
-        for kind, ground, cost in (("land", False, 75), ("sea", True, 120), ("coast", True, 125)):
-            i = next(i for i, link in enumerate(plan["links"]) if link["kind"] == kind)
+        for kind, ground, cost in (("land", False, 75), ("sea", True, 120), ("coast", True, 125),
+                                   ("sea", False, 80), ("coast", False, 90)):
+            i = next(i for i, link in enumerate(plan["links"]) if link["kind"] == kind and link["cost"] == 100)
             plan["links"][i].update(ground=ground, cost=cost)
             modified.append((len(plan["zones"]) + i, kind, ground, cost))
         self.assertEqual(marks, art_key(plan))
@@ -527,6 +577,7 @@ class CampaignTests(unittest.TestCase):
             item = db.read(0)[0]["GameDesignItemList"][i]["ref"]
             link = db.read(db.read(item)[0]["AddOn"]["ref"])[0]
             self.assertTrue(link["Deplacement_Aerien"])
+            self.assertEqual(link.get("HasTacticalZone", False), ground or kind == "sea")
             self.assertEqual(link.get("Deplacement_Terrestre", False), ground)
             self.assertEqual(link.get("Deplacement_Naval", False), kind == "sea")
             self.assertEqual(link["LinkCost"], cost)

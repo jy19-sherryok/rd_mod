@@ -126,12 +126,15 @@ def strategic_models(graph):
             )
 
 
-def deck_rows(graph, deck):
+def deck_rows(graph, deck, external=None):
+    def resolve(link):
+        return link["ref"] if "ref" in link else external[link["import"]]
+
     for item in graph.read(deck)[0]["UnitLimitations"]:
         card = graph.read(item["ref"])[0]
         yield (
-            card["Descriptor"]["ref"],
-            card.get("Transporter", {}).get("ref"),
+            resolve(card["Descriptor"]),
+            resolve(card["Transporter"]) if "Transporter" in card else None,
             card["NbUnitByLevel"],
         )
 
@@ -144,6 +147,7 @@ def inherited_rosters(archive, graph, exports):
     script = editor(entry(archive, root + "ndfscripting.ndfbin")).template
     alt = editor(entry(archive, root + "ndfscriptingforalternative1.ndfbin")).template
     instances, decks = imports(alt), imports(script)
+    external = {index: exports[key] for index, key in decks.items() if key in exports}
     descriptors = {
         script.read(i)[0].get("_ShortDatabaseName"): i
         for i in range(len(script.objects))
@@ -160,8 +164,11 @@ def inherited_rosters(archive, graph, exports):
         module = dict(script.read(oid)[0]["Modules"]).get("BattleGroupUnitList")
         if not module:
             continue
-        deck = decks[script.read(module["ref"])[0]["Deck"]["import"]]
-        result[i] = list(deck_rows(graph, exports[deck]))
+        deck = script.read(module["ref"])[0]["Deck"]
+        if "ref" in deck:
+            result[i] = list(deck_rows(script, deck["ref"], external))
+        else:
+            result[i] = list(deck_rows(graph, external[deck["import"]]))
     return result
 
 

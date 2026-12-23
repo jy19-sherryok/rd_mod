@@ -28,7 +28,11 @@ def engine_xy(point):
 
 def link_fields(link):
     # LinkCost belongs to the edge. APCostMove belongs to a battlegroup.
-    raw = ints(8, 3, link["cost"], 9, 0) + b"\1"
+    raw = ints(8, 3, link["cost"])
+    # Retail pure air links have no tactical entry. Sea links still have one
+    # even when the editor's ground movement checkbox is off.
+    if link["ground"] or link["kind"] == "sea":
+        raw += ints(9, 0) + b"\1"
     if link["ground"]:
         raw += ints(25, 0) + b"\1"
     if link["kind"] == "sea":
@@ -157,16 +161,18 @@ ENGLISH.update({
     "新北西": "West New Taipei", "新北东": "East New Taipei", "淡水河口": "Tamsui Estuary",
     "马祖列岛": "Matsu", "日本方向": "Japan", "太平洋方向": "Pacific", "关岛方向": "Guam",
     "东沙群岛": "Pratas Islands", "宫古北": "North Miyako", "宫古南": "South Miyako", "温州海域": "Wenzhou",
-    "东海": "East China Sea", "南海方向": "South China Sea",
+    "东海": "East China Sea", "南海方向": "South China Sea", "关岛": "Guam",
 })
 
 
 def strategic_plan(plan=None):
     plan = template() if plan is None else plan
     titles = {}
+    separate_guam = any(r["name"] == "关岛" for r in plan["zones"])
     for r in plan["zones"]:
         label = r["source"] or r["name"]
-        titles[r["id"]] = ENGLISH.get(label, label)
+        titles[r["id"]] = ("Guam Approach" if separate_guam and label == "关岛方向"
+                           else ENGLISH.get(label, label))
     rows = {titles[r["id"]]: r for r in plan["zones"]}
     if len(rows) != len(plan["zones"]):
         raise ValueError("战区内部名称重复")
@@ -182,11 +188,17 @@ def sector_slots(a, other, rows):
     pinned = {"z02": 212, "z15": 275, "z25": 229, "z56": 230, "z0d0ea9c646": 161}
     used = {f["MapGUID"] for f in slots.values()}
     extra = []
+    sea_maps, spare_labels = [], []
     for i in range(len(other.objects)):
         if other.cls(i) == a.cls(152):
             f = other.read(i)[0]
-            if f.get("IsTerre") and f.get("MapGUID") and f["MapGUID"] not in used:
-                extra.append(f)
+            if not f.get("MapGUID"):
+                continue
+            if f["MapGUID"] in used:
+                if f.get("IsTerre"):
+                    spare_labels.append(f)
+            elif f.get("IsTerre") or f.get("IsMer"):
+                (sea_maps if f.get("IsMer") else extra).append(f)
                 used.add(f["MapGUID"])
     # Keep the tactical maps previously assigned to Fujian and the islands.
     fixed = {f"z{i}": f for i, f in enumerate(extra[:13], 43)}
@@ -195,6 +207,10 @@ def sector_slots(a, other, rows):
         if i not in pinned.values():
             pools["sea" if f.get("IsMer") else "land"].append((i, f))
     pools["land"].extend((None, f) for f in extra[13:])
+    # The Korean campaign repeats the same naval localisation keys. Pair
+    # its unused sea maps with spare keys from duplicate land map GUIDs.
+    for sea, label in zip(sea_maps, spare_labels):
+        pools["sea"].append((None, dict(sea, SectorName=label["SectorName"], Name=label["Name"])))
     for row in rows.values():
         key = row["id"]
         if key in pinned:
@@ -209,7 +225,7 @@ def sector_slots(a, other, rows):
             yield pool.pop(0)
 
 
-def opening(data, work, dev, extra_scenario, extra_dev, field, plan=None):
+def opening(data, work, dev, extra_scenario, extra_dev, field, plan=None, sector_names=None):
     sample = surface(field)
     sc = Scenario(data)
     a = sc.ndf
@@ -231,6 +247,8 @@ def opening(data, work, dev, extra_scenario, extra_dev, field, plan=None):
         sea = row["terrain"] == "sea"
         assert sea == bool(fields.get("IsMer"))
         token = (keys if oid else extra)[fields["SectorName"]]
+        if sector_names is not None:
+            sector_names[row["id"]] = fields["SectorName"]
         if oid:
             _, spans = a.read(oid)
             raw = a.objects[oid][: spans["SectorName"][1] - a.object_offsets[oid]]
