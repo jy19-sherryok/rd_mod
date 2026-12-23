@@ -1,0 +1,7 @@
+/sources/
+/build/
+/edits/
+/lib/
+/__pycache__/
+/.venv/
+*.log

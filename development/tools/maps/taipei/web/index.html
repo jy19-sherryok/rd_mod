@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>台北 · 战斗地图编辑器</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <span data-icon="map"></span><strong>台北</strong><i></i><span class="sub">战斗地图编辑器</span>
+      </div>
+      <nav id="tools">
+        <button data-tool="select" data-icon="arrow" title="选择 (1)">选择</button>
+        <button data-tool="height" data-icon="mountain" title="地形 (2)">地形</button>
+        <button data-tool="road" data-icon="road" title="公路 (3)">公路</button>
+        <button data-tool="block" data-icon="polygon" title="房区 (4)">房区</button>
+        <button data-tool="cut" data-icon="cut" title="分割驻扎区 (5)">分割</button>
+      </nav>
+      <div class="actions">
+        <button id="undo" data-icon="undo" title="撤销 Ctrl Z" disabled></button
+        ><button id="redo" data-icon="redo" title="重做 Ctrl Y" disabled></button> <i></i
+        ><button id="load" data-icon="open" title="载入修改 JSON">载入</button
+        ><input id="file" type="file" hidden accept=".json" />
+        <button class="primary" id="save" data-icon="save">导出 JSON</button>
+      </div>
+    </header>
+    <main>
+      <section id="stage">
+        <canvas id="world"></canvas>
+        <div id="labels"></div>
+        <div class="viewbar glass">
+          <button id="land" class="on" data-icon="layers">地表</button
+          ><button id="sat" data-icon="sat">卫星</button>
+        </div>
+        <div class="camera">
+          <button id="north" class="glass" title="朝北">
+            <span>N</span
+            ><svg viewBox="-16 -16 32 32" id="needle">
+              <path d="M0 -15L7 7 0 3 -7 7Z" fill="#8bf1ce" />
+              <path d="M0 -15L0 3 -7 7Z" fill="#498c80" />
+            </svg>
+          </button>
+          <div class="glass stack">
+            <button id="home" data-icon="fit" title="全图 (F)"></button
+            ><button id="top" data-icon="top" title="垂直俯视 (T)"></button>
+          </div>
+          <div class="glass stack">
+            <button id="plus" data-icon="plus" title="放大"></button
+            ><button id="minus" data-icon="minus" title="缩小"></button>
+          </div>
+        </div>
+        <div id="tip" class="glass"></div>
+        <div id="scale"></div>
+        <div id="toast" role="status"></div>
+        <div id="loading">正在读取台北地形…</div>
+      </section>
+      <aside>
+        <div id="panel"></div>
+        <section class="settings">
+          <h3>图层显示 <span data-icon="layers"></span></h3>
+          <label
+            ><input type="checkbox" checked id="showRoads" /><b class="key road"></b>公路网
+            <small id="roadCount"></small
+          ></label>
+          <label><input type="checkbox" checked id="showHouses" /><b class="key house"></b>房屋预览</label>
+          <label
+            ><input type="checkbox" id="showBlocks" /><b class="key block"></b>驻扎边界
+            <small id="cellCount"></small
+          ></label>
+          <label><input type="checkbox" checked id="showLabels" /><b class="key labels"></b>地名参考</label>
+          <div class="field">地形显示倍率 <output id="reliefOut"></output></div>
+          <input type="range" id="relief" min="1" max="8" step=".5" value="4" />
+        </section>
+        <section id="changes">
+          <h3>本次修改 <output id="count">0</output></h3>
+          <div id="summary"></div>
+          <div id="saved">底图只读 · 修改保存至 edits/</div>
+        </section>
+        <section class="credit">
+          Contains modified Copernicus Sentinel data 2025<br />Copernicus DEM · © OpenStreetMap contributors
+        </section>
+      </aside>
+    </main>
+    <footer>
+      <span id="pos">X — &nbsp; Y —</span><span id="alt">海拔 —</span
+      ><span class="dim">TWD97 / TM2 · 121</span><span class="space"></span><span>滚轮缩放</span
+      ><span>中键平移</span><span>右键旋转</span><span class="dim">23.80 × 17.24 km</span>
+    </footer>
+    <script type="module" src="/editor.js"></script>
+  </body>
+</html>
