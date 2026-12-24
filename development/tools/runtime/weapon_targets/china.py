@@ -139,6 +139,9 @@ SHOWROOM_GEAR = {'J10':'GEAR10','J20R':'GEAR20',**{k:'LG'+k for k in (*WINGS,'GJ
 
 
 def photo_path(key):
+    if key == 'wujing':
+        from weapon_targets.wujing import ART
+        return ART/'wujing.png'
     return PHOTOS/(key+('.png' if key=='y20' else '.jpg'))
 WHEEL_ART = ('HQ16B','HQ16A','HQ16FE','HQ12')
 OPEN_RACKS = {'HQ6A':2,'HQ12':4}
@@ -720,10 +723,14 @@ def build(packed, report, labels, stage):
         elif not fob and not cargo:
             assert spec['role'].startswith('INF') or donor==18883
             speed = foot_speed(spec)
+            from weapon_targets import wujing
+            hp = dict(MaxDamages=float(fields['hp']),MaxHPForHUD=fields['hp'])
+            if spec['id']==wujing.ID:
+                hp['CommonDamageDescriptor']=wujing.protection(e,m,clone)
             changes['VitesseCombat'] = speed
             for k, patch in (
                     ('MouvementHandler',dict(Maxspeed=speed)),
-                    ('Damage',dict(MaxDamages=float(fields['hp']),MaxHPForHUD=fields['hp'])),
+                    ('Damage',hp),
                     ('Visibility',dict(UnitStealthBonus=float(fields['stealth']))),
                     ('ScannerConfiguration',dict(OpticalStrength=float(fields['optics']),
                                                  OpticalStrengthAltitude=float(fields['air_optics'])))):
@@ -731,7 +738,9 @@ def build(packed, report, labels, stage):
             slots = spec['slots']
             if 'deck_types' in spec:
                 changes['UnitTypeTokens'] = [DECK_TYPES[v] for v in spec['deck_types']]
-            if 'strike' in spec or donor==133474 and 'soldiers' in spec:
+            if spec['id']==wujing.ID:
+                turrets=wujing.stations(d,turrets,stocks,clone,ref)
+            elif 'strike' in spec or donor==133474 and 'soldiers' in spec:
                 turrets=riflemen.stations(spec,d,turrets,stocks,clone,ref)
             elif spec.get('passenger'):
                 from weapon_targets import z20
@@ -1270,6 +1279,7 @@ def bind_transports(e,result,cards):
 def arm_cards(packed, report, cards, labels):
     """Append per-card mounts after the unit pass to keep saved unit indices stable."""
     from math import gcd
+    from weapon_targets import wujing
     e = APSEditor(packed)
     d = e.db
     tables = {k:{r['ammo']:r for r in report[k]} for k in ('ammunition','interceptors')}
@@ -1414,6 +1424,8 @@ def arm_cards(packed, report, cards, labels):
                 changes['AffichageMunitionParSalve'] = size
                 card['stocks'][idx] = slot['stock']//size
                 path = key+f'{ti}/{mi}/'
+                if spec['id']==wujing.ID:
+                    wujing.tune(e,aid,path,changes,labels,token(key+'blank'))
                 if 'draft_fields' in slot:
                     from weapon_targets.wz8 import tune_loadout
                     tune_loadout(e,src,path,slot,changes)

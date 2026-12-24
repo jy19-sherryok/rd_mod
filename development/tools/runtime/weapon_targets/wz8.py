@@ -16,6 +16,7 @@ from weapon_targets.china import DRAFT, TEST, RETIRED, DISABLED, retired_ids, po
 from weapon_targets import link_atgm_fx, z20, road, armor, riflemen, chi46
 
 from weapon_targets import flight as aviation
+from weapon_targets import wujing
 
 CONFIG = ROOT/'development/mod/weapon_targets.json'
 ART = WORK/'imports/wz8'
@@ -25,6 +26,7 @@ SKINS.update({key:ART/(key+'_paint.png') for key in ('GJ11AT','GJ11LB','LGGJ11AT
 CM_MESH = 'GameData:/Assets/3D/Units/ZZ_XJU9_ZCM502_CHI/ZZ_XJU9_ZCM502_CHI.Ase2NdfBin'
 SKINS.update({key:ART/(key+'_paint.png') for key in z20.KEYS+road.KEYS+armor.KEYS+armor.REFRESH+aviation.KEYS})
 SKINS.update({k:ART/(k+'_paint.png') for k in [*riflemen.MESHES,*riflemen.TRUCKS]})
+SKINS['SRIOT']=ART/'SRIOT_paint.png'
 SKINS.update({key:ART/(key+'_paint.png') for key in chi46.KEYS})
 SKINS['APRON']=ART/'APRON_paint.png'
 SKINS['ZCHUTE']=ART/'ZCHUTE_paint.png'
@@ -85,6 +87,7 @@ def plan():
     riflemen.extend(selected,units,weapons)
     chi46.extend(selected,weapons)
     riflemen.organize(selected,config["squad_transports"])
+    selected.append(wujing.squad(config["wujing"]))
     return {c['id']:c for c in selected},selected
 
 
@@ -115,6 +118,7 @@ def sources():
     files.extend(next(SOURCE.parent.glob(f'CN{i:03}_*.glb')) for i in (3,8,13,34))
     files.extend((ROOT/'development/tools/model_probe').glob('squad_*.py'))
     infantry=SOURCE.parent/'soldier'
+    files.extend([infantry/'riot shield 3d model.glb', wujing.ART/'shield.png'])
     files.extend(next((infantry/'Open3D').glob(f'01*/S{n:02}*.glb')) for n in {m[0] for m in riflemen.ROWS.values()})
     files.append(next((infantry/'Open3D').glob('02*/W08*.glb')))
     files.extend(next((infantry/'out source weapons').glob(pattern)) for pattern in
@@ -405,6 +409,13 @@ def verify(d,report,stage,packed):
     from weapon_targets.type100 import RESTORE, verify as verify_ground
     verify_ground(d,report,stage,specs)
     changed=[*RESTORE,*RETIRED.values(),serial,catalog,link,uid,aid,report['naval']['main'],*report['fpv_control']['operators']]
+    before=base.read(wujing.TABLE)
+    after=d.read(wujing.TABLE)
+    assert after==dict(before,Values=after['Values'])
+    diffs=[(k,i,x,y) for (k,row),(key,new) in zip(before['Values'],after['Values'],strict=True)
+           for i,(x,y) in enumerate(zip(row,new,strict=True)) if k!=key or x!=y]
+    assert sorted(diffs)==[(0,1,0.,wujing.LIGHT),(1,1,0.,.5),(3,1,0.,1.),(4,1,0.,1.)]
+    changed.append(wujing.TABLE)
     from weapon_targets import card_rows
     changed.extend(card_rows.verify(base,d,report))
     changed.extend(i for i in private if i not in changed)
@@ -487,7 +498,10 @@ def verify(d,report,stage,packed):
         assert size==d.read(body(d,modules['Damage']))['MaxDamages']
         assert d.read(behavior['ref'])==dict(d.read(marines['BehaviourDescriptor']['ref']),NbSoldatInGroupeCombat=size)
         squads[c['name']]=size
-    assert len(squads)==21
+    assert len(squads)==22
+    police, = [c for c in db['cards'] if c['id']==wujing.ID]
+    wujing.verify(d,police)
+    assert police['equipment'][-1]['ammo'] not in {a['ammo'] for a in report['interceptors']}
     road.verify(d,db,specs,spk,stage,guid)
     armor.verify(d,report,specs,spk)
     aviation.verify(d,report,specs,spk,stage)

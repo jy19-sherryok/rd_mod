@@ -71,7 +71,7 @@ def verify_skeletons(spk):
 
     ref, bank = pose(next(k for k in files if "lu_zhandui_75." in k))
     from weapon_targets.strait import SUITS
-    for key in [*MESHES, *SUITS]:
+    for key in [*MESHES, *SUITS, "SRIOT"]:
         paths = [k for k in files if "zz_xju9_" + key.lower() + "_chi" in k]
         assert len(paths) == 3, key
         for path in paths:
@@ -90,7 +90,7 @@ def verify_meshes(spk, check):
         path.split("/")[-1]: i for path, i in directory(spk, start, start + length)
     }
     from weapon_targets.strait import SUITS
-    for key in [*MESHES, *TRUCKS, *SUITS]:
+    for key in [*MESHES, *TRUCKS, *SUITS, "SRIOT"]:
         for lod in ("", "_mid", "_low"):
             pos = files["zz_xju9_" + key.lower() + "_chi" + lod + ".ase2ndfbin"]
             x, y, z, X, Y, Z = struct.unpack_from("<6f", spk, pos + 8)
@@ -301,7 +301,11 @@ def verify(d, group, card, spec, cards):
     keys = [(t["UnitMovingType"] == 6, t["ProductionPrice"][0]) for t in vehicles]
     assert keys == sorted(keys), (card["name"], keys)
     model = d.read(group["GfxWeaponModels"]["ref"])
-    assert spec["soldiers"] == list(models(ROWS[spec["platform"]]))
+    from weapon_targets import wujing
+    if spec["id"] == wujing.ID:
+        assert spec["soldiers"] == ["SRIOT", "SRIOT"] and actual == ["MENGSHI APC"]
+    else:
+        assert spec["soldiers"] == list(models(ROWS[spec["platform"]]))
     for field, k in zip(
         ("GfxWeaponModel", "GfxSecondaryWeaponModel"), spec["soldiers"], strict=True
     ):

@@ -12,7 +12,7 @@ def stage():
     units = mod / "source/units"
     meshes = mod / "assets/meshes"
     donors = {"MSLOG": "SX2300", "MSAPC": "ZBL09"}
-    for i, key in enumerate([*MESHES, *TRUCKS], 1):
+    for i, key in enumerate([*MESHES, *TRUCKS, "SRIOT"], 1):
         base = donors.get(key, "WZ8")
         dst = units / f"XJU9_{key}_CHI.unit.wsd"
         if dst.exists():

@@ -141,6 +141,11 @@ MISSILES.update({
 
 
 def draw(key):
+    from weapon_targets import wujing
+    if key == wujing.SHIELD:
+        with Image.open(wujing.ART / "shield.png") as sprite:
+            assert sprite.mode == "L" and sprite.size == (132, 50)
+            return sprite.copy()
     s = 6
     img = Image.new("L", (132 * s, 50 * s))
     g = ImageDraw.Draw(img)

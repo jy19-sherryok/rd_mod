@@ -133,6 +133,10 @@ def verify():
     expected.update(p['unit'] for p in r['full_salvo']['planes'] if p['unit']<len(old.o))
     from weapon_targets.type100 import RESTORE
     expected.update(RESTORE)
+    from weapon_targets import wujing
+    if any(c['id']==wujing.ID for c in r['china']['cards']):
+        # wz8.verify compares every entry against the original damage table.
+        expected.add(wujing.TABLE)
     expected.update(china.RETIRED.values())
     expected.update(card_rows.verify(old,d,r))
     from weapon_targets import unarmed_air
