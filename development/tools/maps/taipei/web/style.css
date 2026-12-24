@@ -55,6 +55,13 @@ header {
   gap: 10px;
   white-space: nowrap;
 }
+#offshoreRow[hidden] {
+  display: none;
+}
+.key.sea {
+  background: #39bfcb;
+  height: 9px;
+}
 .brand strong {
   font-size: 19px;
   letter-spacing: 2px;

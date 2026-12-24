@@ -19,15 +19,30 @@ FILES = {
     "/": WEB / "index.html",
     "/style.css": WEB / "style.css",
     "/editor.js": WEB / "editor.js",
+    "/bridge.js": WEB / "bridge.js",
     "/three.module.js": WORK / "sources/three.module.js",
     "/three.core.js": WORK / "sources/three.core.js",
 }
-FILES.update(
-    {
-        "/" + s: OUT / s
+MAPS = {
+    "taipei": OUT,
+    **{name: OUT / name for name in ("kinmen", "penghu", "penghu-core")},
+}
+
+
+def frame_keys(level):
+    keys = ["crs", "origin", "axes", "width", "height", "grid"]
+    if "toUTM" in level:
+        keys += ["toUTM", "north", "realMetresPerMapMetre"]
+    return keys
+
+
+def map_files(name):
+    return FILES | {
+        "/" + s: MAPS[name] / s
         for s in ("terrain.jpg", "satellite.jpg", "terrain.f32", "map.json")
     }
-)
+
+
 MIME = {
     ".html": "text/html; charset=utf-8",
     ".js": "text/javascript; charset=utf-8",
@@ -96,8 +111,7 @@ def validate(level, doc):
         "底图版本不同，请载入匹配的修改文件",
     )
     check(
-        doc["frame"]
-        == {k: level[k] for k in ("crs", "origin", "axes", "width", "height", "grid")},
+        doc["frame"] == {k: level[k] for k in frame_keys(level)},
         "坐标范围不符",
     )
     check(isinstance(doc["strokes"], list) and len(doc["strokes"]) <= 10000)
@@ -143,7 +157,9 @@ def validate(level, doc):
 def write_edits(level, doc, directory=EDITS):
     validate(level, doc)
     directory.mkdir(parents=True, exist_ok=True)
-    name = datetime.datetime.now().strftime("Taipei_%Y%m%d_%H%M%S_%f.json")
+    key = level["id"].rsplit("-", 1)[0]
+    prefix = key.title().replace("-", "") if key in MAPS else "Taipei"
+    name = prefix + datetime.datetime.now().strftime("_%Y%m%d_%H%M%S_%f.json")
     with (directory / name).open("x", encoding="utf8") as stream:
         json.dump(doc, stream, ensure_ascii=False, indent=2, allow_nan=False)
     return {"path": "edits/" + name}
@@ -161,7 +177,7 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
-        path = FILES.get(self.path)
+        path = self.server.files.get(self.path)
         if not path or not path.is_file():
             self.send_error(404)
             return
@@ -221,12 +237,15 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--open", action="store_true")
     parser.add_argument("--port", default=0, type=int)
+    parser.add_argument("--map", choices=MAPS, default="taipei")
     args = parser.parse_args()
-    for file in FILES.values():
+    files = map_files(args.map)
+    for file in files.values():
         if not file.is_file():
             raise SystemExit(f"Missing {file}. See map creation/README.md")
     server = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
-    server.level = json.loads(FILES["/map.json"].read_text(encoding="utf-8"))
+    server.files = files
+    server.level = json.loads(files["/map.json"].read_text(encoding="utf-8"))
     url = f"http://127.0.0.1:{server.server_address[1]}/"
     print(url, flush=True)
     if args.open:

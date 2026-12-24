@@ -1,6 +1,43 @@
-# 台北战斗地图工作区
+# 战斗地图工作区
 
-双击 [Start Editor.cmd](Start%20Editor.cmd) 启动本机服务并在浏览器打开地图。保留启动窗口即可继续使用。当前工作区已有数据和前端依赖，日常编辑不联网。编辑器使用 WebGL 2。所有文件都在本工作区及仓库的开发工具目录中，启动和保存不会写入游戏安装目录。
+双击对应的启动文件，在浏览器中打开本机 WebGL 2 编辑器。保留启动窗口即可继续使用。当前工作区已有数据和前端依赖，日常编辑不联网。启动和保存不会写入游戏安装目录。
+
+| 启动编辑器 | 默认画面与覆盖范围 | 图上 1 km 约合实地 | 外海余量 ≥ 1 km |
+| --- | --- | ---: | ---: |
+| [Kinmen Crossing](Start%20Kinmen%20Editor.cmd) | 北朝上，金门本岛、烈屿、金门大桥及周边小岛 | 1.8 km | 284.6 km² |
+| [Penghu Sound](Start%20Penghu%20Editor.cmd) | 北朝右，澎湖群岛从七美、望安到吉贝 | 3.6 km | 317.2 km² |
+| [Penghu Inner Sea](Start%20Penghu%20Core%20Editor.cmd) | 北朝上，澎湖本岛、中屯、白沙、西屿，另存的陆战取景 | 1.7 km | 241.7 km² |
+| [Taipei Core](Start%20Editor.cmd) | 北朝上，台北盆地 | 1 km | — |
+
+## 岛屿初稿
+
+三份岛图以同一张 23.80 × 17.24 公里画布为基准，横纵等比压缩，保留岛间相对位置。岛屿采用 UTM 50N（EPSG 32650）。左上角为原点，X 向右、Y 向下，`toUTM` 记录从画布米到投影米的仿射变换。比例尺显示图上距离。点击指南针将北方转到上方。全群岛版水面约占 97.5%，另存的主岛群版将同一段地形的图上长度放大到约 2.12 倍，省去七美、望安和吉贝等外围岛屿。
+
+打开“外海余量 ≥ 1 km”，青色标出和左上角外海连通、离岸线与桥面至少约 1 公里的水面。面积按 10 米栅格、四邻接计算，包含可编辑边缘，轮廓为简化显示。它衡量初始底图的空旷水域，不随编辑笔触改变。舰队出生、转弯和通行范围需另做游戏验证。金门图略去大陆岸线，卫星参考层保留原始取景。所有岛图仅保留闭合海岸，省略图上面积不超过 3,500 平方米的小礁石，对狭窄岸线和桥头作了平滑及加宽处理。
+
+金门大桥按双向道路取中心线，图上桥面长约 2.79 公里，五塔外观只用于编辑器示意，参考[金门观光旅游网](https://www.kinmen.travel/zh-tw/discover/kinmen-bridge)。澎湖两版各有三条跨海桥。桥面通过原生 `Multiline_BridgeAsphaltRoad` 路径写入场景，普通公路在桥头接入。三个项目分别位于 [build/kinmen](build/kinmen/)、[build/penghu](build/penghu/) 和 [build/penghu-core](build/penghu-core/)。地图名、版本号和投影分别校验，修改文件保存为 `Kinmen_*.json`、`Penghu_*.json`、`PenghuCore_*.json`。
+
+**当前进度**为编辑器底图、地形和场景源文件。尚未建立岛图专用的官方烘焙工程、战术区域和增援点，也未安装或实测。不要对岛图运行下方台北专用的发布脚本。
+
+### 地图文件与构建
+
+自制编辑器读取 `map.json`、`terrain.f32`、地表及卫星影像，输出独立的 JSON 修改记录。构建程序可生成 16 位 `HeightMap.png`、地表图、预览图和二进制场景对象表 `Items.sav`。保存修改记录后仍须把修改应用到源数据并重新构建。
+
+以[台北构建脚本](../development/tools/maps/taipei/bake.py)为例，程序从官方工程模板设置 `Map.ndf` 的分块数、水位等参数，配合官方生成、烘焙及打包工具生成导航、地形和水面等运行时数据，包括 `Navigation.iff`、`HeightFieldWithDisplacement.tgv` 和 `WaterMeshes_v2.ndfbin`。再经[红龙兼容处理](../development/tools/maps/taipei/compat.py)和 WGRD Mod Toolkit 导入发布。编辑界面独立运行，完整发布流程仍依赖本机官方工具。
+
+### 重建岛图
+
+使用下文“重建台北”中的本机 Python 依赖、Three.js 及 WARNO 城市场景模板。先备份配套的 build 和 edits。若已缓存投影后的 `utm.json`、高程和卫星影像，可跳过第一条命令。测试会回读三份地图的地理变换、外海、房区、桥路连通性、场景二进制和编辑记录。
+
+```powershell
+python -B development/tools/maps/kinmen/prepare.py
+python -B development/tools/maps/kinmen/kinmen.py kinmen
+python -B development/tools/maps/kinmen/kinmen.py penghu
+python -B development/tools/maps/kinmen/kinmen.py penghu-core
+python -B development/tools/maps/kinmen/test_islands.py
+```
+
+[Sentinel-2 L2A](https://registry.opendata.aws/sentinel-2-l2a-cogs/) 真彩影像使用 2026-09-19 的 50RPN 和 2026-10-01 的 50QQM、50QQL。Contains modified Copernicus Sentinel data 2026. [Copernicus DEM GLO-30](https://registry.opendata.aws/copernicus-dem/) 高程使用 N24E118 和 N23E119，版权说明同下。海岸线、路网和用地来自 [Geofabrik 台湾提取](https://download.geofabrik.de/asia/taiwan.html)，© [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，ODbL 1.0。原始资料、工具依赖及生成文件均留在本机。
 
 ## 编辑
 
@@ -11,7 +48,7 @@
 - Esc 取消，退格撤回最后一个顶点，Ctrl Z 撤销，Ctrl Y 重做。Ctrl S 或“导出 JSON”写入本地 [edits](edits/) 下的新文件。关闭前先保存。用“载入”打开之前的修改继续设计。导出只写差异，不修改底图，不写回游戏数据或烘焙。分割会检查子区自交、面积、重叠和缺口。
 - [build/map.json](build/map.json) 记录底图版本、道路和初始房区。[build/Taipei](build/Taipei/) 保存游戏地图初稿的高度图、地表、预览图、Items.sav 和参数清单。网页读取这些数据的同源预览层。原始资料、运行依赖、输出和修改文件只保存在本机。
 
-## 取景与数据
+## 台北取景与数据
 
 按提供的 842 × 610 截图，以河弯、机场和碧潭对照裁切。采用 TWD97 / TM2 zone 121（EPSG 3826），西北角投影坐标为 292293、2777717。东西 23,800 米，南北 17,240 米，图内 X 向东、Y 向南，原点为左上角。截图没有地理配准信息，边界和地名标注为近似定位。
 
@@ -35,7 +72,7 @@
 
 河岸整平版的编辑底图为 `taipei-c557ecbded9a2e4a`。上一个版本保存在本机 `build/before-grading` 中。重新打开编辑器后再画新笔触，避免把旧地形的高度编辑直接套到新图上。
 
-## 重建
+## 重建台北
 
 从仓库根目录运行以下命令。普通编辑无需重建。首次需要已安装 WARNO 的原版城市源地图，可用 WARNO_DIR 指定安装路径。prepare 只补齐缺失的公开文件，Geofabrik 的 latest 会变化。重新获取 OSM 后先运行 extract.py 刷新缓存。重建前保留旧 build 和 edits 配对副本。
 
@@ -49,7 +86,7 @@ python -B "$tool/test_taipei.py" SourceTests
 python -B "$tool/editor.py" --open
 ```
 
-## 构建遭遇战
+## 构建台北遭遇战
 
 在本机的官方地图编辑器中先建立名为 `TaipeiCore` 的独立工程。保留 `sources/official` 中首次同步的工程配置。以下操作会同步这个工程并调用 WARNO 自带的生成、烘焙、打包程序。运行前退出 WARNO 地图编辑器。
 

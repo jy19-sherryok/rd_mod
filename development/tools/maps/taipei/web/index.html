@@ -3,14 +3,14 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>台北 · 战斗地图编辑器</title>
+    <title>战斗地图编辑器</title>
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="/style.css" />
   </head>
   <body>
     <header>
       <div class="brand">
-        <span data-icon="map"></span><strong>台北</strong><i></i><span class="sub">战斗地图编辑器</span>
+        <span data-icon="map"></span><strong id="mapName"></strong><i></i><span class="sub">战斗地图编辑器</span>
       </div>
       <nav id="tools">
         <button data-tool="select" data-icon="arrow" title="选择 (1)">选择</button>
@@ -55,7 +55,7 @@
         <div id="tip" class="glass"></div>
         <div id="scale"></div>
         <div id="toast" role="status"></div>
-        <div id="loading">正在读取台北地形…</div>
+        <div id="loading">正在读取地图地形…</div>
       </section>
       <aside>
         <div id="panel"></div>
@@ -71,6 +71,9 @@
             <small id="cellCount"></small
           ></label>
           <label><input type="checkbox" checked id="showLabels" /><b class="key labels"></b>地名参考</label>
+          <label id="offshoreRow" hidden title="距海岸和桥面至少 1 公里、连通图外侧的水面。只表示底图几何余量。"
+            ><input type="checkbox" id="showSea" /><b class="key sea"></b>外海余量 ≥ 1 km
+            <small id="seaArea"></small></label>
           <div class="field">地形显示倍率 <output id="reliefOut"></output></div>
           <input type="range" id="relief" min="1" max="8" step=".5" value="4" />
         </section>
@@ -80,13 +83,13 @@
           <div id="saved">底图只读 · 修改保存至 edits/</div>
         </section>
         <section class="credit">
-          Contains modified Copernicus Sentinel data 2025<br />Copernicus DEM · © OpenStreetMap contributors
+          Contains modified Copernicus Sentinel data <span id="imageYear">2025</span><br />Copernicus DEM · © OpenStreetMap contributors
         </section>
       </aside>
     </main>
     <footer>
       <span id="pos">X — &nbsp; Y —</span><span id="alt">海拔 —</span
-      ><span class="dim">TWD97 / TM2 · 121</span><span class="space"></span><span>滚轮缩放</span
+      ><span class="dim" id="projection">TWD97 / TM2 · 121</span><span class="space"></span><span>滚轮缩放</span
       ><span>中键平移</span><span>右键旋转</span><span class="dim">23.80 × 17.24 km</span>
     </footer>
     <script type="module" src="/editor.js"></script>

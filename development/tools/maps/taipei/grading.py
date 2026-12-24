@@ -21,7 +21,7 @@ def mean_height(z, weight, sigma):
     return blur(z * weight, sigma) / np.maximum(0.0001, blur(weight, sigma))
 
 
-def earthworks(z, water, air, roads, bridges):
+def earthworks(z, water, air, roads, bridges, *, basin=True):
     cover = np.zeros(z.shape, "u1")
     for r in roads:
         xy = np.rint(np.asarray(r["points"]) / 10 - 0.5).astype("i4")
@@ -32,7 +32,11 @@ def earthworks(z, water, air, roads, bridges):
     low = 1 - ramp((z - 40) / 70)
     valley = mean_height(z.clip(7, 40), low * ~water, 21)
     weight = blur(low, 6) * low
-    ground = z + (np.clip(10 + (valley - 12) * 0.38, 9, 23) - z) * weight
+    ground = (
+        z + (np.clip(10 + (valley - 12) * 0.38, 9, 23) - z) * weight
+        if basin
+        else z.copy()
+    )
     grade = mean_height(ground, ~water, 8)
     ground += (grade - ground) * road
     ground += (9 - ground) * blur(air, 5)
@@ -55,17 +59,18 @@ def earthworks(z, water, air, roads, bridges):
     # Use a common deck elevation, with a level landing under the entire road
     # width on both banks. Feather the embankment into the urban grade.
     for deck in bridges:
-        ends = np.asarray(deck)
-        axis = ends[0] - ends[1]
-        axis /= np.linalg.norm(axis)
-        samples = ends + np.array([axis, -axis]) * 90
+        coords = np.asarray(deck)
+        ends = coords[[0, -1]]
+        axes = ends - coords[[1, -2]]
+        axes /= np.linalg.norm(axes, axis=1)[:, None]
+        samples = ends + axes * 90
         cols, rows = np.int32(samples / 10).T
         target = np.clip(
             np.mean(ground[rows.clip(0, z.shape[0] - 1), cols.clip(0, z.shape[1] - 1)]),
             9,
             16,
         )
-        for (x, y), d in zip(ends, [axis, -axis]):
+        for (x, y), d in zip(ends, axes):
             i, j = int(x / 10), int(y / 10)
             box = np.s_[max(0, j - 26) : j + 27, max(0, i - 26) : i + 27]
             yy, xx = np.mgrid[box]

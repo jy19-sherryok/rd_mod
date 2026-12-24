@@ -37,15 +37,15 @@ AFF = rasterio.transform.from_bounds(*BOUNDS, NX, NY)
 LOCAL = rasterio.Affine.scale(10, 10)
 
 
-def raster(path, bands):
+def raster(path, bands, *, transform=AFF, crs=CRS):
     result = np.full((bands, NY, NX), np.nan, dtype="f4")
     with rasterio.open(path) as source:
         for i, a in enumerate(result):
             reproject(
                 rasterio.band(source, i + 1),
                 a,
-                dst_transform=AFF,
-                dst_crs=CRS,
+                dst_transform=transform,
+                dst_crs=crs,
                 dst_nodata=np.nan,
                 resampling=Resampling.bilinear,
             )
@@ -139,7 +139,7 @@ def terrain(groups):
     return z, water, air, parks, urban, trees, color
 
 
-def editor_height(z):
+def editor_height(z, folder=OUT):
     # Grid samples are at vertices, including both edge rows and columns.
     grid = cv2.remap(
         np.maximum(0, z),
@@ -150,7 +150,7 @@ def editor_height(z):
         cv2.INTER_LINEAR,
         borderMode=cv2.BORDER_REPLICATE,
     )
-    grid.astype("<f4").tofile(OUT / "terrain.f32")
+    grid.astype("<f4").tofile(folder / "terrain.f32")
 
 
 def road_layer(groups):
@@ -170,7 +170,7 @@ def road_layer(groups):
     return roads
 
 
-def native_textures(z, color, roads):
+def native_textures(z, color, roads, folder=NATIVE, *, open_sea=False):
     # Fit the same capture inside the 3x2 grid with non-playable margins.
     def padded(im, w, h):
         pad = round(h * MARGIN / (H + MARGIN * 2))
@@ -192,6 +192,10 @@ def native_textures(z, color, roads):
     wet = (raster < round(35 * 65535 / 686)).astype("u1")
     _, labels, stats, _ = cv2.connectedComponentsWithStats(wet)
     depth = cv2.distanceTransform(wet, cv2.DIST_L2, 5)
+    # Open water can reach the outer edge. Keep the marker and datum patch inside.
+    if open_sea:
+        depth[:32] = depth[-32:] = 0
+        depth[:, :32] = depth[:, -32:] = 0
     marks = []
     for i in range(1, len(stats)):
         if stats[i, cv2.CC_STAT_AREA] < 500:
@@ -205,11 +209,11 @@ def native_textures(z, color, roads):
             "uint16"
         )
         marks.append([int(x * 640 + 320), int(y * 640 + 320)])
-    Image.fromarray(raster).save(NATIVE / "HeightMap.png")
-    (NATIVE / "water.json").write_text(json.dumps(marks))
-    padded(color, 1536, 1024).save(NATIVE / "Div_map.webp", lossless=True)
+    Image.fromarray(raster).save(folder / "HeightMap.png")
+    (folder / "water.json").write_text(json.dumps(marks))
+    padded(color, 1536, 1024).save(folder / "Div_map.webp", lossless=True)
     for f in ["Splat_map.png", "sdb.png"]:
-        Image.new("RGB", (3072, 2048)).save(NATIVE / f)
+        Image.new("RGB", (3072, 2048)).save(folder / f)
     preview = np.array(color)
     for r in roads:
         cv2.polylines(
@@ -221,10 +225,10 @@ def native_textures(z, color, roads):
             cv2.LINE_AA,
         )
     im = padded(Image.fromarray(preview), 1024, 684)
-    im.save(NATIVE / "Preview.webp", quality=95)
-    im.resize((512, 342)).save(NATIVE / "Minimap.webp", lossless=True)
+    im.save(folder / "Preview.webp", quality=95)
+    im.resize((512, 342)).save(folder / "Minimap.webp", lossless=True)
     im.resize((424, 272), Image.Resampling.LANCZOS).save(
-        NATIVE / "Overview.webp", quality=95
+        folder / "Overview.webp", quality=95
     )
     return {
         "cases": [3, 2],
@@ -237,7 +241,9 @@ def native_textures(z, color, roads):
     }
 
 
-def native_items(roads, sites, groups, trees, water, routes, spans):
+def native_items(
+    roads, sites, groups, trees, water, routes, spans, *, folder=NATIVE, sources=SRC
+):
     import zstandard
 
     sys.path[:0] = [
@@ -257,7 +263,7 @@ def native_items(roads, sites, groups, trees, water, routes, spans):
     if raw[44:48] == bytes.fromhex("28b52ffd"):
         raw = bytearray(raw[:40]) + zstandard.decompress(raw[44:])
         raw[12:16] = bytes(4)
-    path = SRC / "urban.ndfbin"
+    path = sources / "urban.ndfbin"
     path.write_bytes(raw)
     items = Items(path)
 
@@ -269,7 +275,7 @@ def native_items(roads, sites, groups, trees, water, routes, spans):
     zones = sites
     housing(items, world, zones)
     bridges = roads_and_bridges(items, world, routes, spans)
-    for x, y in json.loads((NATIVE / "water.json").read_text()):
+    for x, y in json.loads((folder / "water.json").read_text()):
         items.point("WaterBody_Mark", x, y, 35 * 215)
     for track in groups["runway"] + groups["taxiway"]:
         if track.length < 25:
@@ -303,7 +309,7 @@ def native_items(roads, sites, groups, trees, water, routes, spans):
                 pts = (cv2.approxPolyDP(c, 2, True).reshape(-1, 2) + [i, j]) * 10 + 5
                 if len(pts) > 2 and geo.Polygon(pts).is_valid:
                     items.path("Multifiller_Forest", world(pts), surface=True)
-    report = items.save(NATIVE / "Items.sav")
+    report = items.save(folder / "Items.sav")
     assert report["districts"] == sum(len(b["cells"]) for b in zones)
     report["bridges"] = bridges
     report["blocks"] = len(zones)

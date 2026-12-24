@@ -12,8 +12,9 @@ import shapely as geo
 def approaches(spans):
     for pieces in spans.values():
         for _, _, deck in pieces:
-            ends = np.array(deck.coords)
-            for start, axis in zip(ends, (ends - ends[::-1]) / deck.length):
+            coords = np.array(deck.coords)
+            for start, inner in ((coords[0], coords[1]), (coords[-1], coords[-2])):
+                axis = (start - inner) / np.linalg.norm(start - inner)
                 yield tuple(start), tuple(start + axis * 60)
 
 
@@ -324,7 +325,7 @@ def curve(path, steps=6):
     return geo.LineString(result).simplify(0.32)
 
 
-def network(roads, river, spans, blocks):
+def network(roads, river, spans, blocks, *, finish=finish_approaches):
     decks = [d for pieces in spans.values() for _, _, d in pieces]
     ramps = dict(approaches(spans))
     fixed = {v: k for k, v in ramps.items()}
@@ -377,7 +378,8 @@ def network(roads, river, spans, blocks):
     for p in list(graph):
         if p not in fixed and graph.degree(p) == 0:
             graph.remove_node(p)
-    finish_approaches(graph, fixed, forbidden)
+    if finish:
+        finish(graph, fixed, forbidden)
     for p, q in ramps.items():
         assert graph.degree(q) > 0, ("disconnected ramp", p, q)
         link(graph, p, q, 2)
@@ -424,23 +426,23 @@ def network(roads, river, spans, blocks):
     for i, j in zip(*geo.STRtree(ls).query(ls, predicate="crosses")):
         if i >= j:
             continue
-        pt = ls[i].intersection(ls[j])
-        assert pt.geom_type == "Point"
-        for k in [i, j]:
-            end = min(
-                [ls[k].coords[0], ls[k].coords[-1]],
-                key=lambda a: geo.Point(a).distance(pt),
-            )
-            if geo.Point(end).distance(pt) < 8:
-                assert end not in ramps
-                repairs[end] = pt.coords[0]
-            else:
-                cuts[k].append(ls[k].project(pt))
+        for pt in geo.get_parts(ls[i].intersection(ls[j])):
+            assert pt.geom_type == "Point"
+            for k in [i, j]:
+                end = min(
+                    [ls[k].coords[0], ls[k].coords[-1]],
+                    key=lambda a: geo.Point(a).distance(pt),
+                )
+                if geo.Point(end).distance(pt) < 8:
+                    assert end not in ramps
+                    repairs[end] = pt.coords[0]
+                else:
+                    cuts[k].append(ls[k].project(pt))
     from shapely.ops import substring
 
     final = {}
     for k, (width, line) in enumerate(result):
-        limits = [0, *sorted(cuts[k]), line.length]
+        limits = sorted({0, *cuts[k], line.length})
         for a, b in zip(limits, limits[1:]):
             coords = list((substring(line, a, b) if k in cuts else line).coords)
             for i in [0, -1]:

@@ -1,4 +1,5 @@
 import * as T from './three.module.js';
+import { drawCrossing } from './bridge.js';
 
 const $ = (id) => document.getElementById(id),
   all = (selector) => [...document.querySelectorAll(selector)];
@@ -84,7 +85,8 @@ let level,
   camera,
   ground,
   texture,
-  houses;
+  houses,
+  crossing;
 let vw,
   vh,
   fitDist,
@@ -193,6 +195,10 @@ function updateGround() {
   attrs.needsUpdate = true;
   geo.computeVertexNormals();
   geo.computeBoundingSphere();
+  if (level.toUTM && level.bridges?.length) {
+    crossing = drawCrossing(space, crossing, level, sample, relief);
+    crossing.visible = $('showRoads').checked;
+  }
   drawHouses();
   render();
 }
@@ -287,7 +293,20 @@ function drawMap() {
   const s = mapCanvas.width / W;
   paint.setTransform(mapCanvas.width / W, 0, 0, mapCanvas.height / H, 0, 0);
   paint.drawImage(satellite ? sat : land, 0, 0, W, H);
+  if (level.offshore && $('showSea').checked) {
+    paint.beginPath();
+    for (const ring of level.offshore.rings) {
+      ring.forEach(([x, y], i) => (i ? paint.lineTo(x, y) : paint.moveTo(x, y)));
+      paint.closePath();
+    }
+    paint.fillStyle = '#24cdd14d';
+    paint.fill('evenodd');
+    paint.strokeStyle = '#7aefe5';
+    paint.lineWidth = 10;
+    paint.stroke();
+  }
   paint.lineJoin = paint.lineCap = 'round';
+  if (crossing) crossing.visible = $('showRoads').checked;
   if ($('showRoads').checked) {
     for (const outline of [true, false])
       for (const r of roads.values()) {
@@ -302,7 +321,7 @@ function drawMap() {
               : '#f5edda';
         paint.stroke();
       }
-    for (const deck of level.bridges || []) {
+    for (const deck of crossing ? [] : level.bridges || []) {
       path(paint, deck);
       paint.lineWidth = 32;
       paint.strokeStyle = '#38464a';
@@ -350,11 +369,11 @@ const labels = [
   ['新店溪', 277, 377],
 ];
 function makeLabels() {
-  for (const [name, x, y] of labels) {
+  for (const [name, x, y] of level.labels || labels) {
     const el = document.createElement('span');
     el.textContent = name;
     if (/[河溪]$/.test(name)) el.className = 'river';
-    el.pos = [(W * x) / 842, (H * y) / 610];
+    el.pos = level.labels ? [x, y] : [(W * x) / 842, (H * y) / 610];
     $('labels').appendChild(el);
   }
 }
@@ -410,7 +429,7 @@ function render() {
   camera.lookAt(center);
   camera.updateMatrixWorld();
   renderer.render(space, camera);
-  $('needle').style.transform = `rotate(${(-yaw * 180) / Math.PI}deg)`;
+  $('needle').style.transform = `rotate(${(level.north || 0) + (yaw * 180) / Math.PI}deg)`;
   const mpp = metresPerPixel(),
     tick = [5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000].filter((v) => v / mpp < 112).pop() || 5;
   $('scale').style.width = tick / mpp + 'px';
@@ -880,7 +899,7 @@ function controls() {
   bind('redo', () => travel(false));
   bind('home', home);
   bind('north', () => {
-    yaw = 0;
+    yaw = -((level.north || 0) * Math.PI) / 180;
     render();
   });
   bind('top', () => {
@@ -896,7 +915,7 @@ function controls() {
       $('sat').classList.toggle('on', satellite);
       drawMap();
     });
-  for (const id of ['showBlocks', 'showHouses', 'showRoads', 'showLabels']) $(id).onchange = drawMap;
+  for (const id of ['showBlocks', 'showHouses', 'showRoads', 'showLabels', 'showSea']) $(id).onchange = drawMap;
   $('reliefOut').textContent = relief + '×';
   range(
     'relief',
@@ -1088,6 +1107,14 @@ async function start() {
     loadImage('/satellite.jpg'),
   ]);
   level = m;
+  $('mapName').textContent = m.name;
+  document.title = m.name + ' · 战斗地图编辑器';
+  if (level.offshore) {
+    $('offshoreRow').hidden = false;
+    $('seaArea').textContent = level.offshore.areaKm2.toFixed(1) + ' km²';
+    $('imageYear').textContent = '2026';
+    $('projection').textContent = 'UTM 50N · 图上 1 km ≈ 实地 ' + level.realMetresPerMapMetre + ' km';
+  }
   land = l;
   sat = s;
   W = m.width;
@@ -1098,7 +1125,9 @@ async function start() {
   baseZ = new Float32Array(h);
   z = baseZ.slice();
   if (z.length !== nx * ny) throw Error('高度网格尺寸错误');
-  crsFrame = Object.fromEntries(['crs', 'origin', 'axes', 'width', 'height', 'grid'].map((k) => [k, m[k]]));
+  const keys = ['crs', 'origin', 'axes', 'width', 'height', 'grid'];
+  if (level.toUTM) keys.push('toUTM', 'north', 'realMetresPerMapMetre');
+  crsFrame = Object.fromEntries(keys.map((k) => [k, m[k]]));
   baseline = Object.fromEntries(layers.map((k) => [k, new Map(m[k].map((o) => [o.id, o]))]));
   roads = new Map(baseline.roads);
   blocks = new Map(baseline.blocks);
