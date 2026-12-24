@@ -2,6 +2,7 @@
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <windows.h>
+#include <cstring>
 #include "camera_bounds.h"
 #include "wrg_patcher.h"
 
@@ -29,9 +30,28 @@ unsigned char* mapProfile(unsigned char* mover) {
 // The manager selects the shared mover even with a private map helper.
 // Swap profile references for its active lifetime, including wheel input.
 unsigned char *active=nullptr, *source=nullptr;
+// Strategic map zone labels size their income square from the title height.
+// Use the existing 17px size instead of the 20px title size just for the
+// numeric child. The frame, title and HUD elsewhere retain their own styles.
+void scoreFont(bool entering) {
+    constexpr unsigned at=0x12f602e;
+    unsigned char expected[]={0xe8,0xcd,0x00,0xdf,0xff,0x6a,0x01,0x8b,0xcb,0xe8,0xa4,0x8a,0xe8,0xff,0x51};
+    unsigned char actual[sizeof expected]={};
+    static bool changed=false;
+    if (changed==entering) return;
+    if (!entering) expected[6]=0;
+    if (api->read_mem(at,actual,sizeof actual)!=WRG_OK ||
+        std::memcmp(actual,expected,sizeof actual)!=0) return;
+    const unsigned char index=entering ? 0 : 1;
+    if (api->write_mem(at+6,&index,sizeof index)==WRG_OK) {
+        changed=entering;
+        api->log("UB political points style %s", entering ? "selected" : "restored");
+    }
+}
 void __fastcall selectProfile(unsigned char* mover,void*,void* view,void* ctx,unsigned last) {
     using Select=void (__thiscall*)(void*,void*,void*,unsigned);
     if (mover==active) {
+        scoreFont(false);
         std::swap(field<void*>(mover,0xd8),field<void*>(source,0xd8));
         active=source=nullptr;
         api->log("UB camera restored");
@@ -42,6 +62,7 @@ void __fastcall selectProfile(unsigned char* mover,void*,void* view,void* ctx,un
             std::swap(field<void*>(mover,0xd8),field<void*>(profile,0xd8));
             active=mover;
             source=profile;
+            scoreFont(true);
             api->log("UB camera selected");
         }
     }
@@ -79,6 +100,6 @@ extern "C" __declspec(dllexport) int WrgPluginInit(const WrgApi* host,WrgPlugin*
     api=host;
     self->api_version=host->api_version;
     self->name="Unfinished business camera";
-    self->version="1.0";
+    self->version="1.1";
     return host->on_event(event,nullptr);
 }

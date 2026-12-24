@@ -172,8 +172,24 @@ def patch_ui(member):
         key: b.encode((u32(b.template.data, spans[key][0]), labels[key] * 6))
         for key in ("HeightShowCapitals", "HeightShowLandmarks", "HeightShowEverything")
     })
+    strategic_ui(b)
     b.objects[92] = edit(b, 92, fields)
     return symbols(emit(b), "EXPR", additions=exports, namespace=("UI", "Components"))
+
+
+def strategic_ui(b):
+    # Zone colours are BGRA. Keep neutral, contested and selection styles
+    # untouched. Even an unavailable sea should still indicate its owner.
+    roads = dict(b.template.read(2442)[0]["ColorByRoad"])
+    for side, fill, muted in [(0, (94, 56, 31, 211), (82, 46, 25, 176)),
+                              (1, (36, 35, 83, 211), (32, 31, 72, 176))]:
+        oid = dict(roads[2])[side]["ref"]
+        assert b.template.cls(oid) == "TUIStrategicZoneColorDescription"
+        b.objects[oid] = edit(b, oid, {
+            "Default_FillingColor": integer(13) + bytes(fill),
+            "Available_FillingColor": integer(13) + bytes(fill),
+            "NotAvailable_FillingColor": integer(13) + bytes(muted),
+        })
 
 
 def symbols(member, section, additions=None, namespace=("GFX", "Everything")):
@@ -320,6 +336,33 @@ def gameplay(member):
     return symbols(emit(b), "EXPR", additions=exports)
 
 
+MESH_ALIAS = "UB_PawnMesh_"
+
+
+def mesh_alias(filename):
+    # Stable across unit-table rebuilds. A mesh may have several resource
+    # objects with the same path, so prefer the first top-level one on load.
+    return MESH_ALIAS + hashlib.sha256(filename.lower().encode()).hexdigest()[:24]
+
+
+def pawn_exports(member, script):
+    """Expose existing meshes to the strategic loader without changing any GFX object."""
+    needed = {name for name in symbols(script, "IMPR") if name.startswith(MESH_ALIAS)}
+    if not needed:
+        return member
+    graph = editor(member)
+    exports = {}
+    for i in sorted(graph.topos):
+        if graph.template.cls(i) == "TResourceMultiMaterialMesh":
+            name = mesh_alias(graph.template.read(i)[0]["FileName"])
+            if name in needed:
+                exports.setdefault(name, i)
+    if needed - exports.keys():
+        raise ValueError(f"战役棋子模型已变化，请重新选择外形 {needed - exports.keys()}")
+    return symbols(member, "EXPR", additions=exports)
+
+
 def inject(files, ndf):
-    files[GFX] = gameplay(ndf.get(GFX))
+    script = next(v for k, v in files.items() if k.endswith(r"\campdyn_ub\ndfscripting.ndfbin"))
+    files[GFX] = pawn_exports(gameplay(ndf.get(GFX)), script)
     files[UI] = patch_ui(ndf.get(UI))

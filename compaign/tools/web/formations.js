@@ -24,6 +24,7 @@ const designs = [
 ].map(([name, category, morale, maxMorale, cohesion, maxCohesion, ap], i) => ({
   id: i, name, category,
   stats: { category, morale, maxMorale, cohesion, maxCohesion, ap, maxAP: ap,
+    visionRange: name === "独立侦察部队" ? 2 : null, defaultVisibilityLevel: null,
     health: 3, maxHealth: 3, moveCost: 2, restCost: 2, minUnitPoints: null, canSurviveWithoutUC: true },
 }));
 
@@ -422,6 +423,7 @@ function profileLine(s) {
   const pair = (a, b) => value(s[a]) + "/" + value(s[b]);
   const uc = s.canSurviveWithoutUC == null ? "继承" : s.canSurviveWithoutUC ? "允许" : "不允许";
   return stats.map(([a, b, title]) => title + " " + pair(a, b)).join("　") +
+    "　视野 / 可见等级 " + pair("visionRange", "defaultVisibilityLevel") +
     "　移动 / 休整 " + pair("moveCost", "restCost") + "　存续 " + value(s.minUnitPoints) + "　无指挥 " + uc;
 }
 

@@ -254,7 +254,8 @@ const stats = [
   ["cohesion", "maxCohesion", "凝聚力"],
   ["health", "maxHealth", "生命值"],
 ];
-const statKeys = [...stats.flatMap((a) => a.slice(0, 2)), "moveCost", "restCost", "minUnitPoints"];
+const statKeys = [...stats.flatMap((a) => a.slice(0, 2)), "moveCost", "restCost", "minUnitPoints",
+  "visionRange", "defaultVisibilityLevel"];
 function draw() {
   if (!doc) return;
   const { w, h, x, y, k, size, span } = screen();
@@ -521,8 +522,11 @@ function transportView(g) {
   );
 }
 function groupView(g) {
-  const stat = (key, label) =>
-    `<label>${label}<input type="number" min="0" data-key="${key}" placeholder="沿用模板" value="${esc(g[key])}"></label>`;
+  const stat = (key, label) => {
+    const inherited = catalog.inheritedVision?.[g.template]?.[key];
+    const hint = inherited == null ? "沿用模板" : "继承 " + inherited;
+    return `<label>${label}<input type="number" min="${key === "visionRange" ? -1 : 0}" data-key="${key}" placeholder="${hint}" value="${esc(g[key])}"></label>`;
+  };
   return (
     field(g, "name", "编制名称") +
     row(
@@ -535,6 +539,8 @@ function groupView(g) {
     "<h3>开局状态</h3>" +
     stats.map(([base, max, label]) => row(stat(base, "开局" + label), stat(max, label + "上限"))).join("") +
     row(stat("moveCost", "移动消耗 · 行动力"), stat("restCost", "休整消耗 · 行动力")) +
+    row(stat("visionRange", "战略视野范围"), stat("defaultVisibilityLevel", "默认可见等级")) +
+    note("视野范围常用 1，侦察可用 2 或 3。部分航空编制用 -1。可见等级通常为 1，表示自身的默认可见状态。") +
     field(g, "canSurviveWithoutUC", "允许无指挥单位存续", { "": "沿用模板", true: "允许", false: "不允许" }) +
     note("留空沿用模板或游戏默认值。填 0 表示明确设为零。") +
     transportView(g) +

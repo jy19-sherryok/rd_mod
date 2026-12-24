@@ -62,7 +62,15 @@
 
 战略地图和编辑器共用四倍世界坐标，可玩范围约为 11,199,552 × 7,864,320。旧版宽图打开时会等比换算区界、岛间海面、锚点、通路与设施，保存后才写回项目文件。战役底图使用地形晕渲和游戏内动态着色，编辑器保留阵营色预览。镜头、数据来源和回滚步骤见[四倍战略地图](docs/UNFINISHED_BUSINESS.md#四倍战略地图)。
 
-当前模板向东扩展至 127.87°E。福建拆为九市，新竹与嘉义各合并县市，台北、淡水河口、新北西和新北东分别成区。绿岛、兰屿和冲绳沿用巴丹北岛的战区外扩规则。全图共 41 个陆区、23 个海区，陆区之间有 55 条通路，海区之间有 42 条，海陆之间有 46 条。夏威夷是贴太平洋右缘的左半圆形独立机场。关岛方向、日本方向和东沙群岛设有海上机场。默认构建使用模板，指定项目和设施操作见[战役编辑器](docs/CAMPAIGN_EDITOR.md)。
+当前模板向东扩展至 127.87°E。福建拆为九市，新竹与嘉义各合并县市，台北、淡水河口、新北西和新北东分别成区。绿岛、兰屿和冲绳沿用巴丹北岛的战区外扩规则。模板共 42 个陆区、23 个海区，陆区之间有 55 条通路，海区之间有 42 条，海陆之间有 46 条。夏威夷是贴太平洋右缘的左半圆形独立机场，关岛是右下角的四分之一圆形独立机场。关岛方向、日本方向和东沙群岛保留海上机场。指定项目和设施操作见[战役编辑器](docs/CAMPAIGN_EDITOR.md)。
+
+已安装 UB 且还在制作遭遇战地图、更新单位时，使用 [sync_strategy.py](tools/sync_strategy.py) 同步编辑器保存的项目。先构建，关闭游戏后再安装和回读。脚本以当前安装清单为基础，保留遭遇战地图和单位覆盖层。单位编号与存档名称不符时会停止。备份位于本机 `compaign/build/strategic-update/`。
+
+```powershell
+python -B -X utf8 compaign/tools/sync_strategy.py build
+python -B -X utf8 compaign/tools/sync_strategy.py install
+python -B -X utf8 compaign/tools/sync_strategy.py verify
+```
 
 先按[地图数据准备](docs/UNFINISHED_BUSINESS.md)缓存 Natural Earth 及 Python 依赖。重建模板和预览另需[阿里云 DataV 福建市界](https://geo.datav.aliyun.com/areas_v3/bound/350000_full.json)。已保存的设计稿自带区界和海岸线，直接打开时无需重新下载市界。数据留在本机，下载版本由 `tools/eastern.py` 的 SHA-256 校验。
 

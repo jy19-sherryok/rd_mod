@@ -120,12 +120,14 @@ class ProjectTests(unittest.TestCase):
         g.update(minUnitPoints=0, canSurviveWithoutUC=False, appearance=dict(kind="unit", id=18881, name="步兵"),
                  units=[dict(unit="步兵 ＋ 载具", unitId=18881, transportId=20160, count=2, level=1)])
         preset = {k: v for k, v in g.items() if k not in ("zone", "ai", "arrival")}
-        preset.update(id="tpl1", name="空突", canSurviveWithoutUC=True)
+        preset.update(id="tpl1", name="空突", canSurviveWithoutUC=True,
+                      visionRange=-1, defaultVisibilityLevel=2)
         d["formationTemplates"].append(preset)
         restored = check(json.loads(encode(d)))
         self.assertEqual(restored["formationTemplates"], [preset])
         self.assertIs(restored["groups"][0]["canSurviveWithoutUC"], False)
-        for change in (dict(minUnitPoints=-1), dict(canSurviveWithoutUC=1), dict(appearance={"kind": "unit"}),
+        for change in (dict(visionRange=-2), dict(visionRange=True), dict(defaultVisibilityLevel=-1),
+                       dict(minUnitPoints=-1), dict(canSurviveWithoutUC=1), dict(appearance={"kind": "unit"}),
                        dict(minUnitPercent=101), dict(minUnitPercent=True), dict(survivalBase="typo"),
                        dict(units=[dict(unit="步兵", transportId=20160, count=1, level=0)]),
                        dict(zone="z10"), dict(transport=dict(preset["transport"], returnGroup="g95"))):
@@ -145,6 +147,27 @@ class ProjectTests(unittest.TestCase):
         for point in base.exterior.coords:
             self.assertAlmostEqual(centre.distance(sh.Point(point)), east - west)
         self.assertTrue(base.covers(sh.LineString([(east, top), (east, bottom)])))
+
+    def test_guam_airfield(self):
+        from pacific import guam_airfield
+
+        plan = template()
+        before = encode(plan)
+        guam_airfield(plan)
+        self.assertEqual(encode(plan), before)
+        zones = lookup(plan, "zones")
+        base = shape(zones["zGuam"]["geometry"])
+        x, y = plan["worldWidth"], plan["world"]
+        self.assertTrue(base.covers(sh.Point(x, y)))
+        self.assertAlmostEqual(base.area / shape(zones["z56"]["geometry"]).area, 1, places=3)
+        radius = x - base.bounds[0]
+        for pt in list(base.exterior.coords)[1:-1]:
+            self.assertAlmostEqual(sh.Point(x, y).distance(sh.Point(pt)), radius)
+        self.assertFalse(any("zGuam" in (link["a"], link["b"]) for link in plan["links"]))
+        sites = lookup(plan, "sites")
+        self.assertEqual(sites["sGuamAirfield"]["zone"], "zGuam")
+        self.assertEqual(sites["sGuam"]["kind"], "seaAirport")
+        self.assertEqual(sites["sGuam"]["zone"], "z0d0ea9c646")
 
     def test_roundtrip(self):
         d = self.doc

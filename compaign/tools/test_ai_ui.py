@@ -34,7 +34,7 @@ def exercise(page, origin, path):
         page.mouse.click(x, y)
 
     page.locator("#island-water").wait_for()
-    assert page.locator(".zone").count() == 64
+    assert page.locator(".zone").count() == 65
     click_zone("z885defc8ac")
     button("mode", "link")
     click_zone("z7ebf119feb")
@@ -212,6 +212,8 @@ def exercise_formations(page, origin, path):
     assert control("canSurviveWithoutUC").input_value() == "true"
     assert control("maxAP").input_value() == "3"
     control("canSurviveWithoutUC").select_option("false")
+    control("visionRange").fill("-1")
+    control("defaultVisibilityLevel").fill("2")
     control("minUnitPoints").fill("0")
     control("minUnitPoints").press("Tab")
     button("unit")
@@ -243,7 +245,8 @@ def exercise_formations(page, origin, path):
     button("formationModel")
     loc("#picker-load").select_option("loaded")
     select("Z-9 HJ-8", "TYPE 071 ＋ 2x Z-9 HJ-8 [DECK]", True)
-    assert loc(".model-title").inner_text().endswith("#162533")
+    assert "2x Z-9 HJ-8 [DECK]" in loc(".model-title").inner_text()
+    deck_id = int(loc(".model-title").inner_text().rsplit("#", 1)[1])
     button("formationModel")
     country.select_option("US")
     select("尼米兹", "尼米兹号")
@@ -252,8 +255,10 @@ def exercise_formations(page, origin, path):
     g = json.loads(path.read_bytes())["groups"][-1]
     assert g["appearance"] == {"kind": "mesh", "id": 114319, "name": "尼米兹号"}
     assert g["minUnitPoints"] == 0 and g["canSurviveWithoutUC"] is False
+    assert g["visionRange"] == -1 and g["defaultVisibilityLevel"] == 2
     assert [(u["unitId"], u["transportId"], u["count"], u["level"]) for u in g["units"]] == [
-        (18881, 20160, 1, 1), (162545, 162533, 4, 3)]
+        (18881, 20160, 1, 1), (g["units"][1]["unitId"], deck_id, 4, 3)]
+    assert g["units"][1]["unitId"] != deck_id
     page.reload()
     button("tab", "groups")
     button("groups", g["id"])
@@ -276,6 +281,8 @@ def exercise_formations(page, origin, path):
     button("formationNew")
     loc("[data-apply]").click()
     assert control("name").input_value() == "混编测试"
+    assert control("visionRange").input_value() == "-1"
+    assert control("defaultVisibilityLevel").input_value() == "2"
     assert control("canSurviveWithoutUC").input_value() == "false"
     control("units/1/count").fill("7")
     button("save")

@@ -644,7 +644,9 @@ def check_unit_overlay(folder, ndf, units):
     import taipei
 
     gameplay = Edat(folder / TIER / "NDF_Win.dat")
-    if gameplay.get(taipei.GFX) != taipei.gameplay(Edat(ndf).get(taipei.GFX)):
+    script = next(k for k in gameplay.entries if k.endswith(r"\campdyn_ub\ndfscripting.ndfbin"))
+    expected = taipei.pawn_exports(taipei.gameplay(Edat(ndf).get(taipei.GFX)), gameplay.get(script))
+    if gameplay.get(taipei.GFX) != expected:
         raise ValueError("Campaign gameplay would shadow a different unit build")
     labels = {}
     taipei.add_labels(labels, Edat(units))

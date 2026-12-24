@@ -106,7 +106,7 @@ def art_key(plan):
     """The static terrain follows the frame divisions, never the road network."""
     from pathlib import Path
 
-    inputs = [z["geometry"] for z in plan["zones"]]
+    inputs = [(z["geometry"], z["access"]) for z in plan["zones"]]
     digest = hashlib.sha256(json.dumps(inputs, sort_keys=True).encode())
     for module in (__file__, Path(__file__).with_name("relief.py")):
         digest.update(Path(module).read_bytes())
@@ -231,7 +231,82 @@ def tiles(img, table, chunk, cache):
     return bytes(index), bytes(out)
 
 
-def table_grid(source):
+def restricted_stripes(zones, side):
+    """Cut the two native LineAboveArea passes against permanent access limits."""
+    from regions import sh, shape
+    from shapely.affinity import translate
+
+    region = sh.union_all([shape(z["geometry"]) for z in zones
+                           if z["access"] in (side + "Blocked", "closed")])
+    # Leave the neutral seam and the selectable border free of stripes.
+    region = translate(region.buffer(-11500, quad_segs=2), OFFSET, OFFSET)
+    normal = np.asarray((1, 1 if side == "red" else -1)) / np.sqrt(2)
+    along = normal[::-1] * [1, -1]
+    stripes = []
+    for dist in range(-2 * GRID, 2 * GRID, 108000):
+        axis = dist * normal
+        line = sh.LineString([axis - 2*GRID*along, axis + 2*GRID*along])
+        if line.intersects(region):
+            stripes.append(line.buffer(5400, cap_style="flat"))
+    return region.intersection(sh.union_all(stripes)), normal, along
+
+
+def hatch(data, zones, sample):
+    from regions import sh
+
+    cells, parts, it, ib, vt, vb = (struct.unpack_from("<I", data, i)[0]
+                                   for i in (88, 124, 136, 148, 156, 168))
+    # The first TableGrid pass gives all 24 by 24 cell bounds in native order.
+    grid = np.ndarray((576, 6), "<f4", data, cells, strides=(48, 4)).copy()
+    tiles = sh.box(*grid[:, [0, 1, 3, 4]].T)
+    # Reuse the two buffers, assigning the larger one to the wider restriction.
+    layers = []
+    for side, material in (("red", 2), ("blue", 3)):
+        stripes, normal, along = restricted_stripes(zones, side)
+        ids = np.flatnonzero(sh.intersects(tiles, stripes))
+        layers.append((len(ids), material, ids, stripes, normal, along))
+    for layer, (part, first, end) in zip(sorted(layers, reverse=True), [(10, 759, 830), (11, 830, 864)]):
+        count, material, ids, stripes, normal, along = layer
+        assert struct.unpack_from("<4H", data, parts + 12*part) == (1, part-8, part, part)
+        struct.pack_into("<H", data, parts + 12*part + 2, material)
+        io, _, ni, _ = struct.unpack_from("<4I", data, it + 16*part)
+        vo, _, nv, _ = struct.unpack_from("<4I", data, vt + 16*part)
+        vertices = np.ndarray((nv, 6), "<f4", data, vb + vo)
+        indices = np.ndarray(ni, "<u2", data, ib + io)
+        indices.fill(0)
+        if count > end-first:
+            raise ValueError(f"禁入斜纹超出原版图层容量 ({count}/{end-first})")
+        # Keep unique offsets even in unused cells. Zero-length entries in
+        # this directory can hide the first real draw sharing their offset.
+        extra = np.setdiff1d(np.arange(len(grid)), ids)[::-1][:end-first-count]
+        v = ix = 0
+        for cell, j in enumerate(np.union1d(ids, extra), first):
+            offset = cells + 48*cell
+            struct.pack_into("<6fH", data, offset, *grid[j], j)
+            prev = v, ix
+            if j not in ids:
+                vertices[v:v+3, :3] = grid[j, :3]
+                indices[ix:ix+3] = v
+                v += 3
+                ix += 3
+            if j in ids:
+                clipped = stripes.intersection(tiles[j])
+                for poly in sh.get_parts(sh.constrained_delaunay_triangles(clipped)):
+                    pts = sh.get_coordinates(sh.orient_polygons(poly))[:3]
+                    if v+3 > nv or ix+3 > ni:
+                        raise ValueError("禁入斜纹顶点超过原版缓冲区")
+                    vertices[v:v+3, :2] = pts
+                    vertices[v:v+3, 4] = pts @ along / 10800
+                    vertices[v:v+3, 5] = (pts @ normal + 54000) % 108000 / 10800 - 4.5
+                    indices[ix:ix+3] = [v, v+1, v+2]
+                    v += 3
+                    ix += 3
+            struct.pack_into("<4I", data, offset+28, prev[0], v-prev[0], prev[1], ix-prev[1])
+        if v:
+            vertices[:v, 2] = sample(vertices[:v, :2])
+
+
+def table_grid(source, zones, field):
     """Retain the two native TableGrid passes of the hash-locked v11 terrain."""
     data = bytearray(source)
     assert data[:8] == b"MESHPCPC" and struct.unpack_from("<II", data, 8) == (7, len(data))
@@ -242,7 +317,8 @@ def table_grid(source):
         return start, count
 
     # Only materials 0 and 8 use TableGrid. The intervening passes are
-    # donor-specific labels, boundaries and hatching. Drop their triangles.
+    # donor-specific labels, boundaries and hatching. Clear these before
+    # rebuilding the two restricted-area passes from the editor polygons.
     from scenario_io import Ndf
 
     start, length, count = struct.unpack_from("<III", data, 76)
@@ -291,6 +367,8 @@ def table_grid(source):
         assert struct.unpack_from("<H", data, at+28)[0] == i
         box = np.frombuffer(data, "<f4", 6, at)
         box[[0, 1, 3, 4]] *= GRID_SCALE
+    from relief import surface
+    hatch(data, zones, surface(field))
     return bytes(data)
 
 
@@ -331,7 +409,7 @@ def build_map(archive, target, work, plan):
     img, height = artwork(work, plan)
     changes, cache = scale_geometry(archive), {}
     stickers = r"output\staticlevelbuildverylow.spkpc"
-    changes[stickers] = table_grid(archive.get(stickers))
+    changes[stickers] = table_grid(archive.get(stickers), plan["zones"], height)
     for level in ["highdef", "lowdef"]:
         a, b = [f"output\\{level}.tmst{suffix}_pc" for suffix in ("", "_chunk")]
         changes[a], changes[b] = tiles(img, archive.get(a), archive.get(b), cache)

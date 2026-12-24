@@ -93,7 +93,8 @@ def catalog(zones):
     donors = sector_slots(original, korea, {z["id"]: z for z in zones})
     try:
         for z, (_, row) in zip(zones, donors):
-            defaults[z["id"]] = str(UUID(row["MapGUID"]))
+            if row.get("MapGUID"):
+                defaults[z["id"]] = str(UUID(row["MapGUID"]))
     except ValueError:
         # New strategic sectors may exceed the current build's stock slots.
         pass

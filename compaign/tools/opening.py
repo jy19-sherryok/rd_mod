@@ -48,7 +48,9 @@ def localisation(data, names, chinese):
     existing = dictionary(data)
     values = {k: labels[int(chinese)].encode("utf-16-le") for k, labels in names.items()}
     added = {k: v for k, v in values.items() if k not in existing}
-    replaced = {k: v for k, v in values.items() if k in existing}
+    replaced = {k: v for k, v in values.items() if k in existing and existing[k] != v}
+    if not added and not replaced:
+        return data
     result = extend_dictionary(data, added, replaced)
     assert dictionary(result) == {**existing, **values}
     return result
@@ -213,7 +215,12 @@ def sector_slots(a, other, rows):
         pools["sea"].append((None, dict(sea, SectorName=label["SectorName"], Name=label["Name"])))
     for row in rows.values():
         key = row["id"]
-        if key in pinned:
+        if key == "zGuam":
+            # The SKW off-board airfield has no tactical map or land access.
+            airfield = other.read(297)[0]
+            assert airfield["SectorName"] == "Fukuoka" and "MapGUID" not in airfield
+            yield None, airfield
+        elif key in pinned:
             i = pinned[key]
             yield i, slots[i]
         elif key in fixed:
@@ -258,7 +265,8 @@ def opening(data, work, dev, extra_scenario, extra_dev, field, plan=None, sector
             raw = prefix(oid, fields["Name"], "sector/" + row["id"]) + ints(12, 8, len(label)) + label
         assert token not in names
         names[token] = (title.removesuffix(" City"), row["name"])
-        raw += ints(13) + b.encode(b.string(fields["MapGUID"]))
+        if fields.get("MapGUID"):
+            raw += ints(13) + b.encode(b.string(fields["MapGUID"]))
         raw += ints(14, 3, 2 if sea else 1, 18 if sea else 15, 0) + b"\1"
         if row["side"] != "neutral":
             raw += ints(20 if row["side"] == "red" else 16, 0) + b"\1"
@@ -284,7 +292,7 @@ def opening(data, work, dev, extra_scenario, extra_dev, field, plan=None, sector
         pos = engine_xy(pos)
         side = rows[title]["side"]
         oid = {
-            "airport": 225 if title == "Hawaii" else 175,
+            "airport": {"z56": 225, "zGuam": 236}.get(site["zone"], 175),
             "port": 202 if side == "red" else 216,
             "navalRefit": 157,
             "seaAirport": 163,
@@ -292,7 +300,7 @@ def opening(data, work, dev, extra_scenario, extra_dev, field, plan=None, sector
         # Preserve the stock descriptor, but take allegiance from the editor.
         raw = prefix(oid, f"UnitSpawnPosition_{j}", "site/" + site["id"])
         raw += ints(21) + b.encode(b.string(a.read(oid)[0]["Private_UnitDescriptor"]))
-        if kind == "navalRefit" or side == "neutral":
+        if side == "neutral":
             raw += ints(22, 3, 3)
         elif side == "red":
             raw += ints(22, 3, 1, 24, 0) + b"\1"

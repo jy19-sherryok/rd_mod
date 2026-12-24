@@ -7,6 +7,10 @@ from project import template
 
 
 STATS = {
+    "BattleGroupVision": {
+        "visionRange": ("VisionRange", 2),
+        "defaultVisibilityLevel": ("DefaultVisibilityLevel", 2),
+    },
     "DynamicCampaignPawnModule": {
         "ap": ("InitialActionPoints", 3), "maxAP": ("MaxActionPoints", 3),
         "health": ("InitialHealthPoints", 3), "maxHealth": ("MaxHealthPoints", 3),
@@ -71,7 +75,7 @@ def unit_deck(b, units, token, unit_ref):
     return deck
 
 
-def appearance(b, module, graph, model):
+def appearance(b, module, graph, model, external):
     """Reuse the installed mesh, keeping the campaign base, selectors and effects."""
     i = model["id"]
     if model["kind"] == "unit":
@@ -81,12 +85,7 @@ def appearance(b, module, graph, model):
             i = (obj[0] if isinstance(obj, list) else obj)["ref"]
     if graph.cls(i) != "TResourceMultiMaterialMesh":
         raise ValueError(f'找不到棋子外形 {model["name"]}')
-    data = graph.read(i)[0]
-    b.ensure_class(graph.cls(i), ["UsefulnessMask", "FileName"])
-    mesh = b.add(graph.cls(i), {
-        "UsefulnessMask": (3, data["UsefulnessMask"]), "FileName": b.string(data["FileName"], 28)
-    })
-    b.topos.append(mesh)
+    mesh = b.encode(external(tp.mesh_alias(graph.read(i)[0]["FileName"])))
 
     def read(n):
         return b.template.read(n)[0]
@@ -97,7 +96,7 @@ def appearance(b, module, graph, model):
     sub = children[0]["ref"]
     body = read(sub)["Depiction"]["ref"]
     alternatives = read(body)["DepictionAlternatives"]
-    meshes = [tp.copy(b, obj["ref"], MeshDescriptor=tp.ref(b, mesh)) for obj in alternatives]
+    meshes = [tp.copy(b, obj["ref"], MeshDescriptor=mesh) for obj in alternatives]
     body = tp.copy(b, body, DepictionAlternatives=integer(17, len(meshes)) + b"".join(tp.ref(b, n) for n in meshes))
     sub = tp.copy(b, sub, Depiction=tp.ref(b, body))
     subs = [sub] + [c["ref"] for c in children[1:]]
@@ -119,7 +118,9 @@ def apply_groups(files, plan, sectors):
     def unit_ref(i):
         if i not in exports:
             raise ValueError(f"单位 #{i} 没有可用的游戏引用，请从目录选取单位")
-        name = exports[i]
+        return external(exports[i])
+
+    def external(name):
         if name not in available:
             added.setdefault(name, first + len(added))
         return 9, {"import": available.get(name, added.get(name))}
@@ -179,7 +180,7 @@ def apply_groups(files, plan, sectors):
                 replace("TypeUnit", tp.copy(b, modules["TypeUnit"], MotherCountry=tp.string(b, country)))
         replace("BattleGroup", tp.copy(b, modules["BattleGroup"], **desc))
         if g.get("appearance"):
-            replace("ApparenceModel", appearance(b, modules["ApparenceModel"], graph, g["appearance"]))
+            replace("ApparenceModel", appearance(b, modules["ApparenceModel"], graph, g["appearance"], external))
 
     start = integer(18, 2)
     for side, ids in enumerate(sides.values()):
@@ -187,4 +188,5 @@ def apply_groups(files, plan, sectors):
     a.objects[92] = edit(a, 92, {"StartingBattleGroupDescriptorList": start})
     files[alt] = emit(a)
     files[script] = tp.symbols(emit(b), "IMPR", additions=added)
+    files[tp.GFX] = tp.pawn_exports(files[tp.GFX], files[script])
     return names

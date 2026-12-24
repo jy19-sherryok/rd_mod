@@ -139,7 +139,7 @@ def deck_rows(graph, deck, external=None):
         )
 
 
-def inherited_rosters(archive, graph, exports):
+def inherited_rosters(archive, graph, exports, vision=None):
     """The editor template number addresses a campaign instance, not a GFX unit."""
     root = "campdyn_ub\\"
     if not any(k.endswith(root + "ndfscripting.ndfbin") for k in archive.entries):
@@ -161,7 +161,12 @@ def inherited_rosters(archive, graph, exports):
         oid = descriptors.get(instances.get(ref))
         if oid is None:
             continue
-        module = dict(script.read(oid)[0]["Modules"]).get("BattleGroupUnitList")
+        modules = dict(script.read(oid)[0]["Modules"])
+        if vision is not None and "BattleGroupVision" in modules:
+            values = script.read(modules["BattleGroupVision"]["ref"])[0]
+            vision[i] = dict(visionRange=values.get("VisionRange"),
+                             defaultVisibilityLevel=values.get("DefaultVisibilityLevel"))
+        module = modules.get("BattleGroupUnitList")
         if not module:
             continue
         deck = script.read(module["ref"])[0]["Deck"]
@@ -232,6 +237,8 @@ def korea_templates(graph, exports, units):
                 maxHealth=state.get("MaxHealthPoints"),
                 moveCost=order.get("APCostMove"),
                 restCost=order.get("APCostRestOrSupply"),
+                visionRange=module("BattleGroupVision").get("VisionRange"),
+                defaultVisibilityLevel=module("BattleGroupVision").get("DefaultVisibilityLevel"),
                 minUnitPoints=battle.get("MinimalUnitPointsForDestruction"),
                 canSurviveWithoutUC=battle.get("CanSurviveWithoutUC"),
             ),
@@ -246,10 +253,12 @@ def _read(ndf, loc, stamp):
     units = cards(graph, Edat(loc))
     exports = symbols(raw, "EXPR")
     presets = list(korea_templates(graph, exports, units))
+    vision = {}
     return dict(
         units=list(units.values()),
         models=list(strategic_models(graph)),
-        inherited=inherited_rosters(archive, graph, exports),
+        inherited=inherited_rosters(archive, graph, exports, vision),
+        inheritedVision=vision,
         presets=presets,
         countries=COUNTRIES,
         source=ndf.parent.parent.name,

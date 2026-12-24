@@ -68,6 +68,9 @@ def group_defaults(group):
 
 def fill_defaults(doc):
     doc.setdefault("formationTemplates", [])
+    for g in [*doc["groups"], *doc["formationTemplates"]]:
+        g.setdefault("visionRange", None)
+        g.setdefault("defaultVisibilityLevel", None)
     # Preserve legacy permissions, including sea routes and coastal approaches.
     for link in doc["links"]:
         link.setdefault("ground", link["kind"] == "land")
@@ -411,7 +414,9 @@ def check(doc):
                     integer(g[key])
             if g[initial] is not None and g[maximum] is not None:
                 require(g[initial] <= g[maximum], g["name"] + "的开局" + label + "超过上限")
-        for key in ("moveCost", "restCost", "minUnitPoints"):
+        if g["visionRange"] is not None:
+            integer(g["visionRange"], -1)
+        for key in ("moveCost", "restCost", "minUnitPoints", "defaultVisibilityLevel"):
             if g[key] is not None:
                 integer(g[key])
         flag = g["canSurviveWithoutUC"]

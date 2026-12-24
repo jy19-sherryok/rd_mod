@@ -51,6 +51,32 @@ def round_hawaii(doc):
     base["geometry"] = mapping(island)
 
 
+def guam_airfield(doc):
+    """Carve a land airfield out of the corner, leaving the sea base in place."""
+    zones = lookup(doc, "zones")
+    if "zGuam" in zones:
+        return
+    approach = zones["z0d0ea9c646"]
+    ocean = shape(approach["geometry"])
+    east, south = doc["worldWidth"], doc["world"]
+    # Give the quarter circle the same usable area as Hawaii's semicircle.
+    radius = math.sqrt(4 * shape(zones["z56"]["geometry"]).area / math.pi)
+    arc = [(east - radius * math.cos(i * math.pi / 64),
+            south - radius * math.sin(i * math.pi / 64)) for i in range(33)]
+    arc[-1] = east, south - radius
+    base = sh.Polygon([(east, south), *arc])
+    if approach["terrain"] != "sea" or not ocean.covers(base):
+        raise ValueError("关岛方向不再覆盖右下角，请核对区界")
+    approach["geometry"] = mapping(ocean - base)
+    doc["zones"].append(dict(
+        id="zGuam", name="关岛", source="Guam", side="blue", terrain="land",
+        score=0, access="redBlocked", geometry=mapping(base),
+        center=[east - radius * .43, south - radius * .38],
+    ))
+    doc["sites"].append(dict(id="sGuamAirfield", zone="zGuam", kind="airport",
+                             xy=[east - radius * .19, south - radius * .58]))
+
+
 def apply_plan(doc):
     plan = json.loads(Path(__file__).with_name("pacific.json").read_bytes())
     points = vertices(doc) + plan["junctions"]
@@ -82,6 +108,10 @@ def apply_plan(doc):
     chiayi["geometry"] = mapping(max(sh.get_parts(shape(chiayi["geometry"])), key=lambda p: p.area))
     expand_okinawa(doc)
     round_hawaii(doc)
+    # The legacy template had its repair buoy in the new corner. The saved
+    # project already moved it north. Leave authored site positions alone.
+    lookup(doc, "sites")["s68f98f82-9f1"]["xy"] = [10144269, 6045086]
+    guam_airfield(doc)
     fill_defaults(doc)
     lookup(doc, "groups")["g150"]["transport"].update(mode="air", initial="loaded", unloadAP="yes", unloadAlamo="yes")
     return check(doc)

@@ -164,6 +164,18 @@ class CampaignTests(unittest.TestCase):
             offset, size = struct.unpack_from("<II", data, it + indices * 16)
             if not any(data[ibase + offset:ibase + offset + size]):
                 continue
+            if material in (2, 3):
+                side = "redBlocked" if material == 2 else "blueBlocked"
+                region = sh.union_all([self.zones[k] for k, r in self.rows.items()
+                                       if r["access"] in (side, "closed")])
+                indices = np.frombuffer(data, "<u2", size//2, ibase + offset)
+                offset, size, n = struct.unpack_from("<3I", data, vt + vertices * 16)
+                points = np.ndarray((n, 6), "<f4", data, vbase + offset)
+                tris = points[indices.reshape(-1, 3), :2] - OFFSET
+                tris = tris[sh.area(sh.polygons(tris)) > 0]
+                self.assertTrue(sh.covers(region, sh.polygons(tris)).all())
+                self.assertGreater(sh.area(sh.polygons(tris)).sum(), region.area * .05)
+                continue
             self.assertIn(material, grids, "donor decals still visible")
             offset, _, n = struct.unpack_from("<3I", data, vt + vertices * 16)
             grids[material].append(np.ndarray((n, 6), "<f4", data, vbase + offset))
@@ -217,7 +229,7 @@ class CampaignTests(unittest.TestCase):
 
     def test_build_manifest(self):
         state = json.loads((ub.WORK / "build.json").read_text())
-        self.assertEqual(len(state), 12)
+        self.assertEqual(set(state), set(json.loads((ub.DIST / "mod.json").read_bytes())["packs"]) | {"mod.json", ub.PLUGIN})
         self.assertIn(ub.PLUGIN, state)
         for path, expected in state.items():
             self.assertEqual(ub.sha(ub.DIST / path), expected)
@@ -255,10 +267,13 @@ class CampaignTests(unittest.TestCase):
         presets = {p["id"]: p for p in catalog["presets"]}
         self.assertEqual(len(presets), 214)
         self.assertEqual(len(catalog["models"]), 7)
-        self.assertEqual(cards[156167]["country"], "TW")
+        self.assertTrue(any(c["country"] == "TW" and c["name"] == "M998 CV" for c in cards.values()))
         self.assertEqual(cards[18881]["name"], "LÙ ZHÀNDUÌ '90")
         self.assertIn(20160, cards[18881]["transports"])
-        self.assertIn(162533, cards[162545]["transports"])
+        self.assertTrue(any(c["name"] == "TYPE 071" and any(
+            cards[t]["name"] == "2x Z-9 HJ-8 [DECK]" for t in c["transports"]) for c in cards.values()))
+        self.assertEqual(presets[3740]["stats"]["visionRange"], 2)
+        self.assertEqual(presets[3740]["stats"]["defaultVisibilityLevel"], 1)
         self.assertEqual(presets[171]["stats"]["minUnitPoints"], 2500)
         self.assertIsNone(presets[1999]["stats"]["canSurviveWithoutUC"])
         self.assertTrue({95, 132, 150, 152}.issubset(catalog["inherited"]))
@@ -270,6 +285,32 @@ class CampaignTests(unittest.TestCase):
                 if tid:
                     self.assertIn(tid, cards[uid]["transports"] + cards[uid].get("campaignTransports", []))
                     self.assertIsNotNone(cards[tid]["price"])
+
+    def test_private_vision_module(self):
+        import taipei as tp
+        from project import template
+        from formation_build import apply_groups
+
+        base = ub.Edat(next(iter(ub.SOURCES)))
+        scripts = (r"\ndfscripting.ndfbin", r"\ndfscriptingforalternative1.ndfbin")
+        files = {ub.rename(k): ub.branch(base.get(k)) for k in base.entries
+                 if ub.OLD.lower() in k and k.endswith(scripts)}
+        files[tp.GFX] = base.get(tp.GFX)
+        key = next(k for k in files if k.endswith(scripts[0]))
+        original = ub.editor(files[key]).template
+        plan = template()
+        group = next(g for g in plan["groups"] if g["id"] == "g152")
+        group.update(visionRange=2, defaultVisibilityLevel=2)
+        plan["groups"] = [group]
+        apply_groups(files, plan, {"z02": "Osaka"})
+        compiled = ub.editor(files[key]).template
+        changed = [i for i, obj in enumerate(original.objects) if compiled.objects[i] != obj]
+        self.assertEqual(changed, [4390])
+        new = dict(compiled.read(4390)[0]["Modules"])["BattleGroupVision"]["ref"]
+        self.assertGreaterEqual(new, len(original.objects))
+        self.assertEqual(compiled.read(new)[0], {
+            "ControllerName": "BattleGroupVisionController", "VisionRange": 2, "DefaultVisibilityLevel": 2,
+        })
 
     def test_counters(self):
         from campaign_catalog import inherited_rosters
@@ -285,7 +326,7 @@ class CampaignTests(unittest.TestCase):
         self.assertEqual(db.read(2)[0]["StartingAllegiance"], 1)
         start = db.read(92)[0]["StartingBattleGroupDescriptorList"]
         data = ub.Edat(ub.DIST / ub.TIER / "DataMap.dat")
-        scene = Scenario(entry(data, "leveldesign.scenario")).ndf
+        scene = Scenario(entry(data, r"campdyn_ub\leveldesign.scenario")).ndf
         items = scene.read(0)[0]["GameDesignItemList"]
         sectors = {r["id"]: scene.read(scene.read(o["ref"])[0]["AddOn"]["ref"])[0]["SectorName"]
                    for r, o in zip(self.plan["zones"], items)}
@@ -306,6 +347,22 @@ class CampaignTests(unittest.TestCase):
                 self.assertEqual(params["DepartureZone"], sectors[group["zone"]])
                 pawn = descriptors[imports(db)[instance["Descriptor"]["import"]]]
                 modules = dict(script.read(pawn)[0]["Modules"])
+                if group.get("appearance"):
+                    model = group["appearance"]
+                    mesh = model["id"]
+                    if model["kind"] == "unit":
+                        mesh = dict(graph.read(mesh)[0]["Modules"])["ApparenceModel"]["ref"]
+                        for field in ("Depiction", "DepictionTemplate", "DepictionAlternatives", "MeshDescriptor"):
+                            data = graph.read(mesh)[0][field]
+                            mesh = (data[0] if isinstance(data, list) else data)["ref"]
+                    obj = modules["ApparenceModel"]["ref"]
+                    for field in ("Depiction", "DepictionTemplate", "SubDepictions", "Depiction"):
+                        data = script.read(obj)[0][field]
+                        obj = (data[0] if isinstance(data, list) else data)["ref"]
+                    for entry_ref in script.read(obj)[0]["DepictionAlternatives"]:
+                        ref = script.read(entry_ref["ref"])[0]["MeshDescriptor"]["import"]
+                        target = tp.symbols(raw, "EXPR")[imports(script)[ref]]
+                        self.assertEqual(graph.read(target)[0]["FileName"], graph.read(mesh)[0]["FileName"])
                 for key, stats in STATS.items():
                     obj = script.read(modules[key]["ref"])[0]
                     for name, (prop, _) in stats.items():
@@ -324,7 +381,7 @@ class CampaignTests(unittest.TestCase):
 
         selection = tactical.catalog(self.plan["zones"])
         ids = {row["id"] for row in selection["maps"]}
-        self.assertEqual(set(selection["defaults"]), {r["id"] for r in self.plan["zones"]})
+        self.assertEqual(set(selection["defaults"]), {r["id"] for r in self.plan["zones"]} - {"zGuam"})
         self.assertTrue(set(selection["defaults"].values()) <= ids)
         taipei = selection["defaults"]["z25"]
         self.assertEqual(tactical.maps()[taipei]["path"], "WG3_CampDyn_CN_1")
@@ -355,7 +412,10 @@ class CampaignTests(unittest.TestCase):
 
         if "Descriptor_Unit_RD_SPECIAL_TW001_1" in t.symbols(base.get(t.GFX), "EXPR"):
             # Permanent US/TW cards supersede the hidden Taipei trial units.
-            self.assertEqual(data, base.get(t.GFX))
+            self.assertEqual(data, t.pawn_exports(base.get(t.GFX), campaign))
+            self.assertEqual(db.objects, original.objects)
+            self.assertEqual({k for k in exports if k.startswith(t.MESH_ALIAS)},
+                             {k for k in imports if k.startswith(t.MESH_ALIAS)})
             for src in t.DONORS:
                 self.assertNotIn(f"Descriptor_Unit_UB_ROC_{src}", exports)
             return
@@ -438,7 +498,7 @@ class CampaignTests(unittest.TestCase):
     def test_areas(self):
         arc = ub.Edat(ub.DIST / ub.TIER / "DataMap.dat")
         sc = Scenario(
-            arc.get(next(k for k in arc.entries if k.endswith("leveldesign.scenario")))
+            arc.get(next(k for k in arc.entries if k.endswith(r"campdyn_ub\leveldesign.scenario")))
         )
         zones = self.zones
         layout = json.loads((ub.WORK / "layout.json").read_text())
@@ -466,9 +526,12 @@ class CampaignTests(unittest.TestCase):
         areas = read_areas(sc.parts[0])[3]
         self.assertEqual([a["id"] for a in areas], list(range(n + 1)))
         self.assertEqual(len({a["name"] for a in areas}), n + 1)
-        for key in ("GUID", "SectorName", "Name", "MapGUID"):
+        for key in ("GUID", "SectorName", "Name"):
             self.assertEqual(len({a[key] for a in addons[:n]}), n)
+        maps = [a["MapGUID"] for a in addons[:n] if "MapGUID" in a]
+        self.assertEqual(len(maps), len(set(maps)))
         for a, row in zip(addons, self.plan["zones"]):
+            self.assertEqual("MapGUID" in a, row["id"] != "zGuam")
             self.assertEqual(a.get("IsMer", False), row["terrain"] == "sea")
             self.assertEqual(a.get("NbPoliticPointsPerTour", 0), row["score"])
         from relief import surface, SEA
@@ -511,7 +574,10 @@ class CampaignTests(unittest.TestCase):
                 self.assertEqual(addons[i].get(prop, False), self.rows[title]["access"] in (block, "closed"))
         self.assertEqual(len({o["GUID"] for o in addons}), len(items))
         self.assertEqual(addons[list(zones).index("Hawaii")]["SectorName"], "Nagasaki")
-        self.assertEqual(addons[list(zones).index("Guam")]["SectorName"], "Naval Sector Bravo")
+        for title, row in self.rows.items():
+            if row["id"] in ("zGuam", "z0d0ea9c646"):
+                expected = "Fukuoka" if row["id"] == "zGuam" else "Naval Sector Bravo"
+                self.assertEqual(addons[list(zones).index(title)]["SectorName"], expected)
         self.assertEqual(addons[1]["SectorName"], "Osaka")
         self.assertEqual(addons[list(zones).index("Hualien")]["SectorName"], "Iyo")
         self.assertEqual(
@@ -534,17 +600,20 @@ class CampaignTests(unittest.TestCase):
         for i, (kind, title, xy) in enumerate(layout["sites"], n + len(self.paths)):
             self.assertTrue(zones[title].contains(sh.Point(xy)))
             np.testing.assert_allclose(items[i]["Position"][:2], np.array(xy) + OFFSET)
-            if kind != "navalRefit" and title in ("Hawaii", "Guam"):
-                expected = "CN_AERO_NAGASAKI" if title == "Hawaii" else "CN_AERO_SPAWN_RUSSE"
+            bases = {"z56": "CN_AERO_NAGASAKI", "z0d0ea9c646": "CN_AERO_SPAWN_RUSSE",
+                     "zGuam": "CN_AERO_KANOYA"}
+            if kind != "navalRefit" and self.rows[title]["id"] in bases:
+                expected = bases[self.rows[title]["id"]]
                 self.assertEqual(addons[i]["Private_UnitDescriptor"], "$/GFX/Everything/" + expected)
                 self.assertTrue(addons[i]["IsOtan"])
             self.assertIn(
                 {"port": "PORT", "navalRefit": "REFIT"}.get(kind, "AERO"),
                 addons[i]["Private_UnitDescriptor"],
             )
-            self.assertEqual(
-                addons[i].get("IsPacte", False), kind != "navalRefit" and self.rows[title]["side"] == "red"
-            )
+            side = self.rows[title]["side"]
+            self.assertEqual(addons[i].get("IsPacte", False), side == "red")
+            self.assertEqual(addons[i].get("IsOtan", False), side == "blue")
+            self.assertEqual(addons[i].get("SpawnAllegiance", 0), {"blue": 0, "red": 1, "neutral": 3}[side])
 
     def test_modified_crossings(self):
         from project import template
@@ -591,7 +660,7 @@ class CampaignTests(unittest.TestCase):
             ref = dict(db.read(i)[0]["Modules"])[key]
             return db.read(ref["ref"])[0]
 
-        for airfield, aircraft in ((475, 4147), (719, 734)):
+        for airfield, aircraft in ((475, 4147), (405, 4147), (719, 734)):
             self.assertEqual(module(airfield, "DynamicCampaignTransformerModule")["TransformerType"], 2)
             tags = module(airfield, "DynamicCampaignRefitModule")["RefitUnitType"]
             self.assertIn(module(aircraft, "TypeUnit")["TagSet"][0], tags)
@@ -655,7 +724,7 @@ class CampaignTests(unittest.TestCase):
     def test_localisation(self):
         arc = ub.Edat(ub.DIST / ub.TIER / "ZZ_Win.dat")
         files = [
-            k for k in arc.entries if k.endswith("leveldesignlocalisation.dic") and "deprecated" not in k
+            k for k in arc.entries if k.endswith(r"campdyn_ub\leveldesignlocalisation.dic") and "deprecated" not in k
         ]
         self.assertGreater(len(files), 1)
         for k in files:
