@@ -95,7 +95,11 @@ def verify():
     from special_category import airborne
     assert 'airborne-category' in r['components']
     from weapon_targets import strait
-    strait.verify(AircraftEditor(candidate.get(MEMBER)).db,r,STAGE)
+    from weapon_targets import infantry_armor
+    final_db=AircraftEditor(candidate.get(MEMBER)).db
+    strait.verify(final_db,r,STAGE)
+    infantry_armor.verify(final_db,r,config['infantry_armor'],STAGE)
+    del final_db
     expected.update(airborne.verify(old,d,r['china']['cards']+r['strait']['cards']+r['airdrop']['cards']))
     from weapon_targets import airdrop
     airdrop.verify(d,r,config['airdrop'])

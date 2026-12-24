@@ -1,6 +1,13 @@
 {
   "schema": 1,
-  "version": "0.54.0-wujing",
+  "version": "0.54.1-infantry-armor",
+  "infantry_armor": {
+    "level": 0.5,
+    "heavy_china": ["L_d19f5c284455"],
+    "heavy_uniforms": ["UARM", "TARM"],
+    "special_uniforms": ["USOF"],
+    "sniper_exclusions": ["SHANDI", "US140", "TW025"]
+  },
   "wujing": {
     "name": "WU JING '20", "price": 10, "serializer_id": 1276,
     "rides": ["MENGSHI APC"], "layout": ["QCQ-171", "Riot Shield"],

@@ -44,6 +44,7 @@
 #endif
 #ifdef RD_WEAPON_TARGETS
 #include "../weapon_targets/native.h"
+#include "../weapon_targets/infantry_armor.h"
 #include "../weapon_targets/spatial_native.h"
 #include "../weapon_targets/panel.h"
 #include "../weapon_targets/naval.h"
@@ -804,8 +805,11 @@ void* __cdecl fpv_damage(void* result,const void* ammo,const void* victim,const 
         if(heat.tracked && result)api->log("mp-heat: tick=%u shot=%u direct-core=%u offset=%.2f radius=%.2f side=%u armor=%u damage=%.4f",
             order_tick(),field<unsigned>(shot,0x5c),unsigned(heat.core),separation,heat.radius,
             applied,field<unsigned>(result,0x18),field<float>(result,0xc));
-        if(type==1 && victim && field<unsigned>(victim)==0x199440c)
-            rd::weapon_targets::unman::filter_damage(result,type,field<void*>(victim,0x28));
+        if(victim && field<unsigned>(victim)==0x199440c) {
+            const void* descriptor=field<void*>(victim,0x28);
+            if(type==1)rd::weapon_targets::unman::filter_damage(result,type,descriptor);
+            else if(type==2)rd::weapon_targets::armor::filter_damage(result,type,descriptor);
+        }
     }
 #endif
 #ifdef RD_ILLUMINATION

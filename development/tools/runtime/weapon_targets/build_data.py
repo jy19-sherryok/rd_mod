@@ -402,6 +402,10 @@ def main():
     result['components'].append('china-test-only' if c625.TEST_ONLY else 'china-cards')
     if c625.ROSTER=='wz8':
         result['components'].extend(['wz8','unman','tgs','native-blue-link-trail','native-blue-atgm','scv-reveal','z20','z8l','zbl09','sx2300','pcl161','armor','ecm-guidance'])
+    from weapon_targets import infantry_armor
+    result['infantry_armor'], armor_header = infantry_armor.generate(after,result,config['infantry_armor'])
+    result['components'].append('infantry-armor')
+    (STAGE/'infantry_armor_data.h').write_text(armor_header)
     (STAGE/'report.json').write_text(json.dumps(result,indent=2))
     print(json.dumps({k:result[k] for k in ('version','categories','original_objects','fpv_units')}))
 

@@ -3,6 +3,7 @@
 #include "naval_policy.h"
 #include "naval_pairs.h"
 #include "unman.h"
+#include "infantry_armor.h"
 #include "datalink_data.h"
 #include "missile_data.h"
 #include "fpv_variants_data.h"
@@ -191,7 +192,43 @@ static void test_ecm(){
     assert(native && guided && loiter==2 && ciws && sarh && salh && ir_guns && ir_missiles);
     std::cout<<"PASS: ECM native="<<native<<" guided bombs="<<guided<<" CIWS="<<ciws<<" custom="<<loiter<<"\n";
 }
+static void test_infantry_armor(){
+    struct Descriptor {unsigned pad[3];data::Guid guid;};
+    struct Record {unsigned pad[3];float damage;unsigned side,kind,column;};
+    static_assert(offsetof(Record,damage)==0xc && offsetof(Record,kind)==0x14 &&
+                  offsetof(Record,column)==0x18 && offsetof(Descriptor,guid)==0xc);
+    static_assert(armor::squads.size()==29);
+    assert(std::is_sorted(armor::squads.begin(),armor::squads.end()));
+    for(const auto& id:armor::squads){
+        Descriptor target{{},id};
+        for(unsigned side=1;side<=4;++side)for(float hit:{0.f,.3f,1.f}){
+            for(unsigned kind=0;kind<=64;++kind){
+                Record record{{},hit,side,kind,2};
+                const auto original=record;
+                armor::filter_damage(&record,1,&target);
+                assert(!std::memcmp(&record,&original,sizeof(record)));
+                armor::filter_damage(&record,2,&target);
+                auto expected=original;
+                expected.damage*=kind==0?.55f:kind==1?.75f:1.f;
+                assert(!std::memcmp(&record,&expected,sizeof(record)));
+            }
+        }
+        for(unsigned tier:{0u,1u,3u,4u,5u}){
+            Record other{{},1.f,1,0,tier};
+            armor::filter_damage(&other,2,&target);
+            assert(other.damage==1.f);
+        }
+    }
+    Descriptor ordinary{};
+    Record record{{},1.f,1,0,2};
+    armor::filter_damage(&record,2,&ordinary);
+    armor::filter_damage(&record,2,nullptr);
+    armor::filter_damage(nullptr,2,&ordinary);
+    assert(record.damage==1.f);
+    std::cout<<"PASS infantry armor physical hits, suppression and exclusions\n";
+}
 int main(){
+    test_infantry_armor();
     test_ecm();
     test_panel_tags();
     test_deck_turn();
