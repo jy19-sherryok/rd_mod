@@ -19,7 +19,7 @@ def request(url,path,body=None,token=None):
     with urllib.request.urlopen(urllib.request.Request(url+path,data=payload,headers=headers),timeout=20) as response:return json.load(response)
 
 def main():
-    archive=package();original=hashlib.sha256((ROOT/'data/brainstorm_2030.json').read_bytes()).hexdigest()
+    archive=package();original=hashlib.sha256((ROOT/'data/brainstorm_0542.json').read_bytes()).hexdigest()
     test_root=ROOT/'.local/portable-tests';test_root.mkdir(parents=True,exist_ok=True)
     result={}
     with tempfile.TemporaryDirectory(prefix='解压 含空格 ',dir=test_root) as temp:
@@ -27,6 +27,8 @@ def main():
         assert ROOT in destination.resolve().parents
         with zipfile.ZipFile(archive) as z:z.extractall(destination)
         folder=destination/'modern data'
+        assert sorted(p.name for p in (folder/'data').iterdir())==['brainstorm_0542.json']
+        assert not (folder/'tools').exists()
         assert not (folder.parent/'development').exists() and not (folder/'.local').exists()
         manifest=json.loads((folder/'PACKAGE_MANIFEST.json').read_text(encoding='utf-8'))
         for relative,digest in manifest['files'].items():assert hashlib.sha256((folder/relative).read_bytes()).hexdigest()==digest
@@ -46,10 +48,13 @@ def main():
             state=json.loads((folder/'.local/server.json').read_text(encoding='utf-8'));assert state['port']!=preferred
             url=f"http://127.0.0.1:{state['port']}"
             health=request(url,'/api/health');assert health['instance']==state['instance']
-            boot=request(url,'/api/bootstrap');assert boot['report']['valid'] and len(boot['document']['units'])==1211
+            boot=request(url,'/api/bootstrap');assert boot['report']['valid'] and len(boot['document']['units'])==1227
+            assert boot['document']['sync']['version']=='0.54.2-command-sleeves'
+            cards=[l for u in boot['document']['units'] for l in u['loadouts'] if l.get('unit')]
+            assert len(cards)==570 and sum(bool(l['protection']) for l in cards)==30
             assert request(url,'/api/validate',{'document':boot['document']},boot['token'])['valid']
             refreshed=request(url,'/api/refresh-reference',{'document':boot['document']},boot['token'])
-            assert refreshed['reference_mode']=='bundled' and len(refreshed['mechanisms'])==12
+            assert refreshed['reference_mode']=='bundled' and len(refreshed['mechanisms'])==14
             modified=copy.deepcopy(boot['document']);modified['units'][0]['fields']['fuel']+=1
             assert health['spawn_altitude'] and any(s['key']=='spawn_altitude_m' for s in boot['schema']['unit'])
             aircraft=next(u for u in modified['units'] if u['id']=='CHI_036285714f')
@@ -64,7 +69,7 @@ def main():
                 if expected is not None:
                     plane['fields']['spawn_altitude_m']=0 if expected else None
                     request(url,'/api/save',{'document':refreshed['document'],'revision':refreshed['revision']},refreshed['token'])
-            assert json.loads((folder/'data/brainstorm_2030.json').read_text(encoding='utf-8'))['units'][0]['fields']['fuel']==modified['units'][0]['fields']['fuel']
+            assert json.loads((folder/'data/brainstorm_0542.json').read_text(encoding='utf-8'))['units'][0]['fields']['fuel']==modified['units'][0]['fields']['fuel']
             again=subprocess.run(command,cwd=folder,env=env,capture_output=True,timeout=10)
             assert again.returncode==0 and json.loads((folder/'.local/server.json').read_text())['pid']==state['pid']
             previous=state['pid']
@@ -75,7 +80,7 @@ def main():
             fresh=request(restart.stdout.decode().strip(),'/api/health')
             assert fresh['pid']==state['pid'] and fresh['instance']==state['instance']
             result={'passed':True,'platform':'Windows x64','runtime':'bundled CPython 3.13.16','system_python_in_path':False,'project_or_game_required':False,
-                    'checks':['ZIP manifest','Chinese and space path','bundled CMD launch','concurrent launch','occupied port fallback','folder identity','1211 units bootstrap','validation','offline reference refresh','save to extracted copy','silent reuse','service restart'],
+                    'checks':['ZIP manifest','Chinese and space path','bundled CMD launch','concurrent launch','occupied port fallback','folder identity','1227 units bootstrap','570 game cards','30 protection profiles','validation','offline reference refresh','save to extracted copy','silent reuse','service restart'],
                     'archive_manifest_verified':True}
         finally:
             blocker.close()
@@ -84,8 +89,8 @@ def main():
                 expected=hashlib.sha256(str(folder.resolve()).casefold().encode('utf-8')).hexdigest()[:20]
                 assert state['instance']==expected
                 subprocess.run([str(Path(os.environ['SystemRoot'])/'System32/taskkill.exe'),'/PID',str(state['pid']),'/F'],capture_output=True,check=True)
-    assert hashlib.sha256((ROOT/'data/brainstorm_2030.json').read_bytes()).hexdigest()==original
-    (ROOT/'PORTABLE_VALIDATION.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+    assert hashlib.sha256((ROOT/'data/brainstorm_0542.json').read_bytes()).hexdigest()==original
+    (ROOT/'PORTABLE_VALIDATION.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n',encoding='utf-8',newline='\n')
     print('PASS: ZIP解压、无系统Python启动、中文/空格目录、端口冲突、离线参考、编辑保存、重复启动；原草案未改。')
 
 if __name__=='__main__':main()

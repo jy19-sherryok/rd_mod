@@ -15,7 +15,7 @@ import sys
 import threading
 import time
 from urllib.parse import urlsplit
-from model import ROOT,DATA,REFERENCE,evaluate,load_document
+from model import ROOT,DATA,REFERENCE,evaluate,load_document,encode_document
 from schema import UNIT_FIELDS,WEAPON_FIELDS,FPV_FIELDS
 
 WEB=Path(__file__).resolve().parent/'web'
@@ -54,7 +54,7 @@ def save_document(document,expected):
         old=DATA.read_bytes(); digest=hashlib.sha256(old).hexdigest()
         (backup/f'{time.time_ns()}-{digest[:12]}.json').write_bytes(old)
         temp=DATA.with_name('brainstorm.pending.json')
-        encoded=(json.dumps(document,ensure_ascii=False,indent=2,allow_nan=False)+'\n').encode('utf-8')
+        encoded=encode_document(document)
         try:
             with temp.open('wb') as f:
                 f.write(encoded);f.flush();os.fsync(f.fileno())

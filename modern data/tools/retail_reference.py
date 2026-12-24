@@ -218,13 +218,26 @@ def mechanics():
     add('smoke_land','主动烟幕：陆地',[source],smoke)
     add('smoke_heli','主动烟幕：直升机',[source],dict(smoke,capacity=2,clearance_m=25,below_count=2))
     add('smoke_naval','主动烟幕：舰船',[source],{'capacity':16,'cooldown_ms':15000,'waves':10,'wave_interval_ms':1000,'ahead_m':200,'side_ahead_m':100,'side_m':75,'air_m':150,'smoke_radius_m':122.5,'smoke_duration_s':70},note='Kongo参考模板；舰船按10波连续布烟。')
-    source='development/tools/runtime/awacs/policy.h'
-    text=(PROJECT/source).read_text(encoding='utf-8')
-    nums=[float(x.strip().rstrip('f')) for x in re.search(r'kj2000_bonus\{([^}]+)',text).group(1).split(',')]
-    add('awacs','预警团队光环',[source,'development/docs/AWACS.md'],{'vision_multiplier':nums[0],'range_multiplier':nums[1],'accuracy_multiplier':nums[2],'accuracy_cap':0.9,'stack_mode':'strongest','affects_ground_vision':False},note='固定翼基础对空侦察上限与光环增益分开；真实受益资格沿项目原规则。')
-    ew=recipe('airborne_ew.json')
-    add('air_ew','空中电子战',['development/mod/airborne_ew.json','development/tools/runtime/airborne_ew/policy.h'],{'J-16D_X':ew['aircraft'][0]['radar']['X'],'J-15D_X':ew['aircraft'][1]['radar']['X'],'stack_limit':4,'stack_cap_multiplier':2,'stack_mode':ew['stacking']})
-    add('ground_ew','地面电磁保护',['development/tools/runtime/electronic_warfare/policy.h','development/docs/ELECTRONIC_WARFARE.md'],{'radius_m':2000,'blocks_radio_fpv':True,'protects_against_sead':True,'stack_mode':'no_stack'},note='无线电FPV阻断与雷达目标保护；同类不叠加。')
+    cfg=recipe('weapon_targets.json')
+    ew=cfg['electronic_warfare']
+    runtime='development/tools/runtime/'
+    spectrum=['development/mod/weapon_targets.json',runtime+'airborne_ew/spectrum.h',
+              runtime+'awacs/native.h',runtime+'weapon_targets/ew_balance.py']
+    add('awacs','预警支援 AEW',spectrum,dict(strength_pct=ew['awacs'],stack_mode='strongest'),
+        note='己方在场预警取最高值。待命、返场后或已损失的单位不计。')
+    add('air_ew','机群及舰载干扰 EW',spectrum,dict(strength_pct=ew['jammer'],stack_mode='strongest_four'),
+        note='敌方干扰按强度排序，前四个依次计入 1、1/3、1/6、1/10。J-15D 为 18%，815A 为 30%。')
+    add('spectrum','电磁环境计算',spectrum+[runtime+'weapon_targets/test_salvo.cpp'],
+        dict(vision_exponent=2,defence_share=.25,sead_share=.5,accuracy_cap_pct=90,
+             full_salvo_range=1.5,modern_sead_half_angle_deg=ew['modern_sead_half_angle_deg']),
+        note='M = (100 + 己方最强预警) ÷ (100 + 敌方加权干扰)。对空海侦察按 M²，雷达空空和反舰弹按 M，防空和反辐射弹只取部分差值。LINK 普通锁定和选点齐射均有独立视野。')
+    add('ground_ew','地面与舰艇局部电磁保护',[runtime+'electronic_warfare/native.h',*spectrum[:2]],
+        dict(radius_m=2000,blocks_radio_fpv=True,protects_against_sead=True,local_multiplier=0,
+             stack_mode='no_stack',enemy_ring_requires_detection=True),
+        note='圈内地面和舰艇受压时 M 调为 (1+M)/2，净增益不变。反 FPV 和反辐射保护独立生效，敌方须发现单位才能看到紫圈。')
+    add('infantry_armor','步兵防护',[spectrum[0],runtime+'weapon_targets/infantry_armor.py',runtime+'weapon_targets/wujing.py'],
+        dict(level=cfg['infantry_armor']['level'],shield_small_arms=.1,shield_hmg=.5),
+        note='0 为普通步兵，0.5 为重装和部分特战班，1 为武警盾牌。枪弹与重机枪按盾牌减伤幅度线性插值。高爆、直接压制和选弹不变。')
     fpv=recipe('fpv_variants.json')
     add('fpv','操作者/FPV链',['development/tools/runtime/fpv/controller.h','development/mod/fpv_variants.json','development/docs/FPV_VARIANTS.md'],{'carried':fpv['carried'],'airborne_per_operator':1,'drone_hp':1,'strike_variant':{k:fpv['strike'][k] for k in ['health','speed_kmh','optical_strength']},'speed_kmh':200,'range_m':100000,'launch_height_m':25,'cruise_height_m':80,'launch_seconds':1,'dive_start_m':750,'he':5,'heat_ap':10,'accuracy_pct':50,'move_breaks_control':True,'panic_breaks_control':True,'fiber_bypass_implemented':False})
     link=recipe('datalink.json')

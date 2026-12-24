@@ -6,8 +6,18 @@ from schema import UNIT_FIELDS, WEAPON_FIELDS, UNIT_BY_KEY, WEAPON_BY_KEY, FPV_B
 
 ROOT=Path(__file__).resolve().parents[1]
 COUNTRIES=['CHI','US','TW','URSS','EUR','JKR','NK']
-DATA=ROOT/'data/brainstorm_2030.json'
+DATA=ROOT/'data/brainstorm_0542.json'
 REFERENCE=ROOT/'references/retail.json'
+
+
+def encode_document(doc):
+    """Keep arrays diffable by record and consistent across generator and editor saves."""
+    encode=lambda o: json.dumps(o,ensure_ascii=False,allow_nan=False,separators=(',',':'))
+    rows=[]
+    for k,v in doc.items():
+        value='[\n    '+',\n    '.join(map(encode,v))+'\n  ]' if k in ('units','weapons','mechanisms') else encode(v)
+        rows.append('  '+encode(k)+': '+value)
+    return ('{\n'+',\n'.join(rows)+'\n}\n').encode('utf8')
 
 
 def effective_weapon(slot,weapons):
@@ -18,7 +28,7 @@ def validate_fields(fields,registry,partial=False):
     errors=[]
     if not isinstance(fields,dict):return ['字段必须为对象']
     if set(fields)-set(registry)-{'aircraft_weight_class','speed_unit'}:errors.append('包含未注册字段')
-    missing=set(registry)-set(fields)-{'spawn_altitude_m'}
+    missing=set(registry)-set(fields)-{'spawn_altitude_m','ew_role'}
     if not partial and missing:errors.append('缺少注册字段：'+','.join(sorted(missing)))
     for key,value in fields.items():
         if value is None:
@@ -107,6 +117,17 @@ def evaluate(document,reference=None):
         physical=f.get('top_physical') if top and f.get('top_physical') is not None else f['physical']
         return matrix.get(f"{int(f['arme_code'])}:{int(armor)}",0)*physical
     defaults=mi.get('fpv',{}).get('parameters',{})
+    limits={'awacs':{'strength_pct':100},'air_ew':{'strength_pct':100},
+            'ground_ew':{'radius_m':100000,'local_multiplier':10},
+            'infantry_armor':{'level':1,'shield_small_arms':1,'shield_hmg':1},
+            'spectrum':{'vision_exponent':4,'defence_share':1,'sead_share':1,'accuracy_cap_pct':100,
+                        'full_salvo_range':10,'modern_sead_half_angle_deg':180}}
+    def validate_mechanic(key,values):
+        for name,limit in limits.get(key,{}).items():
+            v=values.get(name)
+            if type(v) not in (int,float) or not 0<=v<=limit:error(f'{key} · {name} 须在 0 到 {limit} 之间')
+    for key in limits:
+        if key in mi and document.get('sync'):validate_mechanic(key,mi[key]['parameters'])
     for issue in validate_fpv(defaults,{}):error('FPV 默认值 · '+issue)
     for w in weapons:
         if not valid_name(w.get('name')):
@@ -141,6 +162,7 @@ def evaluate(document,reference=None):
                 else:error(u['name']+'隐蔽应锚定Exceptional=3')
         if not u.get('loadouts'):error(u['name']+'没有显式挂载套装（无武装也需空套装）')
         for load in u.get('loadouts',[]):
+            for issue in validate_fields(load.get('variant_fields',{}),UNIT_BY_KEY,True):error(u['name']+'载荷差异 '+issue)
             pools=load.get('magazines',{})
             if any(type(v) is not int or v<0 or v>100000 for v in pools.values()):error(u['name']+'库存必须为非负整数')
             if len({s['id'] for s in load['slots']})!=len(load['slots']):error(u['name']+'套装内挂载ID重复')
@@ -158,6 +180,9 @@ def evaluate(document,reference=None):
             if budget is not None and sum(s.get('hardpoint_cost',0) for s in load['slots'])>budget:error(u['name']+'挂点预算超限')
         for ability in u.get('abilities',[]):
             if ability.get('mechanism_id') not in mi:error(u['name']+'引用未知新机制')
+            elif document.get('sync'):
+                key=ability['mechanism_id']
+                validate_mechanic(key,{**mi[key]['parameters'],**ability.get('overrides',{})})
             if ability.get('mechanism_id')=='fpv':
                 for issue in validate_fpv(defaults,ability.get('overrides',{})):error(u['name']+' · '+issue)
     # 与UI使用同一原版矩阵；不以社区分段公式覆盖高AP的原生特殊格。
@@ -210,7 +235,7 @@ def evaluate(document,reference=None):
     check('主动烟雾数量和标签同步',all(smoke),{'equipped':sum(bool(u.get('active_smoke_count')) for u in units)})
     links=[w['fields'] for w in effective if w['fields']['datalink_enabled']]
     modes={f['datalink_mode'] for f in links}
-    check('双向数据链覆盖炸弹/导弹/巡航弹',modes=={'guided_bomb','missile','cruise_missile'} and all(f['datalink_ballistic']==(f['datalink_mode']=='guided_bomb') for f in links),{'modes':sorted(modes),'mounted_options':len(links)})
+    check('双向数据链覆盖炸弹/导弹/巡航弹',{'guided_bomb','missile','cruise_missile'}<=modes and all(f['datalink_ballistic']==(f['datalink_mode']=='guided_bomb') for f in links),{'modes':sorted(modes),'mounted_options':len(links)})
     area_keys=['blast_radius_m','suppression_radius_m','pinned_radius_m','effect_radius_m','effect_duration_s','smoke_radius_m','smoke_duration_s','fire_radius_m','fire_duration_s']
     check('范围弹药半径与持续字段完整',all(all(isinstance(w['fields'].get(k),(int,float)) and w['fields'][k]>=0 for k in area_keys) for w in weapons),{'fields':area_keys,'weapons':len(weapons)})
     mortar_smoke=[u['name'] for u in units if u['class']=='MORTAR' and any(effective_weapon(s,wi)['fields']['effect_kind']=='smoke' for l in u['loadouts'] for s in l['slots'])]

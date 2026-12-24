@@ -11,11 +11,14 @@
     "concurrent launch",
     "occupied port fallback",
     "folder identity",
-    "1118 units bootstrap",
+    "1227 units bootstrap",
+    "570 game cards",
+    "30 protection profiles",
     "validation",
     "offline reference refresh",
     "save to extracted copy",
-    "repeat launch reuses same process"
+    "silent reuse",
+    "service restart"
   ],
   "archive_manifest_verified": true
 }

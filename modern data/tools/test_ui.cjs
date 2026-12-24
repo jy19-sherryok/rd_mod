@@ -7,7 +7,7 @@ const context={document:{querySelector:element,querySelectorAll:()=>[],addEventL
 vm.createContext(context);
 vm.runInContext(fs.readFileSync(path.join(root,'brainstorm/web/ratings.js'),'utf8'),context);
 vm.runInContext(fs.readFileSync(path.join(root,'brainstorm/web/app.js'),'utf8').replace(/start\(\);\s*$/,''),context);
-context.fixture=JSON.parse(fs.readFileSync(path.join(root,'data/brainstorm_2030.json'),'utf8'));
+context.fixture=JSON.parse(fs.readFileSync(path.join(root,'data/brainstorm_0542.json'),'utf8'));
 vm.runInContext('doc=fixture;maps();',context);
 vm.runInContext(`
  for(const [key,v,expected] of [['optics',170,'Very Good'],['sea_optics',220,'Exceptional'],
@@ -61,7 +61,7 @@ vm.runInContext(`
  $('#compareDifferences').checked=false;
  renderCompare();compareLoads[compareIds[0]]=1;renderCompare();
 `,context);
-assert(element('#compareBody').innerHTML.includes('精确对地'));
+assert(element('#compareBody').innerHTML.includes('F-16C BLK 50 JDAM'));
 assert(element('#compareBody').innerHTML.includes('GBU-12'));
 vm.runInContext(`
  const library=weaponChoices();
@@ -89,7 +89,7 @@ vm.runInContext(`
  doc.units.forEach(syncUnit);
  for(const side of ['CHI','US','TW']){
   country=side;category='ALL';$('#search').value='';renderList();
-  const expected=side==='TW'?77:154;
+  const expected=({TW:77,US:155,CHI:169})[side];
   if(($('#unitList').innerHTML.match(/data-unit=/g)||[]).length!==expected)throw Error('主表 '+side);
  }
  for(const [code,expect] of [['TW064','经国号'],['US-MLR12','NMESIS'],['AUX01','TYPE 071'],['H-6N','H-6N']]){
@@ -101,4 +101,40 @@ vm.runInContext(`
   if(!card(item).includes(item.campaign.code))throw Error('缺少编号 '+item.id);
  }
 `,context);
-console.log('PASS: 侦察图标动态阈值、烟雾库存标签、电子战车辆分类、战役编号搜索、跨国compare、只看差异与替代挂载切换');
+vm.runInContext(`
+ const close=(actual,expected)=>{if(!(Math.abs(actual-expected)<1e-8))throw Error(actual+' != '+expected);};
+ close(factors([20,20],[18,20,0,0]).m,120/126);
+ close(factors([10,20],[1,20,30,20,20]).m,120/142);
+ const protectedUnit=factors([0],[20],true);
+ close(protectedUnit.local,11/12);
+ close(protectedUnit.vision,(11/12)**2);
+ close(protectedUnit.link,(5/6)**2);
+ close(protectedUnit.defence,47/48);
+ close(protectedUnit.sead,23/24);
+ close(factors([20],[],true).local,1.2);
+ const unitByCode=code=>doc.units.find(u=>u.campaign?.code===code);
+ const jet=unitByCode('CHI047'), nmesis=unitByCode('US094');
+ const nsm=effective(nmesis.loadouts[0].slots[0]).fields;
+ if(channel(nsm,nmesis)!=='none')throw Error('NSM 被动反舰弹');
+ preview=true;
+ close(previewRange(nsm,'ship',nmesis),nsm.ship_max_m);
+ close(previewAccuracy(nsm,'accuracy',nmesis),nsm.accuracy);
+ close(previewAccuracy({ew_role:'aam',accuracy:85},'accuracy',jet),90);
+ close(previewAccuracy({ew_role:'aam',accuracy:95},'accuracy',jet),95);
+ const pl15=jet.loadouts[0].slots.find(s=>s.full_salvo);
+ const pl15Fields=effective(pl15).fields;
+ const launch=weaponEffects(pl15,pl15Fields,jet);
+ const ordinary=weaponEffects({...pl15,full_salvo:false},pl15Fields,jet);
+ if(!launch.includes('15,120')||!ordinary.includes('45,360')||ordinary.includes('Full Salvo'))throw Error('LINK 独立视野');
+ preview=false;
+ const heavy=structuredClone(unitByCode('US138'));
+ close(protection(heavy).small,0.55);
+ close(protection(heavy).hmg,0.75);
+ const armor=heavy.abilities.find(a=>a.mechanism_id==='infantry_armor');
+ armor.enabled=false;
+ close(protection(heavy).small,1);
+ close(protection(heavy).hmg,1);
+ close(protection(unitByCode('CHI155')).small,0.1);
+ close(protection(unitByCode('CHI155')).hmg,0.5);
+`,context);
+console.log('PASS: 分级、标签、搜索、Compare、挂载、预警与干扰叠加、圈内保护、NSM、命中上限、独立 LINK、步兵减伤');

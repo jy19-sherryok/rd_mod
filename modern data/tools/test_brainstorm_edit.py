@@ -19,7 +19,7 @@ def main():
     with tempfile.TemporaryDirectory() as tmp, sync_playwright() as play:
         server.ROOT = Path(tmp)
         server.DATA = model.DATA = server.ROOT / "brainstorm.json"
-        shutil.copyfile(ROOT / "data/brainstorm_2030.json", server.DATA)
+        shutil.copyfile(ROOT / "data/brainstorm_0542.json", server.DATA)
         host = server.ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
         threading.Thread(target=host.serve_forever, daemon=True).start()
         browser = play.chromium.launch(channel="chrome", headless=True)
@@ -58,6 +58,47 @@ def main():
             assert not errors, errors
 
         ready()
+        def select_card(query):
+            loc('#search').fill(query)
+            click('.unit-option')
+            loc('#search').fill('')
+
+        click('#liveOnly')
+        assert loc('.unit-option').count()==397
+        click('#liveOnly')
+        select_card('CHI047')
+        click('#awacsPreview')
+        assert '15,120' in loc('.weapon-effects').all_inner_texts()[-1]
+        assert '10,080' in loc('.weapon-card').last.inner_text()
+        assert '45,360' in loc('.weapon-effects').last.inner_text()
+        assert loc('.weapon-card').last.locator('[data-key="accuracy"]').inner_text()=='84'
+        click('[data-action="reset-ew"]')
+        loc('[data-spectrum="0"]').fill('20')
+        assert '10,500' in loc('.weapon-effects').last.inner_text()
+        loc('[data-spectrum="0"]').press('Tab')
+        assert loc('[data-spectrum="1"]').evaluate('el=>document.activeElement===el')
+        assert '10,500' in loc('.weapon-effects').last.inner_text()
+        assert '7,000' in loc('.weapon-card').last.inner_text()
+        assert '21,875' in loc('.weapon-effects').last.inner_text()
+        assert loc('#dirty').inner_text()=='已保存' and p.evaluate('JSON.stringify(doc)===JSON.stringify(initial)')
+        click('#awacsPreview')
+        select_card('AUX05')
+        assert all(x in loc('.spectrum').inner_text() for x in ('30%','20%','4,000','2.5'))
+        select_card('US138')
+        assert all(x in loc('.armor-line').inner_text() for x in ('0.55','0.75'))
+        assert 'M1278 JLTV' in loc('.unit-summary').inner_text()
+        click('[data-tab="abilities"]')
+        click('[data-action="edit-ability"]')
+        field('level').fill('1')
+        apply()
+        click('[data-tab="card"]')
+        assert '枪弹 ×0.1' in loc('.armor-line').inner_text()
+        click('#undo')
+        assert '枪弹 ×0.55' in loc('.armor-line').inner_text()
+        select_card('CHI155')
+        assert '武警盾牌' in loc('.armor-line').inner_text()
+        assert '枪弹 ×0.1' in loc('.armor-line').inner_text()
+        assert loc('#dirty').inner_text()=='已保存' and p.evaluate('JSON.stringify(doc)===JSON.stringify(initial)')
         click('[data-unit="CHI_41215edce1"]')
         assert "ZBD-04A" in loc(".unit-summary").inner_text()
         assert "受训 20 / 熟练 16" in loc(".unit-summary").inner_text()

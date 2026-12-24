@@ -7,7 +7,7 @@ UNIT_FIELDS=[
  *[field('armor_'+s,label+'装甲','防护',maximum=25) for s,label in [('front','正面'),('sides','侧面'),('rear','后部'),('top','顶部')]],
  field('ecm','电子对抗','防护','%',maximum=100),field('stealth','隐蔽系数','侦察',maximum=3),
  field('size_class','体型','防护',kind='select',choices=['very_small','small','medium','large','very_large']),
- field('size_modifier','原版目标体型修正','防护',minimum=-1,maximum=1),
+ field('size_modifier','原版目标体型修正（含 FOB）','防护',minimum=-1,maximum=10),
  field('speed','基础速度','机动'),field('road_speed','公路速度','机动','km/h'),field('combat_speed','战斗速度','机动'),
  field('fuel','燃料容量','机动','L'),field('endurance_s','原生燃料移动时长','机动','s'),field('autonomy_km','设计兵牌航程','机动','km'),
  field('turn_time_s','掉头时间','机动','s'),field('acceleration_raw','加速度原始值','机动'),field('deceleration_raw','减速度原始值','机动'),
@@ -25,6 +25,7 @@ UNIT_FIELDS=[
  field('command','指挥','编成',kind='boolean'),field('amphibious','两栖','机动',kind='boolean'),field('prototype','prototype','编成',kind='boolean'),
 ]
 WEAPON_FIELDS=[
+ field('ew_role','电子战适用通道','身份',kind='select',choices=['auto','none','aam','asm','defence','sead']),
  field('damage_type','伤害族','伤害',kind='select',choices=['KE','HEAT','HE','HMG','SMALL_ARMS']),
  field('arme_code','Arme原始编码','伤害',maximum=64),field('ap_rung','AP矩阵等级','伤害',maximum=30),field('physical','基础物理倍率/HE','伤害'),
  field('top_physical','攻顶私有弹药物理倍率','伤害'),field('suppression','压制','伤害'),
@@ -46,7 +47,7 @@ WEAPON_FIELDS=[
  field('blast_radius_m','物理爆炸半径','效果','m'),field('suppression_radius_m','压制半径','效果','m'),field('pinned_radius_m','Pinned半径','效果','m'),
  field('dispersion_min_m','最小射程散布','效果','m'),field('dispersion_max_m','最大射程散布','效果','m'),field('supply_cost','补给消耗（非购买分数）','补给'),
  field('datalink_enabled','双向数据链','新机制',kind='boolean'),
- field('datalink_mode','数据链载荷类型','数据链',kind='select',choices=['none','guided_bomb','missile','cruise_missile']),
+ field('datalink_mode','数据链载荷类型','数据链',kind='select',choices=['none','guided_bomb','missile','cruise_missile','shell','direct_fire']),
  field('datalink_ballistic','弹道积分（炸弹）','数据链',kind='boolean'),
  field('datalink_release_interval_s','逐枚释放间隔','数据链','s'),field('datalink_release_range_m','释放距离','数据链','m'),
  field('datalink_share_allies','盟军共享目标登记','数据链',kind='boolean'),field('datalink_keep_last_position','失见保留最后坐标','数据链',kind='boolean'),

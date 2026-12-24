@@ -6,32 +6,36 @@ const cats={ALL:'全部装备',TNK:'坦克',VHC:'车辆与无人',SUP:'支援',A
 const nations={CHI:'中国',US:'美国',TW:'台军',URSS:'俄罗斯',EUR:'欧洲',JKR:'日韩',NK:'朝鲜'};
 const countryCodes={CHI:'CN',US:'US',TW:'TW',URSS:'RU',EUR:'EU',JKR:'JK',NK:'NK'};
 let compareIds=[],compareLoads={};
-let doc,initial,meta,reference,revision,token,selected,category='ALL',country='',tab='card',dirty=false,loadoutIndex=0,editApply=null,preview=false,netEW=0;
+let doc,initial,meta,reference,revision,token,selected,category='ALL',country='',tab='card',dirty=false,loadoutIndex=0,editApply=null,preview=false;
 let weaponMap,mechanismMap;
 function maps(){weaponMap=Object.fromEntries(doc.weapons.map(w=>[w.id,w]));mechanismMap=Object.fromEntries(doc.mechanisms.map(m=>[m.id,m]));}
 function groundSquads(u){
  return Number(u.domain==='ground'&&!u.fields.squad_size&&u.fields.transport_capacity>0);
 }
-function rides(u){
+function rides(u,l=u.loadouts[0]){
+ if(l.live_rides)return l.live_rides.join(' / ');
  return (u.recommended_transports||[]).map(id=>doc.units.find(v=>v.id===id)?.base_name||id).join(' / ');
 }
-function squadInfo(u){
+function squadInfo(u,l){
  if(groundSquads(u))return '<p>地面运兵 · 1 班 · 不限班组人数</p>';
  if(!u.fields.squad_size)return '';
  const counts=['rookie','trained','hardened','veteran','elite'].map((k,i)=>{
   const n=u.fields['available_'+k];
   return n?['新兵','受训','熟练','老练','精英'][i]+' '+n:'';
  }).filter(Boolean);
- const vehicles=rides(u);
- return '<p>每卡 · '+esc(counts.join(' / '))+(vehicles?'<br>推荐搭配 · '+esc(vehicles):'')+'</p>';
+ const vehicles=rides(u,l);
+ return '<p>每卡 · '+esc(counts.join(' / '))+(vehicles?'<br>'+(l.live_rides?'可购载具':'推荐搭配')+' · '+esc(vehicles):'')+'</p>';
 }
 function syncUnit(u){
  if(groundSquads(u))u.transport_squads=1;
  else delete u.transport_squads;
  u.base_name=(u.base_name||u.name).replace(/\s*⌖$/u,'');u.recon=u.fields.optics>=170;u.name=u.base_name+(u.recon?' ⌖':'');
  const tags=u.infantry_role?[u.infantry_role]:[];u.active_smoke_count=0;
- for(const a of u.abilities.filter(a=>a.enabled)){const p={...mechanismMap[a.mechanism_id]?.parameters,...a.overrides},id=a.mechanism_id;if(id.startsWith('smoke_')){u.active_smoke_count=p.capacity;tags.push(`主动烟雾 ×${p.capacity}`);}else{const label={air_ew:'电子战',ground_ew:'电子战',awacs:'预警',fpv:u.class.startsWith('INF')?(p.variant==='recon'?'侦察FPV':'打击FPV'):'FPV',engineer:'工兵',illumination:'闪光照明',firefighter:'灭火'}[id];if(label)tags.push(label);}}
+ for(const a of u.abilities.filter(a=>a.enabled)){const p={...mechanismMap[a.mechanism_id]?.parameters,...a.overrides},id=a.mechanism_id;if(id.startsWith('smoke_')){u.active_smoke_count=p.capacity;tags.push(`主动烟雾 ×${p.capacity}`);}else{const label={air_ew:'电子战',ground_ew:'电子战',awacs:'预警',fpv:u.class.startsWith('INF')?(p.variant==='recon'?'侦察FPV':'打击FPV'):'FPV',engineer:'工兵',illumination:'闪光照明',firefighter:'灭火'}[id];if(label)tags.push(label);if(['awacs','air_ew'].includes(id))tags.push((id==='awacs'?'AEW ':'EW ')+fmt(p.strength_pct)+'%');if(id==='infantry_armor')tags.push('步兵防护 '+fmt(p.level));}}
  for(const l of u.loadouts)for(const s of l.slots){const f={...weaponMap[s.weapon_id]?.fields,...s.overrides};if(f.datalink_enabled)tags.push('双向数据链');if(f.attack_profile?.includes('top'))tags.push('攻顶');const effect={smoke:'烟幕弹',incendiary:'燃烧',thermobaric:'温压',canister:'榴霰',airburst:'空爆',cluster:'集束',sensor_fuzed:'末敏'}[f.effect_kind];if(effect)tags.push(effect);}
+ if(u.fields.command)tags.push('指挥');
+ if(u.loadouts.some(l=>l.parallel_fire))tags.push('二三号并用');
+ if(u.loadouts.some(l=>l.slots.some(s=>s.full_salvo)))tags.push('Full Salvo');
  u.tags=[...new Set(tags)];
 
 }
@@ -41,16 +45,117 @@ function changed(){dirty=true;$('#dirty').textContent='有未保存修改';$('#d
 function toast(text,error=false){const t=$('#toast');t.textContent=text;t.className=error?'error':'';t.hidden=false;clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.hidden=true,6000);}
 async function post(path,payload){const response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json','X-Brainstorm-Token':token},body:JSON.stringify(payload)});const data=await response.json();if(!response.ok)throw Error(data.error||'请求失败');return data;}
 function fmt(v){if(v===null||v===undefined)return 'N/A';if(typeof v==='boolean')return v?'是':'否';return typeof v==='number'?Number(v.toFixed(3)).toLocaleString('en-US'):v;}
-function enhanced(base,full){return base+(full-base)/(1+Math.max(0,netEW));}
+const activeLoad=u=>u.loadouts[loadoutIndex]||u.loadouts[0];
+const fieldsFor=(u,l)=>({...u.fields,...l?.variant_fields});
+function setFields(u,l,values){
+ for(const [key,val] of Object.entries(values)){
+  if(l.variant_fields && Object.hasOwn(l.variant_fields,key))l.variant_fields[key]=val;
+  else u.fields[key]=val;
+ }
+ u.prototype=u.fields.prototype;
+}
+const params=(u,id)=>{
+ const local=u.abilities.find(a=>a.enabled&&a.mechanism_id===id);
+ return local?{...mechanismMap[id].parameters,...local.overrides}:null;
+};
+const network={aew:20,jammers:[0,0,0,0],protected:false};
+function factors(aew,jammers,protectedHere=false){
+ const j=[...jammers].sort((a,b)=>b-a).slice(0,4).reduce((sum,x,i)=>sum+x/[1,3,6,10][i],0);
+ const m=(100+Math.max(0,...aew))/(100+j);
+ const local=protectedHere&&m<1?(1+m)/2:m;
+ const cfg=mechanismMap.spectrum.parameters;
+ return {j,m,local,vision:local**cfg.vision_exponent,link:m**cfg.vision_exponent,
+    aam:local,asm:local,sead:1+(local-1)*cfg.sead_share,defence:1+(local-1)*cfg.defence_share,none:1};
+}
+function environment(u,load=activeLoad(u)){
+ const onSurface=load.ew_kind==null?['ground','sea'].includes(u.domain):[0,2].includes(load.ew_kind);
+ return factors([network.aew],network.jammers,network.protected&&onSurface);
+}
+function channel(f,u){
+ if(f.ew_role&&f.ew_role!=='auto')return f.ew_role;
+ if(f.guidance==='ANTI_RADIATION')return 'sead';
+ if(f.radar_asm)return 'asm';
+ if(f.radar&&(f.air_max_m||f.helo_max_m))return fixedWing(u)?'aam':'defence';
+ return 'none';
+}
+function affected(f,k,u){
+ return ({aam:['air','helo'],defence:['air','helo'],asm:['ship'],sead:['ground','ship'],none:[]})[channel(f,u)].includes(k);
+}
+function previewRange(f,k,u=current()){
+ const original=f[k+'_max_m'];
+ return preview&&affected(f,k,u)?original*environment(u)[channel(f,u)]:original;
+}
+function previewAccuracy(f,key,u=current()){
+ const base=f[key];
+ if(!preview||base==null)return base;
+ return Math.min(Math.max(base,mechanismMap.spectrum.parameters.accuracy_cap_pct),base*environment(u)[channel(f,u)]);
+}
+function protection(u){
+ if(!u.fields.squad_size)return null;
+ const p=params(u,'infantry_armor');
+ const level=p?.level??0;
+ return {level,small:1-level*(1-(p?.shield_small_arms??1)),hmg:1-level*(1-(p?.shield_hmg??1))};
+}
+function armorLine(u,l){
+ const p=protection(u);
+ if(!p)return '';
+ const group=({heavy:'重装',special:'特战',shield:'武警盾牌'})[l.protection];
+ return '<div class="armor-line"><b>'+esc(group||'步兵')+' · 防护 '+fmt(p.level)+'</b><span>枪弹 ×'+fmt(p.small)+'</span><span>重机枪 ×'+fmt(p.hmg)+'</span><span>高爆与直接压制不变</span>'+
+  (l.parallel_fire?'<span>二、三号武器可并用</span>':'')+'</div>';
+}
+function ewPanel(u,l){
+ const sources=[['awacs','AEW'],['air_ew','EW'],['ground_ew','局部保护']].map(([id,name])=>{
+  const p=params(u,id);
+  if(!p)return '';
+  return name+' '+(id==='ground_ew'?fmt(p.radius_m)+' m'+(p.local_multiplier?' ×'+fmt(p.local_multiplier):''):fmt(p.strength_pct)+'%');
+ }).filter(Boolean);
+ const scan=l.ew_scan??fixedWing(u);
+ const armed=l.slots.some(s=>channel(effective(s).fields,u)!=='none');
+ if(!sources.length&&!armed&&!scan)return '';
+ const m=environment(u,l);
+ const input=(key,value,label)=>`<input type="number" min="0" max="100" step="any" data-spectrum="${key}" aria-label="${label}" value="${value}">`;
+ const surface=[0,2].includes(l.ew_kind) || (l.ew_kind==null&&['ground','sea'].includes(u.domain));
+ const stats=['敌方合计 '+fmt(m.j)+'%','净系数 '+fmt(m.m),...(m.m!==m.local?['圈内 '+fmt(m.local)]:[]),...(scan?['对空海侦察 ×'+fmt(m.vision)]:[])];
+ return `<section class="spectrum">
+  <div class="spectrum-line"><label><input type="checkbox" id="awacsPreview" ${preview?'checked':''}> 电磁环境预览</label>
+  <strong>${esc(sources.join(' · '))}</strong><small>仅影响预览，编辑时仍使用基础值</small></div>
+  ${preview?`<div class="spectrum-line"><label>己方最强预警 % ${input('aew',network.aew,'己方最强预警')}</label>
+   <span>敌方干扰 %</span>${network.jammers.map((v,i)=>input(i,v,'敌方干扰 '+(i+1))).join('')}
+   ${surface?`<label><input id="localEW" type="checkbox" ${network.protected?'checked':''}> 在友方保护圈内</label>`:''}
+   <button data-action="reset-ew">清零</button></div>
+   <div class="spectrum-line"><strong>${stats.join(' · ')}</strong><small>干扰从强到弱计入 100%、1/3、1/6、1/10。地面视野不变。</small></div>`:''}
+ </section>`;
+}
+function weaponEffects(slot,f,u){
+ const role=channel(f,u);
+ const lines=[];
+ if(role!=='none'){
+  const name={aam:'雷达空空',defence:'雷达防空',asm:'雷达反舰',sead:'反辐射'}[role];
+  lines.push(name+(preview?' ×'+fmt(environment(u)[role]):''));
+ }
+ if(slot.arc_deg&&role==='sead')lines.push('离轴 ±'+fmt(mechanismMap.spectrum.parameters.modern_sead_half_angle_deg)+'°');
+ if(f.datalink_enabled && slot.live_tags?.includes('OWN_VISION')){
+  const v=slot.observer?.air_vision_m, strength=slot.observer?.air_optics;
+  const ratio=preview?environment(u).link:1;
+  lines.push('LINK 独立视野'+(v?' · 对空 '+fmt(v*ratio)+' m':'')+(strength?' · 强度 '+fmt(strength*ratio):''));
+ }
+ if(slot.full_salvo&&role==='aam'&&f.datalink_enabled){
+  lines.push('Full Salvo 上限 '+fmt(previewRange(f,'air',u)*mechanismMap.spectrum.parameters.full_salvo_range)+' m');
+ }
+ return lines.length?'<div class="weapon-effects">'+lines.map(esc).join('<br>')+'</div>':'';
+}
 function unitValue(key,v){
  if(v==null)return 'N/A';
  const u=current();
+ const scan=preview&&(activeLoad(u).ew_scan??fixedWing(u));
+ if(scan&&['air_vision_m','sea_vision_m'].includes(key))return fmt(v)+' → '+fmt(v*environment(u).vision)+' <small>m</small>';
  if(['optics','air_optics','sea_optics','stealth'].includes(key)){
-  const boost=preview&&u.domain==='air'&&u.class!=='FPV'&&['air_optics','sea_optics'].includes(key);
-  const value=boost?enhanced(v,v*mechanismMap.awacs.parameters.vision_multiplier):v;
+  const boost=scan&&['air_optics','sea_optics'].includes(key);
+  const value=boost?v*environment(u).vision:v;
   return (boost?fmt(v)+' → ':'')+fmt(value)+' <small>'+ratings.grade(key,value)+'</small>';
  }
  if(key.endsWith('_vision_m')||key==='altitude_m'||key==='spawn_altitude_m'||key==='turn_radius_m')return fmt(v)+' <small>m</small>';
+ if(key==='year')return esc(v);
  if(key==='size_modifier')return fmt(v)+' <small>'+ratings.size(v)+'</small>';
  return esc(fmt(v));
 }
@@ -62,9 +167,10 @@ function showRatings(u){
 }
 function valueHTML(kind,key,value,extra=''){return `<span class="value ${value==null?'na':''}" tabindex="0" role="button" title="双击或Enter编辑" data-edit="${kind}" data-key="${esc(key)}" ${extra}>${kind==='unit'?unitValue(key,value):esc(fmt(value))}</span>`;}
 function fixedWing(u){return u.domain==='air'&&!['FPV','LOITERING'].includes(u.class);}
-function unitField(u,key){
- if(key!=='spawn_altitude_m')return u.fields[key];
- return fixedWing(u)?(u.fields[key]??u.fields.altitude_m):null;
+function unitField(u,key,l=activeLoad(u)){
+ const f=fieldsFor(u,l);
+ if(key!=='spawn_altitude_m')return f[key];
+ return fixedWing(u)?(f.spawn_altitude_m??f.altitude_m):null;
 }
 function unitStat(spec,u){
  const inherit=spec.key==='spawn_altitude_m'&&u.fields[spec.key]==null;
@@ -159,64 +265,72 @@ function effective(slot){const w=weaponMap[slot.weapon_id];return {...w,name:slo
 function renderCategories(){$('#categories').innerHTML=Object.entries(cats).map(([k,v])=>`<button class="cat ${k===category?'active':''}" data-cat="${k}">${v}<b>${k}</b></button>`).join('');}
 function renderList(){
  if(!doc)return;
- const search=$('#search').value.trim().toLocaleLowerCase();const all=$('#alternatives').checked;
- const list=doc.units.filter(u=>(category==='ALL'||u.branch===category)&&(!country||u.country===country)&&(all||u.planning_roster)&&(!search||[u.name,u.id,u.previous_name,u.class,...u.tags,rides(u),...Object.values(u.campaign||{}),...u.loadouts.map(l=>l.name)].join(' ').toLocaleLowerCase().includes(search)));
- const extras=country&&country!=='CHI'?[]:(doc.scenario_cards||[]).filter(v=>
+ const search=$('#search').value.trim().toLocaleLowerCase();const all=$('#alternatives').checked,liveOnly=$('#liveOnly').checked;
+ const list=doc.units.filter(u=>(!liveOnly||u.status==='live_partial')&&(category==='ALL'||u.branch===category)&&(!country||u.country===country)&&(all||u.planning_roster)&&(!search||[u.name,u.id,u.previous_name,u.class,...u.tags,rides(u),...Object.values(u.campaign||{}),...u.loadouts.flatMap(l=>[l.name,l.design_name,...(l.live_rides||[]),...l.slots.map(s=>s.display_name)])].join(' ').toLocaleLowerCase().includes(search)));
+ const extras=liveOnly||(country&&country!=='CHI')?[]:(doc.scenario_cards||[]).filter(v=>
   (category==='ALL'||category===v.branch)&&(!search||[v.code,v.name,v.role,v.parent,v.unit].join(' ').toLocaleLowerCase().includes(search)));
  const aux=extras.length?'<details class="campaign-extra" '+(search?'open':'')+'><summary>中国独立选项 · '+extras.length+'</summary>'+
   extras.map(v=>'<p>'+esc(v.code+' · '+v.role)+'<br>'+esc(v.name+' · '+v.price+' 分 · #'+v.unit)+'</p>').join('')+'</details>':'';
  $('#count').textContent=list.length+(extras.length?' + '+extras.length:'');
- $('#unitList').innerHTML=(list.map(u=>`<button class="unit-option ${selected===u.id?'active':''}" data-unit="${u.id}"><span class="country-label">${countryCodes[u.country]}</span><span><strong class="unit-name">${esc(u.name)}${compareIds.includes(u.id)?' <b class="compare-pin">＋</b>':''}</strong><small class="unit-caption">${esc((u.campaign?.code?u.campaign.code+' · ':'')+u.branch+' / '+u.class)} ${u.prototype?'<b class="prototype">PROTOTYPE</b>':''}${u.planning_roster?'':' · 备选'}</small><small class="list-tags">${esc(u.tags.join(' · '))}</small></span></button>`).join('')+aux)||'<div class="empty">没有匹配单位</div>';
+ $('#unitList').innerHTML=(list.map(u=>`<button class="unit-option ${selected===u.id?'active':''}" data-unit="${u.id}"><span class="country-label">${countryCodes[u.country]}</span><span><strong class="unit-name">${esc(u.name)}${compareIds.includes(u.id)?' <b class="compare-pin">＋</b>':''}</strong><small class="unit-caption">${esc((u.campaign?.code?u.campaign.code+' · ':'')+u.branch+' / '+u.class)} ${u.prototype?'<b class="prototype">PROTOTYPE</b>':''}${u.planning_roster?'':' · 备选'}</small>${u.loadouts[0].unit?'<small class="live-name">'+esc(u.loadouts[0].name)+'</small>':''}<small class="list-tags">${esc(u.tags.join(' · '))}</small></span></button>`).join('')+aux)||'<div class="empty">没有匹配单位</div>';
  $('#totals').textContent=`${doc.units.length} 个条目 · ${doc.weapons.length} 条武器定义 · 实装价格只读`;
 }
-function silhouette(domain){return `<div class="silhouette" aria-hidden="true"><svg viewBox="0 0 180 85">${domain==='air'?'<path d="M88 4h7l6 29 64 22v7l-65-9-1 20 17 7v4l-26-3-26 3v-4l17-7-1-20-65 9v-7l64-22z"/>':domain==='heli'?'<path d="M19 20h137v3H19zM86 23h5v13l33 8 35-2 12 6-50 7-16 12H55L37 57 8 53v-6l32 2 15-10 31-3zM56 71h61v4H56z"/>':domain==='sea'?'<path d="M10 54h157l-25 22H36zM52 38h74l11 16H39zM79 20h24v18H67V27h12zM88 8h4v18h-4z"/>':'<path d="M22 56h136l12 14-12 9H23L10 68zM35 38h94l18 18H22zM70 23h45l10 17H62zM107 27h65v6h-65z"/>'}</svg></div>`;}
+function silhouette(domain){return `<div class="silhouette" aria-hidden="true"><svg viewBox="0 0 180 85">${domain==='squad'?'<circle cx="87" cy="17" r="10"/><path d="M74 28h25l9 14 27-9 2 6-30 11-13-3 4 11 11 17h-13L84 57 75 75H62l13-25-13-9 3-10z"/><path d="M59 32l58 13-1 6-60-13zM75 13q10-17 23 0l4 4H75z"/>':domain==='air'?'<path d="M88 4h7l6 29 64 22v7l-65-9-1 20 17 7v4l-26-3-26 3v-4l17-7-1-20-65 9v-7l64-22z"/>':domain==='heli'?'<path d="M19 20h137v3H19zM86 23h5v13l33 8 35-2 12 6-50 7-16 12H55L37 57 8 53v-6l32 2 15-10 31-3zM56 71h61v4H56z"/>':domain==='sea'?'<path d="M10 54h157l-25 22H36zM52 38h74l11 16H39zM79 20h24v18H67V27h12zM88 8h4v18h-4z"/>':'<path d="M22 56h136l12 14-12 9H23L10 68zM35 38h94l18 18H22zM70 23h45l10 17H62zM107 27h65v6h-65z"/>'}</svg></div>`;}
 function campaignInfo(u,load){
  const m=u.campaign;
  if(!m)return '';
  const head=[m.code,m.role,m.stage,m.formation,m.group].filter(Boolean).join(' · ');
- const records=[m.model,m.donor,m.work].filter(Boolean);
+ const records=load.unit?[]:[m.model,m.donor,m.work].filter(Boolean);
  if(u.status==='roster_only'&&!load.slots.length)records.push('名录初稿，数值和武器待配置');
  if(u.status==='live_partial'&&load.unit!=null){
-  records.push('实装快照 0.51.2',load.name,load.price+' 分','单位 '+load.unit);
+  records.push('游戏 0.54.2',load.name,load.price+' 分','单位 '+load.unit);
   const inventory=new Map();
   for(const item of load.equipment||[]){
    const k=item.name+' ×'+item.stock;
    inventory.set(k,k);
   }
-  if(inventory.size)records.push('武器种类及单仓库存 '+[...inventory.values()].join('、'));
+  if(inventory.size)records.push('实装单仓库存 '+[...inventory.values()].join('、'));
  }
  return '<p class="campaign-info">'+esc(head)+'<br>'+esc(records.join(' · '))+'</p>';
 }
 function card(u){
+ const load=activeLoad(u);u={...u,fields:fieldsFor(u,load)};
  const fields=Object.fromEntries(meta.unit.map(f=>[f.key,f]));
  const groups=[
   ['防护与编成',['hp','armor_front','armor_sides','armor_rear','armor_top','ecm','stealth','size_class','size_modifier','training']],
   ['机动与续航',['speed','road_speed','combat_speed','fuel','endurance_s','autonomy_km','altitude_m',...(fixedWing(u)&&fields.spawn_altitude_m?['spawn_altitude_m']:[]),'agility','turn_radius_m','deploy_time_s']],
   ['侦察与保障',['optics','ground_vision_m','air_optics','air_vision_m','sea_optics','sea_vision_m','year','packs',u.fields.squad_size?'squad_size':'transport_capacity','supply_capacity']]
  ];
- const load=u.loadouts[Math.min(loadoutIndex,u.loadouts.length-1)];loadoutIndex=u.loadouts.indexOf(load);
- return `<div class="sheet"><div class="sheet-head">${silhouette(u.domain)}<div class="unit-summary"><strong>${esc(u.name)}</strong><p>${esc((nations[u.country])+' / '+u.branch+' / '+u.class+' / '+u.domain)}${u.retail_unit_id?'<br>原版数值参考 '+esc(u.retail_name)+' #'+esc(u.retail_unit_id):''}</p>${campaignInfo(u,load)}${squadInfo(u)}<div class="chips"><span class="chip">${u.planning_roster?'规划主表':'备选池'}</span>${u.prototype?'<span class="chip prototype">prototype</span>':''}${chips(u.tags)}</div></div><div class="sheet-actions"><button data-action="compare-unit">${compareIds.includes(u.id)?'移出对比':'加入对比'}</button><button data-action="unit-fields">全部平台字段</button></div></div>
+
+ return `<div class="sheet"><div class="sheet-head">${silhouette(u.fields.squad_size?'squad':u.domain)}<div class="unit-summary"><strong>${esc(u.name)}</strong><p>${esc((nations[u.country])+' / '+u.branch+' / '+u.class+' / '+u.domain)}${u.retail_unit_id?'<br>原版数值参考 '+esc(u.retail_name)+' #'+esc(u.retail_unit_id):''}</p>${campaignInfo(u,load)}${squadInfo(u,load)}<div class="chips"><span class="chip">${load.unit?'0.54.2 实装':u.planning_roster?'规划主表':'备选池'}</span>${u.prototype?'<span class="chip prototype">prototype</span>':''}${chips(u.tags)}</div></div><div class="sheet-actions"><button data-action="compare-unit">${compareIds.includes(u.id)?'移出对比':'加入对比'}</button><button data-action="unit-fields">全部平台字段</button></div></div>
+ ${armorLine(u,load)}${ewPanel(u,load)}
  <div class="stats-grid">${groups.map(([name,keys])=>`<section class="stats-group"><h3>${name}</h3>${keys.map(key=>unitStat(fields[key],u)).join('')}</section>`).join('')}</div>
  <div class="weapons-head"><h3>武器与载荷</h3><select id="loadoutSelect" aria-label="替代挂载套装">${u.loadouts.map((l,i)=>`<option value="${i}" ${i===loadoutIndex?'selected':''}>${esc(l.name)}${l.price!=null?' · '+l.price+' 分':''}</option>`).join('')}</select><button data-action="add-slot">添加武器</button><button data-action="copy-loadout">复制套装</button><span class="small-note">套装互斥 · 同弹仓库存共享</span></div>
- <div class="toolbar"><label><input id="awacsPreview" type="checkbox" ${preview?'checked':''}> 预览空警增强</label><label>敌方净电战系数 C <input id="netEW" type="number" min="0" max="10" step="0.1" value="${netEW}" aria-label="敌方净电战系数" size="4"></label></div>
  <div class="weapon-row">${load.slots.length?load.slots.map((s,i)=>weaponCard(s,i,load,u)).join(''):'<div class="empty">此套装明确无攻击武器。<br>专用预警、侦察、运输或补给能力在“新机制挂接”页登记。</div>'}</div>
  </div>`;
 }
 function weaponCard(slot,index,load,u){
- const w=effective(slot),f=w.fields;const fire=Object.entries({ground:'地',helo:'直升机',air:'固定翼',ship:'舰'}).filter(([k])=>f[k+'_max_m']>0).map(([k,label])=>`${label} ${fmt(previewRange(f,k))}m`).join(' · ');
+ const w=effective(slot),f=w.fields;const fire=Object.entries({ground:'地',helo:'直升机',air:'固定翼',ship:'舰'}).filter(([k])=>f[k+'_max_m']>0).map(([k,label])=>`${label} ${fmt(previewRange(f,k,u))}m`).join(' · ');
  const shared=load.slots.filter(s=>s.magazine===slot.magazine).length>1;
  const ap=['KE','HEAT'].includes(f.damage_type)&&f.ap_rung!=null?f.ap_rung*f.physical:null;
  const damage=ap!=null?`${f.damage_type} ${fmt(ap)}`:`${f.damage_type} ${fmt(f.physical)}`;
  const row=(label,key,value=f[key])=>`<div class="stat"><label>${label}</label>${valueHTML('weapon',key,value,`data-slot="${index}"`)}</div>`;
  const period=(f.shots_per_salvo-1)*f.shot_interval_s+f.salvo_interval_s;const rate=period>0?60*f.display_rounds/period:0;
- const acc=preview&&eligible(f)?enhanced(f.accuracy,Math.min(100*mechanismMap.awacs.parameters.accuracy_cap,f.accuracy*mechanismMap.awacs.parameters.accuracy_multiplier)):f.accuracy;
- return `<article class="weapon-card"><div class="weapon-meta">${esc(f.caliber||'武器载荷')} · ${esc(f.guidance)} · ${esc(({direct:'直击',blast:'高爆',smoke:'烟幕',incendiary:'燃烧',thermobaric:'温压',canister:'榴霰',airburst:'空爆',cluster:'集束',sensor_fuzed:'末敏',illumination:'照明',firefighter:'灭火'})[f.effect_kind]||'')}</div><h3><button class="weapon-title" data-action="rename-weapon" data-slot="${index}" title="更改武器名称">${esc(w.name)}<small>改名</small></button></h3><div class="weapon-meta">${esc(fire||'无直接攻击通道')}<br>${f.radar?'[RADAR] ':''}${f.fire_and_forget?'[F&F] ':''}${f.indirect?'[间接] ':''}${f.attack_profile.includes('top')?'[攻顶] ':''}${f.datalink_enabled?'[双向数据链] ':''}</div><div class="damage">${esc(damage)}</div><div class="reload-stats">${row('瞄准时间 s','aim_s')}${row('每轮射击次数','shots_per_salvo')}${row('短装填 s · 轮内','shot_interval_s')}${row('长装填 s · 轮间','salvo_interval_s')}</div>${row('伤害半径 m','blast_radius_m')}${row('压制半径 m','suppression_radius_m')}${row('Pinned半径 m','pinned_radius_m')}${f.effect_radius_m>0?row('效果半径 m','effect_radius_m'):''}${f.effect_duration_s>0?row('持续时间 s','effect_duration_s'):''}${f.smoke_radius_m>0?row('烟幕半径 m','smoke_radius_m'):''}${f.fire_probability_pct>0&&f.fire_radius_m>0?row('火焰半径 m','fire_radius_m')+row('火焰持续 s','fire_duration_s'):''}${row('AP矩阵等级','ap_rung')}${row('基础物理/HE','physical')}${row('精准度 %','accuracy',acc)}${row('移动命中 %','moving_accuracy')}<div class="stat"><label>折算显示射速 / 分</label><span class="value">${fmt(rate)}</span></div><div class="stat"><label>${shared?'共享弹仓':'携带弹药'}</label>${valueHTML('stock',slot.magazine,load.magazines[slot.magazine])}</div><div class="stat"><label>挂点成本</label>${valueHTML('hardpoint','hardpoint_cost',slot.hardpoint_cost,`data-slot="${index}"`)}</div><button data-action="weapon-fields" data-slot="${index}">编辑全部武器 / 弹药字段</button><button data-action="rebind" data-slot="${index}">重新绑定武器</button><button data-action="remove-slot" data-slot="${index}">移除本挂载</button><div class="weapon-meta">原版弹药 #${w.retail_ammo_id} · ${w.status==='retail_exact'?'原版参数':'任务初稿'}</div></article>`;
+ const acc=previewAccuracy(f,'accuracy',u);
+ const moving=previewAccuracy(f,'moving_accuracy',u);
+ return `<article class="weapon-card"><div class="weapon-meta">${esc(f.caliber||'武器载荷')} · ${esc(f.guidance)} · ${esc(({direct:'直击',blast:'高爆',smoke:'烟幕',incendiary:'燃烧',thermobaric:'温压',canister:'榴霰',airburst:'空爆',cluster:'集束',sensor_fuzed:'末敏',illumination:'照明',firefighter:'灭火'})[f.effect_kind]||'')}</div><h3><button class="weapon-title" data-action="rename-weapon" data-slot="${index}" title="更改武器名称">${esc(w.name)}<small>改名</small></button></h3><div class="weapon-meta">${esc(fire||'无直接攻击通道')}<br>${f.radar?'[RADAR] ':''}${f.fire_and_forget?'[F&F] ':''}${f.indirect?'[间接] ':''}${f.attack_profile.includes('top')?'[攻顶] ':''}${f.datalink_enabled?'[双向数据链] ':''}</div>${weaponEffects(slot,f,u)}<div class="damage">${esc(damage)}</div><div class="reload-stats">${row('瞄准时间 s','aim_s')}${row('每轮射击次数','shots_per_salvo')}${row('短装填 s · 轮内','shot_interval_s')}${row('长装填 s · 轮间','salvo_interval_s')}</div>${row('伤害半径 m','blast_radius_m')}${row('压制半径 m','suppression_radius_m')}${row('Pinned半径 m','pinned_radius_m')}${f.effect_radius_m>0?row('效果半径 m','effect_radius_m'):''}${f.effect_duration_s>0?row('持续时间 s','effect_duration_s'):''}${f.smoke_radius_m>0?row('烟幕半径 m','smoke_radius_m'):''}${f.fire_probability_pct>0&&f.fire_radius_m>0?row('火焰半径 m','fire_radius_m')+row('火焰持续 s','fire_duration_s'):''}${row('AP矩阵等级','ap_rung')}${row('基础物理/HE','physical')}${row('精准度 %','accuracy',acc)}${row('移动命中 %','moving_accuracy',moving)}<div class="stat"><label>折算显示射速 / 分</label><span class="value">${fmt(rate)}</span></div><div class="stat"><label>${shared?'共享弹仓':'携带弹药'}</label>${valueHTML('stock',slot.magazine,load.magazines[slot.magazine])}</div><div class="stat"><label>挂点成本</label>${valueHTML('hardpoint','hardpoint_cost',slot.hardpoint_cost,`data-slot="${index}"`)}</div><button data-action="weapon-fields" data-slot="${index}">编辑全部武器 / 弹药字段</button><button data-action="rebind" data-slot="${index}">重新绑定武器</button><button data-action="remove-slot" data-slot="${index}">移除本挂载</button><div class="weapon-meta">${slot.live_ammo?'实装弹药 #'+esc(slot.live_ammo):'原版来源 #'+esc(w.retail_ammo_id??'—')} · ${slot.fire_on_move?'可行进射击':'停车射击'}</div></article>`;
 }
-function eligibleChannel(f,k){const u=current();if(k==='ship')return f.radar&&f.radar_asm&&f.ship_max_m>0;return k==='air'&&f.radar&&f.air_max_m>0&&(u.domain!=='air'||f.fire_and_forget);}
-function eligible(f){return eligibleChannel(f,'air')||eligibleChannel(f,'ship');}
-function previewRange(f,k){return preview&&eligibleChannel(f,k)?enhanced(f[k+'_max_m'],f[k+'_max_m']*mechanismMap.awacs.parameters.range_multiplier):f[k+'_max_m'];}
-function abilityPage(u){return `<div class="toolbar"><select id="abilityAdd"><option value="">选择可挂接机制…</option>${doc.mechanisms.filter(m=>!u.abilities.some(a=>a.mechanism_id===m.id)).map(m=>`<option value="${m.id}">${esc(m.name)}</option>`).join('')}</select><button data-action="add-ability">添加机制</button></div>${u.abilities.map((a,i)=>{const m=mechanismMap[a.mechanism_id],p={...m.parameters,...a.overrides};return `<section class="ability"><h3>${esc(m.name)}</h3><p>${esc(m.note||'')}</p><button data-action="toggle-ability" data-ability="${i}">${a.enabled?'已启用':'已停用'}</button><button data-action="edit-ability" data-ability="${i}">编辑本单位覆盖值</button><button data-action="remove-ability" data-ability="${i}">移除机制</button>${m.id==='fpv'?fpvSummary(u,a.overrides):paramsHTML(p)}</section>`;}).join('')||'<div class="empty">尚未挂接新机制</div>'}`;}
-function paramsHTML(p){return `<div class="param-list">${Object.entries(p).map(([k,v])=>`<div><span>${esc(k)}</span><b>${esc(typeof v==='object'?JSON.stringify(v):fmt(v))}</b></div>`).join('')}</div>`;}
+function abilityPage(u){return `<div class="toolbar"><select id="abilityAdd"><option value="">选择可挂接机制…</option>${doc.mechanisms.filter(m=>m.id!=='spectrum'&&!u.abilities.some(a=>a.mechanism_id===m.id)).map(m=>`<option value="${m.id}">${esc(m.name)}</option>`).join('')}</select><button data-action="add-ability">添加机制</button></div>${u.abilities.map((a,i)=>{const m=mechanismMap[a.mechanism_id],p={...m.parameters,...a.overrides};return `<section class="ability"><h3>${esc(m.name)}</h3><p>${esc(m.note||'')}</p><button data-action="toggle-ability" data-ability="${i}">${a.enabled?'已启用':'已停用'}</button><button data-action="edit-ability" data-ability="${i}">编辑本单位覆盖值</button><button data-action="remove-ability" data-ability="${i}">移除机制</button>${m.id==='fpv'?fpvSummary(u,a.overrides):paramsHTML(p)}</section>`;}).join('')||'<div class="empty">尚未挂接新机制</div>'}`;}
+const paramLabels={
+ strength_pct:'强度 %',stack_mode:'叠加规则',level:'防护等级',shield_small_arms:'盾牌承受枪弹倍率',shield_hmg:'盾牌承受重机枪倍率',
+ vision_exponent:'对空海侦察指数',defence_share:'防空差值比例',sead_share:'反辐射差值比例',accuracy_cap_pct:'命中增益上限 %',
+ full_salvo_range:'Full Salvo 射程倍率',modern_sead_half_angle_deg:'现代 SEAD 单侧离轴角 °',
+ local_multiplier:'局部电战倍率',radius_m:'作用半径 m',blocks_radio_fpv:'阻断无线电 FPV',
+ protects_against_sead:'反辐射保护',enemy_ring_requires_detection:'敌方发现后显示紫圈'
+};
+const paramMax={strength_pct:100,level:1,shield_small_arms:1,shield_hmg:1,vision_exponent:4,defence_share:1,sead_share:1,
+ accuracy_cap_pct:100,full_salvo_range:10,modern_sead_half_angle_deg:180,local_multiplier:10};
+function paramsHTML(p){return `<div class="param-list">${Object.entries(p).map(([k,v])=>`<div><span>${esc(paramLabels[k]||k)}</span><b>${esc(typeof v==='object'?JSON.stringify(v):fmt(v))}</b></div>`).join('')}</div>`;}
 function sourcePage(u){const donor=reference.units[String(u.retail_unit_id)];return `<section class="source-card"><h3>原版参考：${esc(donor?.name||u.retail_name)} #${u.retail_unit_id}</h3><table class="comparison"><thead><tr><th>字段</th><th>原版</th><th>草案</th></tr></thead><tbody>${meta.unit.filter(s=>s.key!=='spawn_altitude_m'||fixedWing(u)).map(s=>`<tr><td>${esc(s.label+(s.unit?' · '+s.unit:''))}</td><td>${esc(fmt(donor?.fields[s.key]))}</td><td>${esc(fmt(unitField(u,s.key)))}</td></tr>`).join('')}</tbody></table></section><section class="source-card"><h3>可追溯草案</h3><pre>${esc(JSON.stringify(u,null,2))}</pre></section>`;}
 function render(){const u=current();if(!u)return;maps();doc.units.forEach(syncUnit);$('#compareCount').textContent=compareIds.length;showRatings(u);$('#title').textContent=u.name;$('#breadcrumb').textContent=`${nations[u.country]} / ${cats[u.branch]||u.branch} / ${u.class}`;$('#content').innerHTML=tab==='card'?card(u):tab==='abilities'?abilityPage(u):sourcePage(u);renderList();}
 function selectUnit(id){selected=id;loadoutIndex=0;render();}
@@ -239,10 +353,10 @@ function updateHint(el){
  const grade=ratings.grade(k,v);
  label.textContent=grade!=='N/A'?grade:k==='endurance_s'&&v!=null?fmt(v/60)+' 分钟':'';
 }
-function paramSpecs(p){return Object.entries(p).map(([k,v])=>({key:k,label:k,kind:typeof v==='number'?'number':typeof v==='boolean'?'boolean':typeof v==='object'?'json':'text',min:0,max:1000000000}));}
+function paramSpecs(p){return Object.entries(p).map(([k,v])=>({key:k,label:paramLabels[k]||k,disabled:k==='stack_mode',required:k in paramMax,kind:typeof v==='number'?'number':typeof v==='boolean'?'boolean':typeof v==='object'?'json':'text',min:0,max:paramMax[k]??1000000000}));}
 function inlineEdit(el){
  const u=current(),key=el.dataset.key,kind=el.dataset.edit;let spec,get,set;
- if(kind==='unit'){spec=meta.unit.find(s=>s.key===key);get=()=>u.fields[key];set=v=>{u.fields[key]=v;if(key==='prototype')u.prototype=v;};}
+ if(kind==='unit'){spec=meta.unit.find(s=>s.key===key);get=()=>unitField(u,key);set=v=>setFields(u,activeLoad(u),{[key]:v});}
  else if(kind==='weapon'){const slot=u.loadouts[loadoutIndex].slots[+el.dataset.slot];spec=meta.weapon.find(s=>s.key===key);get=()=>effective(slot).fields[key];set=v=>slot.overrides[key]=v;}
  else if(kind==='hardpoint'){const slot=u.loadouts[loadoutIndex].slots[+el.dataset.slot];spec={kind:'number'};get=()=>slot.hardpoint_cost;set=v=>slot.hardpoint_cost=v;}
  else{const l=u.loadouts[loadoutIndex];spec={kind:'number'};get=()=>l.magazines[key];set=v=>l.magazines[key]=v;}
@@ -258,7 +372,7 @@ function inlineEdit(el){
  done=true;if(save){set(input.value===''?null:Number(input.value));changed();}render();}
  input.addEventListener('keydown',e=>{if(e.key==='Enter')finish(true);if(e.key==='Escape')finish(false);});input.addEventListener('blur',()=>finish(true));
 }
-async function save(){try{maps();doc.units.forEach(syncUnit);$('#save').disabled=true;const result=await post('/api/save',{document:doc,revision});revision=result.revision;initial=clone(doc);dirty=false;$('#dirty').className='';$('#dirty').textContent='已保存';$('#status').textContent='本地草案已保存 · '+new Date().toLocaleTimeString();toast('已保存到 modern data/data/brainstorm_2030.json');}catch(e){toast(e.message,true);}finally{$('#save').disabled=false;}}
+async function save(){try{maps();doc.units.forEach(syncUnit);$('#save').disabled=true;const result=await post('/api/save',{document:doc,revision});revision=result.revision;initial=clone(doc);dirty=false;$('#dirty').className='';$('#dirty').textContent='已保存';$('#status').textContent='本地草案已保存 · '+new Date().toLocaleTimeString();toast('已保存到 modern data/data/brainstorm_0542.json');}catch(e){toast(e.message,true);}finally{$('#save').disabled=false;}}
 async function report(){try{const r=await post('/api/validate',{document:doc});$('#reportBody').innerHTML=`<p>${r.valid?'结构检查通过':'结构检查未通过'} · ${r.counts?.units||0} 个平台 · ${r.counts?.weapons||0} 条武器</p>${r.errors.map(e=>`<p class="error">${esc(e)}</p>`).join('')}${r.checks.map(c=>`<section class="check-row ${c.passed?'':'fail'}"><strong>${c.passed?'PASS':'REVIEW'} · ${esc(c.name)}</strong><pre>${esc(JSON.stringify(c.detail,null,2))}</pre></section>`).join('')}${r.warnings.length?`<section class="check-row"><strong>待精校</strong>${r.warnings.map(w=>`<p>${esc(w)}</p>`).join('')}</section>`:''}`;$('#reportDialog').showModal();}catch(e){toast(e.message,true);}}
 function showMechanisms(){
  $('#mechanismBody').innerHTML=`<button id="refreshMechanisms">刷新机制参考</button>${doc.mechanisms.map(m=>`<section class="ability"><h3>${esc(m.name)}</h3><p>${esc(m.note||'')}</p><button data-mechanism="${m.id}">编辑草案参数</button><button data-reference="${m.id}">采用参考参数</button>${m.id==='fpv'?fpvSummary(null,{}):paramsHTML(m.parameters)}<details><summary>来源与参考参数</summary><pre>${esc(JSON.stringify({sources:m.sources,reference:m.reference_parameters},null,2))}</pre></details></section>`).join('')}`;$('#mechanismDialog').showModal();
@@ -269,6 +383,7 @@ function weaponType(w){
  const f=w.fields,n=w.name;
  if(['smoke','illumination','firefighter'].includes(f.effect_kind)||/清障|灭火|照明|烟幕/.test(n))return '支援与特种弹';
  if(['SMALL_ARMS','HMG'].includes(f.damage_type))return '轻武器与机枪';
+ if(f.datalink_mode==='direct_fire'&&f.ew_role==='defence')return '防空炮与近防炮';
  if(/近防炮|CIWS|高炮|防空(?:机)?炮|Phalanx|C-RAM.*炮/i.test(n))return '防空炮与近防炮';
  if(/舰炮|舰用炮|Mk ?4[56]/i.test(n))return '舰炮';
  if(/反舰|雄风|鱼叉|Harpoon|RGM-|AGM-84|YJ-/.test(n)||f.radar_asm||f.ship_max_m&&!f.ground_max_m&&!f.air_max_m)return '反舰导弹';
@@ -312,6 +427,9 @@ function weaponMatches(row,query,type,damage,target){
 }
 function useWeapon(l,index,row,rounds){
  const prev=l.slots[index],s=prev||{id:'s_'+crypto.randomUUID(),fire_on_move:false,hardpoint_cost:1};
+ for(const key of ['live_ammo','live_tags','full_salvo','arc_deg','observer']){
+  if(row.slot?.[key]!==undefined)s[key]=clone(row.slot[key]);else delete s[key];
+ }
  s.weapon_id=row.w.id;
  s.overrides=clone(row.slot?.overrides||{});
  if(row.slot?.display_name)s.display_name=row.slot.display_name;else delete s.display_name;
@@ -390,12 +508,13 @@ function pickWeapon(l,index){
 }
 async function action(button){
  const u=current(),a=button.dataset.action,slotIndex=Number(button.dataset.slot),l=u.loadouts[loadoutIndex];
+ if(a==='reset-ew'){network.aew=0;network.jammers.fill(0);network.protected=false;render();return;}
  if(a==='compare-unit'){toggleCompare(u.id);render();}
- if(a==='unit-fields')openEditor('全部平台字段',[{key:'unit_name',label:'单位名称',kind:'text'},...meta.unit.filter(s=>s.key!=='spawn_altitude_m'||fixedWing(u))],{...u.fields,unit_name:u.name},v=>{u.name=v.unit_name;delete v.unit_name;Object.assign(u.fields,v);u.base_name=u.name.replace(/\s*⌖$/u,'');u.prototype=u.fields.prototype;},'原生时长与设计航程分别编辑。'+(fixedWing(u)?'出生高度留空时自动跟随巡航高度。':''));
+ if(a==='unit-fields')openEditor('全部平台字段',[{key:'unit_name',label:'单位名称',kind:'text'},...meta.unit.filter(s=>s.key!=='spawn_altitude_m'||fixedWing(u))],{...fieldsFor(u,l),unit_name:u.name},v=>{u.name=v.unit_name;delete v.unit_name;setFields(u,l,v);u.base_name=u.name.replace(/\s*⌖$/u,'');u.prototype=u.fields.prototype;},'原生时长与设计航程分别编辑。'+(fixedWing(u)?'出生高度留空时自动跟随巡航高度。':''));
  if(a==='rename-weapon')renameWeapon(l.slots[slotIndex]);
  if(a==='weapon-fields'){const slot=l.slots[slotIndex];openEditor(effective(slot).name,[{key:'mount_name',label:'本挂载名称（留空跟随武器库）',kind:'text',placeholder:weaponMap[slot.weapon_id].name},{key:'mount_fire_on_move',label:'挂载允许行进射击',kind:'boolean'},{key:'mount_rounds',label:'弹仓携弹量（共享弹仓会同步显示）',kind:'number',min:0,max:100000},...meta.weapon],{...effective(slot).fields,mount_name:slot.display_name||'',mount_fire_on_move:slot.fire_on_move,mount_rounds:l.magazines[slot.magazine]},v=>{setAlias(slot,v.mount_name);slot.fire_on_move=v.mount_fire_on_move;l.magazines[slot.magazine]=v.mount_rounds;delete v.mount_name;delete v.mount_fire_on_move;delete v.mount_rounds;slot.overrides=v;},'只覆盖当前挂载。AP显示值=矩阵等级×基础物理倍率；原始编码与伤害族须一致。');}
  if(a==='remove-slot'){l.slots.splice(slotIndex,1);changed();render();}
- if(a==='copy-loadout'){const copy=clone(l);copy.id='L_local_'+crypto.randomUUID();copy.name=l.name+'（副本）';for(const k of ['unit','price','equipment','variant_fields','smoke','armory_only'])delete copy[k];copy.status='draft';u.loadouts.push(copy);loadoutIndex=u.loadouts.length-1;changed();render();}
+ if(a==='copy-loadout'){const copy=clone(l);copy.id='L_local_'+crypto.randomUUID();copy.name=l.name+'（副本）';for(const k of ['unit','price','equipment','serializer_id','smoke','armory_only'])delete copy[k];copy.status='draft';u.loadouts.push(copy);loadoutIndex=u.loadouts.length-1;changed();render();}
  if(a==='add-slot'||a==='rebind')pickWeapon(l,a==='rebind'?slotIndex:-1);
  if(a==='add-ability'){const id=$('#abilityAdd').value;if(id==='fpv')return editFPV(u);if(id){u.abilities.push({mechanism_id:id,enabled:true,overrides:{},status:'draft_attachment'});changed();render();}}
  if(a==='toggle-ability'){const ability=u.abilities[+button.dataset.ability];ability.enabled=!ability.enabled;changed();render();}
@@ -403,7 +522,7 @@ async function action(button){
  if(a==='edit-ability'){const ability=u.abilities[+button.dataset.ability],m=mechanismMap[ability.mechanism_id],p={...m.parameters,...ability.overrides};if(m.id==='fpv')return editFPV(u,ability);openEditor(m.name+' · 本单位覆盖',paramSpecs(p),p,v=>ability.overrides=v);}
 }
 async function start(){
- try{const response=await fetch('/api/bootstrap');const boot=await response.json();doc=boot.document;initial=clone(doc);meta=boot.schema;reference=boot.reference;revision=boot.revision;token=boot.token;maps();doc.units.forEach(syncUnit);initial=clone(doc);selected=doc.units.find(u=>u.name==='ZTZ-100')?.id||doc.units[0].id;renderCategories();render();$('#status').textContent='离线结构 '+(boot.report.valid?'通过':'需检查')+' · 七方战役名录';}catch(e){$('#title').textContent='本地数据载入失败';toast(e.message,true);}
+ try{const response=await fetch('/api/bootstrap');const boot=await response.json();doc=boot.document;initial=clone(doc);meta=boot.schema;reference=boot.reference;revision=boot.revision;token=boot.token;maps();doc.units.forEach(syncUnit);initial=clone(doc);selected=doc.units.find(u=>u.name==='ZTZ-100')?.id||doc.units[0].id;renderCategories();render();$('#status').textContent='离线结构 '+(boot.report.valid?'通过':'需检查')+' · 0.54.2 · 七方名录';}catch(e){$('#title').textContent='本地数据载入失败';toast(e.message,true);}
 }
 function toggleCompare(id){
  if(compareIds.includes(id))compareIds=compareIds.filter(x=>x!==id);
@@ -419,10 +538,14 @@ function renderCompare(){
  const equal=values=>new Set(values.map(v=>JSON.stringify(v??null))).size===1;
  const row=(label,values)=>only&&equal(values)?'':`<tr class="${equal(values)?'':'different'}"><th>${esc(label)}</th>${values.map(v=>`<td>${esc(show(v))}</td>`).join('')}</tr>`;
  const section=label=>`<tr class="compare-section"><th colspan="${units.length+1}">${esc(label)}</th></tr>`;
+ const loads=units.map(u=>u.loadouts[Math.min(compareLoads[u.id]||0,u.loadouts.length-1)]);
  let rows=section('平台数据')+row('国家',units.map(u=>nations[u.country]))+row('分类',units.map(u=>cats[u.branch]))+row('平台类型',units.map(u=>u.domain))+row('标签',units.map(u=>u.tags));
- rows+=meta.unit.map(s=>row(s.label+(s.unit?' · '+s.unit:''),units.map(u=>unitField(u,s.key)))).join('');
+ rows+=meta.unit.map(s=>row(s.label+(s.unit?' · '+s.unit:''),units.map((u,i)=>unitField(u,s.key,loads[i])))).join('');
  if(units.some(groundSquads))rows+=row('地面运兵 · 班',units.map(groundSquads));
- if(units.some(u=>u.recommended_transports))rows+=row('推荐搭配',units.map(rides));
+ if(units.some(u=>u.recommended_transports||u.fields.squad_size))rows+=row('可购载具 / 草案搭配',units.map((u,i)=>rides(u,loads[i])));
+ if(units.some(u=>u.fields.squad_size)){
+  rows+=row('步兵防护档',units.map(u=>protection(u)?.level))+row('枪弹伤害倍率',units.map(u=>protection(u)?.small))+row('重机枪伤害倍率',units.map(u=>protection(u)?.hmg))+row('二三号并用',loads.map(l=>!!l.parallel_fire));
+ }
  rows+=section('新机制');
  const ids=[...new Set(units.flatMap(u=>u.abilities.filter(a=>a.enabled).map(a=>a.mechanism_id)))];
  for(const id of ids){
@@ -436,11 +559,12 @@ function renderCompare(){
     (s.group==='操控'&&units[i].class==='FPV'||s.group==='打击型'&&p?.variant==='recon')?undefined:p?.[s.key]));
   }else rows+=row(m.name,params);
  }
- const loads=units.map(u=>u.loadouts[Math.min(compareLoads[u.id]||0,u.loadouts.length-1)]);
- rows+=section('所选载荷')+row('套装',loads.map(l=>l.name));
+
+ rows+=section('所选载荷')+row('套装',loads.map(l=>l.name))+row('实装分数',loads.map(l=>l.price));
  for(let i=0;i<Math.max(...loads.map(l=>l.slots.length));i++){
   const slots=loads.map(l=>l.slots[i]);const ws=slots.map(s=>s?effective(s):null);
   rows+=section('武器位 '+(i+1))+row('武器',ws.map(w=>w?.name))+row('携弹量',slots.map((s,j)=>s?loads[j].magazines[s.magazine]:undefined))+row('共享弹仓',slots.map(s=>s?.magazine));
+  rows+=row('Full Salvo',slots.map(s=>s?!!s.full_salvo:undefined))+row('SEAD 单侧角度',slots.map(s=>s?.arc_deg));
   rows+=meta.weapon.map(s=>row(s.label,ws.map(w=>w?.fields[s.key]))).join('');
  }
  $('#compareBody').innerHTML=`<table class="compare-table"><thead><tr><th>字段 / 机制</th>${units.map(u=>`<th><div>${esc(u.name)}</div><small>${nations[u.country]}</small><button data-remove-compare="${u.id}" aria-label="移出对比 ${esc(u.name)}">移除</button><select data-compare-load="${u.id}" aria-label="对比挂载 ${esc(u.name)}">${u.loadouts.map((l,i)=>`<option value="${i}" ${i===(compareLoads[u.id]||0)?'selected':''}>${esc(l.name)}${l.price!=null?' · '+l.price+' 分':''}</option>`).join('')}</select></th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>`;
@@ -453,12 +577,30 @@ $('#compareBody').addEventListener('change',e=>{if(e.target.dataset.compareLoad)
 $('#compareBody').addEventListener('click',e=>{const b=e.target.closest('[data-remove-compare]');if(b){toggleCompare(b.dataset.removeCompare);renderCompare();render();}});
 $('#categories').addEventListener('click',e=>{const b=e.target.closest('[data-cat]');if(b){category=b.dataset.cat;renderCategories();renderList();}});
 document.querySelectorAll('[data-country]').forEach(b=>b.addEventListener('click',()=>{country=b.dataset.country;document.querySelectorAll('[data-country]').forEach(x=>x.classList.toggle('active',x===b));renderList();}));
-$('#search').addEventListener('input',renderList);$('#alternatives').addEventListener('change',renderList);
+$('#search').addEventListener('input',renderList);$('#alternatives').addEventListener('change',renderList);$('#liveOnly').addEventListener('change',renderList);
 $('#unitList').addEventListener('click',e=>{const b=e.target.closest('[data-unit]');if(b)selectUnit(b.dataset.unit);});
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{tab=b.dataset.tab;document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));render();}));
 $('#content').addEventListener('dblclick',e=>{const el=e.target.closest('[data-edit]');if(el)inlineEdit(el);});
 $('#content').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('[data-edit]'))inlineEdit(e.target);});
-$('#content').addEventListener('change',e=>{if(e.target.id==='loadoutSelect'){loadoutIndex=+e.target.value;render();}if(e.target.id==='awacsPreview'){preview=e.target.checked;render();}if(e.target.id==='netEW'){netEW=Math.max(0,Math.min(10,Number(e.target.value)||0));render();}});
+$('#content').addEventListener('change',e=>{
+ if(e.target.id==='loadoutSelect'){loadoutIndex=+e.target.value;render();}
+ if(e.target.id==='awacsPreview'){preview=e.target.checked;render();}
+ if(e.target.id==='localEW'){network.protected=e.target.checked;render();}
+ if(e.target.dataset.spectrum!==undefined)e.target.value=Math.max(0,Math.min(100,Number(e.target.value)||0));
+});
+$('#content').addEventListener('input',e=>{
+ const key=e.target.dataset.spectrum;
+ if(key===undefined)return;
+ const v=Math.max(0,Math.min(100,Number(e.target.value)||0));
+ if(key==='aew')network.aew=v;else network.jammers[+key]=v;
+ // Preserve focus and tab order when entering multiple jammer strengths.
+ const updated=document.createElement('div');
+ updated.innerHTML=card(current());
+ for(const selector of ['.spectrum-line:last-child','.stats-grid','.weapon-row']){
+  const visible=$('#content '+selector),next=updated.querySelector(selector);
+  if(visible&&next)visible.replaceWith(next);
+ }
+});
 $('#content').addEventListener('click',e=>{const b=e.target.closest('[data-action]');if(b)action(b).catch(err=>toast(err.message,true));});
 $('#applyEdit').addEventListener('click',()=>{
  if(!$('#editForm').reportValidity())return;

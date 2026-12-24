@@ -2,13 +2,29 @@
 from collections import Counter
 from pathlib import Path
 import sys
+import json
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "brainstorm"))
 import model
 
 
 def main():
-    doc = model.load_document()
+    current = model.load_document()
+    assert model.evaluate(current)['valid']
+    live = [u for u in current['units'] if u['status']=='live_partial' and u['fields']['squad_size']]
+    assert Counter(u['country'] for u in live)=={'CHI':25,'US':27,'TW':19}
+    assert all(l['live_rides'] for u in live for l in u['loadouts'])
+    by_code = {u['campaign']['code']:u for u in live}
+    assert by_code['US138']['loadouts'][0]['live_rides']==['M1151 HMMWV','M1278 JLTV']
+    assert by_code['CHI155']['loadouts'][0]['live_rides']==['MENGSHI APC']
+    for u in live:
+        armor=next((a['overrides']['level'] for a in u['abilities'] if a['mechanism_id']=='infantry_armor'),0)
+        for l in u['loadouts']:
+            assert armor=={None:0,'heavy':.5,'special':.5,'shield':1}[l['protection']]
+    # Retain the planning tests for the frozen design, including speculative units.
+    doc = json.loads((model.ROOT/'data/brainstorm_2030.json').read_bytes())
+    for u in doc['units']:
+        if model.ground_squads(u):u.setdefault('transport_squads',1)
     report = model.evaluate(doc)
     assert report["valid"], report["errors"]
     units = doc["units"]

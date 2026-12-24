@@ -1,11 +1,14 @@
-MODERN DATA · Brainstorm
+MODERN DATA · Brainstorm 0.54.2
 
 适用：Windows 10/11 64位（Intel/AMD）。
 
 1. 将整个压缩包解压到有写入权限的普通文件夹。
 2. 双击 modern data 文件夹中的 Brainstorm.cmd。
 3. 在弹窗中点击“复制地址”，粘贴到浏览器地址栏并回车。关闭弹窗后服务仍会运行。
-4. 点击“保存草案”或按 Ctrl+S 将修改保存到 data/brainstorm_2030.json。
+4. 点击“保存草案”或按 Ctrl+S 将修改保存到 data/brainstorm_0542.json。
+
+升级时建议另解压到新目录，保留旧版编辑。旧版草案不会自动合并。
+可搜索 CHI047 预览电磁环境，AUX05 查看 815A，US138 和 CHI155 对照步兵防护。
 
 不需要安装 Python、游戏、开发工具或额外依赖，也不需要联网。
 请不要直接在压缩包预览窗口中运行，先完整解压，保留 runtime、references、data 和 brainstorm 文件夹。

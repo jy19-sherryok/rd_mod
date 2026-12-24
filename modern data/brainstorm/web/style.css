@@ -50,3 +50,16 @@
 .weapon-results option:checked{color:#0e1a10;background:var(--green)}
 .weapon-preview{grid-column:1/-1;line-height:1.6;border-left:3px solid var(--cyan);background:var(--bg);padding:9px 13px;font-size:12px;overflow-wrap:anywhere}
 @media(max-width:650px){#editForm:has(.weapon-results){grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Shared view of the currently selected loadout. */
+.live-name{display:block;color:var(--cyan);font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+.list-options{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.spectrum,.armor-line{background:#14271e;border:1px solid var(--line);margin:12px 0;padding:10px 14px;font-size:12px;line-height:1.65}
+.spectrum-line,.armor-line{display:flex;align-items:center;gap:7px 16px;flex-wrap:wrap}
+.spectrum-line+.spectrum-line{border-top:1px solid var(--line);margin-top:8px;padding-top:8px}
+.spectrum-line label{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.spectrum-line strong,.armor-line b,.weapon-effects{color:var(--cyan)}
+.spectrum-line small{color:var(--muted);font-size:11px}
+.spectrum-line input[type=number]{width:68px;padding:4px 7px;font-size:13px}
+.spectrum-line button{padding:4px 10px}
+.weapon-effects{font-size:11px;line-height:1.6;padding-top:6px}

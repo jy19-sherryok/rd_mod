@@ -5,6 +5,7 @@
     "J-20（基础型）实装隐蔽与原草案目标 3 有差异",
     "顶级地对地攻顶弹：正甲实装快照按原版矩阵估算偏离两发设计目标",
     "顶级固定翼非攻顶弹：正甲实装快照按原版矩阵估算偏离两发设计目标",
+    "伴随防空对直升机射程优势未满足设计约束",
     "待精校：逐型挂载、航程换算，以及训练/士气/溅射对实战结果的影响。"
   ],
   "checks": [
@@ -16,8 +17,7 @@
           5.25
         ],
         "live_reference_damage": [
-          3.5,
-          5.25
+          3.5
         ],
         "target_hp": 10,
         "front_armor": 25,
@@ -34,7 +34,7 @@
           5.25
         ],
         "live_reference_damage": [
-          3.5,
+          1.5,
           5.25
         ],
         "target_hp": 10,
@@ -98,18 +98,18 @@
     },
     {
       "name": "伴随防空对直升机射程优势",
-      "passed": true,
+      "passed": false,
       "detail": {
-        "minimum_companion_sam_helo_range": 4550,
+        "minimum_companion_sam_helo_range": 2800,
         "maximum_helo_atgm_ground_range": 3150,
-        "ratio": 1.444
+        "ratio": 0.889
       }
     },
     {
       "name": "轻武器对2甲及以上无有效直伤",
       "passed": true,
       "detail": {
-        "armor1_max_damage": 1.5,
+        "armor1_max_damage": 0.75,
         "armor2_damage": 0
       }
     },
@@ -117,7 +117,7 @@
       "name": "七方均有名录和挂载编辑入口",
       "passed": true,
       "detail": {
-        "CHI": 154,
+        "CHI": 169,
         "US": 202,
         "TW": 77,
         "URSS": 218,
@@ -131,21 +131,21 @@
       "passed": true,
       "detail": {
         "threshold": 170,
-        "marked": 132
+        "marked": 135
       }
     },
     {
       "name": "原特种单位按用途分栏",
       "passed": true,
       "detail": {
-        "required_units": 67
+        "required_units": 65
       }
     },
     {
       "name": "主动烟雾数量和标签同步",
       "passed": true,
       "detail": {
-        "equipped": 1033
+        "equipped": 1038
       }
     },
     {
@@ -154,10 +154,12 @@
       "detail": {
         "modes": [
           "cruise_missile",
+          "direct_fire",
           "guided_bomb",
-          "missile"
+          "missile",
+          "shell"
         ],
-        "mounted_options": 189
+        "mounted_options": 195
       }
     },
     {
@@ -175,7 +177,7 @@
           "fire_radius_m",
           "fire_duration_s"
         ],
-        "weapons": 862
+        "weapons": 892
       }
     },
     {
@@ -187,9 +189,9 @@
     }
   ],
   "counts": {
-    "units": 1212,
-    "weapons": 862,
-    "loadouts": 1692,
-    "mechanisms": 12
+    "units": 1227,
+    "weapons": 892,
+    "loadouts": 1707,
+    "mechanisms": 14
   }
 }
