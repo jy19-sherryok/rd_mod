@@ -345,7 +345,7 @@ class CookedTests(unittest.TestCase):
         from bake import IMPORT
         from scenario_io import Edat, Ndf
         from formats import unpack_ndf
-        from visual import batches, symbols, records
+        from visual import BUILDINGS, batches, city_buildings, symbols, records
         from PIL import Image
         import numpy as np
         import struct
@@ -356,6 +356,9 @@ class CookedTests(unittest.TestCase):
         world = next(
             k for k in manifest["packs"] if k.startswith("Maps/WarGame/PC/map_")
         )
+        combined = OUT / "island-release/merged"
+        if (combined / world).is_file():
+            base = combined
         source = Edat(IMPORT.parents[1] / "mods/taipei_core/.dist" / world)
         actual = Edat(base / world)
         for k in [
@@ -403,15 +406,21 @@ class CookedTests(unittest.TestCase):
         from collections import Counter
 
         houses = Counter()
+        placements = {}
         original = source.get(r"output\save.boobspc")
         for offsets, words in records(scenery):
             for at, word in zip(offsets, words):
-                if word & 8191 == 752 and names[word >> 13].startswith("house_type"):
+                if word & 8191 == 752 and names[word >> 13] in BUILDINGS:
                     houses[names[word >> 13]] += 1
+                    placements[at] = names[word >> 13]
                     self.assertEqual(
                         original[at + 4 : at + 52], scenery[at + 4 : at + 52]
                     )
-        self.assertEqual((len(houses), sum(houses.values())), (14, 3851))
+        self.assertEqual(sum(houses.values()), 3851)
+        self.assertGreater(houses["bureau_01"] + houses["bureau_02"], 3851 / 2)
+        self.assertEqual(
+            list(placements.values()), city_buildings(original, placements)
+        )
         self.assertEqual(houses, json.loads((OUT / "residences.json").read_text()))
         compressed = actual.get(r"output\heightfieldhighdef.tgv_pc")
         h = np.frombuffer(zlib.decompress(compressed[68:]), "<u2").reshape(2048, 3072)
@@ -485,7 +494,11 @@ class CookedTests(unittest.TestCase):
         self.assertEqual(rgb[:, :, 3].min(), 255)
         mini = decode(
             textures.get(
-                next(k for k in textures.entries if k.endswith(r"\minimap.tgv"))
+                next(
+                    k
+                    for k in textures.entries
+                    if k.endswith(r"\minimap.tgv") and Path(world).stem in k
+                )
             ),
             0,
         )

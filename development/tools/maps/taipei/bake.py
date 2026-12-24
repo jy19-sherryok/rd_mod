@@ -1,4 +1,4 @@
-"""Sync only the independent TaipeiCore project, then use WARNO's official build tools."""
+"""Sync an independent level project, then use WARNO's official build tools."""
 
 import os
 import re
@@ -18,24 +18,39 @@ ROOT = WORK.parent
 GAME = Path(os.environ.get("WARNO_DIR", engine.GAME))
 IMPORT = ROOT / "development/build/modeling/toolkit-workspace/imports/taipei_core"
 LOCAL = engine.LOCAL
-NAME = "TaipeiCore"
+PROJECTS = {
+    "taipei": ("TaipeiCore", "taipei_core", "Taipei"),
+    "kinmen": ("KinmenCrossing", "kinmen_crossing", "Kinmen"),
+    "penghu-core": ("PenghuInnerSea", "penghu_inner_sea", "Penghu"),
+}
+AREA = os.environ.get("RD_LEVEL_PROJECT", "taipei")
+NAME, KEY, SUBDIR = PROJECTS[AREA]
+if AREA != "taipei":
+    OUT = OUT / AREA
+    IMPORT = IMPORT.parent / KEY
 TARGET = LOCAL / "LevelBuild" / NAME
 LOGS = OUT / "logs"
-SOURCE = OUT / "Taipei"
+SOURCE = OUT / SUBDIR
 engine.LOGS = LOGS
 
 
 def sync():
     template = SRC / "official"
     if not template.exists():
+        assert AREA == "taipei"
         assert (TARGET / "Map.ndf").is_file() and not (TARGET / "Items.sav").exists()
         shutil.copytree(TARGET, template)
     text = (template / "Map.ndf").read_text()
     assert "MapName is 'TaipeiCore'" in text
+    text = text.replace("'TaipeiCore'", repr(NAME))
+    if AREA != "taipei" and TARGET.exists():
+        assert (TARGET / ".rd-level").read_text() == KEY
     for key, value in [("NbCaseX", 3), ("NbCaseY", 2), ("WaterHeightInLBU", 35)]:
         text, n = re.subn(key + r" is \d+", f"{key} is {value}", text)
         assert n == 1
     TARGET.mkdir(exist_ok=True)
+    if AREA != "taipei":
+        (TARGET / ".rd-level").write_text(KEY)
     (TARGET / "Map.ndf").write_text(text)
     shutil.copy2(template / "GraphicSettings.ndf", TARGET / "GraphicSettings.ndf")
     for name in ("Items.sav", "HeightMap.png", "Splat_map.png", "sdb.png"):

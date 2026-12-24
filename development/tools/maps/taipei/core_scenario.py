@@ -1,14 +1,15 @@
 """Build an independent six-player conquest scenario using the stock editor schemas."""
 
 import json
+import math
 import uuid
-from bake import IMPORT, GAME, OUT
+from bake import IMPORT, GAME, OUT, AREA, NAME as LEVEL, KEY
 from edat_create import create
 from ndf_source import Builder, unpack
 from scenario_io import Edat, Ndf
 import shoreline_scenario as codec
 
-NAME = "taipei_core_3v3"
+NAME = KEY + "_3v3"
 WORLD = (1966080, 1310720)
 CASE = 1310720 / 17600
 WEST = (1720, 7600)
@@ -22,6 +23,52 @@ ENTRIES = [
     ("Taipei_AirB", "AerialCorridor", (23720, 4250), (22300, 4250)),
 ]
 PLAY = (20, 0, 23780, 17240)
+SEA = []
+if AREA != "taipei":
+    if AREA == "kinmen":
+        WEST, EAST = (7790, 10060), (19350, 8740)
+        HOMES = [
+            ("Lieyu", (3630, 8840, 9020, 11700), 0),
+            ("East", (18200, 7600, 22900, 10300), 1),
+        ]
+        ZONES = [
+            ("Jincheng", (10800, 9180, 13300, 11200), 1),
+            ("Shangyi", (13500, 8800, 15700, 10300), 2),
+            ("Taiwu", (16100, 6930, 18100, 8870), 1),
+        ]
+        SEA = [(5310, 9220, 0.0), (21500, 8200, math.radians(120))]
+    elif AREA == "penghu-core":
+        WEST, EAST = (7270, 10030), (16410, 9300)
+        HOMES = [
+            ("Xiyu", (3050, 8680, 8300, 11700), 0),
+            ("Huxi", (15180, 8080, 21200, 11100), 1),
+        ]
+        ZONES = [
+            ("Baisha", (10200, 2980, 12800, 4780), 1),
+            ("Zhongtun", (12420, 6320, 14340, 7920), 2),
+            ("Magong", (10270, 8850, 12810, 10610), 1),
+        ]
+        SEA = [(4480, 9120, 0.0), (19600, 8980, math.pi)]
+    else:
+        raise ValueError(AREA)
+    ENTRIES = []
+    for tag, (x, y), d in [("A", WEST, 1), ("B", EAST, -1)]:
+        ENTRIES.extend(
+            [
+                (
+                    LEVEL + "_Land" + tag,
+                    "ReinforcementLocation",
+                    (x - 120 * d, y),
+                    (x + 120 * d, y),
+                ),
+                (
+                    LEVEL + "_Air" + tag,
+                    "AerialCorridor",
+                    (x - 700 * d, y + 320),
+                    (x + 350 * d, y + 320),
+                ),
+            ]
+        )
 BASE = GAME / "Data/PC/193438/Scenarios"
 OUTDIR = IMPORT / "scenario"
 
@@ -31,7 +78,10 @@ def xy(x, y):
 
 
 def guid(name):
-    return (26, uuid.uuid5(uuid.NAMESPACE_URL, "taipei-core/" + name).bytes)
+    return (
+        26,
+        uuid.uuid5(uuid.NAMESPACE_URL, KEY.replace("_", "-") + "/" + name).bytes,
+    )
 
 
 def definitions():
@@ -46,8 +96,7 @@ def definitions():
         b = Builder(n)
         b.objects = list(n.objects)
         b.strings = [
-            s.replace(codec.OLD, NAME).replace("_2x2_Tension", "TaipeiCore")
-            for s in n.strings
+            s.replace(codec.OLD, NAME).replace("_2x2_Tension", LEVEL) for s in n.strings
         ]
         if "/ScenarioInfo/" in name:
             start, end = n.read(0)[1]["GUID"]
@@ -89,6 +138,8 @@ def build():
     for name, files in [("Definition", definitions()), ("Details", src)]:
         create(OUTDIR / (NAME + "_" + name + ".dat"), files, codec.SEED, flat=True)
     plan = dict(slots=6, homes=HOMES, command=ZONES, entries=ENTRIES, world=WORLD)
+    if SEA:
+        plan["maritime"] = SEA
     (OUT / "scenario.json").write_text(json.dumps(plan, indent=2))
     print(OUTDIR)
 

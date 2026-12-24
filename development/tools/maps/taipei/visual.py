@@ -1,10 +1,10 @@
-"""Map-local road and vegetation references for the Taipei skirmish."""
+"""Map-local road, vegetation and building references for tactical maps."""
 
 import hashlib
 from collections import Counter
 import json
 import struct
-from bake import OUT
+from bake import OUT, SOURCE, NAME
 from ndf_source import Builder
 from scenario_io import Edat, Ndf
 from formats import unpack_ndf, pack_ndf
@@ -12,6 +12,88 @@ from edat_create import create
 from surface import build_pages, tgv, bc1
 from PIL import Image
 import numpy as np
+import shapely as geo
+
+
+# Symmetric half-extents, rounded out across all three intact mesh LODs in
+# the stock Asian scenery packs. No resizing of the built-in models.
+BUILDINGS = {
+    "bureau_02": (1301, 3121),
+    "bureau_01": (1073, 1405),
+    "industry_batf": (1448, 1383),
+    "house_typec": (1303, 811),
+    "house_typef": (1476, 908),
+    "house_typeg": (1484, 908),
+    "industry_bati_04": (908, 566),
+}
+
+
+def city_buildings(raw, offsets):
+    """Match placements to full world coordinates and fit offices to their cells."""
+    scene = Ndf((SOURCE / "Items.sav").read_bytes())
+    positions = {}
+    cells = []
+    for link in scene.read(0)[0]["Items"]:
+        item = scene.read(link["ref"])[0]
+        if item.get("SurfaceSceneryDescriptor") == "Selection_Zone":
+            cells.append(geo.Polygon(np.asarray(item["Positions"])[:, :2]))
+        if item.get("SceneryDescriptor", "").startswith("Habitation_German_"):
+            # LBH translations are relative to page origins on a 20480-unit grid.
+            xy = np.array(item["AxeT"][:2])
+            key = tuple(xy % 20480)
+            assert key not in positions
+            positions[key] = (xy, item["AxeX"][:2])
+    centers = []
+    rotations = []
+    for at in offsets:
+        matrix = np.frombuffer(raw, "<f4", 12, at + 4).reshape(3, 4)
+        xy, axis = positions.pop(tuple(matrix[:2, 3].astype(float) % 20480))
+        assert np.allclose(axis, matrix[:2, 0])
+        centers.append(xy)
+        rotations.append(matrix[:2, :2])
+    assert not positions
+    xy = np.array(centers)
+    tree = geo.STRtree(cells)
+    own = tree.geometries[tree.nearest(geo.points(xy))]
+    assert geo.contains(own, geo.points(xy)).all()
+    choices = list(BUILDINGS)
+    sizes = np.array(list(BUILDINGS.values())) + 32
+    corners = sizes[:, None, :] * np.array([[-1, -1], [1, -1], [1, 1], [-1, 1]])
+    footprints = geo.polygons(
+        corners[None] @ np.array(rotations)[:, None].transpose(0, 1, 3, 2)
+        + xy[:, None, None, :]
+    )
+    fits = geo.contains(own[:, None], footprints)
+    # Reserve small buildings before placing long offices. A corner may lie
+    # inside the cell but still overlap a neighbour in that same cell.
+    neighbours = geo.STRtree(geo.points(xy))
+    nearby = neighbours.query(geo.points(xy), predicate="dwithin", distance=7000)
+    adj = [[] for _ in xy]
+    for i, j in nearby.T:
+        if i != j:
+            adj[i].append(j)
+    selected = np.full(len(xy), choices.index("industry_bati_04"))
+    assert fits[:, selected[0]].all()
+    for i, at in enumerate(offsets):
+        key = hashlib.sha256(raw[at + 4 : at + 52]).digest()
+        # Most sites use the two office sizes. Retain some smaller flat-roof
+        # buildings and homes, with a stable mix across repeated exports.
+        order = [1, 2, 3, 4, 5]
+        if key[0] < 46:
+            order.insert(0, order.pop(1))
+        elif key[0] < 82:
+            order.insert(0, order.pop(2 + key[1] % 3))
+        else:
+            order.insert(0, 0)
+        near = adj[i]
+        taken = footprints[near, selected[near]]
+        for slot in order:
+            if fits[i, slot] and not geo.intersects(footprints[i, slot], taken).any():
+                selected[i] = slot
+                break
+    final = footprints[np.arange(len(xy)), selected]
+    assert geo.STRtree(final).query(final, predicate="intersects").shape[1] == len(xy)
+    return [choices[i] for i in selected]
 
 
 def ground_material(b, n, folder):
@@ -26,13 +108,13 @@ def ground_material(b, n, folder):
     # Bright selector texels pick the FIRST detail in Red Dragon. Keep the
     # normal pairs in the same order so gravel does not light like grass.
     textures = {
-        "DetailSelector": folder + "Stickers/TaipeiCore_Soil.png",
+        "DetailSelector": folder + f"Stickers/{NAME}_Soil.png",
         "DiffuseDetail1": base + "Herbe_Details_2.png",
         "DiffuseDetail2": base + "TerreSable_Details4.png",
         "NormalMap": base + "light_noise_NM.png",
         "NormalMapDetail1": base + "Herbe_Details_2_NM.png",
         "NormalMapDetail2": base + "TerreSable_Details4_NM.png",
-        "OARTexture0": folder + "Stickers/TaipeiCore_Land.png",
+        "OARTexture0": folder + f"Stickers/{NAME}_Land.png",
     }
     floats = {}
     for value in (0.88, 40.0, 86016 / 1966080, 0.002):
@@ -100,7 +182,7 @@ def road_material(blob):
     ):
         if name == "OARTexture0":
             assert "/imported/map_" in old
-            b.strings[b.strings.index(old)] = folder + "Stickers/TaipeiCore_Road.png"
+            b.strings[b.strings.index(old)] = folder + f"Stickers/{NAME}_Road.png"
             continue
         b.strings[b.strings.index(old)] = folder + "Stickers/" + filename
     start, end = (v - n.object_offsets[1] for v in spans["Textures"])
@@ -129,10 +211,18 @@ def batches(data):
     pos, size, count = header[28:31]
     assert count == 3 and size == 12
     spans = list(struct.iter_unpack("<2H", data[pos : pos + size]))
-    assert spans[0][0] == 0 and spans[0][1] > 300
+    assert spans[0][0] == 0 and spans[0][1] > 0
     assert spans[1] == (spans[0][1], 1)
     assert spans[2][0] == spans[0][1] + 1 and sum(spans[2]) == header[27]
-    assert spans[2][1] > 10
+    assert spans[2][1] > 0
+    # Island maps have fewer batches. Check the group and assigned material
+    # of every draw instead of depending on the number of Taipei's batches.
+    assert header[21] in (2, 3)
+    for (start, n), expected in zip(spans, [(0, header[21] - 1), (1, 1), (2, 0)]):
+        assert all(
+            struct.unpack_from("<HH", data, header[31] + 12 * i) == expected
+            for i in range(start, start + n)
+        )
     return header, spans
 
 
@@ -295,7 +385,7 @@ def scenery(ed):
         changed.append([original, family, target])
     assert len(changed) == 14
     (OUT / "vegetation.json").write_text(json.dumps(changed, indent=2))
-    # Root scenery names, not paths to meshes. Each of these stock residential
+    # Root scenery names, not paths to meshes. Each of these stock building
     # descriptors selects its own normal, damaged and distance appearances.
     homes = [
         i
@@ -303,9 +393,7 @@ def scenery(ed):
         if names.get(s) in ("Habitation_German_01_A", "Habitation_German_01_D")
     ]
     assert len(homes) == 2
-    variants = ["house_type" + suffix for suffix in "abcdefgk"] + [
-        "house_typee_v%02d" % x for x in (1, 3, 4, 6, 10, 14)
-    ]
+    variants = list(BUILDINGS)
     spare = [
         i
         for i, s in enumerate(original_names)
@@ -315,18 +403,23 @@ def scenery(ed):
     assert len(slots) == len(variants)
     for i, name in zip(slots, variants):
         bind(i, name)
-    counts = Counter()
+    offsets = []
     for positions, words in placements:
         match = np.isin(words >> 13, homes) & ((words & 1) == 0)
         for at in positions[match]:
             assert struct.unpack_from("<I", raw, at)[0] & 8191 == 752
-            matrix = raw[at + 4 : at + 52]
-            choice = int.from_bytes(
-                hashlib.sha256(matrix).digest()[:4], "little"
-            ) % len(slots)
-            struct.pack_into("<I", raw, at, (slots[choice] << 13) | 752)
-            counts[variants[choice]] += 1
-    assert sum(counts.values()) == 3851 and len(counts) == len(variants)
+            offsets.append(int(at))
+    assigned = city_buildings(raw, offsets)
+    counts = Counter(assigned)
+    slot_by_name = dict(zip(variants, slots))
+    for at, name in zip(offsets, assigned):
+        struct.pack_into("<I", raw, at, (slot_by_name[name] << 13) | 752)
+    inventory = json.loads((SOURCE / "source.json").read_text())["inventory"]
+    expected = sum(
+        v for k, v in inventory.items() if k.startswith("Habitation_German_")
+    )
+    assert sum(counts.values()) == expected
+    assert counts["bureau_01"] + counts["bureau_02"] > expected / 2
     (OUT / "residences.json").write_text(json.dumps(counts, indent=2))
     return bytes(raw)
 

@@ -43,26 +43,30 @@ def check_order(mods):
         raise RuntimeError(f"Unexpected load order: {active!r}")
 
 
-def isolate_repack(mods, dist, output):
+def isolate_repack(mods, dist, output, raw_name=RAW):
     """Remove only the known Toolkit append, preserving the original prefix bytes."""
     order = mods / "load_order.txt"
     data = order.read_bytes()
     active = data.decode("utf-8-sig").splitlines()
     if active == ["ztz85iia_model_probe", MOD]:
         return None
-    if active != ["ztz85iia_model_probe", MOD, RAW]:
+    if raw_name not in (RAW, "rd_islands") or active != [
+        "ztz85iia_model_probe",
+        MOD,
+        raw_name,
+    ]:
         raise RuntimeError(f"Unexpected load order, left intact: {active!r}")
-    raw = mods / RAW
-    if raw.resolve() != mods.resolve() / RAW:
+    raw = mods / raw_name
+    if raw.resolve() != mods.resolve() / raw_name:
         raise RuntimeError("Refusing to move a redirected mod directory")
     manifest = (raw / "mod.json").read_bytes()
     meta = json.loads(manifest)
     if (
         manifest != (dist / "mod.json").read_bytes()
-        or meta.get("name") != RAW
+        or meta.get("name") != raw_name
         or meta.get("delivery") != "append"
     ):
-        raise RuntimeError("Unexpected standalone Taipei package, left intact")
+        raise RuntimeError("Unexpected standalone map package, left intact")
     folder = output / f"isolated-map-{time.time_ns()}"
     folder.mkdir()
     (folder / order.name).write_bytes(data)
@@ -76,11 +80,11 @@ def isolate_repack(mods, dist, output):
     finally:
         Path(staged.name).unlink(missing_ok=True)
     check_order(mods)
-    raw.rename(folder / RAW)
+    raw.rename(folder / raw_name)
     return folder
 
 
-def guard_repack():
+def guard_repack(raw_name=RAW, dist=DIST, output=OUT):
     """One-shot guard for the explicit Toolkit Repack step, never run by tests."""
     if (
         "wargame3.exe"
@@ -89,18 +93,18 @@ def guard_repack():
         ).lower()
     ):
         raise RuntimeError("Exit Red Dragon before repacking")
-    print("Waiting for one Taipei Core Repack. Keep this window open.", flush=True)
+    print(f"Waiting for one {raw_name} Repack. Keep this window open.", flush=True)
     deadline = time.monotonic() + 900
     while time.monotonic() < deadline:
         # The Toolkit writes the package and its registration in separate steps.
         if (
-            not (GAME / "mods" / RAW / "mod.json").is_file()
-            or not (DIST / "mod.json").is_file()
+            not (GAME / "mods" / raw_name / "mod.json").is_file()
+            or not (dist / "mod.json").is_file()
         ):
             time.sleep(0.25)
             continue
         time.sleep(0.5)
-        folder = isolate_repack(GAME / "mods", DIST, OUT)
+        folder = isolate_repack(GAME / "mods", dist, output, raw_name)
         if folder:
             print("Standalone map isolated:", folder)
             return
@@ -124,7 +128,7 @@ def merge_maps(current, converted):
     start = next(
         i for i, (a, b) in enumerate(zip(source.objects, base.objects)) if a != b
     )
-    assert len(source.objects) - start == 10 and "CampDyn_UB" in base.strings
+    assert "CampDyn_UB" in base.strings
     delta = len(base.objects) - start
     b = Builder(base)
     b.objects = list(base.objects)
@@ -134,10 +138,13 @@ def merge_maps(current, converted):
         return list(struct.unpack_from(f"<{size // 4}I", ndf.data, pos))
 
     new = [i for i in roots(source) if i >= start]
-    assert len(new) == 1 and source.read(new[0])[0]["Name"].startswith(
-        "scenario_import_"
+    assert new and len(source.objects) - start == 10 * len(new)
+    assert all(
+        source.read(i)[0]["Name"].startswith("scenario_import_")
+        and source.read(i)[0]["Name"] not in base.strings
+        for i in new
     )
-    b.topos = roots(base) + [new[0] + delta]
+    b.topos = roots(base) + [i + delta for i in new]
 
     def remap(raw, pos):
         typ = struct.unpack_from("<I", raw, pos)[0]
@@ -171,7 +178,8 @@ def merge_maps(current, converted):
         check.objects[: len(base.objects)] == base.objects
         and check.strings[: len(base.strings)] == base.strings
     )
-    assert check.read(b.topos[-1])[0]["Name"] == source.read(new[0])[0]["Name"]
+    for i in new:
+        assert check.read(i + delta)[0]["Name"] == source.read(i)[0]["Name"]
     for i in range(len(base.objects), len(check.objects)):
         assert all(
             len(base.objects) <= j < len(check.objects) for j in refs(check.read(i)[0])
@@ -179,7 +187,7 @@ def merge_maps(current, converted):
     return compressed_table(result)
 
 
-def register(base, converted):
+def register(base, converted, *, network=None, naval=False):
     # Keep the full active campaign graph. Copy just the new skirmish registration,
     # remapping its name and field numbers into the target table.
     n = Ndf(unpack_ndf(base)[0])
@@ -189,6 +197,7 @@ def register(base, converted):
         for i in range(len(src.objects))
         if src.cls(i) == SLOT
         and "scenario_import_" in src.read(i)[0].get("NetworkName", "")
+        and (network is None or src.read(i)[0]["NetworkName"] == network)
     ]
     assert len(new) == 1, new
     item = new[0]
@@ -239,6 +248,8 @@ def register(base, converted):
             val = struct.pack("<II", kind, b.string(meta[key])[1])
         elif key == "NbMaxPlayers":
             val = struct.pack("<II", 3, 6)
+        elif naval and key == "IsPlayableWithNavalUnitsAndTerrestrialUnits":
+            val = struct.pack("<IB", 0, 1)
         elif key in [
             "DefaultArgentInitial",
             "DefaultArgentInitialForIASkirmish",
@@ -261,7 +272,7 @@ def register(base, converted):
     return compressed_table(out), entry
 
 
-def add_opening(data):
+def add_opening(data, *, anchors=(WEST, EAST), prefix="Taipei", sea=(), water_z=None):
     from shoreline_naval import DATAMAP
 
     native = Scenario(
@@ -291,13 +302,13 @@ def add_opening(data):
             if native.cls(i) == cls
         )
         b.ensure_class(cls, [*donor, "AllocationPriority"])
-        for team, (x, y) in enumerate([WEST, EAST]):
+        for team, (x, y) in enumerate(anchors):
             for player in range(3):
                 # Stagger the three CV/FOB pairs within each team's home sector.
                 sx = x + (player - 1) * 170
                 sy = y + (100 if suffix == "StartingFOB" else -35)
                 pos = xy(sx, sy) + [starting[team][2]]
-                name = f"Taipei_{suffix}_{team}_{player}"
+                name = f"{prefix}_{suffix}_{team}_{player}"
                 idx = len(b.objects)
                 b.add(
                     "TGameDesignItem",
@@ -318,6 +329,39 @@ def add_opening(data):
                     },
                 )
                 entries.append(b.ref(idx, "TGameDesignItem"))
+    if sea:
+        from shoreline_naval import ADDON
+
+        assert len(sea) == 2 and water_z is not None
+        stock = Scenario(
+            Edat(DATAMAP).get(r"map\scenario\_2x2_port_wonsan\leveldesign.scenario")
+        ).ndf
+        donor = next(
+            stock.read(i)[0] for i in range(len(stock.objects)) if stock.cls(i) == ADDON
+        )
+        b.ensure_class(ADDON, donor)
+        for team, (x, y, angle) in enumerate(sea):
+            name = f"{prefix}_Sea_{team}"
+            idx = len(b.objects)
+            b.add(
+                "TGameDesignItem",
+                {
+                    "Position": (11, xy(x, y) + [water_z]),
+                    "Rotation": (5, angle),
+                    "Scale": (11, [1, 1, 1]),
+                    "AddOn": b.ref(idx + 1, ADDON),
+                },
+            )
+            b.add(
+                ADDON,
+                {
+                    "Name": b.string(name),
+                    "Ranking": b.string(donor["Ranking"]),
+                    "GUID": (26, uuid.uuid5(uuid.NAMESPACE_URL, name).bytes),
+                    "NumAlliance": (2, donor["NumAlliance"]),
+                },
+            )
+            entries.append(b.ref(idx, "TGameDesignItem"))
     cls = b.classes.index("TGameDesignItemList")
     prop = b.props[("TGameDesignItemList", "GameDesignItemList")]
     b.objects[0] = struct.pack("<II", cls, prop) + b.encode((17, entries))
@@ -542,8 +586,8 @@ def check(folder):
     return manifest
 
 
-def activate():
-    manifest = check(BUNDLE)
+def activate(bundle=BUNDLE, audit=check, receipts=OUT, *, expected=None):
+    manifest = audit(bundle)
     assert (
         "wargame3.exe"
         not in subprocess.check_output(
@@ -553,11 +597,20 @@ def activate():
     check_order(GAME / "mods")
     dest = GAME / "mods" / MOD
     record = CAMPAIGN / "installed.json"
+    record_before = sha(record)
     hashes = json.loads(record.read_text())
+    lost_maps = {k for k in hashes if k.startswith("Maps/WarGame/PC/map_")} - set(
+        manifest["packs"]
+    )
+    if lost_maps:
+        raise RuntimeError(f"Refusing to drop registered skirmish maps: {lost_maps}")
+    if expected is not None and expected != hashes:
+        raise RuntimeError("The installed package changed. Refresh and merge again.")
+    original = hashes.copy()
     steps = {}
     for key in manifest["packs"] + ["mod.json"]:
         path = dest / key
-        source = BUNDLE / key
+        source = bundle / key
         if path.exists():
             assert sha(path) == hashes[key], key
             if sha(path) == sha(source):
@@ -566,7 +619,7 @@ def activate():
             assert key.startswith("Maps/WarGame/PC/map_")
         steps[path] = source
         hashes[key] = sha(source)
-    receipt = OUT / f"install-{time.time_ns()}"
+    receipt = receipts / f"install-{time.time_ns()}"
     receipt.mkdir()
     saved = receipt / "next-installed.json"
     saved.write_text(json.dumps(hashes, indent=2))
@@ -585,12 +638,22 @@ def activate():
             temp = path.with_name(path.name + ".taipei-stage")
             shutil.copy2(source, temp)
             assert sha(source) == sha(temp)
+            # A parallel unit build can replace a shared archive independently.
+            # Never stage a stale copy on top of that publication.
+            if sha(record) != record_before:
+                raise RuntimeError("Installation record changed during publication")
+            if path != record:
+                key = path.relative_to(dest).as_posix()
+                if (sha(path) if path.exists() else None) != original.get(key):
+                    raise RuntimeError(f"Archive changed during publication: {path}")
             os.replace(temp, path)
             changed.append(path)
-        check(dest)
+        audit(dest)
         assert all(sha(p) == sha(f) for p, f in steps.items())
     except BaseException:
         for path in reversed(changed):
+            if not path.exists() or sha(path) != sha(steps[path]):
+                continue
             if path in prior:
                 shutil.copy2(prior[path], path)
             else:

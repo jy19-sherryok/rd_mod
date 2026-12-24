@@ -3,7 +3,7 @@
 from collections import Counter
 import json
 import struct
-from bake import OUT, GAME, NAME
+from bake import OUT, GAME, NAME, SOURCE
 import numpy as np
 import shapely as geo
 from mapinfo import chunks
@@ -11,7 +11,7 @@ from scenario_io import Edat, Ndf
 
 
 def source_roads():
-    ndf = Ndf((OUT / "Taipei/Items.sav").read_bytes())
+    ndf = Ndf((SOURCE / "Items.sav").read_bytes())
     roads = []
     for item in ndf.read(0)[0]["Items"]:
         if ndf.cls(item["ref"]) != "TSaveDescriptorItemPath":
@@ -51,13 +51,14 @@ def verify(archive=None):
     lines = geo.linestrings(points[edges])
     tree = geo.STRtree(lines)
     roads = source_roads()
-    metadata = json.loads((OUT / "Taipei/source.json").read_text())
+    metadata = json.loads((SOURCE / "source.json").read_text())
     scale = metadata["worldUnitsPerMeter"]
     details = []
     for i, bridge in enumerate(metadata["bridges"]):
-        p, q = (
+        axis = (
             np.array(bridge) + [metadata["insetXMetres"], metadata["insetYMetres"]]
         ) * scale
+        p, q = axis[0], axis[-1]
         # Check the entire exit to its first junction, not just the span.
         # Otherwise an older bake with identical bridge axes can pass.
         arms = []
@@ -69,7 +70,8 @@ def verify(archive=None):
                 )
             arm = roads.geometries[matches[0]]
             arms.append(geo.get_coordinates(arm.segmentize(10 * scale)))
-        samples = geo.points(np.vstack([np.linspace(p, q, 21), *arms]))
+        deck = geo.get_coordinates(geo.LineString(axis).segmentize(10 * scale))
+        samples = geo.points(np.vstack([deck, *arms]))
         near = tree.nearest(samples)
         errors = geo.distance(samples, lines[near]) / scale
         components = {parent(edges[k, 0]) for k in near}
@@ -78,8 +80,8 @@ def verify(archive=None):
                 index=i,
                 components=len(components),
                 on_main=components == {main},
-                max_error_m=float(errors[:21].max()),
-                approach_error_m=float(errors[21:].max()),
+                max_error_m=float(errors[: len(deck)].max()),
+                approach_error_m=float(errors[len(deck) :].max()),
             )
         )
     name = "converted" if archive else "source"

@@ -3,7 +3,7 @@
 import struct
 import sys
 from pathlib import Path
-from workspace import OUT
+from bake import OUT, SOURCE
 import cv2
 import numpy as np
 from PIL import Image
@@ -17,7 +17,7 @@ W, H = 6144, 4096
 def ground():
     from scenario_io import Ndf
 
-    n = Ndf((OUT / "Taipei/Items.sav").read_bytes())
+    n = Ndf((SOURCE / "Items.sav").read_bytes())
     masks = {
         key: np.zeros((H, W), dtype="u1")
         for key in ["trees", "town", "road", "airport", "bridge"]
@@ -49,10 +49,10 @@ def ground():
         elif desc == "Multiline_BridgeAsphaltRoad":
             cv2.polylines(masks["bridge"], [points], False, 255, 4, cv2.LINE_AA)
     # Map cover into the dry green / ochre range of the stock Asia maps.
-    z = np.asarray(Image.open(OUT / "Taipei/HeightMap.png")) * (686 / 65535)
+    z = np.asarray(Image.open(SOURCE / "HeightMap.png")) * (686 / 65535)
     elevation = cv2.resize(z.astype("f4"), (W, H), interpolation=cv2.INTER_LINEAR)
     wet = np.uint8(elevation < 35)
-    rgb = np.asarray(Image.open(OUT / "Taipei/Div_map.webp").convert("RGB"))
+    rgb = np.asarray(Image.open(SOURCE / "Div_map.webp").convert("RGB"))
     sat = np.asarray(Image.open(OUT / "satellite.jpg").convert("RGB"))
     sat = np.pad(sat, ((18, 18), (130, 130), (0, 0)), mode="reflect")
     tone = sat.astype("f4").mean(axis=2)
