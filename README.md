@@ -2,7 +2,16 @@
 
 当前 master 稳定基线为 **[v1.1.0](development/versioning/v1.1.0/RELEASE.md)**，对应本机运行时 **0.30.0-test-only**。保留原有 TEST 单位和编号，移除后续批量登记的 245 张中国兵牌及其专用资源。后续新增单位逐项实装、逐项验收。
 
-当前完整私人测试包为 `dist/RD0542.zip`，附同名 SHA-256 校验文件，包含 0.54.2-command-sleeves、三张遭遇战地图及 unfinished business 战役预览。控制器支持自动卸载已登记的旧版，恢复后再启用本版，无需逐级安装或另打补丁。参见[安装与多人测试说明](development/docs/FRIEND_TEST_PACKAGE.md)和[联机复查记录](development/docs/MP_050_AUDIT.md)。
+## RD0542 整合测试版
+
+从 [GitHub Release](https://github.com/jy19-sherryok/rd_mod/releases/tag/RD0542) 下载游戏包、独立编辑器和对应的 SHA-256 校验文件。
+
+- **RD0542.zip** 包含运行扩展 `0.54.2-command-sleeves`、Taipei Core、Kinmen、Penghu 三张遭遇战地图及 unfinished business 战役预览。已装旧版时，先用新控制器自动卸载旧版，恢复原版后再启用本版。详见[安装与多人测试说明](development/docs/FRIEND_TEST_PACKAGE.md)和[联机复查记录](development/docs/MP_050_AUDIT.md)。
+- **Brainstorm0542.zip** 可独立运行，包含 397 个实装平台、570 套挂载及电磁环境和步兵防护预览。详见 [Brainstorm 操作说明](modern%20data/brainstorm/README.md)。
+
+## 鸣谢
+
+感谢 **北京战锤俱乐部** 的支持。
 
 ## 战役开发
 
