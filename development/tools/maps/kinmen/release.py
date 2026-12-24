@@ -86,6 +86,74 @@ def table(data):
     return Ndf(unpack_ndf(data)[0])
 
 
+def kinmen_floor_key(maps):
+    stem = maps["kinmen"]["stem"]
+    return rf"pc\ndf\patchable\map\{stem}\mapconstante.ndfbin"
+
+
+def bridge_floor(data):
+    """Include the deck in ground queries without lifting the seabed to water level."""
+    n = table(data)
+    (multi,) = (
+        i for i in range(len(n.objects)) if n.cls(i) == "TMultiLayeredWorldFloor"
+    )
+    layers, spans = n.read(multi)
+    ground, objects, water = (
+        layers[k]["ref"] for k in ("LayerGround", "LayerObject", "LayerWater")
+    )
+    union = "TWorldFloorUnion"
+    terrain = ground
+    if n.cls(ground) == union:
+        terrain = n.read(ground)[0]["WorldFloorForBoundingBox"]["ref"]
+
+    for oid, surface in [(terrain, "terrain"), (objects, "objects"), (water, "water")]:
+        if n.cls(oid) != "TWorldFloorStreamedMeshKdTree":
+            raise ValueError(f"Unexpected {surface} floor in Kinmen")
+        loader = n.read(oid)[0]["LoaderForStreamedMeshKdTree"]["ref"]
+        name = n.read(loader)[0]["StreamedMeshKdTreeName"]
+        if name.lower() != f"datasmap:/output/occlusioninfo_{surface}only.kdt":
+            raise ValueError(f"Unexpected {surface} mesh in Kinmen: {name}")
+
+    kernel = n.read(terrain)[0]["KernelSizeForMatrixTangent"]
+    if ground != terrain:
+        if n.read(ground)[0] != {
+            "KernelSizeForMatrixTangent": kernel,
+            "WorldFloorForBoundingBox": {"ref": terrain},
+            "WorldFloorForGeometryClipping": {"ref": terrain},
+            "WorldFloors": [{"ref": terrain}, {"ref": objects}],
+        }:
+            raise ValueError("Unexpected ground union in Kinmen")
+        return data
+
+    # The camera's existing union also includes water and has a shared proxy.
+    # Give LayerGround its own two-input union. Retain all existing object IDs
+    # and the full list of top-level roots from the converted map.
+    b = d.Builder(n)
+    b.objects = list(n.objects)
+    offset, size = n.sections["TOPO"]
+    b.topos = [i for (i,) in struct.iter_unpack("<I", n.data[offset : offset + size])]
+    floor = b.ref(terrain, n.cls(terrain))
+    deck = b.ref(objects, n.cls(objects))
+    new = b.add(
+        union,
+        {
+            "KernelSizeForMatrixTangent": (5, kernel),
+            "WorldFloorForBoundingBox": floor,
+            "WorldFloorForGeometryClipping": floor,
+            "WorldFloors": (17, [floor, deck]),
+        },
+    )
+    start, end = (pos - n.object_offsets[multi] for pos in spans["LayerGround"])
+    raw = b.objects[multi]
+    assert raw[start:end] == b.encode(floor)
+    b.objects[multi] = raw[:start] + b.encode(b.ref(new, union)) + raw[end:]
+    result = d.compressed_table(b.emit())
+    check = table(result)
+    assert check.objects == b.objects
+    assert check.read(multi)[0] == {**layers, "LayerGround": {"ref": new}}
+    return result
+
+
 def info(files):
     n = table(files[r"pc\ndf\nonpatchable\mapinfo.ndfbin"])
     return {
@@ -410,6 +478,13 @@ def restyle():
             edits[row["scene"]] = new
     if edits:
         scenes.write(BUNDLE / d.REVISION / "DataMap.dat", edits)
+    name = d.REVISION + "/NDF_Win.dat"
+    archive = Edat(base / name)
+    key = kinmen_floor_key(load(STAGE / "maps.json"))
+    before = archive.get(key)
+    after = bridge_floor(before)
+    if after != before:
+        archive.write(BUNDLE / name, {key: after})
     audit(BUNDLE)
 
 
@@ -438,6 +513,8 @@ def merge():
     new = contents(imported() / f)
     old = contents(current / f)
     new.pop(d.GFX, None)
+    floor = kinmen_floor_key(maps)
+    new[floor] = bridge_floor(new[floor])
     for k, raw in new.items():
         if k == d.MENU:
             for r in maps.values():
@@ -535,6 +612,8 @@ def audit(folder):
                 a = next(a for a, row in maps.items() if row["scene"] == k)
                 world = Edat(folder / WORLD / (maps[a]["stem"] + ".dat"))
                 assert archive.get(k) == place_opening(a, old[k], world)
+            elif name == d.REVISION + "/NDF_Win.dat" and k == kinmen_floor_key(maps):
+                assert archive.get(k) == bridge_floor(old[k])
             elif k.endswith(r"localisation\maps.dic"):
                 assert dictionary(old[k]).items() <= dictionary(archive.get(k)).items()
             else:
@@ -542,6 +621,8 @@ def audit(folder):
         changes[name] = diff
     rev = folder / d.REVISION
     files = contents(rev / "NDF_Win.dat")
+    ground = files[kinmen_floor_key(maps)]
+    assert bridge_floor(ground) == ground
     menu = entries(files[d.MENU])
     assert len(menu) == 3 and set(menu) == set(info(files))
     assert files[d.GFX] == Edat(base / d.REVISION / "NDF_Win.dat").get(d.GFX)

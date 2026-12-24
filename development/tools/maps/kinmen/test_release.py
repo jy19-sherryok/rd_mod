@@ -19,6 +19,41 @@ class Exports(unittest.TestCase):
     def setUpClass(cls):
         cls.maps = r.load(r.STAGE / "maps.json")
 
+    def test_kinmen_bridge_ground_only(self):
+        key = r.kinmen_floor_key(self.maps)
+        raw = r.Edat(r.imported() / "NDF_Win.dat").get(key)
+        cooked = r.Edat(r.BUNDLE / r.d.REVISION / "NDF_Win.dat").get(key)
+        self.assertEqual(r.bridge_floor(raw), cooked)
+        self.assertEqual(r.bridge_floor(cooked), cooked)
+        old, new = r.table(raw), r.table(cooked)
+        self.assertEqual(len(new.objects), len(old.objects) + 1)
+        changed = [i for i, obj in enumerate(old.objects) if new.objects[i] != obj]
+        self.assertEqual(len(changed), 1)
+        multi = changed[0]
+        self.assertEqual(new.cls(multi), "TMultiLayeredWorldFloor")
+        before, after = old.read(multi)[0], new.read(multi)[0]
+        union = after["LayerGround"]["ref"]
+        self.assertEqual(union, len(old.objects))
+        self.assertEqual(new.cls(union), "TWorldFloorUnion")
+        self.assertEqual({**after, "LayerGround": before["LayerGround"]}, before)
+        self.assertEqual(
+            new.read(union)[0]["WorldFloors"],
+            [before["LayerGround"], before["LayerObject"]],
+        )
+        for section in ("TOPO", "IMPR", "EXPR"):
+            a, size = old.sections[section]
+            b, length = new.sections[section]
+            self.assertEqual(old.data[a : a + size], new.data[b : b + length])
+
+        # Reject a ground union containing water even if all mesh loaders exist.
+        broken = bytearray(new.data)
+        start, end = new.read(union)[1]["WorldFloors"]
+        a, b = new.read(multi)[1]["LayerWater"]
+        self.assertEqual(end - start, 8 + 2 * (b - a))
+        broken[end - (b - a) : end] = new.data[a:b]
+        with self.assertRaisesRegex(ValueError, "ground union"):
+            r.bridge_floor(r.d.compressed_table(broken))
+
     def test_world_directory_and_navigation(self):
         for area, row in self.maps.items():
             with self.subTest(area=area):
