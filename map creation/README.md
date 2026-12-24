@@ -46,7 +46,7 @@ python -B development/tools/maps/kinmen/test_islands.py
 
 ### 发布岛图与更新三图建筑
 
-以下命令从仓库根目录运行。**三张图已同时安装时**，用下列步骤更新建筑引用、岛图归档目录、预置开局位置和[金门大桥行驶高度](../development/docs/combat_map_creation.md#金门大桥行驶高度)。第一步以当前安装清单为基准生成独立候选包。测试通过后，关闭游戏再单独执行安装和回读。若期间其他人发布了单位数据，重新从 `restyle` 开始。此操作不导入新的地形和道路。
+以下命令从仓库根目录运行。**三张图已同时安装时**，用下列步骤更新建筑引用、岛图归档目录、预置开局位置和[三张地图的桥面行驶高度](../map_creation.md#车辆沿桥下沉)。第一步以当前安装清单为基准生成独立候选包。测试通过后，关闭游戏再单独执行安装和回读。若期间其他人发布了单位数据，重新从 `restyle` 开始。此操作不导入新的地形和道路。如果只需更新桥面高度查询，将第一步的 `restyle` 换成 `bridges`。
 
 ```powershell
 $release = "development/tools/maps/kinmen/release.py"

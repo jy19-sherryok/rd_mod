@@ -11,6 +11,7 @@ import shapely as geo
 
 import release as r
 import visual
+import decks
 
 
 @unittest.skipUnless((r.BUNDLE / "mod.json").exists(), "local combined maps required")
@@ -19,14 +20,24 @@ class Exports(unittest.TestCase):
     def setUpClass(cls):
         cls.maps = r.load(r.STAGE / "maps.json")
 
-    def test_kinmen_bridge_ground_only(self):
-        key = r.kinmen_floor_key(self.maps)
-        raw = r.Edat(r.imported() / "NDF_Win.dat").get(key)
-        cooked = r.Edat(r.BUNDLE / r.d.REVISION / "NDF_Win.dat").get(key)
-        self.assertEqual(r.bridge_floor(raw), cooked)
-        self.assertEqual(r.bridge_floor(cooked), cooked)
+    def test_bridge_ground_only(self):
+        islands = r.Edat(r.imported() / "NDF_Win.dat")
+        taipei = r.Edat(next(r.d.DIST.glob("*/NDF_Win.dat")))
+        combined = r.Edat(r.BUNDLE / r.d.REVISION / "NDF_Win.dat")
+        keys = r.floor_keys(self.maps)
+        self.assertEqual(set(keys), {"taipei", "kinmen", "penghu-core"})
+        for area, key in keys.items():
+            with self.subTest(area=area):
+                source = taipei if area == "taipei" else islands
+                self.check_bridge_floor(area, source.get(key), combined.get(key))
+
+    def check_bridge_floor(self, area, raw, cooked):
+        self.assertEqual(r.bridge_table(area, raw), cooked)
+        self.assertEqual(r.bridge_table(area, r.d.bridge_floor(raw)), cooked)
+        self.assertEqual(r.bridge_table(area, cooked), cooked)
         old, new = r.table(raw), r.table(cooked)
-        self.assertEqual(len(new.objects), len(old.objects) + 1)
+        extras = decks.NAMES if area == "penghu-core" else ()
+        self.assertEqual(len(new.objects), len(old.objects) + 1 + 2 * len(extras))
         changed = [i for i, obj in enumerate(old.objects) if new.objects[i] != obj]
         self.assertEqual(len(changed), 1)
         multi = changed[0]
@@ -36,10 +47,19 @@ class Exports(unittest.TestCase):
         self.assertEqual(union, len(old.objects))
         self.assertEqual(new.cls(union), "TWorldFloorUnion")
         self.assertEqual({**after, "LayerGround": before["LayerGround"]}, before)
-        self.assertEqual(
-            new.read(union)[0]["WorldFloors"],
-            [before["LayerGround"], before["LayerObject"]],
-        )
+        layers = new.read(union)[0]["WorldFloors"]
+        self.assertEqual(layers[:2], [before["LayerGround"], before["LayerObject"]])
+        for name, link in zip(extras, layers[2:], strict=True):
+            self.assertEqual(new.cls(link["ref"]), "TWorldFloorStreamedMeshKdTree")
+            obj = new.read(link["ref"])[0]
+            self.assertEqual(obj["WaterHeight"], 0)
+            ref = obj["LoaderForStreamedMeshKdTree"]["ref"]
+            loader = new.read(ref)[0]
+            self.assertEqual(
+                loader["StreamedMeshKdTreeName"],
+                "DatasMap:/output/occlusioninfo_" + name,
+            )
+            self.assertFalse(loader["AllowFileNotPresent"])
         for section in ("TOPO", "IMPR", "EXPR"):
             a, size = old.sections[section]
             b, length = new.sections[section]
@@ -49,10 +69,37 @@ class Exports(unittest.TestCase):
         broken = bytearray(new.data)
         start, end = new.read(union)[1]["WorldFloors"]
         a, b = new.read(multi)[1]["LayerWater"]
-        self.assertEqual(end - start, 8 + 2 * (b - a))
+        self.assertEqual(end - start, 8 + len(layers) * (b - a))
         broken[end - (b - a) : end] = new.data[a:b]
         with self.assertRaisesRegex(ValueError, "ground union"):
-            r.bridge_floor(r.d.compressed_table(broken))
+            r.bridge_table(area, r.d.compressed_table(broken))
+
+    def test_missing_penghu_spans(self):
+        area = "penghu-core"
+        source = r.load(r.BUILD / area / "Penghu/source.json")
+        path = r.WORLD + "/" + self.maps[area]["stem"] + ".dat"
+        original = r.Edat(r.DIST / path)
+        world = r.Edat(r.BUNDLE / path)
+        self.assertEqual(original.get(decks.OBJECTS), world.get(decks.OBJECTS))
+        self.assertIs(r.bridge_world(area, world), world)
+        for name, span in decks.spans(source).items():
+            verts = decks.vertices(world.get(decks.PREFIX + name))
+            np.testing.assert_allclose(verts[:, 2], 9531)
+            faces = [
+                geo.Polygon(verts[list(idx), :2]) for idx in [(0, 1, 2), (1, 0, 3)]
+            ]
+            self.assertTrue(all(f.exterior.is_ccw for f in faces))
+            a = geo.union_all(faces)
+            self.assertTrue(
+                a.covers(geo.LineString(span).buffer(1000, cap_style="flat"))
+            )
+            self.assertTrue(
+                geo.LineString(span).buffer(1076, cap_style="square").covers(a)
+            )
+        with self.assertRaisesRegex(ValueError, "rebake"):
+            decks.mesh(b"", span)
+        with self.assertRaisesRegex(ValueError, "geometry"):
+            decks.spans({**source, "insetXMetres": source["insetXMetres"] + 1})
 
     def test_world_directory_and_navigation(self):
         for area, row in self.maps.items():
@@ -60,12 +107,13 @@ class Exports(unittest.TestCase):
                 name = row["stem"] + ".dat"
                 source = r.Edat(r.DIST / r.WORLD / name)
                 actual = r.Edat(r.BUNDLE / r.WORLD / name)
-                r.check_world(source, actual)
+                expected = r.bridge_world(area, source)
+                r.check_world(expected, actual)
                 # A flattened directory can round-trip every entry and still turn
                 # the terrain solid blue. Guard the directory itself as well.
                 with patch.object(actual, "index_size", actual.index_size - 1):
                     with self.assertRaisesRegex(AssertionError, "directory"):
-                        r.check_world(source, actual)
+                        r.check_world(expected, actual)
 
                 def paths(ed):
                     return {

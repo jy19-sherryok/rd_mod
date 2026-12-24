@@ -121,6 +121,73 @@ def compressed_table(data):
     return packed
 
 
+def floor_key(stem):
+    return rf"pc\ndf\patchable\map\{stem}\mapconstante.ndfbin"
+
+
+def bridge_floor(data):
+    """Include the deck in ground queries without lifting the seabed to water level."""
+    n = Ndf(unpack_ndf(data)[0])
+    (multi,) = (
+        i for i in range(len(n.objects)) if n.cls(i) == "TMultiLayeredWorldFloor"
+    )
+    layers, spans = n.read(multi)
+    ground, objects, water = (
+        layers[k]["ref"] for k in ("LayerGround", "LayerObject", "LayerWater")
+    )
+    union = "TWorldFloorUnion"
+    terrain = ground
+    if n.cls(ground) == union:
+        terrain = n.read(ground)[0]["WorldFloorForBoundingBox"]["ref"]
+
+    for oid, surface in [(terrain, "terrain"), (objects, "objects"), (water, "water")]:
+        if n.cls(oid) != "TWorldFloorStreamedMeshKdTree":
+            raise ValueError(f"Unexpected {surface} floor")
+        loader = n.read(oid)[0]["LoaderForStreamedMeshKdTree"]["ref"]
+        name = n.read(loader)[0]["StreamedMeshKdTreeName"]
+        if name.lower() != f"datasmap:/output/occlusioninfo_{surface}only.kdt":
+            raise ValueError(f"Unexpected {surface} mesh: {name}")
+
+    kernel = n.read(terrain)[0]["KernelSizeForMatrixTangent"]
+    if ground != terrain:
+        if n.read(ground)[0] != {
+            "KernelSizeForMatrixTangent": kernel,
+            "WorldFloorForBoundingBox": {"ref": terrain},
+            "WorldFloorForGeometryClipping": {"ref": terrain},
+            "WorldFloors": [{"ref": terrain}, {"ref": objects}],
+        }:
+            raise ValueError("Unexpected ground union")
+        return data
+
+    # The camera's existing union also includes water and has a shared proxy.
+    # Give LayerGround its own two-input union. Retain all existing object IDs
+    # and the full list of top-level roots from the converted map.
+    b = Builder(n)
+    b.objects = list(n.objects)
+    offset, size = n.sections["TOPO"]
+    b.topos = [i for (i,) in struct.iter_unpack("<I", n.data[offset : offset + size])]
+    floor = b.ref(terrain, n.cls(terrain))
+    deck = b.ref(objects, n.cls(objects))
+    new = b.add(
+        union,
+        {
+            "KernelSizeForMatrixTangent": (5, kernel),
+            "WorldFloorForBoundingBox": floor,
+            "WorldFloorForGeometryClipping": floor,
+            "WorldFloors": (17, [floor, deck]),
+        },
+    )
+    start, end = (pos - n.object_offsets[multi] for pos in spans["LayerGround"])
+    raw = b.objects[multi]
+    assert raw[start:end] == b.encode(floor)
+    b.objects[multi] = raw[:start] + b.encode(b.ref(new, union)) + raw[end:]
+    result = compressed_table(b.emit())
+    check = Ndf(unpack_ndf(result)[0])
+    assert check.objects == b.objects
+    assert check.read(multi)[0] == {**layers, "LayerGround": {"ref": new}}
+    return result
+
+
 def merge_maps(current, converted):
     base = Ndf(unpack_ndf(current)[0])
     source = Ndf(unpack_ndf(converted)[0])
@@ -398,7 +465,10 @@ def assemble():
         ar = Edat(path)
         return {k: ar.get(k) for k in ar.entries}
 
+    (world_file,) = (DIST / "Maps/WarGame/PC").glob("map_*.dat")
     files = contents(p)
+    floor = floor_key(world_file.stem)
+    files[floor] = bridge_floor(files[floor])
     files.pop(GFX, None)
     assert all("map" in k or "scenario" in k or k == MENU for k in files)
     active = Edat(UB / "NDF_Win.dat")
@@ -440,16 +510,14 @@ def assemble():
         count += len(additions)
     assert count
     create(folder / p.name, contents(UB / p.name) | files, p)
-    maps = list((DIST / "Maps/WarGame/PC").glob("map_*.dat"))
-    assert len(maps) == 1
-    world = maps[0].relative_to(DIST)
+    world = world_file.relative_to(DIST)
     (BUNDLE / world).parent.mkdir(exist_ok=True, parents=True)
     from visual import apply, minimap
 
-    road = apply(maps[0], BUNDLE / world)
+    road = apply(world_file, BUNDLE / world)
     for file in ["ZZ_1.dat", "ZZ_2.dat"]:
         archive = Edat(dist / file)
-        assert archive.entries and all(maps[0].stem in k for k in archive.entries)
+        assert archive.entries and all(world_file.stem in k for k in archive.entries)
         if file == "ZZ_2.dat":
             minimap(dist / file, folder / file, road)
         else:
@@ -548,6 +616,8 @@ def check(folder):
     path = folder / next(
         k for k in manifest["packs"] if k.startswith("Maps/WarGame/PC/map_")
     )
+    floor = a.get(floor_key(path.stem))
+    assert bridge_floor(floor) == floor
     world = Edat(path)
     raw = world.get(r"output\occlusioninfo_wateronly.kdt")
     table = struct.unpack_from("<Q", raw, 16)[0]

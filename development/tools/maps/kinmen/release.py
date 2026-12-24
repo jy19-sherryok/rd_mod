@@ -22,6 +22,7 @@ from scenario_io import Edat, Ndf, Scenario, read_areas
 from formats import unpack_ndf, dictionary, extend_dictionary
 from edat_create import create
 import numpy as np
+import decks
 
 BUILD = ROOT / "map creation/build"
 STAGE = BUILD / "island-release"
@@ -86,72 +87,68 @@ def table(data):
     return Ndf(unpack_ndf(data)[0])
 
 
-def kinmen_floor_key(maps):
-    stem = maps["kinmen"]["stem"]
-    return rf"pc\ndf\patchable\map\{stem}\mapconstante.ndfbin"
+def floor_keys(maps):
+    """Only the two island imports and the dedicated Taipei Core export."""
+    (taipei,) = (d.DIST / WORLD).glob("map_*.dat")
+    keys = {"taipei": d.floor_key(taipei.stem)}
+    keys.update({area: d.floor_key(maps[area]["stem"]) for area in TITLES})
+    if len(set(keys.values())) != len(keys):
+        raise ValueError("Duplicate map constant paths")
+    return keys
 
 
-def bridge_floor(data):
-    """Include the deck in ground queries without lifting the seabed to water level."""
-    n = table(data)
+def bridge_table(area, data):
+    if area != "penghu-core":
+        return d.bridge_floor(data)
+    # Only augment the matching converter output or its validated two-layer version.
+    source = Edat(imported() / "NDF_Win.dat").get(
+        floor_keys(load(STAGE / "maps.json"))[area]
+    )
+    joined = d.bridge_floor(source)
+    n = table(joined)
     (multi,) = (
         i for i in range(len(n.objects)) if n.cls(i) == "TMultiLayeredWorldFloor"
     )
-    layers, spans = n.read(multi)
-    ground, objects, water = (
-        layers[k]["ref"] for k in ("LayerGround", "LayerObject", "LayerWater")
-    )
-    union = "TWorldFloorUnion"
-    terrain = ground
-    if n.cls(ground) == union:
-        terrain = n.read(ground)[0]["WorldFloorForBoundingBox"]["ref"]
-
-    for oid, surface in [(terrain, "terrain"), (objects, "objects"), (water, "water")]:
-        if n.cls(oid) != "TWorldFloorStreamedMeshKdTree":
-            raise ValueError(f"Unexpected {surface} floor in Kinmen")
-        loader = n.read(oid)[0]["LoaderForStreamedMeshKdTree"]["ref"]
-        name = n.read(loader)[0]["StreamedMeshKdTreeName"]
-        if name.lower() != f"datasmap:/output/occlusioninfo_{surface}only.kdt":
-            raise ValueError(f"Unexpected {surface} mesh in Kinmen: {name}")
-
-    kernel = n.read(terrain)[0]["KernelSizeForMatrixTangent"]
-    if ground != terrain:
-        if n.read(ground)[0] != {
-            "KernelSizeForMatrixTangent": kernel,
-            "WorldFloorForBoundingBox": {"ref": terrain},
-            "WorldFloorForGeometryClipping": {"ref": terrain},
-            "WorldFloors": [{"ref": terrain}, {"ref": objects}],
-        }:
-            raise ValueError("Unexpected ground union in Kinmen")
-        return data
-
-    # The camera's existing union also includes water and has a shared proxy.
-    # Give LayerGround its own two-input union. Retain all existing object IDs
-    # and the full list of top-level roots from the converted map.
+    union = n.read(multi)[0]["LayerGround"]["ref"]
+    refs = [link["ref"] for link in n.read(union)[0]["WorldFloors"]]
     b = d.Builder(n)
     b.objects = list(n.objects)
-    offset, size = n.sections["TOPO"]
-    b.topos = [i for (i,) in struct.iter_unpack("<I", n.data[offset : offset + size])]
-    floor = b.ref(terrain, n.cls(terrain))
-    deck = b.ref(objects, n.cls(objects))
-    new = b.add(
-        union,
-        {
-            "KernelSizeForMatrixTangent": (5, kernel),
-            "WorldFloorForBoundingBox": floor,
-            "WorldFloorForGeometryClipping": floor,
-            "WorldFloors": (17, [floor, deck]),
-        },
-    )
-    start, end = (pos - n.object_offsets[multi] for pos in spans["LayerGround"])
-    raw = b.objects[multi]
-    assert raw[start:end] == b.encode(floor)
-    b.objects[multi] = raw[:start] + b.encode(b.ref(new, union)) + raw[end:]
-    result = d.compressed_table(b.emit())
-    check = table(result)
-    assert check.objects == b.objects
-    assert check.read(multi)[0] == {**layers, "LayerGround": {"ref": new}}
-    return result
+    pos, size = n.sections["TOPO"]
+    b.topos = list(struct.unpack_from(f"<{size // 4}I", n.data, pos))
+    layers = [b.ref(i, n.cls(i)) for i in refs]
+    existing = b.encode((17, layers))
+    for name in decks.NAMES:
+        loader = "TStreamedMeshKdTreeLoader"
+        key = b.string("DatasMap:/output/occlusioninfo_" + name, 28)
+        index = b.add(
+            loader, {"AllowFileNotPresent": (0, False), "StreamedMeshKdTreeName": key}
+        )
+        cls = n.cls(refs[1])
+        surface = b.add(
+            cls,
+            {
+                "KernelSizeForMatrixTangent": (
+                    5,
+                    n.read(union)[0]["KernelSizeForMatrixTangent"],
+                ),
+                "LoaderForStreamedMeshKdTree": b.ref(index, loader),
+                "WaterHeight": (5, 0.0),
+            },
+        )
+        layers.append(b.ref(surface, cls))
+    assert b.objects[union].endswith(existing)
+    b.objects[union] = b.objects[union][: -len(existing)] + b.encode((17, layers))
+    updated = d.compressed_table(b.emit())
+    if data not in (source, joined, updated):
+        raise ValueError("Unexpected Penghu ground union or map constants")
+    return updated
+
+
+def bridge_world(area, world):
+    if area != "penghu-core":
+        return world
+    source = load(BUILD / area / PROJECTS[area][2] / "source.json")
+    return decks.with_decks(world, source)
 
 
 def info(files):
@@ -325,9 +322,9 @@ def render():
     donor = d.GAME / WORLD / "_3x2_Haenam_v11.dat"
     coarse = path(Edat(donor).get(NAV), 0)
     assert struct.unpack_from("<f", coarse.payload, 12)[0] == 1966080
-    world = Edat(target)
+    world = bridge_world(AREA, Edat(target))
     world.write(target, {NAV: replace_path(world.get(NAV), coarse)})
-    check_world(Edat(src), Edat(target))
+    check_world(bridge_world(AREA, Edat(src)), Edat(target))
     verify(target)
     scenario = Edat(imported() / "DataMap.dat").get(record["scene"])
     scenario = d.add_opening(
@@ -410,8 +407,8 @@ def restyle_world():
     else:
         source = DIST / WORLD / (load(STAGE / "maps.json")[AREA]["stem"] + ".dat")
     key = WORLD + "/" + source.name
-    native = Edat(source)
-    installed = Edat(snapshot() / key)
+    native = bridge_world(AREA, Edat(source))
+    installed = bridge_world(AREA, Edat(snapshot() / key))
     assert installed.entries.keys() == native.entries.keys()
     before = installed.get(SCENERY)
     original = native.get(SCENERY)
@@ -462,12 +459,39 @@ def restyle_world():
     print(AREA, counts, flush=True)
 
 
-def restyle():
+def stage_current():
     base = refresh()
     manifest = load(base / "mod.json")
     for p in manifest["packs"] + ["mod.json"]:
         (BUNDLE / p).parent.mkdir(exist_ok=True, parents=True)
         shutil.copy2(base / p, BUNDLE / p)
+    name = d.REVISION + "/NDF_Win.dat"
+    archive = Edat(base / name)
+    edits = {}
+    maps = load(STAGE / "maps.json")
+    for area, key in floor_keys(maps).items():
+        before = archive.get(key)
+        after = bridge_table(area, before)
+        if after != before:
+            edits[key] = after
+    if edits:
+        archive.write(BUNDLE / name, edits)
+    area = "penghu-core"
+    path = Path(WORLD) / (maps[area]["stem"] + ".dat")
+    current = Edat(base / path)
+    patched = bridge_world(area, current)
+    if patched is not current:
+        (BUNDLE / path).write_bytes(patched.data)
+    published = BUILD / area / "publish" / path.name
+    if not published.exists() or d.sha(published) != d.sha(BUNDLE / path):
+        if published.exists() and d.sha(published) != d.sha(base / path):
+            raise ValueError("Penghu publish directory has a different map build")
+        shutil.copy2(BUNDLE / path, published)
+    return base
+
+
+def restyle():
+    base = stage_current()
     for a in ["taipei", *TITLES]:
         run(a, "restyle-world")
     scenes = Edat(base / d.REVISION / "DataMap.dat")
@@ -478,13 +502,6 @@ def restyle():
             edits[row["scene"]] = new
     if edits:
         scenes.write(BUNDLE / d.REVISION / "DataMap.dat", edits)
-    name = d.REVISION + "/NDF_Win.dat"
-    archive = Edat(base / name)
-    key = kinmen_floor_key(load(STAGE / "maps.json"))
-    before = archive.get(key)
-    after = bridge_floor(before)
-    if after != before:
-        archive.write(BUNDLE / name, {key: after})
     audit(BUNDLE)
 
 
@@ -513,8 +530,6 @@ def merge():
     new = contents(imported() / f)
     old = contents(current / f)
     new.pop(d.GFX, None)
-    floor = kinmen_floor_key(maps)
-    new[floor] = bridge_floor(new[floor])
     for k, raw in new.items():
         if k == d.MENU:
             for r in maps.values():
@@ -527,6 +542,8 @@ def merge():
         else:
             assert k not in old and ("map" in k or "scenario" in k), k
             old[k] = raw
+    for area, key in floor_keys(maps).items():
+        old[key] = bridge_table(area, old[key])
     create(final / f, old, current / f)
     for f in ["DataMap.dat", "ZZ_1.dat", "ZZ_2.dat"]:
         old = contents(current / f)
@@ -579,11 +596,13 @@ def merge():
 def audit(folder):
     base = snapshot()
     maps = load(STAGE / "maps.json")
+    floors = {key: area for area, key in floor_keys(maps).items()}
     manifest = load(folder / "mod.json")
     assert manifest == load(BUNDLE / "mod.json")
     # Include every original entry in the comparison, including the latest infantry
     # records, unit dictionaries, Taipei, and any unrelated campaign content.
     changes = {}
+    added_meshes = {}
     for name in manifest["packs"]:
         p = folder / name
         assert d.sha(p) == d.sha(BUNDLE / name), name
@@ -604,6 +623,15 @@ def audit(folder):
         if not (base / name).exists():
             continue
         old = contents(base / name)
+        if name.startswith(WORLD + "/map_"):
+            prior = Edat(base / name)
+            if name == WORLD + "/" + maps["penghu-core"]["stem"] + ".dat":
+                prior = bridge_world("penghu-core", prior)
+            assert prior.entries.keys() == archive.entries.keys()
+            extra = sorted(archive.entries.keys() - old.keys())
+            if extra:
+                assert all(archive.get(k) == prior.get(k) for k in extra)
+                added_meshes[name] = extra
         diff = [k for k, v in old.items() if archive.get(k) != v]
         for k in diff:
             if name.startswith(WORLD + "/map_"):
@@ -612,8 +640,8 @@ def audit(folder):
                 a = next(a for a, row in maps.items() if row["scene"] == k)
                 world = Edat(folder / WORLD / (maps[a]["stem"] + ".dat"))
                 assert archive.get(k) == place_opening(a, old[k], world)
-            elif name == d.REVISION + "/NDF_Win.dat" and k == kinmen_floor_key(maps):
-                assert archive.get(k) == bridge_floor(old[k])
+            elif name == d.REVISION + "/NDF_Win.dat" and k in floors:
+                assert archive.get(k) == bridge_table(floors[k], old[k])
             elif k.endswith(r"localisation\maps.dic"):
                 assert dictionary(old[k]).items() <= dictionary(archive.get(k)).items()
             else:
@@ -621,8 +649,8 @@ def audit(folder):
         changes[name] = diff
     rev = folder / d.REVISION
     files = contents(rev / "NDF_Win.dat")
-    ground = files[kinmen_floor_key(maps)]
-    assert bridge_floor(ground) == ground
+    for key, area in floors.items():
+        assert bridge_table(area, files[key]) == files[key], key
     menu = entries(files[d.MENU])
     assert len(menu) == 3 and set(menu) == set(info(files))
     assert files[d.GFX] == Edat(base / d.REVISION / "NDF_Win.dat").get(d.GFX)
@@ -646,7 +674,8 @@ def audit(folder):
             BUILD / a / "publish" / (r["stem"] + ".dat")
         )
         world = Edat(folder / WORLD / (r["stem"] + ".dat"))
-        check_world(Edat(DIST / WORLD / (r["stem"] + ".dat")), world)
+        assert bridge_world(a, world) is world
+        check_world(bridge_world(a, Edat(DIST / WORLD / (r["stem"] + ".dat"))), world)
         assert place_opening(a, dm[r["scene"]], world) == dm[r["scene"]]
     print(
         "Verified",
@@ -654,9 +683,14 @@ def audit(folder):
         list(TITLES.values()),
         "and Taipei. Old entries changed:",
         changes,
+        "Added map meshes:",
+        added_meshes,
         flush=True,
     )
-    save(STAGE / "audit.json", dict(folder=str(folder), changes=changes, maps=maps))
+    save(
+        STAGE / "audit.json",
+        dict(folder=str(folder), changes=changes, added_meshes=added_meshes, maps=maps),
+    )
     return manifest
 
 
@@ -676,6 +710,9 @@ if __name__ == "__main__":
         render()
     elif cmd == "merge":
         merge()
+    elif cmd == "bridges":
+        stage_current()
+        audit(BUNDLE)
     elif cmd == "restyle":
         restyle()
     elif cmd == "restyle-world":
