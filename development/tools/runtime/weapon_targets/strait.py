@@ -739,7 +739,7 @@ def layout(e,s,m,clone,module,key):
     m['ApparenceModel']=module(example['ref'],'appearance',Depiction=ref(clone(dep,'depiction',DepictionTemplate=ref(graph))))
     m.pop('MissileCarriage',None)
 def verify(d,r,stage):
-    from weapon_targets.china import dictionary
+    from weapon_targets.china import dictionary, menu_name
     from weapon_targets.c625 import appearance,mesh
     from weapon_targets.card_rows import purchase_rows
     from weapon_targets.apron import gear_file
@@ -779,7 +779,7 @@ def verify(d,r,stage):
         assert u['Factory']==(14 if c['branch']=='AA' else BRANCH[c['branch']]),c['code']
         assert all(u['ShowInMenu']) and serial[c['serializer_id']]=={'ref':uid}
         from weapon_targets.ew_balance import display
-        assert all(lang[bytes.fromhex(c['name_token'])].decode('utf-16le')==display(r,c['name_token'],' '+c['name']) for lang in languages),c['code']
+        assert all(lang[bytes.fromhex(c['name_token'])].decode('utf-16le')==display(r,c['name_token'],menu_name(c['name'], mods)) for lang in languages),c['code']
         if c['nation']=='SA':
             assert d.read(u['TextureMotherCountryForInterface']['ref'])['FileName'].endswith('ROC_FLAG.png')
         strait_stores.verify(d,c)

@@ -9,6 +9,53 @@ from batch46_checks import audit
 local=WS.parent/'people/local'
 base=np.load(local/'base.npz')
 keys={'TARM':'TWHEAVY','TLIT':'TWLIGHT','UARM':'HEAVY','ULIT':'LIGHT','UMAR':'MAR','USOF':'SOF'}
+
+
+def sleeves():
+    """Close each native sleeve under the vest, without the donor's torso flaps."""
+    from squad_body import shells
+
+    bv, bf = base['v'], base['f']
+    shell = np.isin(np.arange(len(bv)), shells(bv, bf)[0])
+    arms = shell & (abs(bv[:, 2]) > .285) & (bv[:, 1] > 2.63) & (bv[:, 1] < 3.29)
+    faces = bf[arms[bf].any(1)]
+    # The nine-edge seams precede the shoulder on both sides of this bind pose.
+    faces = faces[abs(bv[faces, 2].mean(1)) > .43]
+    ref = np.load(local / 'S02191.npz')
+    mask = np.flatnonzero(ref['weights'][:, [21, 23]].sum(1) < .01)
+    points, idx = np.unique(bv[faces].reshape(-1, 3), axis=0, return_inverse=True)
+    dist, index = cKDTree(ref['v'][mask]).query(points)
+    assert dist.max() < .00001
+    weights = ref['weights'][mask[index]]
+    f = idx.reshape(-1, 3)
+    edges = np.concatenate([f[:, [i, (i+1) % 3]] for i in range(3)])
+    _, ids, counts = np.unique(np.sort(edges, axis=1), axis=0, return_index=True, return_counts=True)
+    seam = edges[ids[counts == 1]]
+    assert counts.max() == 2 and len(seam) == 18
+    # Keep the inner edge on the upper spine. Let the outer edge rotate with
+    # the original clavicle and arm. No doubled faces or motion-root weights.
+    for sign in (-1, 1):
+        border = seam[points[seam[:, 0], 2] * sign > 0]
+        a, b = border.T
+        assert len(a) == 9 and set(a) == set(b)
+        inset = points[a].copy()
+        inset[:, :2] = (inset[:, :2] - [-.095, 3.06]) * [1.02, 1.20] + [-.055, 3.065]
+        inset[:, 2] = sign * .26
+        center = len(points) + len(a)
+        lookup = dict(zip(a, range(len(points), center)))
+        points = np.vstack([points, inset, [-.055, 3.045, sign * .18]])
+        inner = np.zeros((len(a)+1, 41))
+        inner[:, 4] = 1
+        weights = np.vstack([weights, inner])
+        for u, v in border:
+            i, j = lookup[u], lookup[v]
+            f = np.vstack([f, [v, u, i], [v, i, j], [j, i, center]])
+    mesh = trimesh.Trimesh(points, f, process=False)
+    assert mesh.is_volume and mesh.body_count == 2
+    assert not weights[:, [0, 21, 23]].any()
+    return points[f][:, :, [0, 2, 1]] * [1, -1, 1], weights[f]
+
+
 def fit_body(v):
     # Work in the same T-pose coordinates as S02191. Nearest vertex alone
     # assigned waist kit to the motion root and hands to the forearm.
@@ -78,19 +125,7 @@ def build(uniform,secondary):
     def solid(rings,color):
         pts=[[x+rx*np.cos(u),ry*np.sin(u),z]for x,z,rx,ry in rings for u in np.arange(24)*np.pi/12]
         geo(trimesh.convex.convex_hull(np.asarray(pts)),color)
-    # Repeat the Chinese arm extraction exactly. S02191's original vertices,
-    # shoulder overlap, bent elbow, closed fingers and weights are all kept.
-    from squad_body import shells
-    bv,bf=base['v'],base['f']
-    shell=np.isin(np.arange(len(bv)),shells(bv,bf)[0])
-    arm=shell&(abs(bv[:,2])>.285)&(bv[:,1]>2.63)&(bv[:,1]<3.29)
-    faces=bf[arm[bf].any(1)]
-    ref=np.load(local/'S02191.npz')
-    mask=np.flatnonzero(ref['weights'][:,[21,23]].sum(1)<.01)
-    dist,index=cKDTree(ref['v'][mask]).query(bv[faces])
-    assert dist.max()<.00001
-    limbs=bv[faces][:,:,[0,2,1]]*[1,-1,1]
-    skin=ref['weights'][mask[index]]
+    limbs,skin=sleeves()
     tone={'UMAR':-16,'UARM':-17,'ULIT':-18,'USOF':-19,'TARM':-6,'TLIT':-6}[uniform]
     material=np.where(abs(limbs[:,:,1].mean(1))>1.54,-7,tone)
     add(None,limbs,np.zeros((*limbs.shape[:2],2)),material,skin)

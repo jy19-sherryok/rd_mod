@@ -74,7 +74,9 @@ def export(k, v, f, uv, weights):
     # volume heuristic can invert it after decimation, depending on weapon budget.
     # Keep authored winding for the face atlas tile, including the eyeballs.
     layer = bm.loops.layers.uv.active
-    face = [
+    # The BU atlas uses this tile for uniforms as well. Retain the imported
+    # winding of its open garment panels instead of inverting them by volume.
+    face = list(bm.faces) if k.startswith("BU") else [
         p
         for p in bm.faces
         if all(l[layer].uv.x < 0.25 and l[layer].uv.y > 0.5 for l in p.loops)

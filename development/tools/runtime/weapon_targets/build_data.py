@@ -302,7 +302,7 @@ def main():
     from weapon_targets import panel_tags
     labels.update(panel_tags.labels())
     loc = Edat(ACTIVE/'130278/131544/ZZ_Win.dat')
-    loc.write(STAGE/'ZZ_Win.dat', {n:china.menu_labels(china.localize(loc.get(n), labels, result['china']), names) for n in loc.entries
+    loc.write(STAGE/'ZZ_Win.dat', {n:china.menu_labels(china.localize(loc.get(n), labels, result['china']), names, after) for n in loc.entries
                                   if n.endswith(r'\localisation\unites.dic')})
     from weapon_targets import weapon_icons
     (STAGE/'before-weapon-icons.ndfbin').write_bytes(packed)

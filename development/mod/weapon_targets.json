@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "0.54.1-infantry-armor",
+  "version": "0.54.2-command-sleeves",
   "infantry_armor": {
     "level": 0.5,
     "heavy_china": ["L_d19f5c284455"],

@@ -10,6 +10,42 @@ art = w / "imports/wz8"
 dest = w / "mods/wz8_chi/assets/meshes"
 
 
+def audit_sleeves(k, o):
+    """Check the two shells after decimation, FBX reflection and reimport."""
+    import bmesh
+
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    weights = bm.verts.layers.deform.active
+    uv = bm.loops.layers.uv.active
+    root = o.vertex_groups.find("bip01")
+    previous = set()
+    for side in ("l", "r"):
+        forearm = o.vertex_groups[f"bip01 {side} forearm"].index
+        pending = [max(bm.verts, key=lambda v: v[weights].get(forearm, 0.))]
+        assert pending[0][weights].get(forearm, 0.) > .8
+        shell = set()
+        while pending:
+            v = pending.pop()
+            if v in shell:
+                continue
+            shell.add(v)
+            assert root < 0 or not v[weights].get(root, 0.), (k, side, "motion root")
+            for edge in v.link_edges:
+                assert edge.is_manifold and edge.is_contiguous, (k, side, "open or flipped seam")
+                pending.append(edge.other_vert(v))
+        assert not previous.intersection(shell)
+        previous.update(shell)
+        faces = {p for v in shell for p in v.link_faces}
+        volume = sum(p.normal.dot(p.calc_center_median()) * p.calc_area() for p in faces) / 3
+        assert .115 < volume < .135, (k, side, volume)
+        for face in faces:
+            a, b, c = (loop[uv].uv for loop in face.loops)
+            assert abs((b-a).cross(c-a)) > 1e-11, (k, side, "collapsed sleeve UV")
+        print("SLEEVE", k, side, len(faces), round(volume, 6))
+    bm.free()
+
+
 def convert(k):
     path = art / "bridge" / (k + ".fbx")
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -89,6 +125,8 @@ def convert(k):
         assert len(o.parent.data.bones) == 41 and o.vertex_groups.get("arme_1")
         assert all(v.groups for v in o.data.vertices)
         assert abs(o.parent.data.bones["arme_1"].head_local[2] + 1.789) < 0.01
+        if k.startswith("BU"):
+            audit_sleeves(k, o)
     else:
         assert bool(bpy.data.objects.get("Canon_01")) == (k == "MSAPC")
     p = np.array([o.matrix_world @ v.co for o in meshes for v in o.data.vertices])

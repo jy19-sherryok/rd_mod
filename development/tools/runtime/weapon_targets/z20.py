@@ -304,12 +304,13 @@ def verify(d,cards,specs,spk,stage,guid,blue):
     icons=Edat(stage/'c625/cards.ppk')
     def check_card(c):
         import hashlib
+        from weapon_targets.china import menu_name
         unit=d.read(c['unit'])
         assert unit['MotherCountry']=='CHI' and unit['ProductionPrice'][0]==c['price']
         image=texture_entry(d.read(unit['TextureForInterface']['ref'])['FileName'])
         assert hashlib.sha256(icons.get(image)).hexdigest()==c['texture_sha256']
         for lang in languages:
-            assert lang[bytes.fromhex(unit['NameInMenuToken'])].decode('utf-16le')==' '+display_names.get(c['name_token'],c['name'])
+            assert lang[bytes.fromhex(unit['NameInMenuToken'])].decode('utf-16le')==menu_name(display_names.get(c['name_token'],c['name']),dict(unit['Modules']))
             for item in c.get('equipment',[]):
                 token=d.read(item['ammo'])['Name']
                 assert lang[bytes.fromhex(token)].decode('utf-16le')==item['label']

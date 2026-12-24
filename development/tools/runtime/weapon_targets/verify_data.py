@@ -319,7 +319,11 @@ def verify_tags(d,r,spec):
     priority = china.menu_tokens(d,r)
     assert languages and len(panel_tags.labels())==6
     for lang in languages:
-        assert all(lang[bytes.fromhex(t)].decode('utf-16le').startswith(' ') for t,_ in priority.values())
+        for uid, (_, t) in priority.items():
+            label = lang[bytes.fromhex(t)].decode('utf-16le')
+            command = 'CommandManager' in dict(d.read(uid)['Modules'])
+            assert label.startswith(' ') and label.count('#command') == int(command), (uid, label)
+            assert label.startswith(' #command ') == command, (uid, label)
         assert all(lang[k]==v for k,v in panel_tags.labels().items())
         for row in tags['ammo']:
             name=lang.get(bytes.fromhex(d.read(row['id']).get('Name','')),b'').decode('utf-16le')

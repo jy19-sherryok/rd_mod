@@ -61,7 +61,7 @@ def paint(key,kind,tiles,v,t,m,limit=2048):
     # Reserve the bottom strip for untextured alloy, rubber and fabric.
     size=limit if textures else min(limit,1024)
     atlas=Image.new('RGB',(size,size));rows=math.ceil(math.sqrt(len(textures)))
-    hh=size-128 if textures else 0
+    hh=size-(256 if kind == 'inf' else 128) if textures else 0
     cols=math.ceil(len(textures)/max(1,rows));coords={}
     for i,path in enumerate(sorted(textures,key=textures.get,reverse=True)):
         w,h=size//cols,hh//rows
@@ -81,6 +81,11 @@ def paint(key,kind,tiles,v,t,m,limit=2048):
         x,y=i%cols*w,i//cols*h;atlas.paste(tex,(x,y));coords[path]=(x,y,w,h)
     plain=list(dict.fromkeys(c for c in records.values() if isinstance(c,tuple)))
     n=max(1,math.ceil(len(plain)/4));w=size//n;h=(size-hh)//4
+    if kind == 'inf':
+        # Fabric needs two-dimensional room for the print, including at
+        # lower mip levels. A full-width 32px strip stretched into streaks.
+        n = max(1, len(plain))
+        w, h = min(384, size // n), min(256, size - hh)
     for j,c in enumerate(plain):
         x=j%n*w;y=hh+j//n*h
         a=np.indices((h,w))
@@ -89,6 +94,9 @@ def paint(key,kind,tiles,v,t,m,limit=2048):
             yy,xx=a//(7 if key.startswith(('BUCM','BUT','BUHF')) else 1)
             f=7 if key.startswith(('BUCM','BUT','BUHF')) else 1
             wave=np.sin(xx*f*.037)+np.cos(yy*f*.1)+np.sin((xx+yy)*f*.065)
+            if kind == 'inf':
+                y0,x0=a//4
+                wave=np.sin(x0*.41)+np.cos(y0*.57)+np.sin((x0+y0)*.62)+np.cos(x0*.76-y0*.45)
             grain+=np.where(wave>1,14,np.where(wave<-.45,-16,0))
         if h>100 and (c not in swatches.values() or kind in ('land','sea','air') and c in [swatches[t]for t in (-2,-3,-6,-11,-12,-15)]):
             grain[(a[0]%56<2)|(a[1]%112<2)]-=13
@@ -101,8 +109,16 @@ def paint(key,kind,tiles,v,t,m,limit=2048):
             q=v[sel]
             normal=np.abs(np.cross(q[:,1]-q[:,0],q[:,2]-q[:,0]))
             axis=normal.argmax(1)
+            if kind == 'inf':
+                # Project each fabric/gear swatch in its own bounds. A soldier
+                # stands above the origin, so centring on zero clipped whole
+                # sleeves to the edge of the tile and collapsed their UVs.
+                low = q.min((0, 1))
+                span = np.maximum(np.ptp(q, (0, 1)), .001)
+                q = (q - low) / span - .5
+                axis = (normal * span).argmax(1)
             uv=np.take_along_axis(q,(axis[:,None,None]+[1,2])%3,axis=2)
-            uv=uv/(np.ptp(v,(0,1)).max()*1.06)+.5
+            uv=uv/(1.06 if kind == 'inf' else np.ptp(v,(0,1)).max()*1.06)+.5
             uv=np.clip(uv,.01,.99)
         else:
             uv=np.nan_to_num(t[sel])

@@ -87,14 +87,23 @@ def private_menu_names(old, d, report):
     return renamed
 
 
-def menu_labels(data, names):
+def menu_name(value, modules):
+    # Keep the armory sorting space outside the native inline icon.
+    value = value.lstrip(' ').removeprefix('#command ').lstrip(' ')
+    return (' #command ' if 'CommandManager' in modules else ' ') + value
+
+
+def menu_labels(data, names, db):
     from formats import extend_dictionary
     lang = dictionary(data)
     add, replace = {}, {}
-    for src, dst in sorted(set(names.values())):
+    for uid, (src, dst) in sorted(names.items(), key=lambda item: item[1]):
         key = bytes.fromhex(dst)
         value = lang[bytes.fromhex(src)].decode('utf-16le')
-        (replace if src == dst else add)[key] = (' '+value.lstrip(' ')).encode('utf-16le')
+        text = menu_name(value, dict(db.read(uid)['Modules'])).encode('utf-16le')
+        changes = replace if src == dst else add
+        if changes.setdefault(key, text) != text:
+            raise ValueError(f"Conflicting command status for shared menu token {dst}")
     return extend_dictionary(data, add, replace)
 
 
@@ -1748,7 +1757,7 @@ def verify(d, report, stage, packed):
         assert unit['NameInMenuToken']==d.read(body(d,mods['TypeUnit']))['NameInMenuToken']==c['name_token']
         displayed = report.get('strait',{}).get('chi_names',{}).get(c['name_token'], c['name'])
         from weapon_targets.ew_balance import display
-        assert all(lang[bytes.fromhex(c['name_token'])].decode('utf-16le')==display(report,c['name_token'],' '+displayed) for lang in languages)
+        assert all(lang[bytes.fromhex(c['name_token'])].decode('utf-16le')==display(report,c['name_token'],menu_name(displayed, mods)) for lang in languages)
         assert d.read(body(d,mods['CompanyUnit']))['CompanyDescriptor']=={'ref':c['company']}
         if c['donor']==20837:
             assert 'Building' in mods and 'WeaponManager' not in mods and not c['smoke']
