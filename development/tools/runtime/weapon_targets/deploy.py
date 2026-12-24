@@ -42,10 +42,23 @@ def register_order(profile,game,work):
     return True
 
 
+def separate_build(work):
+    """A pending map can coexist with a registered, independently verified overlay."""
+    pending=json.loads((work/'build.json').read_bytes())
+    root=(work/'unfinished_business').resolve()
+    for name,sha in pending.items():
+        path=(root/name).resolve()
+        if not path.is_relative_to(root) or deck.optional_digest(path)!=sha:
+            raise RuntimeError(f'Unverified campaign workspace: {name}')
+    return pending!=json.loads((work/'installed.json').read_bytes())
+
+
 def campaign_updates(work,game,stage):
     """Refresh the shadowed members in the same rollback transaction as the base mod."""
     out=stage/'campaign'
-    subprocess.run([sys.executable, str(ROOT/'compaign/tools/sync_units.py'),str(stage)],check=True)
+    separate=separate_build(work)
+    args=[str(game/'mods/unfinished_business')] if separate else []
+    subprocess.run([sys.executable, str(ROOT/'compaign/tools/sync_units.py'),str(stage),*args],check=True)
     manifest=out/'build.json'
     current=json.loads((work/'installed.json').read_bytes())
     updated=json.loads(manifest.read_bytes())
@@ -58,13 +71,15 @@ def campaign_updates(work,game,stage):
             continue
         if name not in permitted or deck.digest(out/name)!=digest:
             raise RuntimeError(f'Unexpected campaign patch: {name}')
-        for base in (game/'mods',work):
+        for base in ((game/'mods',) if separate else (game/'mods',work)):
             target=base/'unfinished_business'/name
             if deck.digest(target)!=current[name]:
                 raise RuntimeError(f'Campaign changed during build: {name}')
             changes[target]=out/name
     if changes:
-        changes[work/'build.json']=changes[work/'installed.json']=manifest
+        changes[work/'installed.json']=manifest
+        if not separate:
+            changes[work/'build.json']=manifest
     return changes
 
 
@@ -88,10 +103,7 @@ def deploy(action):
                for p,r in records.items()):
             if not register_order(ET.parse(fpv.PROFILE).getroot(),fpv.GAME,work):
                 raise RuntimeError('Unverified independent campaign')
-            receipt=json.loads((work/'installed.json').read_bytes())
-            if (receipt!=json.loads((work/'build.json').read_bytes()) or
-                any(deck.optional_digest(work/'unfinished_business'/name)!=sha for name,sha in receipt.items())):
-                raise RuntimeError('Campaign workspace differs from installed map')
+            separate_build(work)
             records={p:r for p,r in records.items() if Path(p) not in separate}
         for p,r in records.items():
             if deck.optional_digest(Path(p))!=r['installed'] or deck.optional_digest(Path(r['backup']) if r['backup'] else None)!=r['original']:

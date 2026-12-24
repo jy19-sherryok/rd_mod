@@ -7,12 +7,13 @@ import business as ub
 import taipei
 
 
-def prepare(stage):
+def prepare(stage, installed=None):
     if not __debug__:
         raise RuntimeError("Campaign synchronisation requires validation")
     work = ub.WORK
     record = json.loads((work / "installed.json").read_bytes())
-    if record != json.loads((work / "build.json").read_bytes()):
+    source_root = installed or ub.DIST
+    if installed is None and record != json.loads((work / "build.json").read_bytes()):
         raise ValueError("Campaign has a separate, uninstalled build")
     out = stage / "campaign"
     tier = out / ub.TIER
@@ -27,7 +28,7 @@ def prepare(stage):
 
     def entries(name):
         key = ub.TIER + "/" + name
-        source = ub.DIST / key
+        source = source_root / key
         if ub.sha(source) != record[key]:
             raise ValueError(f"Campaign build changed: {key}")
         a = ub.Edat(source)
@@ -37,10 +38,10 @@ def prepare(stage):
     # archives are rebuilt from the candidate, never from the lower FPV layer.
     members = entries("NDF_Win.dat")
     taipei.inject(members, ub.Edat(ndf))
-    ub.create(tier / "NDF_Win.dat", members, ub.DIST / ub.TIER / "NDF_Win.dat")
+    ub.create(tier / "NDF_Win.dat", members, source_root / ub.TIER / "NDF_Win.dat")
     labels = entries("ZZ_Win.dat")
     taipei.add_labels(labels, ub.Edat(units))
-    ub.create(tier / "ZZ_Win.dat", labels, ub.DIST / ub.TIER / "ZZ_Win.dat")
+    ub.create(tier / "ZZ_Win.dat", labels, source_root / ub.TIER / "ZZ_Win.dat")
     assert set(entries("ZZ_4.dat")) == {taipei.PACK}
     taipei.textures(tier / "ZZ_4.dat", art=art, work=out)
     ub.check_unit_overlay(out, ndf, units)
@@ -50,4 +51,4 @@ def prepare(stage):
 
 
 if __name__ == "__main__":
-    prepare(Path(sys.argv[1]))
+    prepare(*map(Path, sys.argv[1:]))
