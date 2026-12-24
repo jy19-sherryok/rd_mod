@@ -660,7 +660,9 @@ internal sealed class Controller {
                 if(kind=="copy") SaveCopy(payload,Cache(hash),hash);
                 else if(kind=="delta") {
                     string baseRel=Attr(item,"base"), baseHash=Digest(item,"original");
-                    if(!baseRel.StartsWith("Data/",StringComparison.OrdinalIgnoreCase) && baseRel!="Maps/WarGame/PC/CampDyn_ClimbNarodnaia_v11.dat") throw new InvalidDataException("补丁源必须是原版数据。");
+                    if(!baseRel.StartsWith("Data/",StringComparison.OrdinalIgnoreCase) &&
+                       baseRel!="Maps/WarGame/PC/CampDyn_ClimbNarodnaia_v11.dat" &&
+                       baseRel!="Maps/WarGame/PC/_3x2_Haenam_v11.dat") throw new InvalidDataException("补丁源必须是原版数据。");
                     if(!File.Exists(Cache(baseHash))) {
                         string original=Child(Game,baseRel); Verify(original,baseHash); SaveCopy(original,Cache(baseHash),baseHash);
                     }

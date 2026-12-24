@@ -2,7 +2,7 @@
 
 当前 master 稳定基线为 **[v1.1.0](development/versioning/v1.1.0/RELEASE.md)**，对应本机运行时 **0.30.0-test-only**。保留原有 TEST 单位和编号，移除后续批量登记的 245 张中国兵牌及其专用资源。后续新增单位逐项实装、逐项验收。
 
-当前完整私人测试包为 `dist/RD050.zip`，附同名 SHA-256 校验文件，包含 0.50.0-chi 联机测试版及 unfinished business 战役预览。控制器支持自动卸载已登记的旧版，恢复后再启用本版，无需逐级安装或另打补丁。参见[安装与多人测试说明](development/docs/FRIEND_TEST_PACKAGE.md)和[联机复查记录](development/docs/MP_050_AUDIT.md)。
+当前完整私人测试包为 `dist/RD0542.zip`，附同名 SHA-256 校验文件，包含 0.54.2-command-sleeves、三张遭遇战地图及 unfinished business 战役预览。控制器支持自动卸载已登记的旧版，恢复后再启用本版，无需逐级安装或另打补丁。参见[安装与多人测试说明](development/docs/FRIEND_TEST_PACKAGE.md)和[联机复查记录](development/docs/MP_050_AUDIT.md)。
 
 ## 战役开发
 

@@ -13,14 +13,14 @@ import xml.etree.ElementTree as ET
 ROOT=Path(__file__).resolve().parents[3]
 GAME=Path('D:/SteamLibrary/steamapps/common/Wargame Red Dragon')
 WORK=ROOT/'development/build/friend-package'
-VERSION='0.50.0-integrated-test'
-PACKAGE=WORK/'RD050'
+VERSION='0.54.2-integrated-test'
+PACKAGE=WORK/'RD0542'
 RELEASE=PACKAGE/'release'
 PROFILE=ROOT/'controller-data/installs/870c605eb220e9160cd187b9/model-loader.xml'
 CACHE=PROFILE.parent/'objects'
-RUNTIME='0.50.0-chi'
+RUNTIME='0.54.2-command-sleeves'
 PLUGIN='mods/ztz85iia_model_probe/smoke_capture.wrgp.dll'
-MP_HASH='f2297467082e84a6995d82ddad745ce117ef1e24f2daec2d15e498636a73cf84'
+MP_HASH='d24ab8ebb4122f18b8b48ec536949e990cf60bffeb5381827828d0c2e069a84a'
 
 def digest(path):
     with path.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
@@ -37,13 +37,13 @@ def verify_deployment(state,profile):
             assert digest(path)==expected,path
 
 def verify_runtime_upgrade(bundle,metadata):
-    reference=WORK/'RD049/release/bundle.xml'
-    assert digest(reference)=='fefdcc1af9ef34df74ecfadfcc99cdbd1a4598a4241a4b4e4aca71cf0d4357eb'
+    reference=WORK/'RD050/release/bundle.xml'
+    assert digest(reference)=='f4de525d88674c7f16c9cde548471a081c02608f0c07c7e28afae9e66483c556'
     base=ET.parse(reference).getroot()
     assert base.get('executable')==bundle.get('executable')
     previous={e.get('path'):e.get('sha256') for e in base}
     current={e.get('path'):e.get('sha256') for e in bundle}
-    assert previous.keys()==current.keys()
+    assert previous.keys() | {CAMPAIGN+k for k in (*SKIRMISH, CAMERA)} == current.keys()
     assert current[PLUGIN]==MP_HASH and previous[PLUGIN]!=MP_HASH
     # Confirm that both the main unit table and its campaign overlay changed.
     for p in (metadata,'mods/ztz85iia_model_probe/131544/NDF_Win.dat',
@@ -163,7 +163,12 @@ def copy_delta(source,target,out):
 
 CAMPAIGN = "mods/unfinished_business/"
 PC = "Data/WarGame/PC/"
+CAMERA = "ub_camera.wrgp.dll"
+SKIRMISH = {f"Maps/WarGame/PC/map_{key}.dat": "Maps/WarGame/PC/_3x2_Haenam_v11.dat"
+            for key in ("afe1fd1f4ba26316776aed9f23e461ef", "b4c21d48063a9c76fa62befbdaa5f8e3",
+                        "fb1ba68c73efe5545295b4929da09fe6")}
 CAMPAIGN_BASES = {
+    **SKIRMISH,
     "Maps/WarGame/PC/CampDyn_UB_v11.dat": "Maps/WarGame/PC/CampDyn_ClimbNarodnaia_v11.dat",
     "131547/DataMap.dat": PC+"48574/DataMap.dat",
     "131547/ZZ_Win.dat": PC+"49964/58710/ZZ_Win.dat",
@@ -180,7 +185,8 @@ def campaign_files():
     record=json.loads((work/"installed.json").read_bytes())
     assert record==json.loads((work/"build.json").read_bytes())
     info=json.loads((root/"mod.json").read_bytes())
-    assert set(record)=={"mod.json",*info["packs"]}=={"mod.json",*CAMPAIGN_BASES}
+    assert set(info["packs"])==set(CAMPAIGN_BASES)
+    assert set(record)=={"mod.json",CAMERA,*info["packs"]}
     assert {p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()}==set(record)
     for path,sha in record.items():
         assert digest(root/path)==sha,path
@@ -192,7 +198,8 @@ def portable_metadata(source):
     def prune(obj):
         return {k:v for k,v in obj.items() if k not in ("source_path","runtime_source_path")}
     data=json.loads(source.read_bytes(),object_hook=prune)
-    assert data['version']==RUNTIME and all(data['components'].count(key)==1 for key in ('mp045','mp050'))
+    assert data['version']==RUNTIME and all(data['components'].count(key)==1 for key in
+          ('mp045','mp050','ew-balance','infantry-armor','infantry-fire'))
     data['multiplayer']={'wire':1,'step_audit':True,'plugin_sha256':MP_HASH}
     out=WORK/"portable-weapon_targets.json"
     out.write_text(json.dumps(data,indent=2),encoding="ascii",newline="\n")
@@ -251,7 +258,8 @@ def main():
     bundle=ET.Element('modelBundle',schema='1',version=VERSION,executable=digest(GAME/'WarGame3.exe'),
                       runtimeFeature=profile.get('runtimeFeature'),runtimeVersion=RUNTIME)
     baselines={e.get('path'):e.get('original') for e in legacy}
-    published_bases={}
+    published_bases={"Maps/WarGame/PC/_3x2_Haenam_v11.dat":
+                     "561de937dee8549b8bc1194bbaeebdf2f7107ca08d99dd5e47184c942be146b9"}
     names={}
     for old in WORK.glob('RD*/release/bundle.xml'):
         if old==RELEASE/'bundle.xml':continue
@@ -326,7 +334,8 @@ def main():
         'built_utc':datetime.now(timezone.utc).isoformat(),
         'source_commit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
         'upgrade_policy':'separate automatic uninstall and local enable; unknown remnants block',
-        'campaign':'unfinished_business','old_versions':[v for v in compatibility['versions'] if v!=VERSION],
+        'campaign':'unfinished_business','skirmish_maps':['Taipei Core','Kinmen','Penghu'],
+        'old_versions':[v for v in compatibility['versions'] if v!=VERSION],
         'gameplay_acceptance':'Private test. See included README for limits.'}
     (PACKAGE/'build-info.json').write_text(json.dumps(build_info,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
     (PACKAGE/'打开Mod控制器.cmd').write_text('@echo off\r\nstart "" "%~dp0release\\RDController.exe"\r\n',encoding='ascii',newline='')

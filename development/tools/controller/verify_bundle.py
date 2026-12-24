@@ -16,7 +16,7 @@ import zipfile
 ROOT=Path(__file__).resolve().parents[3]
 GAME=Path('D:/SteamLibrary/steamapps/common/Wargame Red Dragon')
 CACHE=ROOT/'controller-data/installs/870c605eb220e9160cd187b9/objects'
-PACKAGE=ROOT/'development/build/friend-package/RD050'
+PACKAGE=ROOT/'development/build/friend-package/RD0542'
 
 
 def digest(path):
@@ -39,7 +39,7 @@ def verify_metadata(package):
     assert info['package_version']==bundle.get('version')==ET.parse(release/'manifest.xml').getroot().get('version')
     assert info['runtime_version']==bundle.get('runtimeVersion')
     if 'multiplayer' not in info:
-        assert bundle.get('runtimeVersion') not in ('0.45.0-MP045','0.49.0-chi','0.50.0-chi')
+        assert bundle.get('runtimeVersion') not in ('0.45.0-MP045','0.49.0-chi','0.50.0-chi','0.54.2-command-sleeves')
         return
     files={e.get('path'):e for e in bundle}
     plugin=files['mods/ztz85iia_model_probe/smoke_capture.wrgp.dll']
@@ -51,7 +51,14 @@ def verify_metadata(package):
     assert digest(release/plugin.get('payload'))==plugin.get('sha256')==info['multiplayer']['plugin_sha256']
     code=(release/plugin.get('payload')).read_bytes()
     assert b'mp: MP045 wire=1' in code
-    if info['runtime_version']=='0.50.0-chi':
+    if info['runtime_version']=='0.54.2-command-sleeves':
+        assert {'ew-balance','infantry-armor','infantry-fire'} <= set(info['components'])
+        assert 'mods/unfinished_business/ub_camera.wrgp.dll' in files
+        maps=[p for p in files if p.startswith('mods/unfinished_business/Maps/WarGame/PC/map_')]
+        assert len(maps)==len(info['skirmish_maps'])==3
+        assert all(files[p].get('kind')=='delta' for p in maps)
+        assert '0.50.0-integrated-test' in info['old_versions']
+    if info['runtime_version'] in ('0.50.0-chi','0.54.2-command-sleeves'):
         assert 'mp050' in info['components']
         assert all(t in code for t in (b'mp-geo:',b'mp-heat:',b'mp-cruise:'))
 
