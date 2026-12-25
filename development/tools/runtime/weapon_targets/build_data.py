@@ -314,7 +314,9 @@ def main():
     (STAGE/'before-tabs.ndfbin').write_bytes(packed)
     packed,after=deck_tabs.apply(packed,result)
     from weapon_targets import ew_balance
-    from weapon_targets import air055
+    from weapon_targets import air055,road_speed
+    (STAGE/'before-road.ndfbin').write_bytes(packed)
+    packed,after=road_speed.apply(packed,result,config['road_speed'])
     (STAGE/'before-air055.ndfbin').write_bytes(packed)
     packed,after=air055.apply(packed,result,STAGE)
     (STAGE/'before-ew.ndfbin').write_bytes(packed)
@@ -405,7 +407,7 @@ def main():
                               'illumination','datalink-revision','engineer','fpv-variants',
                               'hj9-hj8-top-attack-retarget','weapon-targets','ztz99a-aps','vasilek-loitering','ammo-tags','c625e','artillery-fx','bomb-fx','link-fx','fpv-control-radius','sx250-ecm'],
                   status='offline-candidate',combat_tested=False)
-    result['components'].extend(['airdrop','landing','infantry-fire','cruise','weapon-icons','ew-balance','ground055','air055','air-missiles'])
+    result['components'].extend(['airdrop','landing','infantry-fire','cruise','weapon-icons','ew-balance','ground055','air055','air-missiles','road-speed'])
     if 'chi46' in result:result['components'].extend(['chi46','vertical-launch','ground-cruise','mp045'])
     result['components'].append('mp050')
     result['components'].append('china-test-only' if c625.TEST_ONLY else 'china-cards')

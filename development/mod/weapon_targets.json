@@ -1,6 +1,19 @@
 {
   "schema": 1,
-  "version": "0.55.1-air",
+  "version": "0.55.2-road",
+  "road_speed": {
+    "tracked": 110,
+    "wheeled": 150,
+    "tracked_models": ["M992A3"],
+    "wheeled_models": [
+      "HQ-12", "HQ-16A", "HQ-16B", "HQ-16FE",
+      "M1296 DRAGOON", "M1296 AGL", "M1296 JAV AGL", "M1126 ICV", "M1129 MCV", "M1130 CV",
+      "M142 HIMARS GMLRS", "M142 HIMARS ATACMS", "M142 HIMARS PRSM", "M142 HIMARS CLUSTER",
+      "CENTURION C-RAM", "ACV-P", "ACV-30", "ACV-C", "NMESIS", "LRHW DARK EAGLE",
+      "MRC TYPHON STRIKE", "MRC TYPHON CM LINK", "CM-32 CV", "CM-33", "CM-34",
+      "THUNDERBOLT 2000 117mm", "THUNDERBOLT 2000 180mm", "THUNDERBOLT 2000 230mm", "HF-II", "HF-III"
+    ]
+  },
   "infantry_armor": {
     "level": 0.5,
     "heavy_china": ["L_d19f5c284455"],

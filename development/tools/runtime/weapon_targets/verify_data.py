@@ -45,7 +45,8 @@ def verify():
     before_ew=(STAGE/'before-ew.ndfbin').read_bytes()
     from weapon_targets import ground055,air055
     before_air=(STAGE/'before-air055.ndfbin').read_bytes()
-    tab_objects=deck_tabs.verify(before_tabs,before_air,r)
+    before_road=(STAGE/'before-road.ndfbin').read_bytes()
+    tab_objects=deck_tabs.verify(before_tabs,before_road,r)
     air055.verify(before_air,before_ew,candidate.get(MEMBER),r,STAGE)
     ew_balance.verify(before_ew,candidate.get(MEMBER),r,STAGE,config['electronic_warfare'])
     from weapon_targets import deck_visitors
@@ -100,7 +101,8 @@ def verify():
     from weapon_targets import strait
     from weapon_targets import infantry_armor
     final_db=AircraftEditor(candidate.get(MEMBER)).db
-    from weapon_targets import water_speed
+    from weapon_targets import water_speed,road_speed
+    road_objects=road_speed.verify(before_road,before_air,final_db,r,config['road_speed'])
     water_speed.verify(final_db,r,STAGE)
     strait.verify(final_db,r,STAGE)
     infantry_armor.verify(final_db,r,config['infantry_armor'],STAGE)
@@ -249,7 +251,7 @@ def verify():
     air_legacy={i for i,_,_ in r['air055']['missiles'] if i<len(baseline.o)}
     assert len(air_legacy)==25 and {127437,127438}<=air_legacy
     assert all(baseline.read(i)['Name']==baseline.read(127438)['Name'] for i in air_legacy-{127437})
-    assert sorted(root_changed|air_legacy|{i for i in set(smoke_units)|fire_units|apron_objects|deck_objects|icon_objects|tab_objects if i<len(baseline.o)})==r['modified_original_objects']
+    assert sorted(root_changed|air_legacy|{i for i in set(smoke_units)|fire_units|apron_objects|deck_objects|icon_objects|tab_objects|road_objects if i<len(baseline.o)})==r['modified_original_objects']
     verify_integrated_missiles(d,r,index)
     assert set(r['categories'])=={k.name for k in Kind if k!=Kind.OTHER}
     verify_aps(old,d,r['aps'],config['ztz99a_aps'])
