@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "0.55.2-road",
+  "version": "0.55.3-air",
   "road_speed": {
     "tracked": 110,
     "wheeled": 150,

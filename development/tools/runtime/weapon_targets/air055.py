@@ -1,24 +1,35 @@
 """Balance modern fixed wings and AA before the EW tiers are generated."""
+from collections import Counter
 from awacs.build_data import body
 from weapon_targets.strait import Private
 from weapon_targets import air_missiles
+from weapon_targets.weapon_icons import names
 
 # HP, all faces, air optics, stealth. Other transports, UAVs and FPVs retain their own roles.
 GROUPS={
- (12,3,900,3):'J-36 J-50',
- (10,2,450,3):'J-20 J-20A F-22A',
- (10,2,450,1):'J-11B J-15 J-15T J-16 Su-35 J-16D J-15D F-15E F-15EX F/A-18E/F EA-18G',
- (9,1,450,2.5):'J-35A J-35 F-35A F-35B F-35C',
- (9,1,400,1):'J-10C F-16V F-16C',
- (9,1,350,1):'MIRAGE',
- (8,0,300,1):'F-CK-1C',
+ (15,2,900,3):'J-36 J-50',
+ (13,1,450,3):'J-20 J-20A F-22A',
+ (13,1,450,1):'J-11B J-15 J-15T J-16 Su-35 J-16D J-15D F-15E F-15EX F/A-18E/F EA-18G',
+ (12,1,450,2.5):'J-35A J-35 F-35A F-35B F-35C',
+ (12,1,400,1):'J-10C F-16V F-16C',
+ (12,1,350,1):'MIRAGE',
+ (10,0,300,1):'F-CK-1C',
  (15,2,300,1):'H-6K H-6J H-6N B-1B',
  (15,2,300,2.5):'B-2A',
  (15,2,300,.75):'B-52H',
 }
 STATS={name:stats for stats,names in GROUPS.items() for name in names.split()}
 TOP_SEAD={'J-16D','J-15D','EA-18G'}
-TOP_AD={'HQ-9B','S-400','MSE','THAAD','TK-III','SM-6'}
+# Exact ammunition labels, scoped to private modern AA/ship mounts only.
+# Zumwalt has two different batteries. TC-2 also has a separate airborne role.
+SAM_GROUPS={
+    9:('HQ-12','HQ-16A','HQ-16B','HQ-16FE','HQ-6A','NASAMS AIM-120C',
+       'RIM-162 ESSM','TC-2','SM-1MR','TC-2N'),
+    10:('MIM-104C','TK-II','SM-2'),
+    11:('HQ-9','S-300PMU2','Patriot PAC-3','PAC-3 CRI'),
+    12:('HQ-9B','S-400','Patriot PAC-3 MSE','SM-6','THAAD','TK-III'),
+}
+SAM_HE={label:he for he,labels in SAM_GROUPS.items() for label in labels}
 
 
 def mod(d,uid,key):
@@ -32,6 +43,7 @@ def apply(data,r,stage):
     armor={d.read(i)['BaseBlindage']-4:i for i in range(len(d.o))
            if d.cls(i)=='TArmorDescriptor' and 'BaseBlindage' in d.read(i)}
     info=r['air055']=dict(airframes=[],defence=[],sead=[])
+    labels=names(stage)
     changed={}
     for card in r['china']['cards']+r['strait']['cards']:
         uid=card['unit']
@@ -65,15 +77,14 @@ def apply(data,r,stage):
         for item in card.get('equipment',[]):
             aid=item['ammo']
             a=d.read(aid)
-            label=item.get('name') or item.get('label') or name
             if 'AttacheAeroport' in m and a.get('Guidance')==2 and 'SEAD' in name:
                 distance=6650 if model in TOP_SEAD else 6125
                 fields=dict(PorteeMaximale=distance*520./7,PorteeMaximaleBateaux=distance*520./7)
                 info['sead'].append([uid,name,aid,distance])
             elif 'AttacheAeroport' not in m and unit.get('UnitMovingType')!=6 and unit['Factory'] in (12,13,14) and a.get('Arme')==3 and a.get('PorteeMaximaleHA',0)>=4550*520/7:
                 distance=round(a['PorteeMaximaleHA']*7/520)
-                top=any(t in label or t in name for t in TOP_AD)
-                he=min(a.get('PhysicalDamages',0),14 if top else 8)
+                he=SAM_HE[labels[a['Name']]]
+                top=he==12
                 fields=dict(PhysicalDamages=float(he))
                 info['defence'].append([uid,name,aid,distance,he,top])
             else:continue
@@ -100,8 +111,30 @@ def verify(before,pre_ew,final,r,stage):
         assert mod(d,uid,'ScannerConfiguration')['OpticalStrengthAltitude']==optics
         assert mod(d,uid,'Visibility')['UnitStealthBonus']==stealth
     assert mod(d,20614,'ScannerConfiguration')['OpticalStrengthAltitude']==900
-    for _,name,aid,distance,he,top in tiers['defence']:
-        assert d.read(aid)['PhysicalDamages']==he and he*.4<10 and (top or he<9),name
+    assert Counter((hp,ar) for _,_,hp,ar,_,_ in tiers['airframes'] if hp)=={
+        (10,0):2,(12,1):50,(13,1):65,(15,2):26}
+    assert all((hp,ar)==(15,2) for _,name,hp,ar,_,_ in tiers['airframes']
+               if name.split()[0] in ('J-36','J-50','H-6K','H-6J','H-6N','B-52H','B-1B','B-2A'))
+    labels=names(stage)
+    sam={aid:he for _,_,aid,_,he,_ in tiers['defence']}
+    assert Counter(sam.values())=={9:13,10:6,11:4,12:6}
+    for uid,name,aid,distance,he,top in tiers['defence']:
+        a=d.read(aid)
+        assert a['PhysicalDamages']==he==SAM_HE[labels[a['Name']]],name
+        assert a['Arme']==3 and he<13 and top==(he>=12)
+        assert round(a['PorteeMaximaleHA']*7/520)==distance
+    # Stock heavy SAMs, including Patriot, Buk, Buk-M1 and Hawk.
+    for aid in (86718,81398,81406,85620):
+        assert aid not in sam and d.read(aid)['PhysicalDamages']==9
+    ew=r['ew_balance']
+    checked=Counter()
+    for index,_,clone in ew['variants']:
+        orig,role=ew['ammo'][index]
+        if orig in sam:
+            assert role=='defence' and d.read(clone)['PhysicalDamages']==sam[orig]
+            checked[orig]+=1
+    assert set(checked)==set(sam)
+    print('PASS modern SAM HE',Counter(sam.values()),'EW copies',sum(checked.values()))
     high=max(v[3] for v in tiers['defence'] if 'THAAD' not in v[1])
     assert high==6300 and any(v[3]==7000 for v in tiers['defence'] if 'THAAD' in v[1])
     for uid,name,aid,distance in tiers['sead']:
