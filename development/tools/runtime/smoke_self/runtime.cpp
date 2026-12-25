@@ -49,6 +49,7 @@
 #include "../weapon_targets/panel.h"
 #include "../weapon_targets/naval.h"
 #include "../weapon_targets/landing.h"
+#include "../weapon_targets/water_speed.h"
 #endif
 #ifdef RD_LOITERING
 #include "../loitering/native.h"
@@ -592,6 +593,25 @@ void __fastcall fpv_movement_event(void* writer,void*,const void* event) {
     at<Original>(0x9782E0)(writer,event);
 }
 #ifdef RD_WEAPON_TARGETS
+__declspec(noinline) float __fastcall water_speed_factor(const void* terrain,const unsigned* uid,unsigned moving) {
+    using Original=float (__thiscall*)(const void*,unsigned);
+    const float stock=at<Original>(0xab0600)(terrain,moving);
+    if(!uid || !terrain || stock!=0.5f)return stock;
+    const auto mask=field<unsigned>(terrain,0x6c);
+    if(!rd::water::eligible(mask,moving,stock))return stock;
+    // Same simulation ID lookup as the caller. Never use selection, visibility
+    // or player ownership to decide simulation speed.
+    using Resolve=void* (__thiscall*)(const unsigned*);
+    const auto* unit=at<Resolve>(0xb00690)(uid);
+    if(!unit || field<unsigned>(unit)!=0x199440c || field<unsigned>(unit,0x20)!=*uid)return stock;
+    const auto* desc=field<const unsigned char*>(unit,0x28);
+    if(!desc)return stock;
+    const float value=rd::water::adjust(rd::water::profiles,desc+0xc,mask,moving,stock);
+    if(value!=stock)api->log("water-speed: uid=%08x mask=%u terrain=%.4f -> %.6f",*uid,mask,stock,value);
+    return value;
+}
+#include "../weapon_targets/water_speed_entry.h"
+
 void __fastcall cargo_terrain_cover(void* visibility,void*,float value){
     std::lock_guard<std::recursive_mutex> guard(state_lock);
     rd::airdrop::terrain_cover(visibility,value);
@@ -1920,6 +1940,19 @@ int install() {
     rd::airdrop::log_event=api->log;
     rd::ew::halo::landed_source=&rd::airdrop::landed_source;
     call(0xae52e9,0xba94f0,&cargo_terrain_cover);
+    // Also check caller context, not just the shared terrain lookup target.
+    const auto water_context=[](unsigned address,const std::vector<std::uint8_t>& expected){
+        std::vector<std::uint8_t> actual(expected.size());
+        return read(reinterpret_cast<void*>(address),actual.data(),actual.size()) && actual==expected;
+    };
+    if(!water_context(0xae528f,{0x8b,0xce,0xe8,0xfa,0xb3,0x01,0x00}) ||
+       !water_context(0xae534d,{0x8b,0x45,0xe8,0x8b,0x4d,0xe0,0x8b,0x40,0x04,0xff,0x70,0x1c}) ||
+       !water_context(0xae535e,{0xd9,0x5d,0xe0}) ||
+       !water_context(0xab06a8,{0x3b,0x06,0xab,0,0x5d,0x06,0xab,0}) ||
+       !water_context(0xab063b,{0xf3,0x0f,0x10,0x41,0x2c}) ||
+       !water_context(0xab065d,{0xf3,0x0f,0x10,0x41,0x34}) ||
+       !water_context(0xab2903,{0x6a,0x6c,0x6a,0x00,0x68,0x50,0xb0,0x99,0x01}))return WRG_ERR_VERSION;
+    call(0xae5359,0xab0600,&water_speed_entry);
     pointer(0x19c9038,0xe0e530,&rd::airdrop::movement_fx);
     for(unsigned site:{0xb1d0a7u,0xce61b6u})call(site,0xb50e90,&native_mobile_pose);
     for(unsigned site:{0xb50f3cu,0xb54487u,0xb54566u,0xb54632u})

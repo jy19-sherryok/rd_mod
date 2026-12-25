@@ -46,7 +46,7 @@ def verify():
     from weapon_targets import ground055,air055
     before_air=(STAGE/'before-air055.ndfbin').read_bytes()
     tab_objects=deck_tabs.verify(before_tabs,before_air,r)
-    air055.verify(before_air,before_ew,candidate.get(MEMBER),r)
+    air055.verify(before_air,before_ew,candidate.get(MEMBER),r,STAGE)
     ew_balance.verify(before_ew,candidate.get(MEMBER),r,STAGE,config['electronic_warfare'])
     from weapon_targets import deck_visitors
     before_visitors=(STAGE/'before-visitors.ndfbin').read_bytes()
@@ -100,6 +100,8 @@ def verify():
     from weapon_targets import strait
     from weapon_targets import infantry_armor
     final_db=AircraftEditor(candidate.get(MEMBER)).db
+    from weapon_targets import water_speed
+    water_speed.verify(final_db,r,STAGE)
     strait.verify(final_db,r,STAGE)
     infantry_armor.verify(final_db,r,config['infantry_armor'],STAGE)
     del final_db
@@ -244,13 +246,21 @@ def verify():
     assert changed==expected
     root_changed={i for i in range(len(baseline.o)) if baseline.o[i]!=d.o[i]}
     assert root_changed=={i for i in expected if i<len(baseline.o)}|{20194,20544,loit['unit']}
-    assert sorted(root_changed|{i for i in set(smoke_units)|fire_units|apron_objects|deck_objects|icon_objects|tab_objects if i<len(baseline.o)})==r['modified_original_objects']
+    air_legacy={i for i,_,_ in r['air055']['missiles'] if i<len(baseline.o)}
+    assert len(air_legacy)==25 and {127437,127438}<=air_legacy
+    assert all(baseline.read(i)['Name']==baseline.read(127438)['Name'] for i in air_legacy-{127437})
+    assert sorted(root_changed|air_legacy|{i for i in set(smoke_units)|fire_units|apron_objects|deck_objects|icon_objects|tab_objects if i<len(baseline.o)})==r['modified_original_objects']
     verify_integrated_missiles(d,r,index)
     assert set(r['categories'])=={k.name for k in Kind if k!=Kind.OTHER}
     verify_aps(old,d,r['aps'],config['ztz99a_aps'])
     verify_tags(d,r,config['ammo_tags'])
     exe=GAME/'WarGame3.exe';assert digest(exe)=='5eaa6d6168c9570ff9789bffb3b2cc16fd908be61263b12fcc1e8b2f09efc75d'
     pe=pefile.PE(str(exe));im=pe.get_memory_mapped_image();base=pe.OPTIONAL_HEADER.ImageBase
+    # Terrain event, original speed dispatch for movement classes 7/8,
+    # and the downstream native terrain multiplier (effect 3).
+    assert im[0xae534d-base:0xae5361-base]==bytes.fromhex('8b45e88b4de08b4004ff701ce8a2b2fcffd95de0')
+    assert im[0xab06a8-base:0xab06b0-base]==struct.pack('<II',0xab063b,0xab065d)
+    assert im[0xae5376-base:0xae537d-base]==bytes.fromhex('6a03e8a3630300')
     control=r['fpv_control']
     assert control==config['fpv_control'] and control['radius_m']==3500
     assert [d.read(i)['ClassNameForDebug'] for i in control['operators']]==[

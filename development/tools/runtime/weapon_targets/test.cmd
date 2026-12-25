@@ -25,6 +25,9 @@ if errorlevel 1 (popd & exit /b 1)
 test_policy.exe
 if errorlevel 1 (popd & exit /b 1)
 if /i "%~1"=="catalog" (
+    cl /nologo /W4 /WX /EHsc /std:c++17 /O2 /I ".." "%~dp0test_water_speed.cpp" /Fe:test_water_speed.exe
+    if errorlevel 1 (popd & exit /b 1)
+    test_water_speed.exe || (popd & exit /b 1)
     cl /nologo /W4 /WX /EHsc /std:c++17 /Od /RTC1 /I ".." "%~dp0test_tag_index.cpp" /Fe:test_tag_index.exe
     if errorlevel 1 (popd & exit /b 1)
     test_tag_index.exe || (popd & exit /b 1)

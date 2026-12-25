@@ -316,7 +316,7 @@ def main():
     from weapon_targets import ew_balance
     from weapon_targets import air055
     (STAGE/'before-air055.ndfbin').write_bytes(packed)
-    packed,after=air055.apply(packed,result)
+    packed,after=air055.apply(packed,result,STAGE)
     (STAGE/'before-ew.ndfbin').write_bytes(packed)
     tags=result['ammo_tags']=catalog(after,result,config['ammo_tags'])
     packed,after=ew_balance.build(packed,result,STAGE,config['electronic_warfare'])
@@ -405,7 +405,7 @@ def main():
                               'illumination','datalink-revision','engineer','fpv-variants',
                               'hj9-hj8-top-attack-retarget','weapon-targets','ztz99a-aps','vasilek-loitering','ammo-tags','c625e','artillery-fx','bomb-fx','link-fx','fpv-control-radius','sx250-ecm'],
                   status='offline-candidate',combat_tested=False)
-    result['components'].extend(['airdrop','landing','infantry-fire','cruise','weapon-icons','ew-balance','ground055','air055'])
+    result['components'].extend(['airdrop','landing','infantry-fire','cruise','weapon-icons','ew-balance','ground055','air055','air-missiles'])
     if 'chi46' in result:result['components'].extend(['chi46','vertical-launch','ground-cruise','mp045'])
     result['components'].append('mp050')
     result['components'].append('china-test-only' if c625.TEST_ONLY else 'china-cards')
@@ -415,6 +415,8 @@ def main():
     result['infantry_armor'], armor_header = infantry_armor.generate(after,result,config['infantry_armor'])
     result['components'].append('infantry-armor')
     (STAGE/'infantry_armor_data.h').write_text(armor_header)
+    from weapon_targets import water_speed
+    water_speed.build(after,result,STAGE)
     (STAGE/'report.json').write_text(json.dumps(result,indent=2))
     print(json.dumps({k:result[k] for k in ('version','categories','original_objects','fpv_units')}))
 

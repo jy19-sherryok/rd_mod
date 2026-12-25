@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "0.55.0-ground",
+  "version": "0.55.1-air",
   "infantry_armor": {
     "level": 0.5,
     "heavy_china": ["L_d19f5c284455"],

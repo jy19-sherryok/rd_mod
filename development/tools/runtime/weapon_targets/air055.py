@@ -1,6 +1,7 @@
 """Balance modern fixed wings and AA before the EW tiers are generated."""
 from awacs.build_data import body
 from weapon_targets.strait import Private
+from weapon_targets import air_missiles
 
 # HP, all faces, air optics, stealth. Other transports, UAVs and FPVs retain their own roles.
 GROUPS={
@@ -11,9 +12,9 @@ GROUPS={
  (9,1,400,1):'J-10C F-16V F-16C',
  (9,1,350,1):'MIRAGE',
  (8,0,300,1):'F-CK-1C',
- (15,1,300,1):'H-6K H-6J H-6N B-1B',
- (15,1,300,2.5):'B-2A',
- (15,1,300,.75):'B-52H',
+ (15,2,300,1):'H-6K H-6J H-6N B-1B',
+ (15,2,300,2.5):'B-2A',
+ (15,2,300,.75):'B-52H',
 }
 STATS={name:stats for stats,names in GROUPS.items() for name in names.split()}
 TOP_SEAD={'J-16D','J-15D','EA-18G'}
@@ -25,7 +26,7 @@ def mod(d,uid,key):
     return d.read(body(d,ref)) if ref else {}
 
 
-def apply(data,r):
+def apply(data,r,stage):
     e=Private(data)
     d=e.db
     armor={d.read(i)['BaseBlindage']-4:i for i in range(len(d.o))
@@ -79,14 +80,16 @@ def apply(data,r):
             assert aid>=r.get('original_objects',127000) and changed.setdefault(aid,fields)==fields,(aid,name)
             e.patch(aid,**fields)
     assert len(info['sead'])==7 and len(info['airframes'])>90
+    air_missiles.apply(e,r,stage)
     return e.finish()
 
 
-def verify(before,pre_ew,final,r):
+def verify(before,pre_ew,final,r,stage):
     from weapon_targets.aps import APSEditor
     observed=dict(r)
-    assert apply(before,observed)[0]==pre_ew and observed['air055']==r['air055']
+    assert apply(before,observed,stage)[0]==pre_ew and observed['air055']==r['air055']
     d=APSEditor(final).db
+    air_missiles.verify(d,r)
     tiers=r['air055']
     for uid,name,hp,face,optics,stealth in tiers['airframes']:
         if hp:
