@@ -194,14 +194,23 @@ def exercise_formations(page, origin, path):
     button("tab", "groups")
     button("new", "groups")
     symbols = set()
-    for category in ("ground", "helicopter", "air", "fleet", "amphibious"):
+    for category in ("ground", "helicopter", "air", "fleet", "amphibious", "swim"):
         control("category").select_option(category)
         symbol = loc(".group-kind svg")
         assert symbol.get_attribute("data-type") == category
         shape = symbol.locator("path").get_attribute("d")
         assert loc(f'.mark [data-type="{category}"] path[d="{shape}"]').count()
         symbols.add(shape)
-    assert len(symbols) == 5
+        modes = control("transport/mode")
+        eligible = category in {"ground", "helicopter", "amphibious", "swim"}
+        assert modes.locator('option[value="dual"]').count() == int(eligible)
+        if category == "swim":
+            assert modes.input_value() == "none"
+        if eligible:
+            modes.select_option("dual")
+            assert "相邻海区上船" in loc("#panel").inner_text()
+            modes.select_option("none")
+    assert len(symbols) == 6
     control("category").select_option("ground")
     assert control("health").input_value() == control("maxHealth").input_value() == "3"
     assert control("canSurviveWithoutUC").input_value() == "true"
@@ -442,9 +451,9 @@ def exercise_command(page, origin, path):
     loc = page.locator
     loc("#status").filter(has_text="已保存").wait_for(timeout=12000)
     loc('[data-do="formationCommand"]').click()
-    assert loc(".cmd-stats b").all_text_contents() == ["190", "92", "13,360", "0"]
+    assert loc(".cmd-stats b").all_text_contents() == ["189", "92", "13,245", "0"]
     assert loc(".cmd-sub").count() == 9
-    loc("#cmd-search").fill("欧洲野牛")
+    loc("#cmd-search").fill("ZUBR")
     assert loc("#cmd-tree .cmd-node:not([aria-expanded])").count() == 3
     loc("#cmd-search").fill("F-47")
     assert loc("#cmd-tree .active").get_attribute("data-node") == "US-FW3"
@@ -456,13 +465,25 @@ def exercise_command(page, origin, path):
     loc("#cmd-nation").select_option("TW")
     loc("#cmd-tree [data-node=TW-ART21]").click()
     assert loc(".cmd-sub").count() == 3
+    loc("#cmd-nation").select_option("CHI")
+    loc("#cmd-ships").check()
+    loc("#cmd-tree [data-node=CN-LHD75]").click()
+    assert "战略舰体" in loc("#cmd-detail").inner_text()
+    loc("#cmd-detail [data-node=CN-GA74-LIFT]").click()
+    assert "TYPE 054A" in loc("#cmd-detail").inner_text()
+    loc("#cmd-detail [data-node=CN-LHD75]").click()
+    loc("#cmd-detail [data-apply=CN-LHD75]").click()
+    loc('[data-do="formationCommand"]').click()
     loc("#cmd-nation").select_option("US")
     loc("#cmd-detail [data-apply=US-MD1]").click()
-    assert "13,360" in loc("#total-points").inner_text()
+    assert "13,245" in loc("#total-points").inner_text()
     loc('[data-do="save"]').click()
     loc("#status").filter(has_text="已保存").wait_for()
     data = json.loads(path.read_bytes())
-    assert len(data["groups"]) == len(doc["groups"]) + 1
+    assert len(data["groups"]) == len(doc["groups"]) + 2
+    ship = data["groups"][-2]
+    assert ship["strategicHull"] == {"name": "075型两栖攻击舰", "count": 1}
+    assert {u["unitId"] for u in ship["units"]} == {139408, 141187, 141204}
     assert len(data["groups"][-1]["units"]) == 35
     templates = {p["id"]: p for p in data["formationTemplates"]}
     assert templates["US-MD1"]["units"] == []

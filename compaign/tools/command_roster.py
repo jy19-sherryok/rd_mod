@@ -50,6 +50,15 @@ def read_designs():
         designs[r["编制"]]["plannedUnits"].append(
             dict(code=r["代号"], name=r["拟增兵牌"], count=int(r["数量"]),
                  price=int(r["暂定单价"]), notes=r["游戏定位"]))
+    for r in rows("ships"):
+        ship = designs[r["编制"]]
+        require("strategicHull" not in ship, "重复战略舰体")
+        ship["strategicHull"] = dict(name=r["战略舰体"], count=int(r["艘数"]))
+        ship["convoyId"] = r["关联船团"]
+    for p in designs.values():
+        if p["category"] == "swim":
+            model = next(u["transportId"] for u in p["units"] if u["transportId"] in (138835, 139246))
+            p["appearance"] = dict(kind="unit", id=model, name={138835:"ZBD-05",139246:"ZBD-05A"}[model])
     result = list(designs.values())
     check_hierarchy(result)
     return result

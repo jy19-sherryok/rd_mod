@@ -4,6 +4,7 @@
 #include <windows.h>
 #include <cstring>
 #include "camera_bounds.h"
+#include "swim_policy.h"
 #include "wrg_patcher.h"
 
 namespace {
@@ -30,6 +31,7 @@ unsigned char* mapProfile(unsigned char* mover) {
 // The manager selects the shared mover even with a private map helper.
 // Swap profile references for its active lifetime, including wheel input.
 unsigned char *active=nullptr, *source=nullptr;
+#include "swim_adapter.inl"
 // Strategic map zone labels size their income square from the title height.
 // Use the existing 17px size instead of the 20px title size just for the
 // numeric child. The frame, title and HUD elsewhere retain their own styles.
@@ -51,6 +53,7 @@ void scoreFont(bool entering) {
 void __fastcall selectProfile(unsigned char* mover,void*,void* view,void* ctx,unsigned last) {
     using Select=void (__thiscall*)(void*,void*,void*,unsigned);
     if (mover==active) {
+        resetSwim();
         scoreFont(false);
         std::swap(field<void*>(mover,0xd8),field<void*>(source,0xd8));
         active=source=nullptr;
@@ -92,6 +95,7 @@ void event(WrgEvent ev,const void*,void*) {
         api->write_mem(slot,&update,sizeof update);
         return;
     }
+    installSwim();
     api->log("UB camera adapter loaded");
 }
 }
@@ -100,6 +104,6 @@ extern "C" __declspec(dllexport) int WrgPluginInit(const WrgApi* host,WrgPlugin*
     api=host;
     self->api_version=host->api_version;
     self->name="Unfinished business camera";
-    self->version="1.1";
+    self->version="1.2";
     return host->on_event(event,nullptr);
 }

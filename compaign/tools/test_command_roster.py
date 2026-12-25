@@ -25,7 +25,7 @@ class CommandRosterTest(unittest.TestCase):
                             f"第{n}集团军" for n in (71, 72, 73, 74, 82)}:
                     self.assertIn(row["编号"], self.by_id)
         self.assertEqual(Counter(p["nation"] for p in self.nodes if not p["virtual"]),
-                         {"US": 79, "CHI": 71, "TW": 117, "JAP": 8})
+                         {"US": 85, "CHI": 75, "TW": 118, "JAP": 8})
         for p in self.nodes:
             self.assertEqual(p["virtual"], not p["units"])
             if p["parentId"] == "US-MD1":
@@ -64,15 +64,49 @@ class CommandRosterTest(unittest.TestCase):
 
     def test_inventory(self):
         rows = [u for p in self.nodes if p["parentId"] == "US-MD1" for u in p["units"]]
-        self.assertEqual(sum(u["count"] for u in rows), 190)
+        self.assertEqual(sum(u["count"] for u in rows), 189)
         self.assertEqual(sum(u["count"] for u in rows if u["transportId"]), 92)
         self.assertEqual(sum(u["count"] for u in rows if u["unitId"] == 19389), 8)
         self.assertEqual([(p["id"], u["count"]) for p in self.nodes for u in p["units"]
                           if u["unitId"] == 160037], [("US-AD1-B3", 24)])
         plans = [(p["id"], u) for p in self.nodes for u in p["plannedUnits"]]
         self.assertEqual([(i, u["count"]) for i, u in plans if u["code"] == "F47CAP"], [("US-FW3", 2)])
-        self.assertEqual(sum(u["count"] for _, u in plans if u["code"] == "ZUBR"), 4)
+        self.assertFalse({"ZUBR", "TYPE072A", "TYPE726"} & {u["code"] for _, u in plans})
+        for uid, count, ride in [(170521, 4, None), (170345, 3, None), (170479, 2, 170474)]:
+            actual = [u for p in self.nodes for u in p["units"] if u["unitId"] == uid]
+            self.assertEqual(sum(u["count"] for u in actual), count)
+            self.assertEqual({u["transportId"] for u in actual}, {ride})
         self.assertTrue(all("unitId" not in u for _, u in plans))
+
+    def test_swim_convoys(self):
+        carriers = {p["id"] for p in self.nodes if any(u["unitId"] in (162777, 170479) for u in p["units"])}
+        self.assertEqual(carriers, {f"CN-GA{n}-LIFT" for n in range(71, 75)})
+        for key in carriers:
+            p = self.by_id[key]
+            self.assertEqual((p["category"], p["transport"]["mode"]), ("swim", "none"))
+            self.assertTrue({135268, 135731, 141204, 141146, 162777} <= {u["unitId"] for u in p["units"]})
+            self.assertEqual(p["parentId"], key[:-5])
+        self.assertFalse(any(k.startswith("CN-LPD") for k in self.by_id))
+
+    def test_naval_split(self):
+        ships = [p for p in self.nodes if "strategicHull" in p]
+        self.assertEqual(len(ships), 12)
+        self.assertFalse(any(u["unitId"] in {156029, 159912} for p in self.nodes for u in p["units"]))
+        self.assertEqual(sum(u["count"] for p in self.nodes for u in p["units"] if u["unitId"] == 162777), 7)
+        for p in ships:
+            self.assertFalse(p["parentId"])
+            self.assertEqual(p["category"], "fleet")
+            self.assertIn(self.by_id[p["convoyId"]]["category"], {"swim", "amphibious"})
+            self.assertEqual(set(p["strategicHull"]), {"name", "count"})
+        for key, escort, total in [("CN-CV1", 139408, 2), ("CN-CV2", 139389, 1),
+                                   ("US-CSG5", 151767, 2), ("US-CSG1", 151767, 2)]:
+            fleet = self.by_id[key]
+            convoy = self.by_id[fleet["convoyId"]]
+            def quantity(p):
+                return sum(u["count"] for u in p["units"] if u["unitId"] == escort)
+            self.assertEqual(quantity(convoy), 1)
+            self.assertEqual(quantity(fleet) + quantity(convoy), total)
+            self.assertTrue(any(u["transportId"] for u in convoy["units"]))
 
     def test_bad_links(self):
         for key, field, value in [

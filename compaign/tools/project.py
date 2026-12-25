@@ -23,6 +23,7 @@ GROUP_TYPES = (
     "air",
     "transportShip",
     "amphibious",
+    "swim",
     "airborne",
     "other",
 )
@@ -268,6 +269,11 @@ def check_hierarchy(templates):
     by_id = {p["id"]: p for p in templates}
     parents = set()
     for p in templates:
+        if p.get("convoyId"):
+            convoy = by_id.get(p["convoyId"])
+            require(p.get("strategicHull") and convoy and not convoy.get("virtual")
+                    and convoy.get("nation") == p.get("nation") and convoy["side"] == p["side"]
+                    and not convoy.get("strategicHull"), "须关联同方独立登陆船团")
         if "virtual" in p:
             require(type(p["virtual"]) is bool, "虚拟上级标记无效")
         if p.get("virtual"):
@@ -420,6 +426,15 @@ def check(doc):
                 and not {"zone", "ai", "arrival"}.intersection(preset), "编制模板不能绑定出场位置或其他棋子")
     for g in [*groups.values(), *doc["formationTemplates"]]:
         require(isinstance(g["units"], list), "编制缺少单位列表")
+        if "strategicHull" in g:
+            hull = g["strategicHull"]
+            require(isinstance(hull, dict) and set(hull) == {"name", "count"}
+                    and isinstance(hull["name"], str) and hull["name"].strip()
+                    and not g.get("virtual") and not g.get("parentId") and g["category"] == "fleet"
+                    and g["units"] and not g.get("template"), "战略舰体须独立成舰队，仅携带明确载荷")
+            integer(hull["count"], 1)
+            require(not any(i in {156029, 159912} for u in g["units"]
+                            for i in (u.get("unitId"), u.get("transportId"))), "舰体不能加入战术载荷")
         require(isinstance(g.get("plannedUnits", []), list), "拟增单位须为列表")
         for proposal in g.get("plannedUnits", []):
             require(set(proposal) == {"code", "name", "count", "price", "notes"}
@@ -429,10 +444,13 @@ def check(doc):
             integer(proposal["price"], 1)
         require(g["category"] in GROUP_TYPES, "未知编制大类")
         t = g["transport"]
-        require(t["mode"] in ("none", "sea", "air"), "运输类型无效")
+        require(t["mode"] in ("none", "sea", "air") or (g["category"] in ("swim", "ground", "amphibious", "helicopter") and t["mode"] == "dual"), "运输类型无效")
         require(
             t["initial"] in ("base", "loaded") and t["deck"] in ("shared", "separate"), "运输形态无效"
         )
+        if t["mode"] == "dual" or g["category"] == "swim":
+            require(t["initial"] == "base" and t["deck"] == "shared" and not t["returnGroup"],
+                    "两栖突击与双转换须以本体出场，共用库存并返回本体")
         for key in ("loadCost", "unloadCost"):
             if t[key] is not None:
                 integer(t[key])

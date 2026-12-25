@@ -35,9 +35,15 @@ function commandTree(templates) {
   return { byId, direct, combined };
 }
 
+function hullView(g) {
+  const h = g.strategicHull;
+  return h ? '<div class="card"><b class="gold">战略舰体 · ' + esc(h.name) + ' ×' + h.count +
+    '</b><br><small>只作海军棋子，战术战斗仅带下列载荷。舰体不计入点值。</small></div>' : "";
+}
+
 function plannedView(g) {
-  if (!g.plannedUnits?.length) return "";
-  return '<div class="card"><b class="gold">拟增单位 · 不计入兵牌总分</b>' +
+  if (!g.plannedUnits?.length) return hullView(g);
+  return hullView(g) + '<div class="card"><b class="gold">拟增单位 · 不计入兵牌总分</b>' +
     g.plannedUnits.map(u => `<p>${esc(u.name)} ×${u.count} · 暂估 ${u.price * u.count} 分<br>
       <small>${esc(u.notes)}</small></p>`).join("") + "</div>";
 }
@@ -60,7 +66,8 @@ function commandLibrary(createNew) {
     '<div class="cmd-filters"><select aria-label="选择部队" id="cmd-nation"><option value="">全部部队</option>' +
     Object.entries(nations).map(([k,v]) => `<option value="${k}">${v}</option>`).join("") +
     '</select><input type="search" id="cmd-search" placeholder="搜索编制、兵牌、编号或拟增单位" aria-label="搜索指挥序列">' +
-    '<label><input type="checkbox" id="cmd-plans"> 仅含拟增</label><button id="cmd-expand">全部展开</button></div>' +
+    '<label><input type="checkbox" id="cmd-plans"> 仅含拟增</label>' +
+    '<label><input type="checkbox" id="cmd-ships"> 舰队与船团</label><button id="cmd-expand">全部展开</button></div>' +
     '<div class="cmd-grid"><div id="cmd-tree"></div><div id="cmd-detail"></div></div>' +
     '<div class="cmd-bottom"><small id="cmd-info"></small><small>修改数量后请保存项目。新建或套用只复制当前选择，不会连带生成下属。</small></div>';
   const pane = $("cmd-detail"), list = $("cmd-tree"), query = $("cmd-search");
@@ -81,7 +88,9 @@ function commandLibrary(createNew) {
     const path = trail(focus).map(p => `<button data-node="${p.id}">${esc(p.name)}</button>`).join(" › ");
     const rides = sum(view.units, u => u.transportId ? u.count : 0);
     const label = createNew ? "在" + selected().name + "新建" : "套用至" + current().name;
-    const canDelete = !focus.virtual && (!focus.parentId || tree.direct(tree.byId.get(focus.parentId)).length > 1);
+    const escorts = presets.filter(p => p.convoyId === focus.id);
+    const related = focus.convoyId ? [tree.byId.get(focus.convoyId)] : escorts;
+    const canDelete = !focus.virtual && !escorts.length && (!focus.parentId || tree.direct(tree.byId.get(focus.parentId)).length > 1);
     const amount = (u, i, type) => focus.virtual ? fmt(u.count) :
       `<input type="number" min="1" max="9999" value="${u.count}" data-index="${i}" data-bucket="${type}"
           aria-label="${esc(u.unit || u.name)}数量">`;
@@ -91,6 +100,9 @@ function commandLibrary(createNew) {
       ${focus.virtual ? "虚拟上级 · " + subs.length + " 个直属编制" : "独立编制"}</p>
       <div class="cmd-stats"><span>主单位<b>${fmt(count(view.units))}</b></span><span>搭乘<b>${fmt(rides)}</b></span>
       <span>含载具点值<b>${price(view)}</b></span><span>拟增估分<b>${fmt(sum(plans,u => u.price*u.count))}</b></span></div>
+      ${hullView(view)}
+      ${related.length ? '<div class="cmd-path">独立' + (focus.convoyId ? '船团' : '舰队') + ' · ' +
+        related.map(p => `<button data-node="${p.id}">${esc(p.name)}</button>`).join(" ") + '</div>' : ""}
       <p>${esc(view.notes)}</p><small>${esc(profileLine(view))}</small>
       <div class="cmd-actions"><button data-apply="${focus.id}" class="primary">${esc(label)}${focus.virtual ? " · 合为一棋" : ""}</button>
       ${canDelete ? '<button class="danger" data-drop="' + focus.id + '">删除模板</button>' : ""}</div>
@@ -111,11 +123,14 @@ function commandLibrary(createNew) {
   function refresh() {
     const country = $("cmd-nation").value, words = normalizeSearch(query.value.trim()).split(/\s+/);
     const planned = $("cmd-plans").checked, visible = new Set(), matches = new Set();
-    const filtering = planned || query.value.trim();
+    const ships = $("cmd-ships").checked;
+    const convoys = new Set(presets.map(p => p.convoyId).filter(Boolean));
+    const filtering = planned || ships || query.value.trim();
     for (const p of presets) {
       if (country && country !== (p.nation || "custom")) continue;
       if (planned && !p.plannedUnits?.length) continue;
-      const text = normalizeSearch([p.name, p.id, p.role, p.notes, ...p.units.map(u =>
+      if (ships && !p.strategicHull && !convoys.has(p.id)) continue;
+      const text = normalizeSearch([p.name, p.id, p.role, p.notes, p.strategicHull?.name, ...p.units.map(u =>
         [u.unit, u.unitId, u.transportId].join(" ")), ...(p.plannedUnits || []).map(u => u.code+" "+u.name)].join(" "));
       if (!words.every(w => text.includes(w))) continue;
       matches.add(p);
@@ -144,7 +159,7 @@ function commandLibrary(createNew) {
     pane.scrollTop = list.scrollTop = 0;
   }
   query.oninput = filter;
-  $("cmd-nation").onchange = $("cmd-plans").onchange = filter;
+  $("cmd-nation").onchange = $("cmd-plans").onchange = $("cmd-ships").onchange = filter;
   $("cmd-expand").onclick = e => {
     if (e.target.textContent === "全部展开") {
       for (const p of presets) if (p.virtual) expanded.add(p.id);
@@ -165,6 +180,7 @@ function commandLibrary(createNew) {
       if (!list.contains(b)) {
         query.value = "";
         $("cmd-plans").checked = false;
+        $("cmd-ships").checked = false;
       }
       for (const parent of trail(p).slice(0,-1)) expanded.add(parent.id);
       if (p.virtual && p === focus && list.contains(b) && expanded.has(p.id)) expanded.delete(p.id);

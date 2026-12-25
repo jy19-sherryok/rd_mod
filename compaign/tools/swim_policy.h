@@ -1,0 +1,24 @@
+#pragma once
+namespace ub {
+constexpr int carryDelta(unsigned left,unsigned current,unsigned maximum) {
+    return int(left<maximum ? left : maximum)-int(current);
+}
+constexpr unsigned groundCost(unsigned base,unsigned cost) {
+    return cost==200 && base<=0x3fffffff ? 2*base : base;
+}
+enum class Ride : unsigned { none, ship, plane };
+constexpr Ride embark(unsigned from, unsigned to, unsigned sourceType, unsigned next,
+                      bool port, bool airport) {
+    if (sourceType!=1) return Ride::none;
+    if (from==to) return airport ? Ride::plane : Ride::none;
+    return port && next==2 ? Ride::ship : Ride::none;
+}
+constexpr bool landing(unsigned from, unsigned to) {
+    return from==2 && to==1;
+}
+constexpr bool unload(Ride ride, unsigned from, unsigned to, unsigned sourceType, unsigned targetType) {
+    if (targetType!=1) return false;
+    if (ride==Ride::plane) return from==to && sourceType==1;
+    return ride==Ride::ship && from!=to && sourceType==2;
+}
+}

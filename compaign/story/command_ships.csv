@@ -1,0 +1,13 @@
+编制,战略舰体,艘数,关联船团
+CN-CV1,山东舰,1,CN-GA74-LIFT
+CN-CV2,福建舰,1,CN-GA73-LIFT
+CN-LHD75,075型两栖攻击舰,1,CN-GA74-LIFT
+CN-LHD76,076型两栖攻击舰,1,CN-GA73-LIFT
+US-CSG5,尼米兹级航空母舰,1,US-MD1-LPD
+US-CSG1,尼米兹级航空母舰,1,US-MD3-LIFT
+US-LHD1,黄蜂级两栖攻击舰,1,US-MD1-LPD
+US-LHA6,美利坚级两栖攻击舰,1,US-MD3-LIFT
+US-LPD1,圣安东尼奥级船坞运输舰,2,US-MD1-LPD
+US-LPD3,圣安东尼奥级船坞运输舰,2,US-MD3-LIFT
+TW-LPD,玉山级船坞运输舰,1,TW-M6
+JP-AM1,大隅级运输舰,2,JP-ARDB-LAND

@@ -4,6 +4,8 @@ import taipei as tp
 from business import edit, editor, emit, integer
 from korea_guide import imports
 from project import template
+from landing_trial import TRIALS
+import swim_trial
 
 
 STATS = {
@@ -34,12 +36,28 @@ ENGLISH = {
 }
 
 
+def custom(g):
+    return g["category"] == "swim" or g["transport"]["mode"] == "dual"
+
+
 def starts(plan):
     """Reserve explicit template instances before assigning free compatible slots."""
     slots = {g["template"]: g for g in template()["groups"]}
+    inherited = set(slots)
     active = [g for g in plan["groups"] if g["arrival"] == "start"]
     reserved = {g["template"] for g in active}
     for g in active:
+        if g["id"] in TRIALS:
+            slot, _, _, category, *_ = TRIALS[g["id"]]
+            if g["template"] != slot or g["side"] != "red" or g["category"] != category or not g["units"]:
+                raise ValueError("试验棋子需要保留原始槽位、阵营、类型和非空库存")
+            yield int(slot), g
+            continue
+        if custom(g):
+            if not g["units"] and g["template"] not in inherited:
+                raise ValueError(g["name"] + " 需要单位清单或已有开局库存")
+            yield None, g  # allocate a private instance, never consume a shop or another start
+            continue
         key = g["template"] or next((
             k for k, s in slots.items() if k not in reserved
             and (s["side"], s["category"]) == (g["side"], g["category"])
@@ -75,7 +93,7 @@ def unit_deck(b, units, token, unit_ref):
     return deck
 
 
-def appearance(b, module, graph, model, external):
+def appearance(b, module, graph, model, external, hexagon=False):
     """Reuse the installed mesh, keeping the campaign base, selectors and effects."""
     i = model["id"]
     if model["kind"] == "unit":
@@ -98,8 +116,15 @@ def appearance(b, module, graph, model, external):
     alternatives = read(body)["DepictionAlternatives"]
     meshes = [tp.copy(b, obj["ref"], MeshDescriptor=mesh) for obj in alternatives]
     body = tp.copy(b, body, DepictionAlternatives=integer(17, len(meshes)) + b"".join(tp.ref(b, n) for n in meshes))
+    original = sub
     sub = tp.copy(b, sub, Depiction=tp.ref(b, body))
     subs = [sub] + [c["ref"] for c in children[1:]]
+    if hexagon:
+        foot = b.encode(external(tp.mesh_alias(swim_trial.HEX)))
+        models = [tp.copy(b, obj["ref"], MeshDescriptor=foot) for obj in alternatives]
+        support = tp.copy(b, read(original)["Depiction"]["ref"],
+                          DepictionAlternatives=integer(17, len(models)) + b"".join(tp.ref(b, n) for n in models))
+        subs.append(tp.copy(b, original, Depiction=tp.ref(b, support)))
     base = tp.copy(b, base, SubDepictions=integer(17, len(subs)) + b"".join(tp.ref(b, n) for n in subs))
     carrier = tp.copy(b, carrier, DepictionTemplate=tp.ref(b, base))
     return tp.copy(b, module, Depiction=tp.ref(b, carrier))
@@ -130,12 +155,7 @@ def apply_groups(files, plan, sectors):
                    for i in range(len(b.objects)) if b.template.cls(i) == "TModularUnitDescriptor"}
     names = {}
     sides = {"blue": [], "red": []}
-    for i, g in starts(plan):
-        instance = a.template.read(i)[0]
-        params = instance["InitialisationParameters"]["ref"]
-        a.objects[params] = edit(a, params, {"DepartureZone": tp.string(a, sectors[g["zone"]])})
-        sides[g["side"]].append(i)
-        pawn = descriptors[instances[instance["Descriptor"]["import"]]]
+    def configure(pawn, g, token, deck):
         modules = {k: v["ref"] for k, v in b.template.read(pawn)[0]["Modules"]}
 
         def replace(key, new):
@@ -161,11 +181,8 @@ def apply_groups(files, plan, sectors):
                 b.objects[new] += extra
                 replace(key, new)
 
-        token = tp.token("group/" + g["id"])
-        names[token] = (ENGLISH.get(g["name"], g["name"]), g["name"])
         desc = {k: integer(29) + token for k in ("BattleGroupName", "BattleGroupShortName", "TitleHint")}
         if g["units"]:
-            deck = unit_deck(b, g["units"], token, unit_ref)
             replace("BattleGroupUnitList", tp.copy(b, modules["BattleGroupUnitList"], Deck=tp.ref(b, deck)))
             countries = {graph.read(u["unitId"])[0]["MotherCountry"] for u in g["units"]}
             if len(countries) == 1:
@@ -179,8 +196,54 @@ def apply_groups(files, plan, sectors):
                     desc["TextureEscutcheon"] = tp.ref(b, flag)
                 replace("TypeUnit", tp.copy(b, modules["TypeUnit"], MotherCountry=tp.string(b, country)))
         replace("BattleGroup", tp.copy(b, modules["BattleGroup"], **desc))
-        if g.get("appearance"):
+        if g.get("appearance") and pawn not in (1849, 4249):
             replace("ApparenceModel", appearance(b, modules["ApparenceModel"], graph, g["appearance"], external))
+
+    extra_imports, extra_exports = {}, {}
+    for i, g in starts(plan):
+        private = i is None
+        if private:
+            i = int(g["template"]) if g["template"] in ("95", "152") else (152 if g["side"] == "red" else 95)
+        instance = a.template.read(i)[0]
+        params = instance["InitialisationParameters"]["ref"]
+        if private:
+            new_params = tp.copy(a, 271, DepartureZone=tp.string(a, sectors[g["zone"]]))
+        elif g["id"] in TRIALS:
+            # These spare instances used to be shop offers. Use ordinary starting parameters.
+            assert a.template.cls(params) == a.template.cls(271)
+            a.objects[params] = edit(a, 271, {"DepartureZone": tp.string(a, sectors[g["zone"]])})
+        else:
+            a.objects[params] = edit(a, params, {"DepartureZone": tp.string(a, sectors[g["zone"]])})
+        pawn = descriptors[instances[instance["Descriptor"]["import"]]]
+        token = tp.token("group/" + g["id"])
+        deck = unit_deck(b, g["units"], token, unit_ref) if g["units"] else None
+        name = ENGLISH.get(g["name"], g["name"])
+        if g["id"] in TRIALS:
+            name = TRIALS[g["id"]][2]
+        names[token] = (name, g["name"])
+        if custom(g):
+            source = dict(b.template.read(pawn)[0]["Modules"])
+            if deck is None:
+                inherited = b.template.read(source["BattleGroupUnitList"]["ref"])[0]["Deck"]
+                deck = inherited.get("ref", inherited)
+            model = g.get("appearance")
+            if g["category"] == "swim" and not model:
+                model = dict(kind="unit", id=138835, name="ZBD-05")
+            platform = (appearance(b, 2023, graph, model, external, hexagon=g["category"] == "swim")
+                        if model else 2325 if g["category"] == "helicopter" else source["ApparenceModel"]["ref"])
+            countries = {graph.read(u["unitId"])[0]["MotherCountry"] for u in g["units"]}
+            country = countries.pop() if len(countries) == 1 else b.template.read(source["TypeUnit"]["ref"])[0]["MotherCountry"]
+            extra_exports.update(swim_trial.compile_swimmer(b, g, token, deck, platform, country))
+            slot = max(instances) + 1 + len(extra_imports)
+            extra_imports[swim_trial.key_for(g)] = slot
+            new = a.encode((9, {"import": slot}))
+            if private:
+                i = tp.copy(a, i, Descriptor=new, InitialisationParameters=tp.ref(a, new_params))
+            else:
+                a.objects[i] = edit(a, i, {"Descriptor": new})
+        else:
+            configure(pawn, g, token, deck)
+        sides[g["side"]].append(i)
 
     start = integer(18, 2)
     for side, ids in enumerate(sides.values()):
@@ -188,5 +251,8 @@ def apply_groups(files, plan, sectors):
     a.objects[92] = edit(a, 92, {"StartingBattleGroupDescriptorList": start})
     files[alt] = emit(a)
     files[script] = tp.symbols(emit(b), "IMPR", additions=added)
+    if extra_exports:
+        files[alt] = tp.symbols(files[alt], "IMPR", additions=extra_imports)
+        files[script] = tp.symbols(files[script], "EXPR", additions=extra_exports)
     files[tp.GFX] = tp.pawn_exports(files[tp.GFX], files[script])
     return names

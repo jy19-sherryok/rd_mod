@@ -1,7 +1,29 @@
 #include "camera_bounds.h"
 #include <cassert>
+#include "swim_policy.h"
 
 int main() {
+    using namespace ub;
+    assert(carryDelta(14,20,20)==-6 && carryDelta(0,20,20)==-20);
+    assert(carryDelta(14,0,10)==10 && carryDelta(3,3,3)==0);
+    assert(groundCost(2,100)==2 && groundCost(2,200)==4 && groundCost(0,200)==0);
+    for (bool port : {false,true}) for (bool airport : {false,true}) {
+        assert(embark(4,4,1,1,port,airport)==(airport ? Ride::plane : Ride::none));
+        assert(embark(4,5,1,2,port,airport)==(port ? Ride::ship : Ride::none));
+        assert(embark(4,5,1,1,port,airport)==Ride::none);
+        assert(embark(4,4,2,2,port,airport)==Ride::none);
+        assert(embark(4,5,2,1,port,airport)==Ride::none);
+    }
+    assert(landing(2,1) && !landing(1,1) && !landing(1,2) && !landing(2,2));
+    assert(unload(Ride::plane,4,4,1,1));
+    assert(!unload(Ride::plane,4,4,2,2));
+    assert(!unload(Ride::plane,4,5,2,1));
+    assert(!unload(Ride::plane,4,5,1,1));
+    assert(unload(Ride::ship,4,5,2,1));
+    assert(!unload(Ride::ship,4,5,2,2));
+    assert(!unload(Ride::ship,4,5,1,1));
+    assert(!unload(Ride::ship,4,4,2,2));
+    assert(!unload(Ride::none,4,4,1,1));
     for (float aspect : {4.f/3,16.f/9,21.f/9}) {
         for (int m=800; m<=14000; m+=100) {
             const float h=m*215.f;

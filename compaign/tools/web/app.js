@@ -213,6 +213,7 @@ const categories = {
   fleet: "舰队",
   transportPlane: "运输机",
   amphibious: "两栖旅",
+  swim: "两栖突击 · 车形登陆",
   airborne: "空降编制",
   air: "固定翼航空",
   transportShip: "运输船",
@@ -223,6 +224,7 @@ const groupSymbols = {
   helicopter: "M6 4h14M13 4v4M10 9h6q5 0 6 6H12l-3-4-7-1V7m12 8v4m5-4v4m-8 0h10",
   air: "M12 2q2 1 2 6l8 6v2l-8-3v5l3 2v1l-5-1-5 1v-1l3-2v-5l-8 3v-2l8-6q0-5 2-6z",
   fleet: "M2 13h20l-4 6H6zM6 13V9h11v4M10 9V6h4v3M12 6V3",
+  swim: "M2 12 7 3H17L22 12 17 21H7ZM6 11H18V14H6ZM10 8H15V11M15 8H21",
   amphibious: "M2 11h19l-3 4H5zM6 11V7h8v4M14 8h8M2 19q2.5-3 5 0t5 0 5 0 5 0",
   other: "M12 3 21 12 12 21 3 12z",
 };
@@ -308,10 +310,14 @@ function draw() {
   }
   if (visible.has("links"))
     for (const r of doc.links) {
+      const zigzag = highCost(r);
+      const shape = zigzag
+        ? "M-12 -4L-17 0L-12 4M-17 0H-10L-6 -4L0 4L6 -4L10 0H17M12 -4L17 0L12 4"
+        : "M-7 -3V3M7 -3V3M-7 0H7";
       marker(
         r,
         r.xy,
-        `<g transform="scale(${Math.min(1, 0.52 * zoom)}) rotate(${(r.angle * 180) / Math.PI + 90})"><rect x="-11" y="-7" width="22" height="14" fill="transparent"/><path d="M-7 0H7" stroke="#0c1e26" stroke-width="6"/><path d="M-7 -3V3M7 -3V3M-7 0H7" stroke="${item === r.id ? "white" : r.ground ? "#ffc777" : r.kind === "sea" ? "#70c9fa" : "#80f3d6"}" stroke-width="2.5"/></g>`,
+        `<g transform="scale(${Math.min(1, 0.52 * zoom)}) rotate(${(r.angle * 180) / Math.PI + 90})"><rect x="${zigzag ? -20 : -11}" y="-7" width="${zigzag ? 40 : 22}" height="14" fill="transparent"/><path d="${shape}" stroke-linejoin="round" fill="none" stroke="#0c1e26" stroke-width="6"/><path d="${shape}" fill="none" stroke-linejoin="round" stroke="${item === r.id ? "white" : r.ground ? "#ffc777" : r.kind === "sea" ? "#70c9fa" : "#80f3d6"}" stroke-width="2.5"/></g>`,
       );
     }
   if (visible.has("sites"))
@@ -430,6 +436,10 @@ function field(obj, key, label, choices = null, prefix = "") {
     html = `<input ${attr} type="${typeof val === "number" ? "number" : "text"}" value="${esc(val)}" min="${key === "count" ? 1 : 0}">`;
   return `<label>${label}${html}</label>`;
 }
+function highCost(link) {
+  return link.ground && link.kind === "land" && link.cost === 200;
+}
+
 function routeModes(link) {
   return [link.ground && "地面", "空中", link.kind === "sea" && "海军"].filter(Boolean).join(" + ");
 }
@@ -475,7 +485,7 @@ function zoneView() {
   for (const l of links) {
     const other = l.a === zone ? l.b : l.a;
     const active = l.id === item;
-    const title = esc(find("zones", other).name) + " · " + routeModes(l);
+    const title = esc(find("zones", other).name) + " · " + routeModes(l) + (highCost(l) ? " · ×2" : "");
     html += `<div class="row">${button("mark", title, l.id, active ? "active" : "")}<span style="flex:0 0 auto">${button("delete", "移除", "links/" + l.id, "danger")}</span></div>`;
     if (active)
       html += `<div class="card link-options">
@@ -484,7 +494,7 @@ function zoneView() {
         ${note(l.kind === "sea" ? "保留空中与海军通行。海区本身仍有地形限制。" :
           l.ground ? "关闭地面通行后仍可从空中通过。" : "仅空中通行。游戏中无常驻箭头，编辑器保留绿色标记。")}
         <label>通路费用（LinkCost）<input data-key="link/cost" type="number" min="1" max="2147483647" step="1" value="${l.cost}"></label>
-        ${note("原版为 100。整条通路共用此值，不能单独设置地面行动点。")}
+        ${note("陆地间的地面通路设为 200 时显示锯齿箭头。战役插件对单段直达移动扣除双倍行动力。其他数值不按比例换算。")}
       </div>`;
   }
   return (
@@ -499,7 +509,11 @@ function transportView(g) {
   const auto = { default: "沿用模板", yes: "是", no: "否" };
   let html =
     "<h3>运输与形态转换</h3>" +
-    f("mode", "转换方式", { none: "不转换", sea: "海运 · 港口类", air: "空运 · 机场类" });
+    f("mode", "转换方式", { none: "不转换", sea: "海运 · 港口类", air: "空运 · 机场类", ...(dualEligible(g) ? {dual:"海空联运 · 按落点选择"} : {}) });
+  if (g.category === "swim") html += note("海面保持车形，可沿空中通路上岸，陆上走地面通路。默认不换乘。");
+  if (t.mode === "dual") return html + note("本体出场。点击 EMBARK 后，在机场选本区上运输机，在港口选相邻海区上船。共享库存，继承剩余行动力。运输机只能在当前陆区降落。");
+  if (g.category === "swim") return html + (t.mode === "air" ? note("在机场选本区登机，只在当前陆区降落。") :
+    t.mode === "sea" ? note("在港口选择相邻海区登船。") : "");
   if (t.mode === "none") return html;
   const cost = (key, label) =>
     `<label>${label}<input type="number" min="0" data-key="transport/${key}" placeholder="沿用模板" value="${esc(t[key])}"></label>`;
@@ -884,7 +898,9 @@ function updateField(input) {
   obj[last] = val;
   if (mode === "paint" && key === "side") paintSide = val;
   if (tab === "groups" && last === "category") setTransportDefaults(obj);
-  if (key === "transport/mode" && val === "none") {
+  if (key === "transport/mode" && (val === "dual" || current().category === "swim")) {
+    sharedTransport(current(), val);
+  } else if (key === "transport/mode" && val === "none") {
     obj.returnGroup = "";
     obj.initial = "base";
   }

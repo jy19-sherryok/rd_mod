@@ -56,7 +56,23 @@ def localisation(data, names, chinese):
     return result
 
 
-def area_mesh(poly, sample):
+def cost_arrow(link):
+    # Leave the native tactical entry at the centre. Draw the two halves
+    # in the border layer so neither picking nor movement gets a new edge.
+    origin = np.array(engine_xy(link["xy"]))
+    x = np.array([-np.sin(link["angle"]), np.cos(link["angle"])])
+    axes = np.array([x, [-x[1], x[0]]]) * 1000
+    parts = []
+    for side in (-1, 1):
+        path = [[9, 0], [17, 0], [25, 9], [36, -9], [46, 0], [55, 0]]
+        head = [[51, -14], [72, 0], [51, 14]]
+        shaft = sh.LineString(origin + path @ (side * axes))
+        parts.append(shaft.buffer(3_500, cap_style="flat", join_style="mitre", mitre_limit=2))
+        parts.append(sh.Polygon(origin + head @ (side * axes)))
+    return sh.union_all(parts)
+
+
+def area_mesh(poly, sample, arrows=()):
     # Fill, picking contour and border strips have independent index ranges.
     vertices, triangles = [], []
 
@@ -100,6 +116,12 @@ def area_mesh(poly, sample):
             add(pts, 0)
             for k in range(len(pts) - 1):
                 triangles.extend([[i + k, j + k + 1, i + k + 1], [i + k, j + k, j + k + 1]])
+    for arrow in arrows:
+        clipped = arrow.intersection(poly)
+        for cell in sh.get_parts(sh.constrained_delaunay_triangles(clipped)):
+            i = len(vertices)
+            add(list(sh.orient_polygons(cell).exterior.coords)[:3], 0.125)
+            triangles.append([i, i + 1, i + 2])
     assert len(vertices) < 65536
     vertices = np.asarray(vertices, "<f4")
     vertices[:, 2] = sample(vertices[:, :2])
@@ -121,7 +143,13 @@ def area_mesh(poly, sample):
     )
 
 
-def drawing(part, rows, zones, sample):
+def drawing(part, rows, zones, sample, links=()):
+    arrows = {}
+    for link in links:
+        if link["ground"] and link["kind"] == "land" and link["cost"] == 200:
+            arrow = cost_arrow(link)
+            for end in ("a", "b"):
+                arrows.setdefault(link[end], []).append(arrow)
     areas = read_areas(part)[3]
     end = part.index(b"AREAEND0") + 8
     out = bytearray(part[:end])
@@ -143,7 +171,7 @@ def drawing(part, rows, zones, sample):
         # Long straight boundaries need intermediate samples to follow ridges.
         if row["terrain"] == "land":
             poly = sh.segmentize(poly, 60000)
-        out.extend(area_mesh(poly, sample))
+        out.extend(area_mesh(poly, sample, arrows.get(row["id"], ())))
     struct.pack_into("<I", out, 8, len(out) - 12)
     assert len(read_areas(out)[3]) == len(zones) + 1
     return bytes(out)
@@ -318,7 +346,7 @@ def opening(data, work, dev, extra_scenario, extra_dev, field, plan=None, sector
             item["Rotation"] = (5, rotation)
         b.add(a.cls(1), item)
     b.objects.extend(row[1] for row in records)
-    parts = [drawing(sc.parts[0], rows, zones, sample), b.emit(), sc.parts[2]]
+    parts = [drawing(sc.parts[0], rows, zones, sample, plan["links"]), b.emit(), sc.parts[2]]
     result = bytearray(data[:36] + b"".join(ints(len(p)) + p for p in parts))
     result[10:26] = hashlib.md5(result[:10] + result[28:]).digest()
     check = Scenario(bytes(result))

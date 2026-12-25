@@ -28,7 +28,16 @@ const designs = [
     health: 3, maxHealth: 3, moveCost: 2, restCost: 2, minUnitPoints: null, canSurviveWithoutUC: true },
 }));
 
+function dualEligible(g) {
+  return ["ground", "helicopter", "amphibious", "swim"].includes(g.category);
+}
+function sharedTransport(g, mode) {
+  const ap = mode === "none" ? "default" : "yes";
+  Object.assign(g.transport, {mode, initial: "base", deck: "shared", returnGroup: "", transportTemplate: "",
+    loadCost: null, unloadCost: null, loadAP: ap, unloadAP: ap, loadAlamo: "default", unloadAlamo: "default"});
+}
 function setTransportDefaults(g, reset = false) {
+  if (g.category === "swim" || (g.transport.mode === "dual" && !dualEligible(g))) sharedTransport(g, "none");
   const sea = ["amphibious", "transportShip"].includes(g.category);
   const air = ["transportPlane", "airborne"].includes(g.category);
   if (sea || air || reset) {
@@ -310,7 +319,7 @@ function formationAction(action, arg) {
 // unload destination all refer to specific objects in the current scenario.
 function portableDesign(g) {
   const keys = [...statKeys, "minUnitPercent", "survivalBase", "category", "canSurviveWithoutUC", "template", "appearance",
-    "notes", "units", "transport", "plannedUnits"];
+    "notes", "units", "transport", "plannedUnits", "strategicHull"];
   const copy = structuredClone(Object.fromEntries(keys.map((key) => [key, g[key]])));
   copy.transport.returnGroup = "";
   return copy;

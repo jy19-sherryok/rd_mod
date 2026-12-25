@@ -336,7 +336,11 @@ class CampaignTests(unittest.TestCase):
         script = ub.editor(entry(arc, "campdyn_ub\\ndfscripting.ndfbin")).template
         descriptors = {script.read(i)[0].get("_ShortDatabaseName"): i
                        for i in range(len(script.objects)) if script.cls(i) == "TModularUnitDescriptor"}
-        expected = dict(starts(self.plan))
+        import swim_trial
+        private_ids = {imports(db)[db.read(r["ref"])[0]["Descriptor"]["import"]]: r["ref"]
+                       for _, refs in start for r in refs}
+        expected = {i if i is not None else private_ids[swim_trial.key_for(g)]: g
+                    for i, g in starts(self.plan)}
         self.assertCountEqual([g["ref"] for _, groups in start for g in groups], list(expected))
         for side, groups in start:
             for link in groups:
@@ -347,6 +351,34 @@ class CampaignTests(unittest.TestCase):
                 self.assertEqual(params["DepartureZone"], sectors[group["zone"]])
                 pawn = descriptors[imports(db)[instance["Descriptor"]["import"]]]
                 modules = dict(script.read(pawn)[0]["Modules"])
+                if group["category"] == "swim" or group["transport"]["mode"] == "dual":
+                    key = swim_trial.key_for(group)
+                    self.assertEqual(pawn, descriptors[key])
+                    order = list(dict(script.read(1972)[0]["Modules"]))
+                    transform = "DynamicCampaignTransformableModule"
+                    if group["transport"]["mode"] == "none":
+                        order.remove(transform)
+                    else:
+                        other = script.read(modules[transform]["ref"])[0]["TransformationResult"]["ref"]
+                        inverse = dict(script.read(other)[0]["Modules"])
+                        self.assertEqual(list(inverse), order)
+                        self.assertEqual(script.read(inverse[transform]["ref"])[0]["TransformationResult"]["ref"], pawn)
+                    for name, kind in (("sea",1),("air",2)):
+                        if group["transport"]["mode"] in (name, "dual"):
+                            passenger = descriptors[key + "_" + name]
+                            ride = dict(script.read(passenger)[0]["Modules"])
+                            self.assertEqual(list(ride), order)
+                            spec = script.read(ride[transform]["ref"])[0]
+                            self.assertEqual(spec["TransformationType"], kind)
+                            self.assertEqual(spec["TransformationResult"]["ref"], pawn)
+                            self.assertEqual(script.read(ride["BattleGroupMouvementHandler"]["ref"])[0]["MovementType"], [kind+1])
+                            self.assertEqual(script.read(ride["BattleGroupUnitList"]["ref"])[0]["Deck"],
+                                             script.read(modules["BattleGroupUnitList"]["ref"])[0]["Deck"])
+                        else:
+                            self.assertNotIn(key + "_" + name, descriptors)
+                    self.assertEqual(list(modules), order)
+                    movement = script.read(modules["BattleGroupMouvementHandler"]["ref"])[0]
+                    self.assertEqual(movement["MovementType"], {"swim":[1,2], "helicopter":[3]}.get(group["category"], [1]))
                 if group.get("appearance"):
                     model = group["appearance"]
                     mesh = model["id"]
@@ -374,6 +406,53 @@ class CampaignTests(unittest.TestCase):
                         pair = (u["unitId"], u.get("transportId"))
                         rows.setdefault(pair, [0] * 5)[u["level"]] += u["count"]
                     self.assertEqual(rosters[link["ref"]], [(k, t, v) for (k, t), v in rows.items()])
+
+    def test_private_transport_starts(self):
+        from command_roster import read_designs
+        from formation_build import apply_groups
+        from korea_guide import imports
+        from project import template
+        from swim_trial import key_for
+        import taipei as tp
+
+        base = ub.Edat(next(iter(ub.SOURCES)))
+        suffixes = (r"\ndfscripting.ndfbin", r"\ndfscriptingforalternative1.ndfbin")
+        files = {ub.rename(k): ub.branch(base.get(k)) for k in base.entries
+                 if ub.OLD.lower() in k and k.endswith(suffixes)}
+        files[tp.GFX] = tp.gameplay(base.get(tp.GFX))
+        original = next(g for g in template()["groups"] if g["template"] == "152")
+        convoys = [g for g in read_designs() if g["category"] == "swim"]
+        self.assertEqual(len(convoys), 4)
+        movement = {"swim": [1, 2], "amphibious": [1], "ground": [1], "helicopter": [3]}
+        variants = [dict(original, id="dual_" + cat, category=cat, transport=dict(original["transport"], mode="dual"))
+                    for cat in movement]
+        for g in convoys:
+            g.update(zone=original["zone"], arrival="start")
+        # Exercise both local unit lists and an imported deck shared with the original slot.
+        apply_groups(files, {"groups": [original, *convoys, *variants]}, {original["zone"]: "Osaka"})
+        script, alt = [ub.editor(next(v for k, v in files.items() if k.endswith(s))).template for s in suffixes]
+        descriptors = {script.read(i)[0]["_ShortDatabaseName"]: i for i in range(len(script.objects))
+                       if script.cls(i) == "TModularUnitDescriptor" and "_ShortDatabaseName" in script.read(i)[0]}
+        names = imports(alt)
+        starts = [names[alt.read(r["ref"])[0]["Descriptor"]["import"]]
+                  for _, refs in alt.read(92)[0]["StartingBattleGroupDescriptorList"] for r in refs]
+
+        def modules(key):
+            return {k: script.read(v["ref"])[0] for k, v in script.read(descriptors[key])[0]["Modules"]}
+
+        for g in convoys + variants:
+            key = key_for(g)
+            self.assertEqual(starts.count(key), 1)
+            pawn = modules(key)
+            self.assertEqual(pawn["BattleGroupMouvementHandler"]["MovementType"], movement[g["category"]])
+            transform = "DynamicCampaignTransformableModule"
+            if g in convoys:
+                self.assertNotIn(transform, pawn)
+                continue
+            for form in ("_air", "_sea"):
+                ride = modules(key + form)
+                self.assertEqual(ride["BattleGroupUnitList"]["Deck"], pawn["BattleGroupUnitList"]["Deck"])
+                self.assertEqual(ride[transform]["TransformationResult"]["ref"], descriptors[key])
 
     def test_battle_maps(self):
         import tactical
@@ -545,6 +624,12 @@ class CampaignTests(unittest.TestCase):
         for i, (title, poly) in enumerate(zones.items()):
             area = areas[i + 1]
             vertices = np.asarray(area["vertices"])
+            marked = any(
+                link["ground"] and link["kind"] == "land" and link["cost"] == 200
+                and self.rows[title]["id"] in (link["a"], link["b"])
+                for link in self.plan["links"]
+            )
+            self.assertEqual(bool(np.any(vertices[:, 4] == 0.125)), marked, title)
             # Reprojection in double precision can round one L16 sample differently.
             np.testing.assert_allclose(vertices[:, 2], sample(vertices[:, :2]), atol=0.66)
             for start, count, _, _ in area["clipped"]:
