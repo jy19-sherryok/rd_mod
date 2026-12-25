@@ -383,7 +383,8 @@ def build(packed,report,labels,*,models=None):
     blue=list(d.read(serial)['OtanUnitIds'])
     playable=list(d.read(catalog)['PlayableUnits'])
     assert max(dict(blue))<1500
-    queue=list(cards())
+    from weapon_targets.ground055 import extend_blue
+    queue=extend_blue(list(cards()),DRAFT)
     assert len(set(a['id'] for a in queue))==len(queue)
     info=report['strait']=dict(cards=[],source=hashlib.sha256(DRAFT.read_bytes()).hexdigest(),pawns=sorted(PAWNS))
     flag=e.patch(e.clone(18622,'blue/flag'),FileName='GameData:/Assets/2D/Interface/Common/Flags/Normal/ROC_FLAG.png')
@@ -410,6 +411,8 @@ def build(packed,report,labels,*,models=None):
         return k.hex()
     for n,s in enumerate(queue):
         code=s['code'];i=s['donor'];f=s['fields'];country=s['nation'];k=s['source']+'/'
+        if code=='US063':
+            i=next(row['unit'] for row in report['china']['cards'] if row['name']=='SHARP CLAW')
         if code=='US181':
             target=('FPV FO HE','FPV FO AT')[s['index']]
             i=next(row['unit']for row in report['china']['cards'] if row['name']==target)
@@ -507,7 +510,7 @@ def build(packed,report,labels,*,models=None):
         blue.append([sid,ref(unit)])
         tags=[]
         if any(x['source']==133437 for x in equipment):tags.append('ILLUM')
-        if code in ('US058','US059','US060','US178','US179','US180','US183','US184','TW068','TW069'):tags.append('UNMAN')
+        if code in ('US063','US058','US059','US060','US178','US179','US180','US183','US184','TW068','TW069'):tags.append('UNMAN')
         info['cards'].append(dict(unit=unit,company=company,name_token=name,serializer_id=sid,equipment=equipment,stocks=stocks,
                                   icon=icon,portrait=s['source'],visual=visual,rotary='HeliApparence' in m and not air,tags=tags,**{a:b for a,b in s.items() if a not in ('slots','fields','tab')}))
     for c in info['cards']:
@@ -515,8 +518,15 @@ def build(packed,report,labels,*,models=None):
         uid=c['unit'];m=dict(e.changes[uid]['Modules'])
         transport=body(d,m['Transportable'])
         choices=[ref(ids[r]) for r in c['rides']]
+        if 'US010' in c['rides']:
+            choices.extend(ref(a['unit']) for a in info['cards'] if a['code']=='US010' and a['index'])
         m['Transportable']=ref(e.patch(e.clone(transport,'blue/rides/'+c['source']),TransportListAvailableForSpawn=choices))
         e.patch(uid,Modules=list(m.items()))
+    for card in info['cards']:
+        if card['code']=='US063':
+            card.update(portrait=None,photo=next(c['photo'] for c in report['china']['cards'] if c['name']=='SHARP CLAW'))
+        elif card['code']=='US071':card['portrait']='US001_1'
+        elif card['code']=='US010':card['portrait']='US010_1'
     e.patch(serial,OtanUnitIds=blue)
     e.patch(catalog,PlayableUnits=[ref(c['unit'])for c in info['cards']]+playable)
     packed,after=e.finish()
@@ -524,6 +534,8 @@ def build(packed,report,labels,*,models=None):
     if models:strait_stores.bind(e,info['cards'])
     _clean(e,drop)
     packed,after=e.finish()
+    from weapon_targets import unman
+    packed,after=unman.apply(packed,after,[c for c in info['cards'] if c['code']=='US063'])
     packed=export_units(packed,info['cards'])
     return packed,after
 
@@ -744,7 +756,7 @@ def verify(d,r,stage):
     from weapon_targets.card_rows import purchase_rows
     from weapon_targets.apron import gear_file
     info=r['strait'];rows=info['cards']
-    assert len({c['code']for c in rows})==228 and len(rows)==306
+    assert len({c['code']for c in rows})==230 and len(rows)==310
     assert sorted(PAWNS)==info['pawns']
     assert hashlib.sha256(DRAFT.read_bytes()).hexdigest()==info['source']
     serial=dict(d.read(r['c625']['serializer'])['OtanUnitIds'])
@@ -787,7 +799,8 @@ def verify(d,r,stage):
             assert uid in r['fpv_units'] and u['DeathExplosionAmmo']
             assert any(t['id']==uid and 'FPV' in t['tags'] for t in r['ammo_tags']['targets'])
         if c['rides']:
-            assert choices[uid]==[first[k]for k in c['rides']]
+            extra=[v['unit'] for v in rows if v['code']=='US010' and v['index']] if 'US010' in c['rides'] else []
+            assert choices[uid]==[first[k] for k in c['rides']]+extra
             assert c['name'].endswith(" '10" if c['nation']=='SA' else " '20")
         if c['visual'] and isinstance(c['visual'],str):
             tid=appearance(d,mods['ApparenceModel'])

@@ -78,6 +78,8 @@ inline Binding zbl_binding(const char* name,int capacity) {
     c.capacity=capacity;
     return Binding{{},native::kSmokeGuid,c};
 }
+inline const Binding kLandTwo=zbl_binding("land_two",2);
+inline const Binding kLandFour=zbl_binding("land_four",4);
 inline const Binding kZblCommand=zbl_binding("zbl_command",6);
 inline const Binding kZblTransport=zbl_binding("zbl_transport",3);
 inline const Binding kC625Binding{rd::weapon_targets::data::c625_unit, native::kSmokeGuid, [] {
@@ -89,7 +91,7 @@ inline const Binding kC625Binding{rd::weapon_targets::data::c625_unit, native::k
 #endif
 inline const Binding* const kBindings[]{&kLandBinding, &kHeliBinding, &kNavalBinding,
 #ifdef RD_WEAPON_TARGETS
-    &kC625Binding, &kZblCommand, &kZblTransport,
+    &kC625Binding, &kLandTwo, &kLandFour, &kZblCommand, &kZblTransport,
 #endif
 };
 
@@ -103,6 +105,10 @@ inline const Binding* binding_for(const void* descriptor) {
         if(rd::weapon_targets::data::matches(guid,unit))return &kZblCommand;
     for(const auto& unit:rd::weapon_targets::data::zbl_transport_units)
         if(rd::weapon_targets::data::matches(guid,unit))return &kZblTransport;
+    for(const auto& unit:rd::weapon_targets::data::land_two_units)
+        if(rd::weapon_targets::data::matches(guid,unit))return &kLandTwo;
+    for(const auto& unit:rd::weapon_targets::data::land_four_units)
+        if(rd::weapon_targets::data::matches(guid,unit))return &kLandFour;
     for(const auto& unit:rd::weapon_targets::data::chi_land_units)
         if(rd::weapon_targets::data::matches(guid,unit))return &kLandBinding;
     for(const auto& unit:rd::weapon_targets::data::chi_heli_units)

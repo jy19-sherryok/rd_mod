@@ -43,7 +43,10 @@ def verify():
     icon_objects=weapon_icons.verify(before_icons,before_tabs,r,STAGE)
     from weapon_targets import ew_balance
     before_ew=(STAGE/'before-ew.ndfbin').read_bytes()
-    tab_objects=deck_tabs.verify(before_tabs,before_ew,r)
+    from weapon_targets import ground055,air055
+    before_air=(STAGE/'before-air055.ndfbin').read_bytes()
+    tab_objects=deck_tabs.verify(before_tabs,before_air,r)
+    air055.verify(before_air,before_ew,candidate.get(MEMBER),r)
     ew_balance.verify(before_ew,candidate.get(MEMBER),r,STAGE,config['electronic_warfare'])
     from weapon_targets import deck_visitors
     before_visitors=(STAGE/'before-visitors.ndfbin').read_bytes()
@@ -122,7 +125,9 @@ def verify():
     from weapon_targets.c625 import verify
     verify(old,d,r,config['c625'],STAGE)
     from weapon_targets import china
-    china.verify(d,r,STAGE,before_smoke)
+    base_ground=(STAGE/'before-ground055.ndfbin').read_bytes()
+    china.verify(AircraftEditor(base_ground).db,ground055.previous(r),STAGE,base_ground)
+    ground055.verify(base_ground,before_smoke,candidate.get(MEMBER),r,STAGE)
     from weapon_targets import cruise
     cruise.verify(d,r,config['cruise'])
     if 'pcl' in r['china']:

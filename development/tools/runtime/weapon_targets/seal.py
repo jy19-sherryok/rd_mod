@@ -27,6 +27,7 @@ def sources():
     files += [ROOT/'development/tools/audit/reader.py', ROOT/'development/tools/controller/ndf_objects.py']
     files += [ROOT/'development/tools/model_probe'/name for name in ('prepare_071.py','export_071.py')]
     files += china_sources()
+    files.append(ROOT/'development/mod/ground_055.json')
     return {p.relative_to(ROOT).as_posix():digest(p) for p in sorted(files)}
 
 

@@ -79,7 +79,7 @@ HULLS = {code: group for group, codes in {
     'Chinook':'US041 US101 TW060', 'LittleBird':'US036 US163',
     'Seahawk':'US175 US176 TW070', 'Osprey':'US103 US159', 'Stallion':'US042 US158',
     'F35':'US047 US048', 'F15':'US045 US051', 'F16':'TW061 TW062',
-    'C130':'US161 US162', 'Burke':'US064 US065', 'Abrams':'US001 US002'
+    'C130':'US161 US162', 'Burke':'US064 US065', 'Abrams':'US001 US002 US071'
 }.items() for code in codes.split()}
 
 

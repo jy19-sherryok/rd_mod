@@ -281,6 +281,9 @@ def main():
     from weapon_targets import smoke_stock
     smoke_stock.prepare(editor,result)
     packed,after=editor.finish()
+    from weapon_targets import ground055
+    (STAGE/'before-ground055.ndfbin').write_bytes(packed)
+    packed,after=ground055.Ground(packed,result,labels).run()
     (STAGE/'before-smoke.ndfbin').write_bytes(packed)
     (packed,after),smoke_units=smoke_stock.apply(packed,result)
     result['smoke_stock']['units']=len(smoke_units)
@@ -311,6 +314,9 @@ def main():
     (STAGE/'before-tabs.ndfbin').write_bytes(packed)
     packed,after=deck_tabs.apply(packed,result)
     from weapon_targets import ew_balance
+    from weapon_targets import air055
+    (STAGE/'before-air055.ndfbin').write_bytes(packed)
+    packed,after=air055.apply(packed,result)
     (STAGE/'before-ew.ndfbin').write_bytes(packed)
     tags=result['ammo_tags']=catalog(after,result,config['ammo_tags'])
     packed,after=ew_balance.build(packed,result,STAGE,config['electronic_warfare'])
@@ -347,6 +353,9 @@ def main():
     lines.append(f'inline constexpr double control_radius_m={control["radius_m"]!r};')
     lines.append(f'inline constexpr float sx250_ecm={aura["ecm_points"]/100.0!r}f;')
     lines += china.registry(after,result,guid)
+    for key,aid in result['ground055']['aft'].items():
+        lines.append('inline const Guid aft_hj10_'+key+guid(aid)+';')
+    lines.append('inline const Guid ztd05_unit'+guid(result['ground055']['units']['ZTD-05'])+';')
     lines += [f'inline const Guid aps_ammo{guid(result["aps"]["ammo"])};']
     artillery=result['proxies']['artillery']
     splits=result['link_fx']['splits']
@@ -396,7 +405,7 @@ def main():
                               'illumination','datalink-revision','engineer','fpv-variants',
                               'hj9-hj8-top-attack-retarget','weapon-targets','ztz99a-aps','vasilek-loitering','ammo-tags','c625e','artillery-fx','bomb-fx','link-fx','fpv-control-radius','sx250-ecm'],
                   status='offline-candidate',combat_tested=False)
-    result['components'].extend(['airdrop','landing','infantry-fire','cruise','weapon-icons','ew-balance'])
+    result['components'].extend(['airdrop','landing','infantry-fire','cruise','weapon-icons','ew-balance','ground055','air055'])
     if 'chi46' in result:result['components'].extend(['chi46','vertical-launch','ground-cruise','mp045'])
     result['components'].append('mp050')
     result['components'].append('china-test-only' if c625.TEST_ONLY else 'china-cards')

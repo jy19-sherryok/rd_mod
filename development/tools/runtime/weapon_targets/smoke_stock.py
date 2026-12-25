@@ -32,7 +32,7 @@ def capacities(d, report):
     for c in report["china"]["cards"] + report.get("strait",{}).get("cards",[]):
         if c["donor"] == 134901:
             result[c["unit"]] = report["c625"]["smoke"]
-        elif c["smoke"] in (3, 6, 8, 16) or (c["smoke"] == 2 and c.get("rotary")):
+        elif c["smoke"] in (2, 3, 4, 6, 8, 16):
             result[c["unit"]] = c["smoke"]
     for card in report.get("airdrop", {}).get("cards", []):
         if "production" in card and card["donor"] in result:

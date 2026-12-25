@@ -458,7 +458,7 @@ int main(){
             static_assert(std::size(data::ground_cruise)==5);
             static_assert(data::naval_visitors.size()==10+11 && data::landing_loads.size()==2);
             static_assert(data::air_count==7 && data::cargo_catalog.size()==9);
-            assert(data::chi_land_units.size()==110+5+160 && data::chi_naval_units.size()==8+19);
+            assert(data::chi_land_units.size()==107+5+164 && data::chi_naval_units.size()==8+19);
             for(unsigned i=2;i<data::air_count;++i){
                 const auto& cargo=data::cargo_catalog[i];
                 assert(cargo.ride==(i==2?0u:data::cargo_catalog[2].original));
@@ -478,7 +478,9 @@ int main(){
             assert(data::chi_engineer_units.size()==1);
             assert(data::zbl_command_units.size()==1 && data::zbl_transport_units.size()==1);
             assert(indirect==2);
-            assert(data::fpv_vehicle_units.size()==1 && data::fpv_vehicle_units.front()==data::scv_unit);
+            assert(data::land_two_units.size()==2 && data::land_four_units.size()==1);
+            assert(data::fpv_vehicle_units.size()==2);
+            assert(std::count(data::fpv_vehicle_units.begin(),data::fpv_vehicle_units.end(),data::scv_unit)==1);
             assert(data::chi_ew_units.front()==data::scv_unit);
             assert(data::chi_illum_units.front()==data::scv_unit);
             const auto* reveal=find(data::ammo,data::scv_reveal);

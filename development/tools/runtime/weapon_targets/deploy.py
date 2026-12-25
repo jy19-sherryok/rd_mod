@@ -135,7 +135,7 @@ def deploy(action):
                   naval=report['naval'],fpv_control=report['fpv_control'],sx250_aura=report['sx250_aura'],
                   ew_balance={k:v for k,v in report.get('ew_balance',{}).items() if k!='variants'},
                   full_salvo=report['full_salvo'],infantry_fire=report['infantry_fire'],cruise=report['cruise'],
-                  infantry_armor=report['infantry_armor'],
+                  infantry_armor=report['infantry_armor'],ground055=report['ground055'],air055=report['air055'],
                   interception_policy=report.get('interceptor_permissions'),
                   interception=report.get('interception'),fixed_wing=report.get('fixed_wing'),
                   platform_splits=report.get('platform_splits'),

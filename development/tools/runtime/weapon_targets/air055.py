@@ -1,0 +1,108 @@
+"""Balance modern fixed wings and AA before the EW tiers are generated."""
+from awacs.build_data import body
+from weapon_targets.strait import Private
+
+# HP, all faces, air optics, stealth. Other transports, UAVs and FPVs retain their own roles.
+GROUPS={
+ (12,3,900,3):'J-36 J-50',
+ (10,2,450,3):'J-20 J-20A F-22A',
+ (10,2,450,1):'J-11B J-15 J-15T J-16 Su-35 J-16D J-15D F-15E F-15EX F/A-18E/F EA-18G',
+ (9,1,450,2.5):'J-35A J-35 F-35A F-35B F-35C',
+ (9,1,400,1):'J-10C F-16V F-16C',
+ (9,1,350,1):'MIRAGE',
+ (8,0,300,1):'F-CK-1C',
+ (15,1,300,1):'H-6K H-6J H-6N B-1B',
+ (15,1,300,2.5):'B-2A',
+ (15,1,300,.75):'B-52H',
+}
+STATS={name:stats for stats,names in GROUPS.items() for name in names.split()}
+TOP_SEAD={'J-16D','J-15D','EA-18G'}
+TOP_AD={'HQ-9B','S-400','MSE','THAAD','TK-III','SM-6'}
+
+
+def mod(d,uid,key):
+    ref=dict(d.read(uid)['Modules']).get(key)
+    return d.read(body(d,ref)) if ref else {}
+
+
+def apply(data,r):
+    e=Private(data)
+    d=e.db
+    armor={d.read(i)['BaseBlindage']-4:i for i in range(len(d.o))
+           if d.cls(i)=='TArmorDescriptor' and 'BaseBlindage' in d.read(i)}
+    info=r['air055']=dict(airframes=[],defence=[],sead=[])
+    changed={}
+    for card in r['china']['cards']+r['strait']['cards']:
+        uid=card['unit']
+        unit=d.read(uid)
+        m=dict(unit['Modules'])
+        name=card['name']
+        model=name.split()[0]
+        key=f'air055/{uid}/'
+        def change(k,**fields):
+            src=m[k]['ref']
+            out=e.selector(src,key+k,**fields)[0] if d.cls(src)=='TModuleSelector' else e.patch(e.clone(src,key+k),**fields)
+            m[k]=e.ref(out)
+        if 'AttacheAeroport' in m and (model in STATS or card['role']=='AWACS'):
+            if card['role']=='AWACS':
+                hp,face,vision,stealth=None,None,900,1
+            else:
+                hp,face,vision,stealth=STATS[model]
+                common=mod(d,uid,'Damage')['CommonDamageDescriptor']['ref']
+                ar=d.read(common)['BlindageProperties']['ref']
+                private=e.patch(e.clone(ar,key+'armor'),**{'ArmorDescriptor'+k:e.ref(armor[face])
+                                  for k in ('Front','Rear','Top','Sides')})
+                health=e.patch(e.clone(common,key+'health'),BlindageProperties=e.ref(private))
+                change('Damage',MaxDamages=float(hp),MaxHPForHUD=hp,CommonDamageDescriptor=e.ref(health))
+            scan=mod(d,uid,'ScannerConfiguration')
+            opts=[[i,float(vision) if i==4 else v] for i,v in scan.get('SpecializedOpticalStrengths',[])]
+            change('ScannerConfiguration',OpticalStrengthAltitude=float(vision),
+                   **({'SpecializedOpticalStrengths':opts} if opts else {}))
+            change('Visibility',UnitStealthBonus=float(stealth))
+            e.patch(uid,Modules=list(m.items()))
+            info['airframes'].append([uid,name,hp,face,vision,stealth])
+        for item in card.get('equipment',[]):
+            aid=item['ammo']
+            a=d.read(aid)
+            label=item.get('name') or item.get('label') or name
+            if 'AttacheAeroport' in m and a.get('Guidance')==2 and 'SEAD' in name:
+                distance=6650 if model in TOP_SEAD else 6125
+                fields=dict(PorteeMaximale=distance*520./7,PorteeMaximaleBateaux=distance*520./7)
+                info['sead'].append([uid,name,aid,distance])
+            elif 'AttacheAeroport' not in m and unit.get('UnitMovingType')!=6 and unit['Factory'] in (12,13,14) and a.get('Arme')==3 and a.get('PorteeMaximaleHA',0)>=4550*520/7:
+                distance=round(a['PorteeMaximaleHA']*7/520)
+                top=any(t in label or t in name for t in TOP_AD)
+                he=min(a.get('PhysicalDamages',0),14 if top else 8)
+                fields=dict(PhysicalDamages=float(he))
+                info['defence'].append([uid,name,aid,distance,he,top])
+            else:continue
+            assert aid>=r.get('original_objects',127000) and changed.setdefault(aid,fields)==fields,(aid,name)
+            e.patch(aid,**fields)
+    assert len(info['sead'])==7 and len(info['airframes'])>90
+    return e.finish()
+
+
+def verify(before,pre_ew,final,r):
+    from weapon_targets.aps import APSEditor
+    observed=dict(r)
+    assert apply(before,observed)[0]==pre_ew and observed['air055']==r['air055']
+    d=APSEditor(final).db
+    tiers=r['air055']
+    for uid,name,hp,face,optics,stealth in tiers['airframes']:
+        if hp:
+            damage=mod(d,uid,'Damage')
+            assert damage['MaxDamages']==damage['MaxHPForHUD']==hp
+            ar=d.read(d.read(damage['CommonDamageDescriptor']['ref'])['BlindageProperties']['ref'])
+            assert len(ar)==4 and all(d.read(x['ref'])['BaseBlindage']==face+4 for x in ar.values())
+        assert mod(d,uid,'ScannerConfiguration')['OpticalStrengthAltitude']==optics
+        assert mod(d,uid,'Visibility')['UnitStealthBonus']==stealth
+    assert mod(d,20614,'ScannerConfiguration')['OpticalStrengthAltitude']==900
+    for _,name,aid,distance,he,top in tiers['defence']:
+        assert d.read(aid)['PhysicalDamages']==he and he*.4<10 and (top or he<9),name
+    high=max(v[3] for v in tiers['defence'] if 'THAAD' not in v[1])
+    assert high==6300 and any(v[3]==7000 for v in tiers['defence'] if 'THAAD' in v[1])
+    for uid,name,aid,distance in tiers['sead']:
+        assert dict(r['ew_balance']['ammo'])[aid]=='sead'
+        assert all(d.read(aid)[k]==distance*520./7 for k in ('PorteeMaximale','PorteeMaximaleBateaux'))
+        if name.split()[0] in TOP_SEAD:assert high<distance<7000
+    print('PASS air profiles, heavy SAM thresholds and SEAD', {k:len(v) for k,v in tiers.items()})

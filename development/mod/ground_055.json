@@ -1,0 +1,19 @@
+{
+  "ZTZ-96":  {"t90":true,"armor":[null,10,5,4],"speed":65,"road":110,"size":0,"fuel":[1600,700],"smoke":2,"optics":80},
+  "ZTZ-96A": {"t90":true,"armor":[20,10,5,4],"speed":65,"road":110,"size":0,"fuel":[1600,700],"smoke":2,"ap":21,"accuracy":[70,60]},
+  "ZTZ-96B": {"t90":true,"armor":[20,10,5,4],"speed":75,"road":110,"size":0,"fuel":[1600,700],"ap":21,"accuracy":[75,65]},
+  "ZTZ-99":  {"t90":true,"armor":[22,10,5,4],"speed":65,"road":110,"size":0,"fuel":[1600,700],"ap":21,"range":2450,"ecm":15},
+  "ZTZ-99A": {"t90":true,"armor":[22,10,5,5],"speed":75,"road":110,"size":0,"fuel":[1600,700],"ap":24,"range":2450,"optics":170,"ecm":15},
+  "ZTZ-99B": {"armor":[22,10,null,5],"speed":75,"range":2450,"optics":170,"ecm":15},
+  "ZTQ-15":  {"armor":[16,null,null,null],"ap":20,"optics":170,"stealth":1.5,"ecm":15},
+  "ZTD-05":  {"armor":[11,null,null,null],"speed":65,"water_kmh":45,"range":2450,"ap":19,"he":3,"optics":170,"smoke":4},
+  "ZTL-11":  {"armor":[11,null,null,null],"speed":110,"range":2450,"ap":19,"he":3,"optics":220},
+  "ZTZ-100": {"armor":[null,null,null,6],"ap":24},
+  "Type-100 SCV": {},
+  "AFT-10": {},
+  "AFT-09": {"range":2975},
+  "ZSL-92 FSV": {"speed":110,"price":25},
+  "ZBL-09": {"speed":120,"road":150},
+  "ZBD-04A": {},
+  "VN20": {"armor":[15,null,null,null]}
+}

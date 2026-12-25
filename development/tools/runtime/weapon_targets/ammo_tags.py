@@ -134,6 +134,10 @@ def catalog(db, report, spec):
         additions[aid].add('OWN_VISION')
     if 'scv_reveal' in ground:
         additions[ground['scv_reveal']['ammo']].update(('ILLUMINATION','EFFECT_ONLY'))
+    if 'ground055' in report:
+        aft=report['ground055']['aft']
+        additions[aft['primary']].add('TOP_ATTACK')
+        additions[aft['top']].update(('TOP_ATTACK','TOP_VARIANT'))
     if 'hj10' in ground:
         additions[ground['hj10']['primary']].add('TOP_ATTACK')
         additions[ground['hj10']['top']].update(('TOP_ATTACK','TOP_VARIANT'))

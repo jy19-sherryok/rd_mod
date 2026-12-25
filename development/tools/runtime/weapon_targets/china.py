@@ -1546,6 +1546,8 @@ def registry(d, report, guid):
                        ('zbl_command',lambda c:c['smoke']==6),
                        ('zbl_transport',lambda c:c['smoke']==3),
                        ('chi_land',lambda c:c['smoke']==8),
+                       ('land_two',lambda c:c['smoke']==2 and not c.get('rotary')),
+                       ('land_four',lambda c:c['smoke']==4 and c['donor']!=134901),
                        ('chi_heli',lambda c:c['smoke']==2 and c.get('rotary')),
                        ('chi_naval',lambda c:c['smoke']==16),
                        ('chi_ew',lambda c:c['role']=='EW_GROUND' or 'EW' in c['tags'] and c.get('vehicle')=='Z100FS'),
@@ -1589,7 +1591,7 @@ def operators(stage, d, report, guid):
     for card in report['china']['cards']:
         if 'FPV' not in card['tags'] or card['role']=='FPV':
             continue
-        if card.get('vehicle')=='Z100FS':
+        if card.get('vehicle') in ('Z100FS','Z100'):
             drone=report['china']['drone']
             additions.append('Operator{'+','.join(guid(i)[1:-1] for i in (card['unit'],drone['unit'],drone['company']))+',3},')
             continue

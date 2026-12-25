@@ -15,11 +15,23 @@ inline Float3 units(Vec3 p) {
     return {static_cast<float>(p.x*kUnitsPerMetre),static_cast<float>(p.y*kUnitsPerMetre),
             static_cast<float>(p.z*kUnitsPerMetre)};
 }
+inline bool aft_round(const void* ammo) {
+#ifdef RD_WEAPON_TARGETS
+    if(!ammo)return false;
+    const auto* key=static_cast<const unsigned char*>(ammo)+0xc;
+    return rd::weapon_targets::data::matches(key,rd::weapon_targets::data::aft_hj10_primary) ||
+           rd::weapon_targets::data::matches(key,rd::weapon_targets::data::aft_hj10_he);
+#else
+    (void)ammo;
+    return false;
+#endif
+}
+// Both HJ-10 families use a terminal top-attack profile, with separate ammo.
 inline bool scv_round(const void* ammo) {
 #ifdef RD_WEAPON_TARGETS
     if(!ammo)return false;
     const auto* key=static_cast<const unsigned char*>(ammo)+0xc;
-    return rd::weapon_targets::data::matches(key,rd::weapon_targets::data::scv_hj10_primary) ||
+    return aft_round(ammo) || rd::weapon_targets::data::matches(key,rd::weapon_targets::data::scv_hj10_primary) ||
            rd::weapon_targets::data::matches(key,rd::weapon_targets::data::scv_hj10_he);
 #else
     (void)ammo;
@@ -33,6 +45,8 @@ inline bool ammunition(const void* ammo) {
 }
 inline bool top_ammunition(const void* ammo) {
 #ifdef RD_WEAPON_TARGETS
+    if(ammo && rd::weapon_targets::data::matches(static_cast<const unsigned char*>(ammo)+0xc,
+            rd::weapon_targets::data::aft_hj10_top))return true;
     if(ammo && rd::weapon_targets::data::matches(static_cast<const unsigned char*>(ammo)+0xc,
             rd::weapon_targets::data::scv_hj10_top))return true;
 #endif
@@ -247,9 +261,16 @@ public:
 #ifdef RD_WEAPON_TARGETS
         // LINK can select a different unit after launch. Resolve the current
         // game target before passing one, and only one, descriptor to damage.
-        if(scv_round(before) && category<3 && global(0x203A8D0)) {
-            const auto& key=category==2 ? rd::weapon_targets::data::scv_hj10_he :
-                completed ? rd::weapon_targets::data::scv_hj10_top : rd::weapon_targets::data::scv_hj10_primary;
+        if(scv_round(before) && global(0x203A8D0)) {
+            const bool aft=aft_round(before);
+            const auto* guid=static_cast<const unsigned char*>(before)+0xc;
+            const bool fallback_he=rd::weapon_targets::data::matches(guid,aft ?
+                rd::weapon_targets::data::aft_hj10_he : rd::weapon_targets::data::scv_hj10_he);
+            const bool he=category==2 || (category>=3 && fallback_he);
+            const auto& key=aft ? (he ? rd::weapon_targets::data::aft_hj10_he :
+                completed ? rd::weapon_targets::data::aft_hj10_top : rd::weapon_targets::data::aft_hj10_primary)
+                : (he ? rd::weapon_targets::data::scv_hj10_he :
+                completed ? rd::weapon_targets::data::scv_hj10_top : rd::weapon_targets::data::scv_hj10_primary);
             using Find=void* (__cdecl*)(const void*,int);
             tagged=at<Find>(0xB59D70)(key.data(),0);
             if(!tagged || field<unsigned>(tagged)!=field<unsigned>(before) ||
