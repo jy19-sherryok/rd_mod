@@ -156,6 +156,7 @@ class Handler(BaseHTTPRequestHandler):
                 "/": ("index.html", "text/html"),
                 "/app.js": ("app.js", "text/javascript"),
                 "/formations.js": ("formations.js", "text/javascript"),
+                "/command.js": ("command.js", "text/javascript"),
                 "/battle.js": ("battle.js", "text/javascript"),
                 "/battle.css": ("battle.css", "text/css"),
                 "/ai.js": ("ai.js", "text/javascript"),

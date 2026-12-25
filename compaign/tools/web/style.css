@@ -565,6 +565,7 @@ a {
   color: var(--text);
 }
 #stack::backdrop,
+#command::backdrop,
 #library::backdrop,
 #picker::backdrop {
   background: #050d16aa;
@@ -581,6 +582,73 @@ a {
 #library {
   width: min(720px, 90vw);
   max-height: 80vh;
+}
+#command {
+  width: min(1200px, 96vw);
+  height: min(920px, 94vh);
+  color: var(--text);
+  background: #12202a;
+  border: 1px solid #456376;
+  border-radius: 12px;
+  padding: 16px 20px;
+}
+#command[open] { display: flex; flex-direction: column; gap: 12px; }
+#command .heading, #command h2, #command label, #command select { margin: 0; }
+.cmd-filters, .cmd-actions, .cmd-bottom { display: flex; align-items: center; gap: 12px; }
+.cmd-filters select { width: 165px; }
+.cmd-filters input[type=search] { flex: 1; }
+.cmd-filters label { display: flex; gap: 6px; align-items: center; }
+.cmd-bottom { justify-content: space-between; }
+.cmd-grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(290px, 32%) 1fr;
+  gap: 18px;
+  border-block: 1px solid #36505e;
+}
+#cmd-tree, #cmd-detail { overflow: auto; scrollbar-color: #476275 transparent; }
+#cmd-tree { padding: 8px 6px 8px 0; background: #101c25; }
+#cmd-detail { padding: 12px 14px 20px 0; }
+.cmd-node, .cmd-sub {
+  width: 100%;
+  display: flex;
+  justify-content: flex-start;
+  text-align: left;
+  white-space: normal;
+  background: transparent;
+  border: 1px solid transparent;
+  border-bottom-color: var(--line);
+  border-radius: 3px;
+}
+.cmd-node small, .cmd-sub b { margin-left: auto; white-space: nowrap; }
+.cmd-node[aria-expanded] { font-weight: 600; }
+.cmd-node span, .cmd-sub b, .cmd-path button { color: var(--accent); }
+.cmd-path button { background: none; padding: 0 2px 8px; border: none; font-size: 12px; }
+.cmd-label { margin: 4px 0 12px; color: var(--muted); }
+.cmd-stats + p { margin: 10px 0 5px; }
+.cmd-actions { margin-top: 12px; }
+.cmd-actions button { white-space: normal; }
+.cmd-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.cmd-stats span { background: #203541; padding: 9px 12px; color: #a7bbc4; font-size: 12px; border-radius: 6px; }
+.cmd-stats b { display: block; font-size: 21px; color: var(--accent); }
+.cmd-stats span:last-child b { color: var(--gold); }
+.cmd-line {
+  display: grid;
+  grid-template-columns: 1fr 84px 76px 70px;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid var(--line);
+  padding: 7px 0;
+  font-variant-numeric: tabular-nums;
+}
+.cmd-line input { padding: 5px; }
+.cmd-line > :last-child { text-align: right; }
+@media (max-width: 1100px) {
+  header { padding-inline: 10px; gap: 4px; }
+  header button { padding-inline: 8px; }
+  header .brand { margin-right: 6px; }
+  header #title { width: 160px; }
 }
 #picker[open] {
   display: flex;

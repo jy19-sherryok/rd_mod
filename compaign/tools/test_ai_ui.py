@@ -434,6 +434,41 @@ def exercise_battle(page, origin, path):
     assert not errors, errors
 
 
+def exercise_command(page, origin, path):
+    from command_roster import install, read_designs
+
+    doc = install(path, read_designs(), write=True)
+    page.goto(origin)
+    loc = page.locator
+    loc("#status").filter(has_text="已保存").wait_for(timeout=12000)
+    loc('[data-do="formationCommand"]').click()
+    assert loc(".cmd-stats b").all_text_contents() == ["190", "92", "13,360", "0"]
+    assert loc(".cmd-sub").count() == 9
+    loc("#cmd-search").fill("欧洲野牛")
+    assert loc("#cmd-tree .cmd-node:not([aria-expanded])").count() == 3
+    loc("#cmd-search").fill("F-47")
+    assert loc("#cmd-tree .active").get_attribute("data-node") == "US-FW3"
+    before = loc(".cmd-stats b").all_text_contents()
+    loc('[data-bucket="plannedUnits"]').fill("3")
+    loc('[data-bucket="plannedUnits"]').press("Tab")
+    assert loc(".cmd-stats b").all_text_contents() == before[:3] + ["750"]
+    loc("#cmd-search").fill("")
+    loc("#cmd-nation").select_option("TW")
+    loc("#cmd-tree [data-node=TW-ART21]").click()
+    assert loc(".cmd-sub").count() == 3
+    loc("#cmd-nation").select_option("US")
+    loc("#cmd-detail [data-apply=US-MD1]").click()
+    assert "13,360" in loc("#total-points").inner_text()
+    loc('[data-do="save"]').click()
+    loc("#status").filter(has_text="已保存").wait_for()
+    data = json.loads(path.read_bytes())
+    assert len(data["groups"]) == len(doc["groups"]) + 1
+    assert len(data["groups"][-1]["units"]) == 35
+    templates = {p["id"]: p for p in data["formationTemplates"]}
+    assert templates["US-MD1"]["units"] == []
+    assert templates["US-FW3"]["plannedUnits"][0]["count"] == 3
+
+
 def main():
     from playwright.sync_api import sync_playwright
 
@@ -453,11 +488,12 @@ def main():
                 exercise(page, f"http://127.0.0.1:{http.server_port}/", path)
                 exercise_formations(page, f"http://127.0.0.1:{http.server_port}/", path)
                 exercise_battle(page, f"http://127.0.0.1:{http.server_port}/", path)
+                exercise_command(page, f"http://127.0.0.1:{http.server_port}/", path)
                 browser.close()
             finally:
                 http.shutdown()
                 thread.join()
-    print("AI, formation and tactical map editor browser checks passed")
+    print("AI, formation, tactical map and command hierarchy browser checks passed")
 
 
 if __name__ == "__main__":

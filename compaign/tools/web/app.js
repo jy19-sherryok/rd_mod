@@ -544,6 +544,7 @@ function groupView(g) {
     field(g, "canSurviveWithoutUC", "允许无指挥单位存续", { "": "沿用模板", true: "允许", false: "不允许" }) +
     note("留空沿用模板或游戏默认值。填 0 表示明确设为零。") +
     transportView(g) +
+    plannedView(g) +
     rosterView(g) +
     field(g, "notes", "编制备注", "text")
   );

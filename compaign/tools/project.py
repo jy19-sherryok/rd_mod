@@ -263,6 +263,31 @@ def check_battle(zone):
             entries.add(s["area"])
 
 
+def check_hierarchy(templates):
+    """Headquarters have no inventory. Only their descendants own cards."""
+    by_id = {p["id"]: p for p in templates}
+    parents = set()
+    for p in templates:
+        if "virtual" in p:
+            require(type(p["virtual"]) is bool, "虚拟上级标记无效")
+        if p.get("virtual"):
+            require(not p["units"] and not p.get("template") and not p.get("plannedUnits"),
+                    "虚拟上级不能另带库存或原版编制")
+        cursor, seen = p, {p["id"]}
+        while cursor.get("parentId"):
+            key = cursor["parentId"]
+            require(key in by_id and by_id[key].get("virtual"), "编制的上级不存在或不是虚拟上级")
+            require(key not in seen, "编制指挥关系成环")
+            seen.add(key)
+            parents.add(key)
+            cursor = by_id[key]
+            require(cursor["side"] == p["side"] and cursor.get("nation") == p.get("nation"),
+                    "上下级编制的阵营与国别须一致")
+        if p.get("parentId") and not p.get("virtual"):
+            require(bool(p["units"]), "下属编制须有独立清单")
+    require(all(not p.get("virtual") or p["id"] in parents for p in templates), "虚拟上级缺少下属")
+
+
 def check(doc):
     if doc["format"] == LEGACY:
         require(
@@ -385,6 +410,7 @@ def check(doc):
                 and len(set(ids)) == len(ids),
                 g["name"] + " 的 AI 预购需要有效且不重复的出场区块",
             )
+    check_hierarchy(doc["formationTemplates"])
     template_names = set()
     for preset in doc["formationTemplates"]:
         name = preset["name"].strip().casefold()
@@ -394,6 +420,13 @@ def check(doc):
                 and not {"zone", "ai", "arrival"}.intersection(preset), "编制模板不能绑定出场位置或其他棋子")
     for g in [*groups.values(), *doc["formationTemplates"]]:
         require(isinstance(g["units"], list), "编制缺少单位列表")
+        require(isinstance(g.get("plannedUnits", []), list), "拟增单位须为列表")
+        for proposal in g.get("plannedUnits", []):
+            require(set(proposal) == {"code", "name", "count", "price", "notes"}
+                    and all(isinstance(proposal[k], str) and proposal[k].strip()
+                            for k in ("code", "name", "notes")), "拟增单位缺少说明或错误绑定游戏编号")
+            integer(proposal["count"], 1)
+            integer(proposal["price"], 1)
         require(g["category"] in GROUP_TYPES, "未知编制大类")
         t = g["transport"]
         require(t["mode"] in ("none", "sea", "air"), "运输类型无效")

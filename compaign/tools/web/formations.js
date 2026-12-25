@@ -284,6 +284,7 @@ function formationAction(action, arg) {
       input.select();
       break;
     }
+    case "formationCommand": return commandLibrary(true);
     case "formationSave": return saveDesign();
     case "formationLibrary": return designLibrary(false);
     case "formationNew": return designLibrary(true);
@@ -309,7 +310,7 @@ function formationAction(action, arg) {
 // unload destination all refer to specific objects in the current scenario.
 function portableDesign(g) {
   const keys = [...statKeys, "minUnitPercent", "survivalBase", "category", "canSurviveWithoutUC", "template", "appearance",
-    "notes", "units", "transport"];
+    "notes", "units", "transport", "plannedUnits"];
   const copy = structuredClone(Object.fromEntries(keys.map((key) => [key, g[key]])));
   copy.transport.returnGroup = "";
   return copy;
@@ -345,13 +346,17 @@ function saveDesign() {
     e.preventDefault();
     const name = input.value.trim(), prev = existing();
     if (!name || busy) return;
+    if (prev?.virtual) {
+      $("design-notice").textContent = "虚拟上级由下属汇总。请另取模板名或修改下属。";
+      return;
+    }
     if (g.units.some((u) => !u.unit.trim())) {
       $("design-notice").textContent = "请先补全单位名称或移除空白条目。";
       return;
     }
     const write = $("write-project").checked;
     run(async () => {
-      const design = { ...portableDesign(g), id: prev?.id || uid("tpl"), side: g.side, name };
+      const design = { ...prev, ...portableDesign(g), id: prev?.id || uid("tpl"), side: g.side, name };
       const next = structuredClone(doc);
       if (prev) next.formationTemplates[templates.indexOf(prev)] = design;
       else next.formationTemplates.push(design);
@@ -377,6 +382,7 @@ function saveDesign() {
 
 function designLibrary(createNew) {
   const templates = doc.formationTemplates;
+  if (templates.some(p => p.virtual)) return commandLibrary(createNew);
   const dialog = libraryDialog(createNew ? "从模板新建" : "我的模板",
     note(createNew ? "在「" + esc(selected().name) + "」新建独立棋子，沿用模板阵营。" :
       "套用后替换编制属性、外形、运输设置、备注和单位。保留当前名称、阵营、出场与 AI。") +

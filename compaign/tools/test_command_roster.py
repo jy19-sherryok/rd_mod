@@ -1,0 +1,108 @@
+"""Editor-only tests. No game installation, campaign build or live project writes."""
+import copy
+import csv
+import json
+import tempfile
+import unittest
+from collections import Counter
+from pathlib import Path
+
+from command_roster import STORY, install, read_designs
+from project import check, check_hierarchy, template
+
+
+class CommandRosterTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.nodes = read_designs()
+        cls.by_id = {p["id"]: p for p in cls.nodes}
+
+    def test_hierarchy(self):
+        with (STORY / "strait_formations_2030.csv").open(encoding="utf-8-sig") as f:
+            for row in csv.DictReader(f):
+                if (row["编号"].startswith("TW-") and row["军兵种"] in
+                        ("陆军", "海军陆战队", "后备", "宪兵", "防空")) or row["上级或参考体系"] in {
+                            f"第{n}集团军" for n in (71, 72, 73, 74, 82)}:
+                    self.assertIn(row["编号"], self.by_id)
+        self.assertEqual(Counter(p["nation"] for p in self.nodes if not p["virtual"]),
+                         {"US": 79, "CHI": 71, "TW": 117, "JAP": 8})
+        for p in self.nodes:
+            self.assertEqual(p["virtual"], not p["units"])
+            if p["parentId"] == "US-MD1":
+                self.assertFalse(p["virtual"])
+            if p["parentId"].startswith("US-AF"):
+                self.assertFalse(any(u["unit"].startswith(("F-35B", "F-35C", "F/A-18", "EA-18"))
+                                     for u in p["units"]))
+        for key in ("TW-ART21", "TW-ART43", "TW-ART58"):
+            self.assertEqual({p["id"] for p in self.nodes if p["parentId"] == key},
+                             {key + suffix for suffix in ("-GUN", "-MLRS", "-AA")})
+        self.assertEqual(self.by_id["TW-AA791"]["parentId"], "TW-AIRDEF")
+        self.assertEqual(self.by_id["TW-UAS6"]["parentId"], "TW-C6")
+
+    def test_taiwan_support(self):
+        battalions = [p for p in self.nodes if p["nation"] == "TW" and p["id"].endswith("-CAB")]
+        self.assertEqual(len(battalions), 7)
+        for p in battalions:
+            self.assertEqual(p["visionRange"], 1)
+            ids = {u["unitId"] for u in p["units"]}
+            self.assertTrue({157038, 156937} <= ids)  # Scouts and Stingers
+            self.assertTrue(ids & {157786, 157822})  # CM-22 or CM-23
+            self.assertEqual(self.by_id[p["parentId"] + "-GUN"]["parentId"], p["parentId"])
+        for corps, artillery in [(6, 21), (10, 58), (8, 43)]:
+            for key in [f"TW-ART{artillery}", f"TW-RC{corps}", f"TW-UAS{corps}"]:
+                self.assertEqual(self.by_id[key]["parentId"], f"TW-C{corps}")
+            for key in [f"TW-RC{corps}", f"TW-UAS{corps}"]:
+                self.assertEqual(self.by_id[key]["visionRange"], 2)
+        for p in self.nodes:
+            if p["nation"] != "TW":
+                continue
+            ids = {u["unitId"] for u in p["units"]}
+            if ids & {158333, 158362, 158406}:
+                self.assertEqual(p["parentId"], "TW-AIRDEF")
+            if ids & {158157, 158113, 158069}:
+                self.assertIn(p["parentId"], {"TW-ART21", "TW-ART58", "TW-ART43"})
+
+    def test_inventory(self):
+        rows = [u for p in self.nodes if p["parentId"] == "US-MD1" for u in p["units"]]
+        self.assertEqual(sum(u["count"] for u in rows), 190)
+        self.assertEqual(sum(u["count"] for u in rows if u["transportId"]), 92)
+        self.assertEqual(sum(u["count"] for u in rows if u["unitId"] == 19389), 8)
+        self.assertEqual([(p["id"], u["count"]) for p in self.nodes for u in p["units"]
+                          if u["unitId"] == 160037], [("US-AD1-B3", 24)])
+        plans = [(p["id"], u) for p in self.nodes for u in p["plannedUnits"]]
+        self.assertEqual([(i, u["count"]) for i, u in plans if u["code"] == "F47CAP"], [("US-FW3", 2)])
+        self.assertEqual(sum(u["count"] for _, u in plans if u["code"] == "ZUBR"), 4)
+        self.assertTrue(all("unitId" not in u for _, u in plans))
+
+    def test_bad_links(self):
+        for key, field, value in [
+            ("US-MD1", "parentId", "US-MD1"), ("US-MD1", "units", [1]),
+            ("US-MD1-MR1", "parentId", "US-MD1-MR5"), ("US-MD1-MR1", "parentId", "missing"),
+            ("US-MD1-MR1", "parentId", "TW-C6"), ("US-MD1-MR1", "parentId", "CN-GA82"),
+        ]:
+            nodes = copy.deepcopy(self.by_id)
+            nodes[key][field] = value
+            with self.assertRaises(ValueError):
+                check_hierarchy(list(nodes.values()))
+
+    def test_install(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "editor.json"
+            original = json.loads(json.dumps(check(template())))
+            path.write_text(json.dumps(original), encoding="utf-8")
+            install(path, self.nodes, True)
+            project = json.loads(path.read_bytes())
+            self.assertEqual(install(path, self.nodes, True), project)
+            self.assertEqual(project.pop("formationTemplates"), self.nodes)
+            original.pop("formationTemplates")
+            self.assertEqual(original, project)
+            edited = copy.deepcopy(self.nodes)
+            edited[1]["units"][0]["count"] += 1
+            before = path.read_bytes()
+            with self.assertRaises(ValueError):
+                install(path, edited, True)
+            self.assertEqual(path.read_bytes(), before)
+
+
+if __name__ == "__main__":
+    unittest.main()
