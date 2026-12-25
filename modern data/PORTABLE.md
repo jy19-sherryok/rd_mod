@@ -6,7 +6,7 @@
 
 每次双击都会停止该目录的旧服务。请先保存编辑，重启后用新地址打开页面。其他目录的副本独立运行，首选端口被占用时自动换端口。`--no-browser` 静默复用已启动的服务，配合 `--restart` 可静默重启。
 
-0.55.0 使用 `data/brainstorm_0550.json`。升级请另解压到新目录，先保留原有草案。独立版的机制刷新读取随包参考快照；开发目录存在对应来源时仍可刷新项目参考。数据编辑、Compare、矩阵验算、保存和备份均可离线使用。生成全新名录、重取游戏原版参考等开发脚本仍需要项目环境，普通使用不调用它们。
+0.55.1 使用 `data/brainstorm_0551.json`。升级请另解压到新目录，先保留原有草案。独立版的机制刷新读取随包参考快照；开发目录存在对应来源时仍可刷新项目参考。数据编辑、Compare、矩阵验算、保存和备份均可离线使用。生成全新名录、重取游戏原版参考等开发脚本仍需要项目环境，普通使用不调用它们。
 
 ## 制作干净的发送包
 
@@ -14,7 +14,7 @@
 python -B "modern data/tools/package_brainstorm.py"
 ```
 
-输出 `.local/distribution/modern-data-brainstorm-windows-x64.zip`。追加 `--dist` 同时写入项目 `dist/Brainstorm0550.zip` 和 SHA-256 文件。仅包含当前草案、编辑器、参考、运行时、说明和检查记录。排除开发工具、原构建器输入、历史日志与缓存。
+输出 `.local/distribution/modern-data-brainstorm-windows-x64.zip`。追加 `--dist` 同时写入项目 `dist/Brainstorm0551.zip` 和 SHA-256 文件。仅包含当前草案、编辑器、参考、运行时、说明和检查记录。排除开发工具、原构建器输入、历史日志与缓存。
 
 运行时采用[Python官方Windows嵌入式分发](https://www.python.org/downloads/release/python-31316/)，随包保留许可证。运行时和生成ZIP不加入Git。开发者从Git重新准备分发时先运行`tools/prepare_runtime.py`；该脚本下载固定官方包并核验发布页SHA256，不是接收方的启动步骤。
 

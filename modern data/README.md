@@ -1,6 +1,6 @@
 # modern data：2030 战役名录与 Brainstorm
 
-Brainstorm 默认打开 0.55.0 的独立可编辑副本。[台海战役名录](../compaign/story/README.md) 仍按原编号编排剧情。搜索 CHI047、US138、CHI155 或 AUX05 可查看有代表性的实装挂载、步兵防护和电磁参数。
+Brainstorm 默认打开 0.55.1 的独立可编辑副本。[台海战役名录](../compaign/story/README.md) 仍按原编号编排剧情。搜索 CHI047、US138、CHI155 或 AUX05 可查看有代表性的实装挂载、步兵防护和电磁参数。
 
 **在用户明确说“注入游戏”前，禁止将方案推送到加载器或游戏。所有写入限于本目录；development、加载器与游戏只读。**
 
@@ -16,7 +16,7 @@ Brainstorm 默认打开 0.55.0 的独立可编辑副本。[台海战役名录](.
 |---|---|
 | 本轮数据设计、锚点和阈值 | [DATA_DESIGN.md](DATA_DESIGN.md) |
 | 桌面公式与游戏矩阵交叉核对 | [FORMULA_NOTES.md](FORMULA_NOTES.md) |
-| 当前可编辑七方数据 | [data/brainstorm_0550.json](data/brainstorm_0550.json) |
+| 当前可编辑七方数据 | [data/brainstorm_0551.json](data/brainstorm_0551.json) |
 | 编辑器操作与隔离边界 | [brainstorm/README.md](brainstorm/README.md) |
 | 离线检查结果 | [VALIDATION.json](VALIDATION.json) |
 | 七方装备名录 | [ROSTER_2030.md](ROSTER_2030.md) |
@@ -30,7 +30,7 @@ Brainstorm 默认打开 0.55.0 的独立可编辑副本。[台海战役名录](.
 
 ## 数据范围
 
-七方名录共 1,227 项、896 条共享武器定义、1,708 套挂载和 14 类机制。399 个平台的 574 套实装挂载来自 0.55.0 英文版。未实装的 828 项保留原有方案。美军 4 项战役专用舰艇和 45 项备选仍为规划。TW 在剧本中独立，游戏中暂挂南非。
+七方名录共 1,227 项、896 条共享武器定义、1,708 套挂载和 14 类机制。399 个平台的 574 套实装挂载来自 0.55.1 英文版。未实装的 828 项保留原有方案。美军 4 项战役专用舰艇和 45 项备选仍为规划。TW 在剧本中独立，游戏中暂挂南非。
 
 | 阵营 | 已同步平台 | 实装挂载 |
 |---|---:|---:|
@@ -40,7 +40,7 @@ Brainstorm 默认打开 0.55.0 的独立可编辑副本。[台海战役名录](.
 
 实装栏显示英文兵牌名、指挥标记、单位号、价格、单仓库存与可购载具。14 项原独立记录 AUX01 至 AUX14 已转为可编辑条目，增列 CHI155 武警。平台通用值取第一套挂载，其他挂载的不同值记录在 `variant_fields`。命中、射程、弹仓及电磁通道按挂载覆盖共享库。没有可靠映射的设计字段（如部分口径、效果分类）继续沿用草案。实装库存是同步时的参考，修改编辑区的数量不会改变该参考。
 
-编辑器只保存 [brainstorm_0550.json](data/brainstorm_0550.json)。`brainstorm.json` 与 `brainstorm_2030.json` 仍供原构建器读取。此版本从已核验的 NDF、英文词典和机制登记表生成，来源摘要在 `sync` 中。开发者运行 `python -B development/tools/audit/brainstorm_snapshot.py` 只生成 `modern data/.local/sync0550/brainstorm_0550.json`。再次同步前先比较并保留已有编辑。
+编辑器只保存 [brainstorm_0551.json](data/brainstorm_0551.json)。`brainstorm.json` 与 `brainstorm_2030.json` 仍供原构建器读取。此版本从已核验的 NDF、英文词典和机制登记表生成，来源摘要在 `sync` 中。开发者运行 `python -B development/tools/audit/brainstorm_snapshot.py` 只生成 `modern data/.local/sync0551/brainstorm_0551.json`。再次同步前先比较并保留已有编辑。
 
 同步保留游戏与旧方案的差异。625E 的对直升机射程为 2,800 米，旧方案要求至少达到直升机反坦克射程上限 3,150 米的 1.4 倍。验算会列出这个差异，也会提示部分反装甲弹正甲伤害与旧目标的差异。没有据此调整游戏数值。
 
@@ -48,9 +48,9 @@ Brainstorm 默认打开 0.55.0 的独立可编辑副本。[台海战役名录](.
 
 编辑器不提供构建、发布、注入或控制器入口。只读参考和本地可编辑草案分开；平台兵牌、武器、库存及机制编辑不会修改现有游戏内容。
 
-## 0.55.0 数据和反馈
+## 0.55.1 数据和反馈
 
-[对抗复盘与原版矩阵](MATCHUPS_0550.md)包括主炮、导弹、空战和防空。实装数据包含 17 种地面平台的调整、两种 M1296 套装、M5 和 AbramsX。Type-100 SCV 退出运兵列表，ZTZ-100 携带一架打击 FPV。ZTD-05 保留 65 分、陆速 65 km/h，水速按当前共用系数估计为 32.5 km/h。单车 45 km/h 仍待解决。
+[空空导弹与重轰验算](MATCHUPS_0551.md)更新了 [0.55.0 对抗复盘](MATCHUPS_0550.md)中的空战结论。实装数据包含 17 种地面平台的调整、两种 M1296 套装、M5 和 AbramsX。Type-100 SCV 退出运兵列表，ZTZ-100 携带一架打击 FPV。ZTD-05 保留 65 分、陆速 65 km/h，[独立水速](../development/docs/water-speed.md)设为 45 km/h，桥下保留原版限制。
 
 可在平台和当前套装的每件武器上直接填写备注。点「导出全部备注」生成单独的反馈 JSON。正文与备注随草案一起本地保存，详情见[使用说明](brainstorm/README.md)。
 

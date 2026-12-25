@@ -6,7 +6,7 @@ from schema import UNIT_FIELDS, WEAPON_FIELDS, UNIT_BY_KEY, WEAPON_BY_KEY, FPV_B
 
 ROOT=Path(__file__).resolve().parents[1]
 COUNTRIES=['CHI','US','TW','URSS','EUR','JKR','NK']
-DATA=ROOT/'data/brainstorm_0550.json'
+DATA=ROOT/'data/brainstorm_0551.json'
 REFERENCE=ROOT/'references/retail.json'
 
 
@@ -222,7 +222,7 @@ def evaluate(document,reference=None):
     for tier,desc in [('top','顶级重防'),('second','次级防空')]:
         aa=max(tiers[tier] or [0])
         outcomes=[]
-        for label,hp,armor in [('重型',10,2),('中型',9,1),('早期',8,0),('六代',12,3),('轰炸机',15,1)]:
+        for label,hp,armor in [('重型',10,2),('中型',9,1),('早期',8,0),('六代',12,3),('轰炸机',15,2)]:
             d=matrix['3:'+str(armor)]*aa
             outcomes.append({'类别':label,'血量':hp,'装甲':armor,'单发伤害':round(d,5),'命中数':math.ceil(hp/d-1e-8) if d else None})
         check(desc+'单发伤害上限',aa>0 and outcomes[0 if tier=='top' else 1]['命中数']>=2,outcomes)

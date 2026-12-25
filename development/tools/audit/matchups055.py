@@ -8,7 +8,7 @@ import json
 
 ROOT=Path(__file__).resolve().parents[3]
 BASE=ROOT/'modern data'
-OUT=BASE/'.local/matchups0550'
+OUT=BASE/'.local/matchups0551'
 
 
 def chance(n,needed,p):
@@ -35,9 +35,9 @@ def write(filename,rows):
 
 def run():
     OUT.mkdir(exist_ok=True,parents=True)
-    doc=json.loads((BASE/'.local/sync0550/brainstorm_0550.json').read_bytes())
+    doc=json.loads((BASE/'.local/sync0551/brainstorm_0551.json').read_bytes())
     report=json.loads((ROOT/'development/build/weapon-targets/report.json').read_bytes())
-    assert doc['sync']['ndf']==report['ndf_sha256'] and doc['sync']['version']=='0.55.0-ground'
+    assert doc['sync']['ndf']==report['ndf_sha256'] and doc['sync']['version']=='0.55.1-air'
     mat=json.loads((BASE/'references/retail.json').read_bytes())['damage_matrix']
     weapons={w['id']:w for w in doc['weapons']}
     units={u['campaign']['code']:u for u in doc['units'] if u['status']=='live_partial'}
@@ -54,6 +54,7 @@ def run():
     aircraft='TW064 US044 US043 CHI047 CHI052 CHI093 CHI055 US057 US056 US055'.split()
     rows=[]
     ground=tanks+['US005','CHI010','CHI070','US010']
+    air_damage={aid:he for aid,_,he in report['air055']['missiles']}
     for code,u in units.items():
         for l in u['loadouts']:
             for slot in l['slots']:
@@ -64,8 +65,9 @@ def run():
                     targets=ground if group=='反坦克导弹' else ['CHI028','US026','US192']
                 elif code in tanks and mode=='KE':
                     group,targets='主炮',ground
-                elif slot.get('sam_tier') or f['ew_role']=='aam':
-                    group,targets=('重防' if slot.get('sam_tier') else '空空'),aircraft
+                elif slot.get('sam_tier') or slot['live_ammo'] in air_damage:
+                    group,targets=('重防' if slot.get('sam_tier') else
+                                   '雷达空空' if f['ew_role']=='aam' else '红外空空'),aircraft
                 else:
                     continue
                 capacity=l['magazines'][slot['magazine']]
@@ -87,6 +89,31 @@ def run():
                             四发击毁百分比=pct(min(4,capacity)),首轮击毁百分比=pct(min(capacity,f['shots_per_salvo'])),
                             三十秒击毁百分比=pct(len(shots(f,capacity,30))),全库存击毁百分比=pct(capacity)))
     assert len({x['弹药ID'] for x in rows if x['类别']=='重防'})==len(report['air055']['defence'])
+    platforms={l['unit']:(l,u['fields']) for u in units.values() for l in u['loadouts']}
+    bombers=[platforms[i] for i,_,hp,*_ in report['air055']['airframes'] if hp==15]
+    table=[]
+    for uid,name,hp,_,_,_ in report['air055']['airframes']:
+        if hp not in (10,12) or ' CAP' not in name:
+            continue
+        load,_=platforms[uid]
+        radar=[s for s in load['slots'] if fields(s)['ew_role']=='aam']
+        assert len(radar)==1,name
+        s=radar[0]
+        f=fields(s)
+        capacity=load['magazines'][s['magazine']]
+        assert f['physical']==air_damage[s['live_ammo']]
+        for target,defender in bombers:
+            damage,need=hit(f,defender)
+            assert need<=capacity,(name,target['name'])
+            table.append(dict(平台=name,雷达弹=s['display_name'],备弹=capacity,目标=target['name'],
+                              单发伤害=damage,所需命中=need,容许脱靶=capacity-need,
+                              全中伤害=round(capacity*damage,3),标称命中率=f['accuracy'],
+                              标称全库存击毁百分比=round(100*chance(capacity,need,f['accuracy']/100),4)))
+    assert len(table)==15*16 and min(x['全中伤害'] for x in table)==16
+    for weapon in ('AIM-120D AMRAAM','PL-15'):
+        for target in ('US043','CHI047','CHI052'):
+            assert {x['所需命中'] for x in rows if x['武器']==weapon and x['目标编号']==target}=={2}
+    write('heavy_cap.csv',table)
     write('damage.csv',rows)
     print(Counter(x['类别'] for x in rows))
     # P(first kill at t) = delta of cumulative binomial tail over [previous t,t].

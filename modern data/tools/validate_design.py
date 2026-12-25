@@ -27,7 +27,7 @@ def main():
     reviews={c['name']:c['detail'] for c in report['checks'] if not c['passed']}
     assert reviews=={'伴随防空对直升机射程优势':dict(minimum_companion_sam_helo_range=2800,
                   maximum_helo_atgm_ground_range=3150,ratio=.889)},reviews
-    assert doc['sync']['version']=='0.55.0-ground'
+    assert doc['sync']['version']=='0.55.1-air'
     print('REVIEW',reviews)
     from collections import Counter
     rows=[(u,l) for u in doc['units'] for l in u['loadouts'] if l.get('unit')]
@@ -192,7 +192,7 @@ def main():
     before={str(p):digest(p) for p in external if p.exists()}
     production_before=digest(model.DATA)
     with tempfile.TemporaryDirectory(dir=local) as temporary:
-        workspace=Path(temporary);target=workspace/'data/brainstorm_0550.json';target.parent.mkdir()
+        workspace=Path(temporary);target=workspace/'data/brainstorm_0551.json';target.parent.mkdir()
         assert ROOT in workspace.resolve().parents
         target.write_text(json.dumps(doc,ensure_ascii=False),encoding='utf-8')
         original_root,original_data=server.ROOT,server.DATA

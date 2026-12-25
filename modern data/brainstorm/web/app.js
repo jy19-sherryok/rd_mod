@@ -326,7 +326,7 @@ function exportFeedback(){
  const data=JSON.stringify({version:doc.sync?.version,units},null,2);
  const a=document.createElement('a');
  a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));
- a.download='Brainstorm-comments-0550.json';a.click();
+ a.download='Brainstorm-comments-0551.json';a.click();
  setTimeout(()=>URL.revokeObjectURL(a.href),3000);
  toast('已导出 '+units.length+' 个平台的全部备注，包含尚未保存的内容');
 }
@@ -350,8 +350,8 @@ function campaignInfo(u,load){
  const records=load.unit?[]:[m.model,m.donor,m.work].filter(Boolean);
  if(u.status==='roster_only'&&!load.slots.length)records.push('名录初稿，数值和武器待配置');
  if(u.status==='live_partial'&&load.unit!=null){
-  records.push('游戏 0.55.0',load.name,load.price+' 分','单位 '+load.unit);
-  if(load.water_factor)records.push('水速估计 '+fmt(u.fields.speed*load.water_factor)+' km/h · 共用地形系数 '+fmt(load.water_factor));
+  records.push('游戏 0.55.1',load.name,load.price+' 分','单位 '+load.unit);
+  if(load.water_speed_kmh)records.push('独立水速 '+fmt(load.water_speed_kmh)+' km/h · 运行时扩展');
   const inventory=new Map();
   for(const item of load.equipment||[]){
    if(!inventory.has(item.pool))inventory.set(item.pool,[]);
@@ -375,7 +375,7 @@ function card(u){
   ['侦察与保障',['optics','ground_vision_m','air_optics','air_vision_m','sea_optics','sea_vision_m','year','packs',u.fields.squad_size?'squad_size':'transport_capacity','supply_capacity']]
  ];
 
- return `<div class="sheet"><div class="sheet-head">${silhouette(u.fields.squad_size?'squad':u.domain)}<div class="unit-summary"><strong>${esc(u.name)}</strong><p>${esc((nations[u.country])+' / '+u.branch+' / '+u.class+' / '+u.domain)}${u.retail_unit_id?'<br>原版数值参考 '+esc(u.retail_name)+' #'+esc(u.retail_unit_id):''}</p>${campaignInfo(u,load)}${squadInfo(u,load)}<div class="chips"><span class="chip">${load.unit?'0.55.0 实装':u.planning_roster?'规划主表':'备选池'}</span>${u.prototype?'<span class="chip prototype">prototype</span>':''}${chips(u.tags)}</div></div><div class="sheet-actions"><button data-action="compare-unit">${compareIds.includes(u.id)?'移出对比':'加入对比'}</button><button data-action="unit-fields">全部平台字段</button></div></div>
+ return `<div class="sheet"><div class="sheet-head">${silhouette(u.fields.squad_size?'squad':u.domain)}<div class="unit-summary"><strong>${esc(u.name)}</strong><p>${esc((nations[u.country])+' / '+u.branch+' / '+u.class+' / '+u.domain)}${u.retail_unit_id?'<br>原版数值参考 '+esc(u.retail_name)+' #'+esc(u.retail_unit_id):''}</p>${campaignInfo(u,load)}${squadInfo(u,load)}<div class="chips"><span class="chip">${load.unit?'0.55.1 实装':u.planning_roster?'规划主表':'备选池'}</span>${u.prototype?'<span class="chip prototype">prototype</span>':''}${chips(u.tags)}</div></div><div class="sheet-actions"><button data-action="compare-unit">${compareIds.includes(u.id)?'移出对比':'加入对比'}</button><button data-action="unit-fields">全部平台字段</button></div></div>
  ${noteBox(u)}${armorLine(u,load)}${ewPanel(u,load)}
  <div class="stats-grid">${groups.map(([name,keys])=>`<section class="stats-group"><h3>${name}</h3>${keys.map(key=>unitStat(fields[key],u)).join('')}</section>`).join('')}</div>
  <div class="weapons-head"><h3>武器与载荷</h3><select id="loadoutSelect" aria-label="替代挂载套装">${u.loadouts.map((l,i)=>`<option value="${i}" ${i===loadoutIndex?'selected':''}>${annotated(l)?'● ':''}${esc(l.name)}${l.price!=null?' · '+l.price+' 分':''}</option>`).join('')}</select><button data-action="add-slot">添加武器</button><button data-action="copy-loadout">复制套装</button><span class="small-note">套装互斥 · 同弹仓库存共享</span></div>
@@ -386,7 +386,8 @@ function damagePreview(f){
  const matrix=reference?.damage_matrix;
  if(!matrix||f.armed===false)return '';
  const top=f.attack_profile?.includes('top')&&f.top_physical!=null;
- const armor=f.air_max_m>0&&!f.ground_max_m&&f.damage_type==='HE'?[0,1,2,3]
+ const air=f.air_max_m>0&&!f.ground_max_m&&f.damage_type==='HE';
+ const armor=air?[0,1,2,3]
   :['HEAT','KE'].includes(f.damage_type)?f.ap_rung>=15?[20,22,24,25]:[1,3,5,8]:[];
  if(!armor.length)return '';
  function cells(values,multiplier,label){
@@ -395,8 +396,13 @@ function damagePreview(f){
    return `<span>${label}${n}<b>${v==null?'—':fmt(v*multiplier)}</b></span>`;
   }).join('')+'</div>';
  }
+ const hits=air&&f.arme_code===3?'<div class="damage-grid" title="击落满血目标所需命中，按血量 / 装甲计算。中型 9 / 1，重型 10 / 2，六代 12 / 3，重轰 15 / 2。">'+
+  [['中型',9,1],['重型',10,2],['六代',12,3],['重轰',15,2]].map(([label,hp,n])=>{
+   const damage=matrix['3:'+n]*f.physical;
+   return `<span>${label}<b>${damage>0?Math.ceil(hp/damage-1e-8)+' 发':'—'}</b></span>`;
+  }).join('')+'</div>':'';
  return '<div class="damage-readout" title="原版矩阵乘以伤害倍率，不计距离修正、拦截、暴击和溅射">单发命中伤害'+
-  cells(armor,f.physical,'甲')+(top?cells([3,4,5,6],f.top_physical,'顶'):'')+'</div>';
+  cells(armor,f.physical,'甲')+(top?cells([3,4,5,6],f.top_physical,'顶'):'')+hits+'</div>';
 }
 function weaponCard(slot,index,load,u,modes,comment){
  const w=effective(slot),f=w.fields;const fire=Object.entries({ground:'地',helo:'直升机',air:'固定翼',ship:'舰'}).filter(([k])=>f[k+'_max_m']>0).map(([k,label])=>`${label} ${fmt(previewRange(f,k,u))}m`).join(' · ');
@@ -477,7 +483,7 @@ async function save(){if(saving)return;
  const result=await post('/api/save',{document:snapshot,revision});
  revision=result.revision;initial=snapshot;
  if(JSON.stringify(snapshot)!==JSON.stringify(doc)){changed();toast('已保存前一版，仍有新修改');return;}
- dirty=false;$('#dirty').className='';$('#dirty').textContent='已保存';$('#status').textContent='本地草案已保存 · '+new Date().toLocaleTimeString();toast('已保存到 modern data/data/brainstorm_0550.json');}catch(e){toast(e.message,true);}finally{saving=false;$('#save').disabled=false;}}
+ dirty=false;$('#dirty').className='';$('#dirty').textContent='已保存';$('#status').textContent='本地草案已保存 · '+new Date().toLocaleTimeString();toast('已保存到 modern data/data/brainstorm_0551.json');}catch(e){toast(e.message,true);}finally{saving=false;$('#save').disabled=false;}}
 async function report(){try{const r=await post('/api/validate',{document:doc});$('#reportBody').innerHTML=`<p>${r.valid?'结构检查通过':'结构检查未通过'} · ${r.counts?.units||0} 个平台 · ${r.counts?.weapons||0} 条武器</p>${r.errors.map(e=>`<p class="error">${esc(e)}</p>`).join('')}${r.checks.map(c=>`<section class="check-row ${c.passed?'':'fail'}"><strong>${c.passed?'PASS':'REVIEW'} · ${esc(c.name)}</strong><pre>${esc(JSON.stringify(c.detail,null,2))}</pre></section>`).join('')}${r.warnings.length?`<section class="check-row"><strong>待精校</strong>${r.warnings.map(w=>`<p>${esc(w)}</p>`).join('')}</section>`:''}`;$('#reportDialog').showModal();}catch(e){toast(e.message,true);}}
 function showMechanisms(){
  $('#mechanismBody').innerHTML=`<button id="refreshMechanisms">刷新机制参考</button>${doc.mechanisms.map(m=>`<section class="ability"><h3>${esc(m.name)}</h3><p>${esc(m.note||'')}</p><button data-mechanism="${m.id}">编辑草案参数</button><button data-reference="${m.id}">采用参考参数</button>${m.id==='fpv'?fpvSummary(null,{}):paramsHTML(m.parameters)}<details><summary>来源与参考参数</summary><pre>${esc(JSON.stringify({sources:m.sources,reference:m.reference_parameters},null,2))}</pre></details></section>`).join('')}`;$('#mechanismDialog').showModal();
@@ -662,7 +668,7 @@ async function action(button){
  if(a==='edit-ability'){const ability=u.abilities[+button.dataset.ability],m=mechanismMap[ability.mechanism_id],p={...m.parameters,...ability.overrides};if(m.id==='fpv')return editFPV(u,ability);openEditor(m.name+' · 本单位覆盖',paramSpecs(p),p,v=>ability.overrides=v);}
 }
 async function start(){
- try{const response=await fetch('/api/bootstrap');const boot=await response.json();doc=boot.document;initial=clone(doc);meta=boot.schema;reference=boot.reference;revision=boot.revision;token=boot.token;maps();doc.units.forEach(syncUnit);initial=clone(doc);selected=doc.units.find(u=>u.name==='ZTZ-100')?.id||doc.units[0].id;renderCategories();render();$('#status').textContent='离线结构 '+(boot.report.valid?'通过':'需检查')+' · 0.55.0 · 七方名录';}catch(e){$('#title').textContent='本地数据载入失败';toast(e.message,true);}
+ try{const response=await fetch('/api/bootstrap');const boot=await response.json();doc=boot.document;initial=clone(doc);meta=boot.schema;reference=boot.reference;revision=boot.revision;token=boot.token;maps();doc.units.forEach(syncUnit);initial=clone(doc);selected=doc.units.find(u=>u.name==='ZTZ-100')?.id||doc.units[0].id;renderCategories();render();$('#status').textContent='离线结构 '+(boot.report.valid?'通过':'需检查')+' · 0.55.1 · 七方名录';}catch(e){$('#title').textContent='本地数据载入失败';toast(e.message,true);}
 }
 function toggleCompare(id){
  if(compareIds.includes(id))compareIds=compareIds.filter(x=>x!==id);
