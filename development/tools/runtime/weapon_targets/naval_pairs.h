@@ -12,7 +12,8 @@ struct DeckPair {
 inline const DeckPair deck_pairs[]{
     {data::naval_main,data::naval_option,data::naval_ship,data::naval_ship,data::naval_heli,data::naval_parked},
     {data::landing_main,data::landing_option,data::landing_ship,data::landing_ship,data::landing_heli,data::landing_parked},
-    {data::orca_main,data::orca_option,data::orca_ship,data::orca_ship,data::orca_heli,data::orca_parked}
+    {data::orca_main,data::orca_option,data::orca_ship,data::orca_ship,data::orca_heli,data::orca_parked},
+    {data::lst_main,data::lst_option,data::lst_ship,data::lst_ship,data::lst_heli,data::lst_parked}
 };
 template<class Match>
 inline const DeckPair* deck_purchase(const void* main,const void* option,Match matches){
@@ -40,4 +41,5 @@ inline bool accepts(Unit ship,Unit heli,Match matches){
 }
 inline constexpr float ship_metre=337.2578125f*1.3f/210.f*100.f;
 inline constexpr float orca_pad[]{-21.f*ship_metre,0.f,4.81f*ship_metre};
+inline constexpr float lst_pad[]{-45.f*ship_metre,0.f,11.73f*ship_metre};
 }

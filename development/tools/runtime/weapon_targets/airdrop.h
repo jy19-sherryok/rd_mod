@@ -36,7 +36,7 @@ static_assert(wt::air_count<=9 && wt::cargo_catalog.size()-wt::air_count<=9 && s
 inline unsigned revision=1;
 inline unsigned selected_plane=~0u;
 inline bool carrier(const void* desc){return rd::salvo::matches(desc,wt::airlift_plane);}
-inline bool ship_card(const void* desc){return rd::salvo::matches(desc,wt::landing_main);}
+inline bool ship_card(const void* desc){return rd::salvo::matches(desc,wt::landing_main)||rd::salvo::matches(desc,wt::lst_main);}
 inline unsigned cargo(const void* desc){
     if(desc)for(unsigned i=0;i<wt::cargo_catalog.size();++i)
         if(rd::salvo::matches(desc,wt::cargo_catalog[i].guid))return i;
@@ -220,7 +220,7 @@ inline void __fastcall draw_card(void* view,void*,void* frame){
     if(i==~0u){
         const bool sea=ship_card(info.descriptor);
         const auto t=basket.totals(sea);
-        name=sea?L"TYPE 071":L"Y-20";
+        name=sea?(rd::salvo::matches(info.descriptor,wt::lst_main)?L"TYPE 072":L"TYPE 071"):L"Y-20";
         if(t.units)name+=L"  +"+std::to_wstring(t.units)+L" / "+std::to_wstring(t.points)+L" PTS";
     }
     else {

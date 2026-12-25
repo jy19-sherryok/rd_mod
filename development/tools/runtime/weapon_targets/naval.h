@@ -39,6 +39,7 @@ inline void __fastcall snapshot_order(void* ai,void*,unsigned index,void* orders
 // The deck UI reads the first as the principal card. The simulation instead
 // creates the first inactive, and the second active with a passenger link.
 // Scope this conversion to the exact ordered pair and one creation call.
+inline bool (*zubr_full)(unsigned)=nullptr;
 inline bool (*forward_available)(unsigned)=nullptr;
 inline void* __fastcall deploy(void* order,void*,unsigned owner,unsigned index,void* group,void* out) {
     using Spawn=void* (__thiscall*)(void*,unsigned,unsigned,void*,void*);
@@ -48,7 +49,15 @@ inline void* __fastcall deploy(void* order,void*,unsigned owner,unsigned index,v
         return d&&field<unsigned>(d)==0x19a8858&&!std::memcmp(static_cast<const unsigned char*>(d)+0xc,id.data(),id.size());
     };
     const auto* plan=pair[2]?nullptr:deck_purchase(pair[0],pair[1],matches);
-    if(!plan)return spawn(order,owner,index,group,out);
+    if(!plan){
+        if(pair[1]||pair[2]||!matches(pair[0],data::zubr_main))return spawn(order,owner,index,group,out);
+        auto* hull=rd::fpv::native::find_descriptor(data::zubr_ship);
+        if(!hull)return nullptr;
+        auto* old=pair[0];pair[0]=hull;
+        auto* result=spawn(order,owner,index,group,out);
+        pair[0]=old;
+        return result;
+    }
     struct Restore {
         void** pair;void* first;void* second;
         ~Restore(){pair[0]=first;pair[1]=second;}
@@ -100,13 +109,14 @@ inline Float3 socket_position(void* base,bool front=false) {
     using Transform=float* (__thiscall*)(void*,float*);
     at<Transform>(0xb50580)(base,matrix);
     auto* ship=lookup(field<unsigned>(base,8));
-    const auto* socket=is(ship,data::orca_ship)?orca_pad:
+    const auto* socket=is(ship,data::lst_ship)?lst_pad:is(ship,data::orca_ship)?orca_pad:
         is(ship,data::landing_ship)?(front?forward_pad:aft_pad):data::deck_xyz;
     return deck_point(field<Float3>(base,0x30),matrix,socket);
 }
 inline bool __cdecl rendezvous(const unsigned* carrier,const unsigned* rider,Float3* hold,Float3* land,float range){
     using Native=bool (__cdecl*)(const unsigned*,const unsigned*,Float3*,Float3*,float);
     void* ship=single_member(*carrier);
+    if(is(ship,data::zubr_ship)&&zubr_full&&zubr_full(field<unsigned>(ship,0x20)))return false;
     if(!rd::naval::carrier(ship))
         return at<Native>(0xc82720)(carrier,rider,hold,land,range);
     void* heli=single_member(*rider);
@@ -382,7 +392,7 @@ public:
     template<class Fn> void visit_landing(Fn visit) const {
         for(const auto& [id,deck]:decks){
             UnitPose p{};
-            if(lookup(id)==deck.ship&&is(deck.ship,data::landing_ship)&&resolve_entity(id,p,false))visit(p);
+            if(lookup(id)==deck.ship&&(is(deck.ship,data::landing_ship)||is(deck.ship,data::lst_ship))&&resolve_entity(id,p,false))visit(p);
         }
     }
     void reset(){decks.clear();last=~0u;}

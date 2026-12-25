@@ -11,9 +11,14 @@ sys.path.insert(0, str(r))
 dll = os.add_dll_directory(str(r))
 import sketchup
 
-m = sketchup.Model.from_file(str(source("D052C")))
-
-root = OUT / "D052C"
+if sys.argv[1:] == ["LST072"]:
+    from batch46_source import SRC, ROOT
+    root = ROOT / "development/build/landing26/072"
+    root.mkdir(exist_ok=True, parents=True)
+    m = sketchup.Model.from_file(str(next(SRC.glob("*Shan.skp"))))
+else:
+    m = sketchup.Model.from_file(str(source("D052C")))
+    root = OUT / "D052C"
 materials = {}
 mats = []
 vs = []

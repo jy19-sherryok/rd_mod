@@ -44,11 +44,11 @@ def build(key):
             if name.startswith("Roue") or (name.startswith("Fx_") and parent == "Chassis"):
                 xyz[1] *= float(factor)
         assert abs(np.ptp(v[:, :, 1]) / scale - 3.01) < .001
-    if key in ("LPD071","ORCA"):
+    if key in ("LPD071","ORCA","LST072"):
         # Toolkit discards unweighted custom sockets. Rigidly attach a patch
         # of the existing deck to its fixed locator, without adding surfaces.
         groups=groups.astype("<U32")
-        for socket in ("HeliSpot","SternGate"):
+        for socket in ("HeliSpot","SternGate","BowGate"):
             if socket not in d["nodes"]:
                 continue
             p=np.asarray(d["nodes"][socket][1])
@@ -159,7 +159,7 @@ def build(key):
             continue
         # The reducer can collapse neighbouring triangles onto each other.
         # Retain explicitly two-sided sheets but only one copy per winding.
-        if OUT.name == "chi47" or kind == "heli":
+        if OUT.name in ("chi47","landing26") or kind == "heli":
             verts = np.ascontiguousarray((tri[ids] / scale).astype("f").round(5))
             verts[verts == 0] = 0
             idx = np.unique(verts.view("V12"), return_inverse=True)[1].reshape(-1, 3)

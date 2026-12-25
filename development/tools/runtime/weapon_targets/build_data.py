@@ -302,6 +302,8 @@ def main():
     (STAGE/'before-visitors.ndfbin').write_bytes(packed)
     (packed,after),visitors,_=deck_visitors.apply(packed,result)
     result['naval']['visitors']=visitors
+    (STAGE/'before-craft.ndfbin').write_bytes(packed)
+    packed=landing.build(packed,result,config['landing'],labels,extension=True)
     from weapon_targets import panel_tags
     labels.update(panel_tags.labels())
     loc = Edat(ACTIVE/'130278/131544/ZZ_Win.dat')

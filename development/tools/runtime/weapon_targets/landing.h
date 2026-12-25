@@ -124,12 +124,13 @@ inline void sync_gate(Hold& h,void* base){
     if(!loc)return;
     alignas(16) float matrix[16]{};
     at<float* (__thiscall*)(void*,float*)>(0xb50580)(base,matrix);
-    constexpr float pivot[]{-hinge,0.f,hinge_z};
+    const bool front=naval::is(h.hull,wt::lst_ship);
+    const float pivot[]{front?57.12f*naval::ship_metre:-hinge,0.f,front?8.32f*naval::ship_metre:hinge_z};
     const auto at_hinge=naval::deck_point(field<Float3>(base,0x30),matrix,pivot);
     // Local hinge is the transverse axis. Compose with the complete hull
     // quaternion so the bottom edge stays pinned during pitch, roll and yaw.
     const auto q=field<Rotation>(base,0x60);
-    const float a=h.ramp.angle()*.5f,c=std::cos(a),s=std::sin(a);
+    const float a=h.ramp.angle()*(front?-.53f:.5f),c=std::cos(a),s=std::sin(a);
     Rotation rot{q[0]*c-q[2]*s,q[1]*c-q[3]*s,q[2]*c+q[0]*s,q[3]*c+q[1]*s};
     const auto velocity=field<Float3>(base,0x3c);
     std::memcpy(static_cast<unsigned char*>(loc)+0x3c,&velocity,sizeof(velocity));
@@ -216,7 +217,7 @@ inline void advance(unsigned tick){
         const bool visible=lookup(i->first)==e.identity;
         if(visible)pose(e.location,e);
         const float distance=std::hypot(e.point.x-p.position.x,e.point.y-p.position.y);
-        if(!clear_hull(distance,e.box))e.cleared=~0u;
+        if(!clear_hull(distance,e.box,naval::is(e.parent,wt::lst_ship)))e.cleared=~0u;
         else if(e.cleared==~0u){
             e.cleared=tick;
             if(log_event)log_event("landing: clear view=%08x tick=%u tail=%.0f",i->first,tick,distance-e.box.tail);
@@ -266,8 +267,11 @@ inline void update(const UnitPose& p,unsigned tick){
     h.seen=true;
     auto* base=factory::module_by_vtable(p.unit,0x19a1184);
     if(!base)return;
-    const auto dir=aft_vector(p);
-    const auto point=along(p.position,dir,birth);
+    const bool front=naval::is(p.unit,wt::lst_ship);
+    auto dir=aft_vector(p);
+    if(front){dir.x=-dir.x;dir.y=-dir.y;}
+    const float origin=front?bow_birth:birth;
+    const auto point=along(p.position,dir,origin);
     const auto shape=dimensions(!h.cargo.empty()&&wt::cargo_catalog[h.cargo.front().item].amphibious);
     bool occupied=false,space=true;
     for(const auto& [id,x]:exits)if(x.parent==p.unit&&x.ship==p.entity){
@@ -283,16 +287,16 @@ inline void update(const UnitPose& p,unsigned tick){
                                                   p.entity,h.ramp.step,tick,stopped?1u:0u);
     h.visible=rd::fpv::live::link_visible(p);
     if(!h.view||lookup(h.gate)!=h.view){
-        h.view=air::marker(p,naval::marker_view(point,false),wt::landing_gate);
+        h.view=air::marker(p,naval::marker_view(point,false),front?wt::lst_gate:wt::landing_gate);
         h.gate=h.view?field<unsigned>(h.view,0x20):~0u;
         if(log_event)log_event("landing: gate view=%08x ship=%08x",h.gate,p.entity);
     }
     sync_gate(h,base);
     if(!ready||!space)return;
     // Do not force a launch through a shore or bridge.
-    const float end=registration(shape);
-    float route=end-birth+26000.f;
-    while(route>end-birth&&!water_route(point,dir,route))route=std::max(end-birth,route-4000.f);
+    const float end=registration(shape,front);
+    float route=end-origin+26000.f;
+    while(route>end-origin&&!water_route(point,dir,route))route=std::max(end-origin,route-4000.f);
     if(air::surface_at(point)!=2||!water_route(point,dir,route)){
         h.ramp.cancel();
         if(log_event)log_event("landing: obstructed ship=%08x",p.entity);

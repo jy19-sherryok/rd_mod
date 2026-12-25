@@ -273,6 +273,8 @@ def previous(r):
     # The legacy component validators assert their own original loadouts.
     # Replay this separate, deterministic data layer and verify the output too.
     old=deepcopy(r)
+    if 'lst' in old['landing']:
+        old['landing']['cards']=[row for row in old['landing']['cards'] if row['serializer_id']<1277]
     for c in old['china']['cards']:
         c.update(old['ground055']['original'].get(str(c['unit']),{}))
     extra=old.pop('ground055')

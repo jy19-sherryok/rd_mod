@@ -6,6 +6,20 @@ using namespace rd::airdrop;
 
 int main(){
     using namespace rd::landing;
+    static_assert(can_park(2,false)&&!can_park(3,false)&&can_park(3,true)&&!can_park(4,true));
+    for(unsigned mask=0;mask<16;++mask){
+        unsigned left=0,wet=0;
+        for(unsigned n=0;n<4;++n){
+            bool swims=(mask&(1u<<n))!=0;
+            if(unload_here(swims,true,false))++wet;
+            else{
+                assert(!unload_here(swims,false,false));
+                assert(unload_here(swims,false,true));
+                ++left;
+            }
+        }
+        assert(left+wet==zubr_capacity);
+    }
     Ramp ramp;
     for(unsigned j=1;j<=Ramp::duration;++j){
         Ramp r{};r.step=j-1;
@@ -25,13 +39,17 @@ int main(){
     assert(!ramp.advance(false,true,true,1)&&!ramp.requested);
     assert(!ramp.advance(true,false,false,Ramp::duration)&&ramp.step==0);
     assert(!clear_birth(barge.speed*.8f,barge,barge));
-    assert(clear_birth(barge.speed*1.f,barge,barge));
+    assert(!clear_birth(barge.speed*1.f,barge,barge));
+    assert(clear_birth(barge.speed*1.2f,barge,barge));
     assert(!clear_birth(barge.tail+barge.bow+gap-1.f,barge,barge));
     assert(clear_birth(barge.tail+barge.bow+gap,barge,barge));
     assert(clear_birth(barge.speed*.8f,barge,amphibian));
     assert(!clear_birth(amphibian.speed*.8f,amphibian,amphibian));
     assert(clear_birth(amphibian.speed*1.f,amphibian,amphibian));
     for(auto box:{barge,amphibian}){
+        assert(clear_hull(handoff(box,true),box,true));
+        assert(!clear_hull(handoff(box,true)-box.speed*.2f,box,true));
+        assert(registration(box,true)<registration(box));
         assert(!clear_hull(stern+box.tail,box));
         assert(clear_hull(stern+box.tail+gap,box));
         assert(clear_hull(handoff(box),box));

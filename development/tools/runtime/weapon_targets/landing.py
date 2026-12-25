@@ -19,7 +19,7 @@ def mesh_path(key,level=0):
     return f'GameData:/Assets/3D/Units/{stem}/{stem}.Ase2NdfBin'
 
 
-def build(packed,r,cfg,labels):
+def build(packed,r,cfg,labels,*,extension=False):
     e=APSEditor(packed)
     d,ref=e.db,e.ref
     prefix='landing/071/v1/'
@@ -58,6 +58,10 @@ def build(packed,r,cfg,labels):
         source=r['naval']['parked']
         return cp(source,k+'/marker',ClassNameForDebug='Marker_RD_'+k,_ShortDatabaseName='Descriptor_Marker_RD_'+k,
                   Modules=list(dict(mods(source),ApparenceModel=art).items()))['ref']
+    if extension:
+        from weapon_targets import landing_craft
+        landing_craft.extend(e,r,mods,company,cp,sel,make,marker,name,visual)
+        return landing_craft.finish(e,r,cards,deployed)
     ship,heli=cfg['hull'],cfg['helicopter']
     gate=cp(89825,'gate',DepictionAlternatives=visual(GATE),Operators=[ref(58991)])
     parked=cp(89825,'parked',DepictionAlternatives=[ref(i) for i in (77001,77002,77003,100742)],
@@ -210,6 +214,7 @@ def build(packed,r,cfg,labels):
 
 
 def header(info,guid):
+    from weapon_targets import landing_craft
     lines=[f'inline const Guid landing_{k}{guid(info[k])};' for k in ('main','option','ship','heli','parked','gate','boat','barge','swimmer')]
     lines.append(f'inline constexpr unsigned landing_fare={info["fare"]};')
     lines+=['inline const std::array<Guid,'+str(len(info['tickets']))+'> landing_loads{{'+','.join('Guid'+guid(c['donor'])for c in info['tickets'])+'}};']
@@ -218,7 +223,7 @@ def header(info,guid):
     lines.extend([f'inline const Guid agi815_unit{guid(agi["unit"])};',
                   f'inline constexpr float agi815_radius_m={float(agi["radius_m"])}f;',
                   f'inline constexpr float agi815_ew_multiplier={float(agi["ew_multiplier"])}f;'])
-    return lines
+    return lines+landing_craft.header(info,guid)
 
 
 def verify(d,r,cfg):
@@ -231,7 +236,9 @@ def verify(d,r,cfg):
     def tpl(i):
         app=d.read(body(d,mods(i)['ApparenceModel']))
         return d.read(d.read(app['Depiction']['ref'])['DepictionTemplate']['ref'])
-    assert [c['serializer_id'] for c in info['cards']]==list(range(1023,1027))+[1268,1269,1270]
+    from weapon_targets import landing_craft
+    landing_craft.verify(d,info)
+    assert [c['serializer_id'] for c in info['cards']]==list(range(1023,1027))+[1268,1269,1270,1277,1278,1279,1280]
     assert [t['name'] for t in info['tickets']]==['ZTZ-100','Type-100 SCV']
     assert 1027 not in dict(d.read(r['c625']['serializer'])['PactUnitIds'])
     assert {'ref':info['retired']} not in d.read(r['c625']['catalog'])['PlayableUnits']

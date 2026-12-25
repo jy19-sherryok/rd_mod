@@ -30,6 +30,7 @@ SKINS['SRIOT']=ART/'SRIOT_paint.png'
 SKINS.update({key:ART/(key+'_paint.png') for key in chi46.KEYS})
 SKINS['APRON']=ART/'APRON_paint.png'
 SKINS['ZCHUTE']=ART/'ZCHUTE_paint.png'
+SKINS.update({k:ART/(k+'_paint.png') for k in ('YEMA726','ZUBR','LST072','BOW072','HEXBASE')})
 from weapon_targets.strait import KEYS as STRAIT_MESHES
 SKINS.update({key:ART/(key+'_paint.png') for key in STRAIT_MESHES})
 AIR = r'\units\chi\avions\000000'
@@ -101,6 +102,9 @@ def sources():
     files.extend((ROOT/'development/tools/model_probe').glob('strait_*.py'))
     files.extend((ROOT/'development/tools/model_probe').glob('batch47_*.py'))
     files.extend((ROOT/'development/tools/model_probe').glob('batch48_*.py'))
+    files.extend((ROOT/'development/tools/model_probe').glob('landing_*.py'))
+    files.extend(next(SOURCE.parent.glob(pattern)) for pattern in
+                 ('野马*stls.zip','*Shan.skp','zubr-class-hovercraft.zip'))
     import runpy
     art_sources = runpy.run_path(str(ROOT/'development/tools/model_probe/batch46_source.py'))
     files.extend(art_sources['source'](key) for key in art_sources['FILES'] if key!='Z19')

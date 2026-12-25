@@ -388,6 +388,16 @@ def draw(key):
         line(33, 20, 51, 20, w=1.8)
         line(53, 16, 53, 25)
         vents(58, 19)
+    elif key == "Twin 7.62 mm":
+        for y in (13, 27):
+            rect(12, y, 53, y + 8)
+            rect(47, y + 1, 86, y + 7)
+            rect(86, y + 2, 122, y + 5)
+            rect(118, y + 1, 128, y + 6)
+            vents(57, y + 3, 5)
+        rect(28, 18, 36, 33)
+        rect(34, 32, 47, 44)
+        rect(23, 43, 58, 46)
     elif key in ("QJB-201", "QJY-201", "GPMG", "7.62mm", "7.62mm GPMG", "7.62 mm Coax"):
         heavy = key in ("QJY-201", "GPMG", "7.62mm GPMG")
         door = key == "7.62mm"

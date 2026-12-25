@@ -49,6 +49,7 @@
 #include "../weapon_targets/panel.h"
 #include "../weapon_targets/naval.h"
 #include "../weapon_targets/landing.h"
+#include "../weapon_targets/zubr.h"
 #include "../weapon_targets/water_speed.h"
 #endif
 #ifdef RD_LOITERING
@@ -147,6 +148,7 @@ void __cdecl salvo_order(const rd::salvo::Selection* sources,const rd::salvo::Se
         cruise.interrupt(sources);
 #endif
         rd::landing::order(*sources);
+        rd::zubr::order(*sources);
         if(rd::airdrop::order(*sources,position,order,mode,owner,flags))return;
         rd::salvo::interrupt(*sources,rd::engineer::native::stop_state,api->log);
     }
@@ -192,6 +194,8 @@ void __cdecl salvo_emit(const unsigned* id,void* snapshot,void* cursor,void* amm
 rd::naval::Manager decks;
 void __fastcall deck_release(void* position,void*,const Float3* shore){
     std::lock_guard<std::recursive_mutex> guard(state_lock);
+    if(rd::zubr::releasing!=~0u&&field<unsigned>(position,8)==rd::zubr::releasing)
+        shore=&rd::zubr::point;
     decks.release(position,shore);
 }
 void __cdecl deck_unload(const void* event){
@@ -891,6 +895,7 @@ void reset() {
 #ifdef RD_WEAPON_TARGETS
     weapon_targets.reset();decks.reset();rd::salvo::bursts.clear();
     rd::airdrop::reset();rd::landing::reset();release_button=deck_button=nullptr;
+    rd::zubr::reset();
     published_salvo.clear();salvo_button=disabled_position_slot=nullptr;
     published_scv.clear();scv_smoke_button=nullptr;
 #endif
@@ -925,6 +930,7 @@ bool clock(std::uint64_t& ms,bool advance=false) {
     decks.pump(tick,api->log);
     rd::airdrop::pump(tick);
     rd::landing::pump(tick,decks);
+    rd::zubr::pump(tick);
     weapon_targets.pump(tick,[](void* ammo,void* source,void* unit,const Float3* origin,void* info,unsigned channel){
         return electronic_warfare.eligible(ammo,source,unit,origin,info,false,channel);
     });
@@ -1053,7 +1059,7 @@ void commit_action(const rd::salvo::Selection* selection,const rd::mp::Action& a
         case Op::Add:case Op::Undo:ok=rd::airdrop::edit_manifest(p.team,a);break;
         case Op::Board:ok=rd::landing::board(p,a.serial);break;
         case Op::Deck:
-            ok=decks.unload_single(p);
+            ok=rd::zubr::start(p)||decks.unload_single(p);
             break;
         case Op::Release:{
             rd::landing::start(p);
@@ -1285,7 +1291,8 @@ void __cdecl execute(unsigned action, PropertyList32* ids, unsigned queued) {
         if(action==kQuery && pose.unit)
             if(const auto* spec=rd::salvo::profile(pose.descriptor))
                 published_salvo[id]=rd::fpv::live::stock(pose.unit,spec->stock);
-        if(action==kQuery && (rd::airdrop::carrier(pose.descriptor)||rd::naval::is(pose.unit,rd::weapon_targets::data::landing_ship)))
+        if(action==kQuery && (rd::airdrop::carrier(pose.descriptor)||rd::naval::is(pose.unit,rd::weapon_targets::data::landing_ship)
+            ||rd::naval::is(pose.unit,rd::weapon_targets::data::lst_ship)||rd::naval::is(pose.unit,rd::weapon_targets::data::zubr_ship)))
             rd::airdrop::published[id]=pose.entity;
 #endif
 #ifdef RD_ENGINEER
@@ -1525,7 +1532,8 @@ void refresh(void* root) {
     const auto selected_aircraft=ids.size()==1?rd::airdrop::published.find(ids.front()):rd::airdrop::published.end();
     if(release_button && (std::find(buttons,buttons+count,release_button)==buttons+count||
        field<unsigned>(release_button,0xc0)!=kRelease))release_button=nullptr;
-    if(selected_aircraft==rd::airdrop::published.end()){
+    const bool zubr=selected_aircraft!=rd::airdrop::published.end()&&rd::zubr::ships.count(selected_aircraft->second);
+    if(selected_aircraft==rd::airdrop::published.end()||zubr){
         if(release_button){bind_smoke(root,release_button,false);release_button=nullptr;}
     }else{
         auto plane=rd::airdrop::planes.find(selected_aircraft->second);
@@ -1552,7 +1560,7 @@ void refresh(void* root) {
     // free to accept a second helicopter. Supply UNLOAD for this case.
     if(deck_button&&(std::find(buttons,buttons+count,deck_button)==buttons+count||
        field<unsigned>(deck_button,0xc0)!=kDeckLaunch))deck_button=nullptr;
-    const bool single=selected_aircraft!=rd::airdrop::published.end()&&decks.single(selected_aircraft->second);
+    const bool single=zubr||(selected_aircraft!=rd::airdrop::published.end()&&decks.single(selected_aircraft->second));
     if(!single&&deck_button){bind_smoke(root,deck_button,false);deck_button=nullptr;}
     if(single){
         for(unsigned i=3;!deck_button&&i<count;++i){
@@ -1565,7 +1573,7 @@ void refresh(void* root) {
             deck_button=b;
         }
         if(deck_button){
-            set_action_help(deck_button,"UNLOAD  ","Stop and launch the helicopter on deck.");
+            set_action_help(deck_button,"UNLOAD  ",zubr?"Unload amphibians here and take other passengers to shore.":"Stop and launch the helicopter on deck.");
             set_label(deck_button,"UNLOAD  ");
             at<void (__thiscall*)(void*,unsigned)>(0x1169360)(static_cast<unsigned char*>(deck_button)+8,1);
         }
@@ -1936,6 +1944,11 @@ int install() {
     call(0xc66f68,0xab0020,&rd::spatial::nearby);
     call(0xbb3c7c,0xab4990,&simulation_step);
     rd::naval::logger=api->log;
+    rd::naval::zubr_full=[](unsigned id){
+        std::lock_guard<std::recursive_mutex> guard(state_lock);
+        const auto it=rd::zubr::ships.find(id);
+        return it!=rd::zubr::ships.end()&&it->second.hold.size()>=rd::landing::zubr_capacity;
+    };
     rd::naval::forward_available=[](unsigned id){return decks.forward(id);};
     rd::airdrop::log_event=api->log;
     rd::ew::halo::landed_source=&rd::airdrop::landed_source;

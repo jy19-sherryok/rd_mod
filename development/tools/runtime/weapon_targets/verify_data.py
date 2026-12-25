@@ -51,7 +51,17 @@ def verify():
     ew_balance.verify(before_ew,candidate.get(MEMBER),r,STAGE,config['electronic_warfare'])
     from weapon_targets import deck_visitors
     before_visitors=(STAGE/'before-visitors.ndfbin').read_bytes()
-    deck_objects=deck_visitors.verify(before_visitors,before_icons,r,STAGE)
+    before_craft=(STAGE/'before-craft.ndfbin').read_bytes()
+    deck_objects=deck_visitors.verify(before_visitors,before_craft,r,STAGE)
+    from weapon_targets import landing
+    import copy
+    replay=copy.deepcopy(r)
+    prev=replay['landing']
+    prev['boat']=20290
+    prev['cards']=prev['cards'][:7]
+    assert landing.build(before_craft,replay,config['landing'],{},extension=True)==before_icons
+    assert replay['landing']==r['landing']
+    deck_objects.update(prev['replaced'])
     apron_objects,expected_apron=apron.verify(before_apron,before_visitors,STAGE)
     assert len(smoke_units)==r['smoke_stock']['units']
     d=AircraftEditor(before_smoke).db
@@ -68,11 +78,12 @@ def verify():
     if expected_apron:
         assert {'FH6J','FH6K','FKJ2','Y20'} <= {c.get('mesh') for c in cards}
     print('PASS showroom GUID, span and six bounds readback',len(entries))
+    craft_db=AircraftEditor(before_icons).db
     ships=apron.ships(AircraftEditor(candidate.get(MEMBER)).db,STAGE)
-    assert (STAGE/'showroom_ships.h').read_text()==apron.display_header(d,ships,"shipUnits")
-    assert len({d.read(uid)["DescriptorId"] for uid in ships})==len(ships)
+    assert (STAGE/'showroom_ships.h').read_text()==apron.display_header(craft_db,ships,"shipUnits")
+    assert len({craft_db.read(uid)["DescriptorId"] for uid in ships})==len(ships)
     if r.get('strait'):
-        assert {"CHI","US","SA"} <= {d.read(uid)["MotherCountry"] for uid in ships}
+        assert {"CHI","US","SA"} <= {craft_db.read(uid)["MotherCountry"] for uid in ships}
     print('PASS showroom large ship GUID and complete mesh bounds',len(ships))
     assert config['integrate_top_attack'] and r['missile']
     mechanics=STAGE/'missile'
@@ -106,12 +117,16 @@ def verify():
     water_speed.verify(final_db,r,STAGE)
     strait.verify(final_db,r,STAGE)
     infantry_armor.verify(final_db,r,config['infantry_armor'],STAGE)
+    landing.verify(final_db,r,config['landing'])
+    registrations=dict(final_db.read(r['c625']['serializer'])['PactUnitIds'])
+    playable=final_db.read(r['c625']['catalog'])['PlayableUnits']
+    for card in r['landing']['cards']:
+        assert registrations[card['serializer_id']]=={'ref':card['unit']}
+        assert playable.count({'ref':card['unit']})==1
     del final_db
     expected.update(airborne.verify(old,d,r['china']['cards']+r['strait']['cards']+r['airdrop']['cards']))
     from weapon_targets import airdrop
     airdrop.verify(d,r,config['airdrop'])
-    from weapon_targets import landing
-    landing.verify(d,r,config['landing'])
     assert r['interception']==config['interception']
     assert r['interception']['fallback']=='deny' and r['interception']['radar_multiplier']==1.5
     air,ships=platforms(d)
@@ -127,7 +142,7 @@ def verify():
     naval_shells={i for i in ships if d.read(i).get('TypeArme')==guns.NAVAL_GUN}
     assert naval_shells and naval_shells=={i for i,x in index.items() if x['missile']==r['proxies']['naval_shell']}
     from weapon_targets.c625 import verify
-    verify(old,d,r,config['c625'],STAGE)
+    verify(old,d,ground055.previous(r),config['c625'],STAGE)
     from weapon_targets import china
     base_ground=(STAGE/'before-ground055.ndfbin').read_bytes()
     china.verify(AircraftEditor(base_ground).db,ground055.previous(r),STAGE,base_ground)
@@ -255,7 +270,7 @@ def verify():
     verify_integrated_missiles(d,r,index)
     assert set(r['categories'])=={k.name for k in Kind if k!=Kind.OTHER}
     verify_aps(old,d,r['aps'],config['ztz99a_aps'])
-    verify_tags(d,r,config['ammo_tags'])
+    verify_tags(AircraftEditor(before_ew).db,r,config['ammo_tags'])
     exe=GAME/'WarGame3.exe';assert digest(exe)=='5eaa6d6168c9570ff9789bffb3b2cc16fd908be61263b12fcc1e8b2f09efc75d'
     pe=pefile.PE(str(exe));im=pe.get_memory_mapped_image();base=pe.OPTIONAL_HEADER.ImageBase
     # Terrain event, original speed dispatch for movement classes 7/8,
