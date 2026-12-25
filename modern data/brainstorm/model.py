@@ -6,7 +6,7 @@ from schema import UNIT_FIELDS, WEAPON_FIELDS, UNIT_BY_KEY, WEAPON_BY_KEY, FPV_B
 
 ROOT=Path(__file__).resolve().parents[1]
 COUNTRIES=['CHI','US','TW','URSS','EUR','JKR','NK']
-DATA=ROOT/'data/brainstorm_0552.json'
+DATA=ROOT/'data/brainstorm_0553.json'
 REFERENCE=ROOT/'references/retail.json'
 
 
@@ -207,7 +207,7 @@ def evaluate(document,reference=None):
     top_values=sorted({round(damage(w['fields'],4,True),6) for w in heat_top})
     check('攻顶私有弹药独立约束',bool(top_values) and all(5<=v<10 for v in top_values),{'top_damage':top_values,'top_armor':4,'note':'通过已有私有top-ammo结构设计物理倍率；未注入验证'})
     # Check the actual ammunition rows used in this build, never draft-only anchors.
-    tiers={'top':[],'second':[]}
+    tiers={'top':[],'advanced':[],'standard':[],'medium':[]}
     conventional=[];thaad=[];sead=[]
     for u in units:
         for load in u['loadouts']:
@@ -219,18 +219,26 @@ def evaluate(document,reference=None):
                     tiers[tier].append(f['physical'])
                     (thaad if u.get('campaign',{}).get('code')=='US192' else conventional).append(f['air_max_m'])
                 if slot.get('sead_tier')=='top':sead.append(f['ground_max_m'])
-    for tier,desc in [('top','顶级重防'),('second','次级防空')]:
+    for tier,desc in [('top','顶级重防'),('advanced','先进重防'),('standard','普通重防'),('medium','现代中程防空')]:
         aa=max(tiers[tier] or [0])
         outcomes=[]
-        for label,hp,armor in [('重型',10,2),('中型',9,1),('早期',8,0),('六代',12,3),('轰炸机',15,2)]:
+        for label,hp,armor in [('重型',13,1),('中型',12,1),('轻型',10,0),('六代',15,2),('轰炸机',15,2)]:
             d=matrix['3:'+str(armor)]*aa
             outcomes.append({'类别':label,'血量':hp,'装甲':armor,'单发伤害':round(d,5),'命中数':math.ceil(hp/d-1e-8) if d else None})
         check(desc+'单发伤害上限',aa>0 and outcomes[0 if tier=='top' else 1]['命中数']>=2,outcomes)
     check('顶级 SEAD 基础射程',bool(sead and conventional and thaad) and
           max(conventional)<min(sead)<=max(sead)<min(thaad),
           {'常规防空上限':max(conventional or [0]),'顶级反辐射':sead,'萨德':thaad})
-    heavy=[u for u in units if u['fields'].get('aircraft_weight_class')=='heavy']
-    check('双发重型战斗机10HP/全向2甲',bool(heavy) and all(u['fields']['hp']==10 and all(u['fields']['armor_'+s]==2 for s in ('front','sides','rear','top')) for u in heavy),{'platforms':len(heavy)})
+    profiles={'light':(10,0),'medium':(12,1),'heavy':(13,1),'sixth':(15,2),'bomber':(15,2)}
+    deviations=[]
+    for u in units:
+        f=u['fields']
+        kind=f.get('aircraft_weight_class')
+        if u.get('status')!='live_partial' or kind not in profiles:continue
+        hp,armor=profiles[kind]
+        if f['hp']!=hp or any(f['armor_'+s]!=armor for s in ('front','sides','rear','top')):
+            deviations.append(u['name'])
+    check('实装固定翼血量与四面护甲分档',not deviations,{'差异':deviations})
     helo_ranges=[];aa_ranges=[]
     for u in units:
         for load in u['loadouts']:

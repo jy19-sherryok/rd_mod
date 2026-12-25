@@ -27,7 +27,7 @@ def main():
     reviews={c['name']:c['detail'] for c in report['checks'] if not c['passed']}
     assert reviews=={'伴随防空对直升机射程优势':dict(minimum_companion_sam_helo_range=2800,
                   maximum_helo_atgm_ground_range=3150,ratio=.889)},reviews
-    assert doc['sync']['version']=='0.55.2-road'
+    assert doc['sync']['version']=='0.55.3-air'
     print('REVIEW',reviews)
     from collections import Counter
     rows=[(u,l) for u in doc['units'] for l in u['loadouts'] if l.get('unit')]
@@ -44,6 +44,11 @@ def main():
     ztd=next((u,l) for u,l in rows if l['name']=='ZTD-05')
     assert (ztd[0]['fields']['speed'],ztd[1]['water_speed_kmh'])==(65,45)
     slots=[s for _,l in rows for s in l['slots']]
+    assert Counter(s.get('sam_tier') for s in slots if s.get('sam_tier'))=={
+        'top':6,'advanced':4,'standard':6,'medium':13}
+    planes=Counter((u['fields']['hp'],u['fields']['armor_front']) for u,l in rows
+                   if u['fields'].get('aircraft_weight_class') in ('heavy','medium','light','sixth','bomber'))
+    assert planes=={(10,0):2,(12,1):50,(13,1):65,(15,2):26},planes
     assert sum(s.get('arc_deg')==60 for s in slots)==7
     assert sum(bool(s.get('full_salvo')) for s in slots)==11
     assert all('OWN_VISION' in s['live_tags'] and s['observer']['air_vision_m']>0 for s in slots if s.get('full_salvo'))
@@ -59,6 +64,10 @@ def main():
         assert not model.evaluate(clone,ref)['valid']
     by_name={u.get('base_name',u['name']):u for u in doc['units']};weapons={w['id']:w for w in doc['weapons']}
     assert set(u['country'] for u in doc['units'])==set(model.COUNTRIES)
+    for s in slots:
+        if s.get('sam_tier'):
+            assert model.effective_weapon(s,weapons)['fields']['physical']=={
+                'top':12,'advanced':11,'standard':10,'medium':9}[s['sam_tier']]
     catalog=json.loads((ROOT/'data/catalog_2030.json').read_text(encoding='utf-8'))
     assert set(u['id'] for u in doc['units'] if not u['id'].startswith('CHI_AUX') and u['id']!='CHI_CHI155')=={u['id'] for u in catalog['units']}
     campaign={u['campaign']['code']:u for u in doc['units'] if u.get('campaign')}
@@ -199,7 +208,7 @@ def main():
     before={str(p):digest(p) for p in external if p.exists()}
     production_before=digest(model.DATA)
     with tempfile.TemporaryDirectory(dir=local) as temporary:
-        workspace=Path(temporary);target=workspace/'data/brainstorm_0552.json';target.parent.mkdir()
+        workspace=Path(temporary);target=workspace/'data/brainstorm_0553.json';target.parent.mkdir()
         assert ROOT in workspace.resolve().parents
         target.write_text(json.dumps(doc,ensure_ascii=False),encoding='utf-8')
         original_root,original_data=server.ROOT,server.DATA

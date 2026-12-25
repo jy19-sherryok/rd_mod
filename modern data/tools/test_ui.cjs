@@ -7,7 +7,7 @@ const context={document:{querySelector:element,querySelectorAll:()=>[],addEventL
 vm.createContext(context);
 vm.runInContext(fs.readFileSync(path.join(root,'brainstorm/web/ratings.js'),'utf8'),context);
 vm.runInContext(fs.readFileSync(path.join(root,'brainstorm/web/app.js'),'utf8').replace(/start\(\);\s*$/,''),context);
-context.fixture=JSON.parse(fs.readFileSync(path.join(root,'data/brainstorm_0552.json'),'utf8'));
+context.fixture=JSON.parse(fs.readFileSync(path.join(root,'data/brainstorm_0553.json'),'utf8'));
 vm.runInContext('doc=fixture;maps();',context);
 vm.runInContext(`
  for(const [key,v,expected] of [['optics',170,'Very Good'],['sea_optics',220,'Exceptional'],
@@ -129,11 +129,14 @@ vm.runInContext(`
  reference={damage_matrix:{'3:0':1,'3:1':1,'3:2':0.4,'3:3':0.3}};
  for(const slot of [aim,pl15]){
   const f=effective(slot).fields;
-  close(f.physical,13);
-  close(doc.weapons.find(w=>w.id===slot.weapon_id).fields.physical,13);
+  close(f.physical,11);
+  close(doc.weapons.find(w=>w.id===slot.weapon_id).fields.physical,11);
   const html=damagePreview(f);
-  if(!html.includes('重型<b>2 发')||!html.includes('重轰<b>3 发')||!html.includes('六代<b>4 发'))throw Error('空战验算 '+html);
+  if(!html.includes('轻型<b>1 发')||!html.includes('中型<b>2 发')||!html.includes('重型<b>2 发')||!html.includes('六代/重轰<b>4 发'))throw Error('空战验算 '+html);
  }
+ const topSam=doc.units.flatMap(u=>u.loadouts).flatMap(l=>l.slots).find(s=>s.display_name==='HQ-9B');
+ const topHits=damagePreview(effective(topSam).fields);
+ if(!topHits.includes('中型<b>1 发')||!topHits.includes('重型<b>2 发'))throw Error('顶级重防');
  reference=oldReference;
  if(!campaignInfo(ztd,ztd.loadouts[0]).includes('独立水速 45 km/h'))throw Error('水速');
  const launch=weaponEffects(pl15,pl15Fields,jet);

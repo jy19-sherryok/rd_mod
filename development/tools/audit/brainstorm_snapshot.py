@@ -1,4 +1,4 @@
-"""Export editable 0.55.2 stats offline. No game writes, packaging or server entry point."""
+"""Export editable 0.55.3 stats offline. No game writes, packaging or server entry point."""
 from collections import Counter
 from copy import deepcopy
 import hashlib
@@ -21,7 +21,7 @@ from awacs.build_data import body
 from fpv.build_data import MEMBER
 
 branches = {3:'LOG',6:'INF',7:'AIR',8:'VHC',9:'TNK',10:'REC',11:'HEL',12:'NAV',13:'SUP',14:'AA',15:'AIRBORNE'}
-version = "0.55.2-road"
+version = "0.55.3-air"
 
 
 def number(x):
@@ -55,7 +55,8 @@ class Snapshot:
         self.top = {x['ammo']:x['top_ammo'] for x in (r['missile'],r['missile']['hj8'])}
         self.top[r['china']['hj10']['primary']] = r['china']['hj10']['top']
         self.top[r['ground055']['aft']['primary']] = r['ground055']['aft']['top']
-        self.sam_tiers = {aid:('top' if top else 'second') for _,_,aid,_,_,top in r['air055']['defence']}
+        tiers = {9:'medium',10:'standard',11:'advanced',12:'top'}
+        self.sam_tiers = {aid:tiers[he] for _,_,aid,_,he,_ in r['air055']['defence']}
         self.sead_tiers = {aid:('top' if distance==6650 else 'standard') for _,_,aid,distance in r['air055']['sead']}
         self.salvo = {(c['unit'], c['ammo']) for c in r['full_salvo']['planes']}
         self.training = {self.module(i,'TypeUnit')['Training']:key for key,i in
@@ -287,7 +288,7 @@ class Snapshot:
                                   effect_radius_m=0,effect_duration_s=0,fire_radius_m=0,smoke_radius_m=0,fire_probability_pct=0)
                     fields.update(self.ammo_fields(aid,fields))
                     self.library[wid] = dict(id=wid,name=item['name'],fields=fields,retail_ammo_id=source,
-                                             retail_name='',status='live_0552')
+                                             retail_name='',status='live_0553')
                     self.doc['weapons'].append(self.library[wid])
                 slot = dict(weapon_id=wid,hardpoint_cost=0,overrides={})
             # Preserve aliases and design-only values where the game has no equivalent.
@@ -346,7 +347,7 @@ class Snapshot:
         u.update(branch=first['branch'],status='live_partial',prototype=u['fields']['prototype'],
                  recon=(u['fields'].get('optics') or 0)>=170)
         u['name'] = u['base_name']+(' ⌖' if u['recon'] else '')
-        u['campaign'].update(stage='实装',model='0.55.2')
+        u['campaign'].update(stage='实装',model='0.55.3')
         for k in ['work','donor']:
             u['campaign'].pop(k,None)
         u['abilities'] = [a for a in u['abilities'] if a['mechanism_id'] not in
@@ -358,7 +359,7 @@ class Snapshot:
         if any(model.effective_weapon(s,self.library)['fields']['effect_kind']=='canister' for l in ls for s in l['slots']):
             tags.append('榴霰')
         def ability(key,label,**extra):
-            u['abilities'].append(dict(mechanism_id=key,enabled=True,overrides=extra,status='live_0552'))
+            u['abilities'].append(dict(mechanism_id=key,enabled=True,overrides=extra,status='live_0553'))
             tags.append(label)
         src = self.report['ew_balance']['sources']
         providers = [src.get(str(l['unit']),{}) for l in ls]
@@ -406,6 +407,7 @@ class Snapshot:
         # Make the common value editable in the weapon library too. Preserve
         # the effective values on planned units and mismatched legacy donors.
         rounds={aid:he for aid,_,he in self.report['air055']['missiles']}
+        rounds.update({aid:he for _,_,aid,_,he,_ in self.report['air055']['defence']})
         slots=[s for u in self.doc['units'] for l in u['loadouts'] for s in l['slots']]
         bases={w['id']:w for w in self.doc['weapons']}
         values={}
@@ -419,7 +421,10 @@ class Snapshot:
         for wid,counts in values.items():
             common=counts.most_common(1)[0][0]
             base=bases[wid]
-            assert base['status']!='retail_exact'
+            # PAC-2 and TK-II share a protected stock reference. Keep their
+            # actual HE on the individual mounts and the retail table intact.
+            if base['status']=='retail_exact':
+                continue
             for s in slots:
                 if s['weapon_id']!=wid:
                     continue
@@ -434,7 +439,7 @@ class Snapshot:
     def build(self):
         doc,r = self.doc,self.report
         doc['mechanisms'] = mechanics()
-        doc['revision_note'] = '0.55.2 英文实装快照。草案编辑与游戏构建输入隔离。'
+        doc['revision_note'] = '0.55.3 英文实装快照。草案编辑与游戏构建输入隔离。'
         doc['sync'] = dict(version=version,ndf=r['ndf_sha256'],localisation=r['loc_sha256'],
                            ew_ammo_counts=dict(Counter(self.ew.values())))
         for w in doc['weapons']:
@@ -500,7 +505,7 @@ if __name__=='__main__':
     report = model.evaluate(document)
     print(report['counts'],report['errors'][:25])
     print([x['name'] for x in report['checks'] if not x['passed']])
-    path = BASE/'.local/sync0552/brainstorm_0552.json'
+    path = BASE/'.local/sync0553/brainstorm_0553.json'
     path.parent.mkdir(parents=True,exist_ok=True)
     if not report['valid']:
         raise ValueError('Invalid snapshot')
