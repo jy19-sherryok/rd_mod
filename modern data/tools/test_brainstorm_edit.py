@@ -19,7 +19,7 @@ def main():
     with tempfile.TemporaryDirectory() as tmp, sync_playwright() as play:
         server.ROOT = Path(tmp)
         server.DATA = model.DATA = server.ROOT / "brainstorm.json"
-        shutil.copyfile(ROOT / "data/brainstorm_0542.json", server.DATA)
+        shutil.copyfile(ROOT / "data/brainstorm_0550.json", server.DATA)
         host = server.ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
         threading.Thread(target=host.serve_forever, daemon=True).start()
         browser = play.chromium.launch(channel="chrome", headless=True)
@@ -63,8 +63,41 @@ def main():
             click('.unit-option')
             loc('#search').fill('')
 
+        select_card('US001')
+        assert loc('.weapon-card').count()==3
+        loc('#loadoutSelect').select_option('1')
+        assert loc('.weapon-card').count()==3 and loc('.rounds button').count()==3
+        assert loc('.damage-grid b').all_inner_texts()[:4]==['4','3','2','1.5']
+        assert '3 弹种共用' in loc('.campaign-info').inner_text()
+        text='车体意见 & <确认>\n第二行'
+        loc('[data-comment="unit"]').fill(text)
+        loc('[data-comment="0"]').fill('霰弹共用库存')
+        click('[data-action="round"][data-slot="4"]')
+        assert 'CAN' in loc('.weapon-title').first.inner_text()
+        assert loc('[data-comment="0"]').input_value()=='霰弹共用库存'
+        assert loc('.weapon-card').first.locator('[data-edit="stock"]').count()==1
+        loc('#loadoutSelect').select_option('0')
+        assert loc('[data-comment="0"]').input_value()=='' and loc('[data-comment="unit"]').input_value()==text
+        click('#notesOnly')
+        assert loc('.unit-option').count()==1
+        click('.unit-option')
+        assert loc('#loadoutSelect').input_value()=='1'
+        with p.expect_download() as capture:
+            click('#exportNotes')
+        brief=json.loads(capture.value.path().read_bytes())
+        assert len(brief['units'])==1 and brief['units'][0]['comment']==text
+        assert len(brief['units'][0]['weapons'][0]['rounds'])==3
+        save()
+        p.reload()
+        ready()
+        select_card('霰弹共用库存')
+        assert loc('[data-comment="unit"]').input_value()==text
+        assert loc('[data-comment="0"]').input_value()=='霰弹共用库存'
+        loc('[data-comment="0"]').fill('temporary')
+        click('#undo')
+        assert loc('[data-comment="0"]').input_value()=='霰弹共用库存'
         click('#liveOnly')
-        assert loc('.unit-option').count()==397
+        assert loc('.unit-option').count()==399
         click('#liveOnly')
         select_card('CHI047')
         click('#awacsPreview')
@@ -129,6 +162,11 @@ def main():
             loc(".inline-input").press("Enter")
         click('[data-tab="abilities"]')
 
+        click('.ability:has(.fpv-list) [data-action="edit-ability"]')
+        assert field("carried").input_value() == "1"
+        click("#cancelEdit")
+        click('.ability:has(.fpv-list) [data-action="remove-ability"]')
+
         def add():
             loc("#abilityAdd").select_option("fpv")
             click('[data-action="add-ability"]')
@@ -182,7 +220,7 @@ def main():
         scout = next(u for u in result["units"] if u["id"] == "CHI_820f78522f")
         assert "侦察FPV" in scout["tags"] and "打击FPV" not in scout["tags"]
         assert scout["abilities"][0]["overrides"]["optics"] == 210
-        assert sum(u.get("transport_squads", 0) for u in result["units"]) == 128
+        assert sum(u.get("transport_squads", 0) for u in result["units"]) == 127
         z = next(u for u in result["units"] if u["base_name"] == "ZTZ-100")
         s = z["loadouts"][0]["slots"][0]
         assert (
@@ -245,9 +283,19 @@ def main():
         field("query").fill("tw034 mk44")
         assert field("choice").locator("option").count() == 1
         assert "Mk 44" in loc(".weapon-preview").inner_text()
+        assert '共仓添加' not in loc('.weapon-preview').inner_text()  # CM-34 has separate AP/HE stocks.
+        field("query").fill("us010 jav xm813")
+        assert field("choice").locator("option").count()==1
+        assert '共仓添加' in loc('.weapon-preview').inner_text()
         field("rounds").fill("37")
         apply()
-        assert "Mk 44" in loc(".weapon-title").last.inner_text()
+        assert "XM813" in loc(".weapon-title").last.inner_text()
+        gun=loc('.weapon-card').last
+        assert gun.locator('.rounds button').count()==2
+        assert gun.locator('[data-edit="stock"]').inner_text()=='37'
+        gun.locator('.rounds button').last.click()
+        assert gun.locator('[data-edit="stock"]').inner_text()=='37'
+        loc('.weapon-card .advanced summary').last.click()
         loc('[data-action="rebind"]').last.click()
         assert not field("rounds").count()
         field("query").fill("w_st_aim120d")
@@ -268,7 +316,7 @@ def main():
         click("#cancelEdit")
         assert not errors, errors
         print(
-            "PASS name, timings, FPV add/cancel, limits, defaults, old SCV, save and reload"
+            "PASS comments, export, shared ammo, damage, name, timings, FPV add/cancel, limits, defaults, old SCV, save and reload"
         )
         browser.close()
         host.shutdown()

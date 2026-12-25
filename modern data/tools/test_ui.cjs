@@ -7,7 +7,7 @@ const context={document:{querySelector:element,querySelectorAll:()=>[],addEventL
 vm.createContext(context);
 vm.runInContext(fs.readFileSync(path.join(root,'brainstorm/web/ratings.js'),'utf8'),context);
 vm.runInContext(fs.readFileSync(path.join(root,'brainstorm/web/app.js'),'utf8').replace(/start\(\);\s*$/,''),context);
-context.fixture=JSON.parse(fs.readFileSync(path.join(root,'data/brainstorm_0542.json'),'utf8'));
+context.fixture=JSON.parse(fs.readFileSync(path.join(root,'data/brainstorm_0550.json'),'utf8'));
 vm.runInContext('doc=fixture;maps();',context);
 vm.runInContext(`
  for(const [key,v,expected] of [['optics',170,'Very Good'],['sea_optics',220,'Exceptional'],
@@ -89,7 +89,7 @@ vm.runInContext(`
  doc.units.forEach(syncUnit);
  for(const side of ['CHI','US','TW']){
   country=side;category='ALL';$('#search').value='';renderList();
-  const expected=({TW:77,US:155,CHI:169})[side];
+  const expected=({TW:77,US:157,CHI:169})[side];
   if(($('#unitList').innerHTML.match(/data-unit=/g)||[]).length!==expected)throw Error('主表 '+side);
  }
  for(const [code,expect] of [['TW064','经国号'],['US-MLR12','NMESIS'],['AUX01','TYPE 071'],['H-6N','H-6N']]){

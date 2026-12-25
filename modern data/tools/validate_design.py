@@ -27,13 +27,13 @@ def main():
     reviews={c['name']:c['detail'] for c in report['checks'] if not c['passed']}
     assert reviews=={'伴随防空对直升机射程优势':dict(minimum_companion_sam_helo_range=2800,
                   maximum_helo_atgm_ground_range=3150,ratio=.889)},reviews
-    assert doc['sync']['version']=='0.54.2-command-sleeves'
+    assert doc['sync']['version']=='0.55.0-ground'
     print('REVIEW',reviews)
     from collections import Counter
     rows=[(u,l) for u in doc['units'] for l in u['loadouts'] if l.get('unit')]
-    assert len({l['unit'] for _,l in rows})==570
-    assert Counter(u['country'] for u,l in rows)=={'CHI':264,'TW':94,'US':212}
-    assert Counter(l['protection'] for u,l in rows)=={None:540,'heavy':20,'special':9,'shield':1}
+    assert len({l['unit'] for _,l in rows})==574
+    assert Counter(u['country'] for u,l in rows)=={'CHI':264,'TW':94,'US':216}
+    assert Counter(l['protection'] for u,l in rows)=={None:544,'heavy':20,'special':9,'shield':1}
     assert sum('✪' in l['name'] for u,l in rows)==32
     assert all(('✪' in l['name'])==u['fields']['command'] for u,l in rows)
     slots=[s for _,l in rows for s in l['slots']]
@@ -56,7 +56,7 @@ def main():
     assert set(u['id'] for u in doc['units'] if not u['id'].startswith('CHI_AUX') and u['id']!='CHI_CHI155')=={u['id'] for u in catalog['units']}
     campaign={u['campaign']['code']:u for u in doc['units'] if u.get('campaign')}
     assert len(campaign)==448
-    for side,planned,reserves in [('CHI',169,0),('US',155,47),('TW',77,0)]:
+    for side,planned,reserves in [('CHI',169,0),('US',157,45),('TW',77,0)]:
         units=[u for u in campaign.values() if u['country']==side]
         assert len(units)==planned+reserves and sum(u['planning_roster'] for u in units)==planned
     live=[l for u in campaign.values() if u['country']=='CHI' for l in u['loadouts'] if l.get('unit')]
@@ -91,11 +91,15 @@ def main():
                 f=model.effective_weapon(s,weapons)['fields']
                 if f['damage_type'] in ('KE','HEAT') and f['ap_rung'] is not None:
                     assert f['arme_code']==f['ap_rung']+(4 if f['damage_type']=='KE' else 34)
-    for a,b in [('US001','CHI002'),('US005','CHI010'),('US043','CHI047'),('US044','CHI092')]:
+    for a,b in [('US005','CHI010'),('US043','CHI047'),('US044','CHI092')]:
         for field in ('hp','armor_front'):
             assert campaign[a]['fields'][field]==campaign[b]['fields'][field]
-    for key in ('ap_rung','ground_max_m'):
-        assert arm('US001')[0][key]==arm('CHI002')[0][key]
+    for code,front,ap in [('US001',24,26),('CHI002',22,24),('US071',25,27),('TW026',17,26),('TW028',12,19)]:
+        assert campaign[code]['fields']['armor_front']==front and arm(code)[0]['ap_rung']==ap
+    assert campaign['US071']['fields']['packs']==1 and campaign['US071']['fields']['available_trained']==2
+    assert campaign['CHI070']['fields']['transport_capacity']==0 and len(campaign['US010']['loadouts'])==3
+    assert all(arm(code,n)[0][t+'_max_m']==2800 for code,n in [('CHI070',3),('CHI077',0)] for t in ['ground','helo'])
+    assert arm('CHI077')[0]['shots_per_salvo']==2 and arm('CHI077',1)[0]['physical']==8
     for key in ('physical','air_max_m'):
         assert arm('US043',1)[0][key]==arm('CHI047',1)[0][key]
         assert arm('US026')[0][key]==arm('CHI028')[0][key]
@@ -188,7 +192,7 @@ def main():
     before={str(p):digest(p) for p in external if p.exists()}
     production_before=digest(model.DATA)
     with tempfile.TemporaryDirectory(dir=local) as temporary:
-        workspace=Path(temporary);target=workspace/'data/brainstorm_0542.json';target.parent.mkdir()
+        workspace=Path(temporary);target=workspace/'data/brainstorm_0550.json';target.parent.mkdir()
         assert ROOT in workspace.resolve().parents
         target.write_text(json.dumps(doc,ensure_ascii=False),encoding='utf-8')
         original_root,original_data=server.ROOT,server.DATA

@@ -63,3 +63,26 @@
 .spectrum-line input[type=number]{width:68px;padding:4px 7px;font-size:13px}
 .spectrum-line button{padding:4px 10px}
 .weapon-effects{font-size:11px;line-height:1.6;padding-top:6px}
+
+.comment-box{display:block;margin:0 0 12px;color:var(--cyan);font-size:12px}
+.comment-box span{display:flex;align-items:center;gap:10px;font-weight:bold;margin-bottom:5px}
+.comment-box small{color:var(--muted);font-weight:normal}
+.comment-box textarea{display:block;box-sizing:border-box;resize:vertical;width:100%;min-height:54px;border:1px solid #516548;border-radius:4px;color:#f4f3da;background:#162117;padding:8px 10px;font:13px/1.5 'Microsoft YaHei UI',sans-serif}
+.comment-box textarea:focus{outline:1px solid var(--cyan);border-color:var(--cyan)}
+.comment-box textarea::placeholder{color:#91a287}
+.chassis-note{margin:0 20px 12px}
+.chassis-note textarea{min-height:48px}
+.note-flag,#exportNotes{color:var(--cyan);font-size:11px}
+.list-options{gap:7px 11px}
+#exportNotes{margin-left:auto;padding:4px 8px}
+.rounds{display:flex;gap:4px;margin-bottom:9px}
+.weapon-card .rounds button{margin:0;padding:5px 2px;font-size:11px;flex:1;border-radius:3px}
+.rounds button b{display:block;font:12px/1.5 Bahnschrift,monospace}
+.rounds button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#12200e}
+.advanced summary{color:var(--cyan);padding:12px 0 6px;cursor:pointer;font-size:12px}
+
+.damage-readout{font-size:11px;color:var(--muted);margin:5px 0 10px}
+.damage-grid{margin-top:5px;display:grid;grid-template-columns:repeat(4,1fr);gap:2px}
+.damage-grid span{background:#1b281d;text-align:center;padding:5px 0}
+.damage-grid b{display:block;font:15px Bahnschrift,monospace;color:#e7cd99;margin-top:3px}
+.weapon-card .damage{font-size:19px}

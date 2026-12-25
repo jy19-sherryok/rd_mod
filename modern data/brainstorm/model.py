@@ -6,7 +6,7 @@ from schema import UNIT_FIELDS, WEAPON_FIELDS, UNIT_BY_KEY, WEAPON_BY_KEY, FPV_B
 
 ROOT=Path(__file__).resolve().parents[1]
 COUNTRIES=['CHI','US','TW','URSS','EUR','JKR','NK']
-DATA=ROOT/'data/brainstorm_0542.json'
+DATA=ROOT/'data/brainstorm_0550.json'
 REFERENCE=ROOT/'references/retail.json'
 
 
@@ -144,7 +144,12 @@ def evaluate(document,reference=None):
     roster={u['id']:u for u in units}
     codes=[u.get('campaign',{}).get('code') for u in units if 'campaign' in u]
     if any(not valid_name(code) for code in codes) or len(set(codes))!=len(codes):error('战役单位编号为空或重复')
+    def note(entry):
+        text=entry.get('comment','')
+        if not isinstance(text,str) or len(text)>4000:
+            error('备注应为不超过 4000 字的文本')
     for u in units:
+        note(u)
         if u.get('country') not in COUNTRIES:error('未知国家')
         f=u.get('fields',{})
         for issue in validate_fields(f,UNIT_BY_KEY):error(u['name']+': '+issue)
@@ -167,6 +172,7 @@ def evaluate(document,reference=None):
             if any(type(v) is not int or v<0 or v>100000 for v in pools.values()):error(u['name']+'库存必须为非负整数')
             if len({s['id'] for s in load['slots']})!=len(load['slots']):error(u['name']+'套装内挂载ID重复')
             for slot in load.get('slots',[]):
+                note(slot)
                 if slot.get('weapon_id') not in wi:error(u['name']+'引用未知武器');continue
                 if slot.get('display_name') not in (None,'') and not valid_name(slot['display_name']):
                     error(u['name']+'挂载名称无效')
@@ -200,12 +206,29 @@ def evaluate(document,reference=None):
         check(label,passed,{'damage':values,'live_reference_damage':observed,'target_hp':10,'front_armor':25,'hits':[math.ceil(10/v) if v>0 else None for v in values]})
     top_values=sorted({round(damage(w['fields'],4,True),6) for w in heat_top})
     check('攻顶私有弹药独立约束',bool(top_values) and all(5<=v<10 for v in top_values),{'top_damage':top_values,'top_armor':4,'note':'通过已有私有top-ammo结构设计物理倍率；未注入验证'})
-    aa=max([w['fields']['physical'] for w in effective if w['fields']['damage_type']=='HE' and w['fields']['air_max_m']>=6000 and w['fields']['ground_max_m']==0] or [0])
-    outcomes=[]
-    for label,hp,armor,expected in [('heavy',10,2,2),('medium',8,1,1),('light',6,0,1),('sixth',12,3,3)]:
-        d=matrix.get('3:'+str(armor),0)*aa;hits=math.ceil(hp/d-1e-8) if d else None
-        outcomes.append({'type':label,'hp':hp,'armor':armor,'damage':round(d,5),'hits':hits})
-    check('顶级防空对重/中/轻型固定翼命中阈值',aa>0 and [r['hits'] for r in outcomes[:3]]==[2,1,1],outcomes)
+    # Check the actual ammunition rows used in this build, never draft-only anchors.
+    tiers={'top':[],'second':[]}
+    conventional=[];thaad=[];sead=[]
+    for u in units:
+        for load in u['loadouts']:
+            if not load.get('unit'):continue
+            for slot in load['slots']:
+                f=effective_weapon(slot,wi)['fields']
+                tier=slot.get('sam_tier')
+                if tier in tiers:
+                    tiers[tier].append(f['physical'])
+                    (thaad if u.get('campaign',{}).get('code')=='US192' else conventional).append(f['air_max_m'])
+                if slot.get('sead_tier')=='top':sead.append(f['ground_max_m'])
+    for tier,desc in [('top','顶级重防'),('second','次级防空')]:
+        aa=max(tiers[tier] or [0])
+        outcomes=[]
+        for label,hp,armor in [('重型',10,2),('中型',9,1),('早期',8,0),('六代',12,3),('轰炸机',15,1)]:
+            d=matrix['3:'+str(armor)]*aa
+            outcomes.append({'类别':label,'血量':hp,'装甲':armor,'单发伤害':round(d,5),'命中数':math.ceil(hp/d-1e-8) if d else None})
+        check(desc+'单发伤害上限',aa>0 and outcomes[0 if tier=='top' else 1]['命中数']>=2,outcomes)
+    check('顶级 SEAD 基础射程',bool(sead and conventional and thaad) and
+          max(conventional)<min(sead)<=max(sead)<min(thaad),
+          {'常规防空上限':max(conventional or [0]),'顶级反辐射':sead,'萨德':thaad})
     heavy=[u for u in units if u['fields'].get('aircraft_weight_class')=='heavy']
     check('双发重型战斗机10HP/全向2甲',bool(heavy) and all(u['fields']['hp']==10 and all(u['fields']['armor_'+s]==2 for s in ('front','sides','rear','top')) for u in heavy),{'platforms':len(heavy)})
     helo_ranges=[];aa_ranges=[]

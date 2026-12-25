@@ -64,7 +64,7 @@ def ready(pid=None):
 
 
 def launch(args):
-    for relative in ['data/brainstorm_0542.json', 'references/retail.json', 'brainstorm/server.py',
+    for relative in ['data/brainstorm_0550.json', 'references/retail.json', 'brainstorm/server.py',
                      'brainstorm/web/app.js', 'brainstorm/web/ratings.js', 'brainstorm/web/index.html']:
         if not (ROOT/relative).is_file():
             raise SystemExit('缺少文件 ' + relative + '。请完整解压 modern data 文件夹。')
@@ -152,9 +152,8 @@ def main():
     with (LOCAL/'launch.lock').open('a+b') as lock:
         if os.name == 'nt':
             import msvcrt
-            if not lock.tell():
-                lock.write(b'0')
-                lock.flush()
+            # Windows permits locking a byte beyond EOF. Initializing an
+            # empty file before acquiring the lock races another launcher.
             lock.seek(0)
             msvcrt.locking(lock.fileno(), msvcrt.LK_LOCK, 1)
         try:

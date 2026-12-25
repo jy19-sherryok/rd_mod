@@ -10,7 +10,7 @@ ROOT=Path(__file__).resolve().parents[1]
 OUTPUT=ROOT/'.local/distribution/modern-data-brainstorm-windows-x64.zip'
 
 def package():
-    for name in ['runtime/python/python.exe','runtime/python/python313.zip','runtime/python/LICENSE.txt','references/retail.json','data/brainstorm_0542.json']:
+    for name in ['runtime/python/python.exe','runtime/python/python313.zip','runtime/python/LICENSE.txt','references/retail.json','data/brainstorm_0550.json']:
         if not (ROOT/name).is_file():raise FileNotFoundError('分发缺少：'+name)
     OUTPUT.parent.mkdir(parents=True,exist_ok=True)
     files=[]
@@ -19,7 +19,7 @@ def package():
         if not p.is_file() or any(t in ('.local','__pycache__','.git') for t in rel.parts) or p.suffix=='.pyc' or p.name.endswith('.pending.json'):continue
         # Only include the active draft, client, runtime and user documentation.
         if rel.parts[0] not in ('runtime','brainstorm') and rel.as_posix() not in {
-            'Brainstorm.cmd','使用说明.txt','references/retail.json','data/brainstorm_0542.json',
+            'Brainstorm.cmd','使用说明.txt','references/retail.json','data/brainstorm_0550.json',
             'VALIDATION.json','PORTABLE_VALIDATION.json'}:
             continue
         files.append((p,rel))
@@ -30,7 +30,7 @@ def package():
     return OUTPUT
 
 def publish(archive):
-    dest=ROOT.parent/'dist/Brainstorm0542.zip'
+    dest=ROOT.parent/'dist/Brainstorm0550.zip'
     dest.parent.mkdir(exist_ok=True)
     pending=dest.with_suffix('.zip.tmp')
     shutil.copyfile(archive,pending)

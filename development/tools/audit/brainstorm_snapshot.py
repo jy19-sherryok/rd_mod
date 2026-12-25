@@ -1,4 +1,4 @@
-"""Export editable 0.54.2 stats offline. No game writes, packaging or server entry point."""
+"""Export editable 0.55.0 stats offline. No game writes, packaging or server entry point."""
 from collections import Counter
 from copy import deepcopy
 import hashlib
@@ -21,7 +21,7 @@ from awacs.build_data import body
 from fpv.build_data import MEMBER
 
 branches = {3:'LOG',6:'INF',7:'AIR',8:'VHC',9:'TNK',10:'REC',11:'HEL',12:'NAV',13:'SUP',14:'AA',15:'AIRBORNE'}
-version = "0.54.2-command-sleeves"
+version = "0.55.0-ground"
 
 
 def number(x):
@@ -54,6 +54,9 @@ class Snapshot:
         self.ew = dict(r['ew_balance']['ammo'])
         self.top = {x['ammo']:x['top_ammo'] for x in (r['missile'],r['missile']['hj8'])}
         self.top[r['china']['hj10']['primary']] = r['china']['hj10']['top']
+        self.top[r['ground055']['aft']['primary']] = r['ground055']['aft']['top']
+        self.sam_tiers = {aid:('top' if top else 'second') for _,_,aid,_,_,top in r['air055']['defence']}
+        self.sead_tiers = {aid:('top' if distance==6650 else 'standard') for _,_,aid,distance in r['air055']['sead']}
         self.salvo = {(c['unit'], c['ammo']) for c in r['full_salvo']['planes']}
         self.training = {self.module(i,'TypeUnit')['Training']:key for key,i in
                          dict(regular=20107,shock=20106,elite=20111,reserve=18890).items()}
@@ -116,7 +119,7 @@ class Snapshot:
             speed = mv['Maxspeed']/factor
             fields.update(speed=number(speed),combat_speed=number(row.get('VitesseCombat',mv['Maxspeed'])/factor),
                           speed_unit='kt' if typ==9 else 'km/h',road_speed=None)
-            if 'SpeedBonusOnRoad' in mv and typ not in (1,6,7,9):
+            if 'SpeedBonusOnRoad' in mv and typ not in (1,6,9):
                 fields['road_speed'] = number(speed*(1+mv['SpeedBonusOnRoad']))
             if 'endurance_s' in fields:
                 fields['autonomy_km'] = round(speed*(1.852 if typ==9 else 1)*fields['endurance_s']/3600,2)
@@ -189,7 +192,7 @@ class Snapshot:
         stocks = manager.get('Salves',[])
         order = {x['ammo']:j for j,x in enumerate(card.get('equipment',[]))}
         rows = {}
-        for turret in manager.get('TurretDescriptorList',[]):
+        for ti,turret in enumerate(manager.get('TurretDescriptorList',[])):
             for mount in self.db.read(turret['ref'])['MountedWeaponDescriptorList']:
                 m = self.db.read(mount['ref'])
                 idx = m.get('SalvoStockIndex',0)
@@ -201,7 +204,7 @@ class Snapshot:
                 if idx>=min(28,len(stocks)) or stocks[idx]<=0:
                     continue
                 tag = self.tags.get(aid,{})
-                entry = dict(name=title,ammo=aid,pool=idx,stock=stocks[idx]*(a.get('AffichageMunitionParSalve') or 1),
+                entry = dict(turret=ti,name=title,ammo=aid,pool=idx,stock=stocks[idx]*(a.get('AffichageMunitionParSalve') or 1),
                              tags=tag.get('tags',[]),moving=m.get('TirEnMouvement',False))
                 if turret['ref'] in self.report['ew_balance']['turrets']:
                     assert self.ew[aid]=='sead'
@@ -265,7 +268,7 @@ class Snapshot:
                                   effect_radius_m=0,effect_duration_s=0,fire_radius_m=0,smoke_radius_m=0,fire_probability_pct=0)
                     fields.update(self.ammo_fields(aid,fields))
                     self.library[wid] = dict(id=wid,name=item['name'],fields=fields,retail_ammo_id=source,
-                                             retail_name='',status='live_0542')
+                                             retail_name='',status='live_0550')
                     self.doc['weapons'].append(self.library[wid])
                 slot = dict(weapon_id=wid,hardpoint_cost=0,overrides={})
             # Preserve aliases and design-only values where the game has no equivalent.
@@ -282,11 +285,13 @@ class Snapshot:
                 item['shared_display_stock'] = item['stock']
             counts.setdefault(key,item['stock'])
             slot.update(id='s'+str(len(slots)),magazine=key,fire_on_move=item['moving'],display_name=item['name'],
-                        live_tags=item['tags'],live_ammo=aid,
+                        live_tags=item['tags'],live_ammo=aid,turret=item['turret'],
                         overrides={k:v for k,v in current.items() if v!=w['fields'].get(k)})
             for field in ['arc_deg','observer','full_salvo','shared_display_stock']:
                 if field in item:
                     slot[field] = item[field]
+            if aid in self.sam_tiers:slot['sam_tier']=self.sam_tiers[aid]
+            if aid in self.sead_tiers:slot['sead_tier']=self.sead_tiers[aid]
             slots.append(slot)
         read_name = self.name(i)
         load.setdefault('design_name',load['name'])
@@ -300,6 +305,11 @@ class Snapshot:
                     for t in wm.get('TurretDescriptorList',[])
                     for m in self.db.read(t['ref'])['MountedWeaponDescriptorList'])
         load['ew_scan'] = kind==1 or kind in (0,2) and (i==self.report['landing']['agi815']['unit'] or radar)
+        load['features'] = [tag for tag in ('APS','UNMAN') if tag in c.get('tags',[])]
+        if i==self.report['ground055']['units']['ZTD-05']:
+            water = self.db.read(115232)
+            assert water['Name']=='Eau'
+            load['water_factor'] = water['SpeedModifierTrack']
         load['parallel_fire'] = self.fire.get(i)
         load['protection'] = 'shield' if c['id']=='L_WUJING20' else self.armor.get(i)
         return self.fields(i)
@@ -318,14 +328,19 @@ class Snapshot:
         u.update(branch=first['branch'],status='live_partial',prototype=u['fields']['prototype'],
                  recon=(u['fields'].get('optics') or 0)>=170)
         u['name'] = u['base_name']+(' ⌖' if u['recon'] else '')
-        u['campaign'].update(stage='实装',model='0.54.2')
+        u['campaign'].update(stage='实装',model='0.55.0')
         for k in ['work','donor']:
             u['campaign'].pop(k,None)
         u['abilities'] = [a for a in u['abilities'] if a['mechanism_id'] not in
                           ('awacs','air_ew','ground_ew','infantry_armor') and not a['mechanism_id'].startswith('smoke_')]
         tags = [t for t in u['tags'] if not t.startswith(('主动烟雾','双向数据链','电子战','预警'))]
+        tags = [t for t in tags if t not in ('攻顶','榴霰','APS','UNMAN')]
+        tags.extend(first['features'])
+        if any('TOP_ATTACK' in s['live_tags'] for l in ls for s in l['slots']):tags.append('攻顶')
+        if any(model.effective_weapon(s,self.library)['fields']['effect_kind']=='canister' for l in ls for s in l['slots']):
+            tags.append('榴霰')
         def ability(key,label,**extra):
-            u['abilities'].append(dict(mechanism_id=key,enabled=True,overrides=extra,status='live_0542'))
+            u['abilities'].append(dict(mechanism_id=key,enabled=True,overrides=extra,status='live_0550'))
             tags.append(label)
         src = self.report['ew_balance']['sources']
         providers = [src.get(str(l['unit']),{}) for l in ls]
@@ -337,7 +352,10 @@ class Snapshot:
         guid = self.db.read(i)['DescriptorId']
         if guid in self.operators:
             amount = self.module(i,'WeaponManager')['Salves'][self.operators[guid]]
-            fpv = next(a for a in u['abilities'] if a['mechanism_id']=='fpv')
+            fpv = next((a for a in u['abilities'] if a['mechanism_id']=='fpv'),None)
+            if fpv is None:
+                ability('fpv','FPV',carried=amount,airborne_per_operator=1)
+                fpv = u['abilities'][-1]
             fpv['overrides']['carried'] = amount
         elif u['class']!='FPV':
             u['abilities'] = [a for a in u['abilities'] if a['mechanism_id']!='fpv']
@@ -369,7 +387,7 @@ class Snapshot:
     def build(self):
         doc,r = self.doc,self.report
         doc['mechanisms'] = mechanics()
-        doc['revision_note'] = '0.54.2 英文实装快照。草案编辑与游戏构建输入隔离。'
+        doc['revision_note'] = '0.55.0 英文实装快照。草案编辑与游戏构建输入隔离。'
         doc['sync'] = dict(version=version,ndf=r['ndf_sha256'],localisation=r['loc_sha256'],
                            ew_ammo_counts=dict(Counter(self.ew.values())))
         for w in doc['weapons']:
@@ -398,6 +416,22 @@ class Snapshot:
             if code in ('AUX02','AUX07'):
                 u['campaign']['payload_unit'] = (r['landing'] if code=='AUX02' else r['landing']['orca'])['heli']
             doc['units'].append(u)
+        roster = {u.get('campaign',{}).get('code'):u for u in doc['units']}
+        for code in ('US063','US071'):
+            u = roster[code]
+            u['planning_roster'] = True
+            u['loadouts'] = u['loadouts'][:1]
+        variants = roster['US010']['loadouts']
+        for index in (1,2):
+            l = deepcopy(variants[0])
+            l['id'] = f'L_US010_AGL_{index}'
+            l['name'] = cards[l['id']]['name']
+            l['slots'] = l['slots'][:2]
+            for key, donor in ([('jav','US086')] if index==2 else [])+[('agl','US089')]:
+                slot = deepcopy(roster[donor]['loadouts'][0]['slots'][0])
+                slot['magazine'] = key
+                l['slots'].append(slot)
+            variants.append(l)
         for u in doc['units']:
             if any(l['id'] in cards for l in u['loadouts']):
                 self.apply(u,cards)
@@ -406,7 +440,7 @@ class Snapshot:
                     if a['mechanism_id']=='air_ew' and 'strength' in a['overrides']:
                         a['overrides']['strength_pct'] = round(10*a['overrides'].pop('strength'))
         live = [l for u in doc['units'] if u.get('status')=='live_partial' for l in u['loadouts']]
-        assert len(live)==len({l['unit'] for l in live})==len(cards)==570
+        assert len(live)==len({l['unit'] for l in live})==len(cards)==574
         assert sum(l['protection'] in ('special','heavy') for l in live)==29
         assert sum(s.get('arc_deg')==60 for l in live for s in l['slots'])==7
         return doc
@@ -417,7 +451,7 @@ if __name__=='__main__':
     report = model.evaluate(document)
     print(report['counts'],report['errors'][:25])
     print([x['name'] for x in report['checks'] if not x['passed']])
-    path = BASE/'.local/sync0542/brainstorm_0542.json'
+    path = BASE/'.local/sync0550/brainstorm_0550.json'
     path.parent.mkdir(parents=True,exist_ok=True)
     if not report['valid']:
         raise ValueError('Invalid snapshot')
