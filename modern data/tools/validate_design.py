@@ -27,7 +27,7 @@ def main():
     reviews={c['name']:c['detail'] for c in report['checks'] if not c['passed']}
     assert reviews=={'伴随防空对直升机射程优势':dict(minimum_companion_sam_helo_range=2800,
                   maximum_helo_atgm_ground_range=3150,ratio=.889)},reviews
-    assert doc['sync']['version']=='0.55.1-air'
+    assert doc['sync']['version']=='0.55.2-road'
     print('REVIEW',reviews)
     from collections import Counter
     rows=[(u,l) for u in doc['units'] for l in u['loadouts'] if l.get('unit')]
@@ -36,6 +36,13 @@ def main():
     assert Counter(l['protection'] for u,l in rows)=={None:544,'heavy':20,'special':9,'shield':1}
     assert sum('✪' in l['name'] for u,l in rows)==32
     assert all(('✪' in l['name'])==u['fields']['command'] for u,l in rows)
+    roads={l['unit']:(l['name'],(u['fields']|l['variant_fields']).get('road_speed'))
+           for u,l in rows}
+    assert Counter(v for _,v in roads.values())=={None:359,110:81,150:134}
+    assert all(v==150 for n,v in roads.values() if n.startswith(('M1296 ','M142 ','CM-33','ACV-')))
+    assert all(v==110 for n,v in roads.values() if n.startswith(('M992A3','ZTD-05','M1A2')))
+    ztd=next((u,l) for u,l in rows if l['name']=='ZTD-05')
+    assert (ztd[0]['fields']['speed'],ztd[1]['water_speed_kmh'])==(65,45)
     slots=[s for _,l in rows for s in l['slots']]
     assert sum(s.get('arc_deg')==60 for s in slots)==7
     assert sum(bool(s.get('full_salvo')) for s in slots)==11
@@ -192,7 +199,7 @@ def main():
     before={str(p):digest(p) for p in external if p.exists()}
     production_before=digest(model.DATA)
     with tempfile.TemporaryDirectory(dir=local) as temporary:
-        workspace=Path(temporary);target=workspace/'data/brainstorm_0551.json';target.parent.mkdir()
+        workspace=Path(temporary);target=workspace/'data/brainstorm_0552.json';target.parent.mkdir()
         assert ROOT in workspace.resolve().parents
         target.write_text(json.dumps(doc,ensure_ascii=False),encoding='utf-8')
         original_root,original_data=server.ROOT,server.DATA

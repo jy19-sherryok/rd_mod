@@ -6,7 +6,7 @@ from schema import UNIT_FIELDS, WEAPON_FIELDS, UNIT_BY_KEY, WEAPON_BY_KEY, FPV_B
 
 ROOT=Path(__file__).resolve().parents[1]
 COUNTRIES=['CHI','US','TW','URSS','EUR','JKR','NK']
-DATA=ROOT/'data/brainstorm_0551.json'
+DATA=ROOT/'data/brainstorm_0552.json'
 REFERENCE=ROOT/'references/retail.json'
 
 

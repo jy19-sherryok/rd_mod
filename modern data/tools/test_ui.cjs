@@ -7,7 +7,7 @@ const context={document:{querySelector:element,querySelectorAll:()=>[],addEventL
 vm.createContext(context);
 vm.runInContext(fs.readFileSync(path.join(root,'brainstorm/web/ratings.js'),'utf8'),context);
 vm.runInContext(fs.readFileSync(path.join(root,'brainstorm/web/app.js'),'utf8').replace(/start\(\);\s*$/,''),context);
-context.fixture=JSON.parse(fs.readFileSync(path.join(root,'data/brainstorm_0551.json'),'utf8'));
+context.fixture=JSON.parse(fs.readFileSync(path.join(root,'data/brainstorm_0552.json'),'utf8'));
 vm.runInContext('doc=fixture;maps();',context);
 vm.runInContext(`
  for(const [key,v,expected] of [['optics',170,'Very Good'],['sea_optics',220,'Exceptional'],

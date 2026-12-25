@@ -8,7 +8,7 @@ import json
 
 ROOT=Path(__file__).resolve().parents[3]
 BASE=ROOT/'modern data'
-OUT=BASE/'.local/matchups0551'
+OUT=BASE/'.local/matchups0552'
 
 
 def chance(n,needed,p):
@@ -35,9 +35,9 @@ def write(filename,rows):
 
 def run():
     OUT.mkdir(exist_ok=True,parents=True)
-    doc=json.loads((BASE/'.local/sync0551/brainstorm_0551.json').read_bytes())
+    doc=json.loads((BASE/'.local/sync0552/brainstorm_0552.json').read_bytes())
     report=json.loads((ROOT/'development/build/weapon-targets/report.json').read_bytes())
-    assert doc['sync']['ndf']==report['ndf_sha256'] and doc['sync']['version']=='0.55.1-air'
+    assert doc['sync']['ndf']==report['ndf_sha256'] and doc['sync']['version']=='0.55.2-road'
     mat=json.loads((BASE/'references/retail.json').read_bytes())['damage_matrix']
     weapons={w['id']:w for w in doc['weapons']}
     units={u['campaign']['code']:u for u in doc['units'] if u['status']=='live_partial'}
@@ -52,6 +52,11 @@ def run():
         return damage,ceil(target['hp']/damage-1e-8) if damage else None
     tanks='US071 CHI001 US001 US002 CHI069 CHI002 CHI003 CHI004 CHI005 CHI006 CHI007 TW026 TW028 CHI009'.split()
     aircraft='TW064 US044 US043 CHI047 CHI052 CHI093 CHI055 US057 US056 US055'.split()
+    # A hypothetical 10 HP scenario. Do not mutate the live snapshot or
+    # the targets used by the regular air/ground regression tables.
+    light,medium=(units[c]['fields'] for c in ('TW064','US044'))
+    assert [(u['hp'],u['armor_front']) for u in (light,medium)]==[(8,0),(9,1)]
+    hp_scenario=[]
     rows=[]
     ground=tanks+['US005','CHI010','CHI070','US010']
     air_damage={aid:he for aid,_,he in report['air055']['missiles']}
@@ -60,6 +65,15 @@ def run():
             for slot in l['slots']:
                 f=fields(slot)
                 mode=f['damage_type']
+                if f.get('air_max_m',0)>0 and f.get('physical',0)>0:
+                    lm,mm=({**u,'hp':10} for u in (light,medium))
+                    tests=[hit(f,target) for target in (light,lm,medium,mm)]
+                    assert tests[1]==tests[3] and f['arme_code']==3
+                    hp_scenario.append(dict(编号=code,平台=l['name'],武器=slot['display_name'],
+                        弹药ID=slot['live_ammo'],矩阵行=f['arme_code'],单发伤害=tests[0][0],
+                        轻型现行8血0甲=tests[0][1],轻型假设10血0甲=tests[1][1],
+                        中型现行9血1甲=tests[2][1],中型假设10血1甲=tests[3][1],
+                        假设单发后余血=max(0,10-tests[1][0])))
                 if mode=='HEAT' and (f['ap_rung'] or 0)>=20 and f['ground_max_m'] and 'MISSILE' in slot['live_tags']:
                     group='反坦克导弹' if f['ew_role']!='sead' else '反辐射'
                     targets=ground if group=='反坦克导弹' else ['CHI028','US026','US192']
@@ -113,6 +127,8 @@ def run():
     for weapon in ('AIM-120D AMRAAM','PL-15'):
         for target in ('US043','CHI047','CHI052'):
             assert {x['所需命中'] for x in rows if x['武器']==weapon and x['目标编号']==target}=={2}
+    assert len(hp_scenario)==379
+    write('air_hp_scenario.csv',hp_scenario)
     write('heavy_cap.csv',table)
     write('damage.csv',rows)
     print(Counter(x['类别'] for x in rows))

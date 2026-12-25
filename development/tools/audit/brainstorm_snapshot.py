@@ -1,4 +1,4 @@
-"""Export editable 0.55.1 stats offline. No game writes, packaging or server entry point."""
+"""Export editable 0.55.2 stats offline. No game writes, packaging or server entry point."""
 from collections import Counter
 from copy import deepcopy
 import hashlib
@@ -21,7 +21,7 @@ from awacs.build_data import body
 from fpv.build_data import MEMBER
 
 branches = {3:'LOG',6:'INF',7:'AIR',8:'VHC',9:'TNK',10:'REC',11:'HEL',12:'NAV',13:'SUP',14:'AA',15:'AIRBORNE'}
-version = "0.55.1-air"
+version = "0.55.2-road"
 
 
 def number(x):
@@ -78,6 +78,25 @@ class Snapshot:
     def name(self,i):
         raw = self.labels[self.db.read(i)['NameInMenuToken']]
         return raw.replace('#command ', '✪ ')
+
+    def export_roads(self,path):
+        import csv
+        from weapon_targets.road_speed import vehicles,MOVEMENT
+        spec=json.loads((ROOT/'development/mod/weapon_targets.json').read_bytes())['road_speed']
+        original={row[0]:row[-2] for row in self.report['road_speed']['edits']}
+        water={x['unit']:x['water'] for x in self.report['water_speed']}
+        with path.open('w',encoding='utf-8-sig',newline='') as f:
+            out=csv.writer(f)
+            out.writerow(['单位ID','英文名','移动模块ID','底盘','原生移动类型','按车型覆盖供体分类',
+                          '越野km/h','原公路km/h','现公路km/h','变化km/h','独立水速km/h'])
+            for i,mid,debug,kind,group,land,road in vehicles(self.db,self.report,spec):
+                road=number(road)
+                assert road==spec[group]
+                before=original.get(i,road)
+                name=self.labels.get(self.db.read(i).get('NameInMenuToken'),'').replace('#command ','✪ ')
+                out.writerow([i,name or debug,mid,'轮式' if group=='wheeled' else '履带',kind,
+                              '是' if group!=MOVEMENT[kind] else '',number(land),before,road,
+                              road-before,water.get(i,'')])
 
     def fields(self,i):
         row = self.db.read(i)
@@ -268,7 +287,7 @@ class Snapshot:
                                   effect_radius_m=0,effect_duration_s=0,fire_radius_m=0,smoke_radius_m=0,fire_probability_pct=0)
                     fields.update(self.ammo_fields(aid,fields))
                     self.library[wid] = dict(id=wid,name=item['name'],fields=fields,retail_ammo_id=source,
-                                             retail_name='',status='live_0551')
+                                             retail_name='',status='live_0552')
                     self.doc['weapons'].append(self.library[wid])
                 slot = dict(weapon_id=wid,hardpoint_cost=0,overrides={})
             # Preserve aliases and design-only values where the game has no equivalent.
@@ -327,7 +346,7 @@ class Snapshot:
         u.update(branch=first['branch'],status='live_partial',prototype=u['fields']['prototype'],
                  recon=(u['fields'].get('optics') or 0)>=170)
         u['name'] = u['base_name']+(' ⌖' if u['recon'] else '')
-        u['campaign'].update(stage='实装',model='0.55.1')
+        u['campaign'].update(stage='实装',model='0.55.2')
         for k in ['work','donor']:
             u['campaign'].pop(k,None)
         u['abilities'] = [a for a in u['abilities'] if a['mechanism_id'] not in
@@ -339,7 +358,7 @@ class Snapshot:
         if any(model.effective_weapon(s,self.library)['fields']['effect_kind']=='canister' for l in ls for s in l['slots']):
             tags.append('榴霰')
         def ability(key,label,**extra):
-            u['abilities'].append(dict(mechanism_id=key,enabled=True,overrides=extra,status='live_0551'))
+            u['abilities'].append(dict(mechanism_id=key,enabled=True,overrides=extra,status='live_0552'))
             tags.append(label)
         src = self.report['ew_balance']['sources']
         providers = [src.get(str(l['unit']),{}) for l in ls]
@@ -415,7 +434,7 @@ class Snapshot:
     def build(self):
         doc,r = self.doc,self.report
         doc['mechanisms'] = mechanics()
-        doc['revision_note'] = '0.55.1 英文实装快照。草案编辑与游戏构建输入隔离。'
+        doc['revision_note'] = '0.55.2 英文实装快照。草案编辑与游戏构建输入隔离。'
         doc['sync'] = dict(version=version,ndf=r['ndf_sha256'],localisation=r['loc_sha256'],
                            ew_ammo_counts=dict(Counter(self.ew.values())))
         for w in doc['weapons']:
@@ -476,13 +495,15 @@ class Snapshot:
 
 
 if __name__=='__main__':
-    document = Snapshot().build()
+    snapshot = Snapshot()
+    document = snapshot.build()
     report = model.evaluate(document)
     print(report['counts'],report['errors'][:25])
     print([x['name'] for x in report['checks'] if not x['passed']])
-    path = BASE/'.local/sync0551/brainstorm_0551.json'
+    path = BASE/'.local/sync0552/brainstorm_0552.json'
     path.parent.mkdir(parents=True,exist_ok=True)
     if not report['valid']:
         raise ValueError('Invalid snapshot')
+    snapshot.export_roads(path.with_name('road_speeds.csv'))
     path.write_bytes(model.encode_document(document))
     print(path)

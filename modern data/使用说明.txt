@@ -1,11 +1,11 @@
-MODERN DATA · Brainstorm 0.55.1
+MODERN DATA · Brainstorm 0.55.2
 
 适用：Windows 10/11 64位（Intel/AMD）。
 
 1. 将整个压缩包解压到有写入权限的普通文件夹。
 2. 双击 modern data 文件夹中的 Brainstorm.cmd。
 3. 在弹窗中点击“复制地址”，粘贴到浏览器地址栏并回车。关闭弹窗后服务仍会运行。
-4. 点击“保存草案”或按 Ctrl+S 将修改保存到 data/brainstorm_0551.json。
+4. 点击“保存草案”或按 Ctrl+S 将修改保存到 data/brainstorm_0552.json。
 
 5. 在平台或武器下填写备注。勾选「有备注」可集中查看，选择「导出全部备注」可生成 JSON 供讨论。
 6. 同炮同仓的多种弹药合为一张武器卡。点击弹种切换，展开高级参数可单独调整。共享库存只计一次。
