@@ -291,7 +291,16 @@ def verify(d,r,cfg):
     commands=d.read(body(d,orders['ModernWarfareOrderable']))
     assert all(commands[k] for k in ('CanShoot','CanAttack','CanMoveAndAttack','CanUnloadFromTransport'))
     assert d.read(body(d,mods(info['ship'])['Transporter']))['Categories']==DECK
-    assert d.read(body(d,mods(info['main'])['TypeUnit']))['Filters']==d.read(body(d,mods(20289)['TypeUnit']))['Filters']
+    filters = dict(d.read(body(d,mods(info['main'])['TypeUnit']))['Filters'])
+    expected = dict(d.read(body(d,mods(20289)['TypeUnit']))['Filters'])
+    if 'role-badges' in r['components']:
+        from airborne_ew.build_data import token
+        from weapon_targets.role_badges import PROTO
+        expected[1] = [token('unit-role/v1/Ship: Landing Ship').hex()]
+        expected[4] = [v for v in expected[4] if v!=PROTO]
+        if d.read(info['main']).get('IsPrototype'):
+            expected[4].append(PROTO)
+    assert filters==expected
     for i in [info['main']]+[t['unit'] for t in info['tickets']]:
         cm=mods(d.read(body(d,mods(i)['CompanyUnit']))['CompanyDescriptor']['ref'])
         assert 'Transporter' not in mods(i) and 'TransporterCompany' not in cm

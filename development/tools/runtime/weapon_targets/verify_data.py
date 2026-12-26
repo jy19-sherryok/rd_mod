@@ -27,6 +27,10 @@ def verify():
     assert digest(STAGE/'NDF_Win.dat')==r['ndf_sha256']
     assert digest(STAGE/'ZZ_Win.dat')==r['loc_sha256']
     original=Edat(STAGE/'source-NDF_Win.dat');candidate=Edat(STAGE/'NDF_Win.dat')
+    gameplay = candidate.get(MEMBER)
+    if 'role-badges' in r['components']:
+        from weapon_targets import role_badges
+        gameplay = role_badges.verify(STAGE,r,gameplay)
     baseline=AircraftEditor(original.get(MEMBER)).db
     from weapon_targets import smoke_stock
     before_smoke=(STAGE/'before-smoke.ndfbin').read_bytes()
@@ -48,7 +52,7 @@ def verify():
     before_road=(STAGE/'before-road.ndfbin').read_bytes()
     tab_objects=deck_tabs.verify(before_tabs,before_road,r)
     air055.verify(before_air,before_ew,candidate.get(MEMBER),r,STAGE)
-    ew_balance.verify(before_ew,candidate.get(MEMBER),r,STAGE,config['electronic_warfare'])
+    ew_balance.verify(before_ew,gameplay,r,STAGE,config['electronic_warfare'])
     from weapon_targets import deck_visitors
     before_visitors=(STAGE/'before-visitors.ndfbin').read_bytes()
     before_craft=(STAGE/'before-craft.ndfbin').read_bytes()
@@ -274,7 +278,8 @@ def verify():
     air_legacy={i for i,_,_ in r['air055']['missiles'] if i<len(baseline.o)}
     assert len(air_legacy)==25 and {127437,127438}<=air_legacy
     assert all(baseline.read(i)['Name']==baseline.read(127438)['Name'] for i in air_legacy-{127437})
-    assert sorted(root_changed|air_legacy|{i for i in set(smoke_units)|fire_units|apron_objects|deck_objects|icon_objects|tab_objects|road_objects if i<len(baseline.o)})==r['modified_original_objects']
+    prior_fpv = {127440,133647} if 'role-badges' in r['components'] else set()
+    assert sorted(root_changed|air_legacy|prior_fpv|{i for i in set(smoke_units)|fire_units|apron_objects|deck_objects|icon_objects|tab_objects|road_objects if i<len(baseline.o)})==r['modified_original_objects']
     verify_integrated_missiles(d,r,index)
     assert set(r['categories'])=={k.name for k in Kind if k!=Kind.OTHER}
     verify_aps(old,d,r['aps'],config['ztz99a_aps'])

@@ -421,6 +421,9 @@ def main():
     (STAGE/'infantry_armor_data.h').write_text(armor_header)
     from weapon_targets import water_speed
     water_speed.build(after,result,STAGE)
+    if c625.ROSTER=='wz8':
+        from weapon_targets import role_badges
+        role_badges.build(STAGE,result)
     (STAGE/'report.json').write_text(json.dumps(result,indent=2))
     print(json.dumps({k:result[k] for k in ('version','categories','original_objects','fpv_units')}))
 
