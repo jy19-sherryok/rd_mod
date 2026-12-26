@@ -1560,6 +1560,8 @@ def registry(d, report, guid):
             sources=set(ids)
             ids.extend(c['unit'] for c in report['airdrop']['cards']
                        if 'production' in c and c['donor'] in sources)
+        from weapon_targets import lift
+        ids+=lift.copies(report,ids)
         if name=='chi_fpv' and 'drone' in report['china']:
             ids.append(report['china']['drone']['unit'])
         if name=='chi_fpv' and 'recon' in report['china']:

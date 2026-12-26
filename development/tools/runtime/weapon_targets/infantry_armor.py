@@ -23,6 +23,12 @@ def roster(d, report, rule):
             assert card.get("id") != wujing.ID
             rows.append(dict(unit=i, name=card["name"], serializer_id=card["serializer_id"],
                              group="heavy" if heavy else "special", guid=unit["DescriptorId"]))
+    # Fixed-ride variants retain the protection of their own squad.
+    base = {r["unit"]:r for r in rows}
+    for c in report.get("lift", {}).get("cards", []):
+        if c["country"] == "CHI" and c["donor"] in base:
+            rows.append(dict(base[c["donor"]], unit=c["unit"], name=c["name"],
+                             guid=d.read(c["unit"])["DescriptorId"], serializer_id=c["serializer_id"]))
     assert len({r["guid"] for r in rows}) == len(rows)
     return sorted(rows, key=lambda r: r["guid"])
 
@@ -62,7 +68,7 @@ def verify(d, report, rule, stage):
     expected = {
         "heavy": {1010, 1630, 1631, 1644, 1645, 1646, 1649, 1651, 1654, 1657,
                   1712, 1719, 1720, 1724, 1725, 1726, 1728, 1729, 1730, 1731},
-        "special": {1047, 1637, 1638, 1639, 1640, 1642, 1733, 1734, 1735},
+        "special": {1047, 1304, 1637, 1638, 1639, 1640, 1642, 1733, 1734, 1735},
     }
     for group, ids in expected.items():
         assert {r["serializer_id"] for r in rows if r["group"] == group} == ids

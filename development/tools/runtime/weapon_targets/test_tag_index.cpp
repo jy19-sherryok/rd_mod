@@ -82,7 +82,7 @@ static void test_panel_tags(){
 }
 static void test_squad_and_aura(){
     using rd::smoke::native::Float3;
-    assert(data::limited_operators.size()==(data::chi_heli_units.empty()?4u:6u));
+    assert(data::limited_operators.size()==(data::chi_heli_units.empty()?4u:9u));
     for(const auto& id:data::limited_operators){
         unsigned n=0;
         for(const auto& op:rd::fpv::variants::operators)if(op.guid==id)++n;
@@ -203,7 +203,7 @@ static void test_infantry_armor(){
     struct Record {unsigned pad[3];float damage;unsigned side,kind,column;};
     static_assert(offsetof(Record,damage)==0xc && offsetof(Record,kind)==0x14 &&
                   offsetof(Record,column)==0x18 && offsetof(Descriptor,guid)==0xc);
-    static_assert(armor::squads.size()==29);
+    static_assert(armor::squads.size()==30);
     assert(std::is_sorted(armor::squads.begin(),armor::squads.end()));
     for(const auto& id:armor::squads){
         Descriptor target{{},id};
@@ -472,8 +472,8 @@ int main(){
 #ifdef RD_CHI46
             static_assert(std::size(data::ground_cruise)==5);
             static_assert(data::naval_visitors.size()==10+11 && data::landing_loads.size()==10 && data::us_first==2);
-            static_assert(data::air_count==15 && data::cargo_catalog.size()==25 && data::shared_start==20);
-            assert(data::chi_land_units.size()==107+5+164 && data::chi_naval_units.size()==8+19);
+            static_assert(data::air_count==38 && data::cargo_catalog.size()==48 && data::shared_start==43);
+            assert(data::chi_land_units.size()==107+5+164+23 && data::chi_naval_units.size()==8+19);
             for(unsigned i=2;i<7;++i){
                 const auto& cargo=data::cargo_catalog[i];
                 assert(cargo.ride==(i==2?0u:data::cargo_catalog[2].original));
@@ -482,7 +482,7 @@ int main(){
             assert(data::chi_heli_units.size()==18+34 && data::c625_units.size()==3);
             assert(checked==4 && cruiseLinks==2);
             assert(data::chi_fpv_units.size()==6+2);
-            assert(data::chi_ew_units.size()==2+1 && data::chi_illum_units.size()==5+6);
+            assert(data::chi_ew_units.size()==2+1 && data::chi_illum_units.size()==5+6+1);
 #else
             assert(data::chi_fpv_units.size()==2);
             assert(data::chi_ew_units.size()==1 && data::chi_illum_units.size()==3);
@@ -490,7 +490,13 @@ int main(){
             assert(data::chi_heli_units.size()==6 && data::c625_units.size()==1);
             assert(checked==2);
 #endif
+#ifdef RD_CHI46
+            assert(data::chi_engineer_units.size()==2);
+            assert(data::chi_engineer_units.back()==data::cargo_catalog[36].guid);
+            assert(data::cargo_catalog[22].tank && std::size(data::lift_planes)==8);
+#else
             assert(data::chi_engineer_units.size()==1);
+#endif
             assert(data::zbl_command_units.size()==1 && data::zbl_transport_units.size()==1);
             assert(indirect==2);
             assert(data::land_two_units.size()==2 && data::land_four_units.size()==1);

@@ -468,12 +468,12 @@ def exercise_command(page, origin, path):
     loc("#cmd-nation").select_option("CHI")
     loc("#cmd-tree [data-node=CN-AB]").click()
     assert loc(".cmd-sub").count() == 8
-    assert loc(".cmd-stats b").first.inner_text() == "314"
+    assert loc(".cmd-stats b").first.inner_text() == "510"
     loc("#cmd-detail [data-node=CN-AB-134]").click()
     assert "PCP-001" in loc("#cmd-detail").inner_text()
     loc("#cmd-search").fill("雷神突击队")
     loc("#cmd-tree [data-node=CN-AB-LS]").click()
-    assert loc(".cmd-stats b").first.inner_text() == "5"
+    assert loc(".cmd-stats b").first.inner_text() == "10"
     loc("#cmd-search").fill("")
     loc("#cmd-ships").check()
     loc("#cmd-tree [data-node=CN-LHD75]").click()

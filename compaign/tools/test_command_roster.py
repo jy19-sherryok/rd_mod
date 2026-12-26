@@ -99,6 +99,9 @@ class CommandRosterTest(unittest.TestCase):
         self.assertTrue(corps["virtual"])
         leaves = {p["id"][6:]: p for p in self.nodes if p["parentId"] == corps["id"]}
         self.assertEqual(set(leaves), {"127", "128", "130", "131", "133", "134", "SOF", "LS"})
+        added = {"127": 37, "128": 41, "130": 0, "131": 37, "133": 43, "134": 16, "SOF": 17, "LS": 5}
+        planes = {"130": (0, 0, 0), "134": (2, 1, 1), "SOF": (0, 1, 1), "LS": (0, 0, 0)}
+
         def stock(key):
             return {u["unitId"]: u["count"] for u in leaves[key]["units"]}
         for key, p in leaves.items():
@@ -106,8 +109,18 @@ class CommandRosterTest(unittest.TestCase):
             self.assertEqual(p["defaultVisibilityLevel"], int(key not in ("SOF", "LS")))
             self.assertEqual(p["visionRange"], 2 if key == "130" else 1)
             self.assertEqual(p["transport"]["mode"], "none" if key == "130" else "air")
-            if key not in ("130", "LS"):
-                self.assertTrue({135290, 162605} <= set(stock(key)))
+            transports = tuple(stock(key).get(i, 0) for i in (135290, 172696, 172706))
+            self.assertEqual(transports, planes.get(key, (1, 1, 1)))
+            self.assertNotIn(172850, stock(key))
+            copies = [u for u in p["units"] if "[Airborne]" in u["unit"]]
+            self.assertEqual(sum(u["count"] for u in copies), added[key])
+            # ZBD-03 and its fixed-ride team already have independent airborne cards.
+            originals = [u for u in p["units"] if u["unitId"] < 162605 and
+                         u["unitId"] not in (135290, 138856, 139048, 140693, 135479) and
+                         u["transportId"] not in (138856, 135407, 135505, 140761, 140645)]
+            for ground, air in zip(originals, copies, strict=True):
+                for field in ("transportId", "count", "level"):
+                    self.assertEqual(ground[field], air[field])
             self.assertFalse(set(stock(key)) & {155914, 155955, 172532, 172542})
         self.assertGreater(stock("127")[135585], stock("128")[135585])
         self.assertTrue({135706, 139587} <= set(stock("128")))
@@ -122,10 +135,10 @@ class CommandRosterTest(unittest.TestCase):
         elite = [(key, u["count"]) for key, p in leaves.items() for u in p["units"]
                  if u["unitId"] == 135898 and u["level"] == 4]
         self.assertEqual(elite, [("LS", 3)])
-        self.assertEqual(sum(u["count"] for p in leaves.values() for u in p["units"]), 314)
+        self.assertEqual(sum(u["count"] for p in leaves.values() for u in p["units"]), 510)
 
     def test_lift(self):
-        planes = {155914,155955,159367,135290,172532,172542}
+        planes = {155914,155955,159367,135290,172532,172542,172696,172706}
         self.assertFalse(any(g["units"] and all(u["unitId"] in planes for u in g["units"])
                              for g in self.nodes))
         for n in (1,2,3):

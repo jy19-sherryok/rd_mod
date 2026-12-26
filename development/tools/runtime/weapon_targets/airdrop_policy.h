@@ -14,6 +14,12 @@ inline constexpr std::array<unsigned,3> lift_capacity(unsigned type){
     if(type==1 || type==3)return {2,0,1};
     if(type==2)return {7,2,4};
     if(type==5)return {10,3,6};
+    // Scale Y-9 and Il-76MD by maximum payload (25 / 48 vs 66 tonnes).
+    // Round vehicle and helicopter slots, never round up a partial tank.
+    if(type==6 || type==7){
+        const unsigned tons=type==6?25u:48u;
+        return {(capacity[0]*tons+33)/66,capacity[1]*tons/66,(capacity[2]*tons+33)/66};
+    }
     return capacity;
 }
 inline Bay bay_for(bool tank,bool helicopter){

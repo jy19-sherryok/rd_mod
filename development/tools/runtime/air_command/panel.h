@@ -23,18 +23,23 @@ struct Panel {
     bool dirty=false;
     std::array<void*,bank_count> buttons{};
     void* standby[2]{};
-    void* rows[5]{};
+    unsigned page=0;
+    void* rows[rd::standby::page_size/3]{};
     bool expanded=false,refresh=false;
     rd::standby::Snapshot snapshot{};
     Receipt receipt;
-    void* views[15]{};
+    void* views[rd::standby::page_size]{};
 };
 inline std::map<void*,Panel> panels;
 inline void __fastcall clicked(void* self,void*,void*,unsigned action) {
     auto& panel=*static_cast<Panel*>(self);
     if((action==0xa110||action==0xa111) && panel.standby[action-0xa110]){
         const bool sea=action==0xa111;
-        panel.expanded=!panel.expanded||panel.snapshot.landing!=sea;
+        if(panel.expanded && panel.snapshot.landing==sea){
+            ++panel.page;
+            panel.expanded=panel.page*rd::standby::page_size<panel.snapshot.size;
+        }else panel.expanded=true;
+        if(!panel.expanded||panel.snapshot.landing!=sea)panel.page=0;
         panel.snapshot.landing=sea;
         panel.snapshot.revision=0;
         panel.refresh=true;
@@ -58,8 +63,9 @@ inline void __fastcall receipt_click(Receipt* self,void*,void* view,unsigned,uns
     auto& panel=*self->panel;
     const auto& data=panel.snapshot;
     if(mouse!=2||!panel.expanded||!data.refund)return;
-    for(unsigned i=0;i<data.size&&i<15;++i)if(panel.views[i]==view){
-        data.refund(field<void*>(panel.root,0xc0),data.cards[i].item,data.revision);
+    const unsigned start=panel.page*rd::standby::page_size;
+    for(unsigned i=0;i<rd::standby::page_size&&start+i<data.size;++i)if(panel.views[i]==view){
+        data.refund(field<void*>(panel.root,0xc0),data.cards[start+i].item,data.revision);
         break;
     }
 }
@@ -99,13 +105,18 @@ inline void refresh_standby(Panel& panel){
     auto& data=panel.snapshot;
     if(!reader()(&data,sizeof(data))&&!panel.refresh)return;
     panel.refresh=false;
+    constexpr unsigned per=rd::standby::page_size;
+    const auto pages=std::max(1u,(data.size+per-1)/per);
+    panel.page=std::min(panel.page,pages-1);
     void* resources=field<void*>(panel.root,0xc8);
     void* context=field<void*>(resources,0x48);
     for(unsigned i=0;i<2;++i){
         const bool open=panel.expanded&&i==unsigned(data.landing);
-        const auto title=std::wstring(open?L"-  ":L"+  ")+(i?L"Landing Standby  ":L"Airborne Standby  ")+
+        auto title=std::wstring(open?L"-  ":L"+  ")+(i?L"Landing Standby  ":L"Airborne Standby  ")+
             std::to_wstring(i?data.landing_total:data.total)+L"   /   "+
             std::to_wstring(i?data.landing_points:data.points)+L" PTS";
+        if(open && pages>1)title+=L"   "+std::to_wstring(panel.page+1)+L"/"+std::to_wstring(pages)+
+            (panel.page+1==pages?L" Close":L" Next");
         label(panel.standby[i],title.c_str());
         at<void (__thiscall*)(void*,unsigned)>(0x1169490)(panel.standby[i],open);
     }
@@ -113,8 +124,9 @@ inline void refresh_standby(Panel& panel){
     panel.receipt={receipt_vtable,&panel};
     std::fill(std::begin(panel.views),std::end(panel.views),nullptr);
     // These display-only rows never enter the airport's aircraft list.
-    for(unsigned i=0;panel.expanded && i<data.size && i<15;++i){
-        auto& c=data.cards[i];
+    const auto start=panel.page*per;
+    for(unsigned i=0;panel.expanded && start+i<data.size && i<per;++i){
+        auto& c=data.cards[start+i];
         void* mem=allocate(0x6b0);
         if(!mem)break;
         using Construct=void* (__thiscall*)(void*,void*,void*,void*,float);

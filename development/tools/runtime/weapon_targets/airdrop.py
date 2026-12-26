@@ -147,9 +147,9 @@ def build(packed,report,config):
 
 
 def header(info,guid,tickets,lift):
-    air=info['cards']+lift['cards'][2:]
+    air=info['cards']+[c for c in lift['cards'] if c['role']=='AIR_CARGO']
     cards=air+tickets+lift['sea']
-    planes=[info['plane'],155914,155955,159367]+[c['unit'] for c in lift['cards'][:2]]
+    planes=[info['plane'],155914,155955,159367]+[c['unit'] for c in lift['cards'] if c['role']=='TRANSPORT_PLANE']
     rows=[f'inline const Guid airlift_plane{guid(info["plane"])};',
           f'inline const Guid airlift_canopy{guid(info["marker"])};',
           'struct Cargo { Guid guid; unsigned original,priority,ride; bool amphibious,tank,helicopter; const char* label; Guid wreck,water; };',

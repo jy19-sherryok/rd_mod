@@ -6,13 +6,24 @@ using namespace rd::airdrop;
 
 int main(){
     using namespace rd::landing;
-    for(unsigned i=0;i<6;++i){
+    for(unsigned i=0;i<8;++i){
         Basket b;
         for(unsigned n=0;n<12;++n)assert(b.add({7,~0u,2,0,10,Bay::Vehicle},12,500));
         b.paid=b.cost;
-        const unsigned counts[]={6,2,7,2,6,10};
+        const unsigned counts[]={6,2,7,2,6,10,2,4};
         assert(b.take_ready(false,lift_capacity(i)).size()==counts[i]);
         assert(b.count(7)+b.sold(7,2)==12);
+    }
+    for(unsigned type:{6u,7u}){
+        Basket cargo;
+        for(unsigned i=0;i<6;++i)for(auto bay:{Bay::Tank,Bay::Vehicle,Bay::Helicopter})
+            assert(cargo.add({unsigned(bay),~0u,2,0,10,bay},6,500));
+        cargo.paid=cargo.cost;
+        auto boarded=cargo.take_ready(false,lift_capacity(type));
+        std::array<unsigned,3> used{};
+        for(const auto& l:boarded)++used[unsigned(l.bay)];
+        assert((used==(type==6?std::array<unsigned,3>{2,0,2}:std::array<unsigned,3>{4,1,3})));
+        assert(boarded.size()+cargo.picks.size()==18 && !cargo.due());
     }
     Basket shared;
     assert(shared.add({20,~0u,2,0,55,Bay::Landing},1,200));

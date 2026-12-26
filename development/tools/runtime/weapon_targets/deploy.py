@@ -125,7 +125,7 @@ def deploy(action):
     assert routing['ndf_sha256']==report['ndf_sha256'] and routing['dll_sha256']==deck.digest(air/'air_command.wrgp.dll')
     transports=sum(c['branch']=='AIRBORNE' and c['role']=='TRANSPORT_PLANE'
                    for c in report.get('strait',{}).get('cards',[]))
-    assert 'airborne-category' in report['components'] and routing['airborne']==1+transports+2
+    assert 'airborne-category' in report['components'] and routing['airborne']==1+transports+sum(c['role']=='TRANSPORT_PLANE' for c in report['lift']['cards'])
     metadata=dict(schema=1,feature='weapon-targets',version=report['version'],record='missile.md',
                   categories=report['categories'],fpv_role=38,combat_tested=False,ammo_tags=report['ammo_tags'],
                   components=report.get('components',[]),top_attack=report.get('missile'),

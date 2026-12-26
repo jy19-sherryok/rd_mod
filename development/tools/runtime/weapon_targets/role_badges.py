@@ -131,7 +131,11 @@ def classify(name, role):
 
 def plan(d, report):
     cards = {c['unit']:c for k in ('china','strait') for c in report[k]['cards']}
-    cards.update({c['unit']:c for c in report.get('lift',{}).get('cards',[])[:2]})
+    for c in report.get('lift',{}).get('cards',[]):
+        if c['role']=='TRANSPORT_PLANE':
+            cards[c['unit']]=c
+        elif c['country']=='CHI':
+            cards[c['unit']]=cards[c['donor']]
     deck = d.read(report['c625']['serializer'])
     ids = {m['ref'] for k in ('OtanUnitIds','PactUnitIds') for _,m in deck[k]
            if m['ref'] >= report['original_objects']}

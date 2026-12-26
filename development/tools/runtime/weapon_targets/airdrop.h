@@ -32,7 +32,7 @@ inline bool apply_edit(Basket& b,const mp::Action& a){
     return b.add({a.item,ride,a.rank,spec.priority,a.cost,bay},a.stock,~0u);
 }
 inline std::array<standby::Pack,wt::cargo_catalog.size()> packs{};
-static_assert(wt::air_count<=15 && wt::cargo_catalog.size()-wt::air_count<=15 && sizeof(standby::Pack)==16);
+static_assert(wt::air_count<=standby::limit && wt::cargo_catalog.size()-wt::air_count<=standby::limit && sizeof(standby::Pack)==16);
 inline unsigned revision=1;
 inline unsigned selected_plane=~0u;
 inline unsigned lift_index(const void* desc){
@@ -42,7 +42,8 @@ inline unsigned lift_index(const void* desc){
 }
 inline bool carrier(const void* desc){return lift_index(desc)!=~0u;}
 inline const char* lift_title(const void* desc){
-    constexpr const char* names[]={"Y-20","C-130J-30","C-17A","C-130H","Y-20 (82nd)","C-5M"};
+    constexpr const char* names[]={"Y-20","C-130J-30","C-17A","C-130H","Y-20 (82nd)","C-5M","Y-9","IL-76MD"};
+    static_assert(std::size(names)==std::size(wt::lift_planes));
     const auto i=lift_index(desc);
     return i<std::size(names)?names[i]:"";
 }

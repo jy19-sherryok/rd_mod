@@ -93,9 +93,10 @@ def verify():
     expected_apron.update({bytes.fromhex(craft_db.read(i)["DescriptorId"]):registry[i] for i in added})
     lift_db=AircraftEditor(before_ew).db
     full_registry=apron.registry(lift_db,STAGE)
-    for rec in r['lift']['cards'][:2]:
+    for rec in r['lift']['cards']:
+        if rec['role']!='TRANSPORT_PLANE':continue
         uid=rec['unit']
-        assert full_registry[uid]==full_registry[rec['donor']]
+        assert full_registry[uid]==full_registry[rec['visual']]
         expected_apron[bytes.fromhex(lift_db.read(uid)['DescriptorId'])]=full_registry[uid]
     del lift_db
     assert len(entries) == len(expected_apron)
@@ -317,8 +318,10 @@ def verify():
     aura=r['sx250_aura']
     assert aura==config['sx250_aura'] and aura['ecm_points']==20
     assert d.read(aura['unit'])['ClassNameForDebug']=='Unit_RD_EW_SX250'
+    # Fixed-ride FPV operators are added after the original smoke snapshot.
+    operator_db=AircraftEditor(before_ew).db
     def guid(i):
-        return '{'+','.join(str(x) for x in bytes.fromhex(d.read(i)['DescriptorId']))+'}'
+        return '{'+','.join(str(x) for x in bytes.fromhex(operator_db.read(i)['DescriptorId']))+'}'
     ew=(STAGE.parent/'electronic-warfare/ew_data.h').read_text()
     assert 'jammer_guid'+guid(aura['unit'])+';' in ew
     header_text=(STAGE/'weapon_targets_data.h').read_text()
@@ -332,6 +335,7 @@ def verify():
     operators=list(control['operators'])
     if 'recon' in r['china']:
         operators.extend(r['china']['recon'][k] for k in ('operator','armed'))
+    operators+=lift.copies(r,operators)
     assert 'limited_operators{{'+','.join('{'+guid(i)+'}' for i in operators)+'}};' in header_text
     # Retail reads a target entity ID, then size and ECM separately. The
     # adapter replaces just the latter getter within the existing hit roll.

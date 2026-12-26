@@ -329,6 +329,8 @@ def main():
     packed,after=fleet.apply(packed,result)
     (STAGE/'before-lift.ndfbin').write_bytes(packed)
     packed,after=lift.apply(packed,result)
+    lift.extend_operators(STAGE,result,guid)
+    (STAGE/'infantry_pairs.h').write_text(elite_fire.header(lift.pairs(result,pairs),guid))
     (STAGE/'before-ew.ndfbin').write_bytes(packed)
     tags=result['ammo_tags']=catalog(after,result,config['ammo_tags'])
     packed,after=ew_balance.build(packed,result,STAGE,config['electronic_warfare'])
@@ -358,6 +360,7 @@ def main():
     operators=list(control['operators'])
     if 'recon' in result['china']:
         operators.extend(result['china']['recon'][k] for k in ('operator','armed'))
+    operators+=lift.copies(result,operators)
     assert len(set(operators))==len(operators) and control['radius_m']>0
     assert 0<aura['ecm_points']<=100
     lines.append(f'inline const std::array<Guid,{len(operators)}> limited_operators{{{{'+
@@ -420,7 +423,7 @@ def main():
                   status='offline-candidate',combat_tested=False)
     result['components'].extend(['airdrop','landing','infantry-fire','cruise','weapon-icons','ew-balance','ground055','air055','air-missiles','road-speed'])
     if 'chi46' in result:result['components'].extend(['chi46','vertical-launch','ground-cruise','mp045'])
-    result['components'].extend(['mp050','fleet-defence','lift82'])
+    result['components'].extend(['mp050','fleet-defence','lift82','lift-cn'])
     result['components'].append('china-test-only' if c625.TEST_ONLY else 'china-cards')
     if c625.ROSTER=='wz8':
         result['components'].extend(['wz8','unman','tgs','native-blue-link-trail','native-blue-atgm','scv-reveal','z20','z8l','zbl09','sx2300','pcl161','armor','ecm-guidance'])

@@ -133,8 +133,13 @@ def verify(before, packed, report, stage):
         assert a.get('TargetPositionPhysicalPropertyName') != b.get('TargetPositionPhysicalPropertyName')
         assert a.get('FlyingTimeAndHitPhysicalPropertyName') != b.get('FlyingTimeAndHitPhysicalPropertyName')
     ids = {d.read(r['unit'])['DescriptorId']: r['first'] for r in rows}
+    from weapon_targets import lift
+    for c in report['lift']['cards']:
+        if c['country']=='CHI' and c['donor'] in {r['unit'] for r in rows}:
+            first=next(r['first'] for r in rows if r['unit']==c['donor'])
+            ids[c['guid']]=first
     entries = re.findall(r'\{\{([0-9,]+)\}\},(\d+)', (stage/'infantry_pairs.h').read_text())
-    assert len(entries) == len(ids) == len(rows)
+    assert len(entries) == len(ids) == len(lift.pairs(report,rows))
     assert {bytes(map(int, k.split(','))).hex(): int(v) for k, v in entries} == ids
     modes = {r['unit']: r['mode'] for r in rows}
     assert modes[18882] == modes[18893] == 'special' and modes[20111] == 'recon'
