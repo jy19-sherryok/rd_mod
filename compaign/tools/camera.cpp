@@ -48,9 +48,11 @@ int pieceFor(swim::Id id) {
 int pieceIndex(swim::Ptr handler) {
     return pieceFor(reinterpret_cast<swim::Id>(handler+8));
 }
+#include "unity_adapter.inl"
 bool holdOrder(swim::Id id) {
     if(!active) return false;
     int i=pieceFor(id);
+    if(grid::unityTrial && i>=0 && (grid::status[i]&unity::taiwan) && unity::player(id)) return false;
     return i>=0 && stage.hold(grid::status[i],layout.seats[i].area);
 }
 unsigned __fastcall counterPose(swim::Ptr replica,void*,Pair* xy,Pair* velocity,Pair* heading) {
@@ -123,6 +125,9 @@ void __cdecl updateCounters() {
 void installCounterPose() {
     struct Call {unsigned at,original,hook;};
     const Call sites[]={
+        {0x9e4432,0xd5f8d0,reinterpret_cast<unsigned>(unity::take)},
+        {0xc2ece9,0xafe8c0,reinterpret_cast<unsigned>(unity::lostBase)},
+        {0xc2ed08,0xafed90,reinterpret_cast<unsigned>(unity::clearLink)},
         {0xcf0464,0xae11d0,reinterpret_cast<unsigned>(counterPose)},
         {0xcf03e1,0xce1090,reinterpret_cast<unsigned>(counterTarget<Query::Spawn>)},
         {0xce323f,0xce1090,reinterpret_cast<unsigned>(counterTarget<Query::Move>)},
@@ -172,6 +177,7 @@ void __fastcall selectProfile(unsigned char* mover,void*,void* view,void* ctx,un
         stage=grid::Stage{};
         layout=grid::Layout{};
         resetSwim();
+        unity::resetProtection();
         scoreFont(false);
         std::swap(field<void*>(mover,0xd8),field<void*>(source,0xd8));
         active=source=nullptr;

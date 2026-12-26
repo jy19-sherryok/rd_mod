@@ -80,7 +80,7 @@ class StageTests(unittest.TestCase):
             run,=runs
             self.assertEqual([rows[i]["Duree"] for i in run["SubActions"][1::2]],[.5]*(len(mass)-1))
             control=[r for r in rows.values() if r["type"]=="DynamicCampaignChangeSectorControl"]
-            self.assertEqual(len(control),len(names)+1)
+            self.assertEqual(len(control),len(names)+1 if "IR_UBUnity" in rows else len(MAINLAND)+7)
             self.assertEqual({r["Ownership"] for r in control},{stage_events.OWNED})
             self.assertCountEqual([r["VisibilityLevel"] for r in rows.values()
                                    if r["type"]=="ConditionBGVisibilityStatus"],stage_events.VISIBLE*4)
@@ -103,6 +103,9 @@ class StageTests(unittest.TestCase):
         self.assertEqual(len(targets),148)
         reserve={day0_build.symbol(g) for g in self.g if g.get("wave")=="mobilizeTW"}
         for rows in self.versions:
+            if "IR_UBUnity" not in rows:
+                self.check_trial(rows,targets)
+                continue
             scopes=rows["IR_UBUnity"]["SubActions"]
             self.assertEqual(len(scopes),len(self.zone))
             actual=set()
@@ -139,6 +142,28 @@ class StageTests(unittest.TestCase):
             self.assertEqual(actual,expected)
             self.assertEqual(sum(r["type"]=="DescriptorDynamicCampaignSpawn" and r["PawnName"] in targets.values()
                                  for r in rows.values()),sum(k in targets for _,k in expected))
+
+    def check_trial(self,rows,targets):
+        # This build changes team on the existing mobile pawn. A script spawn
+        # would erase battle losses and is never expected during the trial.
+        self.assertFalse(any(r["type"]=="DescriptorDynamicCampaignSpawn" and r["PawnName"] in targets.values()
+                             for r in rows.values()))
+        tags=dict(zip(self.sectors,rows["ER_537"]["TagList"]))
+        trigger=tags["STRAIT 2A"]
+        signals=[key for key,r in rows.items() if r["type"]=="DynamicCampaignChangeSectorControl"
+                 and r["Sectors"]==[trigger] and r["Allegiance"]==stage_events.PACT]
+        self.assertEqual(len(signals),2)
+        change,=[k for k,r in rows.items() if r["type"]=="DescriptorSequential"
+                 and r["SubActions"][::2]==signals]
+        children=rows[change]["SubActions"]
+        self.assertEqual(rows[children[1]]["Duree"],1.)
+        self.assertCountEqual([rows[k]["Sectors"][0] for k in rows[children[-1]]["SubActions"]],
+                              [tags[z] for z in MAINLAND+["金门","澎湖","兰屿","绿岛"]])
+        launch,=[r for r in rows.values() if r["type"]=="DescriptorSequential"
+                 and change in r["SubActions"] and rows[r["SubActions"][0]]["type"]=="DescriptorWaitCondition"]
+        condition=rows[rows[launch["SubActions"][0]]["Condition"]]
+        self.assertEqual((condition["type"],condition["Sectors"],condition["Allegiance"]),
+                         ("ConditionDynamicCampaignIsSectorControlledByAllegiance",[trigger],stage_events.PACT))
 
     def test_text(self):
         for lang,index in (("tc",1),("us",0)):

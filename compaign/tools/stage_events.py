@@ -253,7 +253,7 @@ def handover(graph,p,tw,copies):
     return graph.seq(*sectors,kind="Simultaneous",out="IR_UBUnity")
 
 
-def compose(p,guids):
+def compose(p,guids,*,unity_trial=False):
     graph=Graph(guids)
     seq,par,wait,branch=graph.seq,graph.par,graph.wait,graph.branch
     either,both,no,control,inside=graph.either,graph.both,graph.no,graph.control,graph.inside
@@ -355,12 +355,22 @@ def compose(p,guids):
                     graph.node(DC+"DynamicCampaignDeleteBattleGroup",TagBattleGroup=name)) for name in local]
     empty=no(*(inside(name,["台北"]) for name in local))
     us_present=visit(us,MAINLAND)
-    change=handover(graph,p,tw,waves["unity"])
+    if unity_trial:
+        test_zone="STRAIT 2A"
+        # The second call checks IDs after the native team message queue drains.
+        change=seq(graph.take(test_zone),graph.pause(1.),graph.take(test_zone),
+                   par(*(graph.take(z) for z in MAINLAND+["金门","澎湖","兰屿","绿岛"])))
+    else:
+        change=handover(graph,p,tw,waves["unity"])
     # Stop watching for all-red before our own transfers can satisfy it.
     follow=seq(wait(either([us_present,all_red])),
                branch(both(us_present,no(all_red)),seq(mark_unity,wait(unity),change,say("unity"),mark_finished)))
     peace=say("peace")
     possible=branch(no(us_present,all_red),par(peace,follow),peace)
+    if unity_trial:
+        demobilize=par(*(branch(present(symbol(g)),graph.node(
+            DC+"DynamicCampaignDeleteBattleGroup",TagBattleGroup=symbol(g))) for g in waves["mobilizeTW"]))
+        triggers.append(seq(wait(control(test_zone)),mark_unity,wait(unity),demobilize,change,say("unity"),mark_finished))
     # Race only the waits. A change of control during the peaceful action
     # must not fire the combat branch as well.
     phase.append(seq(wait(either([taipei,surround])),
@@ -391,7 +401,7 @@ def compose(p,guids):
     phase.append(seq(wait(both(all_red,either([no(unity),finished]))),say("final"),
                      seq(*(spawn(g) for g in waves["final"]))))
     # The phase gate runs separately from the perpetual native turn loop.
-    triggers.append(seq(wait(islands),graph.label("金门"),graph.label("澎湖"),
+    triggers.append(seq(wait(both(islands,no(unity)) if unity_trial else islands),graph.label("金门"),graph.label("澎湖"),
                         graph.label("台北","UB_TPE"),wave("mobilizeTW"),say("phase"),activate))
     triggers.append(seq(wait(active),par(*phase)))
     graph.launch(start,triggers)

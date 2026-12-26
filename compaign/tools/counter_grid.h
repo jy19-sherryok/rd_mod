@@ -15,6 +15,7 @@ struct Board { Pair center; char mask[width*width+1]; };
 #else
 static constexpr unsigned openingSize=0;
 static constexpr int nantou=-1;
+static constexpr bool unityTrial=false;
 static constexpr unsigned char status[]={0};
 static constexpr bool onIsland[]={false};
 static constexpr Board boards[]={{}};

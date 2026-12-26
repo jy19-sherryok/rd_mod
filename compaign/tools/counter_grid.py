@@ -55,6 +55,7 @@ def generate(plan, guid, path):
                 watch = (1 if g.get("waitLanding") else 2 if g.get("regroup") else 0)
                 if g.get("wave")=="mobilizeTW": watch |= 4
                 if g.get("wave")=="mass": watch |= 8
+                if g.get("nation")=="TW" and g["arrival"]=="start": watch |= 64
                 if size in ("Land","Helo"):watch |= 16 if g.get("side")=="red" else 32
                 masks.append(str(watch))
                 key = ",".join(map(str,guid(g,suffix)))
@@ -62,6 +63,7 @@ def generate(plan, guid, path):
     path.write_text(
         f"static_assert(half=={HALF} && step=={STEP});\n"
         f"static constexpr unsigned openingSize={sum(g['arrival']=='start' for g in plan.get('groups', []))};\n"
+        f"static constexpr bool unityTrial={int(bool(plan.get('unityTrial')))};\n"
         f"static constexpr int nantou={nantou};\n"
         "static constexpr unsigned char status[]={"+",".join(masks+["0"])+"};\n"
         "static constexpr bool onIsland[]={"+",".join(island+["0"])+"};\n"
