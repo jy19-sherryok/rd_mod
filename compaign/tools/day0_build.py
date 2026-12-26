@@ -64,11 +64,8 @@ def pawn_guid(g,suffix=""):
 
 
 def counter_keys(plan):
-    # Restrict visual offsets to the selected starts without changing their saved identities.
-    guids = [pawn_guid(g) for g in plan["groups"]
-             if g.get("nation")=="TW" and g["arrival"]=="start"] if plan.get("day0") else []
-    (ub.WORK/"day0_keys.inc").write_text("".join(
-        "{" + ",".join(map(str,guid)) + "},\n" for guid in guids),encoding="ascii")
+    from counter_grid import generate
+    generate(plan, pawn_guid, ub.WORK/"day0_grid.inc")
 
 
 def producer_sites(p):

@@ -1,9 +1,78 @@
 #include "camera_bounds.h"
 #include <cassert>
 #include "swim_policy.h"
-#include "counter_layout.h"
+#include "counter_grid.h"
+
+static void testGrid() {
+    using namespace ub::grid;
+    int a=-1,b=-1,deck=-1,z=-1;
+    for(int i=0;i<count;++i) {
+        if(pieces[i].kind==Deck) deck=i;
+        if(pieces[i].kind==Land) {b=a;a=i;}
+    }
+    for(int i=0;i<zones;++i) if(std::count(boards[i].mask,boards[i].mask+width*width,'4')==width*width) {
+        z=i;
+        break;
+    }
+    if(z<0 || b<0 || deck<0) return; // Non-Day 0 builds.
+    auto c=boards[z].center,d=c;
+    d.x+=25000;
+    assert(locate(c)==z && locate(d)==z);
+    Layout l;
+    auto sample=[&](bool arriving,int expected) {
+        int calls=0;
+        l.begin();
+        l.note(a,z,c);
+        l.note(b,z,d);
+        if(arriving) l.note(deck,z,c);
+        l.finish([&](int zone,int n,int moved,float scale){
+            ++calls;
+            assert(zone==z && n==(arriving?3:2) && scale==1.f);
+            assert(moved>=expected);
+        });
+        assert(calls==(expected>=0 ? 1 : 0));
+        assert(l.seats[deck].seated==arriving);
+        assert(dist(l.seats[a].target,l.seats[b].target)>=square(2*radius[Land].x));
+    };
+    sample(false,0);
+    sample(true,1);
+    for(int i:{a,b}) assert(separated(l.seats[i].target,Land,{l.seats[deck].target,Deck},1));
+    sample(true,-1);
+    sample(false,0);
+    sample(false,-1);
+    // A new game has no movement pass before the player sees the map.
+    Layout opening;
+    int moved=0;
+    float scale=0;
+    opening.note(a,z,c);
+    assert(opening.arrange(z,moved,scale,true)==1);
+    auto first=opening.seats[a].target;
+    opening.note(deck,z,c);
+    assert(opening.arrange(z,moved,scale,true)==2);
+    assert(moved==0 && dist(first,opening.seats[a].target)==0);
+    assert(separated(first,Land,{opening.seats[deck].target,Deck},1));
+    assert(locate({0,0})==-1);
+    // Stress the smallest island with six overlapping native land slots.
+    int island=-1,smallest=width*width;
+    for(int i=0;i<zones;++i) {
+        int usable=width*width-int(std::count(boards[i].mask,boards[i].mask+width*width,'0'));
+        if(usable>=40 && usable<smallest) {smallest=usable;island=i;}
+    }
+    if(island<0) return;
+    Layout cramped;
+    int ids[6],n=0;
+    for(int i=0;i<count && n<6;++i) if(pieces[i].kind==Land) {
+        ids[n++]=i;
+        cramped.note(i,island,boards[island].center);
+    }
+    assert(cramped.arrange(island,moved,scale)==n);
+    assert(scale>=.4f && scale<=1.f);
+    for(int i=0;i<n;++i) for(int j=0;j<i;++j)
+        assert(separated(cramped.seats[ids[i]].target,Land,{cramped.seats[ids[j]].target,Land},scale));
+}
 
 int main() {
+    testGrid();
     using namespace ub;
     const unsigned unitModes[]={1,2,3};
     assert(landOnly(unitModes,1) && !landOnly(unitModes,2));

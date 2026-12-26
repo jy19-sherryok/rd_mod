@@ -4,7 +4,7 @@
 #include <windows.h>
 #include <cstring>
 #include "camera_bounds.h"
-#include "counter_layout.h"
+#include "counter_grid.h"
 #include "swim_policy.h"
 #include "wrg_patcher.h"
 
@@ -33,41 +33,108 @@ unsigned char* mapProfile(unsigned char* mover) {
 // Swap profile references for its active lifetime, including wheel input.
 unsigned char *active=nullptr, *source=nullptr;
 #include "swim_adapter.inl"
-// Only the visual movement replica's initial pose is varied. The strategic
-// position controller, links, sector assignments and game RNG are untouched.
+// Work only with visual targets. No game object survives a sample pass.
 using Pair=ub::Pair;
+namespace grid=ub::grid;
+grid::Layout layout;
+int pieceIndex(swim::Ptr handler) {
+    auto desc=swim::descriptor(reinterpret_cast<swim::Id>(handler+8));
+    if (desc) for(int i=0;i<grid::count;++i)
+        if(!std::memcmp(grid::pieces[i].guid,desc+12,16)) return i;
+    return -1;
+}
 unsigned __fastcall counterPose(swim::Ptr replica,void*,Pair* xy,Pair* velocity,Pair* heading) {
-    static const unsigned char keys[][16]={
-        {},
-#if __has_include("../build/unfinished-business/day0_keys.inc")
-#include "../build/unfinished-business/day0_keys.inc"
-#endif
-    };
-    auto desc=swim::descriptor(reinterpret_cast<swim::Id>(replica-8));
     Pair pos=*xy,dir=*heading;
-    if (desc && velocity->x==0 && velocity->y==0) {
-        for (unsigned i=1;i<sizeof(keys)/sizeof(keys[0]);++i) {
-            if (std::memcmp(keys[i],desc+12,16)) continue;
-            if (pos.x>ub::offset && pos.x<ub::offset+ub::width &&
-                pos.y>ub::offset && pos.y<ub::offset+ub::height)
-                ub::varyCounter(keys[i],pos,dir);
-            static unsigned samples=0;
-            if (++samples<=3 || samples==146)
-                api->log("UB counter %u visual %.0f %.0f -> %.0f %.0f facing %.3f %.3f",
-                         samples,xy->x,xy->y,pos.x,pos.y,dir.x,dir.y);
-            break;
-        }
-    }
+    int i=pieceIndex(replica-0x10);
+    if(i>=0 && grid::pieces[i].varied && velocity->x==0 && velocity->y==0)
+        ub::varyCounter(grid::pieces[i].guid,pos,dir);
     using Init=unsigned(__thiscall*)(swim::Ptr,Pair*,Pair*,Pair*);
     return reinterpret_cast<Init>(0xae11d0)(replica,&pos,velocity,&dir);
 }
+enum class Query { Spawn,Move,Overlay };
+template<Query query>
+Pair* __fastcall counterTarget(swim::Ptr handler,void*,Pair* out) {
+    using Target=Pair* (__thiscall*)(swim::Ptr,Pair*);
+    Pair* result=reinterpret_cast<Target>(0xce1090)(handler,out);
+    unsigned state=field<unsigned>(handler,0x6c);
+    if(state!=1 && state!=3) return result;
+    int i=pieceIndex(handler);
+    if(i<0) return result;
+    auto& seat=layout.seats[i];
+    bool same=grid::dist(seat.native,*result)<16;
+    if constexpr(query!=Query::Overlay) {
+        int z=same ? seat.area : grid::locate(*result);
+        layout.note(i,z,*result);
+        if(z>=0 && !same) {
+            int moved=0;
+            float scale=0;
+            int n=layout.arrange(z,moved,scale,query==Query::Spawn);
+            static unsigned logs=0;
+            if((query==Query::Move || n>=16 || grid::pieces[i].kind>=grid::Ship) && ++logs<=75)
+                api->log("UB %s zone %d pieces %d shifted %d spacing %.2f",
+                    query==Query::Spawn?"start":"arrival",z,n,moved,scale);
+        }
+        if constexpr(query==Query::Spawn) {
+            static unsigned starts=0,placed=0;
+            ++starts;
+            if(seat.seated) ++placed;
+            if(starts%50==0 || starts==216 || z<0)
+                api->log("UB start %u placed %u last %d zone %d at %.0f %.0f",starts,placed,i,z,result->x,result->y);
+        }
+    } else if(!same) return result;
+    if(seat.seated) {
+        *result=seat.target;
+        if constexpr(query!=Query::Spawn) if(grid::pieces[i].varied) {
+            Pair dir{1,0};
+            ub::varyCounter(grid::pieces[i].guid,*result,dir);
+        }
+    }
+    return result;
+}
+void __cdecl updateCounters() {
+    layout.begin();
+    reinterpret_cast<void(__cdecl*)()>(0xce3110)();
+    layout.finish([](int z,int n,int moved,float scale){
+        static unsigned lines=0;
+        if(++lines<=120)
+            api->log("UB layout pass %u zone %d pieces %d shifted %d spacing %.2f",layout.pass,z,n,moved,scale);
+    });
+    if(layout.pass==2 || layout.pass==60) {
+        int seen=0,placed=0;
+        for(auto& seat:layout.seats) {
+            if(seat.seen==layout.pass) ++seen;
+            if(seat.seated) ++placed;
+        }
+        api->log("UB layout pass %u stationary %d placed %d",layout.pass,seen,placed);
+    }
+}
 void installCounterPose() {
-    constexpr unsigned at=0xcf0464;
-    unsigned char call[5]={};
-    if (api->read_mem(at,call,sizeof call)!=WRG_OK || call[0]!=0xe8 ||
-        field<unsigned>(call,1)+at+5!=0xae11d0) return;
-    field<unsigned>(call,1)=reinterpret_cast<unsigned>(counterPose)-at-5;
-    if (api->write_mem(at,call,sizeof call)==WRG_OK) api->log("UB counter layout loaded");
+    struct Call {unsigned at,original,hook;};
+    const Call sites[]={
+        {0xcf0464,0xae11d0,reinterpret_cast<unsigned>(counterPose)},
+        {0xcf03e1,0xce1090,reinterpret_cast<unsigned>(counterTarget<Query::Spawn>)},
+        {0xce323f,0xce1090,reinterpret_cast<unsigned>(counterTarget<Query::Move>)},
+        {0xce05a3,0xce1090,reinterpret_cast<unsigned>(counterTarget<Query::Overlay>)},
+        {0xbdb1b3,0xce3110,reinterpret_cast<unsigned>(updateCounters)}
+    };
+    unsigned char old[sizeof sites/sizeof sites[0]][5]={};
+    unsigned n=0;
+    for(auto& s:sites) {
+        auto p=old[n++];
+        if(api->read_mem(s.at,p,5)!=WRG_OK || p[0]!=0xe8 ||
+           field<unsigned>(p,1)+s.at+5!=s.original) return;
+    }
+    n=0;
+    for(auto& s:sites) {
+        unsigned char patch[5]={0xe8};
+        field<unsigned>(patch,1)=s.hook-s.at-5;
+        if(api->write_mem(s.at,patch,5)!=WRG_OK) {
+            while(n) {--n;api->write_mem(sites[n].at,old[n],5);}
+            return;
+        }
+        ++n;
+    }
+    api->log("UB counter layout loaded %d forms %d zones",grid::count,grid::zones);
 }
 // Strategic map zone labels size their income square from the title height.
 // Use the existing 17px size instead of the 20px title size just for the

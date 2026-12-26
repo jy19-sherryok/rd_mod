@@ -1,0 +1,54 @@
+"""Build a visual-only stencil around each native campaign grid origin."""
+import numpy as np
+import shapely as sh
+from shapely.geometry import shape
+from terrain import OFFSET
+
+STEP = 8500
+HALF = 32
+
+
+def stencil(zone, sites):
+    axis = np.arange(-HALF, HALF+1) * STEP
+    x, y = np.meshgrid(axis + zone["center"][0], axis + zone["center"][1])
+    poly = shape(zone["geometry"])
+    quality = np.zeros(x.shape, dtype=np.uint8)
+    # Smaller clearances are last resorts on narrow islands. Protect static
+    # airport and harbour markers even when the nearest ring is crowded.
+    for margin, facility in [(5000, 14500), (11500, 24000), (18000, 33500), (30000, 50000)]:
+        region = poly.buffer(-margin)
+        sh.prepare(region)
+        ok = sh.contains_xy(region, x, y)
+        for sx, sy in sites:
+            ok &= (x-sx)**2 + (y-sy)**2 > facility**2
+        quality += ok
+    return quality
+
+
+def generate(plan, guid, path):
+    zones, pawns = [], []
+    if plan.get("day0"):
+        for zone in plan["zones"]:
+            sites = [s["xy"] for s in plan["sites"] if s["zone"] == zone["id"]]
+            mask = stencil(zone, sites)
+            x, y = (round(v+OFFSET) for v in zone["center"])
+            rows = "\n".join('"' + ''.join(map(str,row)) + '"' for row in mask)
+            zones.append(f"{{{{{x}.f,{y}.f}},\n{rows}}},")
+        for g in plan["groups"]:
+            forms = [("",g["category"])]
+            if g["transport"]["mode"] == "sea":
+                forms.append(("_Ship","fleet"))
+            if g.get("day0Airlift"):
+                forms.append(("_Air","transportPlane"))
+            for suffix, kind in forms:
+                hull = kind == "fleet" and g.get("strategicHull") and not suffix
+                size = "Deck" if hull else {"fleet":"Ship", "air":"Plane", "helicopter":"Helo",
+                                           "transportPlane":"Plane"}.get(kind,"Land")
+                varied = g.get("nation")=="TW" and g["arrival"]=="start" and not suffix
+                key = ",".join(map(str,guid(g,suffix)))
+                pawns.append(f"{{{{{key}}},{size},{int(varied)}}},")
+    path.write_text(
+        f"static_assert(half=={HALF} && step=={STEP});\n"
+        "static constexpr Board boards[]={\n" + "\n".join(zones) +
+        "\n{} };\nstatic constexpr Piece pieces[]={\n" + "\n".join(pawns) +
+        "\n{} };\n",encoding="ascii")
