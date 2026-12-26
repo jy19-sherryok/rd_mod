@@ -36,7 +36,7 @@ static_assert(wt::air_count<=9 && wt::cargo_catalog.size()-wt::air_count<=9 && s
 inline unsigned revision=1;
 inline unsigned selected_plane=~0u;
 inline bool carrier(const void* desc){return rd::salvo::matches(desc,wt::airlift_plane);}
-inline bool ship_card(const void* desc){return rd::salvo::matches(desc,wt::landing_main)||rd::salvo::matches(desc,wt::lst_main);}
+inline bool ship_card(const void* desc){return rd::salvo::matches(desc,wt::landing_main)||rd::salvo::matches(desc,wt::lst_main)||rd::salvo::matches(desc,wt::san_main);}
 inline unsigned cargo(const void* desc){
     if(desc)for(unsigned i=0;i<wt::cargo_catalog.size();++i)
         if(rd::salvo::matches(desc,wt::cargo_catalog[i].guid))return i;
@@ -124,9 +124,10 @@ inline bool __fastcall choose(void* menu,void*,int rank,unsigned* vet,unsigned* 
     // still serialize a lone vehicle, so include the missing fare once.
     auto* attachment=field<void*>(pack,4);
     const bool sea=item>=wt::air_count;
-    if(sea&&attachment&&(c.amphibious||!rd::salvo::matches(attachment,wt::landing_boat)))return false;
+    const bool us=sea&&item-wt::air_count>=wt::us_first;
+    if(sea&&attachment&&(c.amphibious||!rd::salvo::matches(attachment,us?wt::us_lcm:wt::landing_boat)))return false;
     unsigned cost=price(pack);
-    if(sea&&!attachment&&!c.amphibious)cost+=wt::landing_fare;
+    if(sea&&!attachment&&!c.amphibious)cost+=us?wt::us_fare:wt::landing_fare;
     const auto points=balance(menu);
     const auto& vehicle=wt::cargo_catalog[ride==~0u?item:ride];
     const bool add=basket.add({item,ride,*vet,c.priority,cost,item>=wt::air_count?Bay::Landing:bay_for(vehicle.tank,vehicle.helicopter)},*stock,points);
@@ -220,7 +221,8 @@ inline void __fastcall draw_card(void* view,void*,void* frame){
     if(i==~0u){
         const bool sea=ship_card(info.descriptor);
         const auto t=basket.totals(sea);
-        name=sea?(rd::salvo::matches(info.descriptor,wt::lst_main)?L"TYPE 072":L"TYPE 071"):L"Y-20";
+        name=sea?(rd::salvo::matches(info.descriptor,wt::lst_main)?L"TYPE 072":
+            rd::salvo::matches(info.descriptor,wt::san_main)?L"SAN ANTONIO":L"TYPE 071"):L"Y-20";
         if(t.units)name+=L"  +"+std::to_wstring(t.units)+L" / "+std::to_wstring(t.points)+L" PTS";
     }
     else {

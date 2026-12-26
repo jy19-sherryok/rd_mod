@@ -81,8 +81,8 @@ def verify(d,r):
         count+=1
     assert count>0
     bombers=[(hp,face) for _,name,hp,face,_,_ in r['air055']['airframes']
-             if name.split()[0] in ('H-6K','H-6J','H-6N','B-52H','B-1B','B-2A')]
-    assert len(bombers)==16 and set(bombers)=={(15,2)}
+             if name.split()[0] in ('H-6K','H-6J','H-6N','B-52H','B-1B','B-2A','B-21')]
+    assert len(bombers)==17 and set(bombers)=={(15,2)}
     capacities={}
     for uid,name,hp,_,_,_ in r['air055']['airframes']:
         if hp not in (13,15) or ' CAP' not in name:continue
@@ -90,6 +90,6 @@ def verify(d,r):
         assert radar and all(a in rounds for a in radar),name
         capacities[name]=sum(d.read(a)['PhysicalDamages']*n*.4 for a,n in radar.items())
         assert capacities[name]>=15,(name,capacities[name])
-    assert len(capacities)==15 and min(capacities.values())==16
+    assert 'F-47 CAP' in capacities and len(capacities)==16 and min(capacities.values())==16
     print('PASS AAM tiers, EW variants and heavy CAP against bombers',
           Counter(rounds.values()),count,len(capacities))

@@ -36,9 +36,10 @@ def gear_file(d, t):
 
 def stands(d):
     pairs = {t: gear_file(d, t) for t in {t for _, t in planes(d)}}
-    sockets = {
-        gear: f"Runway_{i:03}" for i, gear in enumerate(sorted(set(pairs.values())))
-    }
+    # Late campaign cards have independent gear. Leave earlier socket names stable.
+    from weapon_targets.landing import mesh_path
+    sockets = {mesh_path("LG"+k).lower(): "Runway_"+k for k in ("F47", "B21")}
+    sockets.update({gear: f"Runway_{i:03}" for i, gear in enumerate(sorted(set(pairs.values()) - sockets.keys()))})
     return {t: sockets[gear] for t, gear in pairs.items()}
 
 

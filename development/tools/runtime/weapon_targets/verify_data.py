@@ -62,6 +62,9 @@ def verify():
     assert landing.build(before_craft,replay,config['landing'],{},extension=True)==before_icons
     assert replay['landing']==r['landing']
     deck_objects.update(prev['replaced'])
+    from weapon_targets.campaign_cards import SOF
+    deck_objects.update(SOF)
+    deck_objects.add(19145)  # private JSDF AAV-7 purchase list
     apron_objects,expected_apron=apron.verify(before_apron,before_visitors,STAGE)
     assert len(smoke_units)==r['smoke_stock']['units']
     d=AircraftEditor(before_smoke).db
@@ -73,12 +76,16 @@ def verify():
     import re
     text = (STAGE/'showroom_units.h').read_text()
     entries = re.findall(r'\{\{([0-9,]+)\}\},(\d+),\{([-0-9,]+)\}',text)
+    craft_db=AircraftEditor(before_icons).db
+    added = {prev["support"][k] for k in ("YY20", "B21", "E7A", "F47CAP", "F15SE")}
+    registry = apron.registry(craft_db, STAGE)
+    assert added <= registry.keys()
+    expected_apron.update({bytes.fromhex(craft_db.read(i)["DescriptorId"]):registry[i] for i in added})
     assert len(entries) == len(expected_apron)
     assert {bytes(map(int,k.split(','))):(int(v),*map(int,b.split(','))) for k,v,b in entries} == expected_apron
     if expected_apron:
         assert {'FH6J','FH6K','FKJ2','Y20'} <= {c.get('mesh') for c in cards}
     print('PASS showroom GUID, span and six bounds readback',len(entries))
-    craft_db=AircraftEditor(before_icons).db
     ships=apron.ships(AircraftEditor(candidate.get(MEMBER)).db,STAGE)
     assert (STAGE/'showroom_ships.h').read_text()==apron.display_header(craft_db,ships,"shipUnits")
     assert len({craft_db.read(uid)["DescriptorId"] for uid in ships})==len(ships)
@@ -120,8 +127,9 @@ def verify():
     landing.verify(final_db,r,config['landing'])
     registrations=dict(final_db.read(r['c625']['serializer'])['PactUnitIds'])
     playable=final_db.read(r['c625']['catalog'])['PlayableUnits']
+    blue=dict(final_db.read(r['c625']['serializer'])['OtanUnitIds'])
     for card in r['landing']['cards']:
-        assert registrations[card['serializer_id']]=={'ref':card['unit']}
+        assert (blue if card['serializer_id']>=1500 else registrations)[card['serializer_id']]=={'ref':card['unit']}
         assert playable.count({'ref':card['unit']})==1
     del final_db
     expected.update(airborne.verify(old,d,r['china']['cards']+r['strait']['cards']+r['airdrop']['cards']))

@@ -341,7 +341,7 @@ def main():
     lines += full_salvo.header(result['full_salvo'],guid)
     lines += landing.header(result['landing'],guid)
     lines += deck_visitors.header(visitors,guid)
-    lines += airdrop.header(result['airdrop'],guid,result['landing']['tickets'])
+    lines += airdrop.header(result['airdrop'],guid,result['landing']['tickets']+result['landing']['us_tickets'])
     lines.append('inline constexpr float deck_xyz[]={' + ','.join(f'{x}f' for x in naval.DECK) + '};')
     for kind in ('ship','heli','parked','main','option','solo'):
         lines.append(f'inline const Guid naval_{kind}{guid(result["naval"][kind])};')

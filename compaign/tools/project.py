@@ -267,8 +267,15 @@ def check_battle(zone):
 def check_hierarchy(templates):
     """Headquarters have no inventory. Only their descendants own cards."""
     by_id = {p["id"]: p for p in templates}
-    parents = set()
+    parents, assigned = set(), set()
     for p in templates:
+        if p.get("airWingId"):
+            wing = by_id.get(p["airWingId"])
+            require(p.get("strategicHull") and wing and wing.get("virtual")
+                    and wing["category"] == "air" and wing.get("nation") == p.get("nation")
+                    and wing["side"] == p["side"] and wing["id"] not in assigned,
+                    "舰载机群须为同方独立航空编制，且只能关联一艘母舰")
+            assigned.add(wing["id"])
         if p.get("convoyId"):
             convoy = by_id.get(p["convoyId"])
             require(p.get("strategicHull") and convoy and not convoy.get("virtual")

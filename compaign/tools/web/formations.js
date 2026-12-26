@@ -24,7 +24,8 @@ const designs = [
 ].map(([name, category, morale, maxMorale, cohesion, maxCohesion, ap], i) => ({
   id: i, name, category,
   stats: { category, morale, maxMorale, cohesion, maxCohesion, ap, maxAP: ap,
-    visionRange: name === "独立侦察部队" ? 2 : null, defaultVisibilityLevel: null,
+    visionRange: /炮兵|补给/.test(name) ? 0 : 1,
+    defaultVisibilityLevel: /侦察|特种/.test(name) ? 0 : name === "航母战斗群" ? 2 : 1,
     health: 3, maxHealth: 3, moveCost: 2, restCost: 2, minUnitPoints: null, canSurviveWithoutUC: true },
 }));
 
@@ -439,6 +440,7 @@ function profileLine(s) {
   const uc = s.canSurviveWithoutUC == null ? "继承" : s.canSurviveWithoutUC ? "允许" : "不允许";
   return stats.map(([a, b, title]) => title + " " + pair(a, b)).join("　") +
     "　视野 / 可见等级 " + pair("visionRange", "defaultVisibilityLevel") +
+    " " + (["Invisible", "Spotted", "FullyRevealed"][s.defaultVisibilityLevel] || "") +
     "　移动 / 休整 " + pair("moveCost", "restCost") + "　存续 " + value(s.minUnitPoints) + "　无指挥 " + uc;
 }
 

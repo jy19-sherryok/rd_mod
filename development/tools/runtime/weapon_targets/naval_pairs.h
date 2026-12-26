@@ -13,7 +13,8 @@ inline const DeckPair deck_pairs[]{
     {data::naval_main,data::naval_option,data::naval_ship,data::naval_ship,data::naval_heli,data::naval_parked},
     {data::landing_main,data::landing_option,data::landing_ship,data::landing_ship,data::landing_heli,data::landing_parked},
     {data::orca_main,data::orca_option,data::orca_ship,data::orca_ship,data::orca_heli,data::orca_parked},
-    {data::lst_main,data::lst_option,data::lst_ship,data::lst_ship,data::lst_heli,data::lst_parked}
+    {data::lst_main,data::lst_option,data::lst_ship,data::lst_ship,data::lst_heli,data::lst_parked},
+    {data::san_main,data::san_option,data::san_ship,data::san_ship,data::san_heli,data::san_parked}
 };
 template<class Match>
 inline const DeckPair* deck_purchase(const void* main,const void* option,Match matches){

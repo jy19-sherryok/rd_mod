@@ -84,7 +84,7 @@ def build(key):
             bpy.context.view_layer.update()
         o = anchor(name, parent, pt)
         if name == "Bloc_Moteur_2":
-            o.rotation_euler[0] = -math.pi / 2
+            o.rotation_euler[0] = -math.pi / 2 - (math.radians(16.13) if key == "MHX" else 0)
             bpy.context.view_layer.update()
     if kind == "air" and not key.startswith("LG"):
         for tag, pos in [

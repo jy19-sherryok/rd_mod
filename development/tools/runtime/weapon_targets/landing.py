@@ -217,7 +217,7 @@ def header(info,guid):
     from weapon_targets import landing_craft
     lines=[f'inline const Guid landing_{k}{guid(info[k])};' for k in ('main','option','ship','heli','parked','gate','boat','barge','swimmer')]
     lines.append(f'inline constexpr unsigned landing_fare={info["fare"]};')
-    lines+=['inline const std::array<Guid,'+str(len(info['tickets']))+'> landing_loads{{'+','.join('Guid'+guid(c['donor'])for c in info['tickets'])+'}};']
+    lines+=['inline const std::array<Guid,'+str(len(info['tickets']+info['us_tickets']))+'> landing_loads{{'+','.join('Guid'+guid(c['donor'])for c in info['tickets']+info['us_tickets'])+'}};']
     lines.extend(f'inline const Guid orca_{k}{guid(info["orca"][k])};' for k in ('main','option','ship','heli','parked'))
     agi=info['agi815']
     lines.extend([f'inline const Guid agi815_unit{guid(agi["unit"])};',
@@ -238,7 +238,7 @@ def verify(d,r,cfg):
         return d.read(d.read(app['Depiction']['ref'])['DepictionTemplate']['ref'])
     from weapon_targets import landing_craft
     landing_craft.verify(d,info)
-    assert [c['serializer_id'] for c in info['cards']]==list(range(1023,1027))+[1268,1269,1270,1277,1278,1279,1280]
+    assert [c['serializer_id'] for c in info['cards']]==list(range(1023,1027))+[1268,1269,1270]+list(range(1277,1284))+list(range(1810,1825))
     assert [t['name'] for t in info['tickets']]==['ZTZ-100','Type-100 SCV']
     assert 1027 not in dict(d.read(r['c625']['serializer'])['PactUnitIds'])
     assert {'ref':info['retired']} not in d.read(r['c625']['catalog'])['PlayableUnits']

@@ -19,6 +19,9 @@ inline constexpr unsigned tactic_order(unsigned kind,unsigned count,const unsign
     return (kind==12||kind==13)&&(!count||!targets)?0x27u:kind;
 }
 // Model-local centres of the two removed aircraft, in game units.
+// BUSAN flight deck is level at 10.5 m from the transom to the hangar.
+inline constexpr float san_front[]{-12527.f,520.f,2192.f};
+inline constexpr float san_aft[]{-18164.f,-520.f,2192.f};
 inline constexpr float forward_pad[]{-12395.f,758.f,2350.85f};
 inline constexpr float aft_pad[]{-19270.f,-495.f,2350.85f};
 inline constexpr bool free_forward(bool dual,unsigned parked){

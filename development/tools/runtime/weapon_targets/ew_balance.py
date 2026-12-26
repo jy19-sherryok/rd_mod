@@ -59,7 +59,7 @@ def plan(d, r, cfg):
     passive = {q['ammo'] for c in cards.values() for q in c.get('equipment', [])
                if q.get('name', q.get('label')) in cfg['passive_asm']}
     ship = r['landing']['agi815']['unit']
-    providers = {ship: dict(awacs=cfg['agi815']['awacs'], ew=cfg['agi815']['jammer'], ship=True)}
+    providers = {r['landing']['support']['E7A']: dict(awacs=cfg['awacs'], ew=0, ship=False), ship: dict(awacs=cfg['agi815']['awacs'], ew=cfg['agi815']['jammer'], ship=True)}
     for i, c in list(cards.items()) + [(127538,dict(role='AWACS',name='KJ-2000')),
                                         (128060,dict(role='EW_AIR',name='J-16D')),
                                         (128077,dict(role='EW_AIR',name='J-15D'))]:

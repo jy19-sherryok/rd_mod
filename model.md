@@ -35,6 +35,23 @@
 
 照片没有覆盖的底面、发射架内部与部分细节按近似处理。无侦-7、CH-802、小型垂起无人机、JARI 和补给站含自建几何，BZK-005 用近似机翼和机身重做双尾梁，空警-3000 以运-20 为基础推定。离线摆姿不能验证停车竖筒、雷达转动、旋翼转轴、回挂、军械库远近切换或联机同步。实测时分别记录。
 
+
+## 战役航空兵三种机体
+
+[装配程序](development/tools/model_probe/campaign_air.py)用本地的 `b-21-raider_detailed.3mf`、`f472.3mf` 和 `mh-x-silent-hawk.zip`。资料保存在 `development/build/landing26/airrefs`，同名文本记录页面和图片地址。以下为游戏比例估计。机密机型缺少完整实测图，不能据此推断实机性能。
+
+| 机体 | 六面与斜向比对 | 尺寸与装配 |
+|---|---|---|
+| B-21 | 参考[俯视与前方](https://theaviationist.com/2026/04/15/usaf-b-21-aar-photos/)、[首飞仰视](https://theaviationist.com/2023/11/11/the-first-flight-of-the-b-21-revealed-some-interesting-details-of-the-new-bomber/)、[侧面](https://theaviationist.com/2024/05/22/u-s-air-force-releases-first-photo-of-b-21-raider-bomber-in-flight/)和[后方](https://theaviationist.com/2025/09/19/b-21-raider-engine-exhaust/)。检查前缘、左右机翼、中央尾缘和腹部三点支撑。左右视图按对称外形，机腹保留打印件简化轮廓。 | 去掉打印底板、文字并减薄外翼。翼展暂取 40 m，机长 16.44 m，高 3.23 m。独立起落架按 B-2 改配，平面缩至 68%。 |
+| F-47 | 参考[空军概念图](https://www.af.mil/News/Article-Display/Article/4131345/air-force-awards-contract-for-next-generation-air-dominance-ngad-platform-f-47/)与[另一个角度](https://theaviationist.com/2025/09/22/first-boeing-f-47-in-production/)。前视和斜前方核对机头、风挡和机翼方向。后、左、右、顶、底依用户提供的无尾构型，没有实机正交照片可核。 | 移除离散打印碎片，翼展暂取 25 m，机长 16.36 m，高 3.37 m。独立前支柱按机腹高度加长，主轮仍与前轮共面。 |
+| MH-X | 参考[尾段照片](https://theaviationist.com/2011/05/03/mysterious-helicopter/)和[侧视推测图](https://theaviationist.com/2019/11/29/the-story-of-the-famous-renderings-of-the-secretive-stealth-black-hawk-revealed-by-the-osama-bin-laden-raid/)。后视核对尾桨斜轴，左右核对舱门、尾梁和轮位，前、顶、底检查桨毂、旋翼和遮挡。完整外形仍属推测。 | FBX 以厘米换算，静态全长 18.15 m、宽 15.70 m、高 5.63 m。主、尾桨均为五叶，旋转直径约 16.4 和 2.65 m。去掉重复的运动模糊扇片，尾轴倾斜约 16°。保留外壳、内部和玻璃的源 UV，以重复铺贴分区合图。 |
+
+固定翼每米 217.3985，机身、翼面静止。两个打印模型分别绘制上下表面纹理。机身与起落架各用独立材质，沿用 `InShowRoom` 显示及空隐藏分支。MH-X 的换算取原版 Mi-8T 标尺。三张兵牌保留原选定挂载方案，没有额外烘焙弹体或飞行员。F-15SE 另借 F-15E 外形。
+
+复核时设 `RD_CHI_BATCH=landing26`，对每个文件执行导出、Toolkit 导入、`strip_pilots.py` 和 `batch46_roundtrip.py`，重新载入 Mod 后打包。使用 `campaign_air.py review <ZZ_1.dat>` 生成来源、成品、导出、回读的多视图检查与各级 LOD 报告。FBX 回读依次为 B-21 8403 面、起落架 6234 面，F-47 26135 面、起落架 6397 面，MH-X 30186 面。机身和起落架尺寸偏差小于 0.005 m，均未检出同向重复面或退化面。MH-X 个别斜角有零星近深度像素。转动净空、远近切换和实战闪烁仍需游戏内观察。
+
+军械库观察到 F-47 CAP 的无尾机体和放下的起落架，武器栏显示 6 枚 AIM-120D 和 2 枚 AIM-9X。F-15SE STRIKE 以 F-15E 外观显示。B-21 RAIDER 已出现在列表，本次未观察其三维展示及 MH-X 展示。F-47 和 B-21 的列表缩略图仍沿用供体。尚未在战斗中验证起落架隐藏、旋翼转动、挂载消耗和补给。
+
 ## 新模型的独立贴图与表面重叠
 
 自 CN001 直-20 起，每个模型单独制作贴图。旧版国家图集保留给既有资产重建。机号、标识、

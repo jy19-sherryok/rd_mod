@@ -90,6 +90,8 @@ function commandLibrary(createNew) {
     const label = createNew ? "在" + selected().name + "新建" : "套用至" + current().name;
     const escorts = presets.filter(p => p.convoyId === focus.id);
     const related = focus.convoyId ? [tree.byId.get(focus.convoyId)] : escorts;
+    const wings = focus.airWingId ? [tree.byId.get(focus.airWingId)] :
+      presets.filter(p => p.airWingId === focus.id);
     const canDelete = !focus.virtual && !escorts.length && (!focus.parentId || tree.direct(tree.byId.get(focus.parentId)).length > 1);
     const amount = (u, i, type) => focus.virtual ? fmt(u.count) :
       `<input type="number" min="1" max="9999" value="${u.count}" data-index="${i}" data-bucket="${type}"
@@ -103,6 +105,8 @@ function commandLibrary(createNew) {
       ${hullView(view)}
       ${related.length ? '<div class="cmd-path">独立' + (focus.convoyId ? '船团' : '舰队') + ' · ' +
         related.map(p => `<button data-node="${p.id}">${esc(p.name)}</button>`).join(" ") + '</div>' : ""}
+      ${wings.length ? '<div class="cmd-path">' + (focus.airWingId ? '舰载机群' : '所属母舰') + ' · ' +
+        wings.map(p => `<button data-node="${p.id}">${esc(p.name)}</button>`).join(" ") + '</div>' : ""}
       <p>${esc(view.notes)}</p><small>${esc(profileLine(view))}</small>
       <div class="cmd-actions"><button data-apply="${focus.id}" class="primary">${esc(label)}${focus.virtual ? " · 合为一棋" : ""}</button>
       ${canDelete ? '<button class="danger" data-drop="' + focus.id + '">删除模板</button>' : ""}</div>
@@ -125,11 +129,12 @@ function commandLibrary(createNew) {
     const planned = $("cmd-plans").checked, visible = new Set(), matches = new Set();
     const ships = $("cmd-ships").checked;
     const convoys = new Set(presets.map(p => p.convoyId).filter(Boolean));
+    const wings = new Set(presets.map(p => p.airWingId).filter(Boolean));
     const filtering = planned || ships || query.value.trim();
     for (const p of presets) {
       if (country && country !== (p.nation || "custom")) continue;
       if (planned && !p.plannedUnits?.length) continue;
-      if (ships && !p.strategicHull && !convoys.has(p.id)) continue;
+      if (ships && p.category !== "fleet" && !convoys.has(p.id) && !trail(p).some(a => wings.has(a.id))) continue;
       const text = normalizeSearch([p.name, p.id, p.role, p.notes, p.strategicHull?.name, ...p.units.map(u =>
         [u.unit, u.unitId, u.transportId].join(" ")), ...(p.plannedUnits || []).map(u => u.code+" "+u.name)].join(" "));
       if (!words.every(w => text.includes(w))) continue;

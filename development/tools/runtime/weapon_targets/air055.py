@@ -7,7 +7,9 @@ from weapon_targets.weapon_icons import names
 
 # HP, all faces, air optics, stealth. Other transports, UAVs and FPVs retain their own roles.
 GROUPS={
- (15,2,900,3):'J-36 J-50',
+ (15,2,900,3):'J-36 J-50 F-47',
+ (15,2,300,3):'B-21',
+ (13,1,450,2):'F-15SE',
  (13,1,450,3):'J-20 J-20A F-22A',
  (13,1,450,1):'J-11B J-15 J-15T J-16 Su-35 J-16D J-15D F-15E F-15EX F/A-18E/F EA-18G',
  (12,1,450,2.5):'J-35A J-35 F-35A F-35B F-35C',
@@ -45,7 +47,10 @@ def apply(data,r,stage):
     info=r['air055']=dict(airframes=[],defence=[],sead=[])
     labels=names(stage)
     changed={}
-    for card in r['china']['cards']+r['strait']['cards']:
+    from weapon_targets.campaign_cards import SUPPORT
+    extra = [dict(unit=r['landing']['support'][code], name=name, role='AIR')
+             for _,code,name,*_ in SUPPORT if code in ('F47CAP','B21','F15SE')]
+    for card in r['china']['cards']+r['strait']['cards']+extra:
         uid=card['unit']
         unit=d.read(uid)
         m=dict(unit['Modules'])
@@ -112,7 +117,7 @@ def verify(before,pre_ew,final,r,stage):
         assert mod(d,uid,'Visibility')['UnitStealthBonus']==stealth
     assert mod(d,20614,'ScannerConfiguration')['OpticalStrengthAltitude']==900
     assert Counter((hp,ar) for _,_,hp,ar,_,_ in tiers['airframes'] if hp)=={
-        (10,0):2,(12,1):50,(13,1):65,(15,2):26}
+        (10,0):2,(12,1):50,(13,1):66,(15,2):28}
     assert all((hp,ar)==(15,2) for _,name,hp,ar,_,_ in tiers['airframes']
                if name.split()[0] in ('J-36','J-50','H-6K','H-6J','H-6N','B-52H','B-1B','B-2A'))
     labels=names(stage)

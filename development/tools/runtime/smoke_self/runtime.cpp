@@ -1291,7 +1291,7 @@ void __cdecl execute(unsigned action, PropertyList32* ids, unsigned queued) {
         if(action==kQuery && pose.unit)
             if(const auto* spec=rd::salvo::profile(pose.descriptor))
                 published_salvo[id]=rd::fpv::live::stock(pose.unit,spec->stock);
-        if(action==kQuery && (rd::airdrop::carrier(pose.descriptor)||rd::naval::is(pose.unit,rd::weapon_targets::data::landing_ship)
+        if(action==kQuery && (rd::airdrop::carrier(pose.descriptor)||rd::naval::dual_deck(pose.unit)
             ||rd::naval::is(pose.unit,rd::weapon_targets::data::lst_ship)||rd::naval::is(pose.unit,rd::weapon_targets::data::zubr_ship)))
             rd::airdrop::published[id]=pose.entity;
 #endif

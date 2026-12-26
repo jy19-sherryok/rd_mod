@@ -422,7 +422,8 @@ class CampaignTests(unittest.TestCase):
         files[tp.GFX] = tp.gameplay(base.get(tp.GFX))
         original = next(g for g in template()["groups"] if g["template"] == "152")
         convoys = [g for g in read_designs() if g["category"] == "swim"]
-        self.assertEqual(len(convoys), 4)
+        self.assertEqual(len(convoys), 6)
+        self.assertEqual({g["nation"] for g in convoys}, {"CHI", "US"})
         movement = {"swim": [1, 2], "amphibious": [1], "ground": [1], "helicopter": [3]}
         variants = [dict(original, id="dual_" + cat, category=cat, transport=dict(original["transport"], mode="dual"))
                     for cat in movement]

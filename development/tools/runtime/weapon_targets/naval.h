@@ -86,6 +86,7 @@ inline bool is(void* u,const data::Guid& id) {
     const auto* d=field<const unsigned char*>(u,0x28);
     return d&&!std::memcmp(d+0xc,id.data(),id.size());
 }
+inline bool dual_deck(void* u){return is(u,data::landing_ship)||is(u,data::san_ship);}
 inline const DeckPair* carrier(void* ship){
     return physical_deck(ship,is);
 }
@@ -110,7 +111,8 @@ inline Float3 socket_position(void* base,bool front=false) {
     at<Transform>(0xb50580)(base,matrix);
     auto* ship=lookup(field<unsigned>(base,8));
     const auto* socket=is(ship,data::lst_ship)?lst_pad:is(ship,data::orca_ship)?orca_pad:
-        is(ship,data::landing_ship)?(front?forward_pad:aft_pad):data::deck_xyz;
+        is(ship,data::san_ship)?(front?san_front:san_aft):
+        dual_deck(ship)?(front?forward_pad:aft_pad):data::deck_xyz;
     return deck_point(field<Float3>(base,0x30),matrix,socket);
 }
 inline bool __cdecl rendezvous(const unsigned* carrier,const unsigned* rider,Float3* hold,Float3* land,float range){
@@ -300,7 +302,7 @@ struct Carrier:Deck {
     Deck front;
     bool send_front=false;
     unsigned requested=0;
-    bool forward_free() const{return free_forward(is(ship,data::landing_ship),front.cargo);}
+    bool forward_free() const{return free_forward(dual_deck(ship),front.cargo);}
     bool aboard() const{
         if(!front.passenger||lookup(front.cargo)!=front.passenger||!helicopter(front.passenger))return false;
         auto* rider=module_by_vtable(front.passenger,0x19be678);
@@ -340,8 +342,8 @@ struct Carrier:Deck {
         }
         // Only the paired purchase gets a second aircraft. A bare hull
         // recovering its first visitor never produces a free helicopter.
-        if(first&&is(heli,data::landing_heli)){
-            auto* desc=rd::fpv::native::find_descriptor(data::landing_heli);
+        if(first&&(is(heli,data::landing_heli)||is(heli,data::san_heli))){
+            auto* desc=rd::fpv::native::find_descriptor(is(heli,data::san_heli)?data::san_heli:data::landing_heli);
             auto* carrier_desc=field<void*>(ship,0x28);
             auto* base=module_by_vtable(ship,0x19a1184);
             if(!desc||!base)return;
@@ -392,7 +394,7 @@ public:
     template<class Fn> void visit_landing(Fn visit) const {
         for(const auto& [id,deck]:decks){
             UnitPose p{};
-            if(lookup(id)==deck.ship&&(is(deck.ship,data::landing_ship)||is(deck.ship,data::lst_ship))&&resolve_entity(id,p,false))visit(p);
+            if(lookup(id)==deck.ship&&(dual_deck(deck.ship)||is(deck.ship,data::lst_ship))&&resolve_entity(id,p,false))visit(p);
         }
     }
     void reset(){decks.clear();last=~0u;}
@@ -584,7 +586,7 @@ public:
                 if(log)log("naval: carrier=%08x tick=%u",id,tick);
             }
             stopped(id,deck,tick);
-            if(is(pose.unit,data::landing_ship)){
+            if(dual_deck(pose.unit)){
                 deck.launch_front(id,tick,log);
                 deck.park(pose,tick,first,log);
                 deck.front.update(pose,tick,log,true);

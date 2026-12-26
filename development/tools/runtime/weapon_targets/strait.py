@@ -800,7 +800,10 @@ def verify(d,r,stage):
             assert any(t['id']==uid and 'FPV' in t['tags'] for t in r['ammo_tags']['targets'])
         if c['rides']:
             extra=[v['unit'] for v in rows if v['code']=='US010' and v['index']] if 'US010' in c['rides'] else []
-            assert choices[uid]==[first[k] for k in c['rides']]+extra
+            from weapon_targets.campaign_cards import SOF
+            if uid in SOF:
+                extra.append(r['landing']['support']['MHX'])
+            assert choices[uid]==[first[k] for k in c['rides']]+extra, uid
             assert c['name'].endswith(" '10" if c['nation']=='SA' else " '20")
         if c['visual'] and isinstance(c['visual'],str):
             tid=appearance(d,mods['ApparenceModel'])

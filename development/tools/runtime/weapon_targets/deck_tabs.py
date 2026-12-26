@@ -146,5 +146,6 @@ def verify(before, after, report):
                 assert any(x.get('PorteeMaximaleHA', 0) > 0 for x in weapons(b, i)), i
             if 'AttacheAeroport' in dict(row.get('Modules', [])):
                 original=next((c['branch'] for c in report.get('strait',{}).get('cards',[]) if c['unit']==i),None)
+                original = original or i in report.get('landing', {}).get('support', {}).values()
                 assert (AA if tab in (REC, SUP) and not original else tab) == a.read(i)['Factory'], i
     return changed

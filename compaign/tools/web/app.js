@@ -816,6 +816,7 @@ function create(kind, preset = null) {
           ai: { mode: null, targets: [], purchases: [] },
           category: "ground",
           ...Object.fromEntries(statKeys.map((k) => [k, null])),
+          visionRange: 1, defaultVisibilityLevel: 1,
           health: 3,
           maxHealth: 3,
           minUnitPercent: null,

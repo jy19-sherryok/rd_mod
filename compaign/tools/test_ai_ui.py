@@ -451,16 +451,16 @@ def exercise_command(page, origin, path):
     loc = page.locator
     loc("#status").filter(has_text="已保存").wait_for(timeout=12000)
     loc('[data-do="formationCommand"]').click()
-    assert loc(".cmd-stats b").all_text_contents() == ["189", "92", "13,245", "0"]
+    assert loc(".cmd-stats b").all_text_contents() == ["201", "99", "14,880", "0"]
     assert loc(".cmd-sub").count() == 9
     loc("#cmd-search").fill("ZUBR")
     assert loc("#cmd-tree .cmd-node:not([aria-expanded])").count() == 3
     loc("#cmd-search").fill("F-47")
     assert loc("#cmd-tree .active").get_attribute("data-node") == "US-FW3"
     before = loc(".cmd-stats b").all_text_contents()
-    loc('[data-bucket="plannedUnits"]').fill("3")
-    loc('[data-bucket="plannedUnits"]').press("Tab")
-    assert loc(".cmd-stats b").all_text_contents() == before[:3] + ["750"]
+    loc('[data-bucket="units"][data-index="2"]').fill("3")
+    loc('[data-bucket="units"][data-index="2"]').press("Tab")
+    assert loc(".cmd-stats b").all_text_contents() == ["11", before[1], f"{int(before[2].replace(chr(44), ''))+250:,}", "0"]
     loc("#cmd-search").fill("")
     loc("#cmd-nation").select_option("TW")
     loc("#cmd-tree [data-node=TW-ART21]").click()
@@ -469,6 +469,8 @@ def exercise_command(page, origin, path):
     loc("#cmd-ships").check()
     loc("#cmd-tree [data-node=CN-LHD75]").click()
     assert "战略舰体" in loc("#cmd-detail").inner_text()
+    loc("#cmd-detail [data-node=CN-LHA75]").click()
+    loc("#cmd-detail [data-node=CN-LHD75]").click()
     loc("#cmd-detail [data-node=CN-GA74-LIFT]").click()
     assert "TYPE 054A" in loc("#cmd-detail").inner_text()
     loc("#cmd-detail [data-node=CN-LHD75]").click()
@@ -476,7 +478,7 @@ def exercise_command(page, origin, path):
     loc('[data-do="formationCommand"]').click()
     loc("#cmd-nation").select_option("US")
     loc("#cmd-detail [data-apply=US-MD1]").click()
-    assert "13,245" in loc("#total-points").inner_text()
+    assert "14,880" in loc("#total-points").inner_text()
     loc('[data-do="save"]').click()
     loc("#status").filter(has_text="已保存").wait_for()
     data = json.loads(path.read_bytes())
@@ -484,10 +486,10 @@ def exercise_command(page, origin, path):
     ship = data["groups"][-2]
     assert ship["strategicHull"] == {"name": "075型两栖攻击舰", "count": 1}
     assert {u["unitId"] for u in ship["units"]} == {139408, 141187, 141204}
-    assert len(data["groups"][-1]["units"]) == 35
+    assert len(data["groups"][-1]["units"]) == 40
     templates = {p["id"]: p for p in data["formationTemplates"]}
     assert templates["US-MD1"]["units"] == []
-    assert templates["US-FW3"]["plannedUnits"][0]["count"] == 3
+    assert templates["US-FW3"]["units"][2]["count"] == 3
 
 
 def main():

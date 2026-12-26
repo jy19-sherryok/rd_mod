@@ -147,6 +147,7 @@ static void test_deck_turn(){
         }
     }
     assert(std::fabs(orca_pad[0]+4384.35f)<.1f && std::fabs(orca_pad[2]-1004.23f)<.1f);
+    assert(deck_pairs[4].ship==data::san_ship && deck_pairs[4].heli==data::san_heli);
     assert(deck_pairs[2].solo==data::orca_ship && deck_pairs[2].heli==data::orca_heli);
     const Rotation deck{1,0,0,0};
     for(float angle:{0.f,.8f,-1.57f,3.14159f,3.14160f,5.5f,6.283185f}){
@@ -456,8 +457,8 @@ int main(){
         if(!data::zbl_command_units.empty()) {
 #ifdef RD_CHI46
             static_assert(std::size(data::ground_cruise)==5);
-            static_assert(data::naval_visitors.size()==10+11 && data::landing_loads.size()==2);
-            static_assert(data::air_count==7 && data::cargo_catalog.size()==9);
+            static_assert(data::naval_visitors.size()==10+11 && data::landing_loads.size()==5 && data::us_first==2);
+            static_assert(data::air_count==7 && data::cargo_catalog.size()==12);
             assert(data::chi_land_units.size()==107+5+164 && data::chi_naval_units.size()==8+19);
             for(unsigned i=2;i<data::air_count;++i){
                 const auto& cargo=data::cargo_catalog[i];

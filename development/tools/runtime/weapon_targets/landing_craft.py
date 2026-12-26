@@ -136,27 +136,39 @@ def extend(e,r,mods,company,cp,sel,make,marker,name,visual):
     live=make(YUQING,'ZUBR_Sea',m,cm,**attrs)
     card=make(20289,'ZUBR',main,mc,1280,AliasName='ZUBR',HitRollECMModifier=0.,**attrs)
     info['zubr']=dict(main=card['ref'],ship=live['ref'],**payload)
+    from weapon_targets import campaign_cards
+    campaign_cards.extend(e, r, mods, company, cp, sel, make, marker, name)
     info['swimmers']=[i for i in range(len(d.o)) if d.cls(i)=='TUniteAuSolDescriptor'
                       and d.read(i).get('UnitMovingType') in (7,8) and 'Transportable' in mods(i)]
 
 
 def finish(e,r,cards,deployed):
     serial,cat=(r['c625'][k] for k in ('serializer','catalog'))
-    ids=e.db.read(serial)['PactUnitIds']
     cards.sort(key=lambda x:x['serializer_id'])
-    assert not set(dict(ids)).intersection(x['serializer_id'] for x in cards)
-    e.patch(serial,PactUnitIds=ids+[[x['serializer_id'],e.ref(x['unit'])] for x in cards])
+    for field, red in [('PactUnitIds', True), ('OtanUnitIds', False)]:
+        ids=e.db.read(serial)[field]
+        extra=[[x['serializer_id'],e.ref(x['unit'])] for x in cards if (x['serializer_id']<1500)==red]
+        assert not set(dict(ids)).intersection(dict(extra))
+        e.patch(serial, **{field:ids+extra})
     rows=e.db.read(cat)['PlayableUnits']
     last=r['landing']['cards'][-1]['unit']
     pos=rows.index(e.ref(last))+1
     e.patch(cat,PlayableUnits=rows[:pos]+[e.ref(x['unit']) for x in cards]+rows[pos:])
     r['landing']['cards'].extend(cards)
-    return export_units(e.finish()[0],deployed)
+    from weapon_targets.aps import APSEditor
+    from weapon_targets.strait import _clean
+    clean=APSEditor(e.finish()[0])
+    from weapon_targets import campaign_cards
+    campaign_cards.appearances(clean, r['landing'])
+    _clean(clean,{x['unit']:{'UpgradeRequire'} for x in cards if 'UpgradeRequire' in clean.db.read(x['unit'])})
+    return export_units(clean.finish()[0],deployed)
 
 
 def header(info,guid):
     swimmers=info['swimmers']
-    return [f'inline const Guid {k}_{field}{guid(i)};' for k in ('lst','zubr') for field,i in info[k].items()]+[
+    return [f'inline const Guid {k}_{field}{guid(i)};' for k in ('lst','zubr','san') for field,i in info[k].items()]+[
+        f'inline const Guid us_barge{guid(info["us_barge"])}, us_swimmer{guid(info["us_swimmer"])}, us_lcm{guid(info["lcm"])};',
+        f'inline constexpr unsigned us_fare={info["lcm_fare"]}, us_first={len(info["tickets"])};',
         'inline const std::array<Guid,'+str(len(swimmers))+'> zubr_swimmers{{'+
         ','.join('Guid'+guid(i) for i in swimmers)+'}};']
 
@@ -164,6 +176,9 @@ def header(info,guid):
 def verify(d,info):
     def mod(i,k):
         return d.read(body(d,dict(d.read(i)['Modules'])[k]))
+    from weapon_targets import campaign_cards
+    campaign_cards.verify(d, info)
+    campaign_cards.verify_air(d, info)
     verify_route(d,info['lst'])
     assert info['replaced'] and set(t['unit'] for t in info['tickets'] if not t['amphibious'])<=set(info['replaced'])
     for i in info['replaced']:

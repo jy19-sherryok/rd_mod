@@ -30,7 +30,7 @@ SKINS['SRIOT']=ART/'SRIOT_paint.png'
 SKINS.update({key:ART/(key+'_paint.png') for key in chi46.KEYS})
 SKINS['APRON']=ART/'APRON_paint.png'
 SKINS['ZCHUTE']=ART/'ZCHUTE_paint.png'
-SKINS.update({k:ART/(k+'_paint.png') for k in ('YEMA726','ZUBR','LST072','BOW072','HEXBASE')})
+SKINS.update({k:ART/(k+'_paint.png') for k in ('YEMA726','ZUBR','LST072','BOW072','HEXBASE','B21','LGB21','F47','LGF47','MHX')})
 from weapon_targets.strait import KEYS as STRAIT_MESHES
 SKINS.update({key:ART/(key+'_paint.png') for key in STRAIT_MESHES})
 AIR = r'\units\chi\avions\000000'
@@ -136,7 +136,7 @@ def sources():
     files.extend([SOURCE.parent.parent/'parachute.zip',ROOT/'development/tools/model_probe/prepare_parachute.py'])
     files.extend(photo_path(c['photo']) for c in plan()[1])
     files += [ROOT/'development/tools/model_probe'/p for p in
-              ('prepare_wz8.py','prepare_showroom.py','prepare_wings.py','prepare_gj11.py','gj11_finish.py',
+              ('campaign_air.py','prepare_wz8.py','prepare_showroom.py','prepare_wings.py','prepare_gj11.py','gj11_finish.py',
                'prepare_cm502_art.py','prepare_y20.py','y20_livery.py')]
     for key,texture in SKINS.items():
         files.extend([texture, ART/(key+'.fbx'), DIST.parent/f'assets/meshes/xju9_{key.lower()}_chi.fbx',

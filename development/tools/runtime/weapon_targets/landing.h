@@ -178,7 +178,7 @@ inline void* launch(const UnitPose& p,const air::Load& load,Float3 point,Float3 
     if(n>=wt::landing_loads.size())return nullptr;
     auto* unit=factory::find_descriptor(wt::landing_loads[n]);
     const bool swimming=wt::cargo_catalog[load.item].amphibious;
-    auto* boat=swimming?nullptr:factory::find_descriptor(wt::landing_boat);
+    auto* boat=swimming?nullptr:factory::find_descriptor(n>=wt::us_first?wt::us_lcm:wt::landing_boat);
     if(!unit||(!swimming&&!boat))return nullptr;
     UnitPose src=p;src.hull_forward=direction;
     void* passenger=air::create(src,point,unit,nullptr,boat,load.training);
@@ -286,7 +286,7 @@ inline void update(const UnitPose& p,unsigned tick){
     if(previous!=h.ramp.step&&log_event)log_event("landing: gate ship=%08x step=%u tick=%u stationary=%u",
                                                   p.entity,h.ramp.step,tick,stopped?1u:0u);
     h.visible=rd::fpv::live::link_visible(p);
-    if(!h.view||lookup(h.gate)!=h.view){
+    if(!naval::is(p.unit,wt::san_ship)&&(!h.view||lookup(h.gate)!=h.view)){
         h.view=air::marker(p,naval::marker_view(point,false),front?wt::lst_gate:wt::landing_gate);
         h.gate=h.view?field<unsigned>(h.view,0x20):~0u;
         if(log_event)log_event("landing: gate view=%08x ship=%08x",h.gate,p.entity);
@@ -304,7 +304,9 @@ inline void update(const UnitPose& p,unsigned tick){
     }
     const auto load=h.cargo.front();
     const bool swims=wt::cargo_catalog[load.item].amphibious;
-    auto* view=air::marker(p,point,swims?wt::landing_swimmer:wt::landing_barge);
+    const bool us=load.item-wt::air_count>=wt::us_first;
+    auto* view=air::marker(p,point,us?(swims?wt::us_swimmer:wt::us_barge):
+                                      (swims?wt::landing_swimmer:wt::landing_barge));
     if(!view){h.ramp.cancel();return;}
     const unsigned id=field<unsigned>(view,0x20);
     auto* location=factory::module_by_vtable(view,0x19a1184);
