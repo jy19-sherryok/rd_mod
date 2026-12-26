@@ -125,14 +125,14 @@ def deploy(action):
     assert routing['ndf_sha256']==report['ndf_sha256'] and routing['dll_sha256']==deck.digest(air/'air_command.wrgp.dll')
     transports=sum(c['branch']=='AIRBORNE' and c['role']=='TRANSPORT_PLANE'
                    for c in report.get('strait',{}).get('cards',[]))
-    assert 'airborne-category' in report['components'] and routing['airborne']==1+transports
+    assert 'airborne-category' in report['components'] and routing['airborne']==1+transports+2
     metadata=dict(schema=1,feature='weapon-targets',version=report['version'],record='missile.md',
                   categories=report['categories'],fpv_role=38,combat_tested=False,ammo_tags=report['ammo_tags'],
                   components=report.get('components',[]),top_attack=report.get('missile'),
                   loitering=report.get('loitering'),c625=report.get('c625'),
                   artillery_fx=report['artillery_fx'],bomb_fx=report['bomb_fx'],
                   china=report.get('china'),deck_tabs=report.get('deck_tabs'),
-                  naval=report['naval'],fleet=report['fleet'],fpv_control=report['fpv_control'],sx250_aura=report['sx250_aura'],
+                  naval=report['naval'],fleet=report['fleet'],lift=report['lift'],fpv_control=report['fpv_control'],sx250_aura=report['sx250_aura'],
                   ew_balance={k:v for k,v in report.get('ew_balance',{}).items() if k!='variants'},
                   full_salvo=report['full_salvo'],infantry_fire=report['infantry_fire'],cruise=report['cruise'],
                   infantry_armor=report['infantry_armor'],ground055=report['ground055'],air055=report['air055'],

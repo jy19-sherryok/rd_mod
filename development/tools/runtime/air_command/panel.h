@@ -23,11 +23,11 @@ struct Panel {
     bool dirty=false;
     std::array<void*,bank_count> buttons{};
     void* standby[2]{};
-    void* rows[3]{};
+    void* rows[5]{};
     bool expanded=false,refresh=false;
     rd::standby::Snapshot snapshot{};
     Receipt receipt;
-    void* views[9]{};
+    void* views[15]{};
 };
 inline std::map<void*,Panel> panels;
 inline void __fastcall clicked(void* self,void*,void*,unsigned action) {
@@ -58,8 +58,8 @@ inline void __fastcall receipt_click(Receipt* self,void*,void* view,unsigned,uns
     auto& panel=*self->panel;
     const auto& data=panel.snapshot;
     if(mouse!=2||!panel.expanded||!data.refund)return;
-    for(unsigned i=0;i<data.size&&i<9;++i)if(panel.views[i]==view){
-        data.refund(field<void*>(panel.root,0xc0),data.cards[i].pack.unit,data.revision);
+    for(unsigned i=0;i<data.size&&i<15;++i)if(panel.views[i]==view){
+        data.refund(field<void*>(panel.root,0xc0),data.cards[i].item,data.revision);
         break;
     }
 }
@@ -113,7 +113,7 @@ inline void refresh_standby(Panel& panel){
     panel.receipt={receipt_vtable,&panel};
     std::fill(std::begin(panel.views),std::end(panel.views),nullptr);
     // These display-only rows never enter the airport's aircraft list.
-    for(unsigned i=0;panel.expanded && i<data.size && i<9;++i){
+    for(unsigned i=0;panel.expanded && i<data.size && i<15;++i){
         auto& c=data.cards[i];
         void* mem=allocate(0x6b0);
         if(!mem)break;

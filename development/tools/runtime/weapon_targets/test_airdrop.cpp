@@ -6,6 +6,22 @@ using namespace rd::airdrop;
 
 int main(){
     using namespace rd::landing;
+    for(unsigned i=0;i<6;++i){
+        Basket b;
+        for(unsigned n=0;n<12;++n)assert(b.add({7,~0u,2,0,10,Bay::Vehicle},12,500));
+        b.paid=b.cost;
+        const unsigned counts[]={6,2,7,2,6,10};
+        assert(b.take_ready(false,lift_capacity(i)).size()==counts[i]);
+        assert(b.count(7)+b.sold(7,2)==12);
+    }
+    Basket shared;
+    assert(shared.add({20,~0u,2,0,55,Bay::Landing},1,200));
+    assert(!shared.add({20,~0u,2,0,55,Bay::Landing},1,200));
+    assert(shared.refund(20,1)&&shared.reserved(20,2)==0);
+    assert(shared.add({20,~0u,2,0,55,Bay::Landing},1,200));
+    shared.paid=shared.cost;
+    assert(shared.take_ready(true).size()==1 && shared.sold(20,2)==1);
+    assert(!shared.add({20,~0u,2,0,55,Bay::Landing},1,200));
     static_assert(can_park(2,false)&&!can_park(3,false)&&can_park(3,true)&&!can_park(4,true));
     for(unsigned mask=0;mask<16;++mask){
         unsigned left=0,wet=0;

@@ -32,15 +32,67 @@ inline bool apply_edit(Basket& b,const mp::Action& a){
     return b.add({a.item,ride,a.rank,spec.priority,a.cost,bay},a.stock,~0u);
 }
 inline std::array<standby::Pack,wt::cargo_catalog.size()> packs{};
-static_assert(wt::air_count<=9 && wt::cargo_catalog.size()-wt::air_count<=9 && sizeof(standby::Pack)==16);
+static_assert(wt::air_count<=15 && wt::cargo_catalog.size()-wt::air_count<=15 && sizeof(standby::Pack)==16);
 inline unsigned revision=1;
 inline unsigned selected_plane=~0u;
-inline bool carrier(const void* desc){return rd::salvo::matches(desc,wt::airlift_plane);}
+inline unsigned lift_index(const void* desc){
+    if(desc)for(unsigned i=0;i<std::size(wt::lift_planes);++i)
+        if(rd::salvo::matches(desc,wt::lift_planes[i]))return i;
+    return ~0u;
+}
+inline bool carrier(const void* desc){return lift_index(desc)!=~0u;}
+inline const char* lift_title(const void* desc){
+    constexpr const char* names[]={"Y-20","C-130J-30","C-17A","C-130H","Y-20 (82nd)","C-5M"};
+    const auto i=lift_index(desc);
+    return i<std::size(names)?names[i]:"";
+}
 inline bool ship_card(const void* desc){return rd::salvo::matches(desc,wt::landing_main)||rd::salvo::matches(desc,wt::lst_main)||rd::salvo::matches(desc,wt::san_main);}
 inline unsigned cargo(const void* desc){
-    if(desc)for(unsigned i=0;i<wt::cargo_catalog.size();++i)
+    if(desc)for(unsigned i=0;i<wt::shared_start;++i)
         if(rd::salvo::matches(desc,wt::cargo_catalog[i].guid))return i;
     return ~0u;
+}
+// The naval tab displays the same native pack as the land tab. Never
+// duplicate a strategic limitation or treat the infantry ride as a barge.
+inline unsigned shared_item(const void* pack){
+    const auto& p=*static_cast<const standby::Pack*>(pack);
+    if(!p.unit || p.secondary)return ~0u;
+    for(unsigned i=wt::shared_start;i<wt::cargo_catalog.size();++i){
+        if(!rd::salvo::matches(p.unit,wt::cargo_catalog[i].guid))continue;
+        if(p.transport ? rd::salvo::matches(p.transport,wt::paired_rides[i]) :
+                         wt::paired_rides[i]==wt::Guid{})return i;
+    }
+    return ~0u;
+}
+struct MenuPass {bool naval=false,china=false,us=false;};
+inline thread_local MenuPass pass;
+inline bool mirrored(const void* pack){
+    if(!pass.naval)return false;
+    const auto i=shared_item(pack);
+    return i!=~0u && (i<wt::shared_start+3?pass.china:pass.us);
+}
+// 11DB74A supplies the local pack vector at EBP-A0, its menu at EBP-20.
+inline void* __cdecl list_packs(void* out,void* pool){
+    auto* result=at<void* (__cdecl*)(void*,void*)>(0xbc3030)(out,pool);
+    auto* menu=field<void*>(out,0x80);
+    pass={menu && field<unsigned>(menu,0x12c)==12,false,false};
+    if(!pass.naval)return result;
+    auto* entries=field<const standby::Pack*>(out,8);
+    unsigned count=field<unsigned>(out,12);
+    if(entries && count<=65536)for(unsigned i=0;i<count;++i){
+        auto* desc=entries[i].unit;
+        if(!desc)continue;
+        if(rd::salvo::matches(desc,wt::san_main))pass.us=true;
+        if(rd::salvo::matches(desc,wt::landing_main)||rd::salvo::matches(desc,wt::lst_main))pass.china=true;
+    }
+    return result;
+}
+inline unsigned __fastcall pack_tab(void* pack,void*){
+    return mirrored(pack)?12u:at<unsigned (__thiscall*)(void*)>(0xbccd60)(pack);
+}
+inline unsigned choice(void* menu,void* pack){
+    return field<unsigned>(menu,0x12c)==12 && shared_item(pack)!=~0u ?
+        shared_item(pack):cargo(field<void*>(pack));
 }
 inline unsigned price(void* pack){
     return at<unsigned (__thiscall*)(void*,unsigned)>(0xbcce70)(pack,field<unsigned>(reinterpret_cast<void*>(0x202635c)));
@@ -100,9 +152,16 @@ inline void refresh_rank(void* menu,unsigned item,unsigned rank,unsigned total){
 inline bool __fastcall choose(void* menu,void*,int rank,unsigned* vet,unsigned* stock){
     const auto original=at<bool (__thiscall*)(void*,int,unsigned*,unsigned*)>(0x11dbff0);
     auto* pack=static_cast<unsigned char*>(menu)+0x150;
-    const auto item=cargo(field<void*>(pack));
+    const auto item=choice(menu,pack);
     const bool ok=original(menu,rank,vet,stock);
     if(item==~0u){
+        const auto shared=shared_item(pack);
+        if(ok && shared!=~0u && vet && stock){
+            std::lock_guard<std::recursive_mutex> lock(gate);
+            const auto debit=basket.reserved(shared,*vet)+basket.sold(shared,*vet);
+            *stock-=std::min(*stock,debit);
+            if(!*stock)return false;
+        }
         if(ok && (carrier(field<void*>(pack))||ship_card(field<void*>(pack)))){
             std::lock_guard<std::recursive_mutex> lock(gate);
             if(basket.pending()+price(pack)>balance(menu))return false;
@@ -125,7 +184,9 @@ inline bool __fastcall choose(void* menu,void*,int rank,unsigned* vet,unsigned* 
     auto* attachment=field<void*>(pack,4);
     const bool sea=item>=wt::air_count;
     const bool us=sea&&item-wt::air_count>=wt::us_first;
-    if(sea&&attachment&&(c.amphibious||!rd::salvo::matches(attachment,us?wt::us_lcm:wt::landing_boat)))return false;
+    if(wt::paired_rides[item]!=wt::Guid{}){
+        if(!attachment || !rd::salvo::matches(attachment,wt::paired_rides[item]))return false;
+    }else if(sea&&attachment&&(c.amphibious||!rd::salvo::matches(attachment,us?wt::us_lcm:wt::landing_boat)))return false;
     unsigned cost=price(pack);
     if(sea&&!attachment&&!c.amphibious)cost+=us?wt::us_fare:wt::landing_fare;
     const auto points=balance(menu);
@@ -141,11 +202,10 @@ inline bool __fastcall choose(void* menu,void*,int rank,unsigned* vet,unsigned* 
 }
 // Same phase check as the airport's right-button callback at 11CA599.
 // A paused battle still has a combat phase. Never infer this from tick or time.
-inline bool __cdecl refund(void* context,void* descriptor,unsigned expected){
+inline bool __cdecl refund(void* context,unsigned item,unsigned expected){
     std::lock_guard<std::recursive_mutex> lock(gate);
     if(!context||expected!=revision)return false;
-    const auto item=cargo(descriptor);
-    if(item==~0u)return false;
+    if(item>=wt::cargo_catalog.size())return false;
     auto* session=at<void* (__thiscall*)(void*)>(0x93db30)(context);
     if(!session)return false;
     auto* state=at<void* (__thiscall*)(void*)>(0x56ba30)(session);
@@ -159,11 +219,11 @@ inline bool __cdecl refund(void* context,void* descriptor,unsigned expected){
 }
 inline void __fastcall undo(void* menu,void*,int rank,unsigned count){
     auto* pack=static_cast<unsigned char*>(menu)+0x150;
-    auto item=cargo(field<void*>(pack));
+    auto item=choice(menu,pack);
     {
         std::lock_guard<std::recursive_mutex> lock(gate);
         if(item!=~0u){
-            if(!refund(field<void*>(menu,0x138),field<void*>(pack),revision))return;
+            if(!refund(field<void*>(menu,0x138),item,revision))return;
             unsigned vet=0,stock=0;
             if(at<bool (__thiscall*)(void*,int,unsigned*,unsigned*)>(0x11dbff0)(menu,rank,&vet,&stock))
                 refresh_rank(menu,item,vet,stock);
@@ -177,12 +237,13 @@ inline void __fastcall undo(void* menu,void*,int rank,unsigned count){
 // Adjust display queries only. choose() must still read the unmodified total.
 inline unsigned __fastcall display_count(void* pool,void*,void* pack,unsigned available){
     auto n=at<unsigned (__thiscall*)(void*,void*,unsigned)>(0x1330910)(pool,pack,available);
-    const auto i=cargo(field<void*>(pack)), rank=field<unsigned>(pack,12);
+    const auto normal=cargo(field<void*>(pack)), rank=field<unsigned>(pack,12);
+    const auto i=normal==~0u?shared_item(pack):normal;
     if(i==~0u||rank>4)return n;
     std::lock_guard<std::recursive_mutex> lock(gate);
     return n+basket.reserved(i,rank)+(available?basket.sold(i,rank):0);
 }
-struct Card {unsigned version=0;void* descriptor=nullptr;};
+struct Card {unsigned version=0;void* descriptor=nullptr;unsigned item=~0u;};
 inline std::map<void*,Card> cards;
 inline void* __fastcall make_card(void* self,void*,void* style,void* context,void* pack,float scale){
     auto* card=at<void* (__thiscall*)(void*,void*,void*,void*,float)>(0x1200940)(self,style,context,pack,scale);
@@ -190,7 +251,8 @@ inline void* __fastcall make_card(void* self,void*,void* style,void* context,voi
         std::lock_guard<std::recursive_mutex> lock(gate);
         void* desc=field<void*>(pack);
         void* view=static_cast<unsigned char*>(card)+8;
-        if(cargo(desc)!=~0u||carrier(desc)||ship_card(desc))cards[view]={0,desc};
+        const auto item=mirrored(pack)?shared_item(pack):cargo(desc);
+        if(item!=~0u||carrier(desc)||ship_card(desc))cards[view]={0,desc,item};
         else cards.erase(view);
     }
     return card;
@@ -216,13 +278,14 @@ inline void __fastcall draw_card(void* view,void*,void* frame){
     auto& info=found->second;
     if(field<void*>(view,0x2cc-8)!=info.descriptor){cards.erase(found);return;}
     info.version=revision;
-    const unsigned i=cargo(info.descriptor);
+    const unsigned i=info.item;
     std::wstring name;
     if(i==~0u){
         const bool sea=ship_card(info.descriptor);
         const auto t=basket.totals(sea);
         name=sea?(rd::salvo::matches(info.descriptor,wt::lst_main)?L"TYPE 072":
-            rd::salvo::matches(info.descriptor,wt::san_main)?L"SAN ANTONIO":L"TYPE 071"):L"Y-20";
+            rd::salvo::matches(info.descriptor,wt::san_main)?L"SAN ANTONIO":L"TYPE 071"):L"";
+        if(!sea)for(auto s=lift_title(info.descriptor);*s;++s)name+=wchar_t(*s);
         if(t.units)name+=L"  +"+std::to_wstring(t.units)+L" / "+std::to_wstring(t.points)+L" PTS";
     }
     else {
@@ -330,14 +393,16 @@ inline void* deploy(const UnitPose& p,Float3 pos,const Load& l,bool splash){
     const auto& card=wt::cargo_catalog[l.item];
     void* main=factory::find_descriptor(splash?card.water:card.guid);
     void* ride=l.ride==~0u?nullptr:factory::find_descriptor(wt::cargo_catalog[l.ride].guid);
-    if(!main || (l.ride!=~0u&&!ride))return nullptr;
+    const bool paired=wt::paired_rides[l.item]!=wt::Guid{};
+    if(paired)ride=factory::find_descriptor(wt::paired_rides[l.item]);
+    if(!main || ((paired||l.ride!=~0u)&&!ride))return nullptr;
     creating_helicopter=card.helicopter;
     void* unit=create(p,pos,main,nullptr,ride,l.training);
     creating_helicopter=false;
     if(!unit||!ride)return unit;
     const unsigned infantry=field<unsigned>(unit,0x20);
     const unsigned company=*at<unsigned* (__cdecl*)(const unsigned*)>(0xb9ca90)(&infantry);
-    creating_helicopter=wt::cargo_catalog[l.ride].helicopter;
+    creating_helicopter=!paired&&wt::cargo_catalog[l.ride].helicopter;
     void* vehicle=create(p,pos,ride,main,nullptr,l.training);
     creating_helicopter=false;
     if(!vehicle)return nullptr;
@@ -838,7 +903,7 @@ extern "C" __declspec(dllexport) bool __cdecl RDReadStandby(rd::standby::Snapsho
         const unsigned n=basket.count(i);
         if(!n||!packs[i].unit)continue;
         auto& c=out->cards[out->size++];
-        c.pack=packs[i];c.quantity=n;
+        c.pack=packs[i];c.quantity=n;c.item=i;
         const auto* s=wt::cargo_catalog[i].label;
         unsigned j=0;
         while(s[j]&&j+1<std::size(c.name)){c.name[j]=static_cast<wchar_t>(s[j]);++j;}

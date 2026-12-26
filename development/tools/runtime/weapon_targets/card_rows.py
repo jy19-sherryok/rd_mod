@@ -27,6 +27,11 @@ def family(db, c):
             return
         kind = {"COMMAND": "command", "SUPPLY": "supply"}[role]
         return kind + ("_heli" if unit.get("UnitMovingType") == 6 else "_vehicle"), 0
+    if tab == 9:
+        if c["name"] in ("ZTZ-96","ZTZ-96A","ZTZ-96B","ZTZ-99","ZTZ-99A","ZTZ-99B"):
+            return "ztz96_99", 0
+        if c["name"] in ("ZTQ-15","ZTL-11"):
+            return "ztq15_ztl11", 0
     if tab == 13:
         if role in ("SHORAD", "SAM_MR", "SAM_LR", "SPAAG"):
             # A mixed gun/missile platform follows its gun, never its auxiliary SAM.
@@ -174,7 +179,7 @@ def purchase_rows(db, report):
     # armed variant may have no Transporter at all. Restrict the preview to
     # the same exact choices used by the serializer, before the barge check.
     rows = {}
-    for card in report['china']['cards'] + report['airdrop']['cards'] + report.get('strait',{}).get('cards',[]):
+    for card in report['china']['cards'] + report['airdrop']['cards'] + report.get('strait',{}).get('cards',[]) + report.get('lift',{}).get('cards',[]):
         uid = card['unit']
         modules = dict(db.read(uid)['Modules'])
         if 'GroupeCombat' not in modules:
@@ -213,6 +218,9 @@ def verify(old, db, report):
     info = report["china"]
     groups = plan(db, report)
     assert groups == info["ground_rows"]
+    assert groups["ztz96_99"] == [139911,139871,135995,139892,135946,135972]
+    assert groups["ztq15_ztl11"] == [136018,135921]
+    assert all("UpgradeRequire" not in db.read(i) for i in (135087,136041))
     ids = {c["id"]: c["unit"] for c in info["cards"]}
     rows = list(groups.values()) + [[ids[key] for key in row] for row in info["loadout_rows"]]
     members = {uid for row in rows for uid in row}

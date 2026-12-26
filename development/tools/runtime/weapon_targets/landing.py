@@ -213,11 +213,12 @@ def build(packed,r,cfg,labels,*,extension=False):
     return export_units(e.finish()[0],deployed)
 
 
-def header(info,guid):
+def header(info,guid,extra=()):
     from weapon_targets import landing_craft
     lines=[f'inline const Guid landing_{k}{guid(info[k])};' for k in ('main','option','ship','heli','parked','gate','boat','barge','swimmer')]
     lines.append(f'inline constexpr unsigned landing_fare={info["fare"]};')
-    lines+=['inline const std::array<Guid,'+str(len(info['tickets']+info['us_tickets']))+'> landing_loads{{'+','.join('Guid'+guid(c['donor'])for c in info['tickets']+info['us_tickets'])+'}};']
+    loads=info['tickets']+info['us_tickets']+list(extra)
+    lines+=['inline const std::array<Guid,'+str(len(loads))+'> landing_loads{{'+','.join('Guid'+guid(c['donor']) for c in loads)+'}};']
     lines.extend(f'inline const Guid orca_{k}{guid(info["orca"][k])};' for k in ('main','option','ship','heli','parked'))
     agi=info['agi815']
     lines.extend([f'inline const Guid agi815_unit{guid(agi["unit"])};',

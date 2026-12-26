@@ -1991,6 +1991,8 @@ int install() {
     for(unsigned site:{0xb1d0a7u,0xce61b6u})call(site,0xb50e90,&native_mobile_pose);
     for(unsigned site:{0xb50f3cu,0xb54487u,0xb54566u,0xb54632u})
         call(site,0x9782e0,&ground_motion);
+    call(0x11db751,0xbc3030,&rd::airdrop::list_packs);
+    call(0x11db792,0xbccd60,&rd::airdrop::pack_tab);
     call(0x11db5a9,0x11dbff0,&rd::airdrop::choose);
     call(0x11db65d,0x11dda40,&rd::airdrop::undo);
     pointer(0x1a008d8,0x11dfc50,&rd::airdrop::refresh_wallet);

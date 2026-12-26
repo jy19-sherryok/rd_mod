@@ -25,7 +25,7 @@ class CommandRosterTest(unittest.TestCase):
                             f"第{n}集团军" for n in (71, 72, 73, 74, 82)}:
                     self.assertIn(row["编号"], self.by_id)
         self.assertEqual(Counter(p["nation"] for p in self.nodes if not p["virtual"]),
-                         {"US": 143, "CHI": 171, "TW": 150, "JAP": 8})
+                         {"US": 138, "CHI": 169, "TW": 149, "JAP": 8})
         for p in self.nodes:
             self.assertEqual(p["virtual"], not p["units"])
             if p["parentId"] == "US-MD1":
@@ -87,12 +87,29 @@ class CommandRosterTest(unittest.TestCase):
         for key, vision, visibility in (
             ("CN-U1", 3, 0), ("US-AF-AEW", 3, 1), ("TW-W6-AEW", 3, 1),
             ("CN-CVA2-AEW", 3, 1), ("US-CVW5-VAW", 3, 1), ("US-FW3", 1, 0),
-            ("CN-AF77", 3, 1), ("TW-W6-TR", 1, 1), ("CN-AF37", 1, 1),
+            ("CN-AF77", 3, 1),
             ("CN-LHD76", 1, 1), ("US-CSG1", 1, 2), ("US-MD3-LIFT", 1, 1),
-            ("US-SOFN-NS1", 1, 0), ("CN-AH71", 2, 0), ("US-AW60", 1, 1)):
+            ("US-SOFN-NS1", 1, 0), ("CN-AH71", 2, 0)):
             p = self.by_id[key]
             self.assertEqual((p["visionRange"], p["defaultVisibilityLevel"]), (vision, visibility), key)
         self.assertEqual(sum(p["defaultVisibilityLevel"] == 2 for p in self.nodes), 10)
+
+    def test_lift(self):
+        planes = {155914,155955,159367,135290,172532,172542}
+        self.assertFalse(any(g["units"] and all(u["unitId"] in planes for u in g["units"])
+                             for g in self.nodes))
+        for n in (1,2,3):
+            units = self.by_id[f"US-AB82-B{n}"]["units"]
+            self.assertEqual({u["unitId"]:u["count"] for u in units[8:12]},
+                             {172532:1,155955:2,155914:3,172542:2})
+            for ground, air in zip(units[:8],units[12:],strict=True):
+                self.assertNotEqual(ground["unitId"],air["unitId"])
+                self.assertIn("[Airborne]",air["unit"])
+                for k in ("level","count","transportId"):
+                    self.assertEqual(ground[k],air[k])
+        self.assertEqual({g['id'] for g in self.nodes
+                          if any(u['unitId'] in (162777,170479,156029) for u in g['units'])},
+                         {f"CN-GA{n}-LIFT" for n in range(71,75)}|{"US-MD1-LPD","US-MD3-LIFT"})
 
     def test_swim_convoys(self):
         carriers = {p["id"] for p in self.nodes if any(u["unitId"] in (162777, 170479) for u in p["units"])}

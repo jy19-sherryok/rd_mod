@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "0.55.4-naval",
+  "version": "0.55.5-lift",
   "fleet": {
     "supply": {"units":[170541,170651,159962], "donor":20272, "factor":10},
     "loadouts": {

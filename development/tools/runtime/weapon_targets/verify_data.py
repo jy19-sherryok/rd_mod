@@ -54,7 +54,10 @@ def verify():
     from weapon_targets import fleet
     before_fleet=(STAGE/'before-fleet.ndfbin').read_bytes()
     air055.verify(before_air,before_fleet,candidate.get(MEMBER),r,STAGE)
-    fleet.verify(before_fleet,before_ew,candidate.get(MEMBER),r,STAGE)
+    from weapon_targets import lift
+    before_lift=(STAGE/'before-lift.ndfbin').read_bytes()
+    fleet.verify(before_fleet,before_lift,candidate.get(MEMBER),r,STAGE)
+    lift.verify(before_lift,before_ew, candidate.get(MEMBER),r,STAGE)
     ew_balance.verify(before_ew,gameplay,r,STAGE,config['electronic_warfare'])
     from weapon_targets import deck_visitors
     before_visitors=(STAGE/'before-visitors.ndfbin').read_bytes()
@@ -76,7 +79,7 @@ def verify():
     assert len(smoke_units)==r['smoke_stock']['units']
     d=AircraftEditor(before_smoke).db
     from weapon_targets import card_rows
-    assert (STAGE/'showroom_purchases.h').read_text()==card_rows.purchase_header(d,r)
+    assert (STAGE/'showroom_purchases.h').read_text()==card_rows.purchase_header(AircraftEditor(before_ew).db,r)
     # Read the display registry back against actual deployment descriptors,
     # including independently selectable LINK variants.
     cards = r['china']['cards']
@@ -88,6 +91,13 @@ def verify():
     registry = apron.registry(craft_db, STAGE)
     assert added <= registry.keys()
     expected_apron.update({bytes.fromhex(craft_db.read(i)["DescriptorId"]):registry[i] for i in added})
+    lift_db=AircraftEditor(before_ew).db
+    full_registry=apron.registry(lift_db,STAGE)
+    for rec in r['lift']['cards'][:2]:
+        uid=rec['unit']
+        assert full_registry[uid]==full_registry[rec['donor']]
+        expected_apron[bytes.fromhex(lift_db.read(uid)['DescriptorId'])]=full_registry[uid]
+    del lift_db
     assert len(entries) == len(expected_apron)
     assert {bytes(map(int,k.split(','))):(int(v),*map(int,b.split(','))) for k,v,b in entries} == expected_apron
     if expected_apron:
@@ -130,7 +140,7 @@ def verify():
     road_objects=road_speed.verify(before_road,before_air,final_db,r,config['road_speed'])
     water_speed.verify(final_db,r,STAGE)
     fleet_input=AircraftEditor(before_fleet).db
-    strait.verify(fleet_input,r,STAGE)
+    strait.verify(fleet_input,dict(r,lift={}),STAGE)
     infantry_armor.verify(final_db,r,config['infantry_armor'],STAGE)
     landing.verify(fleet_input,r,config['landing'],final=final_db)
     del fleet_input
@@ -332,7 +342,9 @@ def verify():
     assert im[0xb9c0d0-base:0xb9c0d4-base]==bytes.fromhex('d94144c3')
     checks=[]
     assert struct.unpack_from('<I',im,0xc2baa8+5*4-base)[0]==0xc2ba8d
-    for target,sites in ((0xd7baf0,(0xd89b60,)),(0xda5b90,(0xb54c13,0xc2bacb,0xd87d05,0xd8cfc9)),(0xce1830,(0xcdf11c,)),(0xcd7580,(0xcdf148,)),(0xce3440,(0xd8df86,)),
+    assert im[0x11db74a-base:0x11db751-base]==bytes.fromhex('8d8560ffffff50')
+    assert im[0x11db797-base:0x11db7a0-base]==bytes.fromhex('8b4de03b812c010000')
+    for target,sites in ((0xbc3030,(0x11db751,)),(0xbccd60,(0x11db792,)),(0xd7baf0,(0xd89b60,)),(0xda5b90,(0xb54c13,0xc2bacb,0xd87d05,0xd8cfc9)),(0xce1830,(0xcdf11c,)),(0xcd7580,(0xcdf148,)),(0xce3440,(0xd8df86,)),
                          (0xb9ce00,(0x12bee41,0x12bfda3)),(0x12cdd60,(0x12bef1e,0x12bfec3)),
                          (0xab2990,(0xb559b3,)),(0xab4f70,(0xab2a92,)),(0xb99710,(0xba70de,)),(0xab0020,(0xc66f68,)),
                          (0xb996e0,(0xc66faa,)),(0xb006d0,(0xb99808,)),(0x11c9ee0,(0x11cee9b,0x11cecf6)),(0xb31620,(0xb3157e,)),

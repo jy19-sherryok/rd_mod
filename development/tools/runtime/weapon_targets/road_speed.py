@@ -69,8 +69,16 @@ def verify(before,after,final,r,spec):
     for i in changed:
         assert a.cls(i)=='TMouvementHandlerLandVehicleDescriptor'
         assert a.read(i)|{'SpeedBonusOnRoad':b.read(i)['SpeedBonusOnRoad']}==b.read(i)==final.read(i)
-    for db in (b,final):
-        result=plan(db,r,spec)
-        assert result==dict(meta,edits=[]),result['edits'][:5]
+    assert plan(b,r,spec)==dict(meta,edits=[])
+    # Airborne copies add vehicles but reuse the original movement modules.
+    totals=Counter(meta['totals'])
+    for card in r.get('lift',{}).get('cards',[]):
+        row=final.read(card['unit'])
+        if row.get('UnitMovingType') not in MOVEMENT:continue
+        source=final.read(card['donor'])
+        assert dict(row['Modules'])['MouvementHandler']==dict(source['Modules'])['MouvementHandler']
+        totals[MOVEMENT[row['UnitMovingType']]]+=1
+    result=plan(final,r,spec)
+    assert result==dict(meta,totals=dict(totals),edits=[]),result['edits'][:5]
     print('PASS road speeds',meta['totals'],len(meta['edits']),'vehicle changes',len(changed),'modules')
     return changed

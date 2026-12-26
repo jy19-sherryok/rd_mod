@@ -56,7 +56,11 @@ inline bool board(const UnitPose& p,unsigned serial){
         loads=&plane->second.loads;boarded=&plane->second.boarded;
     }
     const bool ok=loads&&boarded&&!*boarded&&loads->empty()&&!ledger.due();
-    if(ok){*loads=ledger.take_ready(sea);*boarded=true;}
+    if(ok){
+        const auto type=air::lift_index(p.descriptor);
+        *loads=ledger.take_ready(sea,air::lift_capacity(type));
+        *boarded=true;
+    }
     air::refresh_projection(p.team,serial);
     if(log_event&&ok){
         unsigned hash=2166136261u;
@@ -178,8 +182,10 @@ inline void* launch(const UnitPose& p,const air::Load& load,Float3 point,Float3 
     if(n>=wt::landing_loads.size())return nullptr;
     auto* unit=factory::find_descriptor(wt::landing_loads[n]);
     const bool swimming=wt::cargo_catalog[load.item].amphibious;
-    auto* boat=swimming?nullptr:factory::find_descriptor(n>=wt::us_first?wt::us_lcm:wt::landing_boat);
-    if(!unit||(!swimming&&!boat))return nullptr;
+    const bool paired=wt::paired_rides[load.item]!=wt::Guid{};
+    auto* boat=paired?factory::find_descriptor(wt::paired_rides[load.item]):
+        swimming?nullptr:factory::find_descriptor(n>=wt::us_first?wt::us_lcm:wt::landing_boat);
+    if(!unit||((paired||!swimming)&&!boat))return nullptr;
     UnitPose src=p;src.hull_forward=direction;
     void* passenger=air::create(src,point,unit,nullptr,boat,load.training);
     if(!boat||!passenger)return passenger;
@@ -304,7 +310,7 @@ inline void update(const UnitPose& p,unsigned tick){
     }
     const auto load=h.cargo.front();
     const bool swims=wt::cargo_catalog[load.item].amphibious;
-    const bool us=load.item-wt::air_count>=wt::us_first;
+    const bool us=load.item>=wt::shared_start?load.item>=wt::shared_start+3:load.item-wt::air_count>=wt::us_first;
     auto* view=air::marker(p,point,us?(swims?wt::us_swimmer:wt::us_barge):
                                       (swims?wt::landing_swimmer:wt::landing_barge));
     if(!view){h.ramp.cancel();return;}

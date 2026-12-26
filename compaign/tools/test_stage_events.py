@@ -88,7 +88,8 @@ class StageTests(unittest.TestCase):
         self.assertNotIn("unityTrial",self.p)
         self.assertFalse(any(g.get("unitySource") for g in self.g))
         original=[g for g in self.g if g["nation"]=="TW" and g["arrival"]=="start"]
-        self.assertEqual(len(original),145)
+        self.assertEqual(len(original),144)
+        self.assertNotIn('TW-W6-TR',{g['origin'] for g in original})
         self.assertEqual(sum(g["role"]=="后备" for g in original),24)
         reserve={day0_build.symbol(g) for g in self.g if g.get("wave")=="mobilizeTW"}
         self.assertEqual(len(reserve),27)

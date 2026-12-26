@@ -471,10 +471,10 @@ int main(){
         if(!data::zbl_command_units.empty()) {
 #ifdef RD_CHI46
             static_assert(std::size(data::ground_cruise)==5);
-            static_assert(data::naval_visitors.size()==10+11 && data::landing_loads.size()==5 && data::us_first==2);
-            static_assert(data::air_count==7 && data::cargo_catalog.size()==12);
+            static_assert(data::naval_visitors.size()==10+11 && data::landing_loads.size()==10 && data::us_first==2);
+            static_assert(data::air_count==15 && data::cargo_catalog.size()==25 && data::shared_start==20);
             assert(data::chi_land_units.size()==107+5+164 && data::chi_naval_units.size()==8+19);
-            for(unsigned i=2;i<data::air_count;++i){
+            for(unsigned i=2;i<7;++i){
                 const auto& cargo=data::cargo_catalog[i];
                 assert(cargo.ride==(i==2?0u:data::cargo_catalog[2].original));
                 assert(std::count(data::chi_land_units.begin(),data::chi_land_units.end(),cargo.guid)==1);

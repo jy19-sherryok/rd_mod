@@ -238,6 +238,7 @@
       "id": "L_c77a3174a1c6",
       "platform": "CHI_b23893184c",
       "name": "QIAN YAN FOB",
+      "tuning": {"supply_capacity": 50000},
       "donor": 20837,
       "price": 75,
       "photo": "105_0"

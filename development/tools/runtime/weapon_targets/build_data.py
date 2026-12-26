@@ -307,6 +307,8 @@ def main():
     from weapon_targets import panel_tags
     labels.update(panel_tags.labels())
     from weapon_targets import fleet
+    from weapon_targets import lift
+    labels.update(lift.labels(after))
     labels[fleet.YJ18]='YJ-18A'.encode('utf-16le')
     loc = Edat(ACTIVE/'130278/131544/ZZ_Win.dat')
     loc.write(STAGE/'ZZ_Win.dat', {n:china.menu_labels(china.localize(loc.get(n), labels, result['china']), names, after) for n in loc.entries
@@ -325,6 +327,8 @@ def main():
     packed,after=air055.apply(packed,result,STAGE)
     (STAGE/'before-fleet.ndfbin').write_bytes(packed)
     packed,after=fleet.apply(packed,result)
+    (STAGE/'before-lift.ndfbin').write_bytes(packed)
+    packed,after=lift.apply(packed,result)
     (STAGE/'before-ew.ndfbin').write_bytes(packed)
     tags=result['ammo_tags']=catalog(after,result,config['ammo_tags'])
     packed,after=ew_balance.build(packed,result,STAGE,config['electronic_warfare'])
@@ -343,9 +347,9 @@ def main():
     if 'chi46' in result:
         lines += chi46.header(result['chi46'],guid)
     lines += full_salvo.header(result['full_salvo'],guid)
-    lines += landing.header(result['landing'],guid)
+    lines += landing.header(result['landing'],guid,result['lift']['sea'])
     lines += deck_visitors.header(visitors,guid)
-    lines += airdrop.header(result['airdrop'],guid,result['landing']['tickets']+result['landing']['us_tickets'])
+    lines += airdrop.header(result['airdrop'],guid,result['landing']['tickets']+result['landing']['us_tickets'],result['lift'])
     lines.append('inline constexpr float deck_xyz[]={' + ','.join(f'{x}f' for x in naval.DECK) + '};')
     for kind in ('ship','heli','parked','main','option','solo'):
         lines.append(f'inline const Guid naval_{kind}{guid(result["naval"][kind])};')
@@ -416,7 +420,7 @@ def main():
                   status='offline-candidate',combat_tested=False)
     result['components'].extend(['airdrop','landing','infantry-fire','cruise','weapon-icons','ew-balance','ground055','air055','air-missiles','road-speed'])
     if 'chi46' in result:result['components'].extend(['chi46','vertical-launch','ground-cruise','mp045'])
-    result['components'].extend(['mp050','fleet-defence'])
+    result['components'].extend(['mp050','fleet-defence','lift82'])
     result['components'].append('china-test-only' if c625.TEST_ONLY else 'china-cards')
     if c625.ROSTER=='wz8':
         result['components'].extend(['wz8','unman','tgs','native-blue-link-trail','native-blue-atgm','scv-reveal','z20','z8l','zbl09','sx2300','pcl161','armor','ecm-guidance'])

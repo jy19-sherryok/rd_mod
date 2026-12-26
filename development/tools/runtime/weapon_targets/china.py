@@ -1763,7 +1763,7 @@ def verify(d, report, stage, packed):
         assert d.read(body(d,mods['CompanyUnit']))['CompanyDescriptor']=={'ref':c['company']}
         if c['donor']==20837:
             assert 'Building' in mods and 'WeaponManager' not in mods and not c['smoke']
-            assert d.read(body(d,mods['Supply']))['SupplyCapacity']==16000
+            assert d.read(body(d,mods['Supply']))['SupplyCapacity']==50000
             assert unit['MaxDeployableAmount']==[1,0,0,0,0]
         if c['donor']==18883:
             assert 'CommandManager' in mods

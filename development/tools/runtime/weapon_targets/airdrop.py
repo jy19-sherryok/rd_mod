@@ -146,8 +146,10 @@ def build(packed,report,config):
     return export_units(packed,[*cards,*retired])
 
 
-def header(info,guid,tickets):
-    cards=info['cards']+tickets
+def header(info,guid,tickets,lift):
+    air=info['cards']+lift['cards'][2:]
+    cards=air+tickets+lift['sea']
+    planes=[info['plane'],155914,155955,159367]+[c['unit'] for c in lift['cards'][:2]]
     rows=[f'inline const Guid airlift_plane{guid(info["plane"])};',
           f'inline const Guid airlift_canopy{guid(info["marker"])};',
           'struct Cargo { Guid guid; unsigned original,priority,ride; bool amphibious,tank,helicopter; const char* label; Guid wreck,water; };',
@@ -156,7 +158,10 @@ def header(info,guid,tickets):
         rows.append('    Cargo{'+guid(c['unit'])+','+str(c['donor'])+','+str(c['priority'])+','+
                     str(c.get('transport',0))+','+','.join(str(c[k]).lower() for k in ('amphibious','tank','helicopter'))+',"'+c['name']+'",'+
                     (guid(c['wreck']) if c['wreck'] else '{}')+','+(guid(c['water']) if c['water'] else '{}')+'},')
-    return rows+['}};',f'inline constexpr unsigned air_count={len(info["cards"])};']
+    rows+=['}};',f'inline constexpr unsigned air_count={len(air)}, shared_start={len(air)+len(tickets)};',
+           'inline const Guid lift_planes[]={'+','.join('Guid'+guid(i) for i in planes)+'};',
+           'inline const Guid paired_rides[]={'+','.join('Guid'+guid(c['attachment']) if c.get('attachment') else 'Guid{}' for c in cards)+'};']
+    return rows
 
 
 def verify(d,r,config):
