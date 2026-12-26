@@ -1,4 +1,4 @@
-"""Stage the two island skirmishes against the latest verified campaign installation."""
+"""Stage island or coastal skirmishes against the latest verified campaign installation."""
 
 import hashlib
 import json
@@ -14,7 +14,7 @@ from collections import Counter
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "taipei"))
 import deploy as d
-from bake import AREA, PROJECTS, NAME, SOURCE, OUT, ROOT
+from bake import AREA, PROJECTS, NAME, SOURCE, OUT, ROOT, LARGE
 from core_scenario import WEST, EAST, SEA, ZONES, HOMES
 from mapinfo import chunks, path, replace_path, covers
 from road_audit import verify
@@ -25,8 +25,9 @@ import numpy as np
 import decks
 
 BUILD = ROOT / "map creation/build"
-STAGE = BUILD / "island-release"
-MOD = "rd_islands"
+COAST = os.environ.get("RD_COAST_RELEASE") == "1"
+STAGE = BUILD / ("coast-release" if COAST else "island-release")
+MOD = "rd_coasts" if COAST else "rd_islands"
 TOOLKIT = Path(
     os.environ.get(
         "RD_ISLAND_WORKSPACE",
@@ -74,6 +75,17 @@ def save(file, value):
     file.write_text(json.dumps(value, indent=2), encoding="utf8")
 
 
+if COAST:
+    TITLES = {
+        "keelung": "Keelung Harbor",
+        "tainan": "Tainan Harbor",
+        "kaohsiung": "Kaohsiung Harbor",
+        "okinawa": "Okinawa West Coast",
+        "tamsui": "Tamsui Estuary",
+    }
+    PADS = {a: load(BUILD / a / "deployment.json")["pads"] for a in TITLES}
+
+
 def contents(file):
     ar = Edat(file)
     return {k: ar.get(k) for k in ar.entries}
@@ -88,7 +100,9 @@ def table(data):
 
 
 def floor_keys(maps):
-    """Only the two island imports and the dedicated Taipei Core export."""
+    """Leave all previously installed maps untouched in the coastal release."""
+    if COAST:
+        return {a: d.floor_key(maps[a]["stem"]) for a in TITLES}
     (taipei,) = (d.DIST / WORLD).glob("map_*.dat")
     keys = {"taipei": d.floor_key(taipei.stem)}
     keys.update({area: d.floor_key(maps[area]["stem"]) for area in TITLES})
@@ -174,7 +188,7 @@ def locate():
     files = contents(imported() / "NDF_Win.dat")
     maps = info(files)
     menu = entries(files[d.MENU])
-    assert len(maps) == 2 and set(maps) == set(menu)
+    assert len(maps) == len(TITLES) and set(maps) == set(menu)
     dm = contents(imported() / "DataMap.dat")
     result = {}
     for key, stem in maps.items():
@@ -216,7 +230,8 @@ def place_opening(area, data, world):
     n = scene.ndf
     assert data[10:26] == hashlib.md5(data[:10] + data[28:]).digest()
     raw = world.get(r"output\heightfieldhighdef.tgv_pc")
-    height = np.frombuffer(zlib.decompress(raw[68:]), "<u2").reshape(2048, 3072)
+    h, w = (3072, 4096) if COAST else (2048, 3072)
+    height = np.frombuffer(zlib.decompress(raw[68:]), "<u2").reshape(h, w)
     targets = {}
     for team, rows in enumerate(PADS[area]):
         for player, (x, y, u, v) in enumerate(rows):
@@ -236,12 +251,15 @@ def place_opening(area, data, world):
             continue
         x, y = targets.pop(n.read(ref)[0]["Name"])
         z = (
-            height[int((y + 180) * 2048 / 17600), int((x + 1300) * 3072 / 26400)]
+            height[
+                int((y + 180) * h / 17600),
+                int((x + 250) * w / 24300) if COAST else int((x + 1300) * w / 26400),
+            ]
             * 3.2768
         )
         at = offset + spans["Position"][1] - 12
         assert result[at : at + 12] == struct.pack("<3f", *item["Position"])
-        struct.pack_into("<3f", result, at, *d.xy(x, y), z)
+        struct.pack_into("<3f", result, at, *d.xy(x, y, large=COAST), z)
     assert not targets
     result[10:26] = hashlib.md5(result[:10] + result[28:]).digest()
     return bytes(result)
@@ -253,6 +271,8 @@ def inspect_scene(data, world):
     n = scene.ndf
     graphs = {c.index: c.payload for c in chunks(world.get(NAV)) if c.tag == b"PATH"}
     wet = np.fromfile(OUT / "water.u8", "u1").reshape(1724, 2380)
+    origin = np.array([250, 180] if LARGE else [1300, 180])
+    scale = np.array([2621440 / 24300, 1966080 / 17600]) if LARGE else 1310720 / 17600
     points = []
     counts = Counter()
     scores = []
@@ -262,7 +282,7 @@ def inspect_scene(data, world):
         kind = n.cls(a).split("_")[-1]
         counts[kind] += 1
         pos = item["Position"]
-        x, y = np.asarray(pos[:2]) / (1310720 / 17600) - [1300, 180]
+        x, y = np.asarray(pos[:2]) / scale - origin
         assert covers(graphs[0], pos), (kind, x, y)
         if kind != "CommandPoints":
             assert (
@@ -275,7 +295,7 @@ def inspect_scene(data, world):
             angle = item["Rotation"]
             for dist in np.linspace(0, 262144, 45):
                 p = pos[:2] - np.array([np.cos(angle), np.sin(angle)]) * dist
-                xx, yy = np.int32((p / (1310720 / 17600) - [1300, 180]) / 10)
+                xx, yy = np.int32((p / scale - origin) / 10)
                 assert (
                     0 <= xx < 2380
                     and 0 <= yy < 1724
@@ -318,10 +338,12 @@ def render():
     road = apply(src, target)
     water = elevation(Edat(target))
     # Project naval reinforcements using the same whole-board coarse grid as
-    # the game's 3x2 levels. Never change the baked land, water or road graph.
-    donor = d.GAME / WORLD / "_3x2_Haenam_v11.dat"
+    # a stock level of the same size. Never change the baked land, water or road graph.
+    donor = d.GAME / WORLD / ("_4x3_Gjoll_v11.dat" if LARGE else "_3x2_Haenam_v11.dat")
     coarse = path(Edat(donor).get(NAV), 0)
-    assert struct.unpack_from("<f", coarse.payload, 12)[0] == 1966080
+    assert struct.unpack_from("<f", coarse.payload, 12)[0] == (
+        2621440 if LARGE else 1966080
+    )
     world = bridge_world(AREA, Edat(target))
     world.write(target, {NAV: replace_path(world.get(NAV), coarse)})
     check_world(bridge_world(AREA, Edat(src)), Edat(target))
@@ -330,6 +352,11 @@ def render():
     scenario = d.add_opening(
         scenario, anchors=(WEST, EAST), prefix=NAME, sea=SEA, water_z=water
     )
+    if LARGE:
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "coast"))
+        from deployment import build
+
+        PADS[AREA] = build(Edat(target).get(NAV))
     scenario = place_opening(AREA, scenario, Edat(target))
     (folder / "leveldesign.scenario").write_bytes(scenario)
     save(folder / "audit.json", inspect_scene(scenario, Edat(target)))
@@ -625,7 +652,7 @@ def audit(folder):
         old = contents(base / name)
         if name.startswith(WORLD + "/map_"):
             prior = Edat(base / name)
-            if name == WORLD + "/" + maps["penghu-core"]["stem"] + ".dat":
+            if not COAST and name == WORLD + "/" + maps["penghu-core"]["stem"] + ".dat":
                 prior = bridge_world("penghu-core", prior)
             assert prior.entries.keys() == archive.entries.keys()
             extra = sorted(archive.entries.keys() - old.keys())
@@ -652,14 +679,24 @@ def audit(folder):
     for key, area in floors.items():
         assert bridge_table(area, files[key]) == files[key], key
     menu = entries(files[d.MENU])
-    assert len(menu) == 3 and set(menu) == set(info(files))
+    assert set(menu) == set(info(files))
+    if COAST:
+        previous = contents(base / d.REVISION / "NDF_Win.dat")
+        assert info(previous).items() <= info(files).items()
+        prior = entries(previous[d.MENU])
+        assert all(menu[k] == row for k, row in prior.items())
+        assert set(menu) == set(prior) | {r["key"] for r in maps.values()}
+    else:
+        assert len(menu) == 3
     assert files[d.GFX] == Edat(base / d.REVISION / "NDF_Win.dat").get(d.GFX)
     labels = contents(rev / "ZZ_Win.dat")
     dm = contents(rev / "DataMap.dat")
     for a, r in maps.items():
         e = menu[r["key"]]
         assert (
-            e["NbMaxPlayers"] == 6 and e["IsPlayableWithNavalUnitsAndTerrestrialUnits"]
+            e["NbMaxPlayers"] == 6
+            and e["GameModeAvailability"] == [4]
+            and e["IsPlayableWithNavalUnitsAndTerrestrialUnits"]
         )
         assert info(files)[r["key"]] == r["stem"]
         assert {
@@ -698,9 +735,13 @@ if __name__ == "__main__":
     cmd = sys.argv[1]
     if cmd not in ("render", "restyle-world") and AREA != "taipei":
         raise RuntimeError("Clear RD_LEVEL_PROJECT before running a combined release")
+    if COAST and cmd in ("restyle", "restyle-world", "bridges"):
+        raise ValueError("Use island workspace for this operation")
     if cmd in ("guard", "prepare"):
         STAGE.mkdir(parents=True, exist_ok=True)
     if cmd == "guard":
+        if COAST and load(DIST.parent / "wrd_mod.json")["delivery"] != "append":
+            raise RuntimeError("Set rd_coasts delivery to append before repacking")
         d.guard_repack(MOD, DIST, STAGE)
     elif cmd == "prepare":
         save(STAGE / "maps.json", locate())

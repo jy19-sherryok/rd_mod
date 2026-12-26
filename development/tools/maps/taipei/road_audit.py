@@ -3,7 +3,7 @@
 from collections import Counter
 import json
 import struct
-from bake import OUT, GAME, NAME, SOURCE
+from bake import OUT, GAME, NAME, SOURCE, LARGE
 import numpy as np
 import shapely as geo
 from mapinfo import chunks
@@ -47,7 +47,7 @@ def verify(archive=None):
 
     for x, y in edges:
         roots[parent(y)] = parent(x)
-    main = Counter(parent(i) for i in range(n)).most_common(1)[0][0]
+    main, connected = Counter(parent(i) for i in range(n)).most_common(1)[0]
     lines = geo.linestrings(points[edges])
     tree = geo.STRtree(lines)
     roads = source_roads()
@@ -57,7 +57,7 @@ def verify(archive=None):
     for i, bridge in enumerate(metadata["bridges"]):
         axis = (
             np.array(bridge) + [metadata["insetXMetres"], metadata["insetYMetres"]]
-        ) * scale
+        ) * [metadata.get("scaleX", scale), scale]
         p, q = axis[0], axis[-1]
         # Check the entire exit to its first junction, not just the span.
         # Otherwise an older bake with identical bridge axes can pass.
@@ -101,6 +101,11 @@ def verify(archive=None):
         "outside tolerance",
         failed[:2],
     )
+    if LARGE:
+        print("Main component", connected, "of", n)
+        assert n and m and connected >= 0.90 * n
+        if not metadata["bridges"]:
+            return []
     if not details or failed:
         raise ValueError(f"{name}: bridge or approach outside primary road network")
     return details

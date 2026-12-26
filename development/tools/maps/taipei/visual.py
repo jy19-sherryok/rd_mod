@@ -4,7 +4,7 @@ import hashlib
 from collections import Counter
 import json
 import struct
-from bake import OUT, SOURCE, NAME
+from bake import LARGE, OUT, SOURCE, NAME
 from ndf_source import Builder
 from scenario_io import Edat, Ndf
 from formats import unpack_ndf, pack_ndf
@@ -96,9 +96,9 @@ def city_buildings(raw, offsets):
     return [choices[i] for i in selected]
 
 
-def ground_material(b, n, folder):
+def ground_material(b, n, folder, ground):
     """Clone only the overlay shader. The airfield still needs the asphalt palette."""
-    fields, spans = n.read(6)
+    fields, spans = n.read(ground)
     assert fields["AutoSubstitutions"] == [
         ["GENFS_UseDetail", "GENFS_UseDetailOverlay"]
     ]
@@ -116,18 +116,19 @@ def ground_material(b, n, folder):
         "NormalMapDetail2": base + "TerreSable_Details4_NM.png",
         "OARTexture0": folder + f"Stickers/{NAME}_Land.png",
     }
+    blend = 86016 / (2621440 if LARGE else 1966080)
     floats = {}
-    for value in (0.88, 40.0, 86016 / 1966080, 0.002):
+    for value in (0.88, 40.0, blend, 0.002):
         floats[value] = b.add("TEugBFloat", {"Value": (5, value)})
     params = {
         "TexDetail1TileMultiplier": floats[40.0],
         "TexDetail2TileMultiplier": floats[40.0],
-        "TexDetailSelectorTileMultiplier": floats[86016 / 1966080],
-        "TexDiffuseTile": floats[86016 / 1966080],
+        "TexDetailSelectorTileMultiplier": floats[blend],
+        "TexDiffuseTile": floats[blend],
         "SpecularMultiplier": floats[0.002],
         "DiffuseDetailInfluence": floats[0.88],
     }
-    material = bytearray(n.objects[6])
+    material = bytearray(n.objects[ground])
     for field, pairs in (
         (
             "ParameterDico",
@@ -144,7 +145,7 @@ def ground_material(b, n, folder):
             ],
         ),
     ):
-        start, end = (pos - n.object_offsets[6] for pos in spans[field])
+        start, end = (pos - n.object_offsets[ground] for pos in spans[field])
         encoded = b"".join(b.encode(b.string(k)) + b.encode(v) for k, v in pairs)
         assert end - start == 8 + len(encoded)
         material[start + 8 : end] = encoded
@@ -154,14 +155,16 @@ def ground_material(b, n, folder):
         b.objects[0][:12]
         + struct.pack("<I", 3)
         + b.objects[0][16:]
-        + b.encode(b.ref(idx, n.cls(6)))
+        + b.encode(b.ref(idx, n.cls(ground)))
     )
 
 
 def road_material(blob):
     n = Ndf(unpack_ndf(blob)[0])
-    assert n.read(0)[0]["Value"] == [{"ref": 1}, {"ref": 6}]
-    fields, spans = n.read(1)
+    refs = [v["ref"] for v in n.read(0)[0]["Value"]]
+    assert refs in ([1, 6], [1, 10])
+    road, ground = (1, 6) if refs == [1, 6] else (10, 1)
+    fields, spans = n.read(road)
     assert fields["MaterialType"] == "Sticker_NormalMap"
     assert [x[0] for x in fields["Textures"]] == [
         "OARTexture0",
@@ -185,21 +188,34 @@ def road_material(blob):
             b.strings[b.strings.index(old)] = folder + f"Stickers/{NAME}_Road.png"
             continue
         b.strings[b.strings.index(old)] = folder + "Stickers/" + filename
-    start, end = (v - n.object_offsets[1] for v in spans["Textures"])
-    data = bytearray(b.objects[1])
+    # The converter can enumerate asphalt before road. Normalise both
+    # the material list and the draw indices to the same output order.
+    if road != 1:
+        b.objects[0] = (
+            b.objects[0][:16]
+            + b.encode(b.ref(road, n.cls(road)))
+            + b.encode(b.ref(ground, n.cls(ground)))
+        )
+    start, end = (v - n.object_offsets[road] for v in spans["Textures"])
+    data = bytearray(b.objects[road])
     struct.pack_into("<I", data, start + 4, 4)
     extra = b.encode(b.string("SeparateAlpha")) + b.encode(
         (34, [b.string(folder + "Alpha/Alpha_Route02.png", 28), (3, 0)])
     )
-    b.objects[1] = bytes(data[:end] + extra + data[end:])
-    for i, value in [(2, 50.0), (4, 0.01)]:
+    b.objects[road] = bytes(data[:end] + extra + data[end:])
+    for param, value in [("Glossiness", 50.0), ("SpecularMultiplier", 0.01)]:
+        i = dict(fields["ParameterDico"])[param]["ref"]
         b.objects[i] = b.objects[i][:-4] + struct.pack("<f", value)
-    ground_material(b, n, folder)
+    ground_material(b, n, folder, ground)
     out = bytearray(b.emit())
     struct.pack_into("<I", out, 12, 128)
     packed = pack_ndf(out)
     check = Ndf(unpack_ndf(packed)[0])
-    assert len(check.read(1)[0]["Textures"]) == 4 and check.read(6)[0] == n.read(6)[0]
+    assert (
+        len(check.read(road)[0]["Textures"]) == 4
+        and check.read(ground)[0] == n.read(ground)[0]
+    )
+    assert check.read(0)[0]["Value"][:2] == [{"ref": road}, {"ref": ground}]
     return packed
 
 
@@ -212,13 +228,16 @@ def batches(data):
     assert count == 3 and size == 12
     spans = list(struct.iter_unpack("<2H", data[pos : pos + size]))
     assert spans[0][0] == 0 and spans[0][1] > 0
-    assert spans[1] == (spans[0][1], 1)
-    assert spans[2][0] == spans[0][1] + 1 and sum(spans[2]) == header[27]
+    assert spans[1][0] == spans[0][1] and spans[1][1] > 0
+    assert spans[2][0] == sum(spans[1]) and sum(spans[2]) == header[27]
     assert spans[2][1] > 0
     # Island maps have fewer batches. Check the group and assigned material
     # of every draw instead of depending on the number of Taipei's batches.
     assert header[21] in (2, 3)
-    for (start, n), expected in zip(spans, [(0, header[21] - 1), (1, 1), (2, 0)]):
+    asphalt = struct.unpack_from("<H", data, header[31] + 12 * spans[1][0] + 2)[0]
+    assert asphalt in (0, 1)
+    order = [asphalt, asphalt, 1 - asphalt] if header[21] == 2 else [2, 1, 0]
+    for (start, n), expected in zip(spans, enumerate(order)):
         assert all(
             struct.unpack_from("<HH", data, header[31] + 12 * i) == expected
             for i in range(start, start + n)
@@ -229,10 +248,10 @@ def batches(data):
 def paving(data):
     header, spans = batches(data)
     result = bytearray(data)
-    for i in range(spans[0][1]):
-        group, material = struct.unpack_from("<HH", result, header[31] + 12 * i)
-        assert (group, material) == (0, 1)
-        struct.pack_into("<H", result, header[31] + 12 * i + 2, 2)
+    assert header[21] == 2
+    for (start, count), target in zip(spans, [2, 1, 0]):
+        for i in range(start, start + count):
+            struct.pack_into("<H", result, header[31] + 12 * i + 2, target)
     m, old_size = header[19:21]
     material = road_material(data[m : m + old_size])
     print("Paving", len(material), old_size)
@@ -276,7 +295,12 @@ def landscape(template, selector):
     assert template[28:37] == b"DXT5_SRGB"
     struct.pack_into("<4IH", template, 8, side, side, side, side, count)
     pic = Image.new(mask.mode, (side, side))
-    pic.paste(mask.resize((side, round(side * 2 / 3)), Image.Resampling.LANCZOS))
+    pic.paste(
+        mask.resize(
+            (side, side * 3 // 4 if LARGE else round(side * 2 / 3)),
+            Image.Resampling.LANCZOS,
+        )
+    )
     levels = []
     for i in reversed(range(count)):
         w = side >> i
@@ -478,6 +502,7 @@ def apply(source, path):
     data = changes[key]
     m, length = struct.unpack_from("<II", data, 76)
     material = Ndf(unpack_ndf(data[m : m + length])[0])
-    path = dict(material.read(1)[0]["Textures"])["OARTexture0"][0]
+    road = material.read(0)[0]["Value"][0]["ref"]
+    path = dict(material.read(road)[0]["Textures"])["OARTexture0"][0]
     assert path.endswith(".png") and path.startswith("GameData:/Assets/")
     return "pc\\texture\\" + path[10:-4].replace("/", "\\").lower() + ".tgv"

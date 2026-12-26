@@ -447,3 +447,13 @@ Toolkit 在 Repack 结束时追加 `taipei_core`。两次崩溃转储的版本�
 2. 无有效海军入口时 NAV 保持显示且灰色，重新占领后恢复可用。
 3. 删除开局 CV 后的部署限制，及双方正常开局、AI 对局。
 4. 道路、树林、海岸与两栖单位寻路的完整检查。
+
+## 五张 4×3 海岸征服图
+
+见[地图表和取景说明](../../map%20creation/README.md)。构建目录为 `map creation/build/<area>`，工程名依次为 `keelung`、`tainan`、`kaohsiung`、`okinawa`、`tamsui`。这五张图只加入六人遭遇战征服模式。原有金门、澎湖、台北及战役指向保持原样。
+
+- 在本地准备台湾、九州 OSM 提取文件和相应的 Copernicus DEM 30 米高程瓦片。执行 `coast/geography.py tw` 及 `coast/geography.py jp` 缓存道路、机场和用地，再用 `coast/coast.py <area>` 生成地图。坐标采用 UTM 51N。港区铺装复用原生灰色铺装填充。淡水河用一座双向通行桥连接两岸。
+- 设置 `RD_LEVEL_PROJECT=<area>`，分别运行 `coast/deployment.py`、`taipei/core_scenario.py`、`taipei/bake.py all`、`taipei/compat.py`。官方构建工具共用 Gen 目录，逐个处理。用 `coast/atlas.py` 生成本机图集。执行 `coast/test_coast.py` 验证回采水面、双方部署、通路净空和分区。外海比例按编辑器设计网格计算。
+- 4×4 原型的基隆港地面网格预估 685,353,350 字节，超过转换器 536,870,912 字节上限。4×3 的初版仍需 630,542,696 字节。最终保留 4×3 世界与 4,096 × 3,072 高度场，基隆和淡水山地保留相对起伏，平滑后压低高差再整平道路与岸线。单位和建筑使用原版比例。水平世界每格 655,360，引擎坐标由设计坐标分别加 250 和 180 后按 24,300 × 17,600 的带边距画框换算。可玩面积约为原金门版的 2.17 倍。
+- 将各自的 compat 和 scenario 复制到独立地图工作区。Toolkit 中新建 `rd_coasts`，设为 **append**，逐张导入地图，再把同名征服场景指向对应地图 ID。导入期间不要勾选覆盖其他地图。清除 `RD_LEVEL_PROJECT`，设置 `RD_COAST_RELEASE=1`。先运行 `kinmen/release.py guard` 再执行 Repack，确认临时独立包已隔离。按顺序运行同一脚本的 `prepare`、`merge`、`install`、`verify`，区分暂存、安装和回读。
+- 发布时按地图实际材质顺序绑定道路、灰色铺装和地表，允许机场包含多批绘制。粗网格 PATH 0 取自原版同尺寸 Gjoll。其余三层和道路保留本图烘焙结果。补给基地及指挥车按三层地面通行网格筛选。每条海军增援线回溯 262,144 个引擎单位，抽检 45 个水面和网格位置。静态检查不涵盖舰船实际转弯、桥面碰撞和整局稳定性。

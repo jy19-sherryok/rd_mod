@@ -170,8 +170,11 @@ def road_layer(groups):
     return roads
 
 
-def native_textures(z, color, roads, folder=NATIVE, *, open_sea=False):
-    # Fit the same capture inside the 3x2 grid with non-playable margins.
+def native_textures(z, color, roads, folder=NATIVE, *, open_sea=False, cases=(3, 2)):
+    nx, ny = cases
+    w, h = nx * 1024, ny * 1024
+
+    # Fit the same capture inside the world grid with non-playable margins.
     def padded(im, w, h):
         pad = round(h * MARGIN / (H + MARGIN * 2))
         px = round(w * LEFT_PAD / (W + 2 * LEFT_PAD))
@@ -186,7 +189,7 @@ def native_textures(z, color, roads, folder=NATIVE, *, open_sea=False):
     hm = Image.fromarray(
         np.round(heights / 686 * 65535).clip(0, 65535).astype("uint16")
     )
-    raster = np.array(padded(hm, 3072, 2048))
+    raster = np.array(padded(hm, w, h))
     # WaterBody_Mark is relative to its local bed. Give each connected pool
     # a submerged zero datum, including shallow tributaries after resampling.
     wet = (raster < round(35 * 65535 / 686)).astype("u1")
@@ -201,7 +204,7 @@ def native_textures(z, color, roads, folder=NATIVE, *, open_sea=False):
         if stats[i, cv2.CC_STAT_AREA] < 500:
             continue
         y, x = np.unravel_index(np.argmax(depth * (labels == i)), depth.shape)
-        if depth[y, x] < 4 or min(x, y, 3071 - x, 2047 - y) < 4:
+        if depth[y, x] < 4 or min(x, y, w - 1 - x, h - 1 - y) < 4:
             continue
         patch = raster[y - 3 : y + 4, x - 3 : x + 4]
         yy, xx = np.mgrid[-3:4, -3:4]
@@ -211,9 +214,9 @@ def native_textures(z, color, roads, folder=NATIVE, *, open_sea=False):
         marks.append([int(x * 640 + 320), int(y * 640 + 320)])
     Image.fromarray(raster).save(folder / "HeightMap.png")
     (folder / "water.json").write_text(json.dumps(marks))
-    padded(color, 1536, 1024).save(folder / "Div_map.webp", lossless=True)
+    padded(color, w // 2, h // 2).save(folder / "Div_map.webp", lossless=True)
     for f in ["Splat_map.png", "sdb.png"]:
-        Image.new("RGB", (3072, 2048)).save(folder / f)
+        Image.new("RGB", (w, h)).save(folder / f)
     preview = np.array(color)
     for r in roads:
         cv2.polylines(
@@ -224,25 +227,37 @@ def native_textures(z, color, roads, folder=NATIVE, *, open_sea=False):
             max(1, round(r["width"] / 10)),
             cv2.LINE_AA,
         )
-    im = padded(Image.fromarray(preview), 1024, 684)
+    im = padded(Image.fromarray(preview), 1024, 768 if nx == 4 else 684)
     im.save(folder / "Preview.webp", quality=95)
-    im.resize((512, 342)).save(folder / "Minimap.webp", lossless=True)
-    im.resize((424, 272), Image.Resampling.LANCZOS).save(
+    im.resize((512, 384 if nx == 4 else 342)).save(
+        folder / "Minimap.webp", lossless=True
+    )
+    im.resize((424, 318 if nx == 4 else 272), Image.Resampling.LANCZOS).save(
         folder / "Overview.webp", quality=95
     )
     return {
-        "cases": [3, 2],
+        "cases": list(cases),
         "insetXMetres": LEFT_PAD,
         "worldUnitsPerMeter": SCALE,
         "insetYMetres": MARGIN,
         "WaterHeightInLBU": 35,
-        "heightmap": [3072, 2048],
+        "heightmap": [w, h],
         "LBUPerMeter": 0.51,
     }
 
 
 def native_items(
-    roads, sites, groups, trees, water, routes, spans, *, folder=NATIVE, sources=SRC
+    roads,
+    sites,
+    groups,
+    trees,
+    water,
+    routes,
+    spans,
+    *,
+    folder=NATIVE,
+    sources=SRC,
+    scale_x=None,
 ):
     import zstandard
 
@@ -268,7 +283,9 @@ def native_items(
     items = Items(path)
 
     def world(pts):
-        return [((x + LEFT_PAD) * SCALE, (y + MARGIN) * SCALE) for x, y in pts]
+        return [
+            ((x + LEFT_PAD) * (scale_x or SCALE), (y + MARGIN) * SCALE) for x, y in pts
+        ]
 
     from city import housing, roads_and_bridges
 

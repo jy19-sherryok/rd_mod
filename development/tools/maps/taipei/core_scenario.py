@@ -3,14 +3,14 @@
 import json
 import math
 import uuid
-from bake import IMPORT, GAME, OUT, AREA, NAME as LEVEL, KEY
+from bake import CASES, LARGE, IMPORT, GAME, OUT, AREA, NAME as LEVEL, KEY
 from edat_create import create
 from ndf_source import Builder, unpack
 from scenario_io import Edat, Ndf
 import shoreline_scenario as codec
 
 NAME = KEY + "_3v3"
-WORLD = (1966080, 1310720)
+WORLD = tuple(c * 655360 for c in CASES)
 CASE = 1310720 / 17600
 WEST = (1720, 7600)
 EAST = (22300, 4850)
@@ -49,6 +49,10 @@ if AREA != "taipei":
             ("Magong", (10270, 8850, 12810, 10610), 1),
         ]
         SEA = [(4480, 9120, 0.0), (19600, 8980, math.pi)]
+    elif LARGE:
+        plan = json.loads((OUT / "deployment.json").read_bytes())
+        WEST, EAST = plan["anchors"]
+        HOMES, ZONES, SEA = plan["homes"], plan["zones"], plan["sea"]
     else:
         raise ValueError(AREA)
     ENTRIES = []
@@ -73,7 +77,9 @@ BASE = GAME / "Data/PC/193438/Scenarios"
 OUTDIR = IMPORT / "scenario"
 
 
-def xy(x, y):
+def xy(x, y, *, large=LARGE):
+    if large:
+        return [(x + 250) * 2621440 / 24300, (y + 180) * 1966080 / 17600]
     return [(x + 1300) * CASE, (y + 180) * CASE]
 
 

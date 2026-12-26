@@ -20,6 +20,11 @@ IMPORT = ROOT / "development/build/modeling/toolkit-workspace/imports/taipei_cor
 LOCAL = engine.LOCAL
 PROJECTS = {
     "taipei": ("TaipeiCore", "taipei_core", "Taipei"),
+    "tamsui": ("TamsuiEstuary", "tamsui_estuary", "Tamsui"),
+    "keelung": ("KeelungHarbor", "keelung_harbor", "Keelung"),
+    "tainan": ("TainanHarbor", "tainan_harbor", "Tainan"),
+    "kaohsiung": ("KaohsiungHarbor", "kaohsiung_harbor", "Kaohsiung"),
+    "okinawa": ("OkinawaWest", "okinawa_west", "Okinawa"),
     "kinmen": ("KinmenCrossing", "kinmen_crossing", "Kinmen"),
     "penghu-core": ("PenghuInnerSea", "penghu_inner_sea", "Penghu"),
 }
@@ -32,6 +37,8 @@ TARGET = LOCAL / "LevelBuild" / NAME
 LOGS = OUT / "logs"
 SOURCE = OUT / SUBDIR
 engine.LOGS = LOGS
+LARGE = AREA in {"tamsui", "keelung", "tainan", "kaohsiung", "okinawa"}
+CASES = (4, 3) if LARGE else (3, 2)
 
 
 def sync():
@@ -45,7 +52,11 @@ def sync():
     text = text.replace("'TaipeiCore'", repr(NAME))
     if AREA != "taipei" and TARGET.exists():
         assert (TARGET / ".rd-level").read_text() == KEY
-    for key, value in [("NbCaseX", 3), ("NbCaseY", 2), ("WaterHeightInLBU", 35)]:
+    for key, value in [
+        ("NbCaseX", CASES[0]),
+        ("NbCaseY", CASES[1]),
+        ("WaterHeightInLBU", 35),
+    ]:
         text, n = re.subn(key + r" is \d+", f"{key} is {value}", text)
         assert n == 1
     TARGET.mkdir(exist_ok=True)
@@ -60,7 +71,7 @@ def sync():
             "RGBA" if name == "Overview" else "RGB"
         )
         im.save(TARGET / (name + ".png"))
-    Image.open(template / "WaterFlow.png").resize((768, 512)).save(
+    Image.open(template / "WaterFlow.png").resize(tuple(v * 256 for v in CASES)).save(
         TARGET / "WaterFlow.png"
     )
 

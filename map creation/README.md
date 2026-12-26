@@ -9,6 +9,22 @@
 | [Penghu Inner Sea](Start%20Penghu%20Core%20Editor.cmd) | 北朝上，澎湖本岛、中屯、白沙、西屿，另存的陆战取景 | 1.7 km | 241.7 km² |
 | [Taipei Core](Start%20Editor.cmd) | 北朝上，台北盆地 | 1 km | — |
 
+## 4×3 海岸地图
+
+五张地图仅用于 **Solo → Skirmish → Conquest** 的 3v3 海陆战。两方各有三组开局指挥车和补给基地，各一条陆、海、空增援通道。部署区为零分，三个中立区依次为 1、2、1 分。可在[本机预览](build/coast-release/atlas.html)切换目标与外海轮廓。
+
+| 地图 | 菜单名 | 连通外海 | 全部水面 | 可驻扎分区 |
+| --- | --- | ---: | ---: | ---: |
+| 淡水河口 | Tamsui Estuary | 30.55% | 43.11% | 223 |
+| 基隆港 | Keelung Harbor | 30.37% | 43.10% | 260 |
+| 台南港 | Tainan Harbor | 30.42% | 40.19% | 772 |
+| 高雄港 | Kaohsiung Harbor | 30.19% | 41.93% | 943 |
+| 冲绳西海岸 | Okinawa West Coast | 29.88% | 41.38% | 263 |
+
+比例按烘焙输入高度场回采至 2,380 × 1,724 的设计栅格计算，距岸至少 100 个栅格且与左上海域四向连通的水面计入外海。每格在编辑器中为 10 米，在放大后的世界坐标中约 14.49 × 15 米。这是深水区的布局指标。港池、河道与近岸浅水都计入全部水面，船舶实际通行以游戏为准。
+
+地形取自 [Copernicus DEM GLO-30](https://registry.opendata.aws/copernicus-dem/)，道路和用地参考 © [OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright)，提取数据来自 [Geofabrik](https://download.geofabrik.de/asia.html)。地图旋转和取景以海岸线从左下走向右上为准。基隆、淡水山地做了平滑和高度压缩。淡水河设置一条通行桥。道路、驻扎区、港区铺装和地表配色按游戏需要简化。
+
 ## 岛图与游戏版本
 
 三份岛图以同一张 23.80 × 17.24 公里画布为基准，横纵等比压缩，保留岛间相对位置。岛屿采用 UTM 50N（EPSG 32650）。左上角为原点，X 向右、Y 向下，`toUTM` 记录从画布米到投影米的仿射变换。比例尺显示图上距离。点击指南针将北方转到上方。全群岛版水面约占 97.5%，另存的主岛群版将同一段地形的图上长度放大到约 2.12 倍，省去七美、望安和吉贝等外围岛屿。
@@ -17,7 +33,7 @@
 
 金门大桥按双向道路取中心线，图上桥面长约 2.79 公里，五塔外观只用于编辑器示意，参考[金门观光旅游网](https://www.kinmen.travel/zh-tw/discover/kinmen-bridge)。澎湖两版各有三条跨海桥。桥面通过原生 `Multiline_BridgeAsphaltRoad` 路径写入场景，普通公路在桥头接入。三个项目分别位于 [build/kinmen](build/kinmen/)、[build/penghu](build/penghu/) 和 [build/penghu-core](build/penghu-core/)。地图名、版本号和投影分别校验，修改文件保存为 `Kinmen_*.json`、`Penghu_*.json`、`PenghuCore_*.json`。
 
-单人遭遇战的 **Solo → Skirmish → Conquest** 列表末尾有 Taipei Core、Kinmen Crossing 和 Penghu Inner Sea。两张岛图均为 3v3 海陆图。Penghu Sound 全群岛版只供编辑器参考。台北和两张岛图共用原版灰白平顶办公楼为主的建筑组合，网页预览仍使用简化体块。
+单人遭遇战的 **Solo → Skirmish → Conquest** 列表另有 Taipei Core、Kinmen Crossing 和 Penghu Inner Sea。两张岛图均为 3v3 海陆图。Penghu Sound 全群岛版只供编辑器参考。台北和两张岛图共用原版灰白平顶办公楼为主的建筑组合，网页预览仍使用简化体块。
 
 | 岛图 | 双方部署区 | 中立占领区与分值 | 可驻扎分区 |
 | --- | --- | --- | ---: |

@@ -3,7 +3,7 @@
 import struct
 import sys
 from pathlib import Path
-from bake import OUT, SOURCE
+from bake import LARGE, OUT, SOURCE
 import cv2
 import numpy as np
 from PIL import Image
@@ -11,7 +11,7 @@ from PIL import Image
 sys.path.append(str(Path(__file__).resolve().parents[4] / "compaign/tools"))
 from terrain import bc1, tgv  # noqa: E402
 
-W, H = 6144, 4096
+W, H = (4096, 3072) if LARGE else (6144, 4096)
 
 
 def ground():
@@ -26,7 +26,9 @@ def ground():
         item = n.read(link["ref"])[0]
         if "Positions" not in item:
             continue
-        points = np.int32(np.rint(np.array(item["Positions"])[:, :2] / 320))
+        points = np.int32(
+            np.rint(np.array(item["Positions"])[:, :2] / (640 if LARGE else 320))
+        )
         desc = (
             item.get("SurfaceSceneryDescriptor") or item["SegmentSceneryDescriptors"][0]
         )
@@ -54,7 +56,9 @@ def ground():
     wet = np.uint8(elevation < 35)
     rgb = np.asarray(Image.open(SOURCE / "Div_map.webp").convert("RGB"))
     sat = np.asarray(Image.open(OUT / "satellite.jpg").convert("RGB"))
-    sat = np.pad(sat, ((18, 18), (130, 130), (0, 0)), mode="reflect")
+    sat = np.pad(
+        sat, ((18, 18), ((25, 25) if LARGE else (130, 130)), (0, 0)), mode="reflect"
+    )
     tone = sat.astype("f4").mean(axis=2)
     detail = tone - cv2.GaussianBlur(tone, (0, 0), 12)
     veg = rgb[:, :, 1].astype("f4") - rgb[:, :, 0]
@@ -69,7 +73,7 @@ def ground():
     margin = np.minimum(np.arange(W), np.arange(W)[::-1])
     edge_y = np.minimum(np.arange(H), np.arange(H)[::-1])
     inside = np.minimum(
-        np.clip((margin - 248) / 64, 0, 1)[None, :],
+        np.clip((margin - (8 if LARGE else 248)) / 64, 0, 1)[None, :],
         np.clip((edge_y - 12) / 32, 0, 1)[:, None],
     ).astype("f4")
     src[:] = src * inside[:, :, None] + np.float32([76, 87, 46]) * (
@@ -101,7 +105,7 @@ def ground():
     # Vary dry bank width along the shoreline. Low slopes have exposed
     # alluvium. Steeper banks retain a narrow dark stone and wet-soil edge.
     outside = cv2.distanceTransform(1 - wet, cv2.DIST_L2, 5)
-    metres = cv2.GaussianBlur(outside, (0, 0), 1.1) * (26400 / W)
+    metres = cv2.GaussianBlur(outside, (0, 0), 1.1) * ((35200 if LARGE else 26400) / W)
     undulation = cv2.resize(
         rng.standard_normal((80, 120), dtype="f4"),
         (W, H),
@@ -127,7 +131,9 @@ def ground():
     # The original field overlay is opaque. Preserve the local base colours,
     # especially in the city, woodland and along the waterline as LOD changes.
     def reduced(layer):
-        return cv2.resize(layer, (2048, 1365), interpolation=cv2.INTER_AREA)
+        return cv2.resize(
+            layer, (2048, 1536 if LARGE else 1365), interpolation=cv2.INTER_AREA
+        )
 
     coverage = np.maximum(reduced(outskirts), reduced(fringe)).astype("f4")
     opacity = 103 - 0.20 * coverage - 49 * reduced(bank) + 6 * reduced(undulation)
@@ -151,7 +157,7 @@ def ground():
     shade(255 * (1 - np.exp(-shoal / 3.5)), [25, 49, 46])
     shade(masks["bridge"], [65, 60, 54], 0.98)
     result = Image.fromarray(src.clip(4, 213).astype("u1"))
-    result.resize((1200, 800), Image.Resampling.LANCZOS).save(
+    result.resize((1200, 900 if LARGE else 800), Image.Resampling.LANCZOS).save(
         OUT / "terrain-colour.png"
     )
     return result

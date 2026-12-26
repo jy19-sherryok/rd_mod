@@ -50,7 +50,7 @@ def isolate_repack(mods, dist, output, raw_name=RAW):
     active = data.decode("utf-8-sig").splitlines()
     if active == ["ztz85iia_model_probe", MOD]:
         return None
-    if raw_name not in (RAW, "rd_islands") or active != [
+    if raw_name not in (RAW, "rd_islands", "rd_coasts") or active != [
         "ztz85iia_model_probe",
         MOD,
         raw_name,
