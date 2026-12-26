@@ -20,12 +20,12 @@ async function openBattle(z) {
   const kindNames = { start: "入口出生点", ground: "地面增援", air: "空中走廊", sea: "海上走廊",
     alamo: "Alamo 孤立点", command: "初始指挥单位", fob: "初始补给基地" };
   const symbols = { start: "S", ground: "陆", air: "空", sea: "海", alamo: "A", command: "指", fob: "补" };
-  const sort = (m) => m.id === stock ? 0 : m.terrain === z.terrain ? 1 : m.terrain === "other" ? 2 : 3;
+  const sort = (m) => m.id === stock ? 0 : m.title ? 1 : m.terrain === z.terrain ? 2 : m.terrain === "other" ? 3 : 4;
   maps.sort((a, b) => sort(a) - sort(b) || a.path.localeCompare(b.path, "en", { numeric: true }));
   const byId = new Map(maps.map((m) => [m.id, m]));
   if (!maps.length) throw Error("游戏目录中没有可用战术地图");
   const blank = (map) => ({ map, areas: [], spawns: [] });
-  const base = z.battle || blank(stock || maps[0].id);
+  const base = z.battle || blank(stock || maps.find((m) => m.terrain === z.terrain)?.id || maps[0].id);
   let b = structuredClone(base);
   const orphaned = b.areas.filter((a) => a.link && !exits[a.link]);
   for (const a of orphaned) a.link = "";
@@ -62,8 +62,9 @@ async function openBattle(z) {
   };
   function filterMaps() {
     const term = $("bt-search").value.toLowerCase().trim();
-    const hits = maps.filter((m) => [m.path, m.root, m.source, m.id].join(" ").toLowerCase().includes(term));
-    const opts = hits.map((m) => [m.id, (m.id === stock ? "默认 · " : "") + m.source + " / " + m.root + " / " + m.path]);
+    const hits = maps.filter((m) => [m.title, m.english, m.path, m.root, m.source, m.id].join(" ").toLowerCase().includes(term));
+    const opts = hits.map((m) => [m.id, (m.id === stock ? "默认 · " : "") +
+      (m.title ? m.title + " / " + m.source + " / " + (m.english || m.root) : m.source + " / " + m.root + " / " + m.path)]);
     const selected = hits.some((m) => m.id === b.map) ? b.map : "";
     if (!selected) opts.unshift(["", hits.length ? "请选择地图" : "没有匹配的地图"]);
     $("bt-map").innerHTML = options(opts, selected);
@@ -163,8 +164,8 @@ async function openBattle(z) {
 
   function inspect() {
     const a = area(), s = spawn(), m = byId.get(b.map);
-    let html = `<small>战术图 · ${maps.length} 张可选</small><h3>${esc(m?.root || "本机未安装")}</h3>
-      <small>${esc(m?.source || "")} · ${esc(m?.path || b.map)}</small>
+    let html = `<small>战术图 · ${maps.length} 张可选</small><h3>${esc(m?.title || m?.root || "本机未安装")}</h3>
+      <small>${esc(m?.source || "")} · ${esc(m?.english || m?.path || b.map)}</small>
       <div class="row">${action("import","载入原图布局")}${action("clear","清空布局")}</div>`;
     if (binding) {
       html += `<div class="card"><b>${esc(entry(binding))}</b><p>画新区域，或指定已有区域</p>

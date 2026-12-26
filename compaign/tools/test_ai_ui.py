@@ -371,6 +371,45 @@ def exercise_formations(page, origin, path):
     assert not errors, errors
 
 
+def exercise_candidates(page, origin, path):
+    """Round-trip installed maps in a disposable campaign, without rewriting defaults."""
+    import tactical
+    from collections import Counter
+
+    page.goto(origin)
+    loc = page.locator
+    titles = [*tactical.COASTS.values(), "端川"]
+    targets = [z["id"] for z in json.loads(path.read_bytes())["zones"][:len(titles)]]
+    selected = {}
+    for title, zone in zip(titles, targets, strict=True):
+        loc('[data-key="zone"]').first.select_option(zone)
+        loc('[data-do="battle"]').click()
+        loc("#bt-search").fill(title)
+        match = loc('#bt-map option:not([value=""])')
+        assert match.count() == 1, title
+        uid = match.get_attribute("value")
+        selected[zone] = uid
+        with page.expect_response(lambda r: r.url.endswith("/battle-preview/" + uid)) as preview:
+            loc("#bt-map").select_option(uid)
+        assert preview.value.ok and preview.value.body().startswith(b"\x89PNG")
+        loc('[data-battle="import"]').click()
+        loc("#bt-canvas polygon").first.wait_for()
+        assert loc("#bt-canvas polygon").count() == (6 if title == "端川" else 5)
+        assert "未能匹配" not in loc("#bt-hint").inner_text()
+        loc('[data-battle="apply"]').click()
+        loc("#battle").wait_for(state="hidden")
+    loc('[data-do="save"]').first.click()
+    loc("#status").filter(has_text="已保存").wait_for()
+    saved = {z["id"]: z.get("battle") for z in json.loads(path.read_bytes())["zones"]}
+    for zone, uid in selected.items():
+        assert saved[zone]["map"] == uid
+        counts = Counter(s["kind"] for s in saved[zone]["spawns"])
+        if tactical.maps()[uid]["path"] == "WG3_CampDyn_2KW_6":
+            assert counts["start"] == 4 and counts["alamo"] == 1
+        else:
+            assert counts == dict(start=2, ground=2, air=2, sea=2, fob=6, command=6)
+
+
 def exercise_battle(page, origin, path):
     page.goto(origin)
     errors = []
@@ -502,6 +541,7 @@ def exercise_command(page, origin, path):
 
 
 def main():
+    import tactical
     from playwright.sync_api import sync_playwright
 
     with tempfile.TemporaryDirectory() as tmp:
@@ -521,6 +561,10 @@ def main():
                 exercise_formations(page, f"http://127.0.0.1:{http.server_port}/", path)
                 exercise_battle(page, f"http://127.0.0.1:{http.server_port}/", path)
                 exercise_command(page, f"http://127.0.0.1:{http.server_port}/", path)
+                if any(m.get("terrain") == "amphibious" for m in tactical.maps().values()):
+                    http.project_path = Path(tmp) / "maps.json"
+                    save(http.project_path, template(), "")
+                    exercise_candidates(page, f"http://127.0.0.1:{http.server_port}/", http.project_path)
                 browser.close()
             finally:
                 http.shutdown()

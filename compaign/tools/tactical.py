@@ -9,12 +9,20 @@ import zlib
 
 from PIL import Image
 
-from business import BASE, GAME, OLD, PC, Edat, editor
+from business import BASE, GAME, MENU, OLD, PC, TARGET, TIER, Edat, dictionary, editor
 from opening import sector_slots
 from project import sh
 from scenario_io import Scenario, read_areas
 
 SOURCE = PC / "48574"
+OVERLAY = TARGET / TIER
+COASTS = {
+    "Tamsui Estuary": "淡水河口",
+    "Keelung Harbor": "基隆港",
+    "Tainan Harbor": "台南港",
+    "Kaohsiung Harbor": "高雄港",
+    "Okinawa West Coast": "冲绳西海岸",
+}
 CAMPAIGNS = {
     "campdyn_2nd_korean_war": "二次朝战", "campdyn_climbnarodnaia": "攀登纳罗达峰",
     "campdyn_crown_jewel": "王冠宝石", "campdyn_pusan_pocket": "釜山防御圈",
@@ -40,8 +48,13 @@ class Buffer:
 def scenarios():
     archives = [Edat(SOURCE / "DataMap.dat"), Edat(PC / "49964/58710/DataMap.dat"),
                 Edat(PC / "116084/130278/DataMap.dat")]
-    return {k.split("\\")[2]: (arc, k) for arc in archives for k in arc.entries
-            if k.startswith("map\\scenario\\") and k.endswith("\\leveldesign.scenario")}
+    result = {k.split("\\")[2]: (arc, k) for arc in archives for k in arc.entries
+              if k.startswith("map\\scenario\\") and k.endswith("\\leveldesign.scenario")}
+    if (OVERLAY / "DataMap.dat").is_file():
+        arc = Edat(OVERLAY / "DataMap.dat")
+        result.update({k.split("\\")[2]: (arc, k) for k in arc.entries
+                       if k.startswith("map\\scenario\\scenario_import_") and k.endswith("\\leveldesign.scenario")})
+    return result
 
 
 def scenario(name):
@@ -53,6 +66,56 @@ def scenario(name):
 def minimaps():
     arc = Edat(SOURCE / "ZZ_4.dat")
     return Edat(Buffer(arc.get(r"pc\texture\pack\outgamemap.ppk")))
+
+
+def world_file(root):
+    folder = "Maps/WarGame/PC"
+    if root.startswith("map_"):
+        return TARGET / folder / (root + ".dat")
+    return GAME / folder / (root + "_v11.dat")
+
+
+def minimap_key(root):
+    return "pc\\texture\\map\\levelbuild\\" + root.lower() + "\\minimap.tgv"
+
+
+@lru_cache(maxsize=1)
+def overlay_minimaps():
+    return Edat(OVERLAY / "ZZ_2.dat")
+
+
+def coastal_maps():
+    """Resolve the installed GUIDs, which can change on a fresh Toolkit import."""
+    if not all((OVERLAY / f).is_file() for f in ("NDF_Win.dat", "ZZ_Win.dat", "ZZ_2.dat", "DataMap.dat")):
+        return
+    archive = Edat(OVERLAY / "NDF_Win.dat")
+    info = editor(archive.get(r"pc\ndf\patchable\mapinfo.ndfbin")).template
+    menu = editor(archive.get(MENU)).template
+    labels = dictionary(Edat(OVERLAY / "ZZ_Win.dat").get(r"pc\localisation\us\localisation\maps.dic"))
+    titles = {}
+    for i in range(len(menu.objects)):
+        if menu.cls(i) != "TModernWarfareMultiMapInfo":
+            continue
+        slot = menu.read(i)[0]
+        if not slot.get("NetworkName", "").startswith("Conquete_scenario_import_"):
+            continue
+        name = labels.get(bytes.fromhex(slot["Description"]), b"").decode("utf-16le")
+        title = name.removeprefix("#3vs3 #land_sea ")
+        if title in COASTS:
+            titles[slot["GUID"]] = title
+    for i in range(len(info.objects)):
+        if info.cls(i) != "TMapLoadInfo":
+            continue
+        row = info.read(i)[0]
+        title = titles.get(row.get("GUID"))
+        if not title or row.get("MapTypeMask") != 16:
+            continue
+        root, path = row["RootDatapackName"], row["Path"]
+        if (path.lower() not in scenarios() or not world_file(root).is_file()
+                or minimap_key(root) not in overlay_minimaps().entries):
+            continue
+        yield dict(id=str(UUID(row["GUID"])), path=path, root=root, source="自制 · 海陆两栖",
+                   terrain="amphibious", title=COASTS[title], english=title)
 
 
 @lru_cache(maxsize=1)
@@ -80,9 +143,13 @@ def maps():
         uid = str(UUID(row["GUID"]))
         source, terrain = sectors.get(uid, ("其他战术图", "other"))
         root = row["RootDatapackName"]
-        if not (GAME / "Maps/WarGame/PC" / (root + "_v11.dat")).is_file():
+        if not world_file(root).is_file():
             continue
         result[uid] = dict(id=uid, path=path, root=root, source=source, terrain=terrain)
+        if path == "WG3_CampDyn_2KW_6" and root == "N_Hamhung_Gamescon":
+            result[uid].update(title="端川（咸兴）", source="二次朝战专用 · Tanchon")
+    for row in coastal_maps():
+        result[row["id"]] = row
     return result
 
 
@@ -104,20 +171,24 @@ def catalog(zones):
 @lru_cache(maxsize=12)
 def preview(uid):
     root = maps()[uid]["root"].lower()
-    key = "pc\\texture\\map\\levelbuild\\" + root + "\\minimap.tgv"
-    raw = minimaps().get(key)
-    if raw[28:40] != b"A8R8G8B8_LIN":
-        raise ValueError("不支持的缩略图格式")
+    archive = overlay_minimaps() if root.startswith("map_") else minimaps()
+    raw = archive.get(minimap_key(root))
     size = struct.unpack_from("<II", raw, 8)
     pixels = zlib.decompressobj().decompress(raw[raw.index(b"ZIPO") + 8:])
     out = BytesIO()
-    Image.frombytes("RGBA", size, pixels, "raw", "BGRA").convert("RGB").save(out, "PNG")
+    if raw[28:40] == b"A8R8G8B8_LIN":
+        image = Image.frombytes("RGBA", size, pixels, "raw", "BGRA")
+    elif raw[28:37] == b"DXT1_SRGB":
+        image = Image.frombytes("RGBA", size, pixels, "bcn", 1)
+    else:
+        raise ValueError("不支持的缩略图格式")
+    image.convert("RGB").save(out, "PNG")
     return out.getvalue()
 
 
 @lru_cache(maxsize=64)
 def dimensions(root):
-    path = GAME / "Maps/WarGame/PC" / (root + "_v11.dat")
+    path = world_file(root)
     with path.open("rb") as stream, mmap.mmap(stream.fileno(), 0, access=mmap.ACCESS_READ) as raw:
         terrain = Edat(Buffer(raw)).get(r"output\highdef.tms")
         return struct.unpack_from("<2f", terrain, 584)
@@ -153,6 +224,8 @@ def layout(uid):
         item = db.read(obj["ref"])[0]
         i = item["AddOn"]["ref"]
         kind = db.cls(i).removeprefix("TGameDesignAddOn_")
+        if kind == "StartingPoint" and info["terrain"] == "amphibious":
+            kind = "TacticalStartingPoint"
         if kind != "CommandPoints" and kind not in SPAWNS:
             continue
         pos = xy(item["Position"])
