@@ -281,7 +281,7 @@ function draw() {
     out += `<path class="zone" fill-rule="evenodd" fill="${fill}" d="${outline(r.geometry)}" data-zone="${r.id}"/>`;
     if (r.access !== "open") {
       const step = 14 / k,
-        color = { redBlocked: "#ff9687", blueBlocked: "#7bcbff", closed: "#d1ddde" }[r.access];
+        color = { redBlocked: "#7bcbff", blueBlocked: "#ff9687", closed: "#d1ddde" }[r.access];
       out += `<defs><pattern id="deny-${r.id}" patternUnits="userSpaceOnUse" width="${step}" height="${step}" patternTransform="rotate(45)"><rect width="${step * 0.22}" height="${step}" fill="${color}" opacity=".57"/></pattern></defs><path pointer-events="none" fill-rule="evenodd" fill="url(#deny-${r.id})" d="${outline(r.geometry)}"/>`;
     }
   });
@@ -489,7 +489,7 @@ function zoneView() {
     html += `<div class="row">${button("mark", title, l.id, active ? "active" : "")}<span style="flex:0 0 auto">${button("delete", "移除", "links/" + l.id, "danger")}</span></div>`;
     if (active)
       html += `<div class="card link-options">
-        <div class="kicker">${types[l.kind]} · 双向</div>
+        <div class="kicker">${types[l.kind]} · 双向${l.scaleY ? " · 跨海 Y × " + esc(String(l.scaleY)) : ""}</div>
         <label><input type="checkbox" data-key="link/ground" ${l.ground ? "checked" : ""}>地面通行</label>
         ${note(l.kind === "sea" ? "保留空中与海军通行。海区本身仍有地形限制。" :
           l.ground ? "关闭地面通行后仍可从空中通过。" : "仅空中通行。游戏中无常驻箭头，编辑器保留绿色标记。")}

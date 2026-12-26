@@ -41,12 +41,17 @@ bool swimmer(Span modes) {
     return active && modes.size==2 && modes.data && modes.data[0]==1 && modes.data[1]==2;
 }
 bool __cdecl preview(Span modes,unsigned team,unsigned from,unsigned to) {
+    // A ground flag on a coastal link is also used by assault vehicles.
+    // An ordinary land pawn must embark first, even on a marked coast.
+    if (active && ub::landOnly(modes.data,modes.size) && terrain(to)==2) return false;
     auto test=reinterpret_cast<Edge>(0xd77260);
     if (test(modes,team,from,to)) return true;
     if (!swimmer(modes)) return false;
     return ub::landing(terrain(from),terrain(to)) && test({&fly,1},team,from,to);
 }
 bool __cdecl move(Span modes,unsigned team,unsigned from,unsigned to,const Span* via) {
+    if (active && ub::landOnly(modes.data,modes.size) &&
+        ub::crossesWater(to,via ? via->data : nullptr,via ? via->size : 0,terrain)) return false;
     auto test=reinterpret_cast<Path>(0xd772a0);
     if (test(modes,team,from,to,via)) return true;
     if (!swimmer(modes) || !via || via->size>128) return false;

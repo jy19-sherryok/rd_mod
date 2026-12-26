@@ -337,6 +337,7 @@ def gameplay(member):
 
 
 MESH_ALIAS = "UB_PawnMesh_"
+DECK_TAG = "UB_FlightDeck_"
 
 
 def mesh_alias(filename):
@@ -346,9 +347,11 @@ def mesh_alias(filename):
 
 
 def pawn_exports(member, script):
-    """Expose existing meshes to the strategic loader without changing any GFX object."""
-    needed = {name for name in symbols(script, "IMPR") if name.startswith(MESH_ALIAS)}
-    if not needed:
+    """Expose existing meshes and append private carrier tags to this overlay only."""
+    imports = symbols(script, "IMPR")
+    needed = {name for name in imports if name.startswith(MESH_ALIAS)}
+    tags = sorted(name for name in imports if name.startswith(DECK_TAG))
+    if not needed and not tags:
         return member
     graph = editor(member)
     exports = {}
@@ -359,6 +362,13 @@ def pawn_exports(member, script):
                 exports.setdefault(name, i)
     if needed - exports.keys():
         raise ValueError(f"战役棋子模型已变化，请重新选择外形 {needed - exports.keys()}")
+    if tags:
+        carrier = symbols(member, "EXPR")["UnitTag_Carrier"]
+        assert graph.template.cls(carrier) == "TTypeUnitTag" and carrier in graph.topos
+        for name in tags:
+            exports[name] = copy(graph, carrier, DebugTagName=string(graph, name),
+                                 DescriptorId=graph.encode((26, uuid5(NAMESPACE_URL, name).bytes_le)))
+        member = emit(graph)
     return symbols(member, "EXPR", additions=exports)
 
 

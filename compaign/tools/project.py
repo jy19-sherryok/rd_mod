@@ -391,6 +391,21 @@ def check(doc):
             "通路端点或角度无效",
         )
         require(r["kind"] == link_kind(zones[a], zones[b]), "通路类型与地形不符")
+        if "scaleY" in r:
+            scale_y = r["scaleY"]
+            require(type(scale_y) in (int, float) and 1 < scale_y <= 25 and r["kind"] == "land",
+                    "跨海通路缩放或类型无效")
+            mid = point(r["xy"])
+            require(any(zones[k]["terrain"] == "sea" and poly.contains(mid)
+                        for k, poly in polys.items()), "跨海通路中心必须在海区")
+            dx, dy = -math.sin(r["angle"]), math.cos(r["angle"])
+            # Probe an interval around the offsets consistent with the five
+            # scaled retail links. Keep the full segment inside each endpoint.
+            for key, sign in ((a, -1), (b, 1)):
+                segment = sh.LineString([(mid.x + sign*dx*d*scale_y, mid.y + sign*dy*d*scale_y)
+                                         for d in (3000, 4000)])
+                require(polys[key].contains(segment), "跨海通路端点偏离陆区 " + r["id"])
+            continue
         require(
             all(polys[k].boundary.distance(point(r["xy"])) < 1 for k in (a, b)),
             "通路偏离公共边界 " + r["id"],

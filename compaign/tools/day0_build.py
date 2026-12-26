@@ -1,0 +1,370 @@
+"""Day 0 private battlegroups, native producer links and stock controller types."""
+from collections import defaultdict
+from uuid import uuid5, NAMESPACE_URL
+import taipei as tp
+import business as ub
+from formation_build import unit_deck, appearance, STATS
+from korea_guide import imports
+from swim_trial import identity
+from day0 import MENU_LIMIT, MENU_NAMES
+from day0_models import relative_scale
+
+ROLES = dict(装甲="Armor", 滨海="Marines", 补给="Supply", 轻步="Light Infantry", 海巡="Patrol",
+    空运="Airlift", 电子战="EW", 勤务="Support", 岸防="Coastal", 加油="Tanker", 机步="Mechanized",
+    侦察="Recon", 船团="Landing Group", 战机="Fighter", 察打="UAV", 预警="AEW", 陆航="Aviation",
+    火力="Artillery", 后备="Reserve", 防空="Air Defense", 空侦="ISR", 轰炸="Bomber", 两栖="Amphibious",
+    空降="Airborne", 反潜="ASW", 舰艇="Fleet", 空突="Air Assault", 特战="Special Forces", 守备="Garrison")
+NAMES = {"CN-CV0":"Liaoning", "CN-CV1":"Shandong", "CN-CV2":"Fujian", "CN-LHD75":"Type 075",
+         "CN-AF":"Air Force", "CN-AF-E":"Eastern Air", "CN-AF-B":"Long Range",
+         "CN-AF26D":"26th Air Div.", "CN-NAV1":"East Sea Fleet", "CN-NAS1":"1st Naval Air",
+         "US-CSG5":"USS George Washington", "TW-GD0":"Kinmen Garrison", "US-TF73":"Task Force 73",
+         "US-AD1-B1":"1AD - 1st Armored BCT", "US-AD1-LOG":"1AD - Sustainment",
+         "CN-NAV1-ISR":"East Sea - ELINT", "CN-AX2":"2nd Auxiliary Group",
+         "CN-AF-SEAD":"Air Suppression", "CN-AF-EW":"EW Support", "CN-NAS1-MP":"1st Naval Patrol",
+         "CN-NAS1-H":"1st Naval ASW", "CN-NA14":"14th Naval Aviation"}
+SITE = {"airport":388, "port":2244, "seaAirport":719, "navalRefit":2601}
+
+
+def menu_source(division):
+    # Every component of a command must use the same service tab, including helicopters.
+    if division.startswith("CN-AF"):
+        return 57
+    if division.startswith(("CN-NAV", "CN-NAS", "CN-CV")):
+        return 2332
+    return 1162
+
+
+def label(g):
+    key = g["origin"]
+    if key in NAMES:
+        return NAMES[key]
+    short = g["id"].removeprefix("d0-").split("-",1)[-1]
+    if key in ("CN-U1","CN-U2","CN-U3","CN-U4"):
+        short = short.replace(key[3:], {"CN-U1":"WZ-8","CN-U2":"WZ-7","CN-U3":"GJ-2","CN-U4":"GJ-11"}[key])
+    return short + " " + ROLES[g["role"]]
+
+
+def symbol(g):
+    return "UB_D0_" + g["id"].replace("-","_")
+
+
+def entry(g):
+    return symbol(g) + ("_Air" if g.get("day0Airlift") else "")
+
+
+def deck_tag(g):
+    return tp.DECK_TAG + symbol(g)
+
+
+def pawn_guid(g,suffix=""):
+    name = symbol(g)
+    if suffix!="_Air" and g["transport"]["mode"]=="sea":
+        return identity(name,"sea","sea" if suffix else "")
+    return uuid5(NAMESPACE_URL,name+suffix).bytes_le
+
+
+def counter_keys(plan):
+    # Restrict visual offsets to the selected starts without changing their saved identities.
+    guids = [pawn_guid(g) for g in plan["groups"]
+             if g.get("nation")=="TW" and g["arrival"]=="start"] if plan.get("day0") else []
+    (ub.WORK/"day0_keys.inc").write_text("".join(
+        "{" + ",".join(map(str,guid)) + "},\n" for guid in guids),encoding="ascii")
+
+
+def producer_sites(p):
+    sites = defaultdict(dict)
+    for site in p["sites"]:
+        sites[site["zone"]][site["kind"]] = site
+    for offer in p["shop"]:
+        for z in offer["zones"]:
+            prefer = ("port","navalRefit","airport","seaAirport") if offer["category"] in ("fleet","swim") else (
+                "airport","seaAirport","navalRefit","port")
+            site = next(sites[z][k] for k in prefer if k in sites[z])
+            yield site, offer["group"]
+
+
+def site_key(site):
+    return "UB_D0_Site_" + site["id"].replace("-","_")
+
+
+def model(g):
+    kind, role = g["category"], g["role"]
+    east = g["side"] == "red"
+    if kind == "fleet":
+        return {"CN-CV0":1823,"CN-CV1":1823,"CN-CV2":1823,"CN-LHD75":2295,
+                "US-CSG5":1770}.get(g["origin"],4095)
+    if kind in ("air","transportPlane"):
+        if role == "空运": return 4250
+        if role == "轰炸": return 44 if east else 64
+        if role in ("电子战","预警","海巡","空侦"): return 573
+        return 2377 if east else 77
+    if kind == "helicopter":
+        return (2356 if east else 535) if role in ("反潜","补给","空突") else (2325 if east else 524)
+    return {"装甲":1208 if east else 1240,"防空":1188 if east else 421,
+            "火力":1219 if east else 3077,"侦察":1262,"特战":125,
+            "补给":2066,"勤务":2066,"机步":1166 if east else 1251}.get(role,2023 if east else 1251)
+
+
+def build(files, p, sectors):
+    script, alt = [next(k for k in files if k.endswith(s)) for s in
+                   (r"\ndfscripting.ndfbin",r"\ndfscriptingforalternative1.ndfbin")]
+    b, a = ub.editor(files[script]), ub.editor(files[alt])
+    graph = ub.editor(files[tp.GFX]).template
+    gfx = {v:k for k,v in tp.symbols(files[tp.GFX],"EXPR").items()}
+    known = tp.symbols(files[script],"IMPR")
+    first = max(imports(b.template))+1
+    available, exports, new, names = {}, {}, {}, {}
+    def external(name):
+        if name in known:
+            return 9, {"import":known[name]}
+        return 9, {"import":available.setdefault(name,first+len(available))}
+    def read(i):
+        return b.template.read(i)[0]
+    def clone(i, **fields):
+        changes, missing = {}, b""
+        for k,v in fields.items():
+            if k in read(i):
+                changes[k] = v
+            else:
+                missing += ub.integer(b.props[b.template.cls(i), k]) + v
+        j = tp.copy(b,i,**changes)
+        b.objects[j] += missing
+        return j
+    def mods(i):
+        return {k:v["ref"] for k,v in read(i)["Modules"]}
+    def save_pawn(name, i, modules, guid):
+        # Reserve handles first so converted pairs and ship/air links can point forward.
+        fields = dict(DescriptorId=(26,guid), WorldIndex=(3,5), _ShortDatabaseName=b.string(name),
+                      ClassNameForDebug=b.string("Pawn_"+name), Modules=(17,[
+                          (34,[b.string(k),b.ref(v,b.classes[ub.u32(b.objects[v],0)])]) for k,v in modules.items()]))
+        b.add("TModularUnitDescriptor",fields)
+        b.objects[i] = b.objects.pop()
+    def reserve(name):
+        assert name not in exports
+        exports[name] = len(b.objects)
+        b.topos.append(len(b.objects))
+        b.objects.append(b"")
+    def pawn_list(ids):
+        return b.encode((17,[b.ref(exports[entry(groups[k])],"TModularUnitDescriptor") for k in ids]))
+    def ref(name):
+        return b.encode(b.ref(exports[name],"TModularUnitDescriptor"))
+    groups = {g["id"]:g for g in p["groups"]}
+    offers = {o["group"]:o for o in p["shop"]}
+    templates = {t["id"]:t for t in p["formationTemplates"]}
+    children = defaultdict(list)
+    producers = defaultdict(list)
+    carriers = {g["carrier"] for g in groups.values() if g.get("carrier")}
+    for site,gid in producer_sites(p):
+        producers[site["id"]].append(gid)
+    for g in groups.values():
+        reserve(symbol(g))
+        if g["transport"]["mode"] == "sea":
+            reserve(symbol(g)+"_Ship")
+        if g.get("day0Airlift"):
+            reserve(symbol(g)+"_Air")
+        if g.get("carrier"):
+            children[g["carrier"]].append(g["id"])
+        if g.get("strategicHull"):
+            convoy = templates[g["origin"]].get("convoyId")
+            if convoy:
+                children[g["id"]].extend(t["id"] for t in groups.values() if t["origin"]==convoy)
+    # Strip the original map's offers, including foreign producers at unchanged facilities.
+    for src in set(SITE.values()) | {1700,405,475}:
+        i = mods(src)["DynamicCampaignProducerModule"]
+        if "ProductiblePawnList" in read(i):
+            b.objects[i] = ub.edit(b,i,{"ProductiblePawnList":ub.integer(17,0)})
+    for site in p["sites"]:
+        if site["id"] not in producers:
+            continue
+        name = site_key(site)
+        reserve(name)
+        m = mods(SITE[site["kind"]])
+        m["DynamicCampaignProducerModule"] = clone(15,ProductiblePawnList=pawn_list(producers[site["id"]]))
+        save_pawn(name,exports[name],m,uuid5(NAMESPACE_URL,name).bytes_le)
+    tw = tp.copy(b,25,FileName=tp.string(b,tp.FLAGS["Normal"],28))
+    for gid,g in groups.items():
+        name = symbol(g)
+        token = tp.token("group/"+gid)
+        names[token] = (label(g),g["name"])
+        deck = unit_deck(b,g["units"],token,lambda uid:external(gfx[uid]))
+        kind = g["category"]
+        side = g["nation"]
+        offer = offers.get(gid)
+        if offer:
+            division = offer["division"]
+            word = tp.token("division/"+division)
+            names[word] = (MENU_NAMES.get(division,NAMES.get(division,division)),
+                           templates.get(division,{}).get("name",division))
+            fields = dict(Price=ub.integer(3,offer["price"]),DivisionName=ub.integer(29)+word,
+                          DivisionNationality=tp.string(b,"CHI"))
+        else:
+            fields = {}
+        if children[gid]:
+            fields["ProductiblePawnList"] = pawn_list(children[gid])
+        producer = clone(menu_source(division) if offer else 72,**fields)
+        src = {"air":28,"transportPlane":28,"helicopter":2312,
+               "fleet":(1766 if side=="US" else 1820) if g.get("strategicHull") else 4094,
+               "swim":1972}.get(kind,1972 if g["transport"]["mode"]=="sea" else 35)
+        forms = [("",src)]
+        if name+"_Ship" in exports: forms.append(("_Ship",1845))
+        if name+"_Air" in exports: forms.append(("_Air",4249))
+        for suffix,source in forms:
+            m = mods(source)
+            if kind == "swim":
+                m.pop("DynamicCampaignTransformableModule")
+                m["BattleGroupOrderable"] = 133
+                m["BattleGroupMouvementHandler"] = clone(131, MovementType=b.encode((17,[(3,1),(3,2)])))
+            elif "DynamicCampaignTransformableModule" in m:
+                key = "DynamicCampaignTransformableModule"
+                m[key] = clone(m[key], TransformationResult=ref(name if suffix else name+"_Ship"),
+                               PreservePA=b.encode((0,True)))
+            for k,stats in STATS.items():
+                m[k] = clone(m[k], **{prop:b.encode((typ,g[n])) for n,(prop,typ) in stats.items()
+                                       if g.get(n) is not None})
+            m["DynamicCampaignProducerModule"] = producer
+            m["BattleGroupUnitList"] = clone(m["BattleGroupUnitList"],Deck=tp.ref(b,deck))
+            desc = {k:ub.integer(29)+token for k in ("BattleGroupName","BattleGroupShortName","TitleHint","TexteHint")}
+            if side=="TW":
+                desc["TextureEscutcheon"] = tp.ref(b,tw)
+            m["BattleGroup"] = clone(m["BattleGroup"],MotherCountry=tp.string(b,"ROC" if side=="TW" else side),**desc)
+            type_fields = dict(MotherCountry=tp.string(b,"SA" if side=="TW" else side))
+            if gid in carriers:
+                assert kind=="fleet" and not suffix
+                # Keep the normal naval and carrier roles. Only this wing can
+                # select this deck as its home, even at a shared sea airport.
+                tags = [(9,t) for t in read(m["TypeUnit"])["TagSet"]]
+                type_fields["TagSet"] = b.encode((17,tags+[external(deck_tag(g))]))
+            if g.get("carrier"):
+                home = groups[g["carrier"]]
+                assert kind in ("air","helicopter") and not suffix and g["zone"]==home["zone"]
+                # CN_URSS_AVIA38 uses a mobile appointment and assigns on spawn.
+                # Preserve helicopter movement and combat instead of replacing the pawn.
+                carrier_air = mods(1842)
+                m["DynamicCampaignAppointment"] = carrier_air["DynamicCampaignAppointment"]
+                m["Assignment"] = clone(carrier_air["Assignment"],
+                    PawnAssignmentType=b.encode((17,[external(deck_tag(home))])))
+                if kind=="air":
+                    m["TypeUnit"] = carrier_air["TypeUnit"]
+            m["TypeUnit"] = clone(m["TypeUnit"],**type_fields)
+            if not suffix and g["appearance"]:
+                support = {"air":2377, "transportPlane":2377, "helicopter":2325, "fleet":4095}.get(kind,2023)
+                m["ApparenceModel"] = appearance(
+                    b,support,graph,g["appearance"],external,hexagon=kind=="swim",
+                    support_scale=1.55 if kind=="fleet" else 1.,
+                    body_scale=relative_scale(kind,g["appearance"]["name"]),existing_exports=gfx)
+            elif suffix=="_Air":
+                m["ApparenceModel"] = appearance(b,2377,graph,dict(kind="unit",id=135290),external,
+                                                  body_scale=relative_scale("air","Y-20"))
+            elif not suffix:
+                m["ApparenceModel"] = model(g)
+            save_pawn(name+suffix,exports[name+suffix],m,pawn_guid(g,suffix))
+    lists = {k:[[],[]] for k in ("start","reserve")}
+    start_import = max(imports(a.template))+1
+    for gid,g in groups.items():
+        key = entry(g)
+        new[key] = start_import+len(new)
+        offer = offers.get(gid)
+        fields = {"DepartureZone":a.string(sectors[g["zone"]])}
+        if offer: fields["ProductionSlot"] = a.string(str(offer["slot"]))
+        params = a.add("TBattleGroupInitialisationParameters",fields)
+        inst = a.add("TBattleGroupInstanceDescriptor",dict(Descriptor=(9,{"import":new[key]}),
+                     InitialisationParameters=a.ref(params,"TBattleGroupInitialisationParameters")))
+        lists[g["arrival"]][int(g["side"]=="red")].append(inst)
+    def listing(key):
+        return ub.integer(18,2)+b"".join(ub.integer(2,side,17,len(ids))+b"".join(tp.ref(a,i) for i in ids)
+                                          for side,ids in enumerate(lists[key]))
+    a.objects[92] = ub.edit(a,92,dict(StartingBattleGroupDescriptorList=listing("start"),
+                                        PurchasableBattleGroupDescriptorList=listing("reserve")))
+    files[alt] = tp.symbols(ub.emit(a),"IMPR",additions=new)
+    files[script] = tp.symbols(tp.symbols(ub.emit(b),"IMPR",additions=available),"EXPR",additions=exports)
+    files[tp.GFX] = tp.pawn_exports(files[tp.GFX],files[script])
+    verify(files,p,sectors)
+    return names
+
+
+def verify(files,p,sectors):
+    from collections import Counter
+    raw,alt = [next(v for k,v in files.items() if k.endswith(s)) for s in
+               (r"\ndfscripting.ndfbin",r"\ndfscriptingforalternative1.ndfbin")]
+    b,a = ub.editor(raw).template,ub.editor(alt).template
+    ex, names, refs = tp.symbols(raw,"EXPR"), imports(a), imports(b)
+    gfx = tp.symbols(files[tp.GFX],"EXPR")
+    assert len(set(gfx.values()))==len(gfx), "Duplicate GFX exports"
+    groups = {g["id"]:g for g in p["groups"]}
+    mgr = a.read(92)[0]
+    def read(i):
+        return b.read(i)[0]
+    def mod(i,k):
+        return read(dict(read(i)["Modules"])[k]["ref"])
+    for field,when in [("Starting","start"),("Purchasable","reserve")]:
+        for side,items in mgr[field+"BattleGroupDescriptorList"]:
+            expected = [g for g in groups.values() if g["arrival"]==when and g["side"]==("red" if side else "blue")]
+            for link,g in zip(items,expected,strict=True):
+                item = a.read(link["ref"])[0]
+                assert names[item["Descriptor"]["import"]]==entry(g)
+                params = a.read(item["InitialisationParameters"]["ref"])[0]
+                assert params["DepartureZone"]==sectors[g["zone"]]
+                assert ("ProductionSlot" in params)==(when=="reserve")
+    ids = [read(i)["DescriptorId"] for k,i in ex.items() if k.startswith("UB_D0_")]
+    assert len(set(ids))==len(ids)
+    for g in groups.values():
+        pawn = ex[entry(g)]
+        for k,fields in STATS.items():
+            data = mod(pawn,k)
+            for attr,(prop,_) in fields.items():
+                if g.get(attr) is not None:
+                    assert data[prop]==g[attr],(g["id"],attr)
+        deck = mod(pawn,"BattleGroupUnitList")["Deck"]["ref"]
+        expected,actual = Counter(),Counter()
+        for row in g["units"]:
+            expected[row["unitId"],row.get("transportId"),row["level"]] += row["count"]
+        for card in read(deck)["UnitLimitations"]:
+            x = read(card["ref"])
+            uid = gfx[refs[x["Descriptor"]["import"]]]
+            tid = gfx[refs[x["Transporter"]["import"]]] if "Transporter" in x else None
+            for n,q in enumerate(x["NbUnitByLevel"]):
+                if q: actual[uid,tid,n] += q
+        assert expected==actual,g["id"]
+        if g["category"]=="swim":
+            assert mod(pawn,"BattleGroupMouvementHandler")["MovementType"]==[1,2]
+        base = ex[symbol(g)]
+        if g["category"] in ("ground","amphibious"):
+            assert mod(base,"BattleGroupMouvementHandler")["MovementType"]==[1]
+        if g.get("carrier"):
+            home = groups[g["carrier"]]
+            home_id = ex[symbol(home)]
+            assigned = mod(base,"Assignment")
+            assert assigned["AutoAssignmentOnSpawn"] and assigned["AutoReturnToAssignmentCondition"]==3
+            tag, = assigned["PawnAssignmentType"]
+            assert refs[tag["import"]]==deck_tag(home) and deck_tag(home) in gfx
+            assert tag in mod(home_id,"TypeUnit")["TagSet"]
+            assert any(refs[v["import"]]=="UnitTag_Air_Carrier" for v in mod(base,"TypeUnit")["TagSet"])
+            assert all(mod(n,"DynamicCampaignAppointment")["AppointmentMobile"] for n in (base,home_id))
+        if g.get("day0Airlift"):
+            assert mod(pawn,"BattleGroupMouvementHandler")["MovementType"]==[3]
+            assert mod(pawn,"DynamicCampaignTransformableModule")["TransformationResult"]["ref"]==base
+        if g["transport"]["mode"]=="sea":
+            ship = ex[symbol(g)+"_Ship"]
+            assert mod(ship,"BattleGroupMouvementHandler")["MovementType"]==[2]
+            for src,dst in ((base,ship),(ship,base)):
+                assert mod(src,"DynamicCampaignTransformableModule")["TransformationResult"]["ref"]==dst
+                assert mod(src,"BattleGroupUnitList")["Deck"]["ref"]==deck
+    links = defaultdict(set)
+    for site,gid in producer_sites(p):
+        links[site_key(site)].add(gid)
+    menus = Counter()
+    for o in p["shop"]:
+        g = groups[o["group"]]
+        producer = mod(ex[entry(g)],"DynamicCampaignProducerModule")
+        assert producer["Price"]==o["price"]
+        assert producer["Category"]==read(menu_source(o["division"]))["Category"]
+        assert producer["DivisionName"]==tp.token("division/"+o["division"]).hex()
+        menus[producer["DivisionName"]] += 1
+        if g.get("carrier"):
+            links[symbol(groups[g["carrier"]])].add(g["id"])
+    pool = {ex[entry(groups[o["group"]])] for o in p["shop"]}
+    assert len(pool)==len(p["shop"]) and max(menus.values(),default=0)<=MENU_LIMIT
+    for key,items in links.items():
+        present = mod(ex[key],"DynamicCampaignProducerModule")["ProductiblePawnList"]
+        assert {v["ref"] for v in present}&pool=={ex[entry(groups[i])] for i in items}
+    print("Day 0 verified",len(groups),"groups",len(pool),"offers",len(links),"producers")

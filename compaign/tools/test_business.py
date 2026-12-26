@@ -165,7 +165,7 @@ class CampaignTests(unittest.TestCase):
             if not any(data[ibase + offset:ibase + offset + size]):
                 continue
             if material in (2, 3):
-                side = "redBlocked" if material == 2 else "blueBlocked"
+                side = "redBlocked" if material == 3 else "blueBlocked"
                 region = sh.union_all([self.zones[k] for k, r in self.rows.items()
                                        if r["access"] in (side, "closed")])
                 indices = np.frombuffer(data, "<u2", size//2, ibase + offset)
@@ -332,15 +332,23 @@ class CampaignTests(unittest.TestCase):
                    for r, o in zip(self.plan["zones"], items)}
         raw = arc.get(tp.GFX)
         graph = ub.editor(raw).template
-        rosters = inherited_rosters(arc, graph, tp.symbols(raw, "EXPR"))
+        mesh_exports = tp.symbols(raw, "EXPR")
+        rosters = inherited_rosters(arc, graph, mesh_exports)
         script = ub.editor(entry(arc, "campdyn_ub\\ndfscripting.ndfbin")).template
+        mesh_imports = imports(script)
         descriptors = {script.read(i)[0].get("_ShortDatabaseName"): i
                        for i in range(len(script.objects)) if script.cls(i) == "TModularUnitDescriptor"}
         import swim_trial
         private_ids = {imports(db)[db.read(r["ref"])[0]["Descriptor"]["import"]]: r["ref"]
                        for _, refs in start for r in refs}
-        expected = {i if i is not None else private_ids[swim_trial.key_for(g)]: g
-                    for i, g in starts(self.plan)}
+        if self.plan.get("day0"):
+            import day0_build
+            expected = {private_ids[day0_build.entry(g)]:g for g in self.plan["groups"] if g["arrival"]=="start"}
+            day0_build.verify({tp.GFX:raw, key:arc.get(key),
+                               r"\ndfscripting.ndfbin":entry(arc,r"campdyn_ub\ndfscripting.ndfbin")},self.plan,sectors)
+        else:
+            expected = {i if i is not None else private_ids[swim_trial.key_for(g)]: g
+                        for i, g in starts(self.plan)}
         self.assertCountEqual([g["ref"] for _, groups in start for g in groups], list(expected))
         for side, groups in start:
             for link in groups:
@@ -352,7 +360,7 @@ class CampaignTests(unittest.TestCase):
                 pawn = descriptors[imports(db)[instance["Descriptor"]["import"]]]
                 modules = dict(script.read(pawn)[0]["Modules"])
                 if group["category"] == "swim" or group["transport"]["mode"] == "dual":
-                    key = swim_trial.key_for(group)
+                    key = day0_build.symbol(group) if self.plan.get("day0") else swim_trial.key_for(group)
                     self.assertEqual(pawn, descriptors[key])
                     order = list(dict(script.read(1972)[0]["Modules"]))
                     transform = "DynamicCampaignTransformableModule"
@@ -393,7 +401,7 @@ class CampaignTests(unittest.TestCase):
                         obj = (data[0] if isinstance(data, list) else data)["ref"]
                     for entry_ref in script.read(obj)[0]["DepictionAlternatives"]:
                         ref = script.read(entry_ref["ref"])[0]["MeshDescriptor"]["import"]
-                        target = tp.symbols(raw, "EXPR")[imports(script)[ref]]
+                        target = mesh_exports[mesh_imports[ref]]
                         self.assertEqual(graph.read(target)[0]["FileName"], graph.read(mesh)[0]["FileName"])
                 for key, stats in STATS.items():
                     obj = script.read(modules[key]["ref"])[0]
@@ -493,7 +501,12 @@ class CampaignTests(unittest.TestCase):
         if "Descriptor_Unit_RD_SPECIAL_TW001_1" in t.symbols(base.get(t.GFX), "EXPR"):
             # Permanent US/TW cards supersede the hidden Taipei trial units.
             self.assertEqual(data, t.pawn_exports(base.get(t.GFX), campaign))
-            self.assertEqual(db.objects, original.objects)
+            tags = {k for k in imports if k.startswith(t.DECK_TAG)}
+            self.assertEqual({exports[k] for k in tags}, set(range(len(original.objects),len(db.objects))))
+            self.assertEqual(len(tags),len({g["carrier"] for g in self.plan["groups"] if g.get("carrier")}))
+            for tag in tags:
+                self.assertEqual(db.cls(exports[tag]), "TTypeUnitTag")
+                self.assertEqual(db.read(exports[tag])[0]["DebugTagName"], tag)
             self.assertEqual({k for k in exports if k.startswith(t.MESH_ALIAS)},
                              {k for k in imports if k.startswith(t.MESH_ALIAS)})
             for src in t.DONORS:
@@ -679,6 +692,17 @@ class CampaignTests(unittest.TestCase):
             self.assertEqual(addons[i].get("Deplacement_Naval", False), kind == "sea")
             self.assertTrue(np.allclose(items[i]["Position"][:2], np.array(xy) + OFFSET))
             v = 12000 * np.array([-math.sin(angle), math.cos(angle)])
+            scale_y = links[i - n].get("scaleY")
+            if scale_y is not None:
+                self.assertEqual(items[i]["Scale"], [1., scale_y, 1.])
+                self.assertTrue(any(row["terrain"] == "sea" and zones[t].contains(sh.Point(xy))
+                                    for t, row in self.rows.items()))
+                self.assertGreater(zones[a].distance(zones[b]), 0)
+                for offset in (3000, 3500, 4000):
+                    for title, direction in [(a, -1), (b, 1)]:
+                        self.assertTrue(zones[title].contains(
+                            sh.Point(xy + direction * v * scale_y * offset / 12000)))
+                continue
             for title in [a, b]:
                 self.assertTrue(
                     any(zones[title].contains(sh.Point(xy + s * v)) for s in [-1, 1])
@@ -692,10 +716,15 @@ class CampaignTests(unittest.TestCase):
                 expected = bases[self.rows[title]["id"]]
                 self.assertEqual(addons[i]["Private_UnitDescriptor"], "$/GFX/Everything/" + expected)
                 self.assertTrue(addons[i]["IsOtan"])
-            self.assertIn(
-                {"port": "PORT", "navalRefit": "REFIT"}.get(kind, "AERO"),
-                addons[i]["Private_UnitDescriptor"],
-            )
+            name = addons[i]["Private_UnitDescriptor"]
+            if self.plan.get("day0") and name.startswith("$/GFX/Everything/UB_D0_Site_"):
+                from day0_build import producer_sites, site_key, SITE
+                site = self.plan["sites"][i-n-len(self.paths)]
+                self.assertIn(site["id"], {s["id"] for s,_ in producer_sites(self.plan)})
+                self.assertEqual(name, "$/GFX/Everything/" + site_key(site))
+                self.assertEqual(SITE[site["kind"]], SITE[kind])
+            else:
+                self.assertIn({"port":"PORT", "navalRefit":"REFIT"}.get(kind, "AERO"),name)
             side = self.rows[title]["side"]
             self.assertEqual(addons[i].get("IsPacte", False), side == "red")
             self.assertEqual(addons[i].get("IsOtan", False), side == "blue")
@@ -751,7 +780,8 @@ class CampaignTests(unittest.TestCase):
             tags = module(airfield, "DynamicCampaignRefitModule")["RefitUnitType"]
             self.assertIn(module(aircraft, "TypeUnit")["TagSet"][0], tags)
             self.assertEqual(module(aircraft, "TypeUnit")["MotherCountry"], "US")
-        self.assertEqual(module(719, "DynamicCampaignProducerModule")["ProductiblePawnList"], [{"ref": 734}])
+        self.assertEqual(module(719, "DynamicCampaignProducerModule")["ProductiblePawnList"],
+                         [] if self.plan.get("day0") else [{"ref": 734}])
         transform = module(734, "DynamicCampaignTransformableModule")
         self.assertEqual(transform["TransformationType"], 2)
         infantry = transform["TransformationResult"]["ref"]

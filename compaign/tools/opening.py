@@ -188,6 +188,7 @@ ENGLISH.update(GreenIsland="Green Island", Lanyu="Lanyu")
 
 
 ENGLISH.update({
+    "日本海": "Sea of Japan",
     "新北西": "West New Taipei", "新北东": "East New Taipei", "淡水河口": "Tamsui Estuary",
     "马祖列岛": "Matsu", "日本方向": "Japan", "太平洋方向": "Pacific", "关岛方向": "Guam",
     "东沙群岛": "Pratas Islands", "宫古北": "North Miyako", "宫古南": "South Miyako", "温州海域": "Wenzhou",
@@ -316,6 +317,10 @@ def opening(data, work, dev, extra_scenario, extra_dev, field, plan=None, sector
         pos = engine_xy(link["xy"])
         records.append((oid, raw, [*pos, sample(pos)[0]], link["angle"]))
 
+    producers = set()
+    if plan.get("day0"):
+        from day0_build import producer_sites, site_key
+        producers = {site["id"] for site, _ in producer_sites(plan)}
     for j, (site, (kind, title, pos)) in enumerate(zip(plan["sites"], facilities), 1):
         pos = engine_xy(pos)
         side = rows[title]["side"]
@@ -327,7 +332,9 @@ def opening(data, work, dev, extra_scenario, extra_dev, field, plan=None, sector
         }[kind]
         # Preserve the stock descriptor, but take allegiance from the editor.
         raw = prefix(oid, f"UnitSpawnPosition_{j}", "site/" + site["id"])
-        raw += ints(21) + b.encode(b.string(a.read(oid)[0]["Private_UnitDescriptor"]))
+        descriptor = ("$/GFX/Everything/" + site_key(site) if site["id"] in producers
+                      else a.read(oid)[0]["Private_UnitDescriptor"])
+        raw += ints(21) + b.encode(b.string(descriptor))
         if side == "neutral":
             raw += ints(22, 3, 3)
         elif side == "red":
@@ -344,6 +351,9 @@ def opening(data, work, dev, extra_scenario, extra_dev, field, plan=None, sector
         item = {"Position": (11, pos), "AddOn": b.ref(size + j + 1, a.cls(oid))}
         if rotation is not None:
             item["Rotation"] = (5, rotation)
+            link = plan["links"][j - len(rows)]
+            if "scaleY" in link:
+                item["Scale"] = (11, [1., link["scaleY"], 1.])
         b.add(a.cls(1), item)
     b.objects.extend(row[1] for row in records)
     parts = [drawing(sc.parts[0], rows, zones, sample, plan["links"]), b.emit(), sc.parts[2]]

@@ -261,7 +261,8 @@ def hatch(data, zones, sample):
     tiles = sh.box(*grid[:, [0, 1, 3, 4]].T)
     # Reuse the two buffers, assigning the larger one to the wider restriction.
     layers = []
-    for side, material in (("red", 2), ("blue", 3)):
+    # Tint by the side permitted to enter, keeping the interdiction itself intact.
+    for side, material in (("red", 3), ("blue", 2)):
         stripes, normal, along = restricted_stripes(zones, side)
         ids = np.flatnonzero(sh.intersects(tiles, stripes))
         layers.append((len(ids), material, ids, stripes, normal, along))

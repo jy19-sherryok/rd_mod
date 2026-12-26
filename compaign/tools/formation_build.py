@@ -93,7 +93,8 @@ def unit_deck(b, units, token, unit_ref):
     return deck
 
 
-def appearance(b, module, graph, model, external, hexagon=False):
+def appearance(b, module, graph, model, external, hexagon=False, support_scale=1., body_scale=1.,
+               existing_exports=None):
     """Reuse the installed mesh, keeping the campaign base, selectors and effects."""
     i = model["id"]
     if model["kind"] == "unit":
@@ -103,7 +104,10 @@ def appearance(b, module, graph, model, external, hexagon=False):
             i = (obj[0] if isinstance(obj, list) else obj)["ref"]
     if graph.cls(i) != "TResourceMultiMaterialMesh":
         raise ValueError(f'找不到棋子外形 {model["name"]}')
-    mesh = b.encode(external(tp.mesh_alias(graph.read(i)[0]["FileName"])))
+    # A native strategic mesh already has a public name. A second export
+    # for the same object breaks the game's reference resolution at load.
+    alias = (existing_exports or {}).get(i) or tp.mesh_alias(graph.read(i)[0]["FileName"])
+    mesh = b.encode(external(alias))
 
     def read(n):
         return b.template.read(n)[0]
@@ -117,7 +121,8 @@ def appearance(b, module, graph, model, external, hexagon=False):
     meshes = [tp.copy(b, obj["ref"], MeshDescriptor=mesh) for obj in alternatives]
     body = tp.copy(b, body, DepictionAlternatives=integer(17, len(meshes)) + b"".join(tp.ref(b, n) for n in meshes))
     original = sub
-    sub = tp.copy(b, sub, Depiction=tp.ref(b, body))
+    sub = tp.copy(b, sub, Depiction=tp.ref(b, body),
+                  Scale=b.encode((5,read(original)["Scale"] * body_scale / support_scale)))
     subs = [sub] + [c["ref"] for c in children[1:]]
     if hexagon:
         foot = b.encode(external(tp.mesh_alias(swim_trial.HEX)))
@@ -127,10 +132,14 @@ def appearance(b, module, graph, model, external, hexagon=False):
         subs.append(tp.copy(b, original, Depiction=tp.ref(b, support)))
     base = tp.copy(b, base, SubDepictions=integer(17, len(subs)) + b"".join(tp.ref(b, n) for n in subs))
     carrier = tp.copy(b, carrier, DepictionTemplate=tp.ref(b, base))
-    return tp.copy(b, module, Depiction=tp.ref(b, carrier))
+    return tp.copy(b, module, Depiction=tp.ref(b, carrier),
+                   Scale=b.encode((5,read(module)["Scale"] * support_scale)))
 
 
 def apply_groups(files, plan, sectors):
+    if plan.get("day0"):
+        import day0_build
+        return day0_build.build(files, plan, sectors)
     script = next(k for k in files if k.endswith(r"\ndfscripting.ndfbin"))
     alt = next(k for k in files if k.endswith(r"\ndfscriptingforalternative1.ndfbin"))
     b, a = editor(files[script]), editor(files[alt])

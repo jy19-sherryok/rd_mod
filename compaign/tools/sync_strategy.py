@@ -35,7 +35,7 @@ def validate_cards(plan, graph, labels):
     """Object IDs can shift when the gameplay archive is regenerated."""
     catalog = cards(graph, labels)
     for group in plan["groups"]:
-        if group["arrival"] != "start":
+        if group["arrival"] != "start" and not plan.get("day0"):
             continue
         model = group.get("appearance")
         if model and model["kind"] == "unit":
@@ -81,6 +81,8 @@ def build():
         shutil.copy2(src, dst)
         assert ub.sha(dst) == expected[name]
     save(before / "installed.json", expected)
+    import day0_build
+    day0_build.counter_keys(plan)
     subprocess.run([str(ub.ROOT / "compaign/tools/camera.cmd")], check=True)
     tier = ub.DIST / ub.TIER
     ub.check_unit_overlay(ub.DIST, next(iter(ub.SOURCES)), ub.UNITS)
@@ -117,6 +119,14 @@ def build():
     files[taipei.UI] = taipei.patch_ui(base.get(taipei.UI))
     patch(tier / "NDF_Win.dat", files)
     edits = {}
+    if plan.get("day0"):
+        import day0_events
+        from day0 import ALERT
+        sources = ub.Edat(ub.PC / "49964/58710/ZZ_Win.dat")
+        for key in sources.entries:
+            if ub.OLD.lower() in key and key.endswith("effetmap.xyz"):
+                edits[ub.rename(key)] = day0_events.build(sources.get(key),plan)
+        assert len(edits)==2
     for key in labels.entries:
         if "deprecated" in key:
             continue
@@ -124,6 +134,9 @@ def build():
             values = names
         elif key.endswith(r"\battlegroup.dic"):
             values = groups
+        elif plan.get("day0") and ub.NEW.lower() in key and key.endswith(r"\localization.dic"):
+            values = {day0_events.LINE.to_bytes(8,"little"): ALERT,
+                      day0_events.BUTTON.to_bytes(8,"little"): ("Acknowledge","收到")}
         else:
             continue
         edits[key] = ub.localisation(labels.get(key), values, "\\tc\\" in key)

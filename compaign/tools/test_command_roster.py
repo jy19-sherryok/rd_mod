@@ -85,8 +85,9 @@ class CommandRosterTest(unittest.TestCase):
             self.assertEqual(self.by_id[root + "-REC"]["defaultVisibilityLevel"], 0)
             self.assertEqual(self.by_id[root + "-SUP"]["visionRange"], int(n == 73))
         for key, vision, visibility in (
-            ("CN-U1", 4, 0), ("US-AF-AEW", 4, 1), ("TW-W6-AEW", 4, 1),
-            ("CN-CVA2-AEW", 4, 1), ("US-CVW5-VAW", 4, 1), ("US-FW3", 1, 0),
+            ("CN-U1", 3, 0), ("US-AF-AEW", 3, 1), ("TW-W6-AEW", 3, 1),
+            ("CN-CVA2-AEW", 3, 1), ("US-CVW5-VAW", 3, 1), ("US-FW3", 1, 0),
+            ("CN-AF77", 3, 1), ("TW-W6-TR", 1, 1), ("CN-AF37", 1, 1),
             ("CN-LHD76", 1, 1), ("US-CSG1", 1, 2), ("US-MD3-LIFT", 1, 1),
             ("US-SOFN-NS1", 1, 0), ("CN-AH71", 2, 0), ("US-AW60", 1, 1)):
             p = self.by_id[key]

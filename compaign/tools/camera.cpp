@@ -4,6 +4,7 @@
 #include <windows.h>
 #include <cstring>
 #include "camera_bounds.h"
+#include "counter_layout.h"
 #include "swim_policy.h"
 #include "wrg_patcher.h"
 
@@ -32,6 +33,42 @@ unsigned char* mapProfile(unsigned char* mover) {
 // Swap profile references for its active lifetime, including wheel input.
 unsigned char *active=nullptr, *source=nullptr;
 #include "swim_adapter.inl"
+// Only the visual movement replica's initial pose is varied. The strategic
+// position controller, links, sector assignments and game RNG are untouched.
+using Pair=ub::Pair;
+unsigned __fastcall counterPose(swim::Ptr replica,void*,Pair* xy,Pair* velocity,Pair* heading) {
+    static const unsigned char keys[][16]={
+        {},
+#if __has_include("../build/unfinished-business/day0_keys.inc")
+#include "../build/unfinished-business/day0_keys.inc"
+#endif
+    };
+    auto desc=swim::descriptor(reinterpret_cast<swim::Id>(replica-8));
+    Pair pos=*xy,dir=*heading;
+    if (desc && velocity->x==0 && velocity->y==0) {
+        for (unsigned i=1;i<sizeof(keys)/sizeof(keys[0]);++i) {
+            if (std::memcmp(keys[i],desc+12,16)) continue;
+            if (pos.x>ub::offset && pos.x<ub::offset+ub::width &&
+                pos.y>ub::offset && pos.y<ub::offset+ub::height)
+                ub::varyCounter(keys[i],pos,dir);
+            static unsigned samples=0;
+            if (++samples<=3 || samples==146)
+                api->log("UB counter %u visual %.0f %.0f -> %.0f %.0f facing %.3f %.3f",
+                         samples,xy->x,xy->y,pos.x,pos.y,dir.x,dir.y);
+            break;
+        }
+    }
+    using Init=unsigned(__thiscall*)(swim::Ptr,Pair*,Pair*,Pair*);
+    return reinterpret_cast<Init>(0xae11d0)(replica,&pos,velocity,&dir);
+}
+void installCounterPose() {
+    constexpr unsigned at=0xcf0464;
+    unsigned char call[5]={};
+    if (api->read_mem(at,call,sizeof call)!=WRG_OK || call[0]!=0xe8 ||
+        field<unsigned>(call,1)+at+5!=0xae11d0) return;
+    field<unsigned>(call,1)=reinterpret_cast<unsigned>(counterPose)-at-5;
+    if (api->write_mem(at,call,sizeof call)==WRG_OK) api->log("UB counter layout loaded");
+}
 // Strategic map zone labels size their income square from the title height.
 // Use the existing 17px size instead of the 20px title size just for the
 // numeric child. The frame, title and HUD elsewhere retain their own styles.
@@ -96,6 +133,7 @@ void event(WrgEvent ev,const void*,void*) {
         return;
     }
     installSwim();
+    installCounterPose();
     api->log("UB camera adapter loaded");
 }
 }

@@ -1,9 +1,27 @@
 #include "camera_bounds.h"
 #include <cassert>
 #include "swim_policy.h"
+#include "counter_layout.h"
 
 int main() {
     using namespace ub;
+    const unsigned unitModes[]={1,2,3};
+    assert(landOnly(unitModes,1) && !landOnly(unitModes,2));
+    assert(!landOnly(unitModes+1,1) && !landOnly(unitModes+2,1));
+    auto zoneType=[](unsigned z){return z==2 ? 2u : 1u;};
+    assert(crossesWater(2,nullptr,0,zoneType));
+    assert(crossesWater(3,unitModes,2,zoneType));
+    assert(!crossesWater(3,unitModes,1,zoneType));
+    assert(!crossesWater(3,nullptr,0,zoneType));
+    for (int i=0;i<256;++i) {
+        unsigned char id[16]={};
+        id[10]=id[11]=id[12]=static_cast<unsigned char>(i);
+        Pair p{},d{1,0},q{},e{1,0};
+        varyCounter(id,p,d);
+        varyCounter(id,q,e);
+        assert(p.x==q.x && p.y==q.y && d.x==e.x && d.y==e.y);
+        assert(std::hypot(p.x,p.y)<2001 && d.x>.969f && std::abs(std::hypot(d.x,d.y)-1)<.0001f);
+    }
     assert(carryDelta(14,20,20)==-6 && carryDelta(0,20,20)==-20);
     assert(carryDelta(14,0,10)==10 && carryDelta(3,3,3)==0);
     assert(groundCost(2,100)==2 && groundCost(2,200)==4 && groundCost(0,200)==0);

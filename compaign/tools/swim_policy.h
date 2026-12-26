@@ -7,6 +7,15 @@ constexpr unsigned groundCost(unsigned base,unsigned cost) {
     return cost==200 && base<=0x3fffffff ? 2*base : base;
 }
 enum class Ride : unsigned { none, ship, plane };
+constexpr bool landOnly(const unsigned* modes, unsigned count) {
+    return count==1 && modes && modes[0]==1;
+}
+template<class Terrain>
+bool crossesWater(unsigned to,const unsigned* via,unsigned count,Terrain get) {
+    if (get(to)==2 || count>128 || (count && !via)) return true;
+    for (unsigned i=0;i<count;++i) if (get(via[i])==2) return true;
+    return false;
+}
 constexpr Ride embark(unsigned from, unsigned to, unsigned sourceType, unsigned next,
                       bool port, bool airport) {
     if (sourceType!=1) return Ride::none;
