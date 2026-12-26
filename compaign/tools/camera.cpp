@@ -4,7 +4,7 @@
 #include <windows.h>
 #include <cstring>
 #include "camera_bounds.h"
-#include "counter_grid.h"
+#include "stage_policy.h"
 #include "swim_policy.h"
 #include "wrg_patcher.h"
 
@@ -32,16 +32,26 @@ unsigned char* mapProfile(unsigned char* mover) {
 // The manager selects the shared mover even with a private map helper.
 // Swap profile references for its active lifetime, including wheel input.
 unsigned char *active=nullptr, *source=nullptr;
+bool holdOrder(const unsigned*);
 #include "swim_adapter.inl"
 // Work only with visual targets. No game object survives a sample pass.
 using Pair=ub::Pair;
 namespace grid=ub::grid;
 grid::Layout layout;
-int pieceIndex(swim::Ptr handler) {
-    auto desc=swim::descriptor(reinterpret_cast<swim::Id>(handler+8));
+grid::Stage stage;
+int pieceFor(swim::Id id) {
+    auto desc=swim::descriptor(id);
     if (desc) for(int i=0;i<grid::count;++i)
         if(!std::memcmp(grid::pieces[i].guid,desc+12,16)) return i;
     return -1;
+}
+int pieceIndex(swim::Ptr handler) {
+    return pieceFor(reinterpret_cast<swim::Id>(handler+8));
+}
+bool holdOrder(swim::Id id) {
+    if(!active) return false;
+    int i=pieceFor(id);
+    return i>=0 && stage.hold(grid::status[i],layout.seats[i].area);
 }
 unsigned __fastcall counterPose(swim::Ptr replica,void*,Pair* xy,Pair* velocity,Pair* heading) {
     Pair pos=*xy,dir=*heading;
@@ -75,6 +85,7 @@ Pair* __fastcall counterTarget(swim::Ptr handler,void*,Pair* out) {
                     query==Query::Spawn?"start":"arrival",z,n,moved,scale);
         }
         if constexpr(query==Query::Spawn) {
+            if(!same) stage.arrive(i,z);
             static unsigned starts=0,placed=0;
             ++starts;
             if(seat.seated) ++placed;
@@ -99,6 +110,7 @@ void __cdecl updateCounters() {
         if(++lines<=120)
             api->log("UB layout pass %u zone %d pieces %d shifted %d spacing %.2f",layout.pass,z,n,moved,scale);
     });
+    stage.observe(layout);
     if(layout.pass==2 || layout.pass==60) {
         int seen=0,placed=0;
         for(auto& seat:layout.seats) {
@@ -157,6 +169,8 @@ void scoreFont(bool entering) {
 void __fastcall selectProfile(unsigned char* mover,void*,void* view,void* ctx,unsigned last) {
     using Select=void (__thiscall*)(void*,void*,void*,unsigned);
     if (mover==active) {
+        stage=grid::Stage{};
+        layout=grid::Layout{};
         resetSwim();
         scoreFont(false);
         std::swap(field<void*>(mover,0xd8),field<void*>(source,0xd8));
@@ -183,6 +197,7 @@ unsigned __fastcall camera(unsigned char* mover,void*,float* v,void* input,float
     RECT rect;
     if (GetClientRect(GetActiveWindow(),&rect) && rect.bottom>0 && rect.right>0)
         aspect=float(rect.right)/rect.bottom;
+    if(active==mover) stage.aim(v,dt);
     ub::constrain(v,aspect);
     return result;
 }

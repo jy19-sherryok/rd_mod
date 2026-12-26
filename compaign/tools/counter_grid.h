@@ -14,6 +14,9 @@ struct Board { Pair center; char mask[width*width+1]; };
 #include "../build/unfinished-business/day0_grid.inc"
 #else
 static constexpr unsigned openingSize=0;
+static constexpr int nantou=-1;
+static constexpr unsigned char status[]={0};
+static constexpr bool onIsland[]={false};
 static constexpr Board boards[]={{}};
 static constexpr Piece pieces[]={{}};
 #endif

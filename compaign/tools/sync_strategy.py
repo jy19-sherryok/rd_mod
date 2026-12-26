@@ -122,10 +122,15 @@ def build():
     if plan.get("day0"):
         import day0_events
         from day0 import ALERT
+        stage=None
+        if plan.get("straitStage"):
+            import stage_events, korea_guide
+            stage=stage_events.compose(plan,stage_events.sector_guids(design,plan))
+            groups.update({bytes.fromhex(korea_guide.token(k)):v for k,v in stage_events.OBJECTIVES.items()})
         sources = ub.Edat(ub.PC / "49964/58710/ZZ_Win.dat")
         for key in sources.entries:
             if ub.OLD.lower() in key and key.endswith("effetmap.xyz"):
-                edits[ub.rename(key)] = day0_events.build(sources.get(key),plan)
+                edits[ub.rename(key)] = stage.pack(sources.get(key)) if stage else day0_events.build(sources.get(key),plan)
         assert len(edits)==2
     for key in labels.entries:
         if "deprecated" in key:
@@ -137,6 +142,9 @@ def build():
         elif plan.get("day0") and ub.NEW.lower() in key and key.endswith(r"\localization.dic"):
             values = {day0_events.LINE.to_bytes(8,"little"): ALERT,
                       day0_events.BUTTON.to_bytes(8,"little"): ("Acknowledge","收到")}
+            if stage: values=stage_events.dictionary()
+        elif plan.get("straitStage") and key.endswith(r"localisation\maps.dic") and ub.TOKENS["Length"] in ub.dictionary(labels.get(key)):
+            values={ub.TOKENS["Length"]:("Day 2 | Kinmen and Penghu. Day 10 | Taipei.","第 2 日控制金門與澎湖，第 10 日控制台北。")}
         else:
             continue
         edits[key] = ub.localisation(labels.get(key), values, "\\tc\\" in key)

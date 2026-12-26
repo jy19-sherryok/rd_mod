@@ -45,6 +45,11 @@ SECTIONS = {
         ("71 Support", "71军火力保障", "GA71S1 GA71S2 GA71S5 GA71S6 GA71-LOG GA71-SUP"),
         ("71 Assault & ISR", "71军突击侦察", "GA71S3 GA71S4 LT71 AH71 RC71 GA71-LIFT GA71-REC"),
     ],
+    "CN-GA74": [
+        ("74 Maneuver", "74军机动登陆", "B1 B16 B125 B132 B154 B163 GA74-LIFT"),
+        ("74 Support", "74军火力保障", "GA74S1 GA74S2 GA74S5 GA74S6 GA74-SUP"),
+        ("74 Assault & ISR", "74军突击侦察", "GA74S3 GA74S4 GA74-REC"),
+    ],
     "CN-GA72": [
         ("72 Maneuver", "72军机动登陆", "B10 B34 B85 B90 GA72-LIFT"),
         ("72 Support", "72军火力保障", "GA72S1 GA72S2 GA72S5 GA72S6 GA72-SUP"),
@@ -243,7 +248,7 @@ def report(p):
         for g in p["groups"]:
             o = shop.get(g["id"],{})
             places = " / ".join(zones[i] for i in o.get("zones",[g["zone"]]))
-            w.writerow([g["id"],g["name"],{"open":"可购买","locked":"待解锁",None:"已部署"}[o.get("state")],
+            w.writerow([g["id"],g["name"],{"open":"可购买","locked":"待解锁",None:"已部署"}[o.get("state")] if o or g["arrival"]=="start" else "剧情增援",
                         places or "母舰",g.get("carrier",""),o.get("price",""),g["ap"],g["visionRange"],
                         g["defaultVisibilityLevel"],sum(row["count"] for row in g["units"]),o.get("division","")])
     print(Counter((g["nation"],g["arrival"]) for g in p["groups"]),Counter(o["state"] for o in p["shop"]))
@@ -257,7 +262,8 @@ def materialize(source, folder):
     import day0_models
     import taipei
 
-    p = prepare(source)
+    from strait_stage import extend
+    p = extend(prepare(source))
     day0_board.migrate(p, folder)
     archive = ub.Edat(ub.TARGET / ub.TIER / "NDF_Win.dat")
     graph = ub.editor(archive.get(taipei.GFX)).template

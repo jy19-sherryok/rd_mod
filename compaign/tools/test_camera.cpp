@@ -1,7 +1,7 @@
 #include "camera_bounds.h"
 #include <cassert>
 #include "swim_policy.h"
-#include "counter_grid.h"
+#include "stage_policy.h"
 
 static void testGrid() {
     using namespace ub::grid;
@@ -18,6 +18,17 @@ static void testGrid() {
     auto c=boards[z].center,d=c;
     d.x+=25000;
     assert(locate(c)==z && locate(d)==z);
+    Stage stage;
+    assert(stage.hold(Intervention,z) && stage.hold(Regroup,z));
+    stage.mobilized=stage.landed=true;
+    assert(!stage.hold(Intervention,z) && stage.hold(Regroup,z));
+    stage.foothold=true;
+    assert(stage.hold(Regroup,nantou) && !stage.hold(RedLand,z));
+    float camera[14]{};
+    stage.destination={500,100};
+    stage.focus=.8f;
+    stage.aim(camera,.9f);
+    assert(camera[1]==500 && camera[8]==100 && stage.focus<0);
     Layout l;
     auto sample=[&](bool arriving,int expected) {
         int calls=0;

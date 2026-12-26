@@ -125,6 +125,7 @@ template<class Add> bool destinations(Id id, Add add) {
 // unit's budget, origin, edge cost, command state and movement blockers.
 struct MoveArgs {Span modes;unsigned team,from,to;const Span* via;};
 bool __fastcall orderPath(Id id,const MoveArgs* a) {
+    if (holdOrder(id)) return false;
     if (move(a->modes,a->team,a->from,a->to,a->via)) return true;
     if (!active || !a->via || a->via->size || !family(descriptor(id),'N')) return false;
     auto s=site(id);
@@ -157,6 +158,7 @@ Span* __cdecl returnModes(Span* out,Id id) {
     return out;
 }
 bool __cdecl enabled(Id id) {
+    if (holdOrder(id)) return false;
     if (!hasTransport(id)) return reinterpret_cast<Allowed>(0xc70360)(id);
     return destinations(id,[](unsigned){});
 }
@@ -170,6 +172,7 @@ void __cdecl targets(Id id,Ptr list) {
 // stack slots. Read its team and endpoints without changing the order.
 Span* validate(Span* out,Id id,unsigned from,unsigned to) {
     auto original=reinterpret_cast<GetModes>(0xc3d2d0);
+    if (holdOrder(id)) { *out={}; return out; }
     auto transport=loaded(id);
     if (transport!=ub::Ride::none) {
         *out=ub::unload(transport,from,to,terrain(from),terrain(to)) ? Span{&ground,1} : Span{};

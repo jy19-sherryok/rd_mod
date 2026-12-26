@@ -1,0 +1,352 @@
+"""Native Day 0 and phase two event graph, compiled for both shipped script tables."""
+import struct
+import zlib
+from collections import defaultdict
+
+import business as ub
+import korea_events as ke
+import korea_guide as kg
+from day0_build import entry, symbol
+from strait_stage import TEXT, ALERT, MAINLAND, OBJECTIVES
+from day0_events import LINE, BUTTON
+
+DC="leveldesignsolo_specific.dynamic_campaign."
+DESC="leveldesign.descriptor."
+COND="leveldesignsolo.condition."
+SPAWN="leveldesign.descriptorDynamicCampaign.DescriptorDynamicCampaignSpawn"
+
+
+class Ref(str):
+    pass
+
+
+PACT=Ref("_enum_for_game_play.Allegiance.Pacte")
+NATO=Ref("_enum_for_game_play.Allegiance.Otan")
+NULL=Ref("None")
+
+
+def text_id(key):
+    return LINE if key=="open" else int(kg.token("UBM"+str(list(TEXT).index(key))),16)
+
+
+def dictionary():
+    rows={text_id(k).to_bytes(8,"little"):v for k,v in dict(open=ALERT,**TEXT).items()}
+    rows[BUTTON.to_bytes(8,"little")]=("Acknowledge","收到")
+    return rows
+
+
+def sector_guids(scene,p):
+    from scenario_io import Scenario
+    db=Scenario(scene).ndf
+    items=db.read(0)[0]["GameDesignItemList"]
+    result={}
+    for z,r in zip(p["zones"],items):
+        fields=db.read(db.read(r["ref"])[0]["AddOn"]["ref"])[0]
+        assert "SectorName" in fields
+        result[z["name"]]=struct.unpack(">4i",bytes.fromhex(fields["GUID"]))
+    assert len(set(result.values()))==len(p["zones"])
+    return result
+
+
+def op(code,n):
+    return struct.pack("<BH",code,n)
+
+
+def literal(x):
+    if isinstance(x,str):
+        s=x.encode("ascii")
+        return b"s"+ub.integer(len(s))+s
+    if isinstance(x,float):
+        return struct.pack("<cd",b"g",x)
+    if -(2**31)<=x<2**31:
+        return struct.pack("<ci",b"i",x)
+    digits=[]
+    assert x>0
+    while x:
+        digits.append(x&32767)
+        x>>=15
+    return b"l"+ub.integer(len(digits))+struct.pack("<"+"H"*len(digits),*digits)
+
+
+class Graph:
+    def __init__(self,guids):
+        self.rows={}
+        self.init=[Ref("IR_226"),Ref("IR_225")]
+        self.tags={n:self.node("leveldesignsolo.ld_tags.CampDynSector",out="GR_"+str(i),
+                   **dict(zip(("GUID1","GUID2","GUID3","GUID4"),v))) for i,(n,v) in enumerate(guids.items())}
+        self.cache={}
+
+    def node(self,cls,out=None,**fields):
+        key=Ref(out or "IR_"+str(1000+len(self.rows)))
+        assert key not in self.rows
+        self.rows[key]=(Ref(cls),fields)
+        if cls.startswith((DC+"Condition",COND)) or cls in (SPAWN,"leveldesign.variable.VariableInteger"):
+            self.init.append(key)
+        return key
+
+    def test(self,kind,**fields):
+        ident=(kind,repr(fields))
+        if ident not in self.cache:
+            self.cache[ident]=self.node((COND if kind in ("And","Or","None") else DC)+"Condition"+kind,**fields)
+        return self.cache[ident]
+
+    def control(self,z):
+        return self.test("DynamicCampaignIsSectorControlledByAllegiance",Allegiance=PACT,
+                         SectorId=0,Sectors=[self.tags[z]])
+
+    def inside(self,name,places):
+        return self.test("IsPawnInSector",Pawn=name,Sectors=[self.tags[z] for z in places])
+
+    def either(self,conditions):
+        assert conditions
+        return self.test("Or",SousConditions=conditions)
+
+    def both(self,*conditions):
+        return self.test("And",SousConditions=list(conditions))
+
+    def no(self,*conditions):
+        return self.test("None",SousConditions=list(conditions))
+
+    def seq(self,*actions,out=None,kind="Sequential"):
+        assert actions
+        return self.node(DESC+"Descriptor"+kind,SubActions=list(actions),NbExecutions=1,out=out)
+
+    def par(self,*actions):
+        return self.seq(*actions,kind="Simultaneous")
+
+    def wait(self,cond):
+        return self.node(DESC+"DescriptorWaitCondition",Condition=cond)
+
+    def after(self,n):
+        return self.node(DC+"DescriptorWaitNbTurn",NbTurn=n)
+
+    def pause(self,t):
+        return self.node(DESC+"DescriptorWaitDuree",Duree=t)
+
+    def branch(self,cond,yes,other=NULL):
+        return self.node(DESC+"DescriptorIfThenElse",Condition=cond,EffetIfTrue=yes,EffetIfFalse=other)
+
+    def flag(self):
+        var=self.node("leveldesign.variable.VariableInteger",Value=0)
+        query=self.node("leveldesign.condition.ConditionVariableInteger",Variable=var,
+                        Operator=self.node("leveldesign.operator.OperatorIntegerCompare",OperatorType=0,Value=1,Variable=NULL))
+        self.init.append(query)
+        return query,self.node(DESC+"DescriptorModifieVariableInteger",Variable1=var,Variable2=NULL,
+                               ModificationType=0,Value=1)
+
+    def say(self,k):
+        line=self.node(DC+"DynamicCampaignDialogLine",Line=text_id(k),out="IR_2" if k=="open" else None)
+        return self.node(DC+"DynamicCampaignPostDialog",out="IR_227" if k=="open" else None,
+            DialogLines=[line],Allegiance=PACT,Action0=NULL,Action1=NULL,Button1Text=BUTTON,
+            Button1Hint=1123058188016010542,Button2Hint=323247914315893017,Button2Text=1129702914232274289,
+            GrandPortrait="",GrandPortraitGauche="",PetitPortrait="")
+
+    def label(self,z,title=""):
+        return self.node(DC+"DynamicCampaignChangeSectorObjectiveLabel",Sector=self.tags[z],
+                         NewPrimaryObjective=title,NewSecondaryObjective="")
+
+    def offer(self,key,on=True):
+        return self.node(DC+"DynamicCampaign"+("Unlock" if on else "Lock")+"PurchasableBattleGroup",
+                         Allegiance=PACT,BattleGroupName=key)
+
+    def pack(self,member):
+        source=ub.launch_script(member)
+        raw=zlib.decompress(source[28:])
+        main,values,names=ke.unpack(raw)[4:7]
+        assert len(main)==646 and main[489:492]==op(101,names.index(b"leveldesign"))
+        def table(items):
+            return b"("+ub.integer(len(items))+b"".join(b"s"+ub.integer(len(x))+x for x in items)
+        old=table(names)
+        at=raw.index(old)
+        idx={name.decode():i for i,name in enumerate(names)}
+        assert len(idx)==len(names)
+        def name(x):
+            return idx.setdefault(x,len(idx))
+        constants={}
+        def encode(x):
+            if isinstance(x,Ref):
+                path=x.split(".")
+                return op(101,name(path[0]))+b"".join(op(105,name(part)) for part in path[1:])
+            if isinstance(x,list):
+                return b"".join(encode(v) for v in x)+op(103,len(x))
+            return op(100,len(values)+constants.setdefault(literal(x),len(constants)))
+        code=bytearray(main[:156])
+        code+=op(100,0)+op(100,1)+op(107,name("leveldesign.descriptorDynamicCampaign"))+op(90,name("leveldesign"))
+        code+=main[156:489]
+        for key,(cls,kw) in self.rows.items():
+            code+=encode(cls)
+            for k,v in kw.items():
+                code+=encode(k)+encode(v)
+            code+=op(131,256*len(kw))+op(90,name(key))
+        code+=main[-13:]
+        const_start=22+len(main)
+        assert raw[const_start:const_start+5]==b"("+ub.integer(len(values))
+        new=(raw[:9]+ub.integer(max(256,len(self.init)+80))+raw[13:18]+ub.integer(len(code))+code
+             +b"("+ub.integer(len(values)+len(constants))+raw[const_start+5:at]+b"".join(constants)
+             +table([k.encode() for k in idx])+raw[at+len(old):])
+        result=source[:8]+struct.pack(">I",len(new))+source[12:28]+zlib.compress(new,9)
+        check=ke.descriptors(result)
+        for key,(cls,fields) in self.rows.items():
+            actual=check[key]
+            assert actual["type"]==cls.split(".")[-1]
+            assert all(actual[k]==v for k,v in fields.items()),key
+        visited=set()
+        def walk(v):
+            if isinstance(v,list):
+                for a in v:walk(a)
+            elif isinstance(v,str) and v.startswith(("GR_","IR_","ER_")) and v not in visited:
+                visited.add(v)
+                for k,val in check[v].items():
+                    if k not in ("PostInit","TagList"):walk(val)
+        walk("ER_537")
+        assert set(check)-visited<=set(self.tags.values()),set(check)-visited-set(self.tags.values())
+        return result
+
+    def launch(self,begin,parallel):
+        self.seq(Ref("IR_223"),*begin,self.par(Ref("IR_445"),*parallel),out="IR_536")
+        self.node("leveldesign.launcheffetmap.DescriptorLaunchEffetMap",out="ER_537",
+            ActionKlassOverride="DynamicCampaign",AllianceTokenName1="",AllianceTokenName2="",
+            AllianceTokenName3="",AllianceTokenName4="",CampList=self.init[:2],EffetMap=Ref("IR_536"),
+            GameRules=Ref("IR_1"),ManualLoadingDone=Ref("True"),MapChapterPos=NULL,RelationsList=[],
+            PostInit=self.init,TagList=list(self.tags.values()),OldTagList=[])
+
+
+def compose(p,guids):
+    graph=Graph(guids)
+    seq,par,wait,branch=graph.seq,graph.par,graph.wait,graph.branch
+    either,both,no,control,inside=graph.either,graph.both,graph.no,graph.control,graph.inside
+    say,offer,after=graph.say,graph.offer,graph.after
+    zones={z["id"]:z["name"] for z in p["zones"]}
+    groups={g["id"]:g for g in p["groups"]}
+    waves=defaultdict(list)
+    available=defaultdict(list)
+    for g in groups.values():
+        waves[g.get("wave")].append(g)
+    for o in p["shop"]:
+        g=groups[o["group"]]
+        trigger="open" if o["state"]=="open" else g.get("carrier") or g["wave"]
+        available[trigger].append(entry(g))
+    def open_all(key):
+        return par(*(offer(name) for name in available[key]))
+    def spawn(g):
+        return graph.node(SPAWN,Allegiance=PACT if g["side"]=="red" else NATO,
+                          PawnName=entry(g),SectorName=graph.tags[zones[g["zone"]]])
+    def wave(key):
+        return par(*(spawn(g) for g in waves[key]))
+    def present(key):
+        return graph.test("IsPawnOnMap",Pawn=key)
+    def dead(key):
+        return graph.test("IsPawnDestroyed",Pawn=key)
+    def visit(gs,places,ships=False):
+        names=[]
+        for g in gs:
+            names.append(symbol(g))
+            if ships and g["transport"]["mode"]=="sea":names.append(symbol(g)+"_Ship")
+            if ships and g.get("day0Airlift"):names.append(symbol(g)+"_Air")
+            if ships and g.get("rapidAir"):names.append(symbol(g)+"_Rapid")
+        return either([inside(n,places) for n in names])
+    def objective_timeout(turn,condition,key):
+        compare=graph.node("leveldesign.operator.OperatorIntegerCompare",OperatorType=0,Value=turn,Variable=NULL)
+        due=graph.test("DynamicCampaignCurrentTurn",Operator=compare)
+        return graph.seq(wait(condition),seq(wait(due),branch(no(condition),say(key))),kind="Competition")
+    def set_control(z):
+        return graph.node(DC+"DynamicCampaignChangeSectorControl",SectorId=0,Sectors=[graph.tags[z]],
+                          Ownership=Ref("True"),Allegiance=PACT)
+    start=[open_all("open"),graph.label("金门","UB_KP"),graph.label("澎湖","UB_KP"),say("open")]
+    islands=both(control("金门"),control("澎湖"))
+    taipei=control("台北")
+    all_red=both(*(control(n) for n in MAINLAND))
+    active,activate=graph.flag()
+    # Keep the observation of the islands latched even if one is later lost.
+    triggers=[objective_timeout(3,islands,"late2"),objective_timeout(11,taipei,"late10")]
+    for key in available:
+        if key in groups:
+            triggers.append(seq(wait(present(entry(groups[key]))),open_all(key)))
+    closed,close=graph.flag()
+    triggers.append(seq(wait(control("日本方向")),close))
+    red=[g for g in groups.values() if g["side"]=="red"]
+    ground=("ground","amphibious","swim","airborne","helicopter")
+    us=[g for g in groups.values() if g["nation"]=="US" and g["category"] in ground]
+    tw=[g for g in groups.values() if g["nation"]=="TW"]
+    exposed=[g for g in us if g["arrival"]=="start" and zones[g["zone"]] in MAINLAND
+             and g["defaultVisibilityLevel"]!=2]
+    # Only new information. The two already-revealed US units do not count.
+    sightings=[graph.test("BGVisibilityStatus",Pawn=symbol(g),LookingAllegiance=PACT,VisibilityLevel=v)
+               for g in exposed for v in (1,2)]
+    spotted,record=graph.flag()
+    triggers.append(seq(wait(either(sightings)),record))
+    sunk,record=graph.flag()
+    triggers.append(seq(wait(either([dead(entry(g)) for g in tw if g["category"]=="fleet"])),record))
+    red_on_land=visit([g for g in red if g["category"] in ground],MAINLAND)
+    hold=either([control(z) for z in MAINLAND])
+    captured,record=graph.flag()
+    triggers.append(seq(wait(hold),record))
+    near=[zones[r["b"] if zones[r["a"]]=="台北" else r["a"]] for r in p["links"]
+          if r["ground"] and "台北" in (zones[r["a"]],zones[r["b"]])]
+    assert set(near)=={"淡水河口","基隆","新北东","新北西"}
+    # The event can occur in the same simulation step as the landing.
+    landed,record=graph.flag()
+    triggers.append(seq(wait(either([red_on_land,hold])),record))
+    phase=[
+        seq(wait(spotted),open_all("south"),say("south")),
+        seq(wait(sunk),wave("airborne")),
+        seq(wait(landed),say("landing"),after(1),
+            branch(no(closed,control("日本方向")),wave("japan"))),
+        seq(wait(captured),after(2),par(wave("assault"),wave("mountain"))),
+    ]
+    # The two rescue plans are mutually exclusive. Test the eastern veto first.
+    escaped,mark_escape=graph.flag()
+    arrived=either([inside(entry(waves["escape"][0]),["冲绳"]),inside(entry(waves["detour"][0]),["关岛"])])
+    north=both(visit(red,["TAIWAN NORTH"],True),visit(red,["TAIWAN NORTH 2"],True))
+    phase.extend([
+        seq(wait(either([control(z) for z in near])),
+            branch(control("TAIWAN EAST"),say("stay"),
+                   branch(north,seq(wave("detour"),say("detour")),seq(wave("escape"),say("flight"))))),
+        seq(wait(arrived),mark_escape,wait(escaped),say("escaped")),
+    ])
+    # Test each actual location before removing a defender. Never replace an
+    # existing unit to edit its inventory, morale, cohesion or allegiance.
+    marines=visit([g for g in us if g["origin"].startswith(("US-MD1-","US-MD3-"))],["台北"])
+    surround=both(*(control(n) for n in near),no(marines,taipei))
+    disband=[branch(inside(symbol(g),["台北"]),
+                    graph.node(DC+"DynamicCampaignDeleteBattleGroup",TagBattleGroup=symbol(g))) for g in tw]
+    peaceful,mark_peace=graph.flag()
+    us_present=visit(us,MAINLAND)
+    unity,mark_unity=graph.flag()
+    possible=branch(no(us_present,all_red),
+                   graph.seq(wait(all_red),seq(wait(us_present),branch(no(all_red),seq(mark_unity,wait(unity),say("unity")))),
+                             kind="Competition"))
+    # Race only the waits. A change of control during the peaceful action
+    # must not fire the combat branch as well.
+    phase.append(seq(wait(either([taipei,surround])),
+                     branch(both(surround,no(taipei)),
+                         seq(mark_peace,wait(peaceful),par(*disband),set_control("台北"),say("peace"),possible),
+                         say("armed"))))
+    # Original and rapid transport descriptors share one effective shop slot.
+    # Remember purchases even if the unit subsequently changed forms or died.
+    switch=[]
+    for g in red:
+        if not g.get("rapidAir"): continue
+        bought,remember=graph.flag()
+        seen=either([present(entry(g)),present(symbol(g)),present(symbol(g)+"_Ship"),dead(entry(g))])
+        triggers.append(seq(wait(seen),remember))
+        switch.append(seq(offer(entry(g),False),branch(no(bought,seen),offer(symbol(g)+"_Rapid"))))
+    mass=[]
+    for g in waves["mass"]:
+        if mass:mass.append(graph.pause(.5))
+        earlier=groups.get("d0-"+g["origin"])
+        action=spawn(g)
+        if earlier and earlier!=g:
+            # Never duplicate a ship already purchased or destroyed.
+            old=entry(earlier)
+            action=seq(offer(old,False),branch(no(present(old),dead(old)),action))
+        mass.append(action)
+    phase.append(seq(wait(taipei),graph.label("台北"),wave("marines"),par(*switch),say("md1"),
+                     after(1),open_all("north"),say("mobilize"),seq(*mass)))
+    phase.append(seq(wait(all_red),say("final"),seq(*(spawn(g) for g in waves["final"]))))
+    # The phase gate runs separately from the perpetual native turn loop.
+    triggers.append(seq(wait(islands),graph.label("金门"),graph.label("澎湖"),
+                        graph.label("台北","UB_TPE"),wave("mobilizeTW"),say("phase"),activate))
+    triggers.append(seq(wait(active),par(*phase)))
+    graph.launch(start,triggers)
+    return graph

@@ -27,8 +27,13 @@ def stencil(zone, sites):
 
 def generate(plan, guid, path):
     zones, pawns = [], []
+    from strait_stage import MAINLAND
+    island, masks = [], []
+    nantou = -1
     if plan.get("day0"):
         for zone in plan["zones"]:
+            if zone.get("name")=="南投": nantou=len(zones)
+            island.append(str(int(zone.get("name") in MAINLAND)))
             sites = [s["xy"] for s in plan["sites"] if s["zone"] == zone["id"]]
             mask = stencil(zone, sites)
             x, y = (round(v+OFFSET) for v in zone["center"])
@@ -40,16 +45,26 @@ def generate(plan, guid, path):
                 forms.append(("_Ship","fleet"))
             if g.get("day0Airlift"):
                 forms.append(("_Air","transportPlane"))
+            if g.get("rapidAir"):
+                forms.append(("_Rapid","transportPlane"))
             for suffix, kind in forms:
                 hull = kind == "fleet" and g.get("strategicHull") and not suffix
                 size = "Deck" if hull else {"fleet":"Ship", "air":"Plane", "helicopter":"Helo",
                                            "transportPlane":"Plane"}.get(kind,"Land")
                 varied = g.get("nation")=="TW" and g["arrival"]=="start" and not suffix
+                watch = (1 if g.get("waitLanding") else 2 if g.get("regroup") else 0)
+                if g.get("wave")=="mobilizeTW": watch |= 4
+                if g.get("wave")=="mass": watch |= 8
+                if size in ("Land","Helo"):watch |= 16 if g.get("side")=="red" else 32
+                masks.append(str(watch))
                 key = ",".join(map(str,guid(g,suffix)))
                 pawns.append(f"{{{{{key}}},{size},{int(varied)}}},")
     path.write_text(
         f"static_assert(half=={HALF} && step=={STEP});\n"
         f"static constexpr unsigned openingSize={sum(g['arrival']=='start' for g in plan.get('groups', []))};\n"
+        f"static constexpr int nantou={nantou};\n"
+        "static constexpr unsigned char status[]={"+",".join(masks+["0"])+"};\n"
+        "static constexpr bool onIsland[]={"+",".join(island+["0"])+"};\n"
         "static constexpr Board boards[]={\n" + "\n".join(zones) +
         "\n{} };\nstatic constexpr Piece pieces[]={\n" + "\n".join(pawns) +
         "\n{} };\n",encoding="ascii")

@@ -2,7 +2,8 @@
 import csv
 
 # Use the strategic-only hull where the game has no tactical card.
-HULL = {"CN-CV0": (114318,"库兹涅佐夫号"), "CN-CV1": (114318,"库兹涅佐夫号"),
+HULL = {"CN-CV3":(114319,"尼米兹号"),"US-CVN79":(114319,"尼米兹号"),
+        "CN-LHD76":(114322,"贝劳伍德号"),"JP-AM1":(114322,"贝劳伍德号"),"CN-CV0": (114318,"库兹涅佐夫号"), "CN-CV1": (114318,"库兹涅佐夫号"),
         "CN-CV2": (114319,"尼米兹号"), "US-CSG5": (114319,"尼米兹号"),
         "CN-LHD75": (114322,"贝劳伍德号")}
 PREFER = {
@@ -11,7 +12,7 @@ PREFER = {
     "轻步": ("MENGSHI APC",), "特战": ("MENGSHI APC", "AAVP", "M998"),
     "两栖": ("ZBD-05", "AAV7", "CM-33"), "滨海": ("ZBD-05","ACV-","AAV7"),
     "船团": ("ZBD-05","ROC LCU"), "空突": ("Z-20","MH-60M","UH-60M"),
-    "侦察": ("ZBL-09 REC","MENGSHI REC","CM-34","AAV7","M998 SCOUT","CHUNG SHYANG","CARDINAL"),
+    "侦察": ("M1127 RV","ZBL-09 REC","MENGSHI REC","CM-34","AAV7","M998 SCOUT","CHUNG SHYANG","CARDINAL"),
     "勤务": ("SX2300","SX2190","EQ2102","FMTV","CM-33","CM-21","M35A2","ZSD-89"),
     "补给": ("SX2300","SX2190","EQ2102"), "守备": ("CM-11","CM-12","M60A3","M41D","CM-21","V-150","M998"),
 }
@@ -33,6 +34,13 @@ def choose(group, cards):
                  "侦察":("LAV-25",),"火力":("M142",),"勤务":("MTVR",)}[role]
         card = next(c for prefix in prefs for c in candidates if c["name"].startswith(prefix))
         return dict(kind="unit",id=card["id"],name=card["name"])
+    prefs={"US-MD1-MR1":"ACV-P","US-MD1-MR5":"ACV-P","US-MD1-MR7":"MV-22",
+           "US-MD1-ASSAULT":"M1A1","US-MD1-RECON":"LAV-25","US-MD1-MR11":"M142",
+           "US-AB82-RC":"M1278","JP-AR1":"KYU-ROKU","JP-AR2":"HMV","JP-AR3":"HMV"}
+    if key in prefs:
+        card=next((c for c in candidates if c["name"].startswith(prefs[key])),None)
+        if card:return dict(kind="unit",id=card["id"],name=card["name"])
+    if key=="US-RS33":return dict(kind="unit",id=155010,name="HH-60W")
     if key=="TW-LPD":
         card, = [c for c in cards.values() if c["name"]=="YU SHAN"]
         candidates = [card]
