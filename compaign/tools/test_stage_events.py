@@ -47,12 +47,14 @@ class StageTests(unittest.TestCase):
         self.assertEqual(len(self.versions),2)
         shop={o["group"] for o in self.p["shop"]}
         expected={day0_build.entry(g):self.zone[g["zone"]] for g in self.g
-                  if g["arrival"]=="reserve" and g["id"] not in shop}
+                  if g["arrival"]=="reserve" and g["id"] not in shop and not g.get("unitySource")}
+        transfers={k for g in self.g if g.get("unitySource") for k in day0_build.instance_names(g)}
         offers={day0_build.entry(g) for g in self.g if g["id"] in shop}
         replacements={day0_build.symbol(g)+"_Rapid" for g in self.g if g.get("rapidAir")}
         self.assertEqual(len(replacements),15)
         for rows in self.versions:
             root=rows["ER_537"]
+            initialized=set(root["PostInit"])
             tags={tuple(rows[k]["GUID"+str(i)] for i in range(1,5)):k for k in root["TagList"]}
             self.assertEqual(tags.keys(),set(self.sectors.values()))
             names={tags[v]:k for k,v in self.sectors.items()}
@@ -61,10 +63,11 @@ class StageTests(unittest.TestCase):
             for k,node in rows.items():
                 t=node["type"]
                 if t=="DescriptorDynamicCampaignSpawn":
-                    self.assertIn(k,root["PostInit"])
+                    self.assertIn(k,initialized)
+                    if node["PawnName"] in transfers:continue
                     self.assertNotIn(node["PawnName"],spawn)
                     spawn[node["PawnName"]]=names[node["SectorName"]]
-                if t.startswith("Condition"): self.assertIn(k,root["PostInit"])
+                if t.startswith("Condition"): self.assertIn(k,initialized)
                 if t=="DynamicCampaignUnlockPurchasableBattleGroup":unlock.append(node["BattleGroupName"])
                 self.assertNotEqual(t,"DynamicCampaignSetVictoryOrDefeatForGivenAllegiance")
             self.assertEqual(spawn,expected)
@@ -76,8 +79,66 @@ class StageTests(unittest.TestCase):
                   and len(r["SubActions"])==len(mass)*2-1]
             run,=runs
             self.assertEqual([rows[i]["Duree"] for i in run["SubActions"][1::2]],[.5]*(len(mass)-1))
-            self.assertEqual(sum(r["type"]=="DynamicCampaignChangeSectorControl" for r in rows.values()),1)
-            self.assertEqual(sum(r["type"]=="ConditionBGVisibilityStatus" for r in rows.values()),8)
+            control=[r for r in rows.values() if r["type"]=="DynamicCampaignChangeSectorControl"]
+            self.assertEqual(len(control),len(names)+1)
+            self.assertEqual({r["Ownership"] for r in control},{stage_events.OWNED})
+            self.assertCountEqual([r["VisibilityLevel"] for r in rows.values()
+                                   if r["type"]=="ConditionBGVisibilityStatus"],stage_events.VISIBLE*4)
+
+    def test_unity(self):
+        original={g["id"]:g for g in self.g if g["nation"]=="TW" and g["arrival"]=="start"}
+        copies={g["unitySource"]:g for g in self.g if g.get("unitySource")}
+        self.assertEqual(original.keys(),copies.keys())
+        self.assertEqual(len(original),145)
+        self.assertEqual(sum(g["role"]=="后备" for g in copies.values()),24)
+        self.assertFalse({g["id"] for g in copies.values()} & {o["group"] for o in self.p["shop"]})
+        targets={}
+        for k,g in copies.items():
+            self.assertEqual((g["side"],g["nation"],g["arrival"],g["ai"]["targets"]),("red","CHI","reserve",[]))
+            self.assertEqual(day0_build.label(g),day0_build.label(original[k]))
+            for attr in ("units","name","appearance","morale","ap","cohesion","health","transport"):
+                self.assertEqual(g[attr],original[k][attr])
+            for new in day0_build.instance_names(g):
+                targets[day0_build.symbol(original[k])+new[len(day0_build.symbol(g)):]]=new
+        self.assertEqual(len(targets),148)
+        reserve={day0_build.symbol(g) for g in self.g if g.get("wave")=="mobilizeTW"}
+        for rows in self.versions:
+            scopes=rows["IR_UBUnity"]["SubActions"]
+            self.assertEqual(len(scopes),len(self.zone))
+            actual=set()
+            for scope in scopes:
+                outer=rows[scope]
+                present=rows[outer["Condition"]]
+                self.assertEqual(present["type"],"ConditionOr")
+                transfer,*branches=rows[outer["EffetIfTrue"]]["SubActions"]
+                wait,take,release=[rows[k] for k in rows[transfer]["SubActions"]]
+                empty=rows[wait["Condition"]]
+                self.assertEqual((empty["type"],empty["SousConditions"]),("ConditionNone",[outer["Condition"]]))
+                self.assertEqual((take["type"],take["Allegiance"]),("DynamicCampaignChangeSectorControl",stage_events.PACT))
+                sector,=take["Sectors"]
+                self.assertEqual([rows[k]["Condition"] for k in branches],present["SousConditions"])
+                for key in branches:
+                    branch=rows[key]
+                    condition=rows[branch["Condition"]]
+                    self.assertEqual((condition["type"],condition["Sectors"]),("ConditionIsPawnInSector",[sector]))
+                    old=condition["Pawn"]
+                    self.assertEqual(branch["EffetIfFalse"],"None")
+                    action=rows[branch["EffetIfTrue"]]
+                    if old not in reserve:
+                        action,resume,spawn=[rows[k] for k in action["SubActions"]]
+                        self.assertEqual(rows[resume["Condition"]]["Variable"],release["Variable1"])
+                        self.assertEqual((spawn["PawnName"],spawn["SectorName"],spawn["Allegiance"]),
+                                         (targets[old],sector,stage_events.PACT))
+                    self.assertEqual((action["type"],action["TagBattleGroup"]),("DynamicCampaignDeleteBattleGroup",old))
+                    self.assertNotIn((sector,old),actual)
+                    actual.add((sector,old))
+            expected={(tag,day0_build.symbol(g)) for tag,z in zip(rows["ER_537"]["TagList"],self.p["zones"])
+                      for g in self.g if g["nation"]=="TW" and
+                      (z["terrain"]=="land" or g["category"] not in ("ground","amphibious"))}
+            expected.update((tag,k) for tag in rows["ER_537"]["TagList"] for k in targets if k.endswith("_Ship"))
+            self.assertEqual(actual,expected)
+            self.assertEqual(sum(r["type"]=="DescriptorDynamicCampaignSpawn" and r["PawnName"] in targets.values()
+                                 for r in rows.values()),sum(k in targets for _,k in expected))
 
     def test_text(self):
         for lang,index in (("tc",1),("us",0)):

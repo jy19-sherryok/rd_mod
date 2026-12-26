@@ -82,6 +82,8 @@ def build():
         assert ub.sha(dst) == expected[name]
     save(before / "installed.json", expected)
     import day0_build
+    if plan.get("straitStage")==2:
+        plan = check(day0_build.with_unity_groups(plan))
     day0_build.counter_keys(plan)
     subprocess.run([str(ub.ROOT / "compaign/tools/camera.cmd")], check=True)
     tier = ub.DIST / ub.TIER

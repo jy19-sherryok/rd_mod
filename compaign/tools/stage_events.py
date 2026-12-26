@@ -6,7 +6,7 @@ from collections import defaultdict
 import business as ub
 import korea_events as ke
 import korea_guide as kg
-from day0_build import entry, symbol
+from day0_build import entry, symbol, instance_names
 from strait_stage import TEXT, ALERT, MAINLAND, OBJECTIVES
 from day0_events import LINE, BUTTON
 
@@ -23,6 +23,8 @@ class Ref(str):
 PACT=Ref("_enum_for_game_play.Allegiance.Pacte")
 NATO=Ref("_enum_for_game_play.Allegiance.Otan")
 NULL=Ref("None")
+OWNED=Ref("_enum_for_game_play.StrategicMapOwnershipState.Owned")
+VISIBLE=[Ref("_enum_for_game_play.TBattleGroupVisibilityLevel."+v) for v in ("Spotted","FullyRevealed")]
 
 
 def text_id(key):
@@ -93,6 +95,10 @@ class Graph:
     def control(self,z):
         return self.test("DynamicCampaignIsSectorControlledByAllegiance",Allegiance=PACT,
                          SectorId=0,Sectors=[self.tags[z]])
+
+    def take(self,z):
+        return self.node(DC+"DynamicCampaignChangeSectorControl",SectorId=0,Sectors=[self.tags[z]],
+                         Ownership=OWNED,Allegiance=PACT)
 
     def inside(self,name,places):
         return self.test("IsPawnInSector",Pawn=name,Sectors=[self.tags[z] for z in places])
@@ -211,6 +217,42 @@ class Graph:
             PostInit=self.init,TagList=list(self.tags.values()),OldTagList=[])
 
 
+def handover(graph,p,tw,copies):
+    # Each branch remembers a live pawn's location by entering its sequence
+    # before deletion. Sector ownership must be requested after the last
+    # defender leaves, even if there are no replacements to spawn.
+    targets={g["unitySource"]:g for g in copies}
+    assert targets.keys()=={g["id"] for g in tw if g.get("wave")!="mobilizeTW"}
+    forms=[]
+    for g in tw:
+        red=targets.get(g["id"])
+        for name in instance_names(red) if red else [None]:
+            suffix=name[len(symbol(red)):] if red else ""
+            old=symbol(g)+suffix
+            remove=graph.node(DC+"DynamicCampaignDeleteBattleGroup",TagBattleGroup=old)
+            forms.append((old,remove,name,g["category"] in ("ground","amphibious") and not suffix))
+    sectors=[]
+    for zone in p["zones"]:
+        z=zone["name"]
+        ready,release=graph.flag()
+        resume=graph.wait(ready)
+        checks=[]
+        actions=[]
+        for old,remove,name,land_only in forms:
+            if land_only and zone["terrain"]=="sea":continue
+            here=graph.inside(old,[z])
+            checks.append(here)
+            action=remove
+            if name:
+                spawn=graph.node(SPAWN,Allegiance=PACT,PawnName=name,SectorName=graph.tags[z])
+                action=graph.seq(remove,resume,spawn)
+            actions.append(graph.branch(here,action))
+        occupied=graph.either(checks)
+        transfer=graph.seq(graph.wait(graph.no(occupied)),graph.take(z),release)
+        sectors.append(graph.branch(occupied,graph.par(transfer,*actions)))
+    return graph.seq(*sectors,kind="Simultaneous",out="IR_UBUnity")
+
+
 def compose(p,guids):
     graph=Graph(guids)
     seq,par,wait,branch=graph.seq,graph.par,graph.wait,graph.branch
@@ -249,9 +291,6 @@ def compose(p,guids):
         compare=graph.node("leveldesign.operator.OperatorIntegerCompare",OperatorType=0,Value=turn,Variable=NULL)
         due=graph.test("DynamicCampaignCurrentTurn",Operator=compare)
         return graph.seq(wait(condition),seq(wait(due),branch(no(condition),say(key))),kind="Competition")
-    def set_control(z):
-        return graph.node(DC+"DynamicCampaignChangeSectorControl",SectorId=0,Sectors=[graph.tags[z]],
-                          Ownership=Ref("True"),Allegiance=PACT)
     start=[open_all("open"),graph.label("金门","UB_KP"),graph.label("澎湖","UB_KP"),say("open")]
     islands=both(control("金门"),control("澎湖"))
     taipei=control("台北")
@@ -264,7 +303,7 @@ def compose(p,guids):
             triggers.append(seq(wait(present(entry(groups[key]))),open_all(key)))
     closed,close=graph.flag()
     triggers.append(seq(wait(control("日本方向")),close))
-    red=[g for g in groups.values() if g["side"]=="red"]
+    red=[g for g in groups.values() if g["side"]=="red" and not g.get("unitySource")]
     ground=("ground","amphibious","swim","airborne","helicopter")
     us=[g for g in groups.values() if g["nation"]=="US" and g["category"] in ground]
     tw=[g for g in groups.values() if g["nation"]=="TW"]
@@ -272,11 +311,14 @@ def compose(p,guids):
              and g["defaultVisibilityLevel"]!=2]
     # Only new information. The two already-revealed US units do not count.
     sightings=[graph.test("BGVisibilityStatus",Pawn=symbol(g),LookingAllegiance=PACT,VisibilityLevel=v)
-               for g in exposed for v in (1,2)]
+               for g in exposed for v in VISIBLE]
     spotted,record=graph.flag()
     triggers.append(seq(wait(either(sightings)),record))
     sunk,record=graph.flag()
-    triggers.append(seq(wait(either([dead(entry(g)) for g in tw if g["category"]=="fleet"])),record))
+    unity,mark_unity=graph.flag()
+    finished,mark_finished=graph.flag()
+    triggers.append(seq(wait(either([dead(entry(g)) for g in tw if g["category"]=="fleet"])),
+                        branch(no(unity),record)))
     red_on_land=visit([g for g in red if g["category"] in ground],MAINLAND)
     hold=either([control(z) for z in MAINLAND])
     captured,record=graph.flag()
@@ -304,23 +346,26 @@ def compose(p,guids):
                    branch(north,seq(wave("detour"),say("detour")),seq(wave("escape"),say("flight"))))),
         seq(wait(arrived),mark_escape,wait(escaped),say("escaped")),
     ])
-    # Test each actual location before removing a defender. Never replace an
-    # existing unit to edit its inventory, morale, cohesion or allegiance.
+    # The capital's own defenders stand down before the later island-wide event.
     marines=visit([g for g in us if g["origin"].startswith(("US-MD1-","US-MD3-"))],["台北"])
     surround=both(*(control(n) for n in near),no(marines,taipei))
-    disband=[branch(inside(symbol(g),["台北"]),
-                    graph.node(DC+"DynamicCampaignDeleteBattleGroup",TagBattleGroup=symbol(g))) for g in tw]
-    peaceful,mark_peace=graph.flag()
+    local=[name for g in tw for name in ([symbol(g),symbol(g)+"_Ship"]
+           if g["transport"]["mode"]=="sea" else [symbol(g)])]
+    disband=[branch(inside(name,["台北"]),
+                    graph.node(DC+"DynamicCampaignDeleteBattleGroup",TagBattleGroup=name)) for name in local]
+    empty=no(*(inside(name,["台北"]) for name in local))
     us_present=visit(us,MAINLAND)
-    unity,mark_unity=graph.flag()
-    possible=branch(no(us_present,all_red),
-                   graph.seq(wait(all_red),seq(wait(us_present),branch(no(all_red),seq(mark_unity,wait(unity),say("unity")))),
-                             kind="Competition"))
+    change=handover(graph,p,tw,waves["unity"])
+    # Stop watching for all-red before our own transfers can satisfy it.
+    follow=seq(wait(either([us_present,all_red])),
+               branch(both(us_present,no(all_red)),seq(mark_unity,wait(unity),change,say("unity"),mark_finished)))
+    peace=say("peace")
+    possible=branch(no(us_present,all_red),par(peace,follow),peace)
     # Race only the waits. A change of control during the peaceful action
     # must not fire the combat branch as well.
     phase.append(seq(wait(either([taipei,surround])),
                      branch(both(surround,no(taipei)),
-                         seq(mark_peace,wait(peaceful),par(*disband),set_control("台北"),say("peace"),possible),
+                         seq(par(*disband),wait(empty),graph.take("台北"),possible),
                          say("armed"))))
     # Original and rapid transport descriptors share one effective shop slot.
     # Remember purchases even if the unit subsequently changed forms or died.
@@ -343,7 +388,8 @@ def compose(p,guids):
         mass.append(action)
     phase.append(seq(wait(taipei),graph.label("台北"),wave("marines"),par(*switch),say("md1"),
                      after(1),open_all("north"),say("mobilize"),seq(*mass)))
-    phase.append(seq(wait(all_red),say("final"),seq(*(spawn(g) for g in waves["final"]))))
+    phase.append(seq(wait(both(all_red,either([no(unity),finished]))),say("final"),
+                     seq(*(spawn(g) for g in waves["final"]))))
     # The phase gate runs separately from the perpetual native turn loop.
     triggers.append(seq(wait(islands),graph.label("金门"),graph.label("澎湖"),
                         graph.label("台北","UB_TPE"),wave("mobilizeTW"),say("phase"),activate))
