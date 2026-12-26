@@ -78,7 +78,7 @@ Pair* __fastcall counterTarget(swim::Ptr handler,void*,Pair* out) {
             static unsigned starts=0,placed=0;
             ++starts;
             if(seat.seated) ++placed;
-            if(starts%50==0 || starts==216 || z<0)
+            if(starts%50==0 || starts==grid::openingSize || z<0)
                 api->log("UB start %u placed %u last %d zone %d at %.0f %.0f",starts,placed,i,z,result->x,result->y);
         }
     } else if(!same) return result;

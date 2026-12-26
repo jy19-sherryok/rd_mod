@@ -28,6 +28,27 @@ class CampaignTests(unittest.TestCase):
         cls.plan = json.loads(project.read_bytes()) if project.exists() else template()
         cls.rows, cls.zones, cls.paths, cls.sites = strategic_plan(cls.plan)
 
+    def test_day0_turn_loop(self):
+        if not self.plan.get("day0"):
+            self.skipTest("Day 0 only")
+        from korea_events import descriptors
+        archive = ub.Edat(ub.DIST / ub.TIER / "ZZ_Win.dat")
+        keys = [k for k in archive.entries if ub.NEW.lower() in k and k.endswith("effetmap.xyz")]
+        self.assertEqual(len(keys), 2)
+        for key in keys:
+            graph = descriptors(archive.get(key))
+            self.assertTrue(graph["IR_226"]["NiveauIA"].endswith(".Scripted"))
+            root = graph[graph["ER_537"]["EffetMap"]]
+            parallel = graph[root["SubActions"][-1]]
+            self.assertEqual(parallel["type"], "DescriptorSimultaneous")
+            self.assertIn("IR_445", parallel["SubActions"])
+            loop = graph["IR_445"]
+            self.assertEqual(loop["NbExecutions"], -1)
+            self.assertEqual(loop["SubActions"], ["IR_92", "IR_91"])
+            for action in loop["SubActions"]:
+                self.assertEqual(graph[action]["type"], "DescriptorWaitPlayerEndTurn")
+                self.assertTrue(graph[action]["Allegiance"].endswith(".CurrentPlayer"))
+
     def test_world_extent(self):
         self.assertEqual(WORLD, 7864320)
         self.assertEqual(PLAY_WIDTH, 2799888 * 4)

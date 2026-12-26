@@ -34,7 +34,7 @@ TW = {
     "STRAIT 2C": "NS226 NS268",
 }
 RESERVE = "台北 新北西 基隆 桃园 新竹 苗栗 台中 彰化 南投 云林 嘉义 台南 高雄 屏东 宜兰 花莲 台东 澎湖".split()
-OMIT = {"TW-GD3", "TW-GD4", "TW-GD5", "TW-D7-INF"}
+OMIT = {"TW-GD0", "TW-GD3", "TW-GD4", "TW-GD5", "TW-D7-INF"}
 STRAIT = ["STRAIT 1A", "STRAIT 1B", "STRAIT 1C"]
 ALERT = ("DAY 0 - STRAIT ALERT. The opening deployment is complete. Check reinforcements and available entry points.",
          "開局警報　海峽局勢升級，首批部隊已就位。請確認增援名單與可用出場區。")
@@ -87,9 +87,7 @@ def taiwan(key):
 
 def prepare(p):
     assert not p["events"] and not p["shop"] and len(p["groups"]) == 3
-    kinmen, = [g for g in p["groups"] if g["name"] == "金门守备大队"]
-    p["groups"] = [kinmen]
-    kinmen.update(origin="TW-GD0", nation="TW", role="守备")
+    p["groups"] = []
     p["day0"] = 1
     zones = {z["name"]:z for z in p["zones"]}
     templates = {t["id"]:t for t in p["formationTemplates"]}
@@ -99,7 +97,7 @@ def prepare(p):
         t = templates.get(design["id"])
         if t and t.get("visionRange")==4 and design["visionRange"]==3:
             t["visionRange"] = 3
-    groups = {"TW-GD0":kinmen}
+    groups = {}
 
     def deploy(key, zone, *others, buy=False, number=1, carrier=None, price=None):
         t = templates[key]
@@ -149,7 +147,7 @@ def prepare(p):
             deploy(key, *places, **kwargs)
 
     for key, t in templates.items():
-        if t.get("nation") == "TW" and not t["virtual"] and key not in OMIT | {"TW-GD0"}:
+        if t.get("nation") == "TW" and not t["virtual"] and key not in OMIT:
             deploy(key, taiwan(key))
         parent = t.get("parentId")
         if parent == "CN-GA73":
@@ -206,6 +204,9 @@ def prepare(p):
     many("US-AD1-B1 US-AD1-LOG US-SOFN-NS2","花莲")
     many("US-SOFA-RR75 US-SOFN-NS1","高雄")
     many("US-AF18 US-FW35 US-AF-ISR US-AF-UAV US-AF-EW US-AF-AEW","冲绳")
+    for key,t in templates.items():
+        if t.get("parentId")=="US-MD3" and not t["virtual"]:
+            deploy(key,"日本海" if key=="US-MD3-LIFT" else "冲绳")
     many("US-BW509 US-BW2 US-BW5","夏威夷")
     many("US-BW7 US-BW28","关岛")
     deploy("US-TF73","关岛方向")

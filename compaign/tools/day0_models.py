@@ -28,6 +28,11 @@ def choose(group, cards):
     candidates = [cards[uid] for row in group["units"] for uid in
                   (row["unitId"],row.get("transportId")) if uid and cards[uid]["category"]!="步兵"
                   and "ZHI HUI" not in cards[uid]["name"] and " CMD" not in cards[uid]["name"]]
+    if key.startswith("US-MD3-"):
+        prefs = {"滨海":("ACV-P","AAVP7"),"两栖":("ACV-30","ACV-P"),"船团":("ACV-P",),
+                 "侦察":("LAV-25",),"火力":("M142",),"勤务":("MTVR",)}[role]
+        card = next(c for prefix in prefs for c in candidates if c["name"].startswith(prefix))
+        return dict(kind="unit",id=card["id"],name=card["name"])
     if key=="TW-LPD":
         card, = [c for c in cards.values() if c["name"]=="YU SHAN"]
         candidates = [card]
@@ -49,8 +54,7 @@ def assign(plan,cards,out):
         w = csv.writer(f)
         w.writerow(["棋子","编制","类别","外形来源","外形","资源编号","空运入场"])
         for g in plan["groups"]:
-            if g["origin"]!="TW-GD0":
-                g["appearance"] = choose(g,cards)
+            g["appearance"] = choose(g,cards)
             a = g["appearance"]
             w.writerow([g["id"],g["name"],g["category"],"战略专用" if a["kind"]=="mesh" else "军械库",
                         a["name"],a["id"],"Y-20" if g.get("day0Airlift") else ""])

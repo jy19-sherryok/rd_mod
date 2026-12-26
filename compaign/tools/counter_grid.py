@@ -49,6 +49,7 @@ def generate(plan, guid, path):
                 pawns.append(f"{{{{{key}}},{size},{int(varied)}}},")
     path.write_text(
         f"static_assert(half=={HALF} && step=={STEP});\n"
+        f"static constexpr unsigned openingSize={sum(g['arrival']=='start' for g in plan.get('groups', []))};\n"
         "static constexpr Board boards[]={\n" + "\n".join(zones) +
         "\n{} };\nstatic constexpr Piece pieces[]={\n" + "\n".join(pawns) +
         "\n{} };\n",encoding="ascii")

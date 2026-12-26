@@ -13,6 +13,7 @@ struct Board { Pair center; char mask[width*width+1]; };
 #if __has_include("../build/unfinished-business/day0_grid.inc")
 #include "../build/unfinished-business/day0_grid.inc"
 #else
+static constexpr unsigned openingSize=0;
 static constexpr Board boards[]={{}};
 static constexpr Piece pieces[]={{}};
 #endif
