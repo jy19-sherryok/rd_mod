@@ -52,7 +52,7 @@ int pieceIndex(swim::Ptr handler) {
 bool holdOrder(swim::Id id) {
     if(!active) return false;
     int i=pieceFor(id);
-    if(grid::unityTrial && i>=0 && (grid::status[i]&unity::taiwan) && unity::player(id)) return false;
+    if(grid::unitySector[0] && i>=0 && (grid::status[i]&unity::taiwan) && unity::player(id)) return false;
     return i>=0 && stage.hold(grid::status[i],layout.seats[i].area);
 }
 unsigned __fastcall counterPose(swim::Ptr replica,void*,Pair* xy,Pair* velocity,Pair* heading) {

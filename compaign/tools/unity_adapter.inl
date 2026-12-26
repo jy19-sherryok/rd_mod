@@ -17,7 +17,7 @@ unsigned protectedCount=0;
 Id keepLink=nullptr;
 void __cdecl lostBase(Id pawn,unsigned arg,Id attacker) {
     keepLink=nullptr;
-    if(active && pawn) {
+    if(active && pawn && grid::unitySector[0]) {
         int i=pieceFor(pawn);
         if(i>=0 && aircraft[i] && aircraft[i]==*pawn && homes[i]==pawn[3] && player(pawn)) {
             keepLink=pawn+3;
@@ -139,9 +139,7 @@ void transfer() {
 void __cdecl take(const char* name,unsigned ownership,unsigned side) {
     using Take=void(__cdecl*)(const char*,unsigned,unsigned);
     reinterpret_cast<Take>(0xd5f8d0)(name,ownership,side);
-    if(!grid::unityTrial || !active || !name) return;
-    api->log("UB control %s ownership %u side %u",name,ownership,side);
-    if(ownership==2 && side==1 && (!std::strcmp(name,"Naval Sector Golf") ||
-       !std::strcmp(name,"NavalSectorGolf"))) transfer();
+    if(!grid::unitySector[0] || !active || !name) return;
+    if(ownership==2 && side==1 && !std::strcmp(name,grid::unitySector)) transfer();
 }
 }

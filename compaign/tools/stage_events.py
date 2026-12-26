@@ -6,7 +6,7 @@ from collections import defaultdict
 import business as ub
 import korea_events as ke
 import korea_guide as kg
-from day0_build import entry, symbol, instance_names
+from day0_build import entry, symbol
 from strait_stage import TEXT, ALERT, MAINLAND, OBJECTIVES
 from day0_events import LINE, BUTTON
 
@@ -23,6 +23,10 @@ class Ref(str):
 PACT=Ref("_enum_for_game_play.Allegiance.Pacte")
 NATO=Ref("_enum_for_game_play.Allegiance.Otan")
 NULL=Ref("None")
+# Penghu is part of the handover. Only this event explicitly sets it via
+# script. Ordinary movement and capture do not call the script binding.
+UNITY_SIGNAL="澎湖"
+UNITY_NATIVE="Yeosu"
 OWNED=Ref("_enum_for_game_play.StrategicMapOwnershipState.Owned")
 VISIBLE=[Ref("_enum_for_game_play.TBattleGroupVisibilityLevel."+v) for v in ("Spotted","FullyRevealed")]
 
@@ -217,43 +221,7 @@ class Graph:
             PostInit=self.init,TagList=list(self.tags.values()),OldTagList=[])
 
 
-def handover(graph,p,tw,copies):
-    # Each branch remembers a live pawn's location by entering its sequence
-    # before deletion. Sector ownership must be requested after the last
-    # defender leaves, even if there are no replacements to spawn.
-    targets={g["unitySource"]:g for g in copies}
-    assert targets.keys()=={g["id"] for g in tw if g.get("wave")!="mobilizeTW"}
-    forms=[]
-    for g in tw:
-        red=targets.get(g["id"])
-        for name in instance_names(red) if red else [None]:
-            suffix=name[len(symbol(red)):] if red else ""
-            old=symbol(g)+suffix
-            remove=graph.node(DC+"DynamicCampaignDeleteBattleGroup",TagBattleGroup=old)
-            forms.append((old,remove,name,g["category"] in ("ground","amphibious") and not suffix))
-    sectors=[]
-    for zone in p["zones"]:
-        z=zone["name"]
-        ready,release=graph.flag()
-        resume=graph.wait(ready)
-        checks=[]
-        actions=[]
-        for old,remove,name,land_only in forms:
-            if land_only and zone["terrain"]=="sea":continue
-            here=graph.inside(old,[z])
-            checks.append(here)
-            action=remove
-            if name:
-                spawn=graph.node(SPAWN,Allegiance=PACT,PawnName=name,SectorName=graph.tags[z])
-                action=graph.seq(remove,resume,spawn)
-            actions.append(graph.branch(here,action))
-        occupied=graph.either(checks)
-        transfer=graph.seq(graph.wait(graph.no(occupied)),graph.take(z),release)
-        sectors.append(graph.branch(occupied,graph.par(transfer,*actions)))
-    return graph.seq(*sectors,kind="Simultaneous",out="IR_UBUnity")
-
-
-def compose(p,guids,*,unity_trial=False):
+def compose(p,guids):
     graph=Graph(guids)
     seq,par,wait,branch=graph.seq,graph.par,graph.wait,graph.branch
     either,both,no,control,inside=graph.either,graph.both,graph.no,graph.control,graph.inside
@@ -303,7 +271,7 @@ def compose(p,guids,*,unity_trial=False):
             triggers.append(seq(wait(present(entry(groups[key]))),open_all(key)))
     closed,close=graph.flag()
     triggers.append(seq(wait(control("日本方向")),close))
-    red=[g for g in groups.values() if g["side"]=="red" and not g.get("unitySource")]
+    red=[g for g in groups.values() if g["side"]=="red"]
     ground=("ground","amphibious","swim","airborne","helicopter")
     us=[g for g in groups.values() if g["nation"]=="US" and g["category"] in ground]
     tw=[g for g in groups.values() if g["nation"]=="TW"]
@@ -355,27 +323,26 @@ def compose(p,guids,*,unity_trial=False):
                     graph.node(DC+"DynamicCampaignDeleteBattleGroup",TagBattleGroup=name)) for name in local]
     empty=no(*(inside(name,["台北"]) for name in local))
     us_present=visit(us,MAINLAND)
-    if unity_trial:
-        test_zone="STRAIT 2A"
-        # The second call checks IDs after the native team message queue drains.
-        change=seq(graph.take(test_zone),graph.pause(1.),graph.take(test_zone),
-                   par(*(graph.take(z) for z in MAINLAND+["金门","澎湖","兰屿","绿岛"])))
-    else:
-        change=handover(graph,p,tw,waves["unity"])
-    # Stop watching for all-red before our own transfers can satisfy it.
+    reserves=[symbol(g) for g in waves["mobilizeTW"]]
+    demobilize=par(*(branch(present(n),graph.node(DC+"DynamicCampaignDeleteBattleGroup",
+                                                   TagBattleGroup=n)) for n in reserves))
+    # Queue native team changes, allow the simulation to process them, then
+    # verify original IDs and release airfield protection. No respawns.
+    change=seq(mark_unity,wait(unity),demobilize,wait(no(*(present(n) for n in reserves))),
+               graph.take(UNITY_SIGNAL),graph.pause(1.),graph.take(UNITY_SIGNAL),
+               par(*(graph.take(z) for z in MAINLAND+["金门","兰屿","绿岛"])),
+               say("unity"),mark_finished,out="IR_UBUnity")
+    # Require a completed peaceful transfer. The first of US arrival and
+    # island completion closes the window. A tie gives priority to completion.
     follow=seq(wait(either([us_present,all_red])),
-               branch(both(us_present,no(all_red)),seq(mark_unity,wait(unity),change,say("unity"),mark_finished)))
+               branch(both(us_present,no(all_red)),change))
     peace=say("peace")
     possible=branch(no(us_present,all_red),par(peace,follow),peace)
-    if unity_trial:
-        demobilize=par(*(branch(present(symbol(g)),graph.node(
-            DC+"DynamicCampaignDeleteBattleGroup",TagBattleGroup=symbol(g))) for g in waves["mobilizeTW"]))
-        triggers.append(seq(wait(control(test_zone)),mark_unity,wait(unity),demobilize,change,say("unity"),mark_finished))
     # Race only the waits. A change of control during the peaceful action
     # must not fire the combat branch as well.
     phase.append(seq(wait(either([taipei,surround])),
                      branch(both(surround,no(taipei)),
-                         seq(par(*disband),wait(empty),graph.take("台北"),possible),
+                         seq(par(*disband),wait(empty),graph.take("台北"),wait(taipei),possible),
                          say("armed"))))
     # Original and rapid transport descriptors share one effective shop slot.
     # Remember purchases even if the unit subsequently changed forms or died.
@@ -401,7 +368,7 @@ def compose(p,guids,*,unity_trial=False):
     phase.append(seq(wait(both(all_red,either([no(unity),finished]))),say("final"),
                      seq(*(spawn(g) for g in waves["final"]))))
     # The phase gate runs separately from the perpetual native turn loop.
-    triggers.append(seq(wait(both(islands,no(unity)) if unity_trial else islands),graph.label("金门"),graph.label("澎湖"),
+    triggers.append(seq(wait(islands),graph.label("金门"),graph.label("澎湖"),
                         graph.label("台北","UB_TPE"),wave("mobilizeTW"),say("phase"),activate))
     triggers.append(seq(wait(active),par(*phase)))
     graph.launch(start,triggers)

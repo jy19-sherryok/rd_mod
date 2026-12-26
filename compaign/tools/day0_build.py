@@ -45,7 +45,7 @@ def label(g):
         return "Reserve Garrison "+g["id"][-2:]
     if key in NAMES:
         return NAMES[key]
-    short = g.get("unitySource",g["id"]).removeprefix("d0-").split("-",1)[-1]
+    short = g["id"].removeprefix("d0-").split("-",1)[-1]
     if key in ("CN-U1","CN-U2","CN-U3","CN-U4"):
         short = short.replace(key[3:], {"CN-U1":"WZ-8","CN-U2":"WZ-7","CN-U3":"GJ-2","CN-U4":"GJ-11"}[key])
     return short + " " + ROLES[g["role"]]
@@ -58,27 +58,6 @@ def symbol(g):
 def entry(g):
     if g.get("embarked"): return symbol(g)+"_Ship"
     return symbol(g) + ("_Air" if g.get("day0Airlift") else "")
-
-
-def instance_names(g):
-    yield entry(g)
-    if g.get("rapidAir"):
-        yield symbol(g)+"_Rapid"
-    if g.get("unitySource") and g["transport"]["mode"]=="sea":
-        yield symbol(g)+"_Ship"
-
-
-def with_unity_groups(p):
-    """Derive event-only replacements from the current editor roster at build time."""
-    copies=[]
-    for g in p["groups"]:
-        if g["nation"]!="TW" or g["side"]!="blue" or g.get("wave")=="mobilizeTW":
-            continue
-        assert g["arrival"]=="start" and entry(g)==symbol(g) and not g.get("carrier")
-        copies.append(dict(g,id="unity-"+g["id"],unitySource=g["id"],nation="CHI",side="red",
-                           arrival="reserve",wave="unity",regroup=False,
-                           ai=dict(mode=None,targets=[],purchases=[])))
-    return dict(p,groups=p["groups"]+copies)
 
 
 def deck_tag(g):
@@ -193,10 +172,10 @@ def build(files, p, sectors):
         if g.get("rapidAir"): reserve(symbol(g)+"_Rapid")
         if g.get("carrier"):
             children[g["carrier"]].append(g["id"])
-        if g.get("strategicHull") and not g.get("unitySource"):
+        if g.get("strategicHull"):
             convoy = templates[g["origin"]].get("convoyId")
             if convoy:
-                linked = [t for t in groups.values() if t["origin"]==convoy and t["side"]==g["side"]]
+                linked = [t for t in groups.values() if t["origin"]==convoy]
                 children[g["id"]].extend(t["id"] for t in linked)
                 if linked and g["side"]=="red":
                     parent=templates[convoy].get("parentId")
@@ -301,6 +280,8 @@ def build(files, p, sectors):
     lists = {k:[[],[]] for k in ("start","reserve")}
     start_import = max(imports(a.template))+1
     for gid,g in groups.items():
+        key = entry(g)
+        new[key] = start_import+len(new)
         offer = offers.get(gid)
         fields = {"DepartureZone":a.string(sectors[g["zone"]])}
         if g["arrival"]=="reserve": fields["ProductionSlot"] = a.string(str(offer["slot"] if offer else 1))
@@ -313,9 +294,13 @@ def build(files, p, sectors):
             fields["ObjectivesList"]=(17,[(17,targets)])
             if g["ai"]["mode"] is not None: fields["ObjectivesListMode"]=(3,g["ai"]["mode"])
         params = a.add("TBattleGroupInitialisationParameters",fields)
-        for key in instance_names(g):
+        inst = a.add("TBattleGroupInstanceDescriptor",dict(Descriptor=(9,{"import":new[key]}),
+                     InitialisationParameters=a.ref(params,"TBattleGroupInitialisationParameters")))
+        lists[g["arrival"]][int(g["side"]=="red")].append(inst)
+        if g.get("rapidAir"):
+            key=symbol(g)+"_Rapid"
             new[key]=start_import+len(new)
-            lists[g["arrival"]][int(g["side"]=="red")].append(a.add("TBattleGroupInstanceDescriptor",dict(
+            lists["reserve"][1].append(a.add("TBattleGroupInstanceDescriptor",dict(
                 Descriptor=(9,{"import":new[key]}),
                 InitialisationParameters=a.ref(params,"TBattleGroupInitialisationParameters"))))
     def listing(key):
@@ -347,7 +332,7 @@ def verify(files,p,sectors):
     for field,when in [("Starting","start"),("Purchasable","reserve")]:
         for side,items in mgr[field+"BattleGroupDescriptorList"]:
             expected = [g for g in groups.values() if g["arrival"]==when and g["side"]==("red" if side else "blue")]
-            expanded=[(g,k) for g in expected for k in instance_names(g)]
+            expanded=[(g,k) for g in expected for k in ([entry(g),symbol(g)+"_Rapid"] if g.get("rapidAir") else [entry(g)])]
             for link,(g,k) in zip(items,expanded,strict=True):
                 item = a.read(link["ref"])[0]
                 assert names[item["Descriptor"]["import"]]==k
@@ -419,7 +404,7 @@ def verify(files,p,sectors):
             links[symbol(groups[g["carrier"]])].add(g["id"])
     templates = {t["id"]:t for t in p["formationTemplates"]}
     for home in groups.values():
-        if not home.get("strategicHull") or home.get("unitySource"):continue
+        if not home.get("strategicHull"):continue
         convoy=templates[home["origin"]].get("convoyId")
         if not convoy:continue
         for o in p["shop"]:
@@ -429,12 +414,6 @@ def verify(files,p,sectors):
                     and child["category"] in ("helicopter","swim","amphibious")):
                 links[symbol(home)].add(child["id"])
     pool = {ex[entry(groups[o["group"]])] for o in p["shop"]}
-    hidden = {ex[k] for g in groups.values() if g.get("unitySource") for k in instance_names(g)}
-    if hidden:
-        for k,i in ex.items():
-            if k.startswith("UB_D0_"):
-                products = mod(i,"DynamicCampaignProducerModule").get("ProductiblePawnList",[])
-                assert hidden.isdisjoint(v["ref"] for v in products),k
     assert len(pool)==len(p["shop"]) and max(menus.values(),default=0)<=MENU_LIMIT
     for key,items in links.items():
         present = mod(ex[key],"DynamicCampaignProducerModule")["ProductiblePawnList"]

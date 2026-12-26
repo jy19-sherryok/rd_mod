@@ -58,7 +58,7 @@ def patch(target, edits):
         assert actual.get(key) == (edits[key] if key in edits else original.get(key)), key
 
 
-def build(unity_trial=False):
+def build():
     if not __debug__:
         raise RuntimeError("Campaign synchronisation requires validation")
     STAGE.mkdir(parents=True, exist_ok=True)
@@ -82,11 +82,6 @@ def build(unity_trial=False):
         assert ub.sha(dst) == expected[name]
     save(before / "installed.json", expected)
     import day0_build
-    if plan.get("straitStage")==2:
-        plan = check(day0_build.with_unity_groups(plan))
-    if unity_trial:
-        assert plan.get("straitStage")==2
-        plan["unityTrial"]=True
     day0_build.counter_keys(plan)
     subprocess.run([str(ub.ROOT / "compaign/tools/camera.cmd")], check=True)
     tier = ub.DIST / ub.TIER
@@ -130,7 +125,11 @@ def build(unity_trial=False):
         stage=None
         if plan.get("straitStage"):
             import stage_events, korea_guide
-            stage=stage_events.compose(plan,stage_events.sector_guids(design,plan),unity_trial=unity_trial)
+            # The two scripted ownership requests use the map's native sector
+            # name. Refuse to ship a script/plugin mismatch after a map edit.
+            signal,=[z for z in plan["zones"] if z["name"]==stage_events.UNITY_SIGNAL]
+            assert sectors[signal["id"]]==stage_events.UNITY_NATIVE
+            stage=stage_events.compose(plan,stage_events.sector_guids(design,plan))
             groups.update({bytes.fromhex(korea_guide.token(k)):v for k,v in stage_events.OBJECTIVES.items()})
         sources = ub.Edat(ub.PC / "49964/58710/ZZ_Win.dat")
         for key in sources.entries:
@@ -180,8 +179,8 @@ def audit(folder):
 
 if __name__ == "__main__":
     command, = sys.argv[1:]
-    if command in ("build","build-unity-trial"):
-        build(unity_trial=command=="build-unity-trial")
+    if command == "build":
+        build()
     elif command == "install":
         sys.path.insert(0, str(ub.ROOT / "development/tools/maps/taipei"))
         from deploy import activate

@@ -21,11 +21,13 @@
 
 **剧本安排**　例如岛上守军改变立场，先记录唯一事件变量，再处理地块、守军和机场。优先测试同一棋子能否转籍。备选是撤下旧棋子，按剩余实力选择另一阵营的预设编制。删除再生成可能重置损失、士气、凝聚力、行动点和驻地。原型验证应覆盖空区、有驻军区、争夺区、港口和机场，并复读保存后的状态。
 
-### 未竟事业的换边实现（另行离线核查）
+### 未竟事业的换边实现
 
-本节针对当前安装版本，区别于上面的原版内存试验。脚本库里的 `DescriptorChangeCamp` 遍历 `Group.unit_list`，调用 `SetTeamNextFrame`。这条路径投递的是战术单位消息 `TIASetTeamUnitMessage`。另有战略棋子消息 `TIASetTeamPawnMessage`，但尚未找到可在战役脚本内可靠调用并保留伤亡、库存和驻地的对应动作。现按剧本使用 `DynamicCampaignDeleteBattleGroup` 和 `DescriptorDynamicCampaignSpawn`。生成位置由 `ConditionIsPawnInSector` 在删除前选定。
+原版脚本库里的 `DescriptorChangeCamp` 遍历 `Group.unit_list` 并投递战术单位消息 `TIASetTeamUnitMessage`。早期战役脚本用删除和满编重建代替换边，会丢失战损。现由 `unity_adapter.inl` 对幸存的战略棋子发送 `TIASetTeamPawnMessage`，保留实例。
 
-`DynamicCampaignChangeSectorControl` 通过战区标签调用 `ChangeSectorControlByName`。静态检查表明控制权参数是枚举，`BeingOwned` 为 1，`Owned` 为 2。移交使用 `StrategicMapOwnershipState.Owned` 和 `Allegiance.Pacte`。移交前引擎会检查驻区棋子的阵营，仍有其他敌军时可能拒绝。触发器只等待台军清空，不删除美日单位。侦测条件同样使用对应的 `TBattleGroupVisibilityLevel` 枚举。以上为本地脚本与程序的静态检查，事件时序和保存行为未实机验证。
+`DynamicCampaignChangeSectorControl` 通过战区标签调用 `ChangeSectorControlByName`。控制权枚举 `BeingOwned` 为 1，`Owned` 为 2。移交使用 `StrategicMapOwnershipState.Owned` 和 `Allegiance.Pacte`。引擎检查驻军，仍有敌军时可能拒绝。
+
+正式支线在撤销动员守备旅后，间隔一秒两次通过脚本请求澎湖（内部名 `Yeosu`）归红，插件据此发出移交消息、复查实例并解除机队保护。仅此支线发出这对请求，常规占领澎湖或海峡 2A 不会触发。构建时核对地块名，离线回读两套事件图。正式支线尚未实机重跑。
 
 ### 海峡 2A 整建制移交试验（131545 实机）
 

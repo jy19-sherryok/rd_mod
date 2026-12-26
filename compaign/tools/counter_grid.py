@@ -28,6 +28,7 @@ def stencil(zone, sites):
 def generate(plan, guid, path):
     zones, pawns = [], []
     from strait_stage import MAINLAND
+    from stage_events import UNITY_NATIVE
     island, masks = [], []
     nantou = -1
     if plan.get("day0"):
@@ -63,7 +64,7 @@ def generate(plan, guid, path):
     path.write_text(
         f"static_assert(half=={HALF} && step=={STEP});\n"
         f"static constexpr unsigned openingSize={sum(g['arrival']=='start' for g in plan.get('groups', []))};\n"
-        f"static constexpr bool unityTrial={int(bool(plan.get('unityTrial')))};\n"
+        f'static constexpr char unitySector[]="{UNITY_NATIVE if plan.get("straitStage")==2 else ""}";\n'
         f"static constexpr int nantou={nantou};\n"
         "static constexpr unsigned char status[]={"+",".join(masks+["0"])+"};\n"
         "static constexpr bool onIsland[]={"+",".join(island+["0"])+"};\n"
