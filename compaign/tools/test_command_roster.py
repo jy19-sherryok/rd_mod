@@ -25,7 +25,7 @@ class CommandRosterTest(unittest.TestCase):
                             f"第{n}集团军" for n in (71, 72, 73, 74, 82)}:
                     self.assertIn(row["编号"], self.by_id)
         self.assertEqual(Counter(p["nation"] for p in self.nodes if not p["virtual"]),
-                         {"US": 138, "CHI": 169, "TW": 149, "JAP": 8})
+                         {"US": 138, "CHI": 177, "TW": 149, "JAP": 8})
         for p in self.nodes:
             self.assertEqual(p["virtual"], not p["units"])
             if p["parentId"] == "US-MD1":
@@ -93,6 +93,36 @@ class CommandRosterTest(unittest.TestCase):
             p = self.by_id[key]
             self.assertEqual((p["visionRange"], p["defaultVisibilityLevel"]), (vision, visibility), key)
         self.assertEqual(sum(p["defaultVisibilityLevel"] == 2 for p in self.nodes), 10)
+
+    def test_airborne_corps(self):
+        corps = self.by_id["CN-AB"]
+        self.assertTrue(corps["virtual"])
+        leaves = {p["id"][6:]: p for p in self.nodes if p["parentId"] == corps["id"]}
+        self.assertEqual(set(leaves), {"127", "128", "130", "131", "133", "134", "SOF", "LS"})
+        def stock(key):
+            return {u["unitId"]: u["count"] for u in leaves[key]["units"]}
+        for key, p in leaves.items():
+            self.assertEqual(p["nation"], "CHI")
+            self.assertEqual(p["defaultVisibilityLevel"], int(key not in ("SOF", "LS")))
+            self.assertEqual(p["visionRange"], 2 if key == "130" else 1)
+            self.assertEqual(p["transport"]["mode"], "none" if key == "130" else "air")
+            if key not in ("130", "LS"):
+                self.assertTrue({135290, 162605} <= set(stock(key)))
+            self.assertFalse(set(stock(key)) & {155914, 155955, 172532, 172542})
+        self.assertGreater(stock("127")[135585], stock("128")[135585])
+        self.assertTrue({135706, 139587} <= set(stock("128")))
+        self.assertEqual(leaves["130"]["category"], "helicopter")
+        self.assertTrue({135407, 135505} <= {u["transportId"] for u in leaves["130"]["units"]})
+        self.assertTrue({135859, 138564, 162618} <= set(stock("131")))
+        self.assertTrue({138898, 138877} <= {u["transportId"] for u in leaves["133"]["units"]})
+        mech = stock("134")
+        self.assertEqual(mech[135585], mech[162647])
+        self.assertEqual(mech[138856], mech[162633])
+        self.assertIn(140415, mech)
+        elite = [(key, u["count"]) for key, p in leaves.items() for u in p["units"]
+                 if u["unitId"] == 135898 and u["level"] == 4]
+        self.assertEqual(elite, [("LS", 3)])
+        self.assertEqual(sum(u["count"] for p in leaves.values() for u in p["units"]), 314)
 
     def test_lift(self):
         planes = {155914,155955,159367,135290,172532,172542}
