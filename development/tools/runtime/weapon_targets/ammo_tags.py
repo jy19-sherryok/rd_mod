@@ -53,6 +53,9 @@ def describe(a, kind, extras):
     if 'INVENTORY' in tags:
         return tags | {'NO_DIRECT_DAMAGE'}
     if kind == Kind.CRUISE:
+        # Native guided cruise missiles retain ECM, managed proxies do not.
+        if a.get('ProjectileType')==5:
+            tags.add(missile_accuracy(a,kind))
         return tags | {'CRUISE', 'MISSILE', damage(a)}
     if kind == Kind.LOITERING:
         return tags | {'LOITERING', 'AUTO_ACQUIRE', 'OWN_VISION', damage(a)}

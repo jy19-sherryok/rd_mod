@@ -51,7 +51,10 @@ def verify():
     before_air=(STAGE/'before-air055.ndfbin').read_bytes()
     before_road=(STAGE/'before-road.ndfbin').read_bytes()
     tab_objects=deck_tabs.verify(before_tabs,before_road,r)
-    air055.verify(before_air,before_ew,candidate.get(MEMBER),r,STAGE)
+    from weapon_targets import fleet
+    before_fleet=(STAGE/'before-fleet.ndfbin').read_bytes()
+    air055.verify(before_air,before_fleet,candidate.get(MEMBER),r,STAGE)
+    fleet.verify(before_fleet,before_ew,candidate.get(MEMBER),r,STAGE)
     ew_balance.verify(before_ew,gameplay,r,STAGE,config['electronic_warfare'])
     from weapon_targets import deck_visitors
     before_visitors=(STAGE/'before-visitors.ndfbin').read_bytes()
@@ -126,9 +129,11 @@ def verify():
     from weapon_targets import water_speed,road_speed
     road_objects=road_speed.verify(before_road,before_air,final_db,r,config['road_speed'])
     water_speed.verify(final_db,r,STAGE)
-    strait.verify(final_db,r,STAGE)
+    fleet_input=AircraftEditor(before_fleet).db
+    strait.verify(fleet_input,r,STAGE)
     infantry_armor.verify(final_db,r,config['infantry_armor'],STAGE)
-    landing.verify(final_db,r,config['landing'])
+    landing.verify(fleet_input,r,config['landing'],final=final_db)
+    del fleet_input
     registrations=dict(final_db.read(r['c625']['serializer'])['PactUnitIds'])
     playable=final_db.read(r['c625']['catalog'])['PlayableUnits']
     blue=dict(final_db.read(r['c625']['serializer'])['OtanUnitIds'])
@@ -143,7 +148,7 @@ def verify():
     assert r['interception']['fallback']=='deny' and r['interception']['radar_multiplier']==1.5
     air,ships=platforms(d)
     planned=list(plan(d,baseline,r,1.5))
-    assert [row for row in planned if row['range']>0]==r['interceptors']
+    assert [row for row in planned if row['range']>0]==[a for a in r['interceptors'] if a['ammo']<r['fleet']['ammo']]
     for row in planned:
         i=row['ammo']
         a=d.read(i)
@@ -279,7 +284,8 @@ def verify():
     assert len(air_legacy)==25 and {127437,127438}<=air_legacy
     assert all(baseline.read(i)['Name']==baseline.read(127438)['Name'] for i in air_legacy-{127437})
     prior_fpv = {127440,133647} if 'role-badges' in r['components'] else set()
-    assert sorted(root_changed|air_legacy|prior_fpv|{i for i in set(smoke_units)|fire_units|apron_objects|deck_objects|icon_objects|tab_objects|road_objects if i<len(baseline.o)})==r['modified_original_objects']
+    fleet_legacy={i for i in fleet.LARGE if i<len(baseline.o)}
+    assert sorted(root_changed|air_legacy|prior_fpv|fleet_legacy|{i for i in set(smoke_units)|fire_units|apron_objects|deck_objects|icon_objects|tab_objects|road_objects if i<len(baseline.o)})==r['modified_original_objects']
     verify_integrated_missiles(d,r,index)
     assert set(r['categories'])=={k.name for k in Kind if k!=Kind.OTHER}
     verify_aps(old,d,r['aps'],config['ztz99a_aps'])
@@ -291,6 +297,9 @@ def verify():
     assert im[0xae534d-base:0xae5361-base]==bytes.fromhex('8b45e88b4de08b4004ff701ce8a2b2fcffd95de0')
     assert im[0xab06a8-base:0xab06b0-base]==struct.pack('<II',0xab063b,0xab065d)
     assert im[0xae5376-base:0xae537d-base]==bytes.fromhex('6a03e8a3630300')
+    # Supply module vtable and capacity -> stock initialisation used by refill_oiler.
+    assert struct.unpack_from('<I',im,0x19b9f60+11*4-base)[0]==0xcf33b0
+    assert im[0xcf33ca-base:0xcf33d9-base]==bytes.fromhex('f30f104118f30f114614f30f114618')
     control=r['fpv_control']
     assert control==config['fpv_control'] and control['radius_m']==3500
     assert [d.read(i)['ClassNameForDebug'] for i in control['operators']]==[
@@ -361,9 +370,11 @@ def verify_tags(d,r,spec):
     loc=Edat(STAGE/'ZZ_Win.dat')
     languages=[dictionary(loc.get(n)) for n in loc.entries if n.endswith(r'\localisation\unites.dic')]
     from weapon_targets import china
+    from weapon_targets import fleet
     priority = china.menu_tokens(d,r)
     assert languages and len(panel_tags.labels())==6
     for lang in languages:
+        assert lang[fleet.YJ18].decode('utf-16le')=='YJ-18A'
         for uid, (_, t) in priority.items():
             label = lang[bytes.fromhex(t)].decode('utf-16le')
             command = 'CommandManager' in dict(d.read(uid)['Modules'])

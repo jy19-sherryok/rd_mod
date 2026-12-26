@@ -169,13 +169,17 @@ static void test_deck_turn(){
 }
 static void test_ecm(){
     assert(!tags::native_ecm(nullptr));
+    unsigned optical=0;
     unsigned native=0,guided=0,loiter=0,ciws=0,sarh=0,salh=0,ir_guns=0,ir_missiles=0;
     for(const auto& a:data::ammo){
         const auto* p=tags::find(data::permissions,a.guid);
         const bool naval=p && !std::strcmp(p->group,"SHIP_DEF") && tags::has(a.tags,Tag::T_GUN_AUTOCANNON);
-        const bool gun=p && (p->gun || !std::strcmp(p->group,"IR_GUN") || naval);
+        // Both Mk 46 variants intercept optically and have no anti-air range.
+        const bool surface_only=naval && !p->radar && !tags::has(a.tags,Tag::T_ECM_EXEMPT_IR);
+        if(surface_only)++optical;
+        const bool gun=p && (p->gun || !std::strcmp(p->group,"IR_GUN") || (naval && !surface_only));
         const bool bomb=a.kind==unsigned(Kind::GuidedBomb);
-        const bool missile=tags::has(a.tags,Tag::T_MISSILE) && a.guid!=data::salvo_command && a.kind!=unsigned(Kind::Cruise);
+        const bool missile=tags::has(a.tags,Tag::T_MISSILE) && a.guid!=data::salvo_command && (a.kind!=unsigned(Kind::Cruise) || a.guid==data::tomahawk);
         const bool flight=a.kind==unsigned(Kind::Loitering);
         const bool semi=tags::has(a.tags,Tag::T_SARH);
         const bool ir=tags::has(a.tags,Tag::T_ECM_EXEMPT_IR);
@@ -190,6 +194,7 @@ static void test_ecm(){
         assert(tags::has(a.tags,Tag::T_ECM_SENSITIVE)==(flight || affected));
         native+=tags::native_ecm(&a);guided+=bomb;loiter+=flight;ciws+=naval;
     }
+    assert(optical==2);
     assert(native && guided && loiter==2 && ciws && sarh && salh && ir_guns && ir_missiles);
     std::cout<<"PASS: ECM native="<<native<<" guided bombs="<<guided<<" CIWS="<<ciws<<" custom="<<loiter<<"\n";
 }
@@ -411,6 +416,14 @@ int main(){
     assert(target_kind(nullptr)==Kind::Other);
     assert(limited>0);
     std::cout<<"FPV-only: "<<limited<<" x "<<data::targets.size()<<" target profiles\n";
+    static_assert(data::fleet_capacity==8);
+    const auto* yj=find(data::ammo,data::yj18a);
+    assert(yj && yj->kind==unsigned(Kind::Antiship) && native_ecm(yj));
+    assert(target_kind(find(data::targets,yj->projectile))==Kind::Antiship);
+#ifdef RD_CHI46
+    const auto* old_asm=find(data::ammo,data::chi_asm);
+    assert(old_asm && yj->projectile!=old_asm->projectile);
+#endif
     unsigned checked=0,land=0,radar=0,ship=0,air=0,direct=0,curved=0;
     for(const auto& t:data::targets)if(target_kind(&t)==Kind::Indirect) {
         if(has(t.tags,Tag::T_DIRECT))++direct;else ++curved;
@@ -426,7 +439,8 @@ int main(){
         unsigned expected=0;
         if(gun || is("RADAR_GUN")){++radar;expected=32768+16+1024+8192+32+64+128+8+256;}
         else if(aa || is("RADAR_AA")){++land;expected=32768+16+1024;}
-        else if(is("SHIP_DEF")){++ship;expected=16+8+256;}
+        else if(is("SHIP_DEF")){++ship;expected=32768+16+8+256;}
+        else if(is("NAVAL_AA"))expected=32768+16+8+256+1024;
         else if(is("RADAR_AAM")){++air;expected=32768;}
         else if(is("APS"))expected=16+8;
         else if(is("LIGHT_MG"))expected=8192;

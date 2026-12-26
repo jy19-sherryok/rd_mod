@@ -47,6 +47,15 @@ static void test_salvo() {
 }
 int main() {
     test_salvo();
+    for(Rank tier:{Rank::OwnSEAD,Rank::OwnProjectile,Rank::Projectile}){
+        assert(prefer_candidate(tier,tier,true,true,false));
+        assert(!prefer_candidate(tier,tier,false,true,false));
+        assert(!prefer_candidate(tier,tier,true,true,true));
+        assert(!prefer_candidate(tier,tier,true,false,false));
+    }
+    assert(!prefer_candidate(Rank::OwnSEAD,Rank::OwnProjectile,true,true,false));
+    assert(prefer_candidate(Rank::OwnProjectile,Rank::OwnSEAD,true,false,true));
+    assert(!prefer_candidate(Rank::Unit,Rank::Unit,true,true,false));
     const Rank order[]={priority(Kind::SEAD,true),priority(Kind::ATGM,true),
         priority(Kind::Other,false,true),priority(Kind::Other,false,false,true),
         priority(Kind::Other,false),priority(Kind::SEAD,false)};

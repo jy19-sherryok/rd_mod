@@ -226,7 +226,7 @@ def header(info,guid):
     return lines+landing_craft.header(info,guid)
 
 
-def verify(d,r,cfg):
+def verify(d,r,cfg,*,final=None):
     info=r['landing']
     from weapon_targets import coast
     coast.verify(d,r,cfg)
@@ -291,6 +291,9 @@ def verify(d,r,cfg):
     commands=d.read(body(d,orders['ModernWarfareOrderable']))
     assert all(commands[k] for k in ('CanShoot','CanAttack','CanMoveAndAttack','CanUnloadFromTransport'))
     assert d.read(body(d,mods(info['ship'])['Transporter']))['Categories']==DECK
+    # Check weapon donors before the fleet pass, but category badges after it.
+    if final is not None:
+        d=final
     filters = dict(d.read(body(d,mods(info['main'])['TypeUnit']))['Filters'])
     expected = dict(d.read(body(d,mods(20289)['TypeUnit']))['Filters'])
     if 'role-badges' in r['components']:

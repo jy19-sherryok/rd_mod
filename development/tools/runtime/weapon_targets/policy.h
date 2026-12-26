@@ -14,6 +14,13 @@ inline Rank priority(Kind target,bool aimed,bool helicopter=false,bool plane=fal
         return !aimed?Rank::Projectile:target==Kind::SEAD?Rank::OwnSEAD:Rank::OwnProjectile;
     return helicopter?Rank::Helicopter:plane?Rank::Aircraft:Rank::Unit;
 }
+// Never lower the self-defence tier. Only break projectile ties for a
+// fleet turret when another friendly weapon already covers its choice.
+inline bool prefer_candidate(Rank rank,Rank next,bool fleet,bool occupied,bool taken) {
+    if(next!=rank)return next<rank;
+    return fleet && occupied && !taken &&
+        (next==Rank::OwnSEAD || next==Rank::OwnProjectile || next==Rank::Projectile);
+}
 inline bool in_range(double dx,double dy,double minimum,double maximum) {
     const double d2=dx*dx+dy*dy;
     return d2>=minimum*minimum && d2<=maximum*maximum;

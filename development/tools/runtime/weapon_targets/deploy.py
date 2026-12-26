@@ -132,7 +132,7 @@ def deploy(action):
                   loitering=report.get('loitering'),c625=report.get('c625'),
                   artillery_fx=report['artillery_fx'],bomb_fx=report['bomb_fx'],
                   china=report.get('china'),deck_tabs=report.get('deck_tabs'),
-                  naval=report['naval'],fpv_control=report['fpv_control'],sx250_aura=report['sx250_aura'],
+                  naval=report['naval'],fleet=report['fleet'],fpv_control=report['fpv_control'],sx250_aura=report['sx250_aura'],
                   ew_balance={k:v for k,v in report.get('ew_balance',{}).items() if k!='variants'},
                   full_salvo=report['full_salvo'],infantry_fire=report['infantry_fire'],cruise=report['cruise'],
                   infantry_armor=report['infantry_armor'],ground055=report['ground055'],air055=report['air055'],

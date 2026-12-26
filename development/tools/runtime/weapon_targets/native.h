@@ -238,6 +238,7 @@ private:
     void collect(unsigned tick) {
         if(sampled_==tick)return;
         sampled_=tick;
+        reservations_.clear();
         incoming_.clear();owners_.clear();air_.clear();surface_.clear();
         for(unsigned w=0;w<32;++w) {
             auto* table=reinterpret_cast<void*>(0x2037d34u+w*0x50u);
@@ -260,9 +261,19 @@ private:
             std::sort(list->begin(),list->end(),[](const Handle& a,const Handle& b){return a.key<b.key;});
     }
     struct Order {unsigned target;Claim mount;bool link;};
-    std::vector<Order> orders_;
+    std::vector<Order> orders_,reservations_;
+    bool covered(unsigned target,Claim me) const {
+        return std::any_of(orders_.begin(),orders_.end(),[&](const Order& o){
+            return o.target==target && !me.same(o.mount);
+        });
+    }
     void observe(const void* viewer) {
         orders_.clear();
+        for(const auto& o:reservations_){
+            auto* u=resolve(o.mount.owner);
+            if(live(u) && rd::awacs::native::allied(viewer,rd::awacs::native::team(u)))
+                orders_.push_back(o);
+        }
         for(const auto& h:owners_) {
             void* u=h.get();
             if(!u || !rd::awacs::native::allied(viewer,rd::awacs::native::team(u)))continue;
@@ -285,15 +296,15 @@ private:
         }
     }
 public:
-    void clear(){sampled_=~0u;incoming_.clear();owners_.clear();air_.clear();surface_.clear();orders_.clear();}
+    void clear(){sampled_=~0u;incoming_.clear();owners_.clear();air_.clear();surface_.clear();orders_.clear();reservations_.clear();}
     // Called only for an automatic company choice. Probe the real turret
     // with a temporary target snapshot, so stock, arcs, LOS, weapon switches
     // and availability are checked before substituting the selected ID.
-    unsigned prefer(unsigned tick,void* turret,void* source,void* proposed) {
+    unsigned prefer(unsigned tick,void* turret,void* source,void* proposed,unsigned index,bool fleet) {
         const auto self=field<unsigned>(source,0x20);
         unsigned best=field<unsigned>(proposed,0x20);
         Rank rank=ranked(proposed,self);
-        if(rank==Rank::OwnSEAD)return best;
+        if(!fleet && rank==Rank::OwnSEAD)return best;
         const auto* viewer=rd::awacs::native::team(source);
         void* pos=rd::awacs::native::module(source,0x19a1184);
         if(!pos || !viewer)return best;
@@ -311,6 +322,10 @@ public:
                 range=std::max(range,field<float>(ammo,offset));
         }
         collect(tick);
+        const Claim me{self,index};
+        if(fleet && mask)observe(viewer);
+        bool occupied=fleet && mask && covered(best,me);
+        if(!occupied && rank==Rank::OwnSEAD)return best;
         using Enemy=bool (__thiscall*)(const void*,const void*);
         using Visible=bool (__thiscall*)(void*,const void*);
         const auto try_target=[&](const Handle& h,bool projectile){
@@ -324,7 +339,9 @@ public:
                 if(!(mask&(1u<<unsigned(k))))return;
             }
             const auto candidate=ranked(u,self);
-            if(candidate>=rank)return;
+            if(candidate>rank)return;
+            const bool taken=fleet && projectile && covered(h.id,me);
+            if(!prefer_candidate(rank,candidate,fleet,occupied,taken))return;
             const auto* team=rd::awacs::native::team(u);
             if(!team || !at<Enemy>(0xb7abf0)(team,viewer) || !at<Visible>(0xa737f0)(u,viewer))return;
             alignas(16) std::array<std::uint8_t,0x100> info{};
@@ -334,11 +351,11 @@ public:
             void* ready=at<void* (__thiscall*)(void*,void*,bool,bool)>(0xd8b6c0)(turret,info.data(),false,false);
             probing=false;
             at<void (__thiscall*)(void*)>(0xb4d700)(info.data());
-            if(ready){rank=candidate;best=h.id;}
+            if(ready){rank=candidate;best=h.id;occupied=taken;}
         };
         if(mask)for(const auto& h:incoming_){
             try_target(h,true);
-            if(rank==Rank::OwnSEAD)break;
+            if(rank==Rank::OwnSEAD && !occupied)break;
         }
         if(rank>Rank::Helicopter)for(const auto& h:air_){
             try_target(h,false);
@@ -349,6 +366,13 @@ public:
             if(rank==Rank::Unit)break;
         }
         return best;
+    }
+    // The next turret may run before the native assignment becomes visible.
+    void book(unsigned tick,unsigned id,unsigned index,unsigned target) {
+        collect(tick);
+        const Claim me{id,index};
+        for(auto& o:reservations_)if(me.same(o.mount)){o.target=target;return;}
+        reservations_.push_back({target,me,false});
     }
     template<class Eligible>
     unsigned alternative(unsigned tick,void* ammo,void* source,void* current,const Float3* origin,
@@ -508,7 +532,9 @@ class Manager {
         }
         rises_.erase(m);
         auto* ammo=field<const unsigned char*>(g,0x14);
-        if(!ammo || rd::spectrum::canonical(field<data::Guid>(ammo,12))!=data::chi_asm || !clock())return;
+        if(!ammo || !clock())return;
+        auto id=rd::spectrum::canonical(field<data::Guid>(ammo,12));
+        if(id!=data::chi_asm && id!=data::yj18a)return;
         void* source=resolve(field<unsigned>(g,0x18));
         if(!live(source))return;
         const auto* desc=field<const unsigned char*>(source,0x28);
@@ -563,11 +589,18 @@ public:
             auto* t=mounts[i];
             if(!t || field<void*>(t,0xb8)!=source || field<unsigned>(t,0x150)!=slot)continue;
             if(field<unsigned char>(t,0xb4) || field<unsigned>(t,0x1ac)!=0 || field<unsigned>(t,0x84)>=3)return;
-            const auto best=assignments_.prefer(tick_,t,source,proposed);
+            const auto* desc=field<const unsigned char*>(source,0x28);
+            const bool fleet=desc && std::any_of(std::begin(data::fleet_smoke),std::end(data::fleet_smoke),
+                [&](const auto& key){return data::matches(desc+12,key);});
+            const auto best=assignments_.prefer(tick_,t,source,proposed,i,fleet);
             if(best!=*choice && !at<Manual>(0xd7cd00)(coordinator,&best)){
                 if(log && observed_.insert({t,300u}).second)
                     log("weapon-targets: priority unit=%08x slot=%u from=%08x to=%08x",*owner,slot,*choice,best);
                 *choice=best;
+            }
+            if(fleet){
+                void* chosen=resolve(*choice);
+                if(live(chosen) && target_profile(chosen))assignments_.book(tick_,*owner,i,*choice);
             }
             return;
         }

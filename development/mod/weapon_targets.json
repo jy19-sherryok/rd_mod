@@ -1,6 +1,25 @@
 {
   "schema": 1,
-  "version": "0.55.3-air",
+  "version": "0.55.4-naval",
+  "fleet": {
+    "supply": {"units":[170541,170651,159962], "donor":20272, "factor":10},
+    "loadouts": {
+      "139426":{"ship":"056A","cells":0,"external":{"1":2,"3":2}},
+      "139408":{"ship":"054A","cells":32,"vls":{"2":32},"external":{"1":4,"4":4}},
+      "139389":{"ship":"054B","cells":32,"vls":{"2":32},"external":{"1":4,"4":4}},
+      "139370":{"ship":"052C","cells":48,"vls":{"2":48},"external":{"1":4,"4":4}},
+      "139332":{"ship":"052D","cells":64,"vls":{"1":8,"4":8,"2":48}},
+      "139351":{"ship":"052DL","cells":64,"vls":{"1":8,"4":8,"2":48}},
+      "139313":{"ship":"055","cells":112,"vls":{"1":12,"4":12,"2":88}},
+      "151715":{"ship":"Burke Flight III","cells":96,"vls":{"1":16,"3":80}},
+      "151767":{"ship":"Burke Flight IIA","cells":96,"vls":{"1":16,"3":80}},
+      "156123":{"ship":"Ticonderoga","cells":122,"vls":{"3":112},"reserve":10,"external":{"1":8}},
+      "151819":{"ship":"Zumwalt","cells":80,"vls":{"1":24,"2":8,"3":48},"pack":{"2":4}},
+      "151871":{"ship":"Independence","cells":0,"external":{"1":8,"2":11}},
+      "156029":{"ship":"San Antonio","cells":0,"external":{"1":42}},
+      "170656":{"ship":"San Antonio (sea)","cells":0,"external":{"1":42}}
+    }
+  },
   "road_speed": {
     "tracked": 110,
     "wheeled": 150,
@@ -205,7 +224,8 @@
     "protected": ["APS_PROJECTILE"],
     "radar_multiplier": 1.5,
     "native_pairs": {
-      "SHIP_DEF": ["ANTISHIP", "SEAD", "ATGM"],
+      "SHIP_DEF": ["ANTISHIP", "SEAD", "ATGM", "CRUISE"],
+      "NAVAL_AA": ["SEAD", "ATGM", "ANTISHIP", "CRUISE", "LOITERING"],
       "RADAR_AA": ["SEAD", "LOITERING", "CRUISE"],
       "RADAR_AAM": ["CRUISE"],
       "RADAR_GUN": ["CRUISE", "SEAD", "LOITERING", "FPV", "INDIRECT", "BOMB", "GUIDED_BOMB", "ATGM", "ANTISHIP"],

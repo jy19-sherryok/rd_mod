@@ -132,9 +132,14 @@ def verify(before,pre_ew,final,r,stage):
     for aid in (86718,81398,81406,85620):
         assert aid not in sam and d.read(aid)['PhysicalDamages']==9
     ew=r['ew_balance']
+    # Fleet controllers replace the five US SAM descriptors before EW.
+    copies={new:orig for orig,new,_ in r.get('fleet',{}).get('overrides',[]) if orig in sam}
+    for new,orig in copies.items():
+        assert d.read(new)['PhysicalDamages']==sam[orig]
     checked=Counter()
     for index,_,clone in ew['variants']:
         orig,role=ew['ammo'][index]
+        orig=copies.get(orig,orig)
         if orig in sam:
             assert role=='defence' and d.read(clone)['PhysicalDamages']==sam[orig]
             checked[orig]+=1

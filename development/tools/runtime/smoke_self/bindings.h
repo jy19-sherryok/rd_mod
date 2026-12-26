@@ -41,11 +41,11 @@ inline Config make_heli_config() {
     c.below_count = 2;
     return c;
 }
-inline Config make_naval_config() {
+inline Config make_naval_config(int capacity=16) {
     Config c;
-    c.descriptor = "naval";
+    c.descriptor = capacity==16 ? "naval" : "fleet";
     c.smoke_descriptor = "000000000000000004000000ed030000";
-    c.capacity = 16;
+    c.capacity = capacity;
     c.cooldown_ms = 15000;
     c.direction = Direction::Hull;
     c.placement = Placement::SourceHeight;
@@ -72,6 +72,7 @@ inline const Binding kLandBinding{{}, native::kSmokeGuid, make_land_config()};
 inline const Binding kHeliBinding{{}, native::kSmokeGuid, make_heli_config()};
 inline const Binding kNavalBinding{{}, native::kNavalSmokeGuid, make_naval_config()};
 #ifdef RD_WEAPON_TARGETS
+inline const Binding kFleetBinding{{},native::kNavalSmokeGuid,make_naval_config(rd::weapon_targets::data::fleet_capacity)};
 inline Binding zbl_binding(const char* name,int capacity) {
     Config c=make_land_config();
     c.descriptor=name;
@@ -91,7 +92,7 @@ inline const Binding kC625Binding{rd::weapon_targets::data::c625_unit, native::k
 #endif
 inline const Binding* const kBindings[]{&kLandBinding, &kHeliBinding, &kNavalBinding,
 #ifdef RD_WEAPON_TARGETS
-    &kC625Binding, &kLandTwo, &kLandFour, &kZblCommand, &kZblTransport,
+    &kFleetBinding, &kC625Binding, &kLandTwo, &kLandFour, &kZblCommand, &kZblTransport,
 #endif
 };
 
@@ -99,6 +100,8 @@ inline const Binding* binding_for(const void* descriptor) {
     if (!descriptor) return nullptr;
     const auto* guid = static_cast<const std::uint8_t*>(descriptor) + 0xc;
 #ifdef RD_WEAPON_TARGETS
+    for(const auto& unit:rd::weapon_targets::data::fleet_smoke)
+        if(rd::weapon_targets::data::matches(guid,unit))return &kFleetBinding;
     for(const auto& unit:rd::weapon_targets::data::c625_units)
         if(rd::weapon_targets::data::matches(guid,unit))return &kC625Binding;
     for(const auto& unit:rd::weapon_targets::data::zbl_command_units)

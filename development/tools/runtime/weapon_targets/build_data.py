@@ -306,6 +306,8 @@ def main():
     packed=landing.build(packed,result,config['landing'],labels,extension=True)
     from weapon_targets import panel_tags
     labels.update(panel_tags.labels())
+    from weapon_targets import fleet
+    labels[fleet.YJ18]='YJ-18A'.encode('utf-16le')
     loc = Edat(ACTIVE/'130278/131544/ZZ_Win.dat')
     loc.write(STAGE/'ZZ_Win.dat', {n:china.menu_labels(china.localize(loc.get(n), labels, result['china']), names, after) for n in loc.entries
                                   if n.endswith(r'\localisation\unites.dic')})
@@ -321,6 +323,8 @@ def main():
     packed,after=road_speed.apply(packed,result,config['road_speed'])
     (STAGE/'before-air055.ndfbin').write_bytes(packed)
     packed,after=air055.apply(packed,result,STAGE)
+    (STAGE/'before-fleet.ndfbin').write_bytes(packed)
+    packed,after=fleet.apply(packed,result)
     (STAGE/'before-ew.ndfbin').write_bytes(packed)
     tags=result['ammo_tags']=catalog(after,result,config['ammo_tags'])
     packed,after=ew_balance.build(packed,result,STAGE,config['electronic_warfare'])
@@ -357,6 +361,7 @@ def main():
     lines.append(f'inline constexpr double control_radius_m={control["radius_m"]!r};')
     lines.append(f'inline constexpr float sx250_ecm={aura["ecm_points"]/100.0!r}f;')
     lines += china.registry(after,result,guid)
+    lines += fleet.header(result,guid)
     for key,aid in result['ground055']['aft'].items():
         lines.append('inline const Guid aft_hj10_'+key+guid(aid)+';')
     lines.append('inline const Guid ztd05_unit'+guid(result['ground055']['units']['ZTD-05'])+';')
@@ -411,7 +416,7 @@ def main():
                   status='offline-candidate',combat_tested=False)
     result['components'].extend(['airdrop','landing','infantry-fire','cruise','weapon-icons','ew-balance','ground055','air055','air-missiles','road-speed'])
     if 'chi46' in result:result['components'].extend(['chi46','vertical-launch','ground-cruise','mp045'])
-    result['components'].append('mp050')
+    result['components'].extend(['mp050','fleet-defence'])
     result['components'].append('china-test-only' if c625.TEST_ONLY else 'china-cards')
     if c625.ROSTER=='wz8':
         result['components'].extend(['wz8','unman','tgs','native-blue-link-trail','native-blue-atgm','scv-reveal','z20','z8l','zbl09','sx2300','pcl161','armor','ecm-guidance'])

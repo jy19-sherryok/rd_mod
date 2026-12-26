@@ -1098,9 +1098,29 @@ void commit_action(const rd::salvo::Selection* selection,const rd::mp::Action& a
              static_cast<unsigned>(a.op),ok?1u:0u,payload[7],payload[8],actor);
 }
 
+// Only the three private MUNA-derived supply modules get a replenishing
+// reservoir. Preserve native range, movement, priorities and transfer costs.
+// CF33CA initialises both stock fields from the same descriptor capacity.
+void refill_oiler(void* u,const void* descriptor){
+    using namespace rd::weapon_targets;
+    const auto* key=static_cast<const unsigned char*>(descriptor)+12;
+    if(!std::any_of(std::begin(data::oilers),std::end(data::oilers),
+       [&](const auto& guid){return data::matches(key,guid);}))return;
+    auto* supply=rd::fpv::live::module(u,0x19b9f60);
+    if(!supply)return;
+    const auto* spec=field<const unsigned char*>(supply,4);
+    if(!spec || field<float>(spec,0x18)!=15000.f)return;
+    const float capacity=field<float>(spec,0x18);
+    for(unsigned offset:{0x14u,0x18u}){
+        const float current=field<float>(supply,offset);
+        if(current>=0.f && current<capacity)
+            std::memcpy(static_cast<unsigned char*>(supply)+offset,&capacity,sizeof(capacity));
+    }
+}
+
 // Order-independent diagnostics. Hash native gameplay modules, not render
 // children, pointers, selection IDs or their registry allocation order.
-void audit_step(){
+void service_and_audit_step(){
     using rd::mp::mix;
     std::vector<unsigned> units,poses,values;
     for(unsigned w=0;w<32;++w){
@@ -1115,6 +1135,7 @@ void audit_step(){
             auto* damage=rd::fpv::live::module(u,0x19b5b08);
             auto* loc=rd::fpv::live::module(u,0x19a1184);
             if(!damage||!loc||!desc)continue;
+            refill_oiler(u,desc);
             unsigned key=field<unsigned>(u,0x3c);
             for(unsigned off=12;off<28;off+=4)key=mix(key,field<unsigned>(desc,off));
             units.push_back(key);
@@ -1153,7 +1174,7 @@ void __fastcall simulation_step(void* engine,void*){
         const auto n=ability.pump(ms,sink);
         if(n)api->log("smoke self: spread released=%u tick=%u",n,last_tick);
     }
-    audit_step();
+    service_and_audit_step();
 }
 #endif
 // The same engine task and scheduler used by Stop. A private marker is consumed
@@ -1439,7 +1460,7 @@ void set_action_help(void* button,const char* title,const char* help) {
     for(auto& text:texts)at<DestroyText>(0x732230)(&text);
 }
 #endif
-struct Label { Text original, desired; unsigned remaining = ~0u; bool replaced = false; };
+struct Label { Text original, desired; unsigned remaining = ~0u, capacity = 0; bool replaced = false; };
 std::map<void*, Label> labels;
 void clear_labels() {
     for (auto& item : labels) {
@@ -1668,11 +1689,11 @@ void refresh(void* root) {
                 api->log("smoke self: HUD connected button=%p thread=%lu", button, GetCurrentThreadId());
             }
             auto& label = found->second;
-            if (!label.replaced || label.remaining != (reveal?0x5245564cu:remaining)) {
+            if (!label.replaced || (!reveal && label.capacity!=capacity) || label.remaining != (reveal?0x5245564cu:remaining)) {
                 const auto caption=reveal?std::string("REVEAL POS"):View{Result::Ready, remaining, capacity, 0}.label();
                 set_label(button, caption.c_str());
                 at<AssignText>(0x7329F0)(&label.desired, reinterpret_cast<const Text*>(static_cast<std::uint8_t*>(button) + 0x100));
-                label.remaining = reveal?0x5245564cu:remaining; label.replaced = true;
+                label.capacity = capacity; label.remaining = reveal?0x5245564cu:remaining; label.replaced = true;
             }
             using EqualText = bool (__thiscall*)(const Text*, const Text*);
             if (!at<EqualText>(0x732A80)(&label.desired, reinterpret_cast<const Text*>(static_cast<std::uint8_t*>(button) + 0x100))) {
