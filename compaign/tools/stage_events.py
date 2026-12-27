@@ -445,29 +445,12 @@ def compose(p,guids):
         triggers.append(seq(wait(day(10)),branch(control(PAC),armor(GUAM),armor(PAC)),say("armor")))
         phase.append(seq(wait(both(all_red,present(entry(groups["d0-US-CVN79"])))),open_all("fleet")))
 
-        # Native scripting cannot inspect the battle selection screen.
-        # Share per-sector opposition tests between both contact conditions.
-        opposition=defaultdict(list)
-        local_defense=defaultdict(list)
-        for g in groups.values():
-            if g["side"]!="blue" or g["role"] in ("补给","勤务","加油"):continue
-            for z in p["zones"]:
-                land=z["terrain"]=="land"
-                if g.get("wave")=="mobilizeTW" and z["id"]!=g["zone"]:continue
-                if land or g["category"] not in ("ground","airborne","amphibious"):
-                    cond=inside(symbol(g),[z["name"]])
-                    (local_defense if g["nation"]=="TW" else opposition)[z["name"]].append(cond)
-                if not land and g["transport"]["mode"]=="sea":
-                    opposition[z["name"]].append(inside(symbol(g)+"_Ship",[z["name"]]))
-                if g.get("day0Airlift"):
-                    opposition[z["name"]].append(inside(entry(g),[z["name"]]))
-        enemies={n:either([both(no(unity),either(local_defense[n])),either(v)]) for n,v in opposition.items()}
+        # Two UB-specific movement predicates replace the pawn x sector matrix.
+        # Destruction still uses the game's native, independently saved flags.
+        from air_contact import aircraft, MARKERS
         def contact(prefix):
-            planes=[entry(g) for g in red if g["category"]=="air" and
-                    any(r["unit"].startswith(prefix) for r in g["units"])]
-            assert planes
-            return either([dead(n) for n in planes]+[
-                both(either([inside(n,[z]) for n in planes]),enemy) for z,enemy in enemies.items()])
+            planes=aircraft(red,prefix)
+            return either([dead(n) for n in planes]+[inside(planes[0],MARKERS)])
         bomber,stealth=contact("H-6"),contact("J-20")
         loss=either([dead(entry(g)) for g in groups.values() if g["nation"]=="US" and g.get("strategicHull")])
         # Stock is shared by switching offers only while neither form has

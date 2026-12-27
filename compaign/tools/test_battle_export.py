@@ -1,0 +1,120 @@
+"""Read-only validation of the local UB candidate."""
+
+from collections import Counter
+import json
+import unittest
+import struct
+import zlib
+import mmap
+
+import numpy as np
+import business as ub
+import tactical as t
+import battle_export as ex
+import project
+import air_contact
+import korea_events
+import stage_events
+
+
+class TacticalTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        source = ub.WORK / "built-project.json"
+        if not source.exists():
+            raise unittest.SkipTest("No local candidate")
+        cls.p = json.loads(source.read_bytes())
+        if not all(z.get("battle") for z in cls.p["zones"]):
+            raise unittest.SkipTest("No completed battle plan")
+        cls.tier = ub.DIST / ub.TIER
+
+    def test_routes(self):
+        edges = {r["id"]: r for r in self.p["links"]}
+        bindings = Counter()
+        for z in self.p["zones"]:
+            b = z["battle"]
+            m = t.maps()[b["map"]]
+            project.check_battle(z)
+            r = project.battle_links(self.p, z["id"])
+            self.assertEqual(set(r), {a["link"] for a in b["areas"] if a["link"]})
+            if z["terrain"] == "sea":
+                self.assertEqual(m["terrain"], "sea")
+            elif any(edges[e]["kind"] == "coast" for e in r):
+                self.assertEqual(m["terrain"], "amphibious")
+            for a in b["areas"]:
+                if not a["link"]:
+                    continue
+                bindings[a["link"]] += 1
+                kinds = {s["kind"] for s in b["spawns"] if s["area"] == a["id"]}
+                marine = z["terrain"] == "sea" or edges[a["link"]]["kind"] == "coast"
+                self.assertEqual(
+                    kinds, {"start", "air", "command"} | ({"sea"} if marine else {"ground", "fob"})
+                )
+        self.assertEqual(
+            bindings, Counter({k: 2 for k, v in edges.items() if v["ground"] or v["kind"] == "sea"})
+        )
+
+    def test_actual_corridors(self):
+        data = ub.Edat(self.tier / "DataMap.dat")
+        maps = t.maps()
+        roots = {maps[z["battle"]["map"]]["root"] for z in self.p["zones"]}
+        for root in roots:
+            with (
+                t.world_file(root).open("rb") as f,
+                mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as raw,
+            ):
+                h = ub.Edat(t.Buffer(raw)).get(r"output\heightfieldhighdef.tgv_pc")
+            w, l = struct.unpack_from("<II", h, 8)
+            field = np.frombuffer(
+                zlib.decompressobj().decompress(h[h.index(b"ZIPO") + 8 :]), "<u2"
+            ).reshape(l, w)
+            for z in self.p["zones"]:
+                if maps[z["battle"]["map"]]["root"] != root:
+                    continue
+                q = ex.Scenario(
+                    data.get("map\\scenario\\" + ex.path(z).lower() + "\\leveldesign.scenario")
+                ).ndf
+                for r in q.read(0)[0]["GameDesignItemList"]:
+                    item = q.read(r["ref"])[0]
+                    kind = q.cls(item["AddOn"]["ref"])[17:]
+                    if kind not in ("MaritimeCorridor", "ReinforcementLocation", "StartingFOB"):
+                        continue
+                    x, y = (np.array(item["Position"][:2]) / t.dimensions(root) * [w, l]).astype(int)
+                    self.assertEqual(
+                        field[y, x] < (2300 if root.startswith("map_") else 9820),
+                        kind == "MaritimeCorridor",
+                        (z["name"], kind, x, y, field[y, x]),
+                    )
+
+    def test_contact(self):
+        p = self.p
+        self.assertTrue(
+            all(z["access"] == "redBlocked" for z in p["zones"] if z["name"] in air_contact.MARKERS)
+        )
+        groups = [air_contact.aircraft(p["groups"], prefix) for prefix in air_contact.PREFIXES]
+        self.assertEqual(list(map(len, groups)), [6, 6])
+        scenes = ub.Edat(self.tier / "DataMap.dat")
+        sc = scenes.get(r"map\scenario\campdyn_ub\leveldesign.scenario")
+        guids = stage_events.sector_guids(sc, p)
+        arc = ub.Edat(self.tier / "ZZ_Win.dat")
+        for key in arc.entries:
+            if not key.endswith("effetmap.xyz"):
+                continue
+            graph = korea_events.descriptors(arc.get(key))
+            tags = {
+                tuple(r["GUID" + str(i)] for i in range(1, 5)): k
+                for k, r in graph.items()
+                if "GUID1" in r
+            }
+            markers = [tags[guids[n]] for n in air_contact.MARKERS]
+            conditions = [r for r in graph.values() if r["type"] == "ConditionIsPawnInSector"]
+            self.assertLess(len(conditions), 2000)
+            self.assertCountEqual(
+                [r["Pawn"] for r in conditions if r["Sectors"] == markers], [g[0] for g in groups]
+            )
+            dead = {r["Pawn"] for r in graph.values() if r["type"] == "ConditionIsPawnDestroyed"}
+            self.assertTrue(set(sum(groups, [])) <= dead)
+
+
+if __name__ == "__main__":
+    unittest.main()

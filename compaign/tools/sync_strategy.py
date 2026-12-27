@@ -97,8 +97,8 @@ def build():
     shutil.copy2(ub.WORK / ub.MAP.name, ub.DIST / ub.MAP)
     raw = ub.Edat(ub.DIST / ub.MAP).get(r"output\heightfieldhighdef.tgv_pc")
     field = np.frombuffer(zlib.decompress(raw[raw.index(b"ZIPO") + 8:]), "<u2").reshape(3840, 3840)
-    scene = next(k for k in data.entries if ub.NEW.lower() in k and k.endswith("leveldesign.scenario"))
-    spatial = next(k for k in data.entries if ub.NEW.lower() in k and "campagnedynamiquezone" in k)
+    scene = next(k for k in data.entries if ("\\" + ub.NEW.lower() + "\\") in k and k.endswith("leveldesign.scenario"))
+    spatial = next(k for k in data.entries if ("\\" + ub.NEW.lower() + "\\") in k and "campagnedynamiquezone" in k)
     original = ub.Edat(ub.PC / "48574/DataMap.dat")
     stock = ub.Edat(ub.PC / "48574/ZZ_Win.dat")
     dev = next(k for k in stock.entries if ub.OLD.lower() in k and "\\dev\\" in k
@@ -145,11 +145,11 @@ def build():
     for key in labels.entries:
         if "deprecated" in key:
             continue
-        if ub.NEW.lower() in key and key.endswith("leveldesignlocalisation.dic"):
+        if ("\\" + ub.NEW.lower() + "\\") in key and key.endswith("leveldesignlocalisation.dic"):
             values = names
         elif key.endswith(r"\battlegroup.dic"):
             values = groups
-        elif plan.get("day0") and ub.NEW.lower() in key and key.endswith(r"\localization.dic"):
+        elif plan.get("day0") and ("\\" + ub.NEW.lower() + "\\") in key and key.endswith(r"\localization.dic"):
             values = {day0_events.LINE.to_bytes(8,"little"): ALERT,
                       day0_events.BUTTON.to_bytes(8,"little"): ("Acknowledge","收到")}
             if stage: values=stage_events.dictionary()
@@ -166,6 +166,9 @@ def build():
         edits.update(refresh(current, plan, files[taipei.GFX]))
     patch(tier / "ZZ_Win.dat", edits)
     patch(tier / "Data.dat", ub.briefing(ub.WORK))
+    if any(z.get("battle") for z in plan["zones"]):
+        from battle_export import simulate
+        simulate(plan, tier)
     assert load(INDEX) == expected and ub.sha(SAVE) == source
     save(ub.WORK / "built-project.json", plan)
     hashes = {k: ub.sha(ub.DIST / k) for k in expected}

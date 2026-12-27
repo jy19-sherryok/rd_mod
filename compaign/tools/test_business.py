@@ -645,7 +645,10 @@ class CampaignTests(unittest.TestCase):
         maps = [a["MapGUID"] for a in addons[:n] if "MapGUID" in a]
         self.assertEqual(len(maps), len(set(maps)))
         for a, row in zip(addons, self.plan["zones"]):
-            self.assertEqual("MapGUID" in a, row["id"] != "zGuam")
+            self.assertEqual("MapGUID" in a, bool(row.get("battle")) or row["id"] != "zGuam")
+            if row.get("battle"):
+                from battle_export import guid
+                self.assertEqual(a["MapGUID"], "{" + str(guid(row)) + "}")
             self.assertEqual(a.get("IsMer", False), row["terrain"] == "sea")
             self.assertEqual(a.get("NbPoliticPointsPerTour", 0), row["score"])
         from relief import surface, SEA
@@ -873,7 +876,7 @@ class CampaignTests(unittest.TestCase):
             values = {v.decode("utf-16-le") for v in ub.dictionary(arc.get(k)).values()}
             labels = (
                 {"巴丹北岛", "巴丹南岛", "三明", "宫古岛", "西表·石垣", "绿岛", "兰屿", "关岛方向", "夏威夷", "新北东", "新北西", "淡水河口"}
-                if "\\tc\\" in k
+                if "\\tc\\" in k or "\\sc\\" in k
                 else {"Batan North", "Batan South", "Sanming", "Miyako", "Iriomote-Ishigaki",
                       "Green Island", "Lanyu", "Guam", "Hawaii"}
             )

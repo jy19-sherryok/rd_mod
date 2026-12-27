@@ -93,4 +93,5 @@ def emit(plan, forms, sectors):
         leader = ids.get(g.get("carrier") or follow,-1)
         flags = (*traits(g),hull,convoy,kind in ("air","transportPlane"))
         lines.append("{%s,%d,%d,%d,%d,%s}," % (mode,leader,rest,rank,g["moveCost"],",".join(str(int(x)) for x in flags)))
-    return "\n".join(lines+["};",""])
+    from air_contact import metadata
+    return "\n".join(lines+["};",*metadata(plan, forms),""])

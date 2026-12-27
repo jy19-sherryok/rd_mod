@@ -52,6 +52,7 @@ int pieceIndex(swim::Ptr handler) {
 #include "unity_adapter.inl"
 #ifdef UB_FLEET
 #include "fleet_adapter.inl"
+#include "air_contact.inl"
 #endif
 bool holdOrder(swim::Id id) {
     if(!active) return false;
@@ -134,6 +135,7 @@ void installCounterPose() {
     const Call sites[]={
 #ifdef UB_FLEET
         {0x103c134,0xfb3200,reinterpret_cast<unsigned>(orders::update)},
+        {0x9d0578,0x9d3590,reinterpret_cast<unsigned>(contact::notify)},
         {0xfb3411,0xfd8ce0,reinterpret_cast<unsigned>(orders::execute)},
 #endif
         {0x9e4432,0xd5f8d0,reinterpret_cast<unsigned>(unity::take)},

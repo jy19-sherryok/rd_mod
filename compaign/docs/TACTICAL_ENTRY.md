@@ -1,0 +1,82 @@
+# 海峡战役的首次参战判断和战术地图
+
+## 加载阶段
+
+已观察到一次启动在约 33 秒内记录了 224 枚开局棋子落位。该时间从进程启动算起，不能代表从点选战役到出现警报的耗时。旧事件图的 20,096 个描述中有 17,810 个位置条件。轰‑6 与歼‑20 的两组首次参战判断涉及 16,989 种棋子与区块组合，其中 171 种同时用于其他事件。旧版位置条件收到移动消息后按名称遍历棋子，重复开销很大。
+
+新版本沿用同区接敌或战损的近似判定。每个机型系列用首支机队和两个红方禁止进入的机场（关岛、夏威夷）作为专用标记。战役插件在原生移动消息更新条件时读取当前区位和阵营，使用编制表生成的资格矩阵，分别检测 6 支轰‑6、6 支歼‑20 机队。排除补给、勤务、加油，保留运输形态、动员区限制和移交后的敌我判断。单独的战损条件、增援去重及后续动作保留。新事件图共 2,752 个描述，位置条件 994 个。插件和脚本需一起安装。插件加载失败时，同区判定会失效，战损条件仍独立存在。
+
+## 地图与区块
+
+地图和区块保存在编辑器项目的 zones[].battle 中。首次分配使用 battle_export.py prepare，已有布局优先保留。日后可用 sync_strategy.py build 重新导出。安装使用 sync_strategy.py install，离线回读使用 battle_export.py verify。三个步骤分开执行。导出按地块复制地图加载记录和场景，不覆盖原版场景或遭遇战入口。区块使用持久的战略通路 ID，生成时再翻译成原生 Link 编号。每个地块设有 Alamo 孤立防区。纯空中通路不创建地面增援。
+
+以下为第一轮配置。沿海使用五张自制地形，岛屿和其他沿岸城市借用相近场景。区块按水深、地形、间隔和通路方向粗排，不保证与实际道路或岸线方位完全吻合。只验证了数据、地形采样和离线规则，尚未确认实际加载耗时、首次参战、各图部署及增援表现。建议用新战役测试，旧存档可能保存了原事件和场景引用。
+
+| 战略地块 | 战术地形 | 区块数 | 地面入口通往 | 海上入口通往 |
+|---|---|---:|---|---|
+| 广东 | 台南港 | 4 | 龙岩、漳州 | 东沙群岛 |
+| 三明 | _3x3_Montagne_4 | 6 | 江西、福州、泉州、南平、龙岩 | — |
+| 桃园 | 淡水河口 | 4 | 新北西、新竹 | STRAIT 2A |
+| 新竹 | 淡水河口 | 4 | 苗栗、桃园 | — |
+| 苗栗 | 淡水河口 | 4 | 新竹、台中 | — |
+| 台中 | 台南港 | 5 | 彰化、南投、苗栗 | STRAIT 2B |
+| 彰化 | 台南港 | 5 | 台中、云林、南投 | — |
+| 云林 | 台南港 | 5 | 彰化、嘉义、南投 | — |
+| 嘉义 | 台南港 | 6 | 云林、高雄、南投、台南 | — |
+| 台南 | 台南港 | 4 | 高雄、嘉义 | STRAIT 2D |
+| 高雄 | 高雄港 | 5 | 嘉义、台南、屏东 | TAIWAN SOUTHWEST |
+| 屏东 | 高雄港 | 4 | 高雄 | — |
+| 台东 | 冲绳西海岸 | 4 | 花莲 | — |
+| 花莲 | 冲绳西海岸 | 5 | 宜兰、台东、南投 | TAIWAN EAST |
+| 宜兰 | 基隆港 | 5 | 新北东、花莲、新北西 | TAIWAN NORTH |
+| 基隆 | 基隆港 | 5 | 台北、淡水河口、新北东 | TAIWAN NORTH |
+| 浙江 | 基隆港 | 6 | 江西、南平、宁德 | 马祖列岛、温州海域 |
+| 冲绳 | 冲绳西海岸 | 4 | — | 日本方向、宫古北、太平洋方向 |
+| 金门 | 高雄港 | 4 | 厦门 | STRAIT 1C、STRAIT 1B |
+| 巴丹南岛 | 冲绳西海岸 | 3 | — | TAIWAN SOUTH |
+| 澎湖 | 冲绳西海岸 | 4 | — | STRAIT 2D、STRAIT 2C |
+| 南投 | _3x3_Montagne_4 | 6 | 彰化、嘉义、台中、云林、花莲 | — |
+| 台北 | _3x3_Pyeongtaek | 5 | 淡水河口、基隆、新北东、新北西 | — |
+| 江西 | _3x3_Montagne_4 | 5 | 浙江、三明、龙岩、南平 | — |
+| TAIWAN NORTH 2 | _4x4_Marine_4 | 6 | — | 东海、宫古北、西表·石垣、TAIWAN NORTH、TAIWAN EAST 2 |
+| 福州 | 淡水河口 | 7 | 三明、莆田、泉州、南平、宁德 | STRAIT 1A |
+| 厦门 | 高雄港 | 5 | 泉州、漳州、金门 | STRAIT 1C |
+| 莆田 | 台南港 | 4 | 福州、泉州 | — |
+| 泉州 | 高雄港 | 8 | 三明、福州、厦门、莆田、龙岩、漳州 | STRAIT 1B |
+| 漳州 | 台南港 | 6 | 广东、厦门、龙岩、泉州 | — |
+| 南平 | _3x3_Montagne_1 | 6 | 三明、浙江、福州、宁德、江西 | — |
+| 龙岩 | _3x3_Montagne_4 | 6 | 广东、三明、江西、泉州、漳州 | — |
+| 宁德 | 基隆港 | 5 | 福州、南平、浙江 | — |
+| 西表·石垣 | 冲绳西海岸 | 5 | — | TAIWAN NORTH 2、TAIWAN EAST 2、宫古北、宫古南 |
+| 宫古岛 | 冲绳西海岸 | 4 | — | 宫古南、宫古北、太平洋方向 |
+| 巴丹北岛 | 冲绳西海岸 | 3 | — | — |
+| 绿岛 | 冲绳西海岸 | 3 | — | TAIWAN EAST |
+| 兰屿 | 冲绳西海岸 | 4 | — | TAIWAN SOUTH 2、TAIWAN EAST、TAIWAN SOUTH |
+| 新北西 | 淡水河口 | 7 | 桃园、宜兰、新北东、台北、淡水河口 | — |
+| 淡水河口 | 淡水河口 | 5 | 台北、新北西、基隆 | STRAIT 2A |
+| 新北东 | 基隆港 | 6 | 宜兰、新北西、台北、基隆 | — |
+| STRAIT 2C | _4x4_Marine_9 | 6 | — | STRAIT 1C、STRAIT 1B、澎湖、STRAIT 2D、STRAIT 2B |
+| STRAIT 1C | _4x4_Marine_10 | 7 | — | 金门、STRAIT 1B、东沙群岛、STRAIT 2D、STRAIT 2C、厦门 |
+| 马祖列岛 | _4x4_Marine_7 | 6 | — | STRAIT 1A、温州海域、浙江、东海、TAIWAN NORTH |
+| STRAIT 2A | _4x4_Marine_4 | 6 | — | 淡水河口、桃园、STRAIT 1A、TAIWAN NORTH、STRAIT 2B |
+| STRAIT 2D | _4x4_Marine_9 | 6 | — | 台南、STRAIT 1C、TAIWAN SOUTHWEST、澎湖、STRAIT 2C |
+| STRAIT 2B | _4x4_Marine_10 | 6 | — | 台中、STRAIT 1B、STRAIT 1A、STRAIT 2C、STRAIT 2A |
+| STRAIT 1A | _4x4_Marine_7 | 6 | — | STRAIT 1B、STRAIT 2B、STRAIT 2A、马祖列岛、福州 |
+| STRAIT 1B | _4x4_Marine_4 | 7 | — | 金门、STRAIT 1C、STRAIT 1A、STRAIT 2C、STRAIT 2B、泉州 |
+| TAIWAN SOUTH | _4x4_Marine_9 | 7 | — | TAIWAN SOUTHWEST、TAIWAN SOUTH 2、兰屿、巴丹南岛、TAIWAN EAST、东沙群岛 |
+| 太平洋方向 | _4x4_Marine_10 | 6 | — | 宫古南、关岛方向、宫古北、冲绳、宫古岛 |
+| TAIWAN EAST | _4x4_Marine_7 | 8 | — | TAIWAN NORTH、绿岛、兰屿、TAIWAN EAST 2、TAIWAN SOUTH 2、TAIWAN SOUTH、花莲 |
+| TAIWAN SOUTH 2 | _4x4_Marine_4 | 6 | — | 兰屿、TAIWAN SOUTH、宫古南、TAIWAN EAST 2、TAIWAN EAST |
+| 日本方向 | _4x4_Marine_9 | 5 | — | 宫古北、东海、冲绳、日本海 |
+| 宫古北 | _4x4_Marine_10 | 9 | — | TAIWAN NORTH 2、太平洋方向、日本方向、东海、冲绳、宫古南、宫古岛、西表·石垣 |
+| 温州海域 | _4x4_Marine_7 | 4 | — | 马祖列岛、东海、浙江 |
+| 东海 | _4x4_Marine_4 | 6 | — | 温州海域、TAIWAN NORTH 2、日本方向、宫古北、马祖列岛 |
+| TAIWAN NORTH | _4x4_Marine_9 | 7 | — | 基隆、STRAIT 2A、宜兰、TAIWAN EAST、TAIWAN NORTH 2、马祖列岛 |
+| 宫古南 | _4x4_Marine_10 | 8 | — | TAIWAN SOUTH 2、太平洋方向、宫古北、宫古岛、西表·石垣、TAIWAN EAST 2、关岛方向 |
+| TAIWAN EAST 2 | _4x4_Marine_7 | 6 | — | 西表·石垣、TAIWAN SOUTH 2、TAIWAN NORTH 2、TAIWAN EAST、宫古南 |
+| TAIWAN SOUTHWEST | _4x4_Marine_4 | 5 | — | 高雄、TAIWAN SOUTH、STRAIT 2D、东沙群岛 |
+| 东沙群岛 | _4x4_Marine_9 | 5 | — | STRAIT 1C、广东、TAIWAN SOUTHWEST、TAIWAN SOUTH |
+| 关岛方向 | _4x4_Marine_10 | 4 | — | 太平洋方向、宫古南 |
+| 夏威夷 | 冲绳西海岸 | 3 | — | — |
+| 关岛 | 冲绳西海岸 | 3 | — | — |
+| 日本海 | _4x4_Marine_9 | 3 | — | 日本方向 |

@@ -45,6 +45,10 @@ def spatial_index(template, scenario, zones):
         faces[:, :, :2] = points + OFFSET
         faces[:, :, 2] = 1000 * area["id"]
         triangles.extend(faces)
+    return encode_triangles(template, triangles)
+
+
+def encode_triangles(template, triangles):
     tris = np.array(triangles)
     lo = tris.min(axis=(0, 1))
     hi = tris.max(axis=(0, 1))
