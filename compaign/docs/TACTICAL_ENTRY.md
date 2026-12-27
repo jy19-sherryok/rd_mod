@@ -8,6 +8,8 @@
 
 ## 地图与区块
 
+海峡 2C 首次测试中能打开战前面板，开战后未进入部署。检查发现 66 张新图都有 MapGUID 和两份 TMapLoadInfo，但在 globals.ndfbin 中都没有战役开战条目。导出时现从 TMultiPackManager 定位原版战役专用 MultiList，以王冠宝石的 Naval Sector Hotel 为样本添加 TModernWarfareMultiMapInfo 顶层对象，启用 CampagneDynamiqueMode。地图编号须与地块及两份加载表一致，NetworkName 与独立场景路径一致。校验会拒绝漏登、重复登记或误入遭遇战列表。离线核对通过，实际开战及进入部署仍待复测。
+
 地图和区块保存在编辑器项目的 zones[].battle 中。首次分配使用 battle_export.py prepare，已有布局优先保留。日后可用 sync_strategy.py build 重新导出。安装使用 sync_strategy.py install，离线回读使用 battle_export.py verify。三个步骤分开执行。导出按地块复制地图加载记录和场景，不覆盖原版场景或遭遇战入口。区块使用持久的战略通路 ID，生成时再翻译成原生 Link 编号。每个地块设有 Alamo 孤立防区。纯空中通路不创建地面增援。
 
 以下为第一轮配置。沿海使用五张自制地形，岛屿和其他沿岸城市借用相近场景。区块按水深、地形、间隔和通路方向粗排，不保证与实际道路或岸线方位完全吻合。只验证了数据、地形采样和离线规则，尚未确认实际加载耗时、首次参战、各图部署及增援表现。建议用新战役测试，旧存档可能保存了原事件和场景引用。

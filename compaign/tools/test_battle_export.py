@@ -28,6 +28,25 @@ class TacticalTests(unittest.TestCase):
             raise unittest.SkipTest("No completed battle plan")
         cls.tier = ub.DIST / ub.TIER
 
+    def test_campaign_launch_list(self):
+        arc = ub.Edat(self.tier / "NDF_Win.dat")
+        raw = arc.get(ub.MENU)
+        menu = ex.verify_battles(raw, self.p["zones"])
+        self.assertEqual(ex.register_battles(raw, self.p["zones"]), raw)
+        parent, _, packs = ex.campaign_pack(menu)
+        by_name = {menu.read(i)[0]["NetworkName"]: menu.read(i)[0] for i in packs[parent]}
+        for key in arc.entries:
+            if not key.endswith("\\mapinfo.ndfbin"):
+                continue
+            graph = ub.editor(arc.get(key)).template
+            loaded = [graph.read(i)[0] for i in range(len(graph.objects)) if graph.cls(i) == "TMapLoadInfo"]
+            for z in self.p["zones"]:
+                entry = by_name[ex.path(z)]
+                match, = [r for r in loaded if r["GUID"] == entry["GUID"]]
+                self.assertEqual(match["Path"], ex.path(z))
+                self.assertEqual(match["MapTypeMask"], 16)
+                self.assertEqual(match["RootDatapackName"], t.maps()[z["battle"]["map"]]["root"])
+
     def test_routes(self):
         edges = {r["id"]: r for r in self.p["links"]}
         bindings = Counter()

@@ -423,6 +423,75 @@ def register(raw, pairs):
     return packed
 
 
+def campaign_pack(q):
+    """Resolve the campaign MultiList via the manager and a retail naval battle."""
+    managers = [i for i in range(len(q.objects)) if q.cls(i) == "TMultiPackManager"]
+    manager, = managers
+    packs = {}
+    for pack in q.read(manager)[0]["MultiPackList"]:
+        i = pack["ref"]
+        refs = [item["ref"] for item in q.read(i)[0].get("MultiList", [])]
+        packs[i] = refs
+    parent, = [i for i, refs in packs.items()
+               if any(q.read(j)[0]["NetworkName"] == "CampDyn_CJ_Marine_8" for j in refs)]
+    sample, = [j for j in packs[parent] if q.read(j)[0]["NetworkName"] == "CampDyn_CJ_Marine_8"]
+    assert all(q.read(j)[0].get("CampagneDynamiqueMode") for j in packs[parent])
+    return parent, sample, packs
+
+
+def register_battles(raw, zones):
+    # TMapLoadInfo only describes loading the terrain. The launch command
+    # first needs a campaign-mode MultiMapInfo with the same sector GUID.
+    b = ub.editor(raw)
+    q = b.template
+    parent, sample, packs = campaign_pack(q)
+    items = packs[parent]
+    assert sample in b.topos and q.cls(sample) == "TModernWarfareMultiMapInfo"
+    entries = [q.read(i)[0] for i in range(len(q.objects)) if q.cls(i) == q.cls(sample)]
+    ids = {v["GUID"] for v in entries}
+    names = {v["NetworkName"].casefold() for v in entries}
+    appended = []
+    for z in zones:
+        if not z.get("battle") or guid(z).hex in ids:
+            continue
+        assert path(z).casefold() not in names
+        fields = {"GUID": b.encode((26, guid(z).bytes)), "NetworkName": b.encode(b.string(path(z)))}
+        appended.append(len(b.objects))
+        b.objects.append(ub.edit(b, sample, fields))
+        names.add(path(z).casefold())
+        ids.add(guid(z).hex)
+    if not appended:
+        verify_battles(raw, zones)
+        return raw
+    b.topos.extend(appended)
+    refs = [b.ref(i, q.cls(sample)) for i in items + appended]
+    b.objects[parent] = ub.edit(b, parent, {"MultiList": b.encode((17, refs))})
+    packed = ub.emit(b)
+    updated = verify_battles(packed, zones)
+    assert all(i == parent or updated.objects[i] == obj for i, obj in enumerate(q.objects))
+    return packed
+
+
+def verify_battles(raw, zones):
+    b = ub.editor(raw)
+    q = b.template
+    parent, sample, packs = campaign_pack(q)
+    by_guid = {}
+    for pack, items in packs.items():
+        for i in items:
+            row = q.read(i)[0]
+            by_guid.setdefault(row["GUID"], []).append((pack, i, row))
+    for z in zones:
+        if not z.get("battle"):
+            continue
+        matches = by_guid.get(guid(z).hex, [])
+        assert len(matches) == 1, (z["name"], "campaign battle registration", len(matches))
+        pack, i, row = matches[0]
+        assert pack == parent and i in b.topos and q.cls(i) == q.cls(sample)
+        assert row.get("CampagneDynamiqueMode") and row["NetworkName"] == path(z)
+    return q
+
+
 def strategic(raw, plan):
     sc = Scenario(raw)
     b = opening.Builder(sc.ndf)
@@ -473,6 +542,8 @@ def simulate(plan, tier, events=False):
                     k.replace("campdyn_ub", ub.OLD.lower())
                 )
                 labels[k] = graph.pack(donor)
+    ndf = files["NDF_Win.dat"]
+    ndf[ub.MENU] = register_battles(ndf[ub.MENU], plan["zones"])
     for key in list(files["NDF_Win.dat"]):
         if key.endswith("\\mapinfo.ndfbin"):
             files["NDF_Win.dat"][key] = register(files["NDF_Win.dat"][key], pairs)
@@ -516,6 +587,7 @@ def verify(plan, tier):
 
     data = ub.Edat(tier / "DataMap.dat")
     ndf = ub.Edat(tier / "NDF_Win.dat")
+    verify_battles(ndf.get(ub.MENU), plan["zones"])
     labels = ub.Edat(tier / "ZZ_Win.dat")
     scene = next(k for k in data.entries if k.endswith("\\campdyn_ub\\leveldesign.scenario"))
     q = Scenario(data.get(scene)).ndf
