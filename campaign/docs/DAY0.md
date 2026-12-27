@@ -98,13 +98,13 @@
 已迁移的项目直接使用以下命令。关闭游戏后再安装，启动游戏需另行操作。
 
 ```powershell
-python -B -X utf8 compaign/tools/sync_strategy.py build
-python -B -X utf8 compaign/tools/sync_strategy.py install
-python -B -X utf8 compaign/tools/sync_strategy.py verify
-python -B -X utf8 -m unittest discover -s compaign/tools -p "test_*.py"
+python -B -X utf8 campaign/tools/sync_strategy.py build
+python -B -X utf8 campaign/tools/sync_strategy.py install
+python -B -X utf8 campaign/tools/sync_strategy.py verify
+python -B -X utf8 -m unittest discover -s campaign/tools -p "test_*.py"
 ```
 
-仅在从最初的三支手工编制、空商店、无事件项目重建时运行 `day0.py`。默认只导出报告，加 `--save` 备份并写回。输入需有原始编制库和地图，外形取自本机已安装的军械库。报告位于本机 `compaign/build/day0/`，包括 deployment.csv、counters.csv、facilities.csv、centers.csv。
+仅在从最初的三支手工编制、空商店、无事件项目重建时运行 `day0.py`。默认只导出报告，加 `--save` 备份并写回。输入需有原始编制库和地图，外形取自本机已安装的军械库。报告位于本机 `campaign/build/day0/`，包括 deployment.csv、counters.csv、facilities.csv、centers.csv。
 
 - 离线核对项目重建、原版模型引用、编制与运输清单、移动类型、设施生产关系、购买分组、事件及母舰专属标记。构建同时运行插件策略测试。
 - 离线排布测试覆盖初次创建、同区让位、离开、静止时位置稳定、狭小岛屿放置 6 枚陆军棋子和设施避让。旧版开局实测在第一条移动命令前已分配 216 枚棋子，台中与高雄各 23 枚。东沙可独立选中福建舰。DD6 从海峡 1B 移至 1A，行动力从 3 降到 1，1A 由 3 枚增至 4 枚，日志记录 1 枚原有棋子让位，下次更新没有再次挪动。未逐一实测全部换装形态和旧存档。

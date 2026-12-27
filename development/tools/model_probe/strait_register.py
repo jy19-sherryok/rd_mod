@@ -1,7 +1,7 @@
 """Export a reviewable campaign-to-tactical index. Never writes to the game."""
 import csv,json
 from weapon_targets.strait import ART,UNIFORM,DRAFT,ROOT,PAWNS,PLAN,cards,US_VISUAL,APSEditor
-OUT=ROOT/'compaign/story'
+OUT=ROOT/'campaign/story'
 CLOTHES={'TARM':'陆战队 90 + 白钢盔','TLIT':'轻步兵 90 + 军帽','UMAR':'海军陆战队','UARM':'陆军重装','USOF':'特战','ULIT':'侦察 / 轻装'}
 def register():
     names={row['编号']:row['单位名称'] for row in csv.DictReader((OUT/'equipment.csv').open(encoding='utf-8-sig'))}

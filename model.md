@@ -481,7 +481,7 @@ CN093 使用独立伤害配置，四面游戏护甲从 1 升至 2，生命仍为
 
 ## 美台战术外观二次检查
 
-[战术名单](compaign/story/tactical_cards.csv) 标出 228 个实战单位的来源。仅战役对象不进入这条导入流程。主体 74 套，其中 25 套以提供的素材为基础，49 套在 [strait_shapes.py](development/tools/model_probe/strait_shapes.py) 中按族分开制作。另有 23 套独立起落架、12 个士兵网格和 16 个挂载。多个改型可以共用一套主体，F-35B 仍和 A 型共用机身。保留近似原型的型号须从名单中单独核对。不能把同系列替代说成每个子型号都有专模。
+[战术名单](campaign/story/tactical_cards.csv) 标出 228 个实战单位的来源。仅战役对象不进入这条导入流程。主体 74 套，其中 25 套以提供的素材为基础，49 套在 [strait_shapes.py](development/tools/model_probe/strait_shapes.py) 中按族分开制作。另有 23 套独立起落架、12 个士兵网格和 16 个挂载。多个改型可以共用一套主体，F-35B 仍和 A 型共用机身。保留近似原型的型号须从名单中单独核对。不能把同系列替代说成每个子型号都有专模。
 
 1. 在 D 盘工作区用 `RD_CHI_BATCH=ustw`，沿用模型工具与 runtime、audit、tools 的 Python 路径。资料由 `strait_refs.py` 和 `strait_photos.py` 缓存，出处在 `development/build/ustw/refs/<代号>/sources.json`。机体草图与尺寸表见 [strait_catalog.py](development/tools/runtime/weapon_targets/strait_catalog.py)。参考图质量差异很大，同型照片不足的部位按近似处理，尤其是舰底、轮舱内侧与弹翼。六面及斜视图是本机生成的核对图，不能当成已经取得了每个角度的实拍证据。
 2. `strait_mesh.py` 处理机体和装备，`strait_soldiers.py` 以 S02191 和陆战队 90 的关节顺序校准。台军先删旧头具的独立连通域，再收净与面部焊接的头顶和帽沿。新盔帽跟随头骨。美军四套外观沿用各自躯干与腿部衣料。六类外观的 A、B 两版都切除旧袖，用与 S02191 相同的双臂顶点和蒙皮权重接回肩部，袖子分开配色。按顶点逐点比对，最大偏差须小于 0.00001 骨架单位。保留原版 41 骨顺序。

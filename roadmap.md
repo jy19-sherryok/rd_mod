@@ -134,7 +134,7 @@
 
 ## 15. 战役战略地图的美术编辑与新地图
 
-[战役工作目录](compaign/README.md) 收录原版地图调查、第二次朝鲜战争事件研究、unfinished business 预览与战役编辑器。实测范围及未验证内容见[战役构建记录](compaign/docs/UNFINISHED_BUSINESS.md)。
+[战役工作目录](campaign/README.md) 收录原版地图调查、第二次朝鲜战争事件研究、unfinished business 预览与战役编辑器。实测范围及未验证内容见[战役构建记录](campaign/docs/UNFINISHED_BUSINESS.md)。
 
 ## 16. 普通地图的占领区与出生点编辑
 

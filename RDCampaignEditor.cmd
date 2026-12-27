@@ -1,3 +1,3 @@
 @echo off
-call "%~dp0compaign\RDCampaignEditor.cmd" %*
+call "%~dp0campaign\RDCampaignEditor.cmd" %*
 exit /b %errorlevel%

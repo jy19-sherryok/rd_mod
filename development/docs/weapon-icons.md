@@ -8,7 +8,7 @@
 2. `weapon_icons.py` 在常规配方结束后从本次构建的 dev 字典取稳定名称，按型号选择图像。同名 30 毫米机炮依照载具细分。原版对象、预警机与电子战的原版备份弹药、不可见的烟雾和撤离库存计数器不改。新增型号需要定义剪影，不能静默继承供体图。重建旧弹药库时复核 FIRST_MOD 和早期弹药库边界。
 3. 追加独立的 TUIResourceTexture 到数据库末尾。资源名中的 ZT3AZZZ 适配 EDAT 索引最后一个压缩前缀，和实际武器型号无关。将新 TGV 追加到 commoninterface.ppk 的 InterfaceWeaponsTexture 目录。沿用原版 A8R8G8B8_LIN、全不透明灰阶、ZIPO 同步刷新和四字节补齐。游戏用黑色作为空白区域。
 4. 运行 weapon_targets 的 build.cmd。verify_data.py 比较注入前后的完整对象集合，逐个核对弹药只修改贴图引用，检查 TGV 像素与图形定义一致、无空白或完全重复的图标。打包时验证原有条目逐字节不变。中国兵牌中直接使用的两种原版炸弹 250-1 和 Mk 82 Snakeye 保留各自原图。相同武器的不同玩法共享剪影，LINK 等标签仍由原界面绘制。
-5. 查看本地 `development/build/weapon-icons/` 下的 weapons.png、missiles.png 和 bindings.csv。弹药记录包含离线备用记录和未在菜单显示的模式，不能按行数统计武器种类。战役覆盖包包含独立的 everything.ndfbin，主包通过验证后还要更新 compaign/tools/business.py 的输入校验并重新构建、测试和安装覆盖包。
+5. 查看本地 `development/build/weapon-icons/` 下的 weapons.png、missiles.png 和 bindings.csv。弹药记录包含离线备用记录和未在菜单显示的模式，不能按行数统计武器种类。战役覆盖包包含独立的 everything.ndfbin，主包通过验证后还要更新 campaign/tools/business.py 的输入校验并重新构建、测试和安装覆盖包。
 
 ## 外形依据与取舍
 

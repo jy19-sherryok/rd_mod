@@ -1,6 +1,6 @@
 # modern data：2030 战役名录与 Brainstorm
 
-Brainstorm 默认打开 0.55.3 的独立可编辑副本。[台海战役名录](../compaign/story/README.md) 仍按原编号编排剧情。搜索 CHI047、US138、CHI155 或 AUX05 可查看有代表性的实装挂载、步兵防护和电磁参数。
+Brainstorm 默认打开 0.55.3 的独立可编辑副本。[台海战役名录](../campaign/story/README.md) 仍按原编号编排剧情。搜索 CHI047、US138、CHI155 或 AUX05 可查看有代表性的实装挂载、步兵防护和电磁参数。
 
 **在用户明确说“注入游戏”前，禁止将方案推送到加载器或游戏。所有写入限于本目录；development、加载器与游戏只读。**
 

@@ -668,7 +668,7 @@ def prepare():
     plan = allocate(original)
     sectors = simulate(plan, ub.DIST / ub.TIER, events=True)
     day0_build.counter_keys(plan, sectors)
-    subprocess.run([str(ub.ROOT / "compaign/tools/camera.cmd")], check=True)
+    subprocess.run([str(ub.ROOT / "campaign/tools/camera.cmd")], check=True)
     changed = {k: ub.sha(ub.DIST / k) for k in prev}
     assert {k for k in prev if prev[k] != changed[k]} <= {
         ub.PLUGIN,

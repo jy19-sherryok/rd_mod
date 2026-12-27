@@ -107,4 +107,4 @@
 
 ## 复核和重新安装
 
-在仓库根目录运行 `python compaign/tools/command_roster.py`，只做当前游戏兵牌和编辑器项目预检。加 `--install` 时才写本地已有的 unfinished-business.json。按编号补入缺失模板，已有同编号但不同内容会停止，避免覆盖用户编辑。保存走原编辑器的版本检查、备份和回读。单独测试用 `python compaign/tools/test_command_roster.py`。浏览器回归用 `python compaign/tools/test_ai_ui.py`，使用临时副本。
+在仓库根目录运行 `python campaign/tools/command_roster.py`，只做当前游戏兵牌和编辑器项目预检。加 `--install` 时才写本地已有的 unfinished-business.json。按编号补入缺失模板，已有同编号但不同内容会停止，避免覆盖用户编辑。保存走原编辑器的版本检查、备份和回读。单独测试用 `python campaign/tools/test_command_roster.py`。浏览器回归用 `python campaign/tools/test_ai_ui.py`，使用临时副本。

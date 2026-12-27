@@ -39,7 +39,7 @@
 
 ## 四倍战略地图
 
-当前地图有 64 个战区，可玩范围约为 11,199,552 × 7,864,320。经纬范围和编辑器坐标保持不变。安装前的本机备份保存在 `compaign/backups/before-native-grid/`。
+当前地图有 64 个战区，可玩范围约为 11,199,552 × 7,864,320。经纬范围和编辑器坐标保持不变。安装前的本机备份保存在 `campaign/backups/before-native-grid/`。
 
 - 游戏地形边长 20,415,552。打包时把分区、通路、设施和拾取树沿两轴各平移 4,608,000。白色双线标记可玩范围。外侧延伸海岸、分区线和黑色渐变，只有渲染层，不增加战区或移动目的地。
 - 参照二次朝战约 4,000 世界单位的分区间隙，渲染面沿各自边界内缩 4,000，形成约 8,000 的缝。拾取树仍由完整逻辑区划生成。冲绳采用巴丹北岛外扩规则，图框内战区面积增大约 45%，保留三个通路并重新贴合外缘。
@@ -54,12 +54,12 @@
 
 ## 复现和回滚
 
-使用项目现有 Windows 环境、Python 3.11、NumPy、Pillow、SciPy、Arial 字体和带 wmv2 与 libvpx 的 FFmpeg。依赖本机的原版数据、追加包加载器和已启用的 ztz85iia_model_probe。路径和输入 SHA-256 见 `compaign/tools/business.py` 和 `terrain.py`。如果基线改变，先核对对象标号、字段及脚本版本。
+使用项目现有 Windows 环境、Python 3.11、NumPy、Pillow、SciPy、Arial 字体和带 wmv2 与 libvpx 的 FFmpeg。依赖本机的原版数据、追加包加载器和已启用的 ztz85iia_model_probe。路径和输入 SHA-256 见 `campaign/tools/business.py` 和 `terrain.py`。如果基线改变，先核对对象标号、字段及脚本版本。
 
 战役镜头需要 Visual Studio 2022 Build Tools 的 x86 C++ 工具链和 `development/build/wrg-patcher/include/wrg_patcher.h`。地形使用 Natural Earth 的 [1:10m 陆地](https://www.naturalearthdata.com/downloads/10m-physical-vectors/10m-land/) 和 [1:10m 一级行政区](https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-admin-1-states-provinces/)。高程与海深来自 [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) 的 Terrarium 第 8 级，含 SRTM、ETOPO1 等数据，见[来源和署名说明](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)。本机缓存放在忽略目录中。
 
 ```powershell
-$cache = 'compaign/build/campaign-map-research'
+$cache = 'campaign/build/campaign-map-research'
 New-Item -ItemType Directory -Force -Path $cache
 Invoke-WebRequest https://naturalearth.s3.amazonaws.com/10m_physical/ne_10m_land.zip -OutFile "$cache/ne_10m_land.zip"
 Invoke-WebRequest https://naturalearth.s3.amazonaws.com/10m_cultural/ne_10m_admin_1_states_provinces.zip -OutFile "$cache/admin1.zip"
@@ -72,16 +72,16 @@ foreach ($x in 210..218) {
     }
 }
 python -m pip install --target "$cache/deps" --no-deps pyshp==3.1.14 shapely==2.2.0
-python compaign/tools/business.py terrain
-python compaign/tools/business.py build
-python compaign/tools/test_business.py
+python campaign/tools/business.py terrain
+python campaign/tools/business.py build
+python campaign/tools/test_business.py
 ```
 
-输出在 `compaign/build/unfinished-business`。其中 board.png 为规划图，A 表示机场，P 表示港口，短线为通路，layout.json 记录分区和编辑器坐标，apron.png 显示外圈底图。默认构建 64 区模板，构建保存的地图时用 `build --project compaign/projects/unfinished-business.json`。构建会检查区划和通路，自动更新底图。海岸源数据改变时可用 `terrain` 强制重绘。市界数据与模板预览见[工作目录](../README.md)。简报 WebM 每次封装的标识可能不同，复核可比较解码帧。
+输出在 `campaign/build/unfinished-business`。其中 board.png 为规划图，A 表示机场，P 表示港口，短线为通路，layout.json 记录分区和编辑器坐标，apron.png 显示外圈底图。默认构建 64 区模板，构建保存的地图时用 `build --project campaign/projects/unfinished-business.json`。构建会检查区划和通路，自动更新底图。海岸源数据改变时可用 `terrain` 强制重绘。市界数据与模板预览见[工作目录](../README.md)。简报 WebM 每次封装的标识可能不同，复核可比较解码帧。
 
-关闭游戏后单独运行 `python compaign/tools/business.py install`。它回读部署文件并把 unfinished_business 追加到 mods/load_order.txt。首次启用前的顺序保存在 order.original，需与 installed.json 一起保留。手动启动游戏进行离线测试。关闭游戏后运行 `python compaign/tools/business.py restore` 可恢复原加载顺序，测试包保留在 mods 下并停用。加载顺序出现其他改动时脚本拒绝覆盖。不得分发或提交本机生成的游戏资产。
+关闭游戏后单独运行 `python campaign/tools/business.py install`。它回读部署文件并把 unfinished_business 追加到 mods/load_order.txt。首次启用前的顺序保存在 order.original，需与 installed.json 一起保留。手动启动游戏进行离线测试。关闭游戏后运行 `python campaign/tools/business.py restore` 可恢复原加载顺序，测试包保留在 mods 下并停用。加载顺序出现其他改动时脚本拒绝覆盖。不得分发或提交本机生成的游戏资产。
 
-**更新主 Mod 前先停用战役包，或在更新后重新构建并安装战役包。** 战役包最后加载，含主 Mod 的 Everything.ndfbin、components.ndfbin、commoncomponents.ppk 和单位词典副本。旧战役包会遮住主 Mod 对这些文件的后续改动。构建和安装都核对输入哈希，主 Mod 更新后须重新核对对象和词典再调整哈希。本次更改前的包和构建清单保存在本机 `compaign/backups/before-taipei-reserve/`。回滚时保留当前 installed.json 与 order.original。
+**更新主 Mod 前先停用战役包，或在更新后重新构建并安装战役包。** 战役包最后加载，含主 Mod 的 Everything.ndfbin、components.ndfbin、commoncomponents.ppk 和单位词典副本。旧战役包会遮住主 Mod 对这些文件的后续改动。构建和安装都核对输入哈希，主 Mod 更新后须重新核对对象和词典再调整哈希。本次更改前的包和构建清单保存在本机 `campaign/backups/before-taipei-reserve/`。回滚时保留当前 installed.json 与 order.original。
 
 ## 台北空中突击测试
 
@@ -141,7 +141,7 @@ python compaign/tools/test_business.py
 
 绿岛（z54，Green Island）和兰屿（z55，Lanyu）分别使用原始主岛海岸线，复用巴丹北岛的 `envelope()` 外扩 0.018° 并平滑战区轮廓。对应海面仍绘制为海，点选归岛屿。台东保留本岛，东部、南部海域扣除相应战区。沿用 51 条陆路、3 条空路和 4 处设施。两岛未添加守军或跨海通路。
 
-原有战区标识及战术地图引用不变。两岛暂用第二次朝鲜战争的 Daejon、Sokcho 引用。已核对地图点选网格、地名、原始海岸与外扩战区，并在编辑器测试中从台东分别选中两岛和重新加载。旧项目与安装包备份在本机 `compaign/backups/before-green-lanyu/`。
+原有战区标识及战术地图引用不变。两岛暂用第二次朝鲜战争的 Daejon、Sokcho 引用。已核对地图点选网格、地名、原始海岸与外扩战区，并在编辑器测试中从台东分别选中两岛和重新加载。旧项目与安装包备份在本机 `campaign/backups/before-green-lanyu/`。
 
 ## 51 区县市合并模板（历史记录）
 
@@ -153,7 +153,7 @@ python compaign/tools/test_business.py
 
 原场景提供 42 个战区槽。新增 11 个陆区分别使用独立的区域标识和 GUID，沿用第二次朝鲜战争中已有的本地化键及战术地图引用，显示文字写入独立战役词典。原战役未修改。主 Mod 的 NDF 输入版本变化后，核对旧战役菜单和原分支重建结果一致，再更新源哈希。
 
-安装前的工作目录、战役包、加载顺序和两版编辑器项目保存在本机 `compaign/backups/before-batanes-53/`。需要回到旧战役时，关闭游戏，核对当前安装清单与文件一致，再将备份 `work/` 内的构建包和 build.json 恢复到工作目录，保留**当前** installed.json 和 order.original，运行 install 并复核。restore 仅停用战役包。
+安装前的工作目录、战役包、加载顺序和两版编辑器项目保存在本机 `campaign/backups/before-batanes-53/`。需要回到旧战役时，关闭游戏，核对当前安装清单与文件一致，再将备份 `work/` 内的构建包和 build.json 恢复到工作目录，保留**当前** installed.json 和 order.original，运行 install 并复核。restore 仅停用战役包。
 
 23 项离线测试与 Chrome 编辑器操作测试通过。安装后直接针对已部署的文件复跑 8 项战役检查，核对包哈希、区数、标识、地形、点选网格、开局、通路及本地化。巴丹北岛、岛间海面与南岛分别命中 53、41、22 区。
 

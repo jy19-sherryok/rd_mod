@@ -36,7 +36,7 @@ TOOLKIT = Path(
 )
 DIST = TOOLKIT / "mods" / MOD / ".dist"
 LIVE = d.GAME / "mods" / d.MOD
-INDEX = ROOT / "compaign/build/unfinished-business/installed.json"
+INDEX = ROOT / "campaign/build/unfinished-business/installed.json"
 TITLES = {"kinmen": "Kinmen Crossing", "penghu-core": "Penghu Inner Sea"}
 WORLD = "Maps/WarGame/PC"
 NAV = r"output\mapinfo.win"

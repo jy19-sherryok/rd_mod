@@ -8,7 +8,7 @@ LABELS={'LOG':'后勤与指挥','INF':'步兵','TNK':'坦克与突击炮','VHC':
 
 def main():
     data=json.loads((ROOT/'data/catalog_2030.json').read_text(encoding='utf-8'))
-    lines=['# 2030 七方装备名录','','[台海战役索引](../compaign/story/README.md) 含编制、主表和模型缺口。⌖ 表示对地侦察≥Very Good。','',
+    lines=['# 2030 七方装备名录','','[台海战役索引](../campaign/story/README.md) 含编制、主表和模型缺口。⌖ 表示对地侦察≥Very Good。','',
            '| 国家 | 规划主表 | 备选 | 完整名录 |','|---|---:|---:|---:|']
     for code,nation in data['nations'].items():
         subset=[u for u in data['units'] if u['country']==code];main_rows=[u for u in subset if u['planning_roster']]

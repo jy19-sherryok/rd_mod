@@ -23,7 +23,7 @@ from core_scenario import WEST, EAST, xy
 MOD = "unfinished_business"
 DIST = IMPORT.parents[1] / "mods/taipei_core/.dist"
 BUNDLE = OUT / "combined"
-CAMPAIGN = OUT.parents[1] / "compaign/build/unfinished-business"
+CAMPAIGN = OUT.parents[1] / "campaign/build/unfinished-business"
 UB = CAMPAIGN / MOD / "131547"
 MENU = r"pc\ndf\patchable\misc\globals.ndfbin"
 LABEL = "#3vs3 Taipei Core"

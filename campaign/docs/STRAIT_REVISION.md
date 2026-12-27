@@ -52,10 +52,10 @@
 
 ## 验证与维护
 
-1. 用 `python -B -X utf8 compaign/tools/strait_endings.py` 同步已含固定节点的战役目标、结算、事件索引和素材目录。在已有第二阶段的编辑器项目上运行 `python -B -X utf8 compaign/tools/strait_revision.py`，按项目修订号备份、写入并回读。已有固定节点时重新生成事件索引。
-   更新开局数值时运行 `python -B -X utf8 compaign/tools/opening_strength.py`。运行 `python -B -X utf8 compaign/tools/event_index.py` 更新 [素材目录索引](../events/触发器.txt) 并补建文件夹，保留其中已有素材。空目录需在本地生成。
+1. 用 `python -B -X utf8 campaign/tools/strait_endings.py` 同步已含固定节点的战役目标、结算、事件索引和素材目录。在已有第二阶段的编辑器项目上运行 `python -B -X utf8 campaign/tools/strait_revision.py`，按项目修订号备份、写入并回读。已有固定节点时重新生成事件索引。
+   更新开局数值时运行 `python -B -X utf8 campaign/tools/opening_strength.py`。运行 `python -B -X utf8 campaign/tools/event_index.py` 更新 [素材目录索引](../events/触发器.txt) 并补建文件夹，保留其中已有素材。空目录需在本地生成。
 2. 使用 `sync_strategy.py build` 构建，分别执行 `install` 与 `verify`。不以全量重建覆盖遭遇战地图。
-3. 在 `compaign/tools` 运行 `python -B -X utf8 -m unittest test_stage_events test_strait test_business test_counter_grid test_project`。本轮另含开局凝聚力、护航、休整及素材目录检查。
-4. `python -B -X utf8 compaign/tools/strait_audit.py` 只读复核已安装的两份事件脚本、预备池和生产点，打印未引用模板，并核对开局、动员旅的凝聚力和残骸绑定。
+3. 在 `campaign/tools` 运行 `python -B -X utf8 -m unittest test_stage_events test_strait test_business test_counter_grid test_project`。本轮另含开局凝聚力、护航、休整及素材目录检查。
+4. `python -B -X utf8 campaign/tools/strait_audit.py` 只读复核已安装的两份事件脚本、预备池和生产点，打印未引用模板，并核对开局、动员旅的凝聚力和残骸绑定。
 
 本轮未启动游戏。首次参战的逐区判断会增加事件检查数量，需实机观察回合耗时。应观察电脑下令、转场和休整日志。未实测电脑采购、分支时序、装船、应急切换或旧存档。

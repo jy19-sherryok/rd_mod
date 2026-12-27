@@ -111,7 +111,7 @@ def build():
         field, plan, sectors,
     )
     day0_build.counter_keys(plan, sectors)
-    subprocess.run([str(ub.ROOT / "compaign/tools/camera.cmd")], check=True)
+    subprocess.run([str(ub.ROOT / "campaign/tools/camera.cmd")], check=True)
     index = spatial_index(original.get(spatial.replace(ub.NEW.lower(), ub.OLD.lower())),
                           design, ub.strategic_plan(plan)[1])
     patch(tier / "DataMap.dat", {scene: design, spatial: index})

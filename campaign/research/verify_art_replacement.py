@@ -11,7 +11,7 @@ import zlib
 from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[2]
-OUT = ROOT / "compaign/build/campaign-map-research"
+OUT = ROOT / "campaign/build/campaign-map-research"
 SOURCE = Path(r'D:\SteamLibrary\steamapps\common\Wargame Red Dragon\Maps\WarGame\PC\CampDyn_2nd_Korean_War_v11.dat')
 os.environ['WGRD_GAME_DIR'] = str(ROOT / 'development/build/source-game')
 sys.path[:0] = [str(ROOT / 'development/tools/controller'), str(ROOT / 'development/tools/audit')]

@@ -46,7 +46,7 @@ YJ-18A 沿用 YJ-82 外观、制导、伤害和垂直出射流程。独立运动
 
 联机双方需使用相同数据和插件。复测时在 patcher.log 按弹体编号核对 vls launch、turn、track 和 contact。转向高度是相对出筒点的游戏米数，track 的 range 是到当前瞄准点的水平距离。距离缩短仅能证明接近目标，接触也不能证明造成伤害。
 
-战役编制在读取模板时执行 fleet_supply.equip。已有编辑器存档可以用 compaign/tools/fleet_supply.py 补齐。解放军舰队各配原版 MUNA 三艘，美日各配 LCU 1610 三艘。虚拟上级、台军和地面登陆船团不变。独立补给大舰继续保留原有补给规则。
+战役编制在读取模板时执行 fleet_supply.equip。已有编辑器存档可以用 campaign/tools/fleet_supply.py 补齐。解放军舰队各配原版 MUNA 三艘，美日各配 LCU 1610 三艘。虚拟上级、台军和地面登陆船团不变。独立补给大舰继续保留原有补给规则。
 
 ### 反舰弹实战记录
 

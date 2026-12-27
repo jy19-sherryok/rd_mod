@@ -58,7 +58,7 @@ def campaign_updates(work,game,stage):
     out=stage/'campaign'
     separate=separate_build(work)
     args=[str(game/'mods/unfinished_business')] if separate else []
-    subprocess.run([sys.executable, str(ROOT/'compaign/tools/sync_units.py'),str(stage),*args],check=True)
+    subprocess.run([sys.executable, str(ROOT/'campaign/tools/sync_units.py'),str(stage),*args],check=True)
     manifest=out/'build.json'
     current=json.loads((work/'installed.json').read_bytes())
     updated=json.loads(manifest.read_bytes())
@@ -94,7 +94,7 @@ def deploy(action):
         records=current['files'].copy()
         # A later map deployment has its own receipt. Restore only the unit layer
         # when the live overlay and its independent build still agree exactly.
-        work=ROOT/'compaign/build/unfinished-business'
+        work=ROOT/'campaign/build/unfinished-business'
         overlay=fpv.GAME/'mods/unfinished_business'
         separate={work/'build.json',work/'installed.json'}
         separate.update(base/name for base in (overlay,work/'unfinished_business')
@@ -145,7 +145,7 @@ def deploy(action):
     if 'strait' in report:metadata['strait']=report['strait']
     (STAGE/'feature.json').write_text(json.dumps(metadata,indent=2))
     tree=ET.parse(fpv.PROFILE);mapping={}
-    work=ROOT/'compaign/build/unfinished-business'
+    work=ROOT/'campaign/build/unfinished-business'
     campaign=register_order(tree.getroot(),fpv.GAME,work)
     files={'131544/NDF_Win.dat':STAGE/'NDF_Win.dat','130278/131544/ZZ_Win.dat':STAGE/'ZZ_Win.dat',
            'smoke_capture.wrgp.dll':STAGE/'runtime/smoke_capture.wrgp.dll','air_command.wrgp.dll':air/'air_command.wrgp.dll',

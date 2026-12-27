@@ -12,7 +12,7 @@ import business as ub
 import taipei as tp
 
 WORK = ub.ROOT / "development/build/card-art"
-BOOK = ub.ROOT / "compaign/shop_art.tsv"
+BOOK = ub.ROOT / "campaign/shop_art.tsv"
 PREFIX = "GameData:/Assets/2D/Interface/UseStrategic/battlegroups/UBShop/"
 PACK = r"pc\texture\pack\commoninterface.ppk"
 PREVIEW_DIR = "pc\\texture\\assets\\2d\\interface\\usestrategic\\tacticalmapscreenshots\\ub\\"

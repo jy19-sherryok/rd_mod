@@ -162,6 +162,6 @@ python -B "$tool/core_scenario.py"
 
 **Repack 会自动启用独立地图，和当前战役叠加会导致游戏启动崩溃。** 先关闭游戏，运行 `python -B "$tool/deploy.py" guard-repack`，保持该窗口开启，再在 Toolkit 点 Repack。此命令等待一次打包，最长 15 分钟。识别到本工程的独立输出后，它恢复加载顺序并将独立包和当时的列表移入 `build/isolated-map-*/`。如果打包已结束且出现重复加载，也可以直接运行该命令。确认显示 `Standalone map isolated`，保留工作区的 `.dist`。该检查不常驻，直接用 Toolkit 重打包仍可能启用重复层。
 
-**以下流程仅适用于台北单图包。已安装金门和澎湖时请使用上方的三图更新流程。** 在《红龙》关闭时运行 `python -B "$tool/deploy.py" assemble`。这一步读取 `compaign/build/unfinished-business` 的战役构建结果、地图打包结果和地图源清单，生成 `build/combined`。本机加载器无法同时启用两层 Append，因此地图与战役共用 `unfinished_business` 这一层。用 `python -B "$tool/deploy.py" enable` 备份并启用，`python -B "$tool/deploy.py" verify` 复核安装。`build/audit.json` 和 `build/bridges-converted.json` 为离线回读。安装前的归档及哈希清单位于 `build/install-*/`，原始战役构建结果保持独立。
+**以下流程仅适用于台北单图包。已安装金门和澎湖时请使用上方的三图更新流程。** 在《红龙》关闭时运行 `python -B "$tool/deploy.py" assemble`。这一步读取 `campaign/build/unfinished-business` 的战役构建结果、地图打包结果和地图源清单，生成 `build/combined`。本机加载器无法同时启用两层 Append，因此地图与战役共用 `unfinished_business` 这一层。用 `python -B "$tool/deploy.py" enable` 备份并启用，`python -B "$tool/deploy.py" verify` 复核安装。`build/audit.json` 和 `build/bridges-converted.json` 为离线回读。安装前的归档及哈希清单位于 `build/install-*/`，原始战役构建结果保持独立。
 
 在 assemble 后、enable 前运行 `python -B "$tool/test_taipei.py"` 做全套检查。它会将当前源文件和转换前后的地图包互相比对。如果重新生成了底图，还没转换新包，先单独运行 SourceTests。改动河湾、西侧河滩或南部山谷附近的道路时，核对 `streets.py` 中 `finish_approaches` 的四处引道路口。锚点偏移超出容差时，构建会提示对应的坐标。

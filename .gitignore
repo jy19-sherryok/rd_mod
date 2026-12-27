@@ -49,9 +49,10 @@ venv/
 *.db
 /development/build/
 /localization/snapshot/
-/compaign/build/
-/compaign/projects/
-/compaign/backups/
+/campaign/build/
+/campaign/projects/
+/campaign/backups/
+/campaign/art reference/
 /development/baseline/*
 !/development/baseline/README.md
 /development/references/

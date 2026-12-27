@@ -1,8 +1,8 @@
 # 战役编辑器
 
-双击 [compaign/RDCampaignEditor.cmd](../RDCampaignEditor.cmd)。浏览器会打开本机编辑器，使用时保留控制台窗口。关闭前先保存，然后在控制台按 Ctrl+C。它只监听 127.0.0.1。依赖和地图数据见[战役构建说明](UNFINISHED_BUSINESS.md)。单位目录读取本机启用的战役或主 Mod 的单位和名称词典。读取失败时回退到本地 131544 基线数据库，也可手填。
+双击 [campaign/RDCampaignEditor.cmd](../RDCampaignEditor.cmd)。浏览器会打开本机编辑器，使用时保留控制台窗口。关闭前先保存，然后在控制台按 Ctrl+C。它只监听 127.0.0.1。依赖和地图数据见[战役构建说明](UNFINISHED_BUSINESS.md)。单位目录读取本机启用的战役或主 Mod 的单位和名称词典。读取失败时回退到本地 131544 基线数据库，也可手填。
 
-首次进入会载入 unfinished business 的东扩模板。再次启动会优先打开保存在 `compaign/projects/unfinished-business.json` 的项目。保留上一版 `unfinished-business.bak.json`。此目录不进 Git，清理构建目录时不会移除项目。可用「导出 JSON」另存副本。导入会替换当前画布，按保存才覆盖本地项目。多窗口保存遇到磁盘版本变化时，请先导出副本。
+首次进入会载入 unfinished business 的东扩模板。再次启动会优先打开保存在 `campaign/projects/unfinished-business.json` 的项目。保留上一版 `unfinished-business.bak.json`。此目录不进 Git，清理构建目录时不会移除项目。可用「导出 JSON」另存副本。导入会替换当前画布，按保存才覆盖本地项目。多窗口保存遇到磁盘版本变化时，请先导出副本。
 
 ## 指挥序列
 
@@ -36,7 +36,7 @@
 - 黄色表示允许地面通行，蓝色表示空中和海军通行，绿色表示仅空中，白色表示当前选中。地面标记不能解除海区地形、战区禁入和棋子移动类型的限制，也不会添加港口。载具装卸仍遵循游戏规则。
 - 每条连接单独保存布尔值 `ground` 和正整数 `cost`。旧项目缺少这两个字段时，陆区之间开启地面通行，海陆之间和海区之间关闭，费用补为 100。新添加的三类通路均开启地面通行。
 - 「通路费用」写入整条连接的 `LinkCost`。核对的四个原版战役中，293 条记录均为 100。编制的 `APCostMove` 是独立字段。南投与花莲之间的地面通路设为 200，编辑器和战役地图都显示双向锯齿箭头。引擎原先只在预览中显示双倍消耗。战役插件现对费用为 200 的陆区间单段直达移动按两倍 `APCostMove` 扣点。实机用每步 2 点的车形棋子往返，剩余行动力依次为 8、4、0。该判断按区域与通路费用执行，未单独区分飞行棋子。未验证跨多段的自动寻路或空中单位扣点。其他费用没有自定义倍率。澎湖两条海岸连接已启用地面标记。
-- 用 `python compaign/tools/business.py build --project compaign/projects/unfinished-business.json` 构建已保存的地图。纯空中通路保留绿色编辑标记，游戏中没有常驻箭头。地面或海军可通行的连接保留战术入口。修改通路无需重绘底图。实时可达性以选中棋子的反馈为准。
+- 用 `python campaign/tools/business.py build --project campaign/projects/unfinished-business.json` 构建已保存的地图。纯空中通路保留绿色编辑标记，游戏中没有常驻箭头。地面或海军可通行的连接保留战术入口。修改通路无需重绘底图。实时可达性以选中棋子的反馈为准。
 
 ## 内部战斗地图
 
@@ -121,9 +121,9 @@
 | `targets[]` | ObjectivesList | 依次保存 `{kind: "zone", ref: 区块ID}` 或 `{kind: "follow", ref: 编制ID}`，对应 Zone 与 BgToFollow |
 | `purchases[]` | PurchaseListWithAllegiance | 每条的 turn 和 zones 对应 Date 和 ZoneList，Descriptor 与阵营来自所属编制 |
 
-可选的浏览器测试为 `python -X utf8 compaign/tools/test_ai_ui.py`，使用 Playwright、Chrome 和临时项目。
+可选的浏览器测试为 `python -X utf8 campaign/tools/test_ai_ui.py`，使用 Playwright、Chrome 和临时项目。
 
-检查命令为 `python -X utf8 compaign/tools/campaign_editor.py --check compaign/projects/unfinished-business.json`。回归测试为 `python compaign/tools/test_project.py`，在临时目录运行。校验覆盖地图完整性、相邻通路、设施位置、数值和引用等，不判断战役是否一定可赢，也不验证每个自定义单位名是否已在游戏注册。
+检查命令为 `python -X utf8 campaign/tools/campaign_editor.py --check campaign/projects/unfinished-business.json`。回归测试为 `python campaign/tools/test_project.py`，在临时目录运行。校验覆盖地图完整性、相邻通路、设施位置、数值和引用等，不判断战役是否一定可赢，也不验证每个自定义单位名是否已在游戏注册。
 
 ## 禁入区和编制状态
 

@@ -181,7 +181,7 @@ CAMPAIGN_BASES = {
 
 def campaign_files():
     root=GAME/CAMPAIGN
-    work=ROOT/"compaign/build/unfinished-business"
+    work=ROOT/"campaign/build/unfinished-business"
     record=json.loads((work/"installed.json").read_bytes())
     assert record==json.loads((work/"build.json").read_bytes())
     info=json.loads((root/"mod.json").read_bytes())

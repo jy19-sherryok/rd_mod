@@ -834,6 +834,6 @@ def flag_pack(original,root):
     subprocess.run([sys.executable,'-B','-c',
                     'import taipei,sys;from pathlib import Path;'
                     'taipei.textures(Path(sys.argv[1]),art=Path(sys.argv[2]),work=Path(sys.argv[3]),replace_sa=True)',
-                    str(target),str(original),str(root)],check=True,cwd=ROOT/'compaign/tools')
+                    str(target),str(original),str(root)],check=True,cwd=ROOT/'campaign/tools')
     path=r'pc\texture\pack\commoncomponents.ppk'
     return path,Edat(target).get(path)

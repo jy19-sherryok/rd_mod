@@ -26,7 +26,7 @@ from terrain import GRID, GRID_SCALE, PLAY_WIDTH, SCALE, WORLD, OFFSET
 GAME = Path("D:/SteamLibrary/steamapps/common/Wargame Red Dragon")
 PC = GAME / "Data/WarGame/PC"
 BASE = GAME / "mods/ztz85iia_model_probe"
-WORK = ROOT / "compaign/build/unfinished-business"
+WORK = ROOT / "campaign/build/unfinished-business"
 MOD = "unfinished_business"
 DIST = WORK / MOD
 TIER = "131547"

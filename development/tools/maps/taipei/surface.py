@@ -8,7 +8,7 @@ import cv2
 import numpy as np
 from PIL import Image
 
-sys.path.append(str(Path(__file__).resolve().parents[4] / "compaign/tools"))
+sys.path.append(str(Path(__file__).resolve().parents[4] / "campaign/tools"))
 from terrain import bc1, tgv  # noqa: E402
 
 W, H = (4096, 3072) if LARGE else (6144, 4096)
