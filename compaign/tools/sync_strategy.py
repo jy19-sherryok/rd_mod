@@ -153,6 +153,11 @@ def build():
         else:
             continue
         edits[key] = ub.localisation(labels.get(key), values, "\\tc\\" in key)
+    if r"pc\localisation\sc\localisation\unites.dic" in labels.entries:
+        sys.path.insert(0, str(ub.ROOT / "development/tools/localization"))
+        from campaign_sc import refresh
+        current = {k: edits[k] if k in edits else labels.get(k) for k in labels.entries}
+        edits.update(refresh(current, plan, files[taipei.GFX]))
     patch(tier / "ZZ_Win.dat", edits)
     patch(tier / "Data.dat", ub.briefing(ub.WORK))
     assert load(INDEX) == expected and ub.sha(SAVE) == source

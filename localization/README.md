@@ -1,6 +1,23 @@
-# 《红龙》中文本地化调查
+# 《红龙》战役简体中文
 
-**开发安排**　当前只制作英文版。简中本地化留到最后与战役剧本一起做，届时按最新英文内容重新提取词条。以下候选译文和技术方案仅供后续参考。
+在游戏的 Options → Gameplay 中选择文本语言“简体中文”，应用后重启。语音单独设置。原有英文、繁体中文仍可选。停用整个战役模组前请先切回原有语言并应用。
+
+首批翻译包括战役区块、部队、购买分组及编制内的单位、载具和武器。战役工程提供部队名称，购买分组沿用工程生成的中文名。[单位表](campaign_units.tsv)和[武器表](campaign_weapons.tsv)配合[命名规则](../development/tools/localization/campaign_terms.py)处理型号、年份、挂载和职能。新式兵牌的改型也一起覆盖。共享的单位与武器词条在军械库等界面同样生效。事件、任务指令、属性和通用界面继承当前英文词典。
+
+## 构建与校验
+
+在已经同步的战役工程和游戏安装上使用 Python 3.11、项目依赖及 fontTools。简中构建不需要 OpenCC。三个操作独立执行，只有安装步骤需要先退出游戏。
+
+```powershell
+python -B -X utf8 -m unittest discover -s development/tools/localization
+python -B -X utf8 development/tools/localization/campaign_sc.py build
+python -B -X utf8 development/tools/localization/campaign_sc.py install
+python -B -X utf8 development/tools/localization/campaign_sc.py verify
+```
+
+生成物及事务备份位于本机 `development/build/localization/campaign-sc/`。工具把语言管理器和词典放在已有的 `unfinished_business` 层内。单独追加一层曾令有效版本升至 131546 并在启动时崩溃，已撤销。现有方案维持 131545 和原加载顺序。安装后，`sync_strategy.py` 和 `sync_units.py` 在更新时会从最新英文内容重新生成对应简中词典。若从头重建整个战役包，需重新运行上述简中构建和安装。
+
+本机已实测语言选择、重启保留、Day 0 地图、海陆军购买分组、合成第2旅编成及护卫舰第13支队的 054B 武器卡。其余词条按归档回读和字体码位检查，未逐卡核对布局。以下为早期调查记录，备选方案与清点数字仅对应当时的版本。
 
 ## 调查资料
 
@@ -10,7 +27,7 @@
 
 本次核对的是 Windows Steam 版，游戏数据版本 131544，当前 Mod 按 `ztz85iia_model_probe`、`unfinished_business` 顺序加载。所有试验在内存与临时目录完成。没有改动安装目录、Steam 选项、存档或运行中的进程。
 
-## 简中阶段的备选方案
+## 早期备选方案
 
 建议先在测试包里验证独立的 `SC`。语言表能扩展，游戏内选择、重启保留和排版仍需实测。若独立入口不能稳定使用，首版可以将简中做成**可选的繁中覆盖包**。两种路径使用同一套译文。默认英文不变，保留原版和玩家已有的繁中资源。
 
@@ -70,4 +87,4 @@ python -B development/tools/localization/probe_sc.py "$game"
 
 清点工具会重建 `development/build/localization/` 内的 `reference.csv`、`mod_delta.csv`、`unit_terms.csv`。这些是本地参考文件，人工定稿请分开保存。无 `--draft` 时简中草稿列留空。按 UTF-8 文本导入，文本列保持原样。临时试验在退出时清理归档。两项工具都不会更新游戏。
 
-后续进游戏时先用不同的菜单标记验证 US、TC、SC 分流及重启保留，再看军械库、组卡、局内按钮和提示、战役地图及长段落。最后验证移除简中包恢复原语言和英文资源不变。当前只完成离线验证。
+军械库、组卡、局内按钮和长段落的完整排版检查仍待后续批次进行。

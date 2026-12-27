@@ -41,6 +41,11 @@ def prepare(stage, installed=None):
     ub.create(tier / "NDF_Win.dat", members, source_root / ub.TIER / "NDF_Win.dat")
     labels = entries("ZZ_Win.dat")
     taipei.add_labels(labels, ub.Edat(units))
+    if r"pc\localisation\sc\localisation\unites.dic" in labels:
+        sys.path.insert(0, str(ub.ROOT / "development/tools/localization"))
+        from campaign_sc import refresh
+        plan = json.loads((work / "built-project.json").read_bytes())
+        labels.update(refresh(labels, plan, members[taipei.GFX]))
     ub.create(tier / "ZZ_Win.dat", labels, source_root / ub.TIER / "ZZ_Win.dat")
     assert set(entries("ZZ_4.dat")) == {taipei.PACK}
     taipei.textures(tier / "ZZ_4.dat", art=art, work=out)

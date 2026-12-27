@@ -8,7 +8,6 @@ import tempfile
 from pathlib import Path
 
 from fontTools.ttLib import TTFont
-from opencc import OpenCC
 from inventory import (
     GLYPHS,
     HAN,
@@ -108,6 +107,8 @@ def rewrite(raw, texts):
 
 
 def probe(game, work):
+    from opencc import OpenCC
+
     pc = game / "Data/WarGame/PC"
     ndf = pc / "131544/NDF_Win.dat"
     member, expected = register(Edat(ndf).get(MANAGER))
