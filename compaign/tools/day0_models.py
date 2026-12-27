@@ -36,7 +36,7 @@ def choose(group, cards):
                  "侦察":("LAV-25",),"火力":("M142",),"勤务":("MTVR",)}[role]
         card = next(c for prefix in prefs for c in candidates if c["name"].startswith(prefix))
         return dict(kind="unit",id=card["id"],name=card["name"])
-    prefs={"US-MD1-MR1":"ACV-P","US-MD1-MR5":"ACV-P","US-MD1-MR7":"MV-22",
+    prefs={"US-SOFA-SFG1":"M1278 JLTV","US-MD1-MR1":"ACV-P","US-MD1-MR5":"ACV-P","US-MD1-MR7":"MV-22",
            "US-MD1-ASSAULT":"M1A1","US-MD1-RECON":"LAV-25","US-MD1-MR11":"M142",
            "US-AD1-B3":"ABRAMSX","US-AB82-RC":"M1278","JP-AR1":"KYU-ROKU","JP-AR2":"HMV","JP-AR3":"HMV"}
     if key in prefs:

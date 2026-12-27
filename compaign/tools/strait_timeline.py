@@ -3,6 +3,11 @@ from day0_build import entry, symbol
 from strait_stage import TEXT, ALERT
 
 RULES = {
+    "northernAir":"红方控制日本方向并关闭日军出生点，浙江开放北部战区空军",
+    "airborneCab":"第82师运输机群出场后开放，关岛或冲绳购买，跟随伞兵旅，后备目标西表机场",
+    "assaultConvoy":"首次控制本岛地块后2日，随101师出场，初始行动力为0，船团跟随空突旅",
+    "mechanized7":"第7日 · 太平洋方向或关岛方向开放第4机步师",
+    "taipeiSupport":"台北四邻任一转红，冲绳增援",
     "recover":"原出生点恢复可用且尚未出场", "fallback":"原出生点全部失守且尚未出场，启用应急出生点",
     "open":"开局", "ab2":"第2日 · 空降兵军后续", "central":"第2日 · 中部战区",
     "naval5":"第5日 · 海航二师", "naval6":"第6日 · 海航12旅",
@@ -41,7 +46,7 @@ NOTICE = dict(late2="第3日开始仍未完成双岛目标", late10="第11日开
     md1=RULES["marines"],mobilize=RULES["mass"],final=RULES["final"],
     day2="第2日增援",day5="第5日增援",day6="第6日增援",armor="第10日第一装甲师后续增援",
     bomber=RULES["bomber"],stealth=RULES["stealth"],loss=RULES["trials"])
-PHASE={"japan","stryker","strykerAlt","assault","mountain","airborne","south","america","escape",
+PHASE={"airborneCab","assaultConvoy","taipeiSupport","japan","stryker","strykerAlt","assault","mountain","airborne","south","america","escape",
        "detour","marines","rapid","mass","north","wasp","final","fleet"}
 
 
@@ -66,7 +71,8 @@ def timeline(p):
             notes+="。出场于"+zone
             if g["ai"]["targets"]:
                 reverse={v:k for k,v in zones.items()}
-                notes+="。目标为"+" → ".join(reverse[t["ref"]] for t in g["ai"]["targets"])
+                notes+="。目标为"+" → ".join(reverse[t["ref"]] if t["kind"]=="zone" else
+                    "跟随"+gs[t["ref"]]["name"] for t in g["ai"]["targets"])
         row=dict(id="script-"+str(len(rows)),name=title+" · "+(g["name"] if g else rule),
             when="onMap" if watch else "turn" if not phase and (rule=="开局" or rule.startswith("第") and "日，" not in rule) else "flag",
             side=g["side"] if g else "red",zone=loc,target=loc,action=action,turn=turn,

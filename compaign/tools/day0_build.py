@@ -281,17 +281,33 @@ def build(files, p, sectors):
             save_pawn(name+suffix,exports[name+suffix],m,pawn_guid(g,suffix))
     lists = {k:[[],[]] for k in ("start","reserve")}
     start_import = max(imports(a.template))+1
+    # Allocate targets before serialising any order, including forward references.
+    for g in groups.values():
+        new[entry(g)] = start_import+len(new)
+        if g.get("rapidAir"):
+            new[symbol(g)+"_Rapid"] = start_import+len(new)
     for gid,g in groups.items():
         key = entry(g)
-        new[key] = start_import+len(new)
         offer = offers.get(gid)
         fields = {"DepartureZone":a.string(sectors[g["zone"]])}
         if g["arrival"]=="reserve": fields["ProductionSlot"] = a.string(str(offer["slot"] if offer else 1))
         targets=[]
         for step in g["ai"]["targets"]:
-            assert step["kind"]=="zone"
-            idx=a.add("TBattleGroupTargetDescriptor",{"Zone":a.string(sectors[step["ref"]])})
-            targets.append(a.ref(idx,"TBattleGroupTargetDescriptor"))
+            if step["kind"]=="zone":
+                orders=[{"Zone":a.string(sectors[step["ref"]])}]
+            else:
+                leader=groups[step["ref"]]
+                assert step["kind"]=="follow" and leader["side"]==g["side"]
+                orders=[]
+                # Like the stock transport target, point at the arriving form.
+                # Also try the ground form when the leader has already landed.
+                for target in dict.fromkeys([entry(leader),symbol(leader)]):
+                    assert target in exports
+                    link=new.setdefault(target,start_import+len(new))
+                    orders.append({"BgToFollow":(9,{"import":link})})
+            for order in orders:
+                idx=a.add("TBattleGroupTargetDescriptor",order)
+                targets.append(a.ref(idx,"TBattleGroupTargetDescriptor"))
         if targets:
             fields["ObjectivesList"]=(17,[(17,targets)])
             if g["ai"]["mode"] is not None: fields["ObjectivesListMode"]=(3,g["ai"]["mode"])
@@ -301,7 +317,6 @@ def build(files, p, sectors):
         lists[g["arrival"]][int(g["side"]=="red")].append(inst)
         if g.get("rapidAir"):
             key=symbol(g)+"_Rapid"
-            new[key]=start_import+len(new)
             lists["reserve"][1].append(a.add("TBattleGroupInstanceDescriptor",dict(
                 Descriptor=(9,{"import":new[key]}),
                 InitialisationParameters=a.ref(params,"TBattleGroupInitialisationParameters"))))
@@ -341,8 +356,23 @@ def verify(files,p,sectors):
                 params = a.read(item["InitialisationParameters"]["ref"])[0]
                 assert params["DepartureZone"]==sectors[g["zone"]]
                 assert ("ProductionSlot" in params)==(when=="reserve")
-                actual=[a.read(x["ref"])[0]["Zone"] for x in params.get("ObjectivesList",[[]])[0]]
-                assert actual==[sectors[step["ref"]] for step in g["ai"]["targets"]]
+                actual=[]
+                for link_target in params.get("ObjectivesList",[[]])[0]:
+                    data=a.read(link_target["ref"])[0]
+                    if "BgToFollow" in data:
+                        actual.append(("follow",names[data["BgToFollow"]["import"]]))
+                    else:
+                        actual.append(("zone",data["Zone"]))
+                orders=[]
+                for step in g["ai"]["targets"]:
+                    if step["kind"]=="zone":
+                        orders.append(("zone",sectors[step["ref"]]))
+                    else:
+                        leader=groups[step["ref"]]
+                        orders.append(("follow",entry(leader)))
+                        if symbol(leader)!=entry(leader):
+                            orders.append(("follow",symbol(leader)))
+                assert actual==orders,(k,actual,orders)
                 if k.endswith("_Rapid"):
                     assert mod(ex[k],"DynamicCampaignPawnModule")["InitialActionPoints"]==g["maxAP"]
                     assert mod(ex[k],"DynamicCampaignTransformableModule")["TransformationResult"]["ref"]==ex[symbol(g)]

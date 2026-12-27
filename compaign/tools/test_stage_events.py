@@ -83,7 +83,7 @@ class StageTests(unittest.TestCase):
             self.assertEqual(Counter(unlock),expected_unlocks+Counter(replacements))
             self.assertEqual([o["Value"] for o in rows.values()
                               if o["type"]=="OperatorIntegerCompare" and o["Value"]>1],
-                             [3,11,2,5,6,10] if self.p.get("fixedNodes") else [3,11])
+                             {2:[3,11,2,5,6,7,10],1:[3,11,2,5,6,10]}.get(self.p.get("fixedNodes"),[3,11]))
             mass=[day0_build.entry(g) for g in self.g if g.get("wave")=="mass"]
             runs=[r for r in rows.values() if r["type"]=="DescriptorSequential"
                   and len(r["SubActions"])==len(mass)*2-1]
@@ -241,6 +241,58 @@ class StageTests(unittest.TestCase):
             children=[g for g in self.g if g["origin"].startswith(wing+"-")]
             self.assertEqual(len(children),3)
             self.assertTrue(all(g.get("carrier")=="d0-"+ship for g in children))
+
+    def test_remaining_forces(self):
+        if self.p.get("fixedNodes")!=2:self.skipTest("Earlier roster")
+        groups={g["origin"]:g for g in self.g}
+        offers={o["group"]:o for o in self.p["shop"]}
+        self.assertFalse([t["id"] for t in self.p["formationTemplates"]
+                          if t.get("nation") and not t.get("virtual") and t["id"] not in groups])
+        self.assertEqual({g["origin"] for g in self.g if g.get("carrier")=="d0-CN-LHD76"},
+                         {"CN-U4","CN-LHA76-UCAV","CN-LHA76-TR","CN-LHA76-AT"})
+        fourth=[g for g in self.g if g["origin"].startswith("US-ID4-")]
+        self.assertEqual(len(fourth),6)
+        for g in fourth+[groups["US-AB82-CAB"]]:
+            o=offers[g["id"]]
+            self.assertEqual(o["state"],"locked")
+            if g in fourth:
+                self.assertEqual(o["turn"],7)
+                self.assertEqual({self.zone[z] for z in o["zones"]},{"太平洋方向","关岛方向"})
+                self.assertEqual(bool(g.get("embarked")),g["category"]=="ground")
+            else:self.assertEqual({self.zone[z] for z in o["zones"]},{"关岛","冲绳"})
+        for k in ("US-AB101-ART","US-AB101-LOG","US-AB82-CAB"):
+            g=groups[k]
+            convoy=k.startswith("US-AB101")
+            self.assertEqual(bool(g.get("embarked")),convoy)
+            if convoy:self.assertEqual(g["ap"],0)
+            targets=g["ai"]["targets"]
+            self.assertEqual([s["ref"] for s in targets if s["kind"]=="follow"],
+                ["d0-"+k.rsplit("-",1)[0]+"-B"+str(i) for i in (1,2,3)])
+            self.assertEqual(self.zone[targets[-1]["ref"]],"台北" if convoy else "西表·石垣")
+        for rows in self.versions:
+            tags=dict(zip(rows["ER_537"]["TagList"],self.sectors))
+            def direct_wait(name,field="BattleGroupName"):
+                key,=[k for k,r in rows.items() if r.get(field)==day0_build.entry(groups[name])
+                      and (field=="PawnName" or r["type"]=="DynamicCampaignUnlockPurchasableBattleGroup")]
+                while True:
+                    key,=[i for i,r in rows.items() if key in r.get("SubActions",[])]
+                    children=[rows[n] for n in rows[key]["SubActions"]]
+                    if children[0]["type"]=="DescriptorWaitCondition":
+                        return rows[children[0]["Condition"]],children
+            for n in range(1,4):
+                c,actions=direct_wait("CN-AF"+str(n))
+                self.assertEqual(tags[c["Sectors"][0]],"日本方向")
+                self.assertEqual(actions[1]["type"],"DescriptorModifieVariableInteger")
+            for g in fourth:
+                c,_=direct_wait(g["origin"])
+                self.assertEqual(rows[c["Operator"]]["Value"],7)
+            for name in ("US-SOFA-SFG1","US-AF-STRIKE"):
+                c,_=direct_wait(name,"PawnName")
+                self.assertEqual({tags[rows[x]["Sectors"][0]] for x in c["SousConditions"]},
+                                 {"新北东","新北西","基隆","淡水河口"})
+            self.assertEqual(direct_wait("US-AB82-CAB")[0],direct_wait("US-AB82-B1","PawnName")[0])
+            self.assertEqual(direct_wait("US-AB101-LOG","PawnName")[0],direct_wait("US-AB101-B1","PawnName")[0])
+            self.assertEqual(direct_wait("CN-LHA76-UCAV")[0]["Pawn"],"UB_D0_d0_CN_LHD76")
 
     def test_text(self):
         for lang,index in (("tc",1),("us",0)):

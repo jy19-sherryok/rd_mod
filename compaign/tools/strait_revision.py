@@ -18,7 +18,7 @@ SEA = (JP, GUAM, PAC)
 HOME = ("福州","厦门","广东","浙江","泉州","江西")
 ARMOR = ("US-AD1-B2","US-AD1-B3","US-AD1-ART","US-AD1-CAB")
 FLEETS = ("US-CSG1","US-CSG3","US-CSG9","US-CSG11")
-DAYS = {"ab2":2,"central":2,"naval5":5,"naval6":6}
+DAYS = {"ab2":2,"central":2,"naval5":5,"naval6":6,"mechanized7":7}
 
 
 def flight_types(graph):
@@ -93,11 +93,11 @@ def fallbacks(p):
 def revise(p,graph):
     from strait_timeline import timeline
     kind=flight_types(graph)
-    if p.get("fixedNodes")==1:
+    if p.get("fixedNodes")==2:
         assert not mixed(p,kind)
         return check(timeline(fallbacks(p)))
     assert p["straitStage"]==2
-    split(p,kind)
+    if not p.get("fixedNodes"):split(p,kind)
     ts={t["id"]:t for t in p["formationTemplates"]}
     gs={g["id"]:g for g in p["groups"]}
     ids={z["name"]:z["id"] for z in p["zones"]}
@@ -115,50 +115,80 @@ def revise(p,graph):
         ai=dict(mode=None,targets=[dict(kind="zone",ref=ids[target])] if target else [],purchases=[])
         g.update(id=gid,zone=ids[zone],origin=key,wave=wave,arrival="start" if wave=="start" else "reserve",ai=ai)
         if carrier:g["carrier"]="d0-"+carrier
-        if g["category"]=="ground":
+        if g["category"]=="ground" and zone in SEA:
             g["transport"].update(mode="sea",initial="loaded",loadAP="yes",unloadAP="yes")
             g["embarked"]=True
+        elif g["category"]=="ground":
+            g["transport"].update(mode="sea",initial="base",loadAP="yes",unloadAP="yes")
         if g["category"]=="airborne":
             g.update(day0Airlift=True)
             g["transport"].update(mode="none",initial="base")
         gs[gid]=g
         p["groups"].append(g)
         if buy:
-            price=30 if g.get("strategicHull") else 20 if g["category"] in ("fleet","airborne") else 15 if g["category"]=="helicopter" else 10
+            price=30 if g.get("strategicHull") else 20 if g["category"] in ("fleet","airborne") or g["role"] in ("装甲","机步") else 15 if g["category"]=="helicopter" else 10
             p["shop"].append(dict(id="buy-"+code,name=g["name"],group=gid,zone=g["zone"],
                 zones=[] if carrier else [ids[n] for n in (zone,*places)],
                 state="open" if wave=="open" else "locked",price=price,turn=DAYS.get(wave,0),
                 stock=1,slot=1,order=len(p["shop"])+1,country=g["nation"],category=g["category"],
                 division=carrier or t["parentId"] or key))
         return g
-    for key in family("CN-AB"):
-        add(key,"江西","ab2" if key in ("CN-AB-130","CN-AB-133","CN-AB-134") else "open",buy=True)
-    for key in family("CN-AF-C"):add(key,"江西","central",buy=True)
-    for key in family("CN-NAS2"):add(key,"浙江","naval6" if key=="CN-NA12" else "naval5",buy=True)
-    add("CN-AF-X","厦门","trials",buy=True)
-    for k in ("US-FW8","US-FW51"):add(k,JP,"start")
-    add("US-EFS4","冲绳","open",buy=True)
-    for key in ("US-AF-EX","US-FS67"):add(key,"冲绳","bomber",buy=True)
-    for key in ("US-FW354","US-FW388"):add(key,"冲绳","stealth",buy=True)
-    for key in ("US-FW3","US-FW1","US-FW15"):add(key,"冲绳","intercept")
-    # A detached fixed-wing unit needs a land base, unlike the marine helicopters.
-    add("US-MD1-AIR-DET","关岛","marines")
-    for key in family("US-SBCT"):
-        if key=="US-SBCT-REC":continue
-        add(key,GUAM,"stryker",target="花莲")
-        add(key,GUAM,"strykerAlt",code=key+"-ALT",target="西表·石垣")
-    for key in ARMOR:
-        for suffix,target in [("K","基隆"),("H","花莲"),("O","冲绳")]:
-            add(key,PAC,"armor"+suffix,code=key+"-"+suffix,target=target)
-    for ship,zone,wave in [("US-LHA6",PAC,"america"),("US-LHD1",JP,"wasp")]+[(k,JP,"fleet") for k in FLEETS]:
-        buy=wave=="fleet"
-        add(ship,zone,wave,buy=buy,places=SEA[1:] if buy else ())
-        for key in family(ts[ship]["airWingId"]):
-            add(key,zone,"deck" if buy else wave,buy=buy,carrier=ship)
-    for key in family("US-TF71")+["US-U3AUX"]:
-        add(key,JP,"fleet",buy=True,places=SEA[1:])
-    for key in family("US-TF72"):
-        add(key,JP,"fleet",buy=True,places=(GUAM,))
+    if not p.get("fixedNodes"):
+        for key in family("CN-AB"):
+            add(key,"江西","ab2" if key in ("CN-AB-130","CN-AB-133","CN-AB-134") else "open",buy=True)
+        for key in family("CN-AF-C"):add(key,"江西","central",buy=True)
+        for key in family("CN-NAS2"):add(key,"浙江","naval6" if key=="CN-NA12" else "naval5",buy=True)
+        add("CN-AF-X","厦门","trials",buy=True)
+        for k in ("US-FW8","US-FW51"):add(k,JP,"start")
+        add("US-EFS4","冲绳","open",buy=True)
+        for key in ("US-AF-EX","US-FS67"):add(key,"冲绳","bomber",buy=True)
+        for key in ("US-FW354","US-FW388"):add(key,"冲绳","stealth",buy=True)
+        for key in ("US-FW3","US-FW1","US-FW15"):add(key,"冲绳","intercept")
+        # A detached fixed-wing unit needs a land base, unlike the marine helicopters.
+        add("US-MD1-AIR-DET","关岛","marines")
+        for key in family("US-SBCT"):
+            if key=="US-SBCT-REC":continue
+            add(key,GUAM,"stryker",target="花莲")
+            add(key,GUAM,"strykerAlt",code=key+"-ALT",target="西表·石垣")
+        for key in ARMOR:
+            for suffix,target in [("K","基隆"),("H","花莲"),("O","冲绳")]:
+                add(key,PAC,"armor"+suffix,code=key+"-"+suffix,target=target)
+        for ship,zone,wave in [("US-LHA6",PAC,"america"),("US-LHD1",JP,"wasp")]+[(k,JP,"fleet") for k in FLEETS]:
+            buy=wave=="fleet"
+            add(ship,zone,wave,buy=buy,places=SEA[1:] if buy else ())
+            for key in family(ts[ship]["airWingId"]):
+                add(key,zone,"deck" if buy else wave,buy=buy,carrier=ship)
+        for key in family("US-TF71")+["US-U3AUX"]:
+            add(key,JP,"fleet",buy=True,places=SEA[1:])
+        for key in family("US-TF72"):
+            add(key,JP,"fleet",buy=True,places=(GUAM,))
+    for key in family("CN-AF-N"):
+        add(key,"浙江","northernAir",buy=True)
+    add("CN-LHA76-UCAV","东沙群岛","deck",carrier="CN-LHD76",buy=True)
+    def accompany(g,parent,last):
+        g["ai"]["targets"]=[dict(kind="follow",ref=f"d0-US-{parent}-B{i}") for i in (1,2,3)]
+        g["ai"]["targets"].append(dict(kind="zone",ref=ids[last]))
+    for key in ("US-AB101-ART","US-AB101-LOG"):
+        g=add(key,PAC,"assaultConvoy")
+        g["ap"]=0
+        accompany(g,"AB101","台北")
+    cab=add("US-AB82-CAB","关岛","airborneCab",buy=True,places=("冲绳",))
+    accompany(cab,"AB82","西表·石垣")
+    for key in family("US-ID4"):
+        add(key,PAC,"mechanized7",buy=True,places=(GUAM,))
+    for key in ("US-SOFA-SFG1","US-AF-STRIKE"):
+        add(key,"冲绳","taipeiSupport")
+
+    # Delete only the unused roster entries from the preceding inventory.
+    # Keep tactical cards, general-purpose editor presets and all active pawns.
+    retired={"US-SOFF-1","US-SOFF-353","US-SOFF-1-DET","US-SOFF-353-DET",
+             "US-RS33-DET","US-ARS909","US-AW22","US-AW92","CN-AF-TK",
+             "TW-GD3","TW-GD4","TW-GD5","TW-D7-INF"}
+    assert retired <= ts.keys() and retired.isdisjoint(g["origin"] for g in gs.values())
+    for parent in ("US-SOFF","TW-D6","TW-D7"):
+        assert ts[parent]["virtual"] and set(family(parent)) <= retired
+        retired.add(parent)
+    p["formationTemplates"]=[t for t in p["formationTemplates"] if t["id"] not in retired]
     airports={s["zone"] for s in p["sites"] if s["kind"]=="airport"}
     for o in p["shop"]:
         g=gs[o["group"]]
@@ -167,7 +197,7 @@ def revise(p,graph):
         if any(i["unit"].startswith(("H-6","B-52","B-2A","B-1B")) for i in g["units"]):continue
         for n in MAINLAND if g["side"]=="red" else HOME:
             if ids[n] in airports and ids[n] not in o["zones"]:o["zones"].append(ids[n])
-    p["fixedNodes"]=1
+    p["fixedNodes"]=2
     day0.regroup(p)
     assert not mixed(p,kind)
     return check(timeline(fallbacks(p)))

@@ -275,7 +275,8 @@ def compose(p,guids):
         if key in groups:
             triggers.append(seq(wait(present(entry(groups[key]))),open_all(key)))
     closed,close=graph.flag()
-    triggers.append(seq(wait(control("日本方向")),close))
+    extended=p.get("fixedNodes")==2
+    triggers.append(seq(wait(control("日本方向")),close,*([open_all("northernAir")] if extended else [])))
     red=[g for g in groups.values() if g["side"]=="red"]
     ground=("ground","amphibious","swim","airborne","helicopter")
     us=[g for g in groups.values() if g["nation"]=="US" and g["category"] in ground]
@@ -304,10 +305,11 @@ def compose(p,guids):
     triggers.append(seq(wait(either([red_on_land,hold])),record))
     phase=[
         seq(wait(spotted),open_all("south"),say("south")),
-        seq(wait(sunk),wave("airborne")),
+        seq(wait(sunk),seq(wave("airborne"),open_all("airborneCab")) if extended else wave("airborne")),
         seq(wait(landed),say("landing"),after(1),
             branch(no(closed,control("日本方向")),wave("japan"))),
-        seq(wait(captured),after(2),par(wave("assault"),wave("mountain"))),
+        seq(wait(captured),after(2),par(wave("assault"),wave("mountain"),
+                                        *([wave("assaultConvoy")] if extended else []))),
     ]
     # The two rescue plans are mutually exclusive. Test the eastern veto first.
     escaped,mark_escape=graph.flag()
@@ -389,6 +391,9 @@ def compose(p,guids):
         for turn in (2,5,6):
             keys=[k for k,v in DAYS.items() if v==turn]
             triggers.append(seq(wait(day(turn)),par(*(open_all(k) for k in keys)),say("day"+str(turn))))
+        if extended:
+            triggers.append(seq(wait(day(DAYS["mechanized7"])),open_all("mechanized7")))
+            phase.append(seq(wait(either([control(z) for z in near])),wave("taipeiSupport")))
         # Separate mutually exclusive routes. The opening cavalry and two
         # Hualien counters never respawn, even if already destroyed.
         phase.append(seq(wait(captured),branch(control("花莲"),wave("strykerAlt"),wave("stryker"))))
