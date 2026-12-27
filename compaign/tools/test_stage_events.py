@@ -49,6 +49,18 @@ class StageTests(unittest.TestCase):
         expected={day0_build.entry(g):self.zone[g["zone"]] for g in self.g
                   if g["arrival"]=="reserve" and g["id"] not in shop}
         offers={day0_build.entry(g) for g in self.g if g["id"] in shop}
+        expected=Counter(expected.items())
+        for g in self.g:
+            w=g.get("wave")
+            key=day0_build.entry(g)
+            if w in ("america","wasp","armorK","armorH","armorO"):
+                expected[key,"关岛方向"]+=1
+            if w=="intercept":
+                expected[key,"夏威夷"]+=1 if g["origin"]=="US-FW3" else 2
+            if g["origin"]=="US-EFS4":expected[key,"夏威夷"]+=1
+        expected_unlocks=Counter(offers)
+        expected_unlocks.update(day0_build.entry(g) for g in self.g
+                                if g["id"] in {x.get("fallbackFor") for x in self.g})
         replacements={day0_build.symbol(g)+"_Rapid" for g in self.g if g.get("rapidAir")}
         self.assertEqual(len(replacements),15)
         for rows in self.versions:
@@ -57,21 +69,21 @@ class StageTests(unittest.TestCase):
             tags={tuple(rows[k]["GUID"+str(i)] for i in range(1,5)):k for k in root["TagList"]}
             self.assertEqual(tags.keys(),set(self.sectors.values()))
             names={tags[v]:k for k,v in self.sectors.items()}
-            spawn={}
+            spawn=Counter()
             unlock=[]
             for k,node in rows.items():
                 t=node["type"]
                 if t=="DescriptorDynamicCampaignSpawn":
                     self.assertIn(k,initialized)
-                    self.assertNotIn(node["PawnName"],spawn)
-                    spawn[node["PawnName"]]=names[node["SectorName"]]
+                    spawn[node["PawnName"],names[node["SectorName"]]]+=1
                 if t.startswith("Condition"): self.assertIn(k,initialized)
                 if t=="DynamicCampaignUnlockPurchasableBattleGroup":unlock.append(node["BattleGroupName"])
                 self.assertNotEqual(t,"DynamicCampaignSetVictoryOrDefeatForGivenAllegiance")
             self.assertEqual(spawn,expected)
-            self.assertCountEqual(unlock,offers|replacements)
+            self.assertEqual(Counter(unlock),expected_unlocks+Counter(replacements))
             self.assertEqual([o["Value"] for o in rows.values()
-                              if o["type"]=="OperatorIntegerCompare" and o["Value"]>1],[3,11])
+                              if o["type"]=="OperatorIntegerCompare" and o["Value"]>1],
+                             [3,11,2,5,6,10] if self.p.get("fixedNodes") else [3,11])
             mass=[day0_build.entry(g) for g in self.g if g.get("wave")=="mass"]
             runs=[r for r in rows.values() if r["type"]=="DescriptorSequential"
                   and len(r["SubActions"])==len(mass)*2-1]
@@ -167,6 +179,68 @@ class StageTests(unittest.TestCase):
             self.assertEqual((eligible["type"],arrived),("ConditionAnd",landed))
             self.assertEqual((rows[incomplete]["type"],rows[incomplete]["SousConditions"]),
                              ("ConditionNone",[complete]))
+
+    def test_stage_reinforcement_routes(self):
+        def units(wave):
+            return [g for g in self.g if g.get("wave")==wave]
+        for name,size,home,end in [("assault",4,"太平洋方向","台北"),("airborne",6,"冲绳","花莲"),
+                                   ("mountain",6,"关岛方向","台东")]:
+            self.assertEqual(len(units(name)),size)
+            for g in units(name):
+                self.assertEqual(self.zone[g["zone"]],home)
+                self.assertEqual([self.zone[t["ref"]] for t in g["ai"]["targets"]],[end])
+                self.assertEqual(g["ap"]==0,name!="mountain")
+                self.assertEqual(bool(g.get("day0Airlift")),name=="airborne")
+        for rows in self.versions:
+            def subtree(k):
+                return set([k]).union(*(subtree(s) for s in rows[k].get("SubActions",[])))
+            def batches(wave):
+                return {key for key,r in rows.items() if r.get("PawnName") in
+                        [day0_build.entry(x) for x in units(wave)]}
+            def chains(wave,n):
+                keys=batches(wave)
+                return [v["SubActions"] for v in rows.values() if v["type"]=="DescriptorSequential"
+                        and len(v["SubActions"])==n and keys<=subtree(v["SubActions"][-1])]
+            def condition(wait):
+                return rows[rows[wait]["Condition"]]
+            def trigger(wait):
+                flag=condition(wait)["Variable"]
+                return next(condition(r["SubActions"][0]) for r in rows.values()
+                    if r["type"]=="DescriptorSequential" and len(r["SubActions"])==2
+                    and rows[r["SubActions"][1]].get("Variable1")==flag)
+            stay,delay,both=chains("assault",3)[0]
+            self.assertEqual(rows[delay]["NbTurn"],2)
+            self.assertTrue(batches("mountain")<=subtree(both))
+            self.assertEqual(len(trigger(stay)["SousConditions"]),len(MAINLAND))
+            start,_=chains("airborne",2)[0]
+            flag=condition(start)["Variable"]
+            cause=next(condition(r["SubActions"][0]) for r in rows.values()
+                if r["type"]=="DescriptorSequential" and len(r["SubActions"])==2 and
+                rows.get(rows[r["SubActions"][1]].get("EffetIfTrue"),{}).get("Variable1")==flag)
+            self.assertCountEqual([rows[k]["Pawn"] for k in cause["SousConditions"]],
+                [day0_build.entry(g) for g in self.g if g["category"]=="fleet" and g["nation"]=="TW"])
+
+    def test_timeline(self):
+        if not self.p.get("fixedNodes"):self.skipTest("Original phase two")
+        from copy import deepcopy
+        from strait_timeline import timeline
+        self.assertEqual(self.p["events"],timeline(deepcopy(self.p))["events"])
+        groups={g["id"]:g for g in self.g}
+        expected=Counter((day0_build.entry(groups[e["group"]]),self.zone[e["target"]])
+                         for e in self.p["events"] if e.get("scriptRule") and e["action"]=="spawn")
+        for rows in self.versions:
+            tags=dict(zip(rows["ER_537"]["TagList"],self.sectors))
+            self.assertEqual(Counter((v["PawnName"],tags[v["SectorName"]]) for v in rows.values()
+                                     if v["type"]=="DescriptorDynamicCampaignSpawn"),expected)
+            sides={day0_build.entry(g):stage_events.PACT if g["side"]=="red" else stage_events.NATO
+                   for g in self.g}
+            for v in rows.values():
+                name=v.get("BattleGroupName") or v.get("PawnName")
+                if name in sides:self.assertEqual(v["Allegiance"],sides[name])
+        for ship,wing in [("US-LHA6","US-MAG12"),("US-LHD1","US-MAG13")]:
+            children=[g for g in self.g if g["origin"].startswith(wing+"-")]
+            self.assertEqual(len(children),3)
+            self.assertTrue(all(g.get("carrier")=="d0-"+ship for g in children))
 
     def test_text(self):
         for lang,index in (("tc",1),("us",0)):

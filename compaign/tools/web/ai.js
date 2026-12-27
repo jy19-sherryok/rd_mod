@@ -24,10 +24,10 @@ function aiOverview() {
       html += list(
         event ? "events" : "aiEditPurchase",
         event ? event.id : g.id + "/" + i,
-        "T" + turn + " · " + aiGroupLabel(g),
+        (event?.scriptRule && !turn ? "条件" : "T" + turn) + " · " + aiGroupLabel(g),
         event ? "事件" : "预购",
       );
-      html += note(esc(zones.map(zoneName).join("、") + (event ? " · 最早触发 · " + event.name : "")));
+      html += note(esc(zones.map(zoneName).join("、") + (event ? " · " + (event.scriptRule || event.name) : "")));
     }
   }
   for (const side of ["blue", "red"]) {
@@ -67,6 +67,7 @@ function aiView() {
     heading("AI 行为", button("tab", "全部计划", "ai")) +
     `<div class="card"><strong class="${g.side}">${esc(aiGroupLabel(g))}</strong>` +
     note(esc(zoneName(g.zone)) + " · " + categories[g.category] + (g.arrival === "start" ? " · 开局" : "")) +
+    (g.scriptOrder ? note(esc(g.scriptOrder)) : "") +
     row(button("groups", "编辑编制", item), button("locate", "定位", g.zone)) +
     "</div>" +
     heading(
@@ -127,7 +128,7 @@ function aiView() {
     "<hr>" +
     heading("剧情出场", button("aiSpawn", "＋ 出场事件")) +
     note("按剧情条件直接出现，和按回合预购分开处理。");
-  for (const event of events) html += list("events", event.id, event.name, "最早 T" + event.turn);
+  for (const event of events) html += list("events", event.id, event.name, event.scriptRule || "最早 T" + event.turn);
   for (const offer of doc.shop.filter((o) => o.group === g.id))
     html += list("shop", offer.id, offer.name, "购买菜单 · " + offer.price + " 点");
   return html;

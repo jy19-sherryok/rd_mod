@@ -81,6 +81,8 @@ class Graph:
         self.tags={n:self.node("leveldesignsolo.ld_tags.CampDynSector",out="GR_"+str(i),
                    **dict(zip(("GUID1","GUID2","GUID3","GUID4"),v))) for i,(n,v) in enumerate(guids.items())}
         self.cache={}
+        self.blue_offers=set()
+        self.rules={}
 
     def node(self,cls,out=None,**fields):
         key=Ref(out or "IR_"+str(1000+len(self.rows)))
@@ -155,9 +157,11 @@ class Graph:
         return self.node(DC+"DynamicCampaignChangeSectorObjectiveLabel",Sector=self.tags[z],
                          NewPrimaryObjective=title,NewSecondaryObjective="")
 
-    def offer(self,key,on=True):
-        return self.node(DC+"DynamicCampaign"+("Unlock" if on else "Lock")+"PurchasableBattleGroup",
-                         Allegiance=PACT,BattleGroupName=key)
+    def offer(self,key,on=True,rule=None):
+        node=self.node(DC+"DynamicCampaign"+("Unlock" if on else "Lock")+"PurchasableBattleGroup",
+                         Allegiance=NATO if key in self.blue_offers else PACT,BattleGroupName=key)
+        if rule:self.rules[node]=rule
+        return node
 
     def pack(self,member):
         source=ub.launch_script(member)
@@ -236,11 +240,12 @@ def compose(p,guids):
         g=groups[o["group"]]
         trigger="open" if o["state"]=="open" else g.get("carrier") or g["wave"]
         available[trigger].append(entry(g))
+        if g['side']=='blue':graph.blue_offers.add(entry(g))
     def open_all(key):
         return par(*(offer(name) for name in available[key]))
-    def spawn(g):
+    def spawn(g,where=None):
         return graph.node(SPAWN,Allegiance=PACT if g["side"]=="red" else NATO,
-                          PawnName=entry(g),SectorName=graph.tags[zones[g["zone"]]])
+                          PawnName=entry(g),SectorName=graph.tags[where or zones[g["zone"]]])
     def wave(key):
         return par(*(spawn(g) for g in waves[key]))
     def present(key):
@@ -353,6 +358,7 @@ def compose(p,guids):
         seen=either([present(entry(g)),present(symbol(g)),present(symbol(g)+"_Ship"),dead(entry(g))])
         triggers.append(seq(wait(seen),remember))
         switch.append(seq(offer(entry(g),False),branch(no(bought,seen),offer(symbol(g)+"_Rapid"))))
+    mobilizing,mark_mobilizing=graph.flag()
     mass=[]
     for g in waves["mass"]:
         if mass:mass.append(graph.pause(.5))
@@ -361,12 +367,91 @@ def compose(p,guids):
         if earlier and earlier!=g:
             # Never duplicate a ship already purchased or destroyed.
             old=entry(earlier)
-            action=seq(offer(old,False),branch(no(present(old),dead(old)),action))
+            alternate=groups.get(earlier["id"]+"-ALT")
+            ids=[old]+([entry(alternate)] if alternate else [])
+            action=seq(*(offer(k,False,"mass") for k in ids),
+                       branch(no(*(test(k) for k in ids for test in (present,dead))),action))
         mass.append(action)
     phase.append(seq(wait(taipei),graph.label("台北"),wave("marines"),par(*switch),say("md1"),
-                     after(1),open_all("north"),say("mobilize"),seq(*mass)))
+                     after(1),mark_mobilizing,open_all("north"),say("mobilize"),seq(*mass)))
     phase.append(seq(wait(both(all_red,either([no(unity),finished]))),say("final"),
                      seq(*(spawn(g) for g in waves["final"]))))
+    if p.get("fixedNodes"):
+        from strait_revision import DAYS, PAC, JP, GUAM
+        def at(key,where=None):
+            # The ship must exist before AutoAssignmentOnSpawn on its aircraft.
+            return seq(*(spawn(g,where) for g in waves[key]))
+        def divert(key,home):
+            return branch(control(home),at(key,GUAM),at(key))
+        def day(n):
+            compare=graph.node("leveldesign.operator.OperatorIntegerCompare",OperatorType=0,Value=n,Variable=NULL)
+            return graph.test("DynamicCampaignCurrentTurn",Operator=compare)
+        for turn in (2,5,6):
+            keys=[k for k,v in DAYS.items() if v==turn]
+            triggers.append(seq(wait(day(turn)),par(*(open_all(k) for k in keys)),say("day"+str(turn))))
+        # Separate mutually exclusive routes. The opening cavalry and two
+        # Hualien counters never respawn, even if already destroyed.
+        phase.append(seq(wait(captured),branch(control("花莲"),wave("strykerAlt"),wave("stryker"))))
+        phase.append(seq(wait(either([control(z) for z in near])),divert("america",PAC)))
+        phase.append(seq(wait(taipei),after(1),divert("wasp",JP)))
+        def armor(where):
+            return branch(no(control("基隆")),at("armorK",where),
+                          branch(no(control("花莲")),at("armorH",where),at("armorO",where)))
+        triggers.append(seq(wait(day(10)),branch(control(PAC),armor(GUAM),armor(PAC)),say("armor")))
+        phase.append(seq(wait(both(all_red,present(entry(groups["d0-US-CVN79"])))),open_all("fleet")))
+
+        # Native scripting cannot inspect the battle selection screen.
+        # Share per-sector opposition tests between both contact conditions.
+        opposition=defaultdict(list)
+        local_defense=defaultdict(list)
+        for g in groups.values():
+            if g["side"]!="blue" or g["role"] in ("补给","勤务","加油"):continue
+            for z in p["zones"]:
+                land=z["terrain"]=="land"
+                if g.get("wave")=="mobilizeTW" and z["id"]!=g["zone"]:continue
+                if land or g["category"] not in ("ground","airborne","amphibious"):
+                    cond=inside(symbol(g),[z["name"]])
+                    (local_defense if g["nation"]=="TW" else opposition)[z["name"]].append(cond)
+                if not land and g["transport"]["mode"]=="sea":
+                    opposition[z["name"]].append(inside(symbol(g)+"_Ship",[z["name"]]))
+                if g.get("day0Airlift"):
+                    opposition[z["name"]].append(inside(entry(g),[z["name"]]))
+        enemies={n:either([both(no(unity),either(local_defense[n])),either(v)]) for n,v in opposition.items()}
+        def contact(prefix):
+            planes=[entry(g) for g in red if g["category"]=="air" and
+                    any(r["unit"].startswith(prefix) for r in g["units"])]
+            assert planes
+            return either([dead(n) for n in planes]+[
+                both(either([inside(n,[z]) for n in planes]),enemy) for z,enemy in enemies.items()])
+        bomber,stealth=contact("H-6"),contact("J-20")
+        loss=either([dead(entry(g)) for g in groups.values() if g["nation"]=="US" and g.get("strategicHull")])
+        # Stock is shared by switching offers only while neither form has
+        # appeared. A recovered home airfield restores the original menu.
+        by_group={o["group"]:o for o in p["shop"]}
+        for backup in waves["fallback"]:
+            base=groups[backup["fallbackFor"]]
+            home=either([control(zones[i]) for i in by_group[base["id"]]["zones"]])
+            a,b=entry(base),entry(backup)
+            stop=[present(a),dead(a),present(b),dead(b)]
+            if base["category"]=="fleet":stop.append(mobilizing)
+            loop=seq(wait(no(home)),branch(no(*stop),seq(offer(a,False,"fallback"),offer(b,rule="fallback"))),
+                     wait(home),branch(no(*stop),seq(offer(b,False,"recover"),offer(a,rule="recover"))))
+            graph.rows[loop][1]["NbExecutions"]=-1
+            triggers.append(seq(wait(loss),loop) if base.get("wave")=="trials" else loop)
+        triggers.append(seq(wait(bomber),open_all("bomber"),say("bomber")))
+        # One shared first-event latch for FW1 and FW15, with loss winning a tie.
+        def flight(k,sector):
+            g=groups["d0-US-"+k]
+            return branch(no(present(entry(g)),dead(entry(g))),spawn(g,sector))
+        def scramble(k):
+            return branch(control("冲绳"),flight(k,"夏威夷"),flight(k,"冲绳"))
+        triggers.append(seq(wait(either([loss,stealth])),
+            branch(loss,par(scramble("FW1"),scramble("FW15")),
+                   par(flight("FW1","夏威夷"),flight("FW15","夏威夷")))))
+        fourth=entry(groups["d0-US-EFS4"])
+        triggers.append(seq(wait(stealth),open_all("stealth"),offer(fourth,False),
+                            flight("EFS4","夏威夷"),say("stealth")))
+        triggers.append(seq(wait(loss),open_all("trials"),scramble("FW3"),say("loss")))
     # The phase gate runs separately from the perpetual native turn loop.
     triggers.append(seq(wait(islands),graph.label("金门"),graph.label("澎湖"),
                         graph.label("台北","UB_TPE"),wave("mobilizeTW"),say("phase"),activate))

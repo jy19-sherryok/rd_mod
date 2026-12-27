@@ -10,7 +10,7 @@ from day0 import MENU_LIMIT, MENU_NAMES
 from day0_models import relative_scale
 
 ROLES = dict(装甲="Armor", 滨海="Marines", 补给="Supply", 轻步="Light Infantry", 海巡="Patrol",
-    空运="Airlift", 电子战="EW", 勤务="Support", 岸防="Coastal", 加油="Tanker", 机步="Mechanized",
+    空运="Airlift", 电子战="EW", 勤务="Support", 岸防="Coastal", 加油="Tanker", 机步="Mechanized", 摩步="Motorized",
     侦察="Recon", 船团="Landing Group", 战机="Fighter", 察打="UAV", 预警="AEW", 陆航="Aviation",
     火力="Artillery", 后备="Reserve", 防空="Air Defense", 空侦="ISR", 轰炸="Bomber", 两栖="Amphibious",
     空降="Airborne", 反潜="ASW", 舰艇="Fleet", 空突="Air Assault", 特战="Special Forces", 守备="Garrison")
@@ -32,9 +32,9 @@ SITE = {"airport":388, "port":2244, "seaAirport":719, "navalRefit":2601}
 
 def menu_source(division):
     # Every component of a command must use the same service tab, including helicopters.
-    if division.startswith("CN-AF"):
+    if division.startswith(("CN-AF","US-AF","US-TF72","空军应急")):
         return 57
-    if division.startswith(("CN-NAV", "CN-NAS", "CN-CV", "CN-LHD")):
+    if division.startswith(("CN-NAV", "CN-NAS", "CN-CV", "CN-LHD","US-CSG","US-DD","US-TF71","US-U3","海军应急")):
         return 2332
     return 1162
 
@@ -172,6 +172,8 @@ def build(files, p, sectors):
         if g.get("rapidAir"): reserve(symbol(g)+"_Rapid")
         if g.get("carrier"):
             children[g["carrier"]].append(g["id"])
+        if g.get("extraProducer"):
+            children[g["extraProducer"]].append(g["id"])
         if g.get("strategicHull"):
             convoy = templates[g["origin"]].get("convoyId")
             if convoy:
@@ -210,7 +212,7 @@ def build(files, p, sectors):
             names[word] = (MENU_NAMES.get(division,NAMES.get(division,division)),
                            templates.get(division,{}).get("name",division))
             fields = dict(Price=ub.integer(3,offer["price"]),DivisionName=ub.integer(29)+word,
-                          DivisionNationality=tp.string(b,"CHI"))
+                          DivisionNationality=tp.string(b,offer["country"]))
         else:
             fields = {}
         if children[gid]:
@@ -397,11 +399,14 @@ def verify(files,p,sectors):
         g = groups[o["group"]]
         producer = mod(ex[entry(g)],"DynamicCampaignProducerModule")
         assert producer["Price"]==o["price"]
+        assert producer["DivisionNationality"]==o["country"]==g["nation"]
         assert producer["Category"]==read(menu_source(o["division"]))["Category"]
         assert producer["DivisionName"]==tp.token("division/"+o["division"]).hex()
         menus[producer["DivisionName"]] += 1
         if g.get("carrier"):
             links[symbol(groups[g["carrier"]])].add(g["id"])
+        if g.get("extraProducer"):
+            links[symbol(groups[g["extraProducer"]])].add(g["id"])
     templates = {t["id"]:t for t in p["formationTemplates"]}
     for home in groups.values():
         if not home.get("strategicHull"):continue

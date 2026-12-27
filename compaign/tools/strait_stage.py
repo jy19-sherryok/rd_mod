@@ -28,6 +28,13 @@ TEXT = {
     "mobilize": ("Mobilization ordered. Reinforcements arriving at Zhejiang and Wenzhou. Northern Fleet available.",
                  "動員令下達。增援將陸續抵達浙江與溫州。北海艦隊開放購買。"),
     "final": ("Final engagement. Ford is approaching. Type 004 has deployed at Pratas.", "總體決戰。福特號自太平洋方向出現。004 航母已部署於東沙。"),
+    "day2": ("Day 2. Remaining airborne brigades and Central Theater Air Force available.", "第 2 日　空降兵軍其餘部隊抵達江西，中部戰區空軍增援群開放購買。"),
+    "day5": ("Day 5. 2nd Naval Air Division available.", "第 5 日　海軍航空兵第 2 師開放購買。"),
+    "day6": ("Day 6. 12th Naval Air Brigade available.", "第 6 日　海軍航空兵第 12 旅開放購買。"),
+    "armor": ("1st Armored reinforcements sighted, including the AbramsX brigade.", "發現美軍第一裝甲師後續增援，含配備 AbramsX 的第 3 旅。"),
+    "bomber": ("F-15EX and 67th Fighter Squadron reinforcements authorized at Okinawa.", "美軍增援　F-15EX 多用途中隊及第 67 戰鬥機中隊獲准在沖繩部署。"),
+    "stealth": ("F-22 and F-35 reinforcements authorized in Hawaii and Okinawa.", "美軍 F-22 和 F-35 增援，夏威夷、沖繩方向兵力增加。"),
+    "loss": ("US fleet loss confirmed. Additional US fighters inbound. Trials detachment available at Xiamen.", "確認美軍大型艦隊損失，美軍戰機增援。遠程試訓分隊於廈門開放購買。"),
 }
 OBJECTIVES = {"UB_KP":("Secure Kinmen and Penghu by Day 2","第 2 日結束前控制金門與澎湖"),
               "UB_TPE":("Secure Taipei by Day 10","第 10 日結束前控制台北")}

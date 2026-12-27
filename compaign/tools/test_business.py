@@ -735,6 +735,11 @@ class CampaignTests(unittest.TestCase):
                      "zGuam": "CN_AERO_KANOYA"}
             if kind != "navalRefit" and self.rows[title]["id"] in bases:
                 expected = bases[self.rows[title]["id"]]
+                if self.plan.get("day0"):
+                    from day0_build import producer_sites, site_key
+                    site = self.plan["sites"][i-n-len(self.paths)]
+                    if site["id"] in {s["id"] for s,_ in producer_sites(self.plan)}:
+                        expected = site_key(site)
                 self.assertEqual(addons[i]["Private_UnitDescriptor"], "$/GFX/Everything/" + expected)
                 self.assertTrue(addons[i]["IsOtan"])
             name = addons[i]["Private_UnitDescriptor"]

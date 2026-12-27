@@ -1,0 +1,63 @@
+"""Inventory the installed UB campaign via both native event tables and its NDF."""
+from collections import Counter
+import json
+
+import business as ub
+import korea_events
+import taipei
+from campaign_editor import SAVE
+from day0_build import entry, symbol, site_key, producer_sites
+from korea_guide import imports
+from strait_revision import mixed, flight_types
+
+
+def inventory(folder):
+    plan=json.loads((ub.WORK/"built-project.json").read_bytes())
+    assert plan==json.loads(SAVE.read_bytes()),"Editor differs from build"
+    groups={g["id"]:g for g in plan["groups"]}
+    templates={t["id"]:t for t in plan["formationTemplates"] if not t.get("virtual")}
+    archive=ub.Edat(folder/ub.TIER/"NDF_Win.dat")
+    def script(name):
+        return archive.get(next(k for k in archive.entries if ub.NEW.lower() in k and k.endswith("\\"+name+".ndfbin")))
+    table=ub.editor(script("ndfscriptingforalternative1")).template
+    manager=table.read(92)[0]
+    names=imports(table)
+    def records(key):
+        return {names[table.read(r["ref"])[0]["Descriptor"]["import"]]
+                for _,values in manager[key+"BattleGroupDescriptorList"] for r in values}
+    initial,reserve=records("Starting"),records("Purchasable")
+    assert initial=={entry(g) for g in groups.values() if g["arrival"]=="start"}
+    assert not mixed(plan,flight_types(ub.editor(archive.get(taipei.GFX)).template))
+    raw=script("ndfscripting")
+    db=ub.editor(raw).template
+    exports=taipei.symbols(raw,"EXPR")
+    def products(key):
+        fields=dict(db.read(exports[key])[0]["Modules"])
+        module=db.read(fields["DynamicCampaignProducerModule"]["ref"])[0]
+        return {val["ref"] for val in module["ProductiblePawnList"]}
+    producers={site_key(s) for s,_ in producer_sites(plan)}
+    producers.update(symbol(g) for g in groups.values() if g.get("strategicHull"))
+    produced=set().union(*(products(k) for k in producers))
+    labels=ub.Edat(folder/ub.TIER/"ZZ_Win.dat")
+    paths=[k for k in labels.entries if ub.NEW.lower() in k and k.endswith("effetmap.xyz")]
+    assert len(paths)==2
+    sets=[]
+    for path in paths:
+        rows=korea_events.descriptors(labels.get(path))
+        spawned={v["PawnName"] for v in rows.values() if v["type"]=="DescriptorDynamicCampaignSpawn"}
+        unlocked={v["BattleGroupName"] for v in rows.values() if v["type"]=="DynamicCampaignUnlockPurchasableBattleGroup"}
+        assert all(exports[k] in produced for k in unlocked)
+        assert unlocked|spawned==reserve
+        sets.append((spawned,unlocked))
+    assert sets[0]==sets[1]
+    present={g["origin"] for g in groups.values() if entry(g) in initial|spawned|unlocked}
+    assert present<=templates.keys()
+    unused=[t for k,t in templates.items() if k not in present]
+    print("Start / script / unlocked / overlap",len(initial),len(spawned),len(unlocked),len(spawned&unlocked))
+    print("Used",len(present),"Unused",Counter(t.get("nation","generic") for t in unused))
+    for t in unused:print(t["id"],t["name"])
+    return unused
+
+
+if __name__=="__main__":
+    inventory(ub.TARGET)

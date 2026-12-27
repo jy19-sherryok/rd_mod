@@ -645,6 +645,8 @@ function shopView() {
       row(f("price", "价格 · 政治点"), f("stock", "可购份数")) +
       row(f("turn", "最早回合"), f("slot", "生产槽位 1–8")) +
       f("zone", "到达区块", dict("zones")) +
+      (offer.zones ? note("全部出场点 · " + esc([...offer.zones.map(zoneName),
+        ...[g.carrier, g.extraProducer].filter(Boolean).map(id => find("groups", id).name)].join("、"))) : "") +
       f("state", "初始状态", { open: "到期开放", locked: "等待事件解锁" }) +
       button("ai", "查看 AI 计划与预购", g.id, "full") +
       button("aiOffer", "按此回合与到达区添加预购", offer.id, "full") +
@@ -703,6 +705,16 @@ function inspector() {
       note("滚轮缩放，拖动平移，Esc 取消，Enter 确认切割。Ctrl+Z / Y 撤销和重做，Ctrl+S 保存。")
     );
   const r = find(tab, item);
+  if (tab === "events" && r?.scriptRule) {
+    const subject = r.group || (r.offer && find("shop", r.offer)?.group);
+    return heading("已编排事件", button("tab", "返回列表", tab)) +
+      "<h3>" + esc(r.name) + "</h3>" + note(esc(r.scriptRule)) +
+      (r.message ? '<div class="card">' + esc(r.message) + "</div>" : "") +
+      (r.watch ? button("groups", "查看触发编制", r.watch, "full") : "") +
+      (subject ? row(button("groups", "查看编制", subject), button("ai", "查看目标", subject)) : "") +
+      (r.offer ? button("shop", "查看购买条目", r.offer, "full") : "") +
+      note("由战役脚本生成。互斥路线仅执行其中一条。");
+  }
   if (r)
     return (
       (tab === "groups" ? scoreView(r) : "") +
@@ -726,6 +738,8 @@ function inspector() {
     html += note("选中编制可编辑单位。预备编制由事件安排出场。");
   }
   if (tab === "objectives") html += note("可设置前置目标、主线与支线、分数奖励及战役胜负。");
+  if (tab === "events" || tab === "groups")
+    html += '<input type="search" id="rule-search" placeholder="筛选名称、条件、部队编号或目标" aria-label="筛选列表">';
   let listItems = doc[tab].slice();
   if (tab === "events") listItems.sort((a, b) => a.turn - b.turn || a.order - b.order);
   for (const o of listItems) {
@@ -738,7 +752,8 @@ function inspector() {
           : o.kind === "main"
             ? "主线"
             : "支线";
-    html += list(tab, o.id, (tab === "events" ? `T${o.turn} / ${o.order}　` : "") + o.name, info);
+    const prefix = tab !== "events" ? "" : o.scriptRule && !o.turn && o.when !== "turn" ? "条件 · " : `T${o.turn} / ${o.order}　`;
+    html += list(tab, o.id, prefix + o.name, o.scriptRule || o.scriptOrder || info);
   }
   if (!listItems.length)
     html += '<div class="card">' + note("尚未设置" + tabs[tab] + "。点击「新建」开始设计。") + "</div>";
@@ -923,7 +938,17 @@ function updateField(input) {
     }
   }
 }
-panel.oninput = (e) => previewPoints(e.target);
+panel.oninput = (e) => {
+  if (e.target.id !== "rule-search") return previewPoints(e.target);
+  const query = e.target.value.trim().toLowerCase();
+  for (const el of panel.querySelectorAll(".list")) {
+    const v = find(tab, el.dataset.arg);
+    const subject = tab === "groups" ? v : find("groups", v?.group || find("shop", v?.offer)?.group);
+    const fields = [el.textContent, subject?.origin, v?.message, ...(subject?.ai?.targets || [])
+      .filter(t => t.kind === "zone").map(t => zoneName(t.ref))];
+    el.style.display = fields.join(" ").toLowerCase().includes(query) ? "" : "none";
+  }
+};
 panel.onchange = (e) => (e.target.dataset.ai ? run(() => aiChange(e.target)) : updateField(e.target));
 $("title").onchange = (e) => {
   if (!doc || busy || doc.title === e.target.value) return;

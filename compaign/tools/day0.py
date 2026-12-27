@@ -40,6 +40,10 @@ ALERT = ("DAY 0 - STRAIT ALERT. The opening deployment is complete. Check reinfo
          "開局警報　海峽局勢升級，首批部隊已就位。請確認增援名單與可用出場區。")
 MENU_LIMIT = 7
 SECTIONS = {
+    "CN-AB": [
+        ("Airborne Brigades", "空降兵军主力", "AB-127 AB-128 AB-130 AB-131 AB-133 AB-134"),
+        ("Airborne SOF", "空降兵军特战", "AB-SOF AB-LS"),
+    ],
     "CN-GA71": [
         ("71 Combined", "71军合成旅", "B2 B35 B160 B178 B179 B235"),
         ("71 Support", "71军火力保障", "GA71S1 GA71S2 GA71S5 GA71S6 GA71-LOG GA71-SUP"),
@@ -66,6 +70,7 @@ def regroup(p):
     for offer in p["shop"]:
         g = groups[offer["group"]]
         key = g["origin"]
+        if g.get("fallbackFor"):continue
         parent = groups[g["carrier"]]["origin"] if g.get("carrier") else parents[key] or key
         by_parent.setdefault(parent, []).append((offer,key))
     for parent, rows in by_parent.items():
