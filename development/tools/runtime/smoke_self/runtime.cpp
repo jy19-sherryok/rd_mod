@@ -44,6 +44,7 @@
 #endif
 #ifdef RD_WEAPON_TARGETS
 #include "../weapon_targets/native.h"
+#include "../weapon_targets/hull_native.h"
 #include "../weapon_targets/infantry_armor.h"
 #include "../weapon_targets/spatial_native.h"
 #include "../weapon_targets/panel.h"
@@ -752,7 +753,16 @@ void __fastcall fpv_impact(void* engine,void*,void* shot) {
         return;
     }
     using Original=void (__thiscall*)(void*,void*);
+#ifdef RD_WEAPON_TARGETS
+    rd::hull::Check hull(shot);
+#endif
     at<Original>(0xCF8490)(engine,shot);
+#ifdef RD_WEAPON_TARGETS
+    if(hull.target!=~0u)
+        api->log("mp-hull: tick=%u shot=%u target=%08x native=%u corrected=%u physical=%u offset=%.2f damage=%.4f",
+            order_tick(),field<unsigned>(shot,0x5c),hull.target,unsigned(hull.direct),unsigned(hull.corrected),
+            unsigned(hull.physical),hull.distance,hull.damage);
+#endif
 #if defined(RD_ILLUMINATION) && defined(RD_PCL_IMPACT)
     illumination.observe(shot);
 #endif
@@ -838,6 +848,13 @@ void* __cdecl fpv_damage(void* result,const void* ammo,const void* victim,const 
             const void* descriptor=field<void*>(victim,0x28);
             if(type==1)rd::weapon_targets::unman::filter_damage(result,type,descriptor);
             else if(type==2)rd::weapon_targets::armor::filter_damage(result,type,descriptor);
+            auto* hull=rd::hull::current;
+            if(type==2 && result && hull && hull->shot==shot && hull->target!=~0u &&
+               hull->target==field<unsigned>(victim,0x20)){
+                hull->physical=true;
+                hull->distance=distance;
+                hull->damage=field<float>(result,0xc);
+            }
         }
     }
 #endif
@@ -1962,6 +1979,7 @@ int install() {
 #endif
     call(0xCF96D0,0xCFA120,&fpv_damage);
 #ifdef RD_WEAPON_TARGETS
+    call(0xCF8672,0xC83900,&rd::hull::collide);
     api->log("mp: MP045 wire=1 step-audit=1");
     rd::mp::log=api->log;
     rd::spatial::report=api->log;

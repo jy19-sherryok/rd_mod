@@ -2,6 +2,12 @@
 #include "panel.h"
 #include "naval_policy.h"
 #include "naval_pairs.h"
+#include "hull_contact.h"
+#include "../special_category/showroom_fit.h"
+namespace rd::hull {
+using showroom::DisplayUnit;
+#include "showroom_ships.h"
+}
 #include "unman.h"
 #include "infantry_armor.h"
 #include "datalink_data.h"
@@ -234,6 +240,20 @@ static void test_infantry_armor(){
     std::cout<<"PASS infantry armor physical hits, suppression and exclusions\n";
 }
 int main(){
+    unsigned headings=0;
+    for(const auto& ship:rd::hull::shipUnits){
+        assert(ship.extent>=16000);
+        for(int i=0;i<360;++i){
+            double t=0;
+            const double angle=i*.017453292519943295;
+            const double x=50000*std::cos(angle),y=50000*std::sin(angle);
+            assert(rd::hull::interior(ship.body,{x,y,69},{0,0,69},t));
+            assert(t>0 && t<1);
+            assert(!rd::hull::interior(ship.body,{x,y,2000},{0,0,2000},t));
+            ++headings;
+        }
+    }
+    std::cout<<"PASS: "<<headings<<" ship waterline contacts and overhead misses\n";
     test_infantry_armor();
     test_ecm();
     test_panel_tags();

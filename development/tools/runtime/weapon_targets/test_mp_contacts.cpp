@@ -1,4 +1,5 @@
 #include "heat_contact.h"
+#include "hull_contact.h"
 #include "spatial.h"
 #include <cassert>
 #include <cstdio>
@@ -62,5 +63,31 @@ int main(){
     const float turn[12]={0,-1,0,1000,1,0,0,2000,0,0,1,30};
     struct Vec{float x,y,z;};
     assert((local(turn,Vec{1100,1800,200})==Point{-200,-100,170}));
+    assert(hull::eligible(35,7,.2f,true,true));
+    assert(!hull::eligible(~0u,7,.2f,true,true));
+    assert(!hull::eligible(35,7,.2f,true,false));
+    assert(!hull::eligible(35,7,.2f,false,true));
+    assert(!hull::eligible(35,7,.21f,true,true));
+    assert(!hull::eligible(35,0,.2f,true,true));
+    const float box[]={-16390,-1725,-1515,16390,1725,7401};
+    double t=0;
+    assert(hull::interior(box,{23128,-19245,3656},{425,-248,261},t) && t>0 && t<1);
+    assert(hull::interior(box,{-24000,0,69},{24000,0,69},t));
+    assert(!hull::interior(box,{-24000,900,69},{24000,900,69},t));
+    assert(!hull::interior(box,{-24000,0,900},{24000,0,900},t));
+    assert(!hull::interior(box,{0,0,-301},{0,0,-1000},t));
+    assert(!hull::interior(box,{0,3000,0},{0,901,0},t));
+    assert(!hull::interior(box,{NAN,0,0},{0,0,0},t));
+    Vec contact{};
+    float frac=1.f;
+    const Vec a{1100,-20000,120},b{1100,20000,120};
+    assert(hull::supplement(box,turn,Vec{},1.f,a,b,contact,frac));
+    assert(frac>0 && frac<1 && std::abs(contact.y-2000)<8195);
+    // A ship moving laterally passes through the shot at mid-step only.
+    assert(hull::supplement(box,turn,Vec{6000,0,0},1.f,
+        Vec{-2000,2000,90},Vec{-2000,2000,90},contact,frac));
+    assert(!hull::supplement(box,turn,Vec{6000,0,0},.1f,
+        Vec{-2000,2000,90},Vec{-2000,2000,90},contact,frac));
+    std::puts("PASS: ship interior, moving contact, near misses and shot filters");
     std::puts("PASS: 32000 spatial retirements, stale neighbors, HEAT contact and near misses");
 }
