@@ -1,0 +1,96 @@
+"""UB order metadata shared by the editor and the offline strategic module."""
+import json
+import re
+
+ORDERS = {
+    "US-CSG5": ("Washington", "红方首次控制台湾本岛任一区后前往东海。"),
+    "US-CVN79": ("Ford", "携全载荷追踪最近的中国航母或两栖攻击舰，无目标前往 STRAIT 1C。"),
+    "US-LHA6": ("America", "靠拢两格内最近的友军船团，否则前往 TAIWAN EAST。"),
+    "US-LHD1": ("Wasp", "关岛方向出场前往 TAIWAN EAST，其余出场点前往 TAIWAN NORTH。"),
+}
+FREE = "争夺区友军优先，其次允许转场至蓝控且有友军的西表或巴丹机场，最后护航非争夺区友军。"
+RANK = "直飞可达的同档目标优先陆战一师、第一装甲师、其他。"
+
+
+def traits(g):
+    units = " ".join(i["unit"] for i in g["units"])
+    bomber = bool(re.search(r"\bB-?(?:1B|2A?|21|52H?)\b", units))
+    extra = not (g.get("carrier") or bomber) and bool(re.search(r"\bF-?(22|35)", units))
+    fighter = g["role"] == "战机" and not bomber
+    return fighter, bomber, extra
+
+
+def describe(p):
+    for g in p["groups"]:
+        if g["side"] != "blue":
+            continue
+        key = g.get("origin")
+        note = ""
+        if key in ORDERS:
+            note = ORDERS[key][1]
+        elif g.get("carrier"):
+            if g["category"] == "air":
+                note = "母舰遇敌优先回防，其次支援争夺中的冲绳。自由护航选距红军最近的友军，驻舰不转场。"
+                if traits(g)[0]:
+                    note += RANK
+            else:
+                note = "留驻母舰，随本体移动。"
+        elif g["category"] == "air":
+            fighter, bomber, extra = traits(g)
+            note = "先保卫本场，同档支援最远友军。"
+            note += "先争夺区再非争夺区，重轰炸机禁止转场。" if bomber else FREE
+            if extra:
+                note += "可增选蓝控有友军的本岛机场。"
+            if fighter:
+                note += RANK
+        elif g["id"] == "d0-PJ-S" or g.get("wave") == "marines":
+            where = "兰屿" if g["id"] == "d0-PJ-S" else "西表·石垣"
+            steps = g["ai"]["targets"]
+            if len(steps) == 3 and steps[0] == steps[1]:
+                del steps[1]
+            note = "首次抵达" + where + "陆区后当日休整，次日继续。"
+        if note:
+            g["scriptOrder"] = g.get("scriptOrder", "").split("【行动】")[0] + "【行动】" + note
+
+
+def emit(plan, forms, sectors):
+    if not sectors or plan.get("fixedNodes") != 2:
+        return ""
+    zones = plan["zones"]
+    idx = {v["id"]:i for i,v in enumerate(zones)}
+    names = {v["name"]:i for i,v in enumerate(zones)}
+    ids = {g["id"]:i for i,(g,suffix,_) in enumerate(forms) if not suffix}
+    areas = ["东海","STRAIT 1C","TAIWAN EAST","TAIWAN NORTH","关岛方向","关岛","冲绳","西表·石垣","巴丹北岛","巴丹南岛","兰屿"]
+    ports = {s["zone"] for s in plan["sites"] if s["kind"]=="airport"}
+    lines = ["#define UB_FLEET 1", "static constexpr int landmarks[]={" +
+             ",".join(str(names[name]) for name in areas)+"};",
+             "static constexpr Area mapAreas[]={"]
+    for v in zones:
+        lines.append("{%s,%d,%d}," % (json.dumps(sectors[v["id"]]),v["access"]=="blueBlocked",v["id"] in ports))
+    lines += ["};","static constexpr Link routes[]={"]
+    for e in plan["links"]:
+        lines.append("{%d,%d,%d}," % (idx[e["a"]],idx[e["b"]],e["kind"]=="sea"))
+    lines += ["};","static constexpr Mission missions[]={"]
+    for g,suffix,kind in forms:
+        key = g["origin"]
+        mode = "Passive"
+        if g["side"] == "blue":
+            if key in ORDERS:
+                mode = ORDERS[key][0]
+            elif kind == "air":
+                mode = "DeckWing" if g.get("carrier") else "Wing"
+            elif g.get("carrier"):
+                mode = "HeloWing"
+        rank = 2 if key.startswith("US-MD1-") else int(key.startswith("US-AD1-"))
+        hull = bool(g.get("strategicHull")) and key.startswith(("CN-CV","CN-LHD"))
+        convoy = suffix == "_Ship" or kind == "swim" or key in ("TW-LPD","JP-AM1")
+        rest = -1
+        if g["id"] == "d0-PJ-S":
+            rest = names["兰屿"]
+        elif g.get("wave") == "marines" and not suffix and kind != "air":
+            rest = names["西表·石垣"]
+        follow = next((s["ref"] for s in g["ai"]["targets"] if s["kind"]!="zone"), None)
+        leader = ids.get(g.get("carrier") or follow,-1)
+        flags = (*traits(g),hull,convoy,kind in ("air","transportPlane"))
+        lines.append("{%s,%d,%d,%d,%d,%s}," % (mode,leader,rest,rank,g["moveCost"],",".join(str(int(x)) for x in flags)))
+    return "\n".join(lines+["};",""])

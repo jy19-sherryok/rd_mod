@@ -5,6 +5,7 @@
 #include <cstring>
 #include "camera_bounds.h"
 #include "stage_policy.h"
+#include "fleet_policy.h"
 #include "swim_policy.h"
 #include "wrg_patcher.h"
 
@@ -49,10 +50,16 @@ int pieceIndex(swim::Ptr handler) {
     return pieceFor(reinterpret_cast<swim::Id>(handler+8));
 }
 #include "unity_adapter.inl"
+#ifdef UB_FLEET
+#include "fleet_adapter.inl"
+#endif
 bool holdOrder(swim::Id id) {
     if(!active) return false;
     int i=pieceFor(id);
     if(grid::unitySector[0] && i>=0 && (grid::status[i]&unity::taiwan) && unity::player(id)) return false;
+#ifdef UB_FLEET
+    if(i>=0 && orders::resting(i,id)) return true;
+#endif
     return i>=0 && stage.hold(grid::status[i],layout.seats[i].area);
 }
 unsigned __fastcall counterPose(swim::Ptr replica,void*,Pair* xy,Pair* velocity,Pair* heading) {
@@ -125,6 +132,10 @@ void __cdecl updateCounters() {
 void installCounterPose() {
     struct Call {unsigned at,original,hook;};
     const Call sites[]={
+#ifdef UB_FLEET
+        {0x103c134,0xfb3200,reinterpret_cast<unsigned>(orders::update)},
+        {0xfb3411,0xfd8ce0,reinterpret_cast<unsigned>(orders::execute)},
+#endif
         {0x9e4432,0xd5f8d0,reinterpret_cast<unsigned>(unity::take)},
         {0xc2ece9,0xafe8c0,reinterpret_cast<unsigned>(unity::lostBase)},
         {0xc2ed08,0xafed90,reinterpret_cast<unsigned>(unity::clearLink)},
@@ -178,6 +189,9 @@ void __fastcall selectProfile(unsigned char* mover,void*,void* view,void* ctx,un
         layout=grid::Layout{};
         resetSwim();
         unity::resetProtection();
+#ifdef UB_FLEET
+        orders::state=orders::State{};
+#endif
         scoreFont(false);
         std::swap(field<void*>(mover,0xd8),field<void*>(source,0xd8));
         active=source=nullptr;

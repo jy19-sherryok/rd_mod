@@ -29,6 +29,56 @@ class StageTests(unittest.TestCase):
         cls.versions=[korea_events.descriptors(cls.labels.get(k)) for k in cls.labels.entries
                       if ub.NEW.lower() in k and k.endswith("effetmap.xyz")]
 
+    def test_opening_cohesion(self):
+        if self.p.get("fixedNodes")!=2:
+            self.skipTest("Requires fixed nodes")
+        from opening_strength import opening_strength
+        from copy import deepcopy
+        copy=deepcopy(self.p)
+        opening_strength(copy)
+        self.assertEqual(copy["groups"],self.g)
+        starting=[g for g in self.g if g["arrival"]=="start"]
+        reduced=[g for g in starting if g["nation"]=="TW" and g["role"]=="守备" and g["name"].endswith("旅")]
+        self.assertEqual(len(reduced),11)
+        self.assertTrue(all((g["cohesion"],g["maxCohesion"])==(2,2) for g in reduced))
+        self.assertTrue(all((g["cohesion"],g["maxCohesion"])==(1,1) for g in self.g if g.get("wave")=="mobilizeTW"))
+        self.assertEqual({g["origin"]:(g["cohesion"],g["maxCohesion"]) for g in starting
+                          if g["nation"]=="US" and g["category"]=="fleet"},
+                         {"US-CSG5":(4,6),"US-TF73":(3,5)})
+
+    def test_fleet_and_event_index(self):
+        if self.p.get("fixedNodes")!=2:
+            self.skipTest("Requires fixed nodes")
+        from fleet_policy import traits, ORDERS
+        from event_index import render, generate
+        from pathlib import Path
+        import tempfile
+        wings=[g for g in self.g if g["category"]=="air" and g["side"]=="blue"]
+        self.assertEqual({g["origin"] for g in wings if traits(g)[1]},
+                         {"US-BW509","US-BW2","US-BW5","US-BW7","US-BW28"})
+        self.assertEqual({g["origin"] for g in wings if traits(g)[2]},
+                         {"US-AF18","US-EFS4","US-FW354","US-FW388","US-FW3","US-FW1","US-FW15","US-MD1-AIR-DET"})
+        self.assertTrue(all("【行动】" in g.get("scriptOrder","") for g in wings))
+        for k in ORDERS:
+            ship,=[g for g in self.g if g["origin"]==k]
+            self.assertIn(ORDERS[k][1],ship["scriptOrder"])
+        for g in self.g:
+            if g["id"]=="d0-PJ-S" or (g.get("wave")=="marines" and g["category"]!="air"):
+                self.assertEqual(len(g["ai"]["targets"]),2)
+            if g.get("wave") in ("airborne","assault","assaultConvoy"):
+                self.assertEqual(g["ap"],0)
+        folders,body=render(self.p)
+        for e in self.p["events"]:
+            self.assertEqual(body.count("["+e["id"]+"]"),1)
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            generate(self.p,root)
+            self.assertTrue(all(not list((root/k).iterdir()) for k in folders))
+            resource=root/folders[0]/"text.txt"
+            resource.write_bytes(b"artist")
+            generate(self.p,root)
+            self.assertEqual(resource.read_bytes(),b"artist")
+
     def test_reserve(self):
         reserve=[g for g in self.g if g.get("wave")=="mobilizeTW"]
         counts=Counter(self.zone[g["zone"]] for g in reserve)

@@ -128,4 +128,6 @@ def timeline(p):
         if g.get("waitLanding"):g["scriptOrder"]="首次登岛后解除待命，按目标序列行动。"
         elif g.get("regroup"):g["scriptOrder"]="本岛集结。按开局位置选择最近据点，被迫进入南投后停止。"
         elif w in RULES:g["scriptOrder"]=RULES[w]
+    from fleet_policy import describe
+    describe(p)
     return p

@@ -122,7 +122,7 @@ def extend(p):
         for _ in range(2 if n in HUBS else 1):
             i=1+sum(g.get("wave")=="mobilizeTW" for g in groups.values())
             g=add("TW-GD0",n,"mobilizeTW",code=f"TW-RES{i:02d}",name=f"{n}预备役守备第{i}旅")
-            g.update(ap=1,maxAP=1,morale=2,maxMorale=2,moveCost=2,role="守备")
+            g.update(ap=1,maxAP=1,morale=2,maxMorale=2,cohesion=1,maxCohesion=1,moveCost=2,role="守备")
             g["units"]=[row for row in g["units"] if "M60A3" not in row["unit"]]
     for k in family("JP-ARDB")+["JP-AM1"]:
         g=add(k,"日本海","japan")

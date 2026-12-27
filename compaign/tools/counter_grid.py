@@ -25,7 +25,8 @@ def stencil(zone, sites):
     return quality
 
 
-def generate(plan, guid, path):
+def generate(plan, guid, path, sectors=None):
+    forms_meta = []
     zones, pawns = [], []
     from strait_stage import MAINLAND
     from stage_events import UNITY_NATIVE
@@ -49,6 +50,7 @@ def generate(plan, guid, path):
             if g.get("rapidAir"):
                 forms.append(("_Rapid","transportPlane"))
             for suffix, kind in forms:
+                forms_meta.append((g,suffix,kind))
                 hull = kind == "fleet" and g.get("strategicHull") and not suffix
                 size = "Deck" if hull else {"fleet":"Ship", "air":"Plane", "helicopter":"Helo",
                                            "transportPlane":"Plane"}.get(kind,"Land")
@@ -61,6 +63,8 @@ def generate(plan, guid, path):
                 masks.append(str(watch))
                 key = ",".join(map(str,guid(g,suffix)))
                 pawns.append(f"{{{{{key}}},{size},{int(varied)}}},")
+    from fleet_policy import emit
+    metadata = emit(plan, forms_meta, sectors)
     path.write_text(
         f"static_assert(half=={HALF} && step=={STEP});\n"
         f"static constexpr unsigned openingSize={sum(g['arrival']=='start' for g in plan.get('groups', []))};\n"
@@ -70,4 +74,4 @@ def generate(plan, guid, path):
         "static constexpr bool onIsland[]={"+",".join(island+["0"])+"};\n"
         "static constexpr Board boards[]={\n" + "\n".join(zones) +
         "\n{} };\nstatic constexpr Piece pieces[]={\n" + "\n".join(pawns) +
-        "\n{} };\n",encoding="ascii")
+        "\n{} };\n"+metadata,encoding="ascii")

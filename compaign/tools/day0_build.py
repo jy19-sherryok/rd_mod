@@ -71,9 +71,9 @@ def pawn_guid(g,suffix=""):
     return uuid5(NAMESPACE_URL,name+suffix).bytes_le
 
 
-def counter_keys(plan):
+def counter_keys(plan, sectors=None):
     from counter_grid import generate
-    generate(plan, pawn_guid, ub.WORK/"day0_grid.inc")
+    generate(plan, pawn_guid, ub.WORK/"day0_grid.inc",sectors)
 
 
 def producer_sites(p):
@@ -227,6 +227,10 @@ def build(files, p, sectors):
         if g.get("rapidAir"): forms.append(("_Rapid",4249))
         for suffix,source in forms:
             m = mods(source)
+            if g.get("wave")=="mobilizeTW":
+                # Remove only the private reserve pawn's upgrade link. The donor
+                # and the wreck descriptor are shared with regular island troops.
+                m.pop("TransformToCadavre",None)
             if kind == "swim":
                 m.pop("DynamicCampaignTransformableModule")
                 m["BattleGroupOrderable"] = 133
@@ -380,6 +384,8 @@ def verify(files,p,sectors):
     assert len(set(ids))==len(ids)
     for g in groups.values():
         pawn = ex[entry(g)]
+        if g.get("wave")=="mobilizeTW":
+            assert "TransformToCadavre" not in dict(read(pawn)["Modules"])
         for k,fields in STATS.items():
             data = mod(pawn,k)
             for attr,(prop,_) in fields.items():

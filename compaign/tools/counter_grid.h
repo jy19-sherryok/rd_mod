@@ -10,6 +10,14 @@ constexpr int half=32, width=2*half+1, step=8500;
 enum Kind { Land,Helo,Plane,Ship,Deck };
 struct Piece { unsigned char guid[16]; Kind kind; bool varied; };
 struct Board { Pair center; char mask[width*width+1]; };
+enum Mode { Passive, Washington, Ford, America, Wasp, Wing, DeckWing, HeloWing };
+struct Area { const char* key; bool blocked,airport; };
+struct Link { int a,b; bool sea; };
+struct Mission {
+    Mode mode;
+    int leader,rest,rank,cost;
+    bool fighter,bomber,extra,hull,convoy,plane;
+};
 #if __has_include("../build/unfinished-business/day0_grid.inc")
 #include "../build/unfinished-business/day0_grid.inc"
 #else

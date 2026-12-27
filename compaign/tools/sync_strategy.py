@@ -82,8 +82,6 @@ def build():
         assert ub.sha(dst) == expected[name]
     save(before / "installed.json", expected)
     import day0_build
-    day0_build.counter_keys(plan)
-    subprocess.run([str(ub.ROOT / "compaign/tools/camera.cmd")], check=True)
     tier = ub.DIST / ub.TIER
     ub.check_unit_overlay(ub.DIST, next(iter(ub.SOURCES)), ub.UNITS)
     ndf, data, labels = (ub.Edat(tier / name) for name in ("NDF_Win.dat", "DataMap.dat", "ZZ_Win.dat"))
@@ -112,6 +110,8 @@ def build():
         original.get(scene.replace(ub.NEW.lower(), donor)), stock.get(dev.replace(ub.OLD.lower(), donor)),
         field, plan, sectors,
     )
+    day0_build.counter_keys(plan, sectors)
+    subprocess.run([str(ub.ROOT / "compaign/tools/camera.cmd")], check=True)
     index = spatial_index(original.get(spatial.replace(ub.NEW.lower(), ub.OLD.lower())),
                           design, ub.strategic_plan(plan)[1])
     patch(tier / "DataMap.dat", {scene: design, spatial: index})

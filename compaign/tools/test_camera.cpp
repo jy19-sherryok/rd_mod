@@ -2,6 +2,61 @@
 #include <cassert>
 #include "swim_policy.h"
 #include "stage_policy.h"
+#include "fleet_policy.h"
+#ifdef UB_FLEET
+static void testOrders() {
+    using namespace ub::ops;
+    Graph air{},sea{};
+    air.build(false);
+    sea.build(true);
+    int a=landmarks[Okinawa],b=landmarks[Iriomote],c=landmarks[NorthIsland];
+    int x=landmarks[East],y=landmarks[North];
+    Situation s;
+    Mission m{};
+    m.mode=Wing;m.fighter=true;m.cost=2;
+    auto go=[&](int ap=100,int follow=-1){return s.flight(m,a,a,follow,ap,1,air);};
+    s.zone[x].friendly=true;
+    s.zone[b].airport=true;
+    assert(!go().rebase && go().target==x);
+    s.zone[b].friendly=true;
+    assert(go().rebase && go().target==b);
+    assert(!go(2*air.distance[a][b]).rebase);
+    s.zone[x].enemy=true;
+    assert(!go().rebase && go().target==x);
+    s.zone[y].friendly=s.zone[y].enemy=true;
+    s.zone[y].rank=1;
+    assert(go().target==y);
+    s.zone[x].rank=2;
+    assert(go().target==x && go(100,c).target==c);
+    s.zone[a].friendly=s.zone[a].enemy=true;
+    assert(go().target==a);
+    s.zone[a].enemy=s.zone[x].enemy=s.zone[y].enemy=false;
+    m.bomber=true;
+    assert(!go().rebase && go().target==x);
+    s.zone[b].airport=false;
+    m.bomber=false;
+    int island=0;
+    while(island<zones && !(onIsland[island] && mapAreas[island].airport)) ++island;
+    assert(island<zones);
+    s.zone[island].friendly=s.zone[island].airport=true;
+    assert(!go().rebase);
+    m.extra=true;
+    assert(go().rebase && go().target==island);
+    m.mode=DeckWing;
+    assert(!go(100,b).rebase);
+    s.zone[a].enemy=true;
+    assert(go(100,b).target==a);
+    assert(s.naval(Washington,x,false,false,sea)==x);
+    assert(s.naval(Washington,x,true,false,sea)==landmarks[EastSea]);
+    assert(s.naval(Wasp,x,true,true,sea)==x && s.naval(Wasp,x,true,false,sea)==y);
+    assert(s.naval(Ford,x,true,false,sea)==landmarks[Strait]);
+    s.zone[y].convoy=s.zone[y].hull=true;
+    assert(s.naval(America,x,true,false,sea)==y && s.naval(Ford,x,true,false,sea)==y);
+    assert(s.naval(America,landmarks[GuamSea],true,false,sea)==x);
+    Rest r;
+    assert(!r.wait(b,c,1) && r.wait(b,b,2) && r.wait(b,b,2) && !r.wait(b,b,3));
+}
+#endif
 
 static void testGrid() {
     using namespace ub::grid;
@@ -84,6 +139,9 @@ static void testGrid() {
 
 int main() {
     testGrid();
+#ifdef UB_FLEET
+    testOrders();
+#endif
     using namespace ub;
     const unsigned unitModes[]={1,2,3};
     assert(landOnly(unitModes,1) && !landOnly(unitModes,2));

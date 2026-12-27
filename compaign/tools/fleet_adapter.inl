@@ -1,0 +1,229 @@
+// Single-player UB, 131545. Only act on a blue computer order queue with a red local player.
+namespace orders {
+using namespace ub::ops;
+using swim::Ptr;
+using swim::Id;
+struct Task {
+    unsigned id=~0u;
+    int position=-1,expected=-1;
+    Decision choice;
+    bool blue=false;
+};
+struct State {
+    Graph air{},sea{};
+    unsigned number[zones]{},day=~0u;
+    Task tasks[count]{};
+    Rest rest[count]{};
+    bool ready=false,captured=false,waspSeen=false,guam=false;
+    int polls=0;
+    int index(unsigned key) const {
+        for(int z=0;z<zones;++z) if(number[z]==key) return z;
+        return -1;
+    }
+    int location(Id id) const {
+        if(*id==~0u || !reinterpret_cast<unity::Object>(0xb006d0)(id)) return -1;
+        auto pos=swim::controller(id,0x54);
+        return pos ? index(field<unsigned>(pos,0x3c)) : -1;
+    }
+    bool init() {
+        auto manager=*reinterpret_cast<Ptr*>(0x201eca0);
+        auto local=*reinterpret_cast<Ptr*>(0x201d318);
+        if(!manager || !local) return false;
+        unsigned team=field<unsigned>(local,0x24);
+        if(!reinterpret_cast<unity::Object>(0xb006d0)(&team) ||
+            reinterpret_cast<unity::Side>(0xd7bbf0)(&team)!=1) return false;
+        for(int z=0;z<zones;++z) {
+            unsigned name=0;
+            reinterpret_cast<void(__thiscall*)(unsigned*,const char*)>(0x4e6b00)(&name,mapAreas[z].key);
+            auto area=reinterpret_cast<Ptr(__thiscall*)(Ptr,unsigned*)>(0xb6da10)(manager,&name);
+            reinterpret_cast<void(__thiscall*)(unsigned*)>(0x4f9270)(&name);
+            if(!area || swim::sector(field<unsigned>(area,8))!=area) return false;
+            number[z]=field<unsigned>(area,8);
+        }
+        air.build(false);
+        sea.build(true);
+        ready=true;
+        return true;
+    }
+    bool base(int z) const {
+        if(!mapAreas[z].airport) return false;
+        Ptr area=swim::sector(number[z]);
+        return area && reinterpret_cast<unsigned(__thiscall*)(Ptr)>(0xd63f80)(area)==0 &&
+            reinterpret_cast<bool(__thiscall*)(Ptr,unsigned,unsigned)>(0xd6db80)(area,2,0);
+    }
+    bool survey(Situation& board) {
+        struct Table { Ptr* data; unsigned count; } table{};
+        auto registry=*reinterpret_cast<Ptr*>(0x201e6a0);
+        if(!registry) return false;
+        auto c=reinterpret_cast<Ptr*>(0x2028324)[field<unsigned>(registry,0x48)];
+        if(!c) return false;
+        using Read=void(__thiscall*)(Ptr,Table*,void*);
+        field<Read>(field<Ptr>(c,0),0x3c)(c,&table,nullptr);
+        if(!table.data || table.count>65536) return false;
+        for(auto& t:tasks) t=Task{};
+        for(unsigned j=0;j<table.count;++j) {
+            if(!table.data[j]) continue;
+            unsigned id=field<unsigned>(table.data[j],8);
+            if((id&65535)!=j) continue;
+            int z=location(&id);
+            if(z<0) continue;
+            int i=pieceFor(&id);
+            if(i<0) continue;
+            auto& m=missions[i];
+            auto& t=tasks[i];
+            auto side=reinterpret_cast<unity::Side>(0xd7b110)(&id);
+            t.id=id;
+            t.position=z;
+            t.blue=side==0;
+            if(m.plane) continue; // Overflight is neither a garrison nor a land/sea contest.
+            auto& a=board.zone[z];
+            if(t.blue) {
+                a.friendly=true;
+                a.rank=std::max(a.rank,m.rank);
+                a.convoy|=m.convoy;
+            } else if(side==1) {
+                a.enemy=true;
+                a.hull|=m.hull;
+            }
+        }
+        for(int z=0;z<zones;++z) {
+            Ptr area=swim::sector(number[z]);
+            if(!area) return false;
+            if(onIsland[z] && reinterpret_cast<unsigned(__thiscall*)(Ptr)>(0xd63f80)(area)==1)
+                captured=true;
+            auto& a=board.zone[z];
+            a.airport=a.friendly && base(z);
+            for(int k=0;k<zones;++k) if(board.zone[k].enemy)
+                a.front=std::min(a.front,air.distance[k][z]);
+        }
+        return true;
+    }
+    void plan(unsigned turn) {
+        if(!ready && !init()) return;
+        Situation board;
+        if(!survey(board)) return;
+        day=turn;
+        polls=0;
+        int planned=0,relocate=0;
+        for(int i=0;i<count;++i) {
+            auto& t=tasks[i];
+            auto& m=missions[i];
+            if(!t.blue) continue;
+            rest[i].wait(m.rest,t.position,day);
+            if(m.mode==Passive || m.mode==HeloWing) continue;
+            if(m.mode==Wasp && !waspSeen) {
+                guam=t.position==landmarks[GuamSea] || t.position==landmarks[Guam];
+                waspSeen=true;
+            }
+            if(m.mode==Wing || m.mode==DeckWing) {
+                Ptr ap=swim::controller(&t.id,0x3c),order=swim::controller(&t.id,0x12c);
+                if(!ap || !order || !field<Ptr>(order,4)) continue;
+                int leader=m.leader>=0 && tasks[m.leader].blue ? tasks[m.leader].position : -1;
+                Ptr assignment=swim::controller(&t.id,0x20);
+                int home=assignment ? location(&field<unsigned>(assignment,0x14)) : -1;
+                if(m.mode==DeckWing) home=leader;
+                if(home<0) home=t.position;
+                int fee=field<int>(field<Ptr>(order,4),0x68);
+                t.choice=board.flight(m,t.position,home,leader,field<int>(ap,0x14),fee,air);
+            } else {
+                t.choice={board.naval(m.mode,t.position,captured,guam,sea)};
+            }
+            if(t.choice.target==t.position && !t.choice.rebase) t.choice={};
+            if(t.choice.target>=0) ++planned;
+            if(t.choice.rebase) ++relocate;
+        }
+        api->log("UB blue turn %u objectives %d relocations %d foothold %d",day,planned,relocate,int(captured));
+    }
+};
+State state;
+unsigned turn() {
+    auto sim=*reinterpret_cast<Ptr*>(0x201ec94);
+    return sim ? field<unsigned>(sim,0x28) : ~0u;
+}
+bool resting(int i,Id id) {
+    int dest=missions[i].rest;
+    return dest>=0 && state.ready && state.rest[i].wait(dest,state.location(id),turn());
+}
+// Same MOVE / ASSIGNMENT constructor, legality check, message and cleanup as native AI.
+// A rejected move never submits an order. AP and home links belong to the engine.
+bool submit(Id id,Ptr control,unsigned from,unsigned to,bool assign) {
+    auto modes=swim::controller(id,0xf8);
+    auto types=*reinterpret_cast<Ptr*>(0x203af20);
+    if(!types || !modes || !field<Ptr>(modes,4)) return false;
+    alignas(8) unsigned char command[0x50]{};
+    using Make=void(__thiscall*)(Ptr,Id,unsigned,unsigned,unsigned,unsigned,unsigned,unsigned,unsigned,unsigned,unsigned);
+    reinterpret_cast<Make>(0xa88880)(command,id,field<unsigned>(types,assign ? 0xac : 0x90),
+        from,to,0,1,0,0,0,~0u);
+    using Check=bool(__thiscall*)(Ptr,Ptr,Ptr,unsigned);
+    bool valid=reinterpret_cast<Check>(0xc3e0e0)(control,command,field<Ptr>(modes,4)+0x58,0);
+    if(valid) reinterpret_cast<void(__cdecl*)(Ptr)>(0xcfc0a0)(command);
+    if(field<unsigned>(command,0x40))
+        reinterpret_cast<void(__cdecl*)(unsigned,Ptr)>(0x528b40)(0,field<Ptr>(command,0x48));
+    reinterpret_cast<void(__thiscall*)(Ptr)>(0x9748a0)(command+4);
+    reinterpret_cast<void(__thiscall*)(Ptr)>(0x4dc2c0)(command);
+    return valid;
+}
+bool advance(int i) {
+    auto& t=state.tasks[i];
+    int goal=t.choice.target;
+    if(goal<0) return false;
+    int here=state.location(&t.id);
+    if(here<0 || unity::player(&t.id)) return false;
+    auto control=swim::controller(&t.id,0x12c);
+    auto points=swim::controller(&t.id,0x3c);
+    if(!control || !points || !field<Ptr>(control,4)) return false;
+    auto current=reinterpret_cast<unsigned(__thiscall*)(Ptr)>(0xc3d2b0)(control);
+    if(t.expected>=0 && here!=t.expected) return true;
+    if(current!=state.number[here]) return true;
+    bool assign=goal==here;
+    auto& m=missions[i];
+    if(assign) {
+        if(!t.choice.rebase || m.mode!=Wing || m.bomber || !state.base(goal)) return false;
+        bool manned=false;
+        for(int j=0;j<count && !manned;++j) {
+            auto& g=state.tasks[j];
+            if(g.blue && !missions[j].plane && g.position==goal &&
+               state.location(&g.id)==goal && !unity::player(&g.id)) manned=true;
+        }
+        if(!manned) return false;
+    } else if(field<int>(points,0x14)<m.cost) return false;
+    int next=(m.plane ? state.air : state.sea).next[here][goal];
+    if(next<0) return false;
+    bool valid=submit(&t.id,control,current,state.number[next],assign);
+    if(assign || !valid || !m.plane)
+        api->log("UB AI day %u form %d %s %d -> %d aim %d valid %d",state.day,i,
+            assign ? "assign" : "move",here,next,goal,int(valid));
+    if(!valid || assign) return false;
+    t.expected=next;
+    return next!=goal || t.choice.rebase;
+}
+void __fastcall update(Ptr queue,void*) {
+    auto original=reinterpret_cast<void(__thiscall*)(Ptr)>(0xfb3200);
+    if(active && field<unsigned>(queue,0x10)==0 && grid::unitySector[0]) {
+        auto day=turn();
+        unsigned n=field<unsigned>(queue,0xc);
+        if(n && day!=~0u && day!=state.day) state.plan(day);
+        if(day==state.day && day!=~0u && state.polls<120) {
+            ++state.polls;
+            for(int i=0;i<count;++i) if(!advance(i)) state.tasks[i].choice={};
+        }
+    }
+    // Never stall the queue or replace the engine's end-turn action.
+    original(queue);
+}
+void __fastcall execute(Ptr queue,void*,Id pawn,Id target,Ptr action) {
+    if(active && grid::unitySector[0] && field<unsigned>(queue,0x10)==0 && state.ready &&
+       state.day==turn() && pawn && *pawn!=~0u && reinterpret_cast<unity::Object>(0xb006d0)(pawn)) {
+        auto types=*reinterpret_cast<Ptr*>(0x203af20);
+        int i=pieceFor(pawn);
+        if(types && i>=0 && !unity::player(pawn)) {
+            auto type=field<unsigned>(action,8);
+            bool move=type==field<unsigned>(types,0x90);
+            bool assign=type==field<unsigned>(types,0xac);
+            if((move || assign) && missions[i].mode!=Passive) return;
+            if((move || type==field<unsigned>(types,0xb0)) && resting(i,pawn)) return;
+        }
+    }
+    reinterpret_cast<void(__thiscall*)(Ptr,Id,Id,Ptr)>(0xfd8ce0)(queue,pawn,target,action);
+}
+}
