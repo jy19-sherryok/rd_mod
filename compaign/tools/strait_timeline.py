@@ -1,6 +1,7 @@
 """Project the campaign script into the editor's event and AI timelines."""
 from day0_build import entry, symbol
 from strait_stage import TEXT, ALERT
+from strait_endings import EPILOGUE, EXPAND, CLOCK, FAIL14, LOSS, RESULTS, objectives
 
 RULES = {
     "northernAir":"红方控制日本方向并关闭日军出生点，浙江开放北部战区空军",
@@ -36,7 +37,7 @@ RULES = {
     "armorH":"第10日，基隆已红且花莲未转红",
     "armorO":"第10日，基隆与花莲均已转红",
 }
-NOTICE = dict(late2="第3日开始仍未完成双岛目标", late10="第11日开始仍未完成台北目标",
+NOTICE = dict(expand=EXPAND, evacEnd=EPILOGUE,
     phase=RULES["mobilizeTW"],landing="首次登岛或控制本岛地块",south=RULES["south"],
     flight=RULES["escape"],detour=RULES["detour"],stay="台北四邻任一转红且东线已封",
     escaped="撤离直升机抵达冲绳或经兰屿抵达关岛，记录成功",
@@ -52,6 +53,7 @@ PHASE={"airborneCab","assaultConvoy","taipeiSupport","japan","stryker","strykerA
 
 def timeline(p):
     import stage_events
+    objectives(p)
     from strait_revision import DAYS, GUAM
     gs={g["id"]:g for g in p["groups"]}
     names={entry(g):g for g in gs.values()}
@@ -64,7 +66,7 @@ def timeline(p):
           and not e["id"].startswith("unlock-buy-CN-CVA1-")]
     def add(rule,action,*,g=None,zone=None,turn=0,offer=None,watch=None,msg="",phase=False):
         loc=zones[zone] if zone else g["zone"] if g else zones["台北"]
-        title={"spawn":"出场","unlock":"开放","lock":"关闭","message":"通报"}[action]
+        title={"spawn":"出场","unlock":"开放","lock":"关闭","message":"通报","settle":"结算","check":"判定"}[action]
         notes=rule
         if phase:notes="金门、澎湖解锁阶段2后生效。"+rule
         if g and action=="spawn":
@@ -88,7 +90,7 @@ def timeline(p):
     for node,(cls,data) in graph.rows.items():
         if cls.endswith(".DynamicCampaignDialogLine") and data["Line"] in messages:
             k=messages[data["Line"]]
-            add(NOTICE[k],"message",turn=dict(late2=3,late10=11,day2=2,day5=5,day6=6,armor=10).get(k,0),
+            add(NOTICE[k],"message",turn=dict(day2=2,day5=5,day6=6,armor=10).get(k,0),
                 msg=TEXT[k][1],phase=k in "landing south flight detour stay escaped peace armed unity md1 mobilize final".split())
         if cls==stage_events.SPAWN:
             g=names[data["PawnName"]]
@@ -122,6 +124,14 @@ def timeline(p):
             rule=gs[watch]["name"]+"到场" if watch else RULES[w]
             if w in ("fallback","recover") and g["origin"]=="CN-AF-X":rule="美舰损失解锁后，"+rule
             add(rule,action,g=g,turn=DAYS.get(w,0),offer=o,watch=watch,phase=w in PHASE)
+    for rule,turn in [(LOSS,0),(FAIL14,14),(CLOCK,21)]:
+        add(rule,"check",turn=turn)
+    for cls,data in graph.rows.values():
+        if "VictoryType" not in data:continue
+        rating=data["VictoryType"].split(".")[-1]
+        title,note=RESULTS[rating]
+        add(title+" "+rating,"settle",turn=0 if rating.startswith("Total") else 21)
+        rows[-1].update(scriptRule=note,notes=note,rating=rating)
     p["events"]=rows
     for g in gs.values():
         w=g.get("wave")

@@ -598,6 +598,8 @@ def check(doc):
                     "message",
                     "win",
                     "lose",
+                    "settle",
+                    "check",
                     "unlock",
                     "lock",
                 ),

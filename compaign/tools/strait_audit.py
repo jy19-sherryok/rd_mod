@@ -64,15 +64,31 @@ def inventory(folder):
     labels=ub.Edat(folder/ub.TIER/"ZZ_Win.dat")
     paths=[k for k in labels.entries if ub.NEW.lower() in k and k.endswith("effetmap.xyz")]
     assert len(paths)==2
+    from strait_endings import RESULTS
     sets=[]
     for path in paths:
         rows=korea_events.descriptors(labels.get(path))
+        assert rows["IR_1"]["EndGameEnabled_VictoryEvent"]=="True"
+        assert rows["IR_UBVerdict"]["NbExecutions"]==1
+        assert Counter(r["VictoryType"].split(".")[-1] for r in rows.values()
+                       if "VictoryType" in r)==Counter(RESULTS.keys())
+        assert Counter(r["NewPrimaryObjective"] for r in rows.values() if r.get("NewPrimaryObjective")
+                       )=={"UB_KP":2,"UB_TPE":1,"UB_D21":5}
+        ends=[]
+        for r in rows.values():
+            steps=r.get("SubActions",[])
+            if len(steps)!=3 or rows[steps[1]]["type"]!="DescriptorWaitPlayerEndTurn":continue
+            assert rows[steps[1]]["Allegiance"].endswith("SpecialAllegiance.Otan")
+            date=rows[rows[steps[0]]["Condition"]]
+            ends.append(rows[date["Operator"]]["Value"])
+        assert sorted(ends)==[14,21]
         spawned={v["PawnName"] for v in rows.values() if v["type"]=="DescriptorDynamicCampaignSpawn"}
         unlocked={v["BattleGroupName"] for v in rows.values() if v["type"]=="DynamicCampaignUnlockPurchasableBattleGroup"}
         assert all(exports[k] in produced for k in unlocked)
         assert unlocked|spawned==reserve
         sets.append((spawned,unlocked))
     assert sets[0]==sets[1]
+    print("Both scripts: 3 opening objectives, 5 extra objectives, 14/21 AI turn ends, 6 outcomes")
     present={g["origin"] for g in groups.values() if entry(g) in initial|spawned|unlocked}
     assert present<=templates.keys()
     unused=[t for k,t in templates.items() if k not in present]

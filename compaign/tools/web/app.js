@@ -748,7 +748,7 @@ function inspector() {
         ? (o.side === "red" ? "红 · " : "蓝 · ") +
           (o.arrival === "start" ? find("zones", o.zone).name : "预备")
         : tab === "events"
-          ? actions[o.action]
+          ? ({ settle: "战役结算", check: "结算判定" }[o.action] || actions[o.action])
           : o.kind === "main"
             ? "主线"
             : "支线";

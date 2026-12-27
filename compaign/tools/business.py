@@ -448,7 +448,7 @@ def branch(member):
     return emit(b)
 
 
-def launch_script(data):
+def launch_script(data, *, victory_events=False):
     """Recompose a short straight-line module against the local game's symbol tables."""
     raw = zlib.decompress(data[28:])
     size = u32(raw, 18)
@@ -463,8 +463,8 @@ def launch_script(data):
         [
             code[:156],  # imports
             code[5811:5841],
-            false,
-            code[5844:5850],  # four automatic endings off
+            code[5841:5844] if victory_events else false,
+            code[5844:5850],  # max turn, no units and points remain disabled
             code[12867:13053],  # player Pacte / AI Otan
             code[9045:9105],  # two wait-for-end-turn actions
             code[22302:22320],

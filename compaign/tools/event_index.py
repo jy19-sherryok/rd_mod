@@ -5,6 +5,7 @@ import json
 import re
 
 from fleet_policy import ORDERS, FREE, RANK
+from strait_endings import RESULTS, EPILOGUE, EXPAND, CLOCK, FAIL14, LOSS
 from campaign_editor import SAVE, atomic
 
 ROOT = Path(__file__).resolve().parents[1] / "events"
@@ -34,6 +35,8 @@ def render(p):
     lines = ["海峡战役　事件与素材目录", "",
              "同一条件的消息、购买开关和增援共用一个目录，互斥分支分别列出。目录为空时表示尚未配置素材。",
              "编号对应素材文件夹。方括号内是编辑器动作编号。末尾另列观察条件和回合行动规则。",
+             "开局控制金门、澎湖，台北限第14日结束。台北首次转红后追加冲绳、花莲、高雄、西表、宫古，期限第21日结束。",
+             "结算独立于阶段二。大陆任一陆区转蓝立即全败。第14日结束未控制台北也全败。仅检查在场美军航母，不含两栖攻击舰。",
              "开局即记录侦获、台舰损失、登岛和首次夺地。阶段二剧情在同时控制金门、澎湖后放行。",
              "台北四邻为淡水河口、基隆、新北东和新北西。东线为 TAIWAN EAST，北侧为 TAIWAN NORTH 和 TAIWAN NORTH 2。",
              f"剧情条件 {len(grouped)} 组，编辑器动作 {len(p['events'])} 项，补充条件与行动 {len(EXTRA)} 组。", ""]
@@ -48,6 +51,8 @@ def render(p):
             lines.append("  动员旅按凝聚力1／1出场，未配置战略残骸。")
         for e in events:
             detail = e["name"]
+            if e["action"]=="settle":
+                detail+="　"+e["scriptRule"]
             if "offer" in e:
                 detail += "　" + "、".join(zones[z] for z in offers[e["offer"]]["zones"])
             elif e["action"]=="spawn":
@@ -76,8 +81,12 @@ def generate(p, root=ROOT):
 # Persistent codes. Append new rules without reassigning artists' directories.
 IDS = {
     "开局": "E001",
-    "第3日开始仍未完成双岛目标": "E002",
-    "第11日开始仍未完成台北目标": "E003",
+    EXPAND: "E069",
+    LOSS: "E070",
+    FAIL14: "E071",
+    CLOCK: "E072",
+    EPILOGUE: "E073",
+    **{title+" "+key:"V%02d"%i for i,(key,(title,_)) in enumerate(RESULTS.items(),1)},
     "山东舰编队到场": "E004",
     "076型两栖攻击舰编队到场": "E005",
     "004型航空母舰编队到场": "E006",

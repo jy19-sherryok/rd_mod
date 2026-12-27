@@ -128,12 +128,11 @@ class StageTests(unittest.TestCase):
                     spawn[node["PawnName"],names[node["SectorName"]]]+=1
                 if t.startswith("Condition"): self.assertIn(k,initialized)
                 if t=="DynamicCampaignUnlockPurchasableBattleGroup":unlock.append(node["BattleGroupName"])
-                self.assertNotEqual(t,"DynamicCampaignSetVictoryOrDefeatForGivenAllegiance")
             self.assertEqual(spawn,expected)
             self.assertEqual(Counter(unlock),expected_unlocks+Counter(replacements))
             self.assertEqual([o["Value"] for o in rows.values()
                               if o["type"]=="OperatorIntegerCompare" and o["Value"]>1],
-                             {2:[3,11,2,5,6,7,10],1:[3,11,2,5,6,10]}.get(self.p.get("fixedNodes"),[3,11]))
+                             {2:[14,21,2,5,6,7,10],1:[14,21,2,5,6,10]}.get(self.p.get("fixedNodes"),[14,21]))
             mass=[day0_build.entry(g) for g in self.g if g.get("wave")=="mass"]
             runs=[r for r in rows.values() if r["type"]=="DescriptorSequential"
                   and len(r["SubActions"])==len(mass)*2-1]
@@ -344,6 +343,102 @@ class StageTests(unittest.TestCase):
             self.assertEqual(direct_wait("US-AB101-LOG","PawnName")[0],direct_wait("US-AB101-B1","PawnName")[0])
             self.assertEqual(direct_wait("CN-LHA76-UCAV")[0]["Pawn"],"UB_D0_d0_CN_LHD76")
 
+    def test_endings(self):
+        from strait_endings import COAST, FLEET, OUTER, RESULTS, TARGETS
+        dates={self.zone[o["zone"]]:o["deadline"] for o in self.p["objectives"]}
+        self.assertEqual(dates,{"金门":0,"澎湖":0,"台北":14,**dict.fromkeys(TARGETS,21)})
+        self.assertEqual({v["rating"] for v in self.p["events"] if v["action"]=="settle"},set(RESULTS))
+        self.assertEqual(set(COAST),{z["name"] for z in self.p["zones"] if z["terrain"]=="land"
+                                     and z["side"]=="red"})
+        carriers=[day0_build.entry(g) for g in self.g if g["origin"] in FLEET]
+        self.assertEqual(len(carriers),6)
+        for rows in self.versions:
+            tags=dict(zip(rows["ER_537"]["TagList"],self.sectors))
+            start=rows["IR_536"]["SubActions"]
+            self.assertEqual({tags[rows[k]["Sector"]]:rows[k]["NewPrimaryObjective"]
+                              for k in start if "Sector" in rows[k]},
+                             {"台北":"UB_TPE","金门":"UB_KP","澎湖":"UB_KP"})
+            parallel=rows[start[-1]]["SubActions"]
+            self.assertIn("IR_UBVerdict",parallel)
+            self.assertEqual(rows["IR_UBVerdict"]["NbExecutions"],1)
+            wait,tree=rows["IR_UBVerdict"]["SubActions"]
+            close={}
+            for node in parallel:
+                steps=rows[node].get("SubActions",[])
+                if len(steps)==3 and rows[steps[1]]["type"]=="DescriptorWaitPlayerEndTurn":
+                    self.assertTrue(rows[steps[1]]["Allegiance"].endswith("SpecialAllegiance.Otan"))
+                    date=rows[rows[steps[0]]["Condition"]]
+                    self.assertEqual(date["type"],"ConditionDynamicCampaignCurrentTurn")
+                    close[rows[date["Operator"]]["Value"]]=steps[2]
+                if any(rows[k].get("NewPrimaryObjective")=="UB_D21" for k in steps):
+                    self.assertEqual(tags[rows[rows[steps[0]]["Condition"]]["Sectors"][0]],"台北")
+                    self.assertCountEqual([tags[rows[k]["Sector"]] for k in steps
+                                           if rows[k].get("NewPrimaryObjective")=="UB_D21"],TARGETS)
+            self.assertEqual(set(close),{14,21})
+            self.assertEqual(sum(r.get("NewPrimaryObjective")=="UB_D21" for r in rows.values()),5)
+            self.assertEqual(rows["IR_1"]["EndGameEnabled_VictoryEvent"],"True")
+            self.assertCountEqual([v["VictoryType"].split(".")[-1] for v in rows.values()
+                                   if "VictoryType" in v],RESULTS.keys())
+
+            def resolve(red,blue=(),ships=(),day=0,escape=False):
+                flags=set()
+                def condition(k):
+                    r=rows[k]
+                    t=r["type"]
+                    if t=="ConditionVariableInteger":return r["Variable"] in flags
+                    if t=="ConditionDynamicCampaignIsSectorControlledByAllegiance":
+                        area=tags[r["Sectors"][0]]
+                        return area in (red if r["Allegiance"]==stage_events.PACT else blue)
+                    if t=="ConditionIsPawnOnMap":return r["Pawn"] in ships
+                    if t=="ConditionIsPawnInSector":return escape
+                    parts=(condition(a) for a in r["SousConditions"])
+                    if t=="ConditionNone":return not any(parts)
+                    if t=="ConditionAnd":return all(parts)
+                    self.assertEqual(t,"ConditionOr")
+                    return any(parts)
+                def branch(key):
+                    r=rows[key]
+                    while r["type"]=="DescriptorIfThenElse":
+                        key=r["EffetIfTrue" if condition(r["Condition"]) else "EffetIfFalse"]
+                        if key=="None":return None
+                        r=rows[key]
+                    return r
+                if day in close:
+                    mark=branch(close[day])
+                    if mark:flags.add(mark["Variable1"])
+                if not condition(rows[wait]["Condition"]):return None
+                end=branch(tree)
+                self.assertEqual(end["type"]=="DynamicCampaignPostDialog",escape)
+                if escape:
+                    self.assertEqual(rows[end["DialogLines"][0]]["Line"],stage_events.text_id("evacEnd"))
+                    end=rows[end["Action0"]]
+                self.assertEqual(end["Allegiance"],stage_events.PACT)
+                return end["VictoryType"].split(".")[-1]
+
+            core=set(MAINLAND+["绿岛","兰屿"])
+            complete=core.union(OUTER)
+            self.assertIsNone(resolve(set(),day=13))
+            self.assertIsNone(resolve({"台北"},day=14))
+            self.assertIsNone(resolve(set(),day=15))
+            self.assertEqual(resolve(set(),day=14),"TotalDefeat")
+            self.assertEqual(resolve(set(),day=21),"MajorDefeat")
+            for area in COAST:
+                self.assertEqual(resolve(complete,blue={area}),"TotalDefeat")
+            for area in core-{"台北"}:
+                self.assertEqual(resolve(complete-{area},day=21),"Draw")
+            for area in OUTER:
+                self.assertIsNone(resolve(complete-{area}))
+                self.assertEqual(resolve(complete-{area},day=21),"MinorVictory")
+            for ship in carriers:
+                self.assertIsNone(resolve(complete,ships={ship}))
+                self.assertEqual(resolve(complete,ships={ship},day=21),"MajorVictory")
+            amph={day0_build.entry(g) for g in self.g if g["origin"] in ("US-LHA6","US-LHD1")}
+            self.assertEqual(resolve(complete,ships=amph),"TotalVictory")
+            for red,day,ships,expected in [(set(),14,[],"TotalDefeat"),(set(),21,[],"MajorDefeat"),
+                    ({"台北"},21,[],"Draw"),(core,21,[],"MinorVictory"),
+                    (complete,21,carriers,"MajorVictory"),(complete,0,[],"TotalVictory")]:
+                self.assertEqual(resolve(red,day=day,ships=ships,escape=True),expected)
+
     def test_text(self):
         for lang,index in (("tc",1),("us",0)):
             def strings(suffix):
@@ -355,4 +450,5 @@ class StageTests(unittest.TestCase):
             battle=strings(r"\battlegroup.dic")
             for name,pair in OBJECTIVES.items():
                 self.assertEqual(battle[bytes.fromhex(korea_guide.token(name))].decode("utf-16le"),pair[index])
-            self.assertIn("10",strings(r"localisation\maps.dic")[ub.TOKENS["Length"]].decode("utf-16le"))
+            from strait_endings import MENU
+            self.assertEqual(strings(r"localisation\maps.dic")[ub.TOKENS["Length"]].decode("utf-16le"),MENU[index])

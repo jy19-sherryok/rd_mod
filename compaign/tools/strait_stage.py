@@ -4,13 +4,15 @@ from collections import deque
 
 MAINLAND = "淡水河口 新北东 新北西 台北 基隆 桃园 新竹 苗栗 台中 彰化 南投 云林 嘉义 台南 高雄 屏东 宜兰 花莲 台东".split()
 HUBS = "台北 新北西 新北东 基隆 桃园 新竹 台中 台南 高雄 花莲".split()
-ALERT = ("DAY 0 | Secure Kinmen and Penghu by the end of Day 2. Check available reinforcements.",
-         "開局警報　請於第 2 日結束前控制金門與澎湖。請確認增援名單與出場區。")
+ALERT = ("DAY 0 | Control Kinmen and Penghu. Hold Taipei at the end of Day 14 or lose the campaign. Losing mainland territory means immediate defeat.",
+         "開局警報　控制金門與澎湖。第14日結束時若未控制台北，或任何時刻大陸陸區失守，戰役即告完全失敗。")
 TEXT = {
-    "late2": ("Day 2 has ended. The island objectives remain in effect.", "第 2 日已結束。金門、澎湖任務仍然有效。"),
-    "late10": ("Day 10 has ended. The Taipei objective remains in effect.", "第 10 日已結束。台北任務仍然有效。"),
-    "phase": ("Kinmen and Penghu secured. Reserves are mobilizing. Take Taipei by the end of Day 10. Encircling the city may secure a peaceful handover.",
-              "金門、澎湖已控制。台灣本島動員後備部隊。請於第 10 日結束前控制台北。可考慮包圍台北，爭取和平解放。"),
+    "expand": ("Taipei secured. Control Okinawa, Hualien, Kaohsiung, Iriomote and Miyako by the end of Day 21.",
+               "台北已控制。追加任務：第21日結束前控制沖繩、花蓮、高雄、西表與宮古島。"),
+    "evacEnd": ("Final report: Taipei's leadership reached safety aboard the evacuation flight. The campaign result is unchanged.",
+                "戰役終報　台北高層已搭乘救援直升機撤離，抵達境外目的地。出逃成功不改變戰役評級。"),
+    "phase": ("Kinmen and Penghu secured. Reserves are mobilizing. Encircling Taipei may secure a peaceful handover.",
+              "金門、澎湖已控制。台灣本島動員後備部隊。可考慮包圍台北，爭取和平接管。"),
     "landing": ("Landing confirmed. Japan may intervene tomorrow. US Marines are ordered to Keelung and 1st Armored to Tamsui.",
                 "首批部隊已登島。日本可能於明日介入。美軍陸戰三師目標基隆，第一裝甲師目標淡水河口。"),
     "south": ("US presence exceeds estimates. 74th Group Army, southern air and naval forces and Type 076 are available.",
@@ -36,8 +38,9 @@ TEXT = {
     "stealth": ("F-22 and F-35 reinforcements authorized in Hawaii and Okinawa.", "美軍 F-22 和 F-35 增援，夏威夷、沖繩方向兵力增加。"),
     "loss": ("US fleet loss confirmed. Additional US fighters inbound. Trials detachment available at Xiamen.", "確認美軍大型艦隊損失，美軍戰機增援。遠程試訓分隊於廈門開放購買。"),
 }
-OBJECTIVES = {"UB_KP":("Secure Kinmen and Penghu by Day 2","第 2 日結束前控制金門與澎湖"),
-              "UB_TPE":("Secure Taipei by Day 10","第 10 日結束前控制台北")}
+OBJECTIVES = {"UB_KP":("Control","控制"),
+              "UB_TPE":("Control by Day 14","第14日結束前控制"),
+              "UB_D21":("Control by Day 21","第21日結束前控制")}
 
 
 def extend(p):
@@ -53,12 +56,8 @@ def extend(p):
     for e in p["events"]:
         if e["id"]=="d0Alert":
             e["message"]=ALERT[1]
-    for key,name,where,day,req in [
-            ("islands","第2日结束前控制金门、澎湖",["金门","澎湖"],2,""),
-            ("capital","第10日结束前控制台北",["台北"],10,"islands")]:
-        p["objectives"].append(dict(id=key,name=name,kind="main",parent=req,requires="",side="red",
-            when="control",zone=zones[where[0]],zones=[zones[z] for z in where],deadline=day,
-            turn=0,threshold=0,result="none",reward=0))
+    from strait_endings import objectives
+    objectives(p)
     def route(g,*places):
         g["ai"]["targets"]=[dict(kind="zone",ref=zones[n]) for n in places]
     def add(key,zone,wave,*,code=None,buy=False,carrier=None,name=None,places=()):

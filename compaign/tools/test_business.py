@@ -888,12 +888,16 @@ class CampaignTests(unittest.TestCase):
             self.assertEqual(len(raw), int.from_bytes(data[8:12], "big"))
             code = raw[22 : 22 + ub.u32(raw, 18)]
             self.assertIn(struct.pack("<BH", 105, 416), code)  # DescriptorLoadingDone
-            self.assertEqual(code.count(struct.pack("<BH", 105, 278)), 2)
-            for arg in range(586, 590):
-                self.assertIn(
-                    bytes([100]) + arg.to_bytes(2, "little") + bytes([101, 168, 0]),
-                    code,
-                )
+            from korea_events import descriptors
+            rows=descriptors(data)
+            phase=self.plan.get("straitStage")==2
+            waits=[v["Allegiance"].split(".")[-1] for v in rows.values()
+                   if v["type"]=="DescriptorWaitPlayerEndTurn"]
+            self.assertCountEqual(waits,["CurrentPlayer"]*2 + (["Otan"]*2 if phase else []))
+            rules=rows["IR_1"]
+            for name in ("MaxTurn","NoUnit","PointLimit"):
+                self.assertEqual(rules["EndGameEnabled_"+name],"False")
+            self.assertEqual(rules["EndGameEnabled_VictoryEvent"],str(phase))
 
 
 if __name__ == "__main__":

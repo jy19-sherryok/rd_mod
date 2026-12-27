@@ -98,8 +98,8 @@ class Graph:
             self.cache[ident]=self.node((COND if kind in ("And","Or","None") else DC)+"Condition"+kind,**fields)
         return self.cache[ident]
 
-    def control(self,z):
-        return self.test("DynamicCampaignIsSectorControlledByAllegiance",Allegiance=PACT,
+    def control(self,z,side=PACT):
+        return self.test("DynamicCampaignIsSectorControlledByAllegiance",Allegiance=side,
                          SectorId=0,Sectors=[self.tags[z]])
 
     def take(self,z):
@@ -146,10 +146,10 @@ class Graph:
         return query,self.node(DESC+"DescriptorModifieVariableInteger",Variable1=var,Variable2=NULL,
                                ModificationType=0,Value=1)
 
-    def say(self,k):
-        line=self.node(DC+"DynamicCampaignDialogLine",Line=text_id(k),out="IR_2" if k=="open" else None)
+    def say(self,k,*,line=None,then=NULL):
+        line=line or self.node(DC+"DynamicCampaignDialogLine",Line=text_id(k),out="IR_2" if k=="open" else None)
         return self.node(DC+"DynamicCampaignPostDialog",out="IR_227" if k=="open" else None,
-            DialogLines=[line],Allegiance=PACT,Action0=NULL,Action1=NULL,Button1Text=BUTTON,
+            DialogLines=[line],Allegiance=PACT,Action0=then,Action1=NULL,Button1Text=BUTTON,
             Button1Hint=1123058188016010542,Button2Hint=323247914315893017,Button2Text=1129702914232274289,
             GrandPortrait="",GrandPortraitGauche="",PetitPortrait="")
 
@@ -164,7 +164,7 @@ class Graph:
         return node
 
     def pack(self,member):
-        source=ub.launch_script(member)
+        source=ub.launch_script(member,victory_events=True)
         raw=zlib.decompress(source[28:])
         main,values,names=ke.unpack(raw)[4:7]
         assert len(main)==646 and main[489:492]==op(101,names.index(b"leveldesign"))
@@ -200,6 +200,7 @@ class Graph:
              +table([k.encode() for k in idx])+raw[at+len(old):])
         result=source[:8]+struct.pack(">I",len(new))+source[12:28]+zlib.compress(new,9)
         check=ke.descriptors(result)
+        assert check["IR_1"]["EndGameEnabled_VictoryEvent"]=="True"
         for key,(cls,fields) in self.rows.items():
             actual=check[key]
             assert actual["type"]==cls.split(".")[-1]
@@ -223,6 +224,45 @@ class Graph:
             AllianceTokenName3="",AllianceTokenName4="",CampList=self.init[:2],EffetMap=Ref("IR_536"),
             GameRules=Ref("IR_1"),ManualLoadingDone=Ref("True"),MapChapterPos=NULL,RelationsList=[],
             PostInit=self.init,TagList=list(self.tags.values()),OldTagList=[])
+
+
+def endgame(graph, groups, mainland, escaped):
+    """Take one verdict, independent of the phase gate, after both sides have acted."""
+    from strait_endings import COAST, FLEET, OUTER, RESULTS
+    seq, wait, branch = graph.seq, graph.wait, graph.branch
+    both, either, no, red = graph.both, graph.either, graph.no, graph.control
+    def at_close(day, action):
+        compare=graph.node("leveldesign.operator.OperatorIntegerCompare",OperatorType=0,Value=day,Variable=NULL)
+        date=graph.test("DynamicCampaignCurrentTurn",Operator=compare)
+        # The human plays Pacte first. The Otan end-turn is the final half of this date.
+        end=graph.node(DC+"DescriptorWaitPlayerEndTurn",Allegiance=Ref(DC+"SpecialAllegiance.Otan"))
+        return seq(wait(date),end,action)
+    lost=either([graph.control(z,NATO) for z in COAST])
+    taipei=red("台北")
+    core=both(mainland,red("绿岛"),red("兰屿"))
+    outer=both(*(red(z) for z in OUTER))
+    carriers=[g for g in groups.values() if g.get("origin") in FLEET]
+    assert {g["origin"] for g in carriers}==FLEET and len(carriers)==6
+    afloat=either([graph.test("IsPawnOnMap",Pawn=entry(g)) for g in carriers])
+    sweep=both(core,outer,no(afloat))
+    missed,mark_missed=graph.flag()
+    due,mark_due=graph.flag()
+    defeat=either([lost,missed])
+    # Choose the result before displaying the epilogue. Clicking acknowledge
+    # runs the same native ending as the direct path, as in the retail campaign.
+    line=graph.node(DC+"DynamicCampaignDialogLine",Line=text_id("evacEnd"))
+    endings={}
+    for key in RESULTS:
+        outcome=graph.node(DC+"DynamicCampaignSetVictoryOrDefeatForGivenAllegiance",
+            Allegiance=PACT,VictoryType=Ref("_enum_for_game_play.TModernWarfareVictoryType."+key))
+        endings[key]=branch(escaped,graph.say("evacEnd",line=line,then=outcome),outcome)
+    tree=branch(defeat,endings["TotalDefeat"],
+          branch(no(taipei),endings["MajorDefeat"],
+          branch(no(core),endings["Draw"],
+          branch(no(outer),endings["MinorVictory"],
+          branch(afloat,endings["MajorVictory"],endings["TotalVictory"])))))
+    return [at_close(14,branch(no(taipei),mark_missed)),at_close(21,mark_due),
+            seq(wait(either([defeat,sweep,due])),tree,out="IR_UBVerdict")]
 
 
 def compose(p,guids):
@@ -260,17 +300,16 @@ def compose(p,guids):
             if ships and g.get("day0Airlift"):names.append(symbol(g)+"_Air")
             if ships and g.get("rapidAir"):names.append(symbol(g)+"_Rapid")
         return either([inside(n,places) for n in names])
-    def objective_timeout(turn,condition,key):
-        compare=graph.node("leveldesign.operator.OperatorIntegerCompare",OperatorType=0,Value=turn,Variable=NULL)
-        due=graph.test("DynamicCampaignCurrentTurn",Operator=compare)
-        return graph.seq(wait(condition),seq(wait(due),branch(no(condition),say(key))),kind="Competition")
-    start=[open_all("open"),graph.label("金门","UB_KP"),graph.label("澎湖","UB_KP"),say("open")]
+    from strait_endings import TARGETS
+    start=[open_all("open"),graph.label("金门","UB_KP"),graph.label("澎湖","UB_KP"),
+           graph.label("台北","UB_TPE"),say("open")]
     islands=both(control("金门"),control("澎湖"))
     taipei=control("台北")
     all_red=both(*(control(n) for n in MAINLAND))
     active,activate=graph.flag()
     # Keep the observation of the islands latched even if one is later lost.
-    triggers=[objective_timeout(3,islands,"late2"),objective_timeout(11,taipei,"late10")]
+    triggers=[seq(wait(taipei),graph.label("台北"),
+                  *(graph.label(z,"UB_D21") for z in TARGETS),say("expand"))]
     for key in available:
         if key in groups:
             triggers.append(seq(wait(present(entry(groups[key]))),open_all(key)))
@@ -314,6 +353,7 @@ def compose(p,guids):
     # The two rescue plans are mutually exclusive. Test the eastern veto first.
     escaped,mark_escape=graph.flag()
     arrived=either([inside(entry(waves["escape"][0]),["冲绳"]),inside(entry(waves["detour"][0]),["关岛"])])
+    triggers.extend(endgame(graph,groups,all_red,either([escaped,arrived])))
     north=both(visit(red,["TAIWAN NORTH"],True),visit(red,["TAIWAN NORTH 2"],True))
     phase.extend([
         seq(wait(either([control(z) for z in near])),
@@ -374,7 +414,7 @@ def compose(p,guids):
             action=seq(*(offer(k,False,"mass") for k in ids),
                        branch(no(*(test(k) for k in ids for test in (present,dead))),action))
         mass.append(action)
-    phase.append(seq(wait(taipei),graph.label("台北"),wave("marines"),par(*switch),say("md1"),
+    phase.append(seq(wait(taipei),wave("marines"),par(*switch),say("md1"),
                      after(1),mark_mobilizing,open_all("north"),say("mobilize"),seq(*mass)))
     phase.append(seq(wait(both(all_red,either([no(unity),finished]))),say("final"),
                      seq(*(spawn(g) for g in waves["final"]))))
@@ -459,7 +499,7 @@ def compose(p,guids):
         triggers.append(seq(wait(loss),open_all("trials"),scramble("FW3"),say("loss")))
     # The phase gate runs separately from the perpetual native turn loop.
     triggers.append(seq(wait(islands),graph.label("金门"),graph.label("澎湖"),
-                        graph.label("台北","UB_TPE"),wave("mobilizeTW"),say("phase"),activate))
+                        wave("mobilizeTW"),say("phase"),activate))
     triggers.append(seq(wait(active),par(*phase)))
     graph.launch(start,triggers)
     return graph

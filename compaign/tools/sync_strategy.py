@@ -148,7 +148,8 @@ def build():
                       day0_events.BUTTON.to_bytes(8,"little"): ("Acknowledge","收到")}
             if stage: values=stage_events.dictionary()
         elif plan.get("straitStage") and key.endswith(r"localisation\maps.dic") and ub.TOKENS["Length"] in ub.dictionary(labels.get(key)):
-            values={ub.TOKENS["Length"]:("Day 2 | Kinmen and Penghu. Day 10 | Taipei.","第 2 日控制金門與澎湖，第 10 日控制台北。")}
+            from strait_endings import MENU
+            values={ub.TOKENS["Length"]:MENU}
         else:
             continue
         edits[key] = ub.localisation(labels.get(key), values, "\\tc\\" in key)
