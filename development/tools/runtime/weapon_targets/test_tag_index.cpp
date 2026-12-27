@@ -12,6 +12,8 @@ using showroom::DisplayUnit;
 #include "infantry_armor.h"
 #include "datalink_data.h"
 #include "missile_data.h"
+#include "air_atgm_data.h"
+#include "../missile/trajectory.h"
 #include "fpv_variants_data.h"
 #include "../smoke_self/native_layout.h"
 #include "../fpv/control_circle.h"
@@ -436,6 +438,28 @@ int main(){
     assert(target_kind(nullptr)==Kind::Other);
     assert(limited>0);
     std::cout<<"FPV-only: "<<limited<<" x "<<data::targets.size()<<" target profiles\n";
+    static_assert(data::air_atgm.size()==9);
+    for(const auto& pair:data::air_atgm){
+        const auto* direct=find(data::ammo,pair.direct);
+        const auto* roof=find(data::ammo,pair.roof);
+        assert(direct && roof && direct!=roof);
+        assert(has(direct->tags,Tag::T_TOP_ATTACK) && !has(direct->tags,Tag::T_TOP_VARIANT));
+        assert(has(roof->tags,Tag::T_TOP_VARIANT) && has(roof->tags,Tag::T_HEAT));
+        assert(target_kind(find(data::targets,direct->projectile))==Kind::ATGM);
+    }
+    {
+        using namespace rd::missile;
+        Vec3 start{0,0,80}, target{3325,0,0};
+        auto close=launch(start,{350,0,0},100,250,60);
+        assert(close.phase==Phase::Direct && !completed_at_contact(close,nullptr,0));
+        auto flight=launch(start,target,100,250,60);
+        Step step{};
+        for(unsigned n=0;n<100 && flight.phase!=Phase::Dive;++n){
+            assert(advance(flight,start,target,target,.2,[](double,double,double& h){h=0;return true;},step));
+            start=step.position;
+        }
+        assert(flight.phase==Phase::Dive && completed_at_contact(flight,nullptr,0));
+    }
     static_assert(data::fleet_capacity==8);
     const auto* yj=find(data::ammo,data::yj18a);
     assert(yj && yj->kind==unsigned(Kind::Antiship) && native_ecm(yj));

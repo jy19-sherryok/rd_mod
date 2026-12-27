@@ -3,6 +3,9 @@
 #include "../smoke_self/native_unit.h"
 #include "missile_data.h"
 #include "native_targeting.h"
+#ifdef RD_WEAPON_TARGETS
+#include "air_atgm_data.h"
+#endif
 #include <map>
 
 namespace rd::missile::native {
@@ -38,12 +41,24 @@ inline bool scv_round(const void* ammo) {
     return false;
 #endif
 }
+inline bool air_round(const void* ammo,bool roof=false) {
+#ifdef RD_WEAPON_TARGETS
+    if(ammo)for(const auto& pair:rd::weapon_targets::data::air_atgm)
+        if(rd::weapon_targets::data::matches(static_cast<const unsigned char*>(ammo)+0xc,
+                roof ? pair.roof : pair.direct))return true;
+#else
+    (void)ammo; (void)roof;
+#endif
+    return false;
+}
 inline bool ammunition(const void* ammo) {
+    if(air_round(ammo))return true;
     if(scv_round(ammo))return true;
     return ammo && (!std::memcmp(static_cast<const std::uint8_t*>(ammo)+0xc,data::ammo_guid.data(),16)
         || !std::memcmp(static_cast<const std::uint8_t*>(ammo)+0xc,data::hj8_ammo_guid.data(),16));
 }
 inline bool top_ammunition(const void* ammo) {
+    if(air_round(ammo,true))return true;
 #ifdef RD_WEAPON_TARGETS
     if(ammo && rd::weapon_targets::data::matches(static_cast<const unsigned char*>(ammo)+0xc,
             rd::weapon_targets::data::aft_hj10_top))return true;
@@ -121,7 +136,8 @@ public:
         r.viewer=targeting::team(missile);
         r.seeker.target=field<unsigned>(guided,0x1c);
         void* original_target=targeting::resolve(r.seeker.target);
-        r.seeker.enabled=!scv_round(field<void*>(guided,0x14)) && r.viewer && original_target && field<unsigned>(original_target)==0x199440c;
+        r.seeker.enabled=!scv_round(field<void*>(guided,0x14)) && !air_round(field<void*>(guided,0x14))
+            && r.viewer && original_target && field<unsigned>(original_target)==0x199440c;
         r.seeker.identity=reinterpret_cast<std::uintptr_t>(original_target);
         r.seeker.last_seen=target;
         TargetCandidate first;
@@ -261,7 +277,23 @@ public:
 #ifdef RD_WEAPON_TARGETS
         // LINK can select a different unit after launch. Resolve the current
         // game target before passing one, and only one, descriptor to damage.
-        if(scv_round(before) && global(0x203A8D0)) {
+        if(air_round(before)) {
+            // Never give an aircraft round the HJ-9 warhead or a second target.
+            // Only a completed climb can opt into its own delayed roof damage.
+            if(completed && global(0x203A8D0)) {
+                for(const auto& pair:rd::weapon_targets::data::air_atgm) {
+                    if(!rd::weapon_targets::data::matches(static_cast<const unsigned char*>(before)+0xc,pair.direct))continue;
+                    using Find=void* (__cdecl*)(const void*,int);
+                    alignas(4) const auto key=pair.roof;
+                    tagged=at<Find>(0xB59D70)(key.data(),0);
+                    if(!tagged || field<unsigned>(tagged)!=field<unsigned>(before) ||
+                       !rd::weapon_targets::data::matches(static_cast<const unsigned char*>(tagged)+0xc,key))
+                        tagged=nullptr;
+                    break;
+                }
+            }
+            if(log)log("air-atgm: contact completed=%u roof=%u",unsigned(completed),unsigned(tagged!=nullptr));
+        }else if(scv_round(before) && global(0x203A8D0)) {
             const bool aft=aft_round(before);
             const auto* guid=static_cast<const unsigned char*>(before)+0xc;
             const bool fallback_he=rd::weapon_targets::data::matches(guid,aft ?

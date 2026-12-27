@@ -331,6 +331,10 @@ def main():
     packed,after=lift.apply(packed,result)
     lift.extend_operators(STAGE,result,guid)
     (STAGE/'infantry_pairs.h').write_text(elite_fire.header(lift.pairs(result,pairs),guid))
+    # Add the new ordnance only after all playable unit indices are fixed.
+    from weapon_targets import air_atgm, sea_strike
+    (STAGE/'before-strike.ndfbin').write_bytes(packed)
+    packed,after=sea_strike.build(packed,result,STAGE)
     (STAGE/'before-ew.ndfbin').write_bytes(packed)
     tags=result['ammo_tags']=catalog(after,result,config['ammo_tags'])
     packed,after=ew_balance.build(packed,result,STAGE,config['electronic_warfare'])
@@ -410,6 +414,7 @@ def main():
         lines.append(f'inline const std::array<Guid,{len(units)}> {label}{{{{'+','.join('Guid'+guid(i) for i in units)+'}};')
     lines += [f'inline constexpr char version[]="{config["version"]}";','}']
     (STAGE/'weapon_targets_data.h').write_text('\n'.join(lines)+'\n')
+    (STAGE/'air_atgm_data.h').write_text(air_atgm.header(after,result))
     shutil.copy2(missile_stage/'missile_data.h',STAGE/'missile_data.h')
     shutil.copy2(loitering_stage/'loitering_data.h',STAGE/'loitering_data.h')
     result.update(version=config['version'],source_sha256=digest(source),ndf_sha256=digest(STAGE/'NDF_Win.dat'),
@@ -423,7 +428,7 @@ def main():
                   status='offline-candidate',combat_tested=False)
     result['components'].extend(['airdrop','landing','infantry-fire','cruise','weapon-icons','ew-balance','ground055','air055','air-missiles','road-speed'])
     if 'chi46' in result:result['components'].extend(['chi46','vertical-launch','ground-cruise','mp045'])
-    result['components'].extend(['mp050','fleet-defence','lift82','lift-cn'])
+    result['components'].extend(['mp050','fleet-defence','lift82','lift-cn','air-atgm','sea-strike'])
     result['components'].append('china-test-only' if c625.TEST_ONLY else 'china-cards')
     if c625.ROSTER=='wz8':
         result['components'].extend(['wz8','unman','tgs','native-blue-link-trail','native-blue-atgm','scv-reveal','z20','z8l','zbl09','sx2300','pcl161','armor','ecm-guidance'])

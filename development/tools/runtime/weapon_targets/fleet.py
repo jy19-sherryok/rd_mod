@@ -297,7 +297,7 @@ def verify(before,actual,final,r,stage):
         check[key]=[row for row in check[key] if row['ammo']<cut]
     rebuilt,d=apply(before,check)
     assert check['categories']==r['categories']
-    assert actual==rebuilt and check['fleet']==r['fleet']
+    assert actual==rebuilt and check['fleet']=={k:v for k,v in r['fleet'].items() if k!='strike'}
     assert all(check[key]==r[key] for key in ('interceptors','ammunition'))
     affected = {t for t in vertical_turrets(d,r) if t<len(old.o)}
     assert {i for i in range(len(old.o)) if old.o[i]!=d.o[i]}==set(LARGE)|affected
@@ -326,7 +326,8 @@ def verify(before,actual,final,r,stage):
     src=dict(live.read(live.read(89764)['MissileDescriptor']['ref'])['Modules'])
     motion='MouvementHandler'
     assert {k for k in src if src[k]!=new[k]}=={motion}
-    assert live.read(body(live,new[motion]))==dict(live.read(body(live,src[motion])),Maxspeed=208000.,MaxAcceleration=52000.)
+    original=dict(d.read(d.read(89764)['MissileDescriptor']['ref'])['Modules'])
+    assert live.read(body(live,new[motion]))==dict(d.read(body(d,original[motion])),Maxspeed=312000.,MaxAcceleration=62400.)
     for uid in LARGE:
         # No effect on models, embarkation, aircraft assignment or deck controllers.
         a,b=[dict(db.read(uid)['Modules']) for db in (old,d)]

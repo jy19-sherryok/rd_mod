@@ -62,7 +62,17 @@ def verify():
     from weapon_targets import lift
     before_lift=(STAGE/'before-lift.ndfbin').read_bytes()
     fleet.verify(before_fleet,before_lift,candidate.get(MEMBER),r,STAGE)
-    lift.verify(before_lift,before_ew, candidate.get(MEMBER),r,STAGE)
+    from weapon_targets import air_atgm, sea_strike
+    from copy import deepcopy
+    before_strike=(STAGE/'before-strike.ndfbin').read_bytes()
+    lift.verify(before_lift,before_strike, candidate.get(MEMBER),r,STAGE)
+    replay=deepcopy(r)
+    assert sea_strike.build(before_strike,replay,STAGE)[0]==before_ew
+    assert all(replay[k]==r[k] for k in ('ammunition','air055','fleet'))
+    strike_db=AircraftEditor(candidate.get(MEMBER)).db
+    air_atgm.verify(strike_db,r,STAGE)
+    assert (STAGE/'air_atgm_data.h').read_text()==air_atgm.header(strike_db,r)
+    del strike_db
     ew_balance.verify(before_ew,gameplay,r,STAGE,config['electronic_warfare'])
     from weapon_targets import deck_visitors
     before_visitors=(STAGE/'before-visitors.ndfbin').read_bytes()

@@ -103,7 +103,8 @@ def apply(data,r,stage):
 def verify(before,pre_ew,final,r,stage):
     from weapon_targets.aps import APSEditor
     observed=dict(r)
-    assert apply(before,observed,stage)[0]==pre_ew and observed['air055']==r['air055']
+    assert apply(before,observed,stage)[0]==pre_ew
+    assert observed['air055']=={k:v for k,v in r['air055'].items() if k!='atgm'}
     d=APSEditor(final).db
     air_missiles.verify(d,r)
     tiers=r['air055']

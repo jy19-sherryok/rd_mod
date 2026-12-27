@@ -104,6 +104,10 @@ def catalog(db, report, spec):
         bindings[guid] = b
     by_id = {r['ammo']:r for r in report['ammunition']}
     additions = defaultdict(set)
+    for aid, _, top in report.get('air055', {}).get('atgm', []):
+        if top is not None:
+            additions[aid].add('TOP_ATTACK')
+            additions[top].update(('TOP_ATTACK', 'TOP_VARIANT'))
     if 'full_salvo' in report:
         for link in report['full_salvo']['links']:
             additions[link['ammo']].update(('DATALINK','OWN_VISION','AUTO_ACQUIRE'))
