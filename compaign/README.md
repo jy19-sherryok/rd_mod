@@ -12,6 +12,7 @@
 | --- | --- |
 | 换阵营、侦察、跨区参战、剧情分支和多阵营 | [战役引擎边界与试验](docs/ENGINE_LIMITS.md) · [离线探针](tools/probe_engine.py) |
 | 战术战斗中敌军主动撤退 | [AI 撤退条件、点值算法与边界测试](docs/AI_RETREAT.md) |
+| 战前预览和战术区块 | [导出战术场景](tools/battle_export.py)时按战略 AREA 编号重建[底图、区块和增援属性](tools/battle_preview.py)。在 `compaign/tools` 运行 `python -m unittest test_battle_export` 可将候选包内全部预览重新绘制并逐张比对。 |
 | 战略残骸与剧情增援 | [残骸生成和清理](docs/ENGINE_LIMITS.md#战略残骸的生成与保留时间) · [逐枚增援、镜头与操作限制](docs/ENGINE_LIMITS.md#逐枚增援与剧情镜头) · [增援计时验证](tools/probe_spawn_timing.py) |
 | 编辑 unfinished business | [编辑器操作与项目格式](docs/CAMPAIGN_EDITOR.md) · [编辑器源码](tools/campaign_editor.py) · [网页](tools/web/) |
 | 战略地图、战略区划、空间索引、开局和回滚 | [构建与实测记录](docs/UNFINISHED_BUSINESS.md) · [构建脚本](tools/business.py) |

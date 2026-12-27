@@ -15,6 +15,7 @@ WORK = ub.ROOT / "development/build/card-art"
 BOOK = ub.ROOT / "compaign/shop_art.tsv"
 PREFIX = "GameData:/Assets/2D/Interface/UseStrategic/battlegroups/UBShop/"
 PACK = r"pc\texture\pack\commoninterface.ppk"
+PREVIEW_DIR = "pc\\texture\\assets\\2d\\interface\\usestrategic\\tacticalmapscreenshots\\ub\\"
 NS = ("UI", "Components")
 NDF = r"\campdyn_ub\ndfscripting.ndfbin"
 
@@ -176,7 +177,7 @@ def validate(raw, plan, ui):
     print("Verified", len(set(slots.values())), "shop portraits and", len(slots), "bindings")
 
 
-def merge(art, work, previous=None):
+def merge(art, work, previous=None, *, refresh=False):
     path = work / "common-shop.ppk"
     path.write_bytes(ub.Edat(art).get(PACK))
     arc = ub.Edat(path)
@@ -185,8 +186,10 @@ def merge(art, work, previous=None):
         tmp = work / "previous-shop.ppk"
         tmp.write_bytes(previous)
         old = ub.Edat(tmp)
-        check_pack(old)
-    files.update({resource(k): old.get(resource(k)) if previous else texture(k) for k in records()})
+        if not refresh:
+            check_pack(old)
+        files.update({k: old.get(k) for k in old.entries if k.startswith(PREVIEW_DIR)})
+    files.update({resource(k): old.get(resource(k)) if previous and not refresh else texture(k) for k in records()})
     ub.create(path, files, path)
     check_pack(ub.Edat(path))
     return path.read_bytes()
@@ -237,7 +240,9 @@ def build():
         ui = export_ui(ui)
         packed = bind(raw, plan)
     tier = ub.DIST / ub.TIER
-    tp.textures(tier / "ZZ_4.dat", work=WORK, shop=merge(tp.ART, WORK))
+    archive = ub.Edat(tier / "ZZ_4.dat")
+    previous = archive.get(PACK) if PACK in archive.entries else None
+    tp.textures(tier / "ZZ_4.dat", work=WORK, shop=merge(tp.ART, WORK, previous, refresh=True))
     ss.patch(tier / "NDF_Win.dat", {key: packed, tp.UI: ui})
     verify(tier, plan)
     candidate = dict(index=prev, project=ub.sha(ss.SAVE), files={k: ub.sha(ub.DIST / k) for k in prev})

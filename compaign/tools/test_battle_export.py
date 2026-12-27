@@ -11,6 +11,7 @@ import numpy as np
 import business as ub
 import tactical as t
 import battle_export as ex
+import battle_preview as preview
 import project
 import air_contact
 import korea_events
@@ -46,6 +47,23 @@ class TacticalTests(unittest.TestCase):
                 self.assertEqual(match["Path"], ex.path(z))
                 self.assertEqual(match["MapTypeMask"], 16)
                 self.assertEqual(match["RootDatapackName"], t.maps()[z["battle"]["map"]]["root"])
+
+    def test_battle_screenshots(self):
+        data = ub.Edat(self.tier / "DataMap.dat")
+        preview.verify(self.tier, self.p, data, redraw=True)
+        screens = preview.screenshots(self.p, data)
+        raw = preview.shop_art.inspect(self.tier)[1]
+        self.assertEqual(preview.bind(raw, screens), raw)
+        for i, z in enumerate(self.p["zones"], 1):
+            name, rows, uid, _ = screens[i]
+            self.assertTrue(name.endswith("/" + ex.path(z) + ".png"))
+            self.assertEqual(uid, z["battle"]["map"])
+            self.assertEqual([v.get("Id", 0) for v in rows], list(range(len(rows))))
+            self.assertEqual(sum(v.get("AlamoPriority", 0) for v in rows), 1)
+            self.assertCountEqual(
+                [v["RoadLink"] for v in rows if v.get("RoadLink", "").startswith("Link_")],
+                ["Link_" + str(n) for n, _ in project.battle_links(self.p, z["id"]).values()],
+            )
 
     def test_routes(self):
         edges = {r["id"]: r for r in self.p["links"]}
@@ -83,10 +101,10 @@ class TacticalTests(unittest.TestCase):
                 mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as raw,
             ):
                 h = ub.Edat(t.Buffer(raw)).get(r"output\heightfieldhighdef.tgv_pc")
-            w, l = struct.unpack_from("<II", h, 8)
+            w, height = struct.unpack_from("<II", h, 8)
             field = np.frombuffer(
                 zlib.decompressobj().decompress(h[h.index(b"ZIPO") + 8 :]), "<u2"
-            ).reshape(l, w)
+            ).reshape(height, w)
             for z in self.p["zones"]:
                 if maps[z["battle"]["map"]]["root"] != root:
                     continue
@@ -98,7 +116,7 @@ class TacticalTests(unittest.TestCase):
                     kind = q.cls(item["AddOn"]["ref"])[17:]
                     if kind not in ("MaritimeCorridor", "ReinforcementLocation", "StartingFOB"):
                         continue
-                    x, y = (np.array(item["Position"][:2]) / t.dimensions(root) * [w, l]).astype(int)
+                    x, y = (np.array(item["Position"][:2]) / t.dimensions(root) * [w, height]).astype(int)
                     self.assertEqual(
                         field[y, x] < (2300 if root.startswith("map_") else 9820),
                         kind == "MaritimeCorridor",

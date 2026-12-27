@@ -14,6 +14,7 @@ import business as ub
 import tactical as t
 import project
 import opening
+import battle_preview
 from spatial import encode_triangles
 from formats import replace_sections
 from scenario_io import read_areas, Scenario
@@ -75,9 +76,9 @@ def terrain(root):
 
     with t.world_file(root).open("rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as data:
         h = ub.Edat(t.Buffer(data)).get(r"output\heightfieldhighdef.tgv_pc")
-    w, l = struct.unpack_from("<II", h, 8)
+    w, height = struct.unpack_from("<II", h, 8)
     pixels = np.frombuffer(zlib.decompressobj().decompress(h[h.index(b"ZIPO") + 8 :]), "<u2").reshape(
-        l, w
+        height, w
     )
     return pixels[::4, ::4].copy()
 
@@ -577,6 +578,7 @@ def simulate(plan, tier, events=False):
         assert set(ar.entries) == set(allfiles)
         for key, raw in allfiles.items():
             assert ar.get(key) == raw, key
+    battle_preview.build(tier, plan)
     verify(plan, tier)
     return sectors
 
@@ -587,6 +589,7 @@ def verify(plan, tier):
 
     data = ub.Edat(tier / "DataMap.dat")
     ndf = ub.Edat(tier / "NDF_Win.dat")
+    battle_preview.verify(tier, plan, data)
     verify_battles(ndf.get(ub.MENU), plan["zones"])
     labels = ub.Edat(tier / "ZZ_Win.dat")
     scene = next(k for k in data.entries if k.endswith("\\campdyn_ub\\leveldesign.scenario"))
@@ -637,7 +640,9 @@ def verify(plan, tier):
 
 def prepare():
     import sync_strategy as ss
-    import time, shutil, subprocess
+    import time
+    import shutil
+    import subprocess
     import day0_build
 
     ss.audit(ub.TARGET)
@@ -667,7 +672,7 @@ def prepare():
     changed = {k: ub.sha(ub.DIST / k) for k in prev}
     assert {k for k in prev if prev[k] != changed[k]} <= {
         ub.PLUGIN,
-        *[str(ub.TIER) + "/" + n for n in ["DataMap.dat", "ZZ_Win.dat", "NDF_Win.dat"]],
+        *[str(ub.TIER) + "/" + n for n in ["DataMap.dat", "ZZ_Win.dat", "NDF_Win.dat", "ZZ_4.dat"]],
     }
     assert ub.sha(ss.SAVE) == ub.sha(backup / ss.SAVE.name)
     project.check(plan)
