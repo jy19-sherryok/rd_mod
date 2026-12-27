@@ -117,6 +117,12 @@ def build():
     patch(tier / "DataMap.dat", {scene: design, spatial: index})
     groups = apply_groups(files, plan, sectors)
     files[taipei.UI] = taipei.patch_ui(base.get(taipei.UI))
+    import shop_art
+    if shop_art.PREFIX.encode() in ub.unpack_ndf(ndf.get(taipei.UI))[0]:
+        script, = [k for k in files if k.endswith(shop_art.NDF)]
+        files[script] = shop_art.bind(files[script], plan)
+        files[taipei.UI] = shop_art.export_ui(files[taipei.UI])
+        shop_art.validate(files[script], plan, files[taipei.UI])
     patch(tier / "NDF_Win.dat", files)
     edits = {}
     if plan.get("day0"):

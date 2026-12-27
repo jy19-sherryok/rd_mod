@@ -38,6 +38,15 @@ def prepare(stage, installed=None):
     # archives are rebuilt from the candidate, never from the lower FPV layer.
     members = entries("NDF_Win.dat")
     taipei.inject(members, ub.Edat(ndf))
+    import shop_art
+    packs = entries("ZZ_4.dat")
+    assert set(packs) in ({taipei.PACK}, {taipei.PACK, shop_art.PACK})
+    shop = None
+    if shop_art.PACK in packs:
+        members[taipei.UI] = shop_art.export_ui(members[taipei.UI])
+        script, = [k for k in members if k.endswith(shop_art.NDF)]
+        shop_art.validate(members[script], json.loads((work / "built-project.json").read_bytes()), members[taipei.UI])
+        shop = shop_art.merge(art, out, packs[shop_art.PACK])
     ub.create(tier / "NDF_Win.dat", members, source_root / ub.TIER / "NDF_Win.dat")
     labels = entries("ZZ_Win.dat")
     taipei.add_labels(labels, ub.Edat(units))
@@ -47,8 +56,7 @@ def prepare(stage, installed=None):
         plan = json.loads((work / "built-project.json").read_bytes())
         labels.update(refresh(labels, plan, members[taipei.GFX]))
     ub.create(tier / "ZZ_Win.dat", labels, source_root / ub.TIER / "ZZ_Win.dat")
-    assert set(entries("ZZ_4.dat")) == {taipei.PACK}
-    taipei.textures(tier / "ZZ_4.dat", art=art, work=out)
+    taipei.textures(tier / "ZZ_4.dat", art=art, work=out, shop=shop)
     ub.check_unit_overlay(out, ndf, units)
     for name in ("NDF_Win.dat", "ZZ_Win.dat", "ZZ_4.dat"):
         record[ub.TIER + "/" + name] = ub.sha(tier / name)
