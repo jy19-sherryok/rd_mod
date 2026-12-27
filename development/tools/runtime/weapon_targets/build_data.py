@@ -436,6 +436,14 @@ def main():
     if c625.ROSTER=='wz8':
         from weapon_targets import role_badges
         role_badges.build(STAGE,result)
+        from weapon_targets import defence
+        archive = Edat(STAGE/'NDF_Win.dat')
+        before = archive.get(MEMBER)
+        (STAGE/'before-defence.ndfbin').write_bytes(before)
+        payload, _ = defence.apply(before,result)
+        archive.write(STAGE/'NDF_Win.dat',{MEMBER:payload})
+        result['ndf_sha256'] = digest(STAGE/'NDF_Win.dat')
+        result['components'].append('type100-aps-z10-smoke')
     (STAGE/'report.json').write_text(json.dumps(result,indent=2))
     print(json.dumps({k:result[k] for k in ('version','categories','original_objects','fpv_units')}))
 

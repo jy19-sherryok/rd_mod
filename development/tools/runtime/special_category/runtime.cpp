@@ -19,7 +19,7 @@ struct Text { unsigned type,token,string,object; };
 struct Category { unsigned factory, purchase, queue; const wchar_t* name; };
 constexpr Category extra[]{
 #ifdef RD_ANTIAIR
-    {14,11,13,L"AntiAir"},
+    {14,11,13,L"ANTIAIR"},
 #else
     {14,11,10,L"SPECIAL"},
 #endif
@@ -78,6 +78,19 @@ unsigned __cdecl production_factory(unsigned category) {
 }
 struct Availability {unsigned category;unsigned status;};
 static_assert(sizeof(Availability)==8);
+#ifdef RD_ANTIAIR
+void __fastcall alignCategoryLabel(unsigned char* button,void*) {
+    using Layout=void (__thiscall*)(void*);
+    at<Layout>(0x1176990)(button);
+    // The HUD stores the factory at +C4 and selects right alignment (2).
+    // Retail also subtracts half the text width from the right edge.
+    // Match the inset of the three-letter tabs, scaled with the button.
+    const auto factory=*reinterpret_cast<const unsigned*>(button+0xc4);
+    if((factory!=14 && factory!=15) || *reinterpret_cast<const unsigned*>(button+0x2b4)!=2)return;
+    const auto rect=reinterpret_cast<const float*>(button+0x14);
+    *reinterpret_cast<float*>(button+0x2b8)=rect[2]-(rect[2]-rect[0])*(15.f/156.f);
+}
+#endif
 void __fastcall ordered_availability(void* self,void*,void* output,bool multiple) {
     using Original=void (__thiscall*)(void*,void*,bool);
     at<Original>(0x132ffe0)(self,output,multiple);
@@ -194,6 +207,9 @@ int install() {
     patches.push_back(actor);
 #endif
     word(0xc94f16,0x19b6414,reinterpret_cast<unsigned>(categories));
+#ifdef RD_ANTIAIR
+    word(0x19fa710,0x1176990,reinterpret_cast<unsigned>(&alignCategoryLabel));
+#endif
     word(0xc94f1d,9,static_cast<unsigned>(std::size(categories)));
     const auto call=[&](unsigned site,unsigned original,unsigned replacement) {
         Patch p{site,{0xe8,0,0,0,0},{0xe8,0,0,0,0}};

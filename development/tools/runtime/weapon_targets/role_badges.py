@@ -14,6 +14,25 @@ from fpv.deploy import GAME
 from weapon_targets import role_art
 
 PROTO = '9997715a192d1e00'   # Misc, NOT a thematic/deck specialization
+# Airport cards are built in four native passes keyed by TypeUnitHintToken.
+# Custom text belongs on the label. Changing this key hides a paid aircraft.
+AIRPORT_HINTS = {'2deb4279ac5f0000', 'b5deddee02000000', 'cb12010000000000', 'cef2740000000000'}
+
+
+def check_airport_hints(d):
+    for uid in range(len(d.o)):
+        if d.cls(uid) != 'TUniteAuSolDescriptor':
+            continue
+        mods = modules(d,uid)
+        if 'AttacheAeroport' not in mods:
+            continue
+        selector = d.read(mods['TypeUnit']['ref'])
+        variants = [selector['Default']] + [d.read(link['ref'])['Descriptor']
+                    for link in selector.get('Selection',[]) if 'Descriptor' in d.read(link['ref'])]
+        for variant in variants:
+            hint = d.read(variant['ref'])['TypeUnitHintToken']
+            assert hint in AIRPORT_HINTS, ('unlisted airport hint',uid,variant,hint)
+
 # Existing interface_ingame keys. Private strings are added to the all-language unit dictionary.
 STOCK = {
     'Infantry: Anti-Tank':'de026153192d1e00', 'Infantry: Fire Support':'5e374165b4780000',
@@ -241,7 +260,7 @@ def patch(packed,report):
         if kind:
             role, hint, _, _ = RULES[kind]
             filters[1] = [STOCK[role] if role in STOCK else word(role)]
-            fields['TypeUnitHintToken'] = word(hint)
+            fields['TypeUnitHintToken'] = before['TypeUnitHintToken'] if 'AttacheAeroport' in m else word(hint)
             badge(i,kind)
             count[kind]+=1
         if len(filters.get(1,[])) != 1:
@@ -265,7 +284,7 @@ def patch(packed,report):
                 if 'Descriptor' not in item: continue
                 alt = item['Descriptor']['ref']
                 k = key+'/style'+str(j)
-                op = dict(TypeUnitHintToken=fields['TypeUnitHintToken'])
+                op = {} if 'AttacheAeroport' in m else dict(TypeUnitHintToken=fields['TypeUnitHintToken'])
                 if 'NameInMenuToken' in d.read(alt):
                     op['NameInMenuToken'] = unit['NameInMenuToken']
                 links[j] = e.ref(copy(link['ref'],k+'/link',Descriptor=e.ref(copy(alt,k,**op))))
@@ -283,6 +302,7 @@ def patch(packed,report):
         assert d.read(company(d,uid))['_ShortDatabaseName'].startswith('Descriptor_Company_RD_')
         badge(uid,'FPV')
     (data,db) = e.finish()
+    check_airport_hints(db)
     info = dict(total=len(rows), rules=dict(count), roles_changed=sum(x[3]!=x[4] for x in rows),
                 prototypes=sum(x[5] for x in rows), labels=len(labels), sprites=len(art),
                 companies=len(processed))
@@ -364,7 +384,10 @@ def verify(stage,report,actual):
         assert new.get('TypeUnitValue')==type_info(old,i).get('TypeUnitValue')
         if kind:
             label = appearance(d,i)
-            assert label['HintToken']==new['TypeUnitHintToken']
+            if 'AttacheAeroport' in modules(d,i):
+                assert new['TypeUnitHintToken']==type_info(old,i)['TypeUnitHintToken']
+            else:
+                assert label['HintToken']==new['TypeUnitHintToken']
             assert words[bytes.fromhex(label['HintToken'])].decode('utf-16le')==RULES[kind][1]
             for style,art in zip(('RTS','NATO'),RULES[kind][2:]):
                 if not art or (style=='RTS' and not art.islower()): continue

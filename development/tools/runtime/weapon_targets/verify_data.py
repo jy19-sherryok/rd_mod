@@ -28,6 +28,11 @@ def verify():
     assert digest(STAGE/'ZZ_Win.dat')==r['loc_sha256']
     original=Edat(STAGE/'source-NDF_Win.dat');candidate=Edat(STAGE/'NDF_Win.dat')
     gameplay = candidate.get(MEMBER)
+    if 'type100-aps-z10-smoke' in r['components']:
+        from weapon_targets import defence
+        before = (STAGE/'before-defence.ndfbin').read_bytes()
+        assert defence.apply(before,r)[0] == gameplay
+        gameplay = before
     if 'role-badges' in r['components']:
         from weapon_targets import role_badges
         gameplay = role_badges.verify(STAGE,r,gameplay)
