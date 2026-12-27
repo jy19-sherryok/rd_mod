@@ -809,7 +809,9 @@ def build(packed, report, labels, stage):
         elif 'FPV' in spec['tags'] and spec['role'].startswith('INF'):
             assert spec['name'] in FPV_OPERATORS and spec['role'].startswith('INF')
             avail = [0,0,6,4,0]
-        uid = clone(donor,'unit',Modules=list(m.items()),NameInMenuToken=name,
+        # A CHI donor can still default to NATO (the M8 used by ZTQ-15).
+        # The armory resolves UpgradeRequire inside the card's own side.
+        uid = clone(donor,'unit',Nationalite=1,Modules=list(m.items()),NameInMenuToken=name,
                     ClassNameForDebug='Unit_RD_'+tag,_ShortDatabaseName='Descriptor_Unit_RD_SPECIAL_'+tag,
                     TextureForInterface=ref(texture),MaxPacks=0 if preview else fields['packs'],
                     MaxDeployableAmount=avail,ProductionPrice=([spec['price']]*len(u['ProductionPrice'])
@@ -1753,6 +1755,7 @@ def verify(d, report, stage, packed):
             assert all(unit.get(field)==d.read(parent).get(field) for field in ('Factory','PositionInMenu'))
         mods = dict(unit['Modules'])
         assert unit['MotherCountry']=='CHI' and unit['ProductionPrice'][0]==c['price']
+        assert unit.get('Nationalite', 0) == 1, (c['name'], c['unit'], c['donor'])
         if 'GroupeCombat' in mods:
             drive = d.read(body(d, mods['MouvementHandler']))
             assert drive['UnitMovingType'] == 1

@@ -214,6 +214,18 @@ def purchase_header(db, report):
     return table('exactVehicles', ids) + table('nationalNavy', naval)
 
 
+def verify_upgrade_sides(db, playable):
+    # Check the full catalog, including rows outside the generated families.
+    # Missing Nationalite defaults to NATO even when MotherCountry is CHI.
+    for uid in playable:
+        card = db.read(uid)
+        if card.get("UpgradeRequire"):
+            parent = card["UpgradeRequire"]["ref"]
+            side = card.get("Nationalite", 0)
+            parent_side = db.read(parent).get("Nationalite", 0)
+            assert side == parent_side, ("cross-side UpgradeRequire", uid, side, parent, parent_side)
+
+
 def verify(old, db, report):
     info = report["china"]
     groups = plan(db, report)
@@ -240,6 +252,7 @@ def verify(old, db, report):
         if unit != old.read(uid):
             changed.add(uid)
     playable = {r["ref"] for r in db.read(report["c625"]["catalog"])["PlayableUnits"]}
+    verify_upgrade_sides(db, playable)
     assert members <= playable
     for uid in playable:
         upgrade = db.read(uid).get("UpgradeRequire")
