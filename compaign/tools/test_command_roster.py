@@ -17,6 +17,25 @@ class CommandRosterTest(unittest.TestCase):
         cls.nodes = read_designs()
         cls.by_id = {p["id"]: p for p in cls.nodes}
 
+    def test_fleet_supply(self):
+        from fleet_supply import equip
+        types = {"CHI": 20272, "US": 20270, "JAP": 20270}
+        for g in self.nodes:
+            if g["category"] != "fleet":
+                continue
+            rows = [(r["unitId"], r["count"]) for r in g["units"] if r["unitId"] in types.values()]
+            expected = [] if g["virtual"] or g["nation"] not in types else [(types[g["nation"]], 3)]
+            self.assertEqual(rows, expected, g["id"])
+        plan = {"formationTemplates": copy.deepcopy(self.nodes), "groups": []}
+        for nation in types:
+            fleet = next(g for g in self.nodes if g["category"] == "fleet" and
+                         not g["virtual"] and g["nation"] == nation)
+            plan["groups"].extend([copy.deepcopy(fleet), copy.deepcopy(fleet)])
+        for copy_ in plan["groups"]:
+            copy_["units"].pop()
+        self.assertEqual(equip(plan), {"formationTemplates": 0, "groups": 6})
+        self.assertFalse(any(equip(plan).values()))
+
     def test_hierarchy(self):
         with (STORY / "strait_formations_2030.csv").open(encoding="utf-8-sig") as f:
             for row in csv.DictReader(f):

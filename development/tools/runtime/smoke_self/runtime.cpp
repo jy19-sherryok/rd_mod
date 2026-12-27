@@ -408,7 +408,12 @@ void __fastcall datalink_refresh(void* guided,void*) {
 void __fastcall datalink_state(void* guided,void*) {
     std::lock_guard<std::recursive_mutex> guard(state_lock);
     if(datalink.maintain(guided))return;
-    using Original=void (__thiscall*)(void*);at<Original>(0xCED810)(guided);
+    using Original=void (__thiscall*)(void*);
+#ifdef RD_CHI46
+    weapon_targets.vertical_state(guided,at<Original>(0xCED810));
+#else
+    at<Original>(0xCED810)(guided);
+#endif
 }
 #endif
 #if defined(RD_MISSILES) || defined(RD_DATALINK)
@@ -476,7 +481,7 @@ void __fastcall hj9_contact(void* guided,void*,const Float3* from,const Float3* 
                             const unsigned* target,float radius,unsigned hit,unsigned flags) {
     std::lock_guard<std::recursive_mutex> guard(state_lock);
 #ifdef RD_WEAPON_TARGETS
-    weapon_targets.guided_event(guided,"contact");
+    weapon_targets.guided_event(guided,"contact",target ? *target : ~0u);
 #endif
     unsigned category=3;
 #if defined(RD_WEAPON_TARGETS) && defined(RD_DATALINK)

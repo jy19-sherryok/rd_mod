@@ -62,6 +62,8 @@ def read_designs():
             model = next(u["transportId"] for u in p["units"] if u["transportId"] in (138835, 139246, 151963))
             p["appearance"] = dict(kind="unit", id=model, name={138835:"ZBD-05",139246:"ZBD-05A",151963:"ACV-P"}[model])
     result = list(designs.values())
+    from fleet_supply import equip
+    equip({"formationTemplates": result, "groups": []})
     check_hierarchy(result)
     return result
 

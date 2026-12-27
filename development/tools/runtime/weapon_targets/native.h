@@ -523,12 +523,18 @@ class Manager {
     template<typename T> static void store_rise(void* m,unsigned offset,const T& value){
         std::memcpy(static_cast<unsigned char*>(m)+offset,&value,sizeof(value));
     }
-    void vertical_event(void* g,const char* event){
+    void vertical_event(void* g,const char* event,unsigned contact){
         if(!g || field<unsigned>(g)!=0x19b9e40)return;
         auto* m=field<void*>(g,0xa8);
         if(!m)return;
         if(std::strcmp(event,"launch")){
-            rises_.erase(m);return;
+            auto it=rises_.find(m);
+            if(it!=rises_.end() && it->second.id==field<unsigned>(g,8)){
+                if(log)log("mp-event: tick=%u vls %s id=%08x step=%u target=%08x contact=%08x",
+                    tick_,event,it->second.id,it->second.step,field<unsigned>(g,0x1c),contact);
+                rises_.erase(it);
+            }
+            return;
         }
         rises_.erase(m);
         auto* ammo=field<const unsigned char*>(g,0x14);
@@ -543,9 +549,9 @@ class Manager {
         for(const auto& key:data::chi_vertical)if(data::matches(desc+12,key)){
             const Float3 start=field<Float3>(pos,0x30);
             rises_[m]={field<unsigned>(g,8),0,start,field<float>(m,0x1d8)};
-            const Float3 up{0,0,vertical::speed()};
-            store_rise(pos,0x3c,up);
-            if(log)log("mp-event: tick=%u vls launch=%08x",tick_,mp::location(start));
+            if(log)log("mp-event: tick=%u vls launch=%08x id=%08x target=%08x ammo=%s",
+                tick_,mp::location(start),field<unsigned>(g,8),field<unsigned>(g,0x1c),
+                id==data::yj18a?"YJ18A":"YJ82");
             return;
         }
     }
@@ -637,6 +643,34 @@ public:
                 tick_,uid,field<unsigned>(proposed,0x20),other,unsigned(kept));
         return next;
     }
+#ifdef RD_CHI46
+    template<class Original> void vertical_state(void* g,Original original){
+        if(rises_.empty() || !g || !clock())return original(g);
+        auto* m=field<void*>(g,0xa8);
+        auto it=rises_.find(m);
+        if(it==rises_.end() || it->second.id!=field<unsigned>(g,8))return original(g);
+        auto* pos=field<void*>(g,0xb0);
+        if(!pos || field<unsigned>(pos)!=0x19a1184)return original(g);
+        const unsigned step=it->second.step,id=it->second.id,target=field<unsigned>(g,0x1c);
+        const auto p=field<Float3>(pos,0x30),aim=field<Float3>(g,0x28),forward=field<Float3>(pos,0x70);
+        Float3 heading{};
+        // CEDACA..CEDB0D tests the dot product against the pose that was
+        // published last tick. Keep CED810's target and range checks intact.
+        const bool guard=target!=~0u && field<unsigned>(m,0x160)<=1 &&
+            vertical::launch_heading(step,p,aim,forward,heading);
+        if(guard)store_rise(pos,0x70,heading);
+        original(g);
+        if(guard)store_rise(pos,0x70,forward);
+        const unsigned mode=field<unsigned>(m,0x160);
+        if(log && (guard || mode>1 || step==vertical::steps+1 || step==vertical::steps+4)){
+            const float x=aim.x-p.x,y=aim.y-p.y;
+            log("mp-event: tick=%u vls track id=%08x step=%u mode=%u guard=%u target=%08x range=%.1f z=%.1f",
+                tick_,id,step,mode,unsigned(guard),field<unsigned>(g,0x1c),
+                std::sqrt(x*x+y*y)/vertical::units,p.z/vertical::units);
+        }
+        if(mode>1)rises_.erase(m);
+    }
+#endif
     bool vertical_motion(void* m){
 #ifdef RD_CHI46
         if(!m || rises_.empty() || !clock())return false;
@@ -644,8 +678,10 @@ public:
         if(it==rises_.end())return false;
         auto& r=it->second;
         if(field<unsigned>(m,8)!=r.id || field<unsigned>(m,0x160)>1){
+            if(log)log("mp-event: tick=%u vls stopped id=%08x step=%u mode=%u",tick_,r.id,r.step,field<unsigned>(m,0x160));
             rises_.erase(it);return false;
         }
+        if(r.step>vertical::steps){++r.step;return false;}
         const auto p=field<Float3>(m,0x4c);
         if(r.step==vertical::steps){
             // Route the original seeker towards its current aim point. Do not
@@ -660,8 +696,9 @@ public:
                 store_rise(m,0x17c,velocity);
             }
             store_rise(m,0x1d8,r.speed);
-            rises_.erase(it);
-            if(log)log("mp-event: tick=%u vls turn=%08x",tick_,mp::location(p));
+            ++r.step;
+            if(log)log("mp-event: tick=%u vls turn=%08x id=%08x rise=%.1f range=%.1f",tick_,
+                mp::location(p),r.id,(p.z-r.launch.z)/vertical::units,std::sqrt(x*x+y*y)/vertical::units);
             return false;
         }
         const Float3 q{r.launch.x,r.launch.y,vertical::height(r.launch.z,++r.step)};
@@ -670,16 +707,17 @@ public:
         store_rise(m,0x17c,Float3{0,0,vertical::speed()});
         store_rise(m,0x1e8,q);
         store_rise(m,0x1a0,Float3{0,0,1});
-        store_rise(m,0x1d8,vertical::speed());
-        store_rise(m,0x1dc,0.f);
+        // Leave the retail scalar speed intact for its next acceleration calculation.
         return true;
 #else
         (void)m;return false;
 #endif
     }
-    void guided_event(void* guided,const char* event) {
+    void guided_event(void* guided,const char* event,unsigned contact=~0u) {
 #ifdef RD_CHI46
-        vertical_event(guided,event);
+        vertical_event(guided,event,contact);
+#else
+        (void)contact;
 #endif
         if(!log || !guided)return;
         if(!std::strcmp(event,"launch")) {

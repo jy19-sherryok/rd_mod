@@ -70,6 +70,19 @@ int main(){
     }
     assert(rd::vertical::pitch(rd::vertical::driving(0,0))>1.57f);
     assert(rd::vertical::pitch(rd::vertical::driving(-20,8))==0.f);
+    struct Pose {float x,y,z;};
+    for(float bearing:{0.f,1.57f,3.14f,4.71f}){
+        Pose up{0,0,1},heading{},ship{90000*std::cos(bearing),90000*std::sin(bearing),0};
+        for(unsigned i=1;i<=rd::vertical::steps;++i){
+            Pose p{0,0,rd::vertical::height(0,i)};
+            ship.y+=180;
+            assert(rd::vertical::launch_heading(i,p,ship,up,heading));
+            assert(heading.x*ship.x+heading.y*ship.y-heading.z*p.z>0);
+            assert(!rd::vertical::launch_heading(i,p,ship,heading,heading));
+            assert(!rd::vertical::launch_heading(i,p,p,up,heading));
+            assert(!rd::vertical::launch_heading(rd::vertical::steps+1,p,ship,up,heading));
+        }
+    }
     for(float deck:{0.f,931.2f,1310.f}){
         for(unsigned i=1;i<=rd::vertical::steps;++i){
             float dz=rd::vertical::height(deck,i)-rd::vertical::height(deck,i-1);

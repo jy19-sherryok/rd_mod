@@ -162,7 +162,10 @@ def build():
     if r"pc\localisation\sc\localisation\unites.dic" in labels.entries:
         sys.path.insert(0, str(ub.ROOT / "development/tools/localization"))
         from campaign_sc import refresh
-        current = {k: edits[k] if k in edits else labels.get(k) for k in labels.entries}
+        # simulate() discards and regenerates these private tactical copies
+        # below. Retail scenarios need not have an SC dictionary of their own.
+        current = {k: edits[k] if k in edits else labels.get(k) for k in labels.entries
+                   if "\\wg3_campdyn_ubt_" not in k}
         edits.update(refresh(current, plan, files[taipei.GFX]))
     patch(tier / "ZZ_Win.dat", edits)
     patch(tier / "Data.dat", ub.briefing(ub.WORK))

@@ -75,6 +75,54 @@ def mounts(d, uid):
             yield tr['ref'],mount,mount['Ammunition']['ref']
 
 
+def vertical_turrets(d, report):
+    # Use real stock slots. The two side launchers share one UI stock index.
+    slots = {int(uid): set(map(int, spec['vls']))
+             for uid, spec in report['fleet']['spec']['loadouts'].items() if spec.get('vls')}
+    slots[20268] = {2, 5}  # Kongo SM-2, not the two Harpoon racks
+    orca = report['landing']['orca']
+    slots[orca['ship']] = slots[orca['main']] = {1}
+    tor = {c['unit'] for c in report['china']['cards'] if c['name'].strip() in ('HQ-17', 'HQ-17A')}
+    assert len(tor) == 2
+    slots.update({uid: {0} for uid in tor})
+    turrets = set()
+    for uid, wanted in slots.items():
+        found = set()
+        for t, m, a in mounts(d, uid):
+            idx = m.get('SalvoStockIndex', 0)
+            if idx not in wanted:
+                continue
+            assert idx not in found and d.read(a)['ProjectileType'] == 5, (uid, idx, a)
+            found.add(idx)
+            turrets.add(t)
+        assert found == wanted, (uid, found, wanted)
+    return turrets
+
+
+def full_arcs(packed, report):
+    e = APSEditor(packed)
+    targets = vertical_turrets(e.db, report)
+    for t in sorted(targets):
+        old = e.db.read(t)
+        fields = dict(AngleRotationMax=math.tau, AngleRotationMaxPitch=math.pi/2)
+        if 'AngleRotationBase' in old:
+            fields['AngleRotationBase'] = 0.
+        changes = {k: v for k, v in fields.items() if not math.isclose(old[k], v, abs_tol=1e-6)}
+        if changes:
+            e.patch(t, **changes)
+    packed, db = e.finish()
+    verify_arcs(db, report)
+    return packed, db
+
+
+def verify_arcs(db, report):
+    for t in vertical_turrets(db, report):
+        row = db.read(t)
+        assert math.isclose(row['AngleRotationMax'], math.tau, abs_tol=1e-6)
+        assert math.isclose(row['AngleRotationMaxPitch'], math.pi/2, abs_tol=1e-6)
+        assert row.get('AngleRotationBase', 0.) == 0.
+
+
 def inventory(spec):
     vls=spec.get('vls',{})
     deck=spec.get('external',{})
@@ -226,7 +274,7 @@ def apply(data, r):
         r['categories'][Kind(row['kind']).name]+=1
     r['fleet']=dict(units=LARGE,spec=spec,yj18=asm,tomahawk=bgm,capacity=CAPACITY,ammo=smoke,price=price,source=HE155,
                     overrides=overrides,extensions=len(r['ammunition'])-len(records))
-    return packed,after
+    return full_arcs(packed, r)
 
 def header(report,guid):
     units=report['fleet']['units']
@@ -251,8 +299,10 @@ def verify(before,actual,final,r,stage):
     assert check['categories']==r['categories']
     assert actual==rebuilt and check['fleet']==r['fleet']
     assert all(check[key]==r[key] for key in ('interceptors','ammunition'))
-    assert {i for i in range(len(old.o)) if old.o[i]!=d.o[i]}==set(LARGE)
+    affected = {t for t in vertical_turrets(d,r) if t<len(old.o)}
+    assert {i for i in range(len(old.o)) if old.o[i]!=d.o[i]}==set(LARGE)|affected
     live=APSEditor(final).db
+    verify_arcs(live,r)
     guid=lambda i:'{{'+','.join(map(str,bytes.fromhex(live.read(i)['DescriptorId'])))+'}}'
     assert '\n'.join(header(r,guid)) in (stage/'weapon_targets_data.h').read_text()
     assert live.read(cut)['SupplyCost']==960==live.read(HE155)['SupplyCost']*4
