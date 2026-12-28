@@ -1,22 +1,20 @@
 # 战争游戏：红龙 Mod 控制器
 
-## 最新分发包 RD0557 直接下载
+## 最新分发包 RD0558 直接下载
 
-**已解压 RD0556 的玩家只需下载 [RD0556 → RD0557 增量包（3.35 MiB）](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0557/RD0556-to-RD0557.zip)**。退出游戏和控制器，将补丁解压到另一个空文件夹，双击 `Install-Update.cmd`，选择原 RD0556 文件夹中的 `打开Mod控制器.cmd`。更新会先恢复原版并备份旧包，完成后请在原目录重新启用 Mod。无需保留旧 ZIP 分卷。
+**首次安装请下载全部八个分卷**，保留原文件名，放在同一个空文件夹中。已有 RD0556 或 RD0557 的玩家可点击“查找更新”，这次也需要下载完整包。
 
-RD0556 的“查找更新”仍会下载完整包。RD0557 起会优先下载匹配的增量包。请勿混用新旧分卷。旧文件不全或版本不匹配时，请用完整包。
+[分卷 001](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0558/RD0558.zip.001) · [分卷 002](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0558/RD0558.zip.002) · [分卷 003](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0558/RD0558.zip.003) · [分卷 004](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0558/RD0558.zip.004)
 
-**首次安装请下载全部八个分卷**，保留原文件名，放在同一个空文件夹中。
+[分卷 005](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0558/RD0558.zip.005) · [分卷 006](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0558/RD0558.zip.006) · [分卷 007](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0558/RD0558.zip.007) · [分卷 008](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0558/RD0558.zip.008)
 
-[分卷 001](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0557/RD0557.zip.001) · [分卷 002](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0557/RD0557.zip.002) · [分卷 003](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0557/RD0557.zip.003) · [分卷 004](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0557/RD0557.zip.004)
+[下载首装脚本 RD0558-Install.cmd](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0558/RD0558-Install.cmd) · [完整 ZIP 的 SHA-256](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0558/RD0558.zip.sha256) · [发布说明](https://github.com/jy19-sherryok/rd_mod/releases/tag/RD0558)
 
-[分卷 005](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0557/RD0557.zip.005) · [分卷 006](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0557/RD0557.zip.006) · [分卷 007](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0557/RD0557.zip.007) · [分卷 008](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0557/RD0557.zip.008)
+将首装脚本放在分卷旁双击运行，自动合并、校验并解压。也可以用 7-Zip 打开 `.001` 解压。进入 `RD0558` 文件夹，双击 `打开Mod控制器.cmd`。请勿混用不同版本的分卷。
 
-[下载首装脚本 RD0557-Install.cmd](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0557/RD0557-Install.cmd) · [完整 ZIP 的 SHA-256](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0557/RD0557.zip.sha256) · [发布说明](https://github.com/jy19-sherryok/rd_mod/releases/tag/RD0557)
+**从 RD0558 升级到后续版本**时，点击“查找更新”即可按文件下载变化的部分。保留解压目录和 `controller-data` 即可，无需保留旧 ZIP，也无需手动下载 `.index.json`。控制器会先校验新版，再恢复原版、备份旧包并替换。更新后请重新启用 Mod。
 
-将首装脚本放在分卷旁双击运行，自动合并、校验并解压。也可以用 7-Zip 打开 `.001` 解压。进入 `RD0557` 文件夹，双击 `打开Mod控制器.cmd`。此后可在控制器里点击“查找更新”。
-
-- **RD0557** 修复运输机行动力、转场及新购棋子的重叠问题。包含运行扩展 `0.55.6-cn-lift`、八张遭遇战地图和《未竟之事》战役。升级时先恢复原版，再启用新版。参见[安装、玩家档案和更新说明](development/docs/FRIEND_TEST_PACKAGE.md)。
+- **RD0558** 增加控制器单实例保护，修复战役编制面板、守军撤退和电脑回合集中增援时的崩溃。台北周边撤离等事件独立判断，台岛动员最早 Day 2。**旧档保留旧触发条件，需新开战役体验新版事件。** 参见[安装、玩家档案和更新说明](development/docs/FRIEND_TEST_PACKAGE.md)。
 - [上一版独立编辑器 Brainstorm0542.zip](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0542/Brainstorm0542.zip) 可独立运行，包含 397 个实装平台、570 套挂载及电磁环境和步兵防护预览。详见 [Brainstorm 操作说明](modern%20data/brainstorm/README.md)。
 
 历史开发基线 [v1.1.0](development/versioning/v1.1.0/RELEASE.md) 对应本机运行时 0.30.0-test-only。
