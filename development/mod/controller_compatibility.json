@@ -17,7 +17,8 @@
     "0.45.0-integrated-test",
     "0.49.0-integrated-test",
     "0.50.0-integrated-test",
-    "0.54.2-integrated-test"
+    "0.54.2-integrated-test",
+    "0.55.6-integrated-test"
   ],
   "originals": [
     {
@@ -113,12 +114,24 @@
       "sha256": "66f2d3551cb93f942f1dfd0e030d635e213cc3f224bacf1639c287753e546cd9"
     },
     {
+      "path": "mods/unfinished_business/131547/Data.dat",
+      "sha256": "f32a8b93f247beb6e98ee87fae067313c8c088c9ee94dee874cdead395c2245d"
+    },
+    {
       "path": "mods/unfinished_business/131547/DataMap.dat",
       "sha256": "7391da1dc4b23ac25d60baf1d0327474c59fbbf6e19a6e6061c2809c7860cb7a"
     },
     {
       "path": "mods/unfinished_business/131547/DataMap.dat",
+      "sha256": "be67f249049645e5090b5a7843ee49a454a77d461e277f11e62f103d4bdef7f6"
+    },
+    {
+      "path": "mods/unfinished_business/131547/DataMap.dat",
       "sha256": "e50664127bfd7b36d738212622238a5dc0becf5f43b5a8fc52ae7a6df3626103"
+    },
+    {
+      "path": "mods/unfinished_business/131547/NDF_Win.dat",
+      "sha256": "489cfe2e21445eaafa2f90942ac1ae59ae5e40338adb1d0d253f7568cda9a698"
     },
     {
       "path": "mods/unfinished_business/131547/NDF_Win.dat",
@@ -142,11 +155,19 @@
     },
     {
       "path": "mods/unfinished_business/131547/ZZ_1.dat",
+      "sha256": "4617b9607052abfd78667ff3e2801c61eab08240d3418a1e895ce82201c9fdb2"
+    },
+    {
+      "path": "mods/unfinished_business/131547/ZZ_1.dat",
       "sha256": "7a06374f4e0fc7e6340a07d89a7f4f99c2e590d99b30e1ca8aace3b2f4f6c1c9"
     },
     {
       "path": "mods/unfinished_business/131547/ZZ_2.dat",
       "sha256": "384c1243dd894a83569de6d3e13ad3fa7c4869eb979f1a8a7e449c748cd10b2c"
+    },
+    {
+      "path": "mods/unfinished_business/131547/ZZ_2.dat",
+      "sha256": "48cf048ab27e7c217ea881e241581d3447e49c001991ddb808225b88d031d495"
     },
     {
       "path": "mods/unfinished_business/131547/ZZ_2.dat",
@@ -159,6 +180,10 @@
     {
       "path": "mods/unfinished_business/131547/ZZ_3b.dat",
       "sha256": "384c1243dd894a83569de6d3e13ad3fa7c4869eb979f1a8a7e449c748cd10b2c"
+    },
+    {
+      "path": "mods/unfinished_business/131547/ZZ_4.dat",
+      "sha256": "283ca62746a94651fdcaafa18824a7f71ac2c9071a4e9f7956103c2c6f56cc3d"
     },
     {
       "path": "mods/unfinished_business/131547/ZZ_4.dat",
@@ -181,6 +206,14 @@
       "sha256": "d73d9bcd87006ee2eccc42f8851fd941ec8db030979859f9efddd2764091754c"
     },
     {
+      "path": "mods/unfinished_business/131547/ZZ_Win.dat",
+      "sha256": "f3daec651f3b8080ae6939caaded8cd8ab423ffa62de41bd1c64e7a188dfd94f"
+    },
+    {
+      "path": "mods/unfinished_business/Briefing/SC.dat",
+      "sha256": "2084e7678c436fa536ea87c2293c58a518c8aea466198c8cfdc25b69985b0216"
+    },
+    {
       "path": "mods/unfinished_business/Maps/WarGame/PC/CampDyn_UB_v11.dat",
       "sha256": "354966111a4eb3dd463fd77e9c14dde5b436d95d3c977157e10d5c84390f90ea"
     },
@@ -189,12 +222,36 @@
       "sha256": "8ecd490aa6361fe61ed2091aeb3d1434c70686ad6119685877206f62fa0d7052"
     },
     {
+      "path": "mods/unfinished_business/Maps/WarGame/PC/CampDyn_UB_v11.dat",
+      "sha256": "e713cbe8dbd56d6cffdfa25a9f0d9cd72b3b8c6b2ef340165e34079e9a3bb430"
+    },
+    {
+      "path": "mods/unfinished_business/Maps/WarGame/PC/map_0703a5620024297c2ca4ca1bdd0c1c38.dat",
+      "sha256": "056b0da3a644db2076533004b877b12287ed2b310cb98b802fd9ebc2ad6c77ab"
+    },
+    {
+      "path": "mods/unfinished_business/Maps/WarGame/PC/map_9930078d977d5b6b787fbca96f05d145.dat",
+      "sha256": "d970865eed9443673ed0df272cb92c6baecf7d8660751678794e294e2bd39a59"
+    },
+    {
+      "path": "mods/unfinished_business/Maps/WarGame/PC/map_9dac4717556d2a47d2a18f320606ea38.dat",
+      "sha256": "4259e42b22f63d9946648110159c0a4ff20db606cddba74f43cd59c3d50188e6"
+    },
+    {
       "path": "mods/unfinished_business/Maps/WarGame/PC/map_afe1fd1f4ba26316776aed9f23e461ef.dat",
       "sha256": "2d893cd30308db0542b1653ab76d5428ec6e0a6e16a99f6c230bafb1a71e2f37"
     },
     {
+      "path": "mods/unfinished_business/Maps/WarGame/PC/map_b30794a5778b7ebd50a2dafc6895391f.dat",
+      "sha256": "c57b1a399f9b59e3f77ca7ddb5ef15904b0af1b5421afdd18396251dc8f6febb"
+    },
+    {
       "path": "mods/unfinished_business/Maps/WarGame/PC/map_b4c21d48063a9c76fa62befbdaa5f8e3.dat",
       "sha256": "f003c8246a76fa5be3266d91dea86d8bcdcdc7706d896b04397feeac8bdb75c8"
+    },
+    {
+      "path": "mods/unfinished_business/Maps/WarGame/PC/map_b973fd37dd614d389b90e032ac855b92.dat",
+      "sha256": "21bb353c7d3f3a63e1e05c48187c7e0b0d5f6ac6afb9ef99c853986741475a64"
     },
     {
       "path": "mods/unfinished_business/Maps/WarGame/PC/map_fb1ba68c73efe5545295b4929da09fe6.dat",
@@ -209,8 +266,16 @@
       "sha256": "3450ccab63326b418a154961acd3cf03e6525475621a382aa8d125896bb31327"
     },
     {
+      "path": "mods/unfinished_business/mod.json",
+      "sha256": "f26672e257378c4e9d1978be981108b74dacbe4c479187daae1c5d56805df9ee"
+    },
+    {
       "path": "mods/unfinished_business/ub_camera.wrgp.dll",
       "sha256": "2d5072b84cea6ca9cf719fd7c09b027e25003609e982b79192aa7111360d5ae6"
+    },
+    {
+      "path": "mods/unfinished_business/ub_camera.wrgp.dll",
+      "sha256": "541dc53a7d8e3183c704e2b0eeece2c8fc7a835a50d18b6981fdb172509eaf52"
     },
     {
       "path": "mods/ztz85iia_model_probe/116084/130278/ZZ_1.dat",
@@ -219,6 +284,10 @@
     {
       "path": "mods/ztz85iia_model_probe/116084/130278/ZZ_1.dat",
       "sha256": "437b0ada0c66ca896ec936318a4c493d1449929273ad4867243917e3fbbec534"
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/116084/130278/ZZ_1.dat",
+      "sha256": "98cee3b09a6607b51f5c5ee18cccc1cec967e578d8af6a17917e6e9f08e15ec2"
     },
     {
       "path": "mods/ztz85iia_model_probe/116084/130278/ZZ_1.dat",
@@ -253,6 +322,10 @@
       "sha256": "ba6690295dc2cd6c128250702fbc17ffe845a9ce741306e8ad88105301252ea3"
     },
     {
+      "path": "mods/ztz85iia_model_probe/116084/130278/ZZ_4.dat",
+      "sha256": "bf1cfd6bf60a5ee0f8d2e3dfecdc4413ecc894b3eeee1eccf1c9fc0cfab76691"
+    },
+    {
       "path": "mods/ztz85iia_model_probe/116084/130278/ZZ_Win.dat",
       "sha256": "3efc75212b6b374f5aefd520d4f027dc716182d3b1954247717a9444a75ff2ee"
     },
@@ -263,6 +336,10 @@
     {
       "path": "mods/ztz85iia_model_probe/130278/131544/ZZ_1.dat",
       "sha256": "96e53ba6c0c238bc39a13e2d9b0721d0c8c34dd78cf03fb4cccd047250acd0d6"
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/130278/131544/ZZ_1.dat",
+      "sha256": "a46af46b177c2b836f1d461d7073c270beae2370684dc15065a9848715e95d31"
     },
     {
       "path": "mods/ztz85iia_model_probe/130278/131544/ZZ_1.dat",
@@ -294,6 +371,10 @@
     },
     {
       "path": "mods/ztz85iia_model_probe/130278/131544/ZZ_3b.dat",
+      "sha256": "e49fff9fef406e19fcb1fa28fb7e13154c443677a88018071f1c3df1bf45b098"
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/130278/131544/ZZ_3b.dat",
       "sha256": "ec5676e8983af7f7c1798bd20a5bba8974c372d1ca0114bc7a5bb15cc965729c"
     },
     {
@@ -310,6 +391,10 @@
     },
     {
       "path": "mods/ztz85iia_model_probe/130278/131544/ZZ_Win.dat",
+      "sha256": "5d6befd97115d41443e590e566a08271dc1e96741c3096732635ec18a0583ab6"
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/130278/131544/ZZ_Win.dat",
       "sha256": "68cea5658ea95bcb7939005229c0ed8e44ea57a8679f3fa05807b8f19f68d8b7"
     },
     {
@@ -319,6 +404,10 @@
     {
       "path": "mods/ztz85iia_model_probe/130278/131544/ZZ_Win.dat",
       "sha256": "a89394d58a40912b0defc79679c900c16187294b330a08636be802a2d15726fc"
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/131544/NDF_Win.dat",
+      "sha256": "07ad9ffffeadc9e1851bffe9eb018f085eabf9c3ba1abae18dc4d369b9a11343"
     },
     {
       "path": "mods/ztz85iia_model_probe/131544/NDF_Win.dat",
@@ -370,6 +459,10 @@
     },
     {
       "path": "mods/ztz85iia_model_probe/air_command.wrgp.dll",
+      "sha256": "67dcf77cca2a5d41eafff9df87a7532be86bbd58fec8a8b99ebed5a6c40bb66a"
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/air_command.wrgp.dll",
       "sha256": "95618a0a078ee8f9b0c4332967450951d41d4ca1ceafa08154b3101cbc03323c"
     },
     {
@@ -395,6 +488,10 @@
     {
       "path": "mods/ztz85iia_model_probe/smoke_capture.wrgp.dll",
       "sha256": "132c35910c3a725aff9e7185fcc34ff61505babb22552ed6be40e7e80ed9b97a"
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/smoke_capture.wrgp.dll",
+      "sha256": "5ca1610babb28c0e206dd3c04f149d428d412d189ab936dda16cff07f1e8abf2"
     },
     {
       "path": "mods/ztz85iia_model_probe/smoke_capture.wrgp.dll",
@@ -449,6 +546,10 @@
       "sha256": "c8c8705b0391b5aa5b6fbea45e646a8a7f7e5177135e1fcd7e2f8094bed39581"
     },
     {
+      "path": "mods/ztz85iia_model_probe/special_category.wrgp.dll",
+      "sha256": "facb0e787e90cf934b2f35bb0f689e9089fda85d888cdbd3169fa36a400f25db"
+    },
+    {
       "path": "mods/ztz85iia_model_probe/weapon_targets.json",
       "sha256": "00bfca5c4f3f48b664ea46445773fa6d45e9e660ab35ad7b04aeaab14e8b3df2"
     },
@@ -463,6 +564,10 @@
     {
       "path": "mods/ztz85iia_model_probe/weapon_targets.json",
       "sha256": "68a40700152f4299136d598b456fa934163694c8c1c54e1cb584d5e1581c774e"
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/weapon_targets.json",
+      "sha256": "927c61921997dc344db9b94fbac7dfdefc5c17a7fede456a203930c2e3db19a7"
     },
     {
       "path": "mods/ztz85iia_model_probe/weapon_targets.json",

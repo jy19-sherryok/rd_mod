@@ -41,3 +41,6 @@ jobs:
             & $testExe
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
+      - name: Windows update package regression
+        shell: powershell
+        run: ./development/tools/controller/tests/UpdaterRegression.ps1

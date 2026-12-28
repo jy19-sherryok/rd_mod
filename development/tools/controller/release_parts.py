@@ -27,9 +27,15 @@ def split(archive: Path, size=300*1024**2):
     # No app launch or overwrite. The player can also open .001 with 7-Zip.
     script=r"""@echo off
 setlocal
+set "PSModulePath="
 pushd "%~dp0" || exit /b 1
 powershell.exe -NoProfile -Command "$ErrorActionPreference='Stop';$target='TAG.zip';if(Test-Path -LiteralPath 'TAG'){throw 'TAG already exists. Use an empty folder.'};if(!(Test-Path -LiteralPath $target)){ $temp=$target+[guid]::NewGuid().ToString('N')+'.tmp';$s=[IO.File]::Open($temp,'CreateNew','Write');try{foreach($n in 1..COUNT){$file='TAG.zip.{0:000}' -f $n;Write-Host $file;$p=[IO.File]::OpenRead($file);try{$p.CopyTo($s)}finally{$p.Dispose()}}}finally{$s.Dispose()};if((Get-FileHash -LiteralPath $temp -Algorithm SHA256).Hash -ne 'DIGEST'){throw 'SHA256 mismatch'};[IO.File]::Move($temp,$target)};if((Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash -ne 'DIGEST'){throw 'SHA256 mismatch'};Write-Host 'Verified. Extracting...';Add-Type -AssemblyName System.IO.Compression.FileSystem;[IO.Compression.ZipFile]::ExtractToDirectory([IO.Path]::GetFullPath($target),[Environment]::CurrentDirectory);Write-Host 'Ready. Open the TAG folder.'"
-if errorlevel 1 echo Failed. Check all volumes and available disk space.
+if errorlevel 1 (
+    echo Failed. Check all volumes and available disk space.
+    popd
+    pause
+    exit /b 1
+)
 popd
 pause
 """
