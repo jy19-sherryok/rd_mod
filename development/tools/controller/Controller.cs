@@ -58,9 +58,39 @@ internal static class App {
         candidates.Add(@"D:\SteamLibrary\steamapps\common\Wargame Red Dragon");
         return candidates.FirstOrDefault(p=>!String.IsNullOrWhiteSpace(p) && File.Exists(Path.Combine(p,"WarGame3.exe")));
     }
+    // Shared across extracted copies and versions in this Windows session.
+    internal const string InstanceName=@"Local\RDModController.Main.v1";
+    internal const string UpdatingName=@"Local\RDModController.Update.v1";
+    [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr window);
+    [DllImport("user32.dll")] static extern bool IsIconic(IntPtr window);
+    [DllImport("user32.dll")] static extern bool ShowWindowAsync(IntPtr window,int command);
+    static bool ActivateExisting() {
+        using(var self=Process.GetCurrentProcess()) {
+            foreach(var other in Process.GetProcessesByName(self.ProcessName)) using(other) {
+                try {
+                    if(other.Id==self.Id || other.SessionId!=self.SessionId)continue;
+                    var hwnd=other.MainWindowHandle;
+                    if(hwnd==IntPtr.Zero || other.MainWindowTitle!="红龙 Mod 控制器")continue;
+                    if(IsIconic(hwnd))ShowWindowAsync(hwnd,9);
+                    SetForegroundWindow(hwnd);
+                    return true;
+                } catch(InvalidOperationException) {} catch(Win32Exception) {}
+            }
+        }
+        return false;
+    }
+    static bool UpdateRestore(string action) {
+        int pid;
+        if(action!="--restore" || !int.TryParse(Environment.GetEnvironmentVariable("RD_UPDATE_PID"),out pid))return false;
+        using(var parent=Process.GetProcessById(pid))
+        using(var current=Process.GetCurrentProcess())
+            return parent.Id!=current.Id && parent.SessionId==current.SessionId &&
+                String.Equals(parent.MainModule.FileName,current.MainModule.FileName,StringComparison.OrdinalIgnoreCase);
+    }
     [STAThread]
     static int Main(string[] args) {
         bool cli = args.Any(a=>new[]{"--status","--runtime-status","--enable","--restore","--prepare","--diagnose"}.Contains(a));
+        System.Threading.Mutex instance=null;
         try {
             string game=null, store=DefaultState, action=null;
             for (int i=0;i<args.Length;i++) {
@@ -68,6 +98,16 @@ internal static class App {
                 else if (args[i]=="--state" && i+1<args.Length) store=Path.GetFullPath(args[++i]);
                 else if (action==null && new[]{"--status","--runtime-status","--enable","--restore","--prepare","--diagnose"}.Contains(args[i])) action=args[i];
                 else throw new ArgumentException("参数无效：" + args[i]);
+            }
+            if(action==null || action=="--enable" || action=="--prepare" || action=="--restore") {
+                bool created, idle;
+                instance=new System.Threading.Mutex(false,InstanceName,out created);
+                using(var update=new System.Threading.Mutex(false,UpdatingName,out idle)) {
+                    // Recognize already-open older windows that predate the mutex.
+                    if(!cli && (ActivateExisting() || !created || !idle))return 0;
+                    if(cli && (!created || !idle) && (idle || !UpdateRestore(action)))
+                        throw new IOException("控制器正在运行或更新，请稍后再试。");
+                }
             }
             game=game??Detect();
             if (cli) {
@@ -83,6 +123,8 @@ internal static class App {
             if (cli) Console.Error.WriteLine(e.Message);
             else MessageBox.Show(e.Message,"红龙 Mod 控制器",MessageBoxButtons.OK,MessageBoxIcon.Error);
             return 1;
+        } finally {
+            if(instance!=null)instance.Dispose();
         }
     }
 }

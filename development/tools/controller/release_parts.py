@@ -2,44 +2,30 @@
 import hashlib
 import json
 import re
+import struct
 import zipfile
 from pathlib import Path
 
 
-def incremental(base: Path, package: Path, folder: Path):
-    """Distribute only changed members. Never include a local controller state."""
-    for name in (base.name,package.name):
-        if not re.fullmatch(r'RD[0-9]{3,10}',name):
-            raise ValueError(name)
-    def inventory(root):
-        return json.loads((root/'files.sha256.json').read_bytes())
-    old,new=inventory(base),inventory(package)
-    changed={p for p,h in new.items() if old.get(p)!=h}
-    name=base.name+'-to-'+package.name
-    target=folder/(name+'.zip')
-    inner=folder/(name+'.patch.tmp')
-    with zipfile.ZipFile(inner,'w',zipfile.ZIP_DEFLATED,compresslevel=6) as z:
-        for p in sorted(changed|{'files.sha256.json'}):
-            source=(package/p).resolve()
-            if not source.is_relative_to(package.resolve()):
-                raise ValueError(p)
-            z.write(source,package.name+'/'+p)
-    def sha(path):
-        with path.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
-    helper=package/'Update-RD.ps1'
-    script=('@echo off\nsetlocal\nset "PSModulePath="\npushd "%~dp0" || exit /b 1\n'
-            'powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File ".\\Update-RD.ps1" '
-            f'-Offline {base.name} -Target {package.name} -PatchHash {sha(inner)} '
-            f'-BaseHash {sha(base/"files.sha256.json")}\n'
-            'if errorlevel 1 pause\npopd\n')
-    with zipfile.ZipFile(target.with_suffix('.zip.tmp'),'w') as z:
-        z.writestr('Install-Update.cmd',script.replace('\n','\r\n'))
-        z.write(helper,helper.name)
-        z.write(inner,'update.patch')
-    inner.unlink()
-    target.with_suffix('.zip.tmp').replace(target)
-    print(name,len(changed),'changed,',len(new)-len(changed),'reused,',target.stat().st_size,'bytes')
-    return target
+def write_index(archive: Path, manifest):
+    """Locate deflated members in the ordinary first-install ZIP, across any part boundaries."""
+    tag=archive.stem
+    files=[]
+    hashes=dict(manifest)
+    with zipfile.ZipFile(archive) as z, archive.open('rb') as raw:
+        hashes['files.sha256.json']=hashlib.sha256(z.read(tag+'/files.sha256.json')).hexdigest()
+        for item in z.infolist():
+            name=item.filename.removeprefix(tag+'/')
+            assert tag+'/'+name==item.filename and item.compress_type==zipfile.ZIP_DEFLATED
+            raw.seek(item.header_offset)
+            header=raw.read(30)
+            assert header[:4]==b'PK\x03\x04'
+            offset=raw.tell()+sum(struct.unpack_from('<HH',header,26))
+            files.append(dict(name=name,offset=offset,packed=item.compress_size,
+                              length=item.file_size,sha256=hashes.pop(name)))
+    assert not hashes
+    index=dict(schema=1,tag=tag,bytes=archive.stat().st_size,files=files)
+    archive.with_suffix('.zip.index.json').write_text(json.dumps(index,ensure_ascii=False),encoding='utf8')
 
 
 def split(archive: Path, size=300*1024**2):

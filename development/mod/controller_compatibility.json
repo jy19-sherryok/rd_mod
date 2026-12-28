@@ -19,7 +19,8 @@
     "0.50.0-integrated-test",
     "0.54.2-integrated-test",
     "0.55.6-integrated-test",
-    "0.55.7-integrated-test"
+    "0.55.7-integrated-test",
+    "0.55.8-integrated-test"
   ],
   "originals": [
     {
@@ -204,6 +205,10 @@
     },
     {
       "path": "mods/unfinished_business/131547/ZZ_Win.dat",
+      "sha256": "774b727b41f14c610c6cd614d443d11767c89fde8b3e6e5b1e60271c9cae8125"
+    },
+    {
+      "path": "mods/unfinished_business/131547/ZZ_Win.dat",
       "sha256": "ad31303e8e1d7545dc31d36fb3b3443abcce4b16d6cc53fbfda6111c6c3be0f9"
     },
     {
@@ -281,6 +286,10 @@
     {
       "path": "mods/unfinished_business/ub_camera.wrgp.dll",
       "sha256": "541dc53a7d8e3183c704e2b0eeece2c8fc7a835a50d18b6981fdb172509eaf52"
+    },
+    {
+      "path": "mods/unfinished_business/ub_camera.wrgp.dll",
+      "sha256": "9b03419d67be963ce8e92484840b78a655a04c890976c7019cf1e2ff483715f9"
     },
     {
       "path": "mods/unfinished_business/ub_camera.wrgp.dll",

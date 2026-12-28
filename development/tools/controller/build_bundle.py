@@ -13,8 +13,8 @@ import xml.etree.ElementTree as ET
 ROOT=Path(__file__).resolve().parents[3]
 GAME=Path('D:/SteamLibrary/steamapps/common/Wargame Red Dragon')
 WORK=ROOT/'development/build/friend-package'
-VERSION='0.55.7-integrated-test'
-PACKAGE=WORK/'RD0557'
+VERSION='0.55.8-integrated-test'
+PACKAGE=WORK/'RD0558'
 RELEASE=PACKAGE/'release'
 PROFILE=ROOT/'controller-data/installs/870c605eb220e9160cd187b9/model-loader.xml'
 CACHE=PROFILE.parent/'objects'
@@ -215,7 +215,6 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--version',default=VERSION)
     parser.add_argument('--name',default=PACKAGE.name)
-    parser.add_argument('--incremental-from',action='append',help='Additional supported source directory name, e.g. RD0556')
     args=parser.parse_args()
     assert args.name and Path(args.name).name==args.name and '/' not in args.name and '\\' not in args.name
     VERSION=args.version;PACKAGE=WORK/args.name;RELEASE=PACKAGE/'release'
@@ -378,10 +377,8 @@ def main():
     if out.stat().st_size>=2**31:
         from release_parts import split
         split(out)
-    from release_parts import incremental
-    for name in args.incremental_from or ['RD'+compatibility['versions'][-2].split('-')[0].replace('.','')]:
-        if Path(name).name!=name or name==PACKAGE.name:raise ValueError(name)
-        incremental(WORK/name,PACKAGE,out.parent)
+    from release_parts import write_index
+    write_index(out,manifest)
     (WORK/'package.json').write_text(json.dumps({'zip':str(out),'sha256':digest(out),'bytes':out.stat().st_size,
         'package':str(PACKAGE),'version':VERSION,'runtime_version':RUNTIME,
         'runtime_files':len(files),'gameplay_ndf_sha256':digest(mod/'131544/NDF_Win.dat')},indent=2))
