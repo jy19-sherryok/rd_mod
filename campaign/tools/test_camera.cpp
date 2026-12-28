@@ -110,7 +110,9 @@ static void testGrid() {
         assert(dist(l.seats[a].target,l.seats[b].target)>=square(2*radius[Land].x));
     };
     sample(false,0);
-    sample(true,1);
+    auto original=l.seats[a].target;
+    sample(true,0);
+    assert(dist(original,l.seats[a].target)==0);
     for(int i:{a,b}) assert(separated(l.seats[i].target,Land,{l.seats[deck].target,Deck},1));
     sample(true,-1);
     sample(false,0);
@@ -126,6 +128,34 @@ static void testGrid() {
     assert(opening.arrange(z,moved,scale,true)==2);
     assert(moved==0 && dist(first,opening.seats[a].target)==0);
     assert(separated(first,Land,{opening.seats[deck].target,Deck},1));
+    // Purchase several aircraft on the exact same native cell before an
+    // update. Allow reflow on small islands but never reuse an occupied cell.
+    int planes[5],np=0;
+    for(int i=count-1;i>=0 && np<5;--i) if(pieces[i].kind==Plane) planes[np++]=i;
+    assert(np==5);
+    for(int area=0;area<zones;++area) {
+        bool roomy=std::count(boards[area].mask,boards[area].mask+width*width,'4')>=1000;
+        Layout sale;
+        ub::Pair drawn[5];
+        for(int j=0;j<5;++j) {
+            int id=planes[j];
+            sale.note(id,area,boards[area].center);
+            int shifted=0;
+            assert(sale.arrange(area,shifted,scale,true)==j+1);
+            assert(scale>0 && sale.seats[id].seated);
+            if(roomy) assert(shifted==0 && scale==1);
+            for(int k=0;k<=j;++k) {
+                drawn[k]=sale.seats[planes[k]].target;
+                for(int h=0;h<k;++h) assert(separated(drawn[k],Plane,{drawn[h],Plane},scale));
+            }
+            if(j==2 || j==4) {
+                sale.begin();
+                for(int k=j;k>=0;--k) sale.note(planes[k],area,boards[area].center);
+                sale.finish([&](int,int,int moves,float gap){assert(!moves && gap==scale);});
+                for(int k=0;k<=j;++k) assert(dist(drawn[k],sale.seats[planes[k]].target)==0);
+            }
+        }
+    }
     assert(locate({0,0})==-1);
     // An isolated arrival must pick the same safe cell from every direction.
     // The original engine grid centre remains usable for sector recognition.

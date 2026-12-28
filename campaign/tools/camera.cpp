@@ -87,11 +87,40 @@ bool holdOrder(swim::Id id) {
 #endif
     return i>=0 && stage.hold(grid::status[i],layout.seats[i].area);
 }
+// A purchase can create its replica between two movement passes. Reserve a
+// slot immediately, even if the movement handler is still being initialised.
+void reservePose(int i,swim::Ptr handler,Pair& pos) {
+    auto& seat=layout.seats[i];
+    if(!seat.seated) {
+        int z=grid::locate(pos);
+#ifdef UB_FLEET
+        if(active && orders::state.mapSectors()) {
+            int area=orders::state.location(reinterpret_cast<swim::Id>(handler+8));
+            if(area>=0 && grid::arrival(pos,area)>=0) z=area;
+        }
+#endif
+        if(z>=0) {
+            layout.note(i,z,pos);
+            int moved=0;
+            float scale=0;
+            layout.arrange(z,moved,scale,true);
+        }
+    }
+    if(seat.seated) pos=seat.target;
+    if(active) {
+        static unsigned lines=0;
+        if(++lines<=100)
+            api->log("UB placement form %d zone %d state %u native %.0f %.0f draw %.0f %.0f",
+                i,seat.area,field<unsigned>(handler,0x6c),seat.native.x,seat.native.y,pos.x,pos.y);
+    }
+}
 unsigned __fastcall counterPose(swim::Ptr replica,void*,Pair* xy,Pair* velocity,Pair* heading) {
     Pair pos=*xy,dir=*heading;
     int i=pieceIndex(replica-0x10);
-    if(i>=0 && grid::pieces[i].varied && velocity->x==0 && velocity->y==0)
-        ub::varyCounter(grid::pieces[i].guid,pos,dir);
+    if(i>=0 && velocity->x==0 && velocity->y==0) {
+        reservePose(i,replica-0x10,pos);
+        if(grid::pieces[i].varied) ub::varyCounter(grid::pieces[i].guid,pos,dir);
+    }
     using Init=unsigned(__thiscall*)(swim::Ptr,Pair*,Pair*,Pair*);
     return reinterpret_cast<Init>(0xae11d0)(replica,&pos,velocity,&dir);
 }
@@ -101,7 +130,7 @@ Pair* __fastcall counterTarget(swim::Ptr handler,void*,Pair* out) {
     using Target=Pair* (__thiscall*)(swim::Ptr,Pair*);
     Pair* result=reinterpret_cast<Target>(0xce1090)(handler,out);
     unsigned state=field<unsigned>(handler,0x6c);
-    if(state!=1 && state!=3) return result;
+    if(state!=1 && state!=3 && query!=Query::Overlay) return result;
     int i=pieceIndex(handler);
     if(i<0) return result;
     auto& seat=layout.seats[i];
@@ -129,7 +158,7 @@ Pair* __fastcall counterTarget(swim::Ptr handler,void*,Pair* out) {
         if(z>=0 && !same) {
             int moved=0;
             float scale=0;
-            int n=layout.arrange(z,moved,scale,query==Query::Spawn);
+            int n=layout.arrange(z,moved,scale,query==Query::Spawn || layout.added[z]);
             static unsigned logs=0;
             if((query==Query::Move || n>=16 || grid::pieces[i].kind>=grid::Ship) && ++logs<=75)
                 api->log("UB %s zone %d pieces %d shifted %d spacing %.2f",
@@ -230,7 +259,9 @@ void __fastcall selectProfile(unsigned char* mover,void*,void* view,void* ctx,un
     using Select=void (__thiscall*)(void*,void*,void*,unsigned);
     if (mover==active) {
         stage=grid::Stage{};
-        layout=grid::Layout{};
+        // The opening briefing temporarily detaches the camera between the
+        // 224 initial poses and the first order. Keep those visible seats.
+        if(layout.pass) layout=grid::Layout{};
         resetSwim();
         unity::resetProtection();
 #ifdef UB_FLEET

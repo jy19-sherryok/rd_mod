@@ -88,6 +88,7 @@ inline bool separated(Pair a,Kind k,const Place& b,float scale) {
 struct Layout {
     Seat seats[count+1]{};
     bool changed[zones+1]{};
+    bool added[zones+1]{};
     unsigned pass=0;
     void begin() {++pass;}
     void note(int i,int zone,Pair at) {
@@ -96,7 +97,10 @@ struct Layout {
         if(zone==seat.area && dist(at,seat.native)<16) return;
         if(seat.area>=0) changed[seat.area]=true;
         if(zone>=0) changed[zone]=true;
-        if(seat.area!=zone) seat.seated=false;
+        if(seat.area!=zone) {
+            if(zone>=0) added[zone]=true;
+            seat.seated=false;
+        }
         seat.area=zone;
         seat.native=at;
     }
@@ -119,8 +123,7 @@ struct Layout {
         }
         return best<1.e16f;
     }
-    // Build rings outwards from the centroid. Old seats are only locked while
-    // the engine is drawing the opening one pawn at a time.
+    // Reserve every visible footprint before filling holes around the centroid.
     bool tryFit(int z,const int* order,int n,float scale,bool retain) {
         Place placed[count+1];
         const auto& board=boards[z];
@@ -132,7 +135,8 @@ struct Layout {
                 for(int k=0;k<j;++k) if(!separated(p,kind,placed[k],scale)) return false;
                 return true;
             };
-            if(retain && seat.seated && clear(seat.target)) {
+            if(retain && seat.seated) {
+                if(!clear(seat.target)) return false;
                 placed[j]={seat.target,kind};
                 continue;
             }
@@ -175,7 +179,7 @@ struct Layout {
         }
         return true;
     }
-    int arrange(int z,int& moved,float& scale,bool spawning=false) {
+    int arrange(int z,int& moved,float& scale,bool retain=false) {
         int order[count+1],n=0;
         Pair previous[count+1];
         bool seated[count+1];
@@ -186,17 +190,15 @@ struct Layout {
         }
         if(!n) return 0;
         std::sort(order,order+n,[&](int i,int j) {
-            // At creation the game draws each piece immediately. Reserve
-            // those already drawn until the first movement update.
-            if(spawning && seats[i].seated!=seats[j].seated) return seats[i].seated;
+            if(retain && seats[i].seated!=seats[j].seated) return seats[i].seated;
             if(pieces[i].kind!=pieces[j].kind) return pieces[i].kind>pieces[j].kind;
             if(seats[i].seated!=seats[j].seated) return seats[i].seated;
             return i<j;
         });
         scale=1.f;
-        bool ok=spawning && tryFit(z,order,n,scale,true);
-        if(!ok) for(float factor : {1.f,.90f,.80f,.70f,.60f,.50f,.40f}) {
-            if(!tryFit(z,order,n,factor,false)) continue;
+        bool ok=false;
+        for(float factor : {1.f,.90f,.80f,.70f,.60f,.50f,.40f,.30f,.20f,.10f}) {
+            if(!(retain && tryFit(z,order,n,factor,true)) && !tryFit(z,order,n,factor,false)) continue;
             scale=factor;
             ok=true;
             break;
@@ -217,9 +219,12 @@ struct Layout {
         for(int z=0;z<zones;++z) if(changed[z]) {
             int moved=0;
             float scale=0;
-            int n=arrange(z,moved,scale);
+            // The engine may not redraw a stationary pawn until the next
+            // command. Do not undo a reservation after returning its position.
+            int n=arrange(z,moved,scale,added[z]);
             if(n) report(z,n,moved,scale);
             changed[z]=false;
+            added[z]=false;
         }
     }
 };
