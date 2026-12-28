@@ -61,16 +61,20 @@ class StageTests(unittest.TestCase):
         from opening_strength import opening_strength
         from copy import deepcopy
         copy=deepcopy(self.p)
+        for g in copy["groups"]:
+            if g["arrival"]=="start":
+                g["cohesion"]=0
         opening_strength(copy)
         self.assertEqual(copy["groups"],self.g)
         starting=[g for g in self.g if g["arrival"]=="start"]
+        self.assertTrue(all(g["cohesion"]==g["maxCohesion"] for g in starting))
         reduced=[g for g in starting if g["nation"]=="TW" and g["role"]=="守备" and g["name"].endswith("旅")]
         self.assertEqual(len(reduced),11)
         self.assertTrue(all((g["cohesion"],g["maxCohesion"])==(2,2) for g in reduced))
         self.assertTrue(all((g["cohesion"],g["maxCohesion"])==(1,1) for g in self.g if g.get("wave")=="mobilizeTW"))
         self.assertEqual({g["origin"]:(g["cohesion"],g["maxCohesion"]) for g in starting
                           if g["nation"]=="US" and g["category"]=="fleet"},
-                         {"US-CSG5":(4,6),"US-TF73":(3,5)})
+                         {"US-CSG5":(6,6),"US-TF73":(5,5)})
 
     def test_fleet_and_event_index(self):
         if self.p.get("fixedNodes")!=2:

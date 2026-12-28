@@ -31,8 +31,6 @@ def inventory(folder):
     raw=script("ndfscripting")
     db=ub.editor(raw).template
     exports=taipei.symbols(raw,"EXPR")
-    from strait_stage import MAINLAND
-    island={v["id"] for v in plan["zones"] if v["name"] in MAINLAND}
     full=Counter()
     mobilized=0
     for g in groups.values():
@@ -48,12 +46,11 @@ def inventory(folder):
             continue
         if g["nation"]=="TW" and g["role"] in ("守备","后备"):
             assert "TransformToCadavre" in fields,g["id"]
-        if g["zone"] in island or (g["nation"]=="US" and g["category"]!="fleet"):
-            assert current==cap,g["id"]
-            full[g["nation"]]+=1
+        assert current==cap,g["id"]
+        full[g["side"]]+=1
     assert mobilized==27
     print("Mobilized reserves at 1/1 without wrecks",mobilized)
-    print("Day 0 full cohesion (island and US non-fleet)",full)
+    print("Day 0 full cohesion by side",full)
     def products(key):
         fields=dict(db.read(exports[key])[0]["Modules"])
         module=db.read(fields["DynamicCampaignProducerModule"]["ref"])[0]
