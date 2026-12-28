@@ -19,6 +19,7 @@ struct Board {
 enum Mode { Passive, Washington, Ford, America, Wasp, Wing, DeckWing, HeloWing };
 struct Area { const char* key; bool blocked,airport; };
 struct Link { int a,b; bool sea; };
+struct SavedOrder { int form,slot,size,zone,leader; };
 struct Mission {
     Mode mode;
     int leader,rest,rank,cost;

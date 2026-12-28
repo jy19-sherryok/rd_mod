@@ -6,6 +6,12 @@ namespace ub::ops {
 using namespace grid;
 static_assert(sizeof(missions)/sizeof(Mission)==count && sizeof(mapAreas)/sizeof(Area)==zones);
 enum Place { EastSea, Strait, East, North, GuamSea, Guam, Okinawa, Iriomote, NorthIsland, SouthIsland, Orchid };
+inline const SavedOrder* recoverOrder(int form,int slot,int size) {
+    if(form<0 || slot<0 || slot>=size) return nullptr;
+    for(const auto& order:savedOrders)
+        if(order.form==form && order.slot==slot && order.size==size) return &order;
+    return nullptr;
+}
 constexpr int inf=10000;
 struct Graph {
     int distance[zones][zones],next[zones][zones];

@@ -60,6 +60,31 @@ def entry(g):
     return symbol(g) + ("_Air" if g.get("day0Airlift") else "")
 
 
+def register_targets(member):
+    """Give the save writer a stable path for every strategic order."""
+    edit = ub.editor(member)
+    a = edit.template
+    mgr = a.read(92)[0]
+    names = imports(a)
+    additions = {}
+    for category in ("Starting", "Purchasable"):
+        for _, items in mgr[category+"BattleGroupDescriptorList"]:
+            for link in items:
+                item = a.read(link["ref"])[0]
+                pawn = names[item["Descriptor"]["import"]]
+                params = a.read(item["InitialisationParameters"]["ref"])[0]
+                for i, order in enumerate(params.get("ObjectivesList", [])):
+                    for j, target in enumerate(order):
+                        ref = target["ref"]
+                        assert a.cls(ref) == "TBattleGroupTargetDescriptor"
+                        additions[f"obj_{pawn}_{i}_{j}"] = ref
+    # A shared initialisation block (rapid air variant) gets only one export.
+    unique = {ref: name for name, ref in reversed(list(additions.items()))}
+    assert not set(unique).intersection(edit.topos)
+    edit.topos.extend(sorted(unique))
+    return tp.symbols(ub.emit(edit), "EXPR", additions={name: ref for ref, name in unique.items()})
+
+
 def deck_tag(g):
     return tp.DECK_TAG + symbol(g)
 
@@ -329,7 +354,7 @@ def build(files, p, sectors):
                                           for side,ids in enumerate(lists[key]))
     a.objects[92] = ub.edit(a,92,dict(StartingBattleGroupDescriptorList=listing("start"),
                                         PurchasableBattleGroupDescriptorList=listing("reserve")))
-    files[alt] = tp.symbols(ub.emit(a),"IMPR",additions=new)
+    files[alt] = register_targets(tp.symbols(ub.emit(a),"IMPR",additions=new))
     files[script] = tp.symbols(tp.symbols(ub.emit(b),"IMPR",additions=available),"EXPR",additions=exports)
     files[tp.GFX] = tp.pawn_exports(files[tp.GFX],files[script])
     verify(files,p,sectors)
@@ -342,6 +367,7 @@ def verify(files,p,sectors):
                (r"\ndfscripting.ndfbin",r"\ndfscriptingforalternative1.ndfbin")]
     b,a = ub.editor(raw).template,ub.editor(alt).template
     ex, names, refs = tp.symbols(raw,"EXPR"), imports(a), imports(b)
+    registered = set(ub.editor(alt).topos) & set(tp.symbols(alt,"EXPR").values())
     gfx = tp.symbols(files[tp.GFX],"EXPR")
     assert len(set(gfx.values()))==len(gfx), "Duplicate GFX exports"
     groups = {g["id"]:g for g in p["groups"]}
@@ -362,6 +388,7 @@ def verify(files,p,sectors):
                 assert ("ProductionSlot" in params)==(when=="reserve")
                 actual=[]
                 for link_target in params.get("ObjectivesList",[[]])[0]:
+                    assert link_target["ref"] in registered, ("Unsavable AI objective", k, link_target)
                     data=a.read(link_target["ref"])[0]
                     if "BgToFollow" in data:
                         actual.append(("follow",names[data["BgToFollow"]["import"]]))

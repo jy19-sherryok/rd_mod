@@ -6,6 +6,15 @@
 #ifdef UB_FLEET
 static void testOrders() {
     using namespace ub::ops;
+    for(const auto& o:savedOrders) {
+        if(o.form<0) continue;
+        assert(o.form<count && ((o.zone>=0)!=(o.leader>=0)));
+        assert(o.zone<zones && o.leader<count);
+        assert(recoverOrder(o.form,o.slot,o.size)==&o);
+        assert(!recoverOrder(o.form,o.slot,o.size+1));
+        assert(!recoverOrder(o.form,o.size,o.size));
+    }
+    assert(!recoverOrder(-1,0,1));
     Graph air{},sea{};
     air.build(false);
     sea.build(true);

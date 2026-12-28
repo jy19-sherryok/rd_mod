@@ -53,6 +53,24 @@ def describe(p):
             g["scriptOrder"] = g.get("scriptOrder", "").split("【行动】")[0] + "【行动】" + note
 
 
+def saved_orders(forms, idx):
+    """Match day0_build target order, including both forms of a transported leader."""
+    from day0_build import entry, symbol
+    by_name = {symbol(g)+suffix:i for i,(g,suffix,_) in enumerate(forms)}
+    groups = {g["id"]:g for g,_,_ in forms}
+    for i,(g,_,_) in enumerate(forms):
+        steps = []
+        for step in g["ai"]["targets"]:
+            if step["kind"] == "zone":
+                steps.append((idx[step["ref"]], -1))
+            else:
+                leader = groups[step["ref"]]
+                for key in dict.fromkeys([entry(leader), symbol(leader)]):
+                    steps.append((-1, by_name[key]))
+        for j,(zone,leader) in enumerate(steps):
+            yield i,j,len(steps),zone,leader
+
+
 def emit(plan, forms, sectors):
     if not sectors or plan.get("fixedNodes") != 2:
         return ""
@@ -94,4 +112,6 @@ def emit(plan, forms, sectors):
         flags = (*traits(g),hull,convoy,kind in ("air","transportPlane"))
         lines.append("{%s,%d,%d,%d,%d,%s}," % (mode,leader,rest,rank,g["moveCost"],",".join(str(int(x)) for x in flags)))
     from air_contact import metadata
-    return "\n".join(lines+["};",*metadata(plan, forms),""])
+    lines += ["};", "static constexpr SavedOrder savedOrders[]={"]
+    lines.extend("{%d,%d,%d,%d,%d}," % row for row in saved_orders(forms,idx))
+    return "\n".join(lines+["{-1,0,0,-1,-1}};",*metadata(plan, forms),""])

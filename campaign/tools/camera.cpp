@@ -175,6 +175,7 @@ void installCounterPose() {
     struct Call {unsigned at,original,hook;};
     const Call sites[]={
 #ifdef UB_FLEET
+        {0x103adaa,0xfac120,reinterpret_cast<unsigned>(orders::orderSlot)},
         {0x103c134,0xfb3200,reinterpret_cast<unsigned>(orders::update)},
         {0x9d0578,0x9d3590,reinterpret_cast<unsigned>(contact::notify)},
         {0xfb3411,0xfd8ce0,reinterpret_cast<unsigned>(orders::execute)},

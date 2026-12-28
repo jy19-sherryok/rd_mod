@@ -3,6 +3,70 @@ namespace orders {
 using namespace ub::ops;
 using swim::Ptr;
 using swim::Id;
+// Old saves have nulls where anonymous TBattleGroupTargetDescriptors used
+// to be. Identify the owning controller by the address of the missing slot.
+// Never insert synthetic objects into the game's persistent reference lists.
+const SavedOrder* identifyOrder(Ptr slot,unsigned& pawn) {
+    auto registry=*reinterpret_cast<Ptr*>(0x201e6a0);
+    if(!registry) return nullptr;
+    auto c=reinterpret_cast<Ptr*>(0x2028324)[field<unsigned>(registry,0x194)];
+    if(!c) return nullptr;
+    struct Table {Ptr* data; unsigned count;} tables[2]{};
+    using Read=void(__thiscall*)(Ptr,Table*,Table*);
+    field<Read>(field<Ptr>(c,0),0x3c)(c,tables,tables+1);
+    for(auto table:tables) {
+        if(!table.data || table.count>65536) continue;
+        for(unsigned j=0;j<table.count;++j) {
+            Ptr row=table.data[j];
+            if(!row || field<unsigned>(row,0x20)!=1) continue;
+            Ptr list=field<Ptr>(row,0x1c);
+            if(!list) continue;
+            unsigned size=field<unsigned>(list,12);
+            unsigned offset=reinterpret_cast<unsigned>(slot)-field<unsigned>(list,8);
+            if(offset%4 || offset/4>=size || size>256) continue;
+            unsigned id=field<unsigned>(row,8);
+            if((id&65535)!=j) return nullptr;
+            pawn=id;
+            return recoverOrder(pieceFor(&id),int(offset/4),int(size));
+        }
+    }
+    return nullptr;
+}
+Ptr __fastcall readOrder(Ptr out,Ptr slot,Ptr target,Ptr areas,unsigned flag) {
+    auto read=reinterpret_cast<Ptr(__thiscall*)(Ptr,Ptr,Ptr,unsigned)>(0xfac120);
+    if(!active || !grid::unitySector[0]) return read(out,target,areas,flag);
+    unsigned pawn=~0u;
+    const auto* o=identifyOrder(slot,pawn);
+    int here=-1;
+    if(o && (grid::status[o->form] & (grid::Regroup|grid::Intervention)) && holdOrder(&pawn))
+        here=layout.seats[o->form].area;
+    if(target && here<0) return read(out,target,areas,flag);
+    // The stock reader copies only the sector name or the leader descriptor.
+    // An unmatched legacy slot resolves to an empty native order.
+    alignas(4) unsigned char temp[20]{};
+    auto key=reinterpret_cast<unsigned*>(temp+12);
+    reinterpret_cast<void(__thiscall*)(unsigned*,const char*)>(0x4e6b00)(
+        key,here>=0 ? mapAreas[here].key : o && o->zone>=0 ? mapAreas[o->zone].key : "");
+    if(here<0 && o && o->leader>=0 && *reinterpret_cast<Ptr*>(0x203a8d0))
+        field<Ptr>(temp,16)=reinterpret_cast<Ptr(__cdecl*)(const unsigned char*,int)>(0xb59d70)(
+            pieces[o->leader].guid,0);
+    Ptr result=read(out,temp,areas,flag);
+    reinterpret_cast<void(__thiscall*)(unsigned*)>(0x4f9270)(key);
+    static unsigned restored=0,held=0;
+    if(here>=0 && (++held<=4 || held%10==0))
+        api->log("UB hold objective %u form %d here %d",held,o->form,here);
+    if(!target && (++restored<=4 || restored%50==0 || !field<unsigned>(out,0)))
+        api->log("UB legacy objective %u form %d type %u",restored,o?o->form:-1,field<unsigned>(out,0));
+    return result;
+}
+// Retail 131545 passes *esi at this one call site. Preserve the address
+// in the unused fastcall argument so duplicate null entries stay distinct.
+__declspec(naked) void orderSlot() {
+    __asm {
+        mov edx,esi
+        jmp readOrder
+    }
+}
 struct Task {
     unsigned id=~0u;
     int position=-1,expected=-1;
@@ -211,6 +275,13 @@ bool advance(int i) {
 }
 void __fastcall update(Ptr queue,void*) {
     auto original=reinterpret_cast<void(__thiscall*)(Ptr)>(0xfb3200);
+    if(active && grid::unitySector[0] && field<unsigned>(queue,0xc)) {
+        static unsigned logs=0;
+        if(++logs<=60 || logs%500==0)
+            api->log("UB queue time %u turn %u player %u actions %u first %u",
+                GetTickCount(),turn(),field<unsigned>(queue,0x10),field<unsigned>(queue,0xc),
+                field<unsigned>(field<Ptr>(queue,8),8));
+    }
     if(active && field<unsigned>(queue,0x10)==0 && grid::unitySector[0]) {
         auto day=turn();
         unsigned n=field<unsigned>(queue,0xc);

@@ -29,6 +29,32 @@ class StageTests(unittest.TestCase):
         cls.versions=[korea_events.descriptors(cls.labels.get(k)) for k in cls.labels.entries
                       if ub.NEW.lower() in k and k.endswith("effetmap.xyz")]
 
+    def test_strategic_targets_survive_save(self):
+        from taipei import symbols
+        from fleet_policy import saved_orders
+        ndf=ub.Edat(ub.DIST/ub.TIER/"NDF_Win.dat")
+        raw=ndf.get(next(k for k in ndf.entries if ub.NEW.lower() in k and
+                         k.endswith(r"\ndfscriptingforalternative1.ndfbin")))
+        edit=ub.editor(raw)
+        a=edit.template
+        paths=symbols(raw,"EXPR")
+        mgr=a.read(92)[0]
+        names=day0_build.imports(a)
+        for kind in ("Starting","Purchasable"):
+            for _,items in mgr[kind+"BattleGroupDescriptorList"]:
+                for item in items:
+                    instance=a.read(item["ref"])[0]
+                    params=a.read(instance["InitialisationParameters"]["ref"])[0]
+                    pawn=names[instance["Descriptor"]["import"]]
+                    for i,order in enumerate(params.get("ObjectivesList",[])):
+                        for j,target in enumerate(order):
+                            self.assertIn(target["ref"],edit.topos)
+                            self.assertEqual(paths[f"obj_{pawn.removesuffix('_Rapid')}_{i}_{j}"],target["ref"])
+        leader=dict(id="B",embarked=True,ai=dict(targets=[]))
+        follower=dict(id="A",ai=dict(targets=[dict(kind="follow",ref="B"),dict(kind="zone",ref="z")]))
+        forms=[(leader,"",""),(leader,"_Ship",""),(follower,"","")]
+        self.assertEqual(list(saved_orders(forms,{"z":5})),[(2,0,3,-1,1),(2,1,3,-1,0),(2,2,3,5,-1)])
+
     def test_opening_cohesion(self):
         if self.p.get("fixedNodes")!=2:
             self.skipTest("Requires fixed nodes")
