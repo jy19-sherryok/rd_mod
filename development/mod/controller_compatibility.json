@@ -18,7 +18,8 @@
     "0.49.0-integrated-test",
     "0.50.0-integrated-test",
     "0.54.2-integrated-test",
-    "0.55.6-integrated-test"
+    "0.55.6-integrated-test",
+    "0.55.7-integrated-test"
   ],
   "originals": [
     {
@@ -144,6 +145,10 @@
     {
       "path": "mods/unfinished_business/131547/NDF_Win.dat",
       "sha256": "b1aa60b94627cd58902ba115a99d01d84c2fc8cf9b0a6fd9fc76910d4fe138f5"
+    },
+    {
+      "path": "mods/unfinished_business/131547/NDF_Win.dat",
+      "sha256": "b894ffaf971324c4d57bf82ce31742dbdd854d8533dd496891955fa414d836c1"
     },
     {
       "path": "mods/unfinished_business/131547/NDF_Win.dat",
@@ -276,6 +281,10 @@
     {
       "path": "mods/unfinished_business/ub_camera.wrgp.dll",
       "sha256": "541dc53a7d8e3183c704e2b0eeece2c8fc7a835a50d18b6981fdb172509eaf52"
+    },
+    {
+      "path": "mods/unfinished_business/ub_camera.wrgp.dll",
+      "sha256": "9d9d46f9e9f5260da438cac55b82854bbb65317bdc73ad793dc2ec33627b02fa"
     },
     {
       "path": "mods/ztz85iia_model_probe/116084/130278/ZZ_1.dat",

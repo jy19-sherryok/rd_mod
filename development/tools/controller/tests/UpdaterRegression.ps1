@@ -36,4 +36,29 @@ if (!(Test-Path (Join-Path $dir 'backup\release\old')) -or
 [IO.File]::WriteAllText((Join-Path $package 'release\bundle.xml'),'tampered')
 [IO.Compression.ZipFile]::CreateFromDirectory((Join-Path $dir 'input'),($zip+'.bad'))
 Expect-Rejection {Expand-RDPackage ($zip+'.bad') ($stage+'-bad') RD0560 '0.55.6-test'}
-Write-Output 'PASS: split order, gaps, hashes, downgrade, backup, install, persistent state'
+$release.assets+=@{name='RD0556-to-RD0560.zip';digest='sha256:'+('a'*64)}
+if (!(Get-RDPatch $release '0.55.6-test') -or (Get-RDPatch $release '0.55.5-test')) {throw 'Unexpected patch selection'}
+$base=Join-Path $dir 'source'
+[void][IO.Directory]::CreateDirectory((Join-Path $base 'release'))
+$shared=Join-Path $base 'release\bundle.xml'
+Copy-Item -LiteralPath (Join-Path $root 'release\bundle.xml') -Destination $shared
+[IO.File]::WriteAllText((Join-Path $base 'files.sha256.json'),($items | ConvertTo-Json))
+$partial=Join-Path $dir 'partial\RD0560'
+Copy-Item -LiteralPath $root -Destination $partial -Recurse
+$outer=Join-Path $dir 'outer'
+[void][IO.Directory]::CreateDirectory($outer)
+$inner=Join-Path $outer 'update.patch'
+$out=[IO.Compression.ZipFile]::Open($inner,'Create')
+try {
+    foreach ($name in @($items.Keys)+@('files.sha256.json')) {
+        if ($name -ne 'release/bundle.xml') {
+            [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($out,(Join-Path $partial $name),"RD0560/$name")
+        }
+    }
+} finally {$out.Dispose()}
+[IO.Compression.ZipFile]::CreateFromDirectory($outer,($zip+'.inc'))
+Expand-RDPatch ($zip+'.inc') ($stage+'-patch') RD0560 '0.55.6-test' $base
+if ((Get-RDHash (Join-Path ($stage+'-patch') 'release\bundle.xml')) -ne $items['release/bundle.xml']) {throw 'Shared content missing'}
+[IO.File]::WriteAllText($shared,'changed')
+Expect-Rejection {Expand-RDPatch ($zip+'.inc') ($stage+'-broken') RD0560 '0.55.6-test' $base}
+Write-Output 'PASS: split order, gaps, hashes, downgrade, backup, install, persistent state, patch selection, reuse, damaged source'
