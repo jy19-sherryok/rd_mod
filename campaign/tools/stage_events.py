@@ -314,13 +314,17 @@ def compose(p,guids,briefings=None):
     from strait_endings import TARGETS
     start=[open_all("open"),graph.label("金门","UB_KP"),graph.label("澎湖","UB_KP"),
            graph.label("台北","UB_TPE"),say("open")]
-    islands=both(control("金门"),control("澎湖"))
+    # E068 uses the opening ownership, excluding neutral land and every sea zone.
+    first_land=either([control(z["name"]) for z in p["zones"]
+                       if z["side"]=="blue" and z["terrain"]=="land"])
     taipei=control("台北")
     all_red=both(*(control(n) for n in MAINLAND))
     active,activate=graph.flag()
-    # Keep the observation of the islands latched even if one is later lost.
-    triggers=[seq(wait(taipei),graph.label("台北"),
+    capital_taken,remember_capital=graph.flag()
+    triggers=[seq(wait(taipei),remember_capital,graph.label("台北"),
                   *(graph.label(z,"UB_D21") for z in TARGETS),say("expand"))]
+    for island in ("金门","澎湖"):
+        triggers.append(seq(wait(control(island)),graph.label(island)))
     for key in available:
         if key in groups:
             triggers.append(seq(wait(present(entry(groups[key]))),open_all(key)))
@@ -372,12 +376,14 @@ def compose(p,guids,briefings=None):
         # Only the optional sentence depends on the US presence. Never gate the rescue.
         others=[g for g in groups.values() if g["nation"]=="US" and g.get("wave") not in ("escape","detour")]
         return branch(no(visit(others,["台北"],True)),say("flightHint"),say("flight"))
-    phase.extend([
-        seq(wait(either([control(z) for z in near])),
-            branch(control("TAIWAN EAST"),departure("stay"),
-                   branch(north,seq(wave("detour"),departure("detour")),seq(wave("escape"),departure("flight"))))),
-        seq(wait(arrived),mark_escape,wait(escaped),say("escaped")),
-    ])
+    # E020 is a one-shot race, including while the E068 dialogue is open.
+    # Taking Taipei first (or in a tie) consumes the decision with no flight.
+    eligible=both(active,either([control(z) for z in near]))
+    departure_choice=branch(control("TAIWAN EAST"),departure("stay"),
+        branch(north,seq(wave("detour"),departure("detour")),seq(wave("escape"),departure("flight"))))
+    triggers.append(seq(wait(either([taipei,capital_taken,eligible])),
+                        branch(no(taipei,capital_taken),departure_choice),out="IR_UBEvacDecision"))
+    phase.append(seq(wait(arrived),mark_escape,wait(escaped),say("escaped")))
     # The capital's own defenders stand down before the later island-wide event.
     marines=visit([g for g in us if g["origin"].startswith(("US-MD1-","US-MD3-"))],["台北"])
     surround=both(*(control(n) for n in near),no(marines,taipei))
@@ -498,8 +504,8 @@ def compose(p,guids,briefings=None):
                             flight("EFS4","夏威夷"),say("stealth")))
         triggers.append(seq(wait(loss),open_all("trials"),scramble("FW3"),say("loss")))
     # The phase gate runs separately from the perpetual native turn loop.
-    triggers.append(seq(wait(islands),graph.label("金门"),graph.label("澎湖"),
-                        wave("mobilizeTW"),say("phase"),activate))
+    triggers.append(seq(wait(first_land),wave("mobilizeTW"),say("phase"),activate,
+                        out="IR_UBMobilization"))
     triggers.append(seq(wait(active),par(*phase)))
     graph.launch(start,triggers)
     return graph

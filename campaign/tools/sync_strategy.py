@@ -173,7 +173,11 @@ def build():
                    if "\\wg3_campdyn_ubt_" not in k}
         edits.update(refresh(current, plan, files[taipei.GFX]))
     patch(tier / "ZZ_Win.dat", edits)
-    patch(tier / "Data.dat", ub.briefing(ub.WORK))
+    import campaign_cover
+    if campaign_cover.ALT in expected:
+        campaign_cover.build(tier)
+    else:
+        patch(tier / "Data.dat", ub.briefing(ub.WORK))
     if any(z.get("battle") for z in plan["zones"]):
         from battle_export import simulate
         simulate(plan, tier)

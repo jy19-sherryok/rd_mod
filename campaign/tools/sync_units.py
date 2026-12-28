@@ -45,7 +45,8 @@ def prepare(stage, installed=None):
     import shop_art
     packs = entries("ZZ_4.dat")
     import battle_preview
-    assert taipei.PACK in packs and set(packs) <= {taipei.PACK, shop_art.PACK, battle_preview.PACK}
+    import campaign_cover
+    assert taipei.PACK in packs and set(packs) <= {taipei.PACK, shop_art.PACK, battle_preview.PACK, campaign_cover.PACK}
     shop = None
     if shop_art.PACK in packs:
         members[taipei.UI] = shop_art.export_ui(members[taipei.UI])
@@ -60,8 +61,11 @@ def prepare(stage, installed=None):
         from campaign_sc import refresh
         plan = json.loads((work / "built-project.json").read_bytes())
         labels.update(refresh(labels, plan, members[taipei.GFX]))
+    if campaign_cover.PACK in packs:
+        labels.update(campaign_cover.localize(labels))
     ub.create(tier / "ZZ_Win.dat", labels, source_root / ub.TIER / "ZZ_Win.dat")
-    taipei.textures(tier / "ZZ_4.dat", art=art, work=out, shop=shop, previews=packs.get(battle_preview.PACK))
+    taipei.textures(tier / "ZZ_4.dat", art=art, work=out, shop=shop, previews=packs.get(battle_preview.PACK),
+                    menu_art=packs.get(campaign_cover.PACK))
     ub.check_unit_overlay(out, ndf, units)
     for name in ("NDF_Win.dat", "ZZ_Win.dat", "ZZ_4.dat"):
         record[ub.TIER + "/" + name] = ub.sha(tier / name)

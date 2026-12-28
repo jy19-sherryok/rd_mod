@@ -171,6 +171,7 @@ CAMPAIGN_BASES = {
     **SKIRMISH,
     "Maps/WarGame/PC/CampDyn_UB_v11.dat": "Maps/WarGame/PC/CampDyn_ClimbNarodnaia_v11.dat",
     "131547/DataMap.dat": PC+"48574/DataMap.dat",
+    "Briefing/SC.dat": PC+"130278/131544/Data.dat",
     "131547/ZZ_Win.dat": PC+"49964/58710/ZZ_Win.dat",
     "131547/NDF_Win.dat": PC+"131544/NDF_Win.dat",
     "131547/ZZ_4.dat": PC+"116084/130278/ZZ_4.dat",

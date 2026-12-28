@@ -15,7 +15,7 @@ RULES = {
     "bomber":"轰-6首次与蓝方作战棋子同区或被摧毁（近似）",
     "stealth":"歼-20首次与蓝方作战棋子同区或被摧毁（近似）",
     "trials":"美军首次损失带战略舰体的舰队",
-    "mobilizeTW":"同时控制金门与澎湖，触发台岛动员",
+    "mobilizeTW":"任一开局蓝方陆区首次转红，触发台岛动员并开启阶段二",
     "japan":"首次登岛后1日，日本方向未曾被红方控制",
     "stryker":"首次控制本岛地块，花莲未被红方控制",
     "strykerAlt":"首次控制本岛地块，花莲已被红方控制",
@@ -24,8 +24,8 @@ RULES = {
     "airborne":"首次摧毁台军舰队，空运到场，初始行动力为0，次日指向花莲",
     "south":"新发现本岛开局美军，排除两支始终暴露的编制",
     "america":"台北四邻任一转红，美利坚号编队",
-    "escape":"台北四邻任一转红，东线未封且北侧未双向受阻",
-    "detour":"台北四邻任一转红，东线未封且北侧两区均有红军",
+    "escape":"台北从未转红且四邻任一转红，东线未封且北侧未双向受阻",
+    "detour":"台北从未转红且四邻任一转红，东线未封且北侧两区均有红军",
     "marines":"台北转红，陆战一师增援",
     "rapid":"台北转红，71集团军未购地面增援切换为满行动力空运",
     "mass":"台北转红后1日，间隔0.5秒，东海舰队已购或阵亡不重刷",
@@ -39,7 +39,7 @@ RULES = {
 }
 NOTICE = dict(expand=EXPAND, evacEnd=EPILOGUE,
     phase=RULES["mobilizeTW"],landing="首次登岛或控制本岛地块",south=RULES["south"],
-    flight=RULES["escape"],detour=RULES["detour"],stay="台北四邻任一转红且东线已封",
+    flight=RULES["escape"],detour=RULES["detour"],stay="台北从未转红且四邻任一转红，东线已封",
     escaped="撤离直升机抵达冲绳或经兰屿抵达关岛，记录成功",
     peace="台北四邻全红、城内无美军陆战队，撤销城内台军后移交台北",
     armed="武力攻占台北（仅通报，保留战损）",
@@ -68,7 +68,7 @@ def timeline(p):
         loc=zones[zone] if zone else g["zone"] if g else zones["台北"]
         title={"spawn":"出场","unlock":"开放","lock":"关闭","message":"通报","settle":"结算","check":"判定"}[action]
         notes=rule
-        if phase:notes="金门、澎湖解锁阶段2后生效。"+rule
+        if phase:notes="任一开局蓝方陆区首次转红，开启阶段二后生效。"+rule
         if g and action=="spawn":
             notes+="。出场于"+zone
             if g["ai"]["targets"]:

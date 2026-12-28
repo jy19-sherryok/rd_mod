@@ -686,7 +686,7 @@ def activate(bundle=BUNDLE, audit=check, receipts=OUT, *, expected=None):
             if sha(path) == sha(source):
                 continue
         else:
-            assert key.startswith("Maps/WarGame/PC/map_")
+            assert key.startswith("Maps/WarGame/PC/map_") or key == "Briefing/SC.dat"
         steps[path] = source
         hashes[key] = sha(source)
     receipt = receipts / f"install-{time.time_ns()}"

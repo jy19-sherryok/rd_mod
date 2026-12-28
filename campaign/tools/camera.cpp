@@ -11,6 +11,30 @@
 
 namespace {
 const WrgApi* api;
+// Retail briefing titles are part of the video. Read only the text locale,
+// and only redirect this campaign's private two-video pack on the append tier.
+void briefingLocale() {
+    wchar_t profile[MAX_PATH]{}, ini[MAX_PATH]{}, language[16]{};
+    const DWORD len=GetEnvironmentVariableW(L"USERPROFILE",profile,MAX_PATH);
+    if (!len || len>=MAX_PATH || _snwprintf_s(ini,MAX_PATH,_TRUNCATE,
+        L"%ls\\Saved Games\\EugenSystems\\WarGame3\\Option.ini",profile)<0) return;
+    GetPrivateProfileStringW(L"language",L"Text",L"US",language,16,ini);
+    if (_wcsicmp(language,L"SC") && _wcsicmp(language,L"TC")) return;
+    HMODULE module=nullptr;
+    if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
+        GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,reinterpret_cast<LPCWSTR>(&api),&module)) return;
+    wchar_t path[MAX_PATH]{};
+    const DWORD count=GetModuleFileNameW(module,path,MAX_PATH);
+    if (!count || count>=MAX_PATH) return;
+    auto slash=wcsrchr(path,L'\\');
+    if (!slash || wcscpy_s(slash+1,MAX_PATH-(slash+1-path),L"Briefing\\SC.dat") ||
+        GetFileAttributesW(path)==INVALID_FILE_ATTRIBUTES) return;
+    char utf8[MAX_PATH*4]{};
+    if (!WideCharToMultiByte(CP_UTF8,0,path,-1,utf8,sizeof utf8,nullptr,nullptr)) return;
+    // WRG assigns virtual revision 131545 to our sole append pack over 131544.
+    if (api->redirect_pack("131544\\131545\\Data.dat",utf8)==WRG_OK)
+        api->log("UB briefing SC selected");
+}
 constexpr unsigned moverTable = 0x19ce5c8, helperTable = 0x195a6cc;
 constexpr unsigned update = 0xe51820, activate = 0xe537b0;
 using Tick = unsigned (__thiscall*)(void*,float*,void*,float,unsigned);
@@ -246,6 +270,7 @@ extern "C" __declspec(dllexport) int WrgPluginInit(const WrgApi* host,WrgPlugin*
     api=host;
     self->api_version=host->api_version;
     self->name="Unfinished business camera";
-    self->version="1.2";
+    self->version="1.3";
+    briefingLocale();
     return host->on_event(event,nullptr);
 }

@@ -355,6 +355,40 @@ class StageTests(unittest.TestCase):
             self.assertEqual(direct_wait("US-AB101-LOG","PawnName")[0],direct_wait("US-AB101-B1","PawnName")[0])
             self.assertEqual(direct_wait("CN-LHA76-UCAV")[0]["Pawn"],"UB_D0_d0_CN_LHD76")
 
+    def test_mobilization_and_capital_race(self):
+        eligible={z["name"] for z in self.p["zones"] if z["terrain"]=="land" and z["side"]=="blue"}
+        self.assertEqual(len(eligible),28)
+        for rows in self.versions:
+            tags=dict(zip(rows["ER_537"]["TagList"],self.sectors))
+            def sectors(node):
+                self.assertEqual(node["type"],"ConditionOr")
+                tests=[rows[k] for k in node["SousConditions"]]
+                self.assertTrue(all(t["Allegiance"]==stage_events.PACT for t in tests))
+                return [tags[t["Sectors"][0]] for t in tests]
+            mobilize=rows["IR_UBMobilization"]
+            decision=rows["IR_UBEvacDecision"]
+            self.assertEqual((mobilize["NbExecutions"],decision["NbExecutions"]),(1,1))
+            wait,wave,say,enable=map(rows.get,mobilize["SubActions"])
+            self.assertCountEqual(sectors(rows[wait["Condition"]]),eligible)
+            self.assertEqual(len(wave["SubActions"]),27)
+            self.assertEqual(rows[say["DialogLines"][0]]["Line"],stage_events.text_id("phase"))
+            race,branch=map(rows.get,decision["SubActions"])
+            cond=rows[race["Condition"]]
+            self.assertEqual(cond["type"],"ConditionOr")
+            now,ever,ready=cond["SousConditions"]
+            self.assertEqual(tags[rows[now]["Sectors"][0]],"台北")
+            live,near=rows[ready]["SousConditions"]
+            self.assertEqual(rows[live]["Variable"],enable["Variable1"])
+            self.assertCountEqual(sectors(rows[near]),["基隆","新北东","新北西","淡水河口"])
+            guard=rows[branch["Condition"]]
+            self.assertEqual((guard["type"],guard["SousConditions"]),("ConditionNone",[now,ever]))
+            self.assertEqual(branch["EffetIfFalse"],"None")
+            self.assertNotEqual(branch["EffetIfTrue"],"None")
+            capital,=[r for r in rows.values() if any(rows[k].get("NewPrimaryObjective")=="UB_D21"
+                                                      for k in r.get("SubActions",[]))]
+            first,remember=map(rows.get,capital["SubActions"][:2])
+            self.assertEqual((first["Condition"],remember["Variable1"]),(now,rows[ever]["Variable"]))
+
     def test_endings(self):
         from strait_endings import COAST, FLEET, OUTER, RESULTS, TARGETS
         dates={self.zone[o["zone"]]:o["deadline"] for o in self.p["objectives"]}
