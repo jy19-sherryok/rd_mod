@@ -210,6 +210,53 @@ def fit(battle):
     return source, native
 
 
+def shore_points(root, poly):
+    """Require a deep-water spawn and room for a ground CV in the same zone."""
+    a, b, c, d = poly.bounds
+    y, x = np.mgrid[b:d:55, a:c:55]
+    pts = np.stack((x.ravel(), y.ravel()), axis=1)
+    pts = pts[sh.contains_xy(poly.buffer(-130), *pts.T)]
+    if not len(pts):
+        return
+    dry = depth(root, False, pts)
+    wet = depth(root, True, pts)
+    if dry.max() >= 125 and wet.max() >= 210:
+        return pts[wet.argmax()]
+
+
+def shore_access(battle):
+    """A local, capturable port, without adding a strategic link or start."""
+    if any(s["kind"] == "sea" for s in battle["spawns"]):
+        return
+    root = t.maps()[battle["map"]]["root"]
+    area, = [a for a in battle["areas"] if a["name"] == "近海目标" and not a["link"]]
+    assert not any(s["area"] == area["id"] for s in battle["spawns"])
+    poly = sh.Polygon(area["polygon"])
+    mask = sh.union_all([sh.Polygon(a["polygon"]) for a in battle["areas"] if a != area]).buffer(75)
+    sh.prepare(mask)
+    # Slide the original outline toward shore. Keep every linked zone fixed.
+    y, x = np.mgrid[450:9600:120, 450:9600:120]
+    pts = np.stack((x.ravel(), y.ravel()), axis=1)
+    nearby = np.maximum(depth(root, True, pts), depth(root, False, pts)) < 350
+    pts = pts[nearby]
+    offsets = pts - np.array(poly.centroid.coords[0])
+    bounds = sh.box(150, 150, 9850, 9850)
+    for dx, dy in offsets[np.argsort(np.linalg.norm(offsets, axis=1))]:
+        q = translate(poly, dx, dy)
+        if not bounds.covers(q) or sh.intersects(mask, q):
+            continue
+        at = shore_points(root, q)
+        if at is None:
+            continue
+        area["polygon"] = sh.get_coordinates(q)[:-1].round(3).tolist()
+        dx, dy = (5000 - at) * t.dimensions(root)
+        battle["spawns"].append(dict(id="localSea", area=area["id"], kind="sea",
+                                     xy=at.round(2).tolist(),
+                                     angle=round(math.degrees(math.atan2(dy, dx))) % 360))
+        return
+    raise ValueError(f"No accessible shoreline for {root}")
+
+
 def migrate(plan):
     """Explicit migration only. Refuse to overwrite hand-edited battles."""
     from battle_export import layout

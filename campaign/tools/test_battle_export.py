@@ -43,6 +43,7 @@ class TacticalTests(unittest.TestCase):
             loaded = [graph.read(i)[0] for i in range(len(graph.objects)) if graph.cls(i) == "TMapLoadInfo"]
             for z in self.p["zones"]:
                 entry = by_name[ex.path(z)]
+                self.assertEqual(bool(entry.get(ex.MIXED)), z["terrain"] == "land", z["name"])
                 match, = [r for r in loaded if r["GUID"] == entry["GUID"]]
                 self.assertEqual(match["Path"], ex.path(z))
                 self.assertEqual(match["MapTypeMask"], 16)
@@ -83,8 +84,17 @@ class TacticalTests(unittest.TestCase):
             self.assertEqual(set(r), {a["link"] for a in b["areas"] if a["link"]})
             if z["terrain"] == "sea":
                 self.assertEqual(m["terrain"], "sea")
-            elif any(edges[e]["kind"] == "coast" for e in r):
+            else:
                 self.assertEqual(m["terrain"], "amphibious")
+                self.assertTrue({"ground", "sea"} <= {s["kind"] for s in b["spawns"]}, z["name"])
+                if not any(edges[e]["kind"] == "coast" for e in r):
+                    from battle_layout import shore_points, depth
+
+                    sea, = [s for s in b["spawns"] if s["kind"] == "sea"]
+                    port, = [a for a in b["areas"] if a["id"] == sea["area"]]
+                    self.assertFalse(port["link"])
+                    self.assertIsNotNone(shore_points(m["root"], project.sh.Polygon(port["polygon"])), z["name"])
+                    self.assertGreater(depth(m["root"], True, np.array([sea["xy"]]))[0], 209)
             for a in b["areas"]:
                 if not a["link"]:
                     continue
@@ -137,17 +147,21 @@ class TacticalTests(unittest.TestCase):
                 q = ex.Scenario(
                     data.get("map\\scenario\\" + ex.path(z).lower() + "\\leveldesign.scenario")
                 ).ndf
+                actual = Counter()
                 for r in q.read(0)[0]["GameDesignItemList"]:
                     item = q.read(r["ref"])[0]
                     kind = q.cls(item["AddOn"]["ref"])[17:]
                     if kind not in ("MaritimeCorridor", "ReinforcementLocation", "StartingFOB"):
                         continue
+                    actual[t.SPAWNS[kind]] += 1
                     x, y = (np.array(item["Position"][:2]) / t.dimensions(root) * [w, height]).astype(int)
                     self.assertEqual(
                         field[y, x] < (2300 if root.startswith("map_") else 9820),
                         kind == "MaritimeCorridor",
                         (z["name"], kind, x, y, field[y, x]),
                     )
+                self.assertEqual(actual, Counter(s["kind"] for s in z["battle"]["spawns"]
+                                                 if s["kind"] in ("sea", "ground", "fob")), z["name"])
 
     def test_contact(self):
         p = self.p

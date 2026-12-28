@@ -25,12 +25,12 @@ COAST = {
     "高雄": "高雄港",
     "基隆": "基隆港",
     "冲绳": "冲绳西海岸",
-    "南投": None,
-    "三明": None,
-    "江西": None,
-    "南平": None,
-    "龙岩": None,
-    "台北": None,
+    "南投": "台南港",
+    "三明": "淡水河口",
+    "江西": "基隆港",
+    "南平": "基隆港",
+    "龙岩": "高雄港",
+    "台北": "淡水河口",
     "台中": "台南港",
     "桃园": "淡水河口",
     "新竹": "淡水河口",
@@ -57,7 +57,7 @@ COAST = {
     "广东": "台南港",
 }
 MARINE = ["_4x4_Marine_4", "_4x4_Marine_9", "_4x4_Marine_10", "_4x4_Marine_7"]
-INLAND = ["_3x3_Montagne_1", "_3x3_Montagne_4", "_3x3_Pyeongtaek"]
+MIXED = "IsPlayableWithNavalUnitsAndTerrestrialUnits"
 
 
 def path(z):
@@ -198,21 +198,32 @@ def layout(plan, z, m):
 
 
 def allocate(plan):
-    from battle_layout import fit
+    from battle_layout import fit, shore_access
 
     maps = list(t.maps().values())
     for i, z in enumerate(plan["zones"]):
-        if z.get("battle"):
-            continue
+        current = z.get("battle")
+        if current:
+            old = t.maps()[current["map"]]
+            if z["terrain"] == "sea":
+                continue
+            if old["terrain"] == "amphibious":
+                shore_access(current)
+                project.check_battle(z)
+                continue
+            # Only migrate unmodified auto-generated inland battles.
+            prior = layout(plan, z, old)
+            fit(prior)
+            if current != prior:
+                raise ValueError(f"Review hand-edited inland battle: {z['name']}")
         if z["terrain"] == "sea":
             m = next(v for v in maps if v["terrain"] == "sea" and v["root"] == MARINE[i % len(MARINE)])
-        elif COAST.get(z["name"], "冲绳西海岸"):
-            m = next(v for v in maps if v.get("title") == COAST.get(z["name"], "冲绳西海岸"))
         else:
-            target = INLAND[2] if z["name"] == "台北" else INLAND[i % 2]
-            m = next(v for v in maps if v["terrain"] == "land" and v["root"] == target)
+            m = next(v for v in maps if v.get("title") == COAST.get(z["name"], "冲绳西海岸"))
         z["battle"] = layout(plan, z, m)
         fit(z["battle"])
+        if z["terrain"] == "land":
+            shore_access(z["battle"])
         project.check_battle(z)
     return project.check(plan)
 
@@ -452,19 +463,42 @@ def register_battles(raw, zones):
     items = packs[parent]
     assert sample in b.topos and q.cls(sample) == "TModernWarfareMultiMapInfo"
     entries = [q.read(i)[0] for i in range(len(q.objects)) if q.cls(i) == q.cls(sample)]
-    ids = {v["GUID"] for v in entries}
+    ids = {q.read(i)[0]["GUID"]: i for i in items}
+    changed = set()
+    prop, = [i for i, (name, owner) in enumerate(q.properties)
+             if name == MIXED and q.classes[owner] == q.cls(sample)]
     names = {v["NetworkName"].casefold() for v in entries}
     appended = []
     for z in zones:
-        if not z.get("battle") or guid(z).hex in ids:
+        if not z.get("battle"):
             continue
-        assert path(z).casefold() not in names
-        fields = {"GUID": b.encode((26, guid(z).bytes)), "NetworkName": b.encode(b.string(path(z)))}
-        appended.append(len(b.objects))
-        b.objects.append(ub.edit(b, sample, fields))
-        names.add(path(z).casefold())
-        ids.add(guid(z).hex)
-    if not appended:
+        mixed = t.maps()[z["battle"]["map"]]["terrain"] == "amphibious"
+        if mixed:
+            assert {"ground", "sea"} <= {s["kind"] for s in z["battle"]["spawns"]}, z["name"]
+        if guid(z).hex in ids:
+            i = ids[guid(z).hex]
+            if bool(q.read(i)[0].get(MIXED)) == mixed:
+                continue
+            changed.add(i)
+            source, fields = i, {}
+        else:
+            assert path(z).casefold() not in names
+            fields = {"GUID": b.encode((26, guid(z).bytes)), "NetworkName": b.encode(b.string(path(z)))}
+            i = len(b.objects)
+            appended.append(i)
+            source = sample
+            b.objects.append(None)
+            names.add(path(z).casefold())
+        # The campaign donor omits the optional mixed-map flag. Preserve
+        # its dynamic campaign mode and never edit the shared skirmish map.
+        present = MIXED in q.read(source)[0]
+        if present:
+            fields[MIXED] = b.encode((0, mixed))
+        obj = ub.edit(b, source, fields)
+        if mixed and not present:
+            obj += ub.integer(prop) + b.encode((0, True))
+        b.objects[i] = obj
+    if not appended and not changed:
         verify_battles(raw, zones)
         return raw
     b.topos.extend(appended)
@@ -472,7 +506,7 @@ def register_battles(raw, zones):
     b.objects[parent] = ub.edit(b, parent, {"MultiList": b.encode((17, refs))})
     packed = ub.emit(b)
     updated = verify_battles(packed, zones)
-    assert all(i == parent or updated.objects[i] == obj for i, obj in enumerate(q.objects))
+    assert all(i == parent or i in changed or updated.objects[i] == obj for i, obj in enumerate(q.objects))
     return packed
 
 
@@ -493,6 +527,8 @@ def verify_battles(raw, zones):
         pack, i, row = matches[0]
         assert pack == parent and i in b.topos and q.cls(i) == q.cls(sample)
         assert row.get("CampagneDynamiqueMode") and row["NetworkName"] == path(z)
+        mixed = t.maps()[z["battle"]["map"]]["terrain"] == "amphibious"
+        assert bool(row.get(MIXED)) == mixed and not row.get("IsPlayableOnlyWithNavalUnits"), z["name"]
     return q
 
 
