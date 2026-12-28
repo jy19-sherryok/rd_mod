@@ -1,5 +1,5 @@
 """Project the campaign script into the editor's event and AI timelines."""
-from day0_build import entry, symbol
+from day0_build import airlift, entry, symbol
 from strait_stage import TEXT, ALERT
 from strait_endings import EPILOGUE, EXPAND, CLOCK, FAIL14, LOSS, RESULTS, objectives
 
@@ -21,13 +21,13 @@ RULES = {
     "strykerAlt":"首次控制本岛地块，花莲已被红方控制",
     "assault":"首次控制本岛地块后2日，初始行动力为0，次日指向台北",
     "mountain":"首次控制本岛地块后2日，立即指向台东",
-    "airborne":"首次摧毁台军舰队，空运到场，初始行动力为0，次日指向花莲",
+    "airborne":"首次摧毁台军舰队，满行动力空运抵达冲绳，目标花莲",
     "south":"新发现本岛开局美军，排除两支始终暴露的编制，最早第1日开放，独立于阶段二",
     "america":"台北四邻任一转红，美利坚号编队",
     "escape":"台北从未转红且四邻任一转红，东线未封且北侧未双向受阻",
     "detour":"台北从未转红且四邻任一转红，东线未封且北侧两区均有红军",
     "marines":"台北转红，陆战一师增援",
-    "rapid":"台北转红，71集团军未购地面增援切换为满行动力空运",
+    "rapid":"台北转红，71集团军未购空运增援切换批次，行动力仍为7",
     "mass":"台北转红后1日，间隔0.5秒，东海舰队已购或阵亡不重刷",
     "north":"台北转红后1日，北海舰队",
     "wasp":"台北转红后1日，黄蜂号编队",
@@ -134,6 +134,8 @@ def timeline(p):
         rows[-1].update(scriptRule=note,notes=note,rating=rating)
     p["events"]=rows
     for g in gs.values():
+        if g.get("day0Airlift"):
+            g["airliftStats"]=airlift(g)
         w=g.get("wave")
         if g.get("waitLanding"):g["scriptOrder"]="首次登岛后解除待命，按目标序列行动。"
         elif g.get("regroup"):g["scriptOrder"]="本岛集结。按开局位置选择最近据点，被迫进入南投后停止。"

@@ -55,6 +55,19 @@ class StageTests(unittest.TestCase):
         forms=[(leader,"",""),(leader,"_Ship",""),(follower,"","")]
         self.assertEqual(list(saved_orders(forms,{"z":5})),[(2,0,3,-1,1),(2,1,3,-1,0),(2,2,3,5,-1)])
 
+    def test_airlift_initiative(self):
+        groups=[g for g in self.g if g.get("day0Airlift")]
+        self.assertEqual(len(groups),44)
+        for g in groups:
+            heavy=g["origin"] in {"US-AB82-B1","US-AB82-B2","US-AB82-B3"}
+            points=9 if heavy else 7
+            self.assertEqual(day0_build.form_stats(g,""),g)
+            self.assertEqual(g["airliftStats"],day0_build.airlift(g))
+            for suffix in (["_Air","_Rapid"] if g.get("rapidAir") else ["_Air"]):
+                values=day0_build.form_stats(g,suffix)
+                self.assertEqual((values["ap"],values["maxAP"],values["moveCost"]),(points,points,2))
+                self.assertEqual(values["model"]=="C-5M",heavy)
+
     def test_opening_cohesion(self):
         if self.p.get("fixedNodes")!=2:
             self.skipTest("Requires fixed nodes")

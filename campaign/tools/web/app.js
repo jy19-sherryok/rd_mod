@@ -550,7 +550,10 @@ function groupView(g) {
     row(field(g, "zone", "所属区块", dict("zones")), field(g, "category", "编制大类", categories)) +
     formationOptions(g) +
     button("ai", `AI 行为 · ${g.ai.targets.length} 个目标 / ${g.ai.purchases.length} 条预购`, g.id, "full") +
-    "<h3>开局状态</h3>" +
+    (g.day0Airlift && g.airliftStats
+      ? "<h3>运输机出场</h3>" + note(esc(g.airliftStats.model) + "　行动力 " + g.airliftStats.ap + " / " +
+          g.airliftStats.maxAP + "　每段消耗 " + g.airliftStats.moveCost + "　机场转场消耗 1") + "<h3>地面形态</h3>"
+      : "<h3>开局状态</h3>") +
     stats.map(([base, max, label]) => row(stat(base, "开局" + label), stat(max, label + "上限"))).join("") +
     row(stat("moveCost", "移动消耗 · 行动力"), stat("restCost", "休整消耗 · 行动力")) +
     row(stat("visionRange", "战略视野范围"), stat("defaultVisibilityLevel", "默认可见等级")) +

@@ -60,6 +60,18 @@ def entry(g):
     return symbol(g) + ("_Air" if g.get("day0Airlift") else "")
 
 
+def airlift(g):
+    """The strategic aircraft is independent of the mixed tactical aircraft deck."""
+    heavy = g["origin"] in ("US-AB82-B1","US-AB82-B2","US-AB82-B3")
+    plane = "C-5M" if heavy else "C-17A" if g["nation"]=="US" else "Y-20"
+    points = 9 if heavy else 7
+    return dict(model=plane, ap=points, maxAP=points, moveCost=2)
+
+
+def form_stats(g,suffix):
+    return dict(g,**airlift(g)) if suffix in ("_Air","_Rapid") else g
+
+
 def register_targets(member):
     """Give the save writer a stable path for every strategic order."""
     edit = ub.editor(member)
@@ -264,13 +276,10 @@ def build(files, p, sectors):
                 key = "DynamicCampaignTransformableModule"
                 m[key] = clone(m[key], TransformationResult=ref(name if suffix else name+"_Ship"),
                                PreservePA=b.encode((0,True)))
+            values = form_stats(g,suffix)
             for k,stats in STATS.items():
-                m[k] = clone(m[k], **{prop:b.encode((typ,g[n])) for n,(prop,typ) in stats.items()
-                                       if g.get(n) is not None})
-            if suffix=="_Rapid":
-                m["DynamicCampaignPawnModule"]=clone(mods(source)["DynamicCampaignPawnModule"],
-                    **{prop:b.encode((typ,g["maxAP"] if n=="ap" else g[n]))
-                       for n,(prop,typ) in STATS["DynamicCampaignPawnModule"].items() if g.get(n) is not None})
+                m[k] = clone(m[k], **{prop:b.encode((typ,values[n])) for n,(prop,typ) in stats.items()
+                                       if values.get(n) is not None})
             m["DynamicCampaignProducerModule"] = producer
             m["BattleGroupUnitList"] = clone(m["BattleGroupUnitList"],Deck=tp.ref(b,deck))
             desc = {k:ub.integer(29)+token for k in ("BattleGroupName","BattleGroupShortName","TitleHint","TexteHint")}
@@ -303,8 +312,12 @@ def build(files, p, sectors):
                     support_scale=1.55 if kind=="fleet" else 1.,
                     body_scale=relative_scale(kind,g["appearance"]["name"]),existing_exports=gfx)
             elif suffix in ("_Air","_Rapid"):
-                m["ApparenceModel"] = appearance(b,2377,graph,dict(kind="unit",id=155955 if side=="US" else 135290),external,
-                                                  body_scale=relative_scale("air","Y-20"))
+                # The tactical C-5M is a C-17 mesh. Reuse the native strategic Galaxy.
+                heavy=values["model"]=="C-5M"
+                model_ref=(dict(kind="mesh",id=next(i for i,k in gfx.items() if k=="Modele_C5_Galaxy_CampagneDynamique"))
+                           if heavy else dict(kind="unit",id=155955 if side=="US" else 135290))
+                m["ApparenceModel"] = appearance(b,2377,graph,model_ref,external,
+                    body_scale=1. if heavy else relative_scale("air","Y-20"),existing_exports=gfx)
             elif not suffix:
                 m["ApparenceModel"] = model(g)
             save_pawn(name+suffix,exports[name+suffix],m,pawn_guid(g,suffix))
@@ -405,7 +418,7 @@ def verify(files,p,sectors):
                             orders.append(("follow",symbol(leader)))
                 assert actual==orders,(k,actual,orders)
                 if k.endswith("_Rapid"):
-                    assert mod(ex[k],"DynamicCampaignPawnModule")["InitialActionPoints"]==g["maxAP"]
+                    assert mod(ex[k],"DynamicCampaignPawnModule")["InitialActionPoints"]==airlift(g)["maxAP"]
                     assert mod(ex[k],"DynamicCampaignTransformableModule")["TransformationResult"]["ref"]==ex[symbol(g)]
     ids = [read(i)["DescriptorId"] for k,i in ex.items() if k.startswith("UB_D0_")]
     assert len(set(ids))==len(ids)
@@ -413,11 +426,23 @@ def verify(files,p,sectors):
         pawn = ex[entry(g)]
         if g.get("wave")=="mobilizeTW":
             assert "TransformToCadavre" not in dict(read(pawn)["Modules"])
-        for k,fields in STATS.items():
-            data = mod(pawn,k)
-            for attr,(prop,_) in fields.items():
-                if g.get(attr) is not None:
-                    assert data[prop]==g[attr],(g["id"],attr)
+        forms = ["","_Air"] if g.get("day0Airlift") else (["_Ship"] if g.get("embarked") else [""])
+        if g.get("rapidAir"): forms.append("_Rapid")
+        for suffix in forms:
+            current=ex[symbol(g)+suffix]
+            values=form_stats(g,suffix)
+            for k,fields in STATS.items():
+                data = mod(current,k)
+                for attr,(prop,_) in fields.items():
+                    if values.get(attr) is not None:
+                        assert data[prop]==values[attr],(g["id"],suffix,attr)
+            if suffix in ("_Air","_Rapid"):
+                assignment=mod(current,"Assignment")
+                assert assignment["AssignmentOrderActive"] and assignment["AutoAssignmentOnSpawn"]
+                assert [refs[t["import"]] for t in assignment["PawnAssignmentType"]]==["UnitTag_Airport"]
+                assert mod(current,"BattleGroupOrderable")["APCostAssignment"]==1
+                assert mod(current,"BattleGroupMouvementHandler")["MovementType"]==[3]
+                assert mod(current,"DynamicCampaignTransformableModule")["TransformationResult"]["ref"]==ex[symbol(g)]
         deck = mod(pawn,"BattleGroupUnitList")["Deck"]["ref"]
         expected,actual = Counter(),Counter()
         for row in g["units"]:
