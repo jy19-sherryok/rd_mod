@@ -10,6 +10,94 @@ SLOT = 28
 MORTAR = 89034  # VTT-323 120 mm HE. SupplyCost is per shot, not per burst.
 
 
+def managers(db):
+    """Include copies sharing a manager, naval variants and stock smoke retrofits."""
+    for uid in range(len(db.o)):
+        if db.cls(uid) != "TUniteAuSolDescriptor":
+            continue
+        mods = dict(db.read(uid)["Modules"])
+        if "CommandManager" in mods:
+            assert db.read(body(db, mods["Position"])).get("MustUpdateZoneIndice"), uid
+        if "WeaponManager" in mods:
+            yield uid, body(db, mods["WeaponManager"])
+
+
+def isolate(packed, report):
+    """Final pass after weapon, landing, airborne and special infantry copies."""
+    e = APSEditor(packed)
+    d = e.db
+    ammo = {report["smoke_stock"]["ammo"], report["fleet"]["ammo"]}
+    for aid in ammo:
+        a = d.read(aid)
+        assert a["InterdireTirReflexe"] and not a["TirReflexe"] and not a["AffichageMenu"]
+        assert not any(v for k, v in a.items() if k.startswith("PorteeMaximale"))
+    # Reuse the tested Z-10 smoke-only carrier, which has no targeting channels.
+    z10, = [c["unit"] for c in report["china"]["cards"] if c["name"] == "Z-10 AT"]
+    template = d.read(body(d, dict(d.read(z10)["Modules"])["WeaponManager"]))["TurretDescriptorList"][-1]["ref"]
+    assert d.cls(template) == "TTurretUnitDescriptor"
+    assert len(d.read(template)["MountedWeaponDescriptorList"]) == 1
+    unique = dict.fromkeys(wid for _, wid in managers(d))
+    carriers = {}
+    changed = {}
+    for wid in unique:
+        w = d.read(wid)
+        groups = w.get("TurretDescriptorList", [])
+        used = set()
+        for g in groups:
+            t = d.read(g["ref"])
+            used.add(t.get("TagIndex", 0))
+            for field in ("TargetPositionPhysicalPropertyName", "FlyingTimeAndHitPhysicalPropertyName"):
+                if match := re.search(r"(\d+)$", t.get(field, "")):
+                    used.add(int(match[1]))
+        for g in groups:
+            tr = g["ref"]
+            t = d.read(tr)
+            mounts = t["MountedWeaponDescriptorList"]
+            stock = [m for m in mounts if d.read(m["ref"]).get("SalvoStockIndex") == SLOT]
+            if not stock:
+                continue
+            hidden, = stock
+            m = d.read(hidden["ref"])
+            assert m["Ammunition"]["ref"] in ammo and m["SalvoStockIndex_ForInterface"] == -1
+            if len(mounts) == 1:
+                continue
+            assert wid not in changed and w["Salves"][SLOT] > 0
+            # Never renumber a firing group, change a shooter, or expose a new
+            # weapon. A common immutable carrier suffices for each free channel.
+            infantry = d.cls(tr) == "TTurretInfanterieDescriptor"
+            index = next(n for n in range(4, 15) if n not in used)
+            key = (infantry, hidden["ref"], index)
+            if key not in carriers:
+                if infantry:
+                    fields = dict(TargetPositionPhysicalPropertyName=f"TargetPositionTurret{index}",
+                                  FlyingTimeAndHitPhysicalPropertyName=f"FlyingTimeAndHit{index}")
+                else:
+                    fields = dict(Tag=f"tourelle{index}", TagIndex=index)
+                carrier = e.clone(tr if infantry else template, f"smoke/isolated/{key}")
+                e.patch(carrier, MountedWeaponDescriptorList=[hidden], **fields)
+                carriers[key] = e.ref(carrier)
+            e.patch(tr, MountedWeaponDescriptorList=[a for a in mounts if a != hidden])
+            e.patch(wid, TurretDescriptorList=groups + [carriers[key]])
+            changed[wid] = tr
+    result, db = e.finish()
+    for uid, wid in managers(db):
+        w = db.read(wid)
+        assert w.get("Salves") == d.read(wid).get("Salves")
+        for g in w.get("TurretDescriptorList", []):
+            mounts = db.read(g["ref"])["MountedWeaponDescriptorList"]
+            if any(db.read(m["ref"]).get("SalvoStockIndex") == SLOT for m in mounts):
+                assert len(mounts) == 1, uid
+        if wid in changed:
+            old = d.read(wid)["TurretDescriptorList"]
+            assert w["TurretDescriptorList"][:-1] == old
+            for g in old:
+                tr = g["ref"]
+                before = d.read(tr)["MountedWeaponDescriptorList"]
+                expected = [m for m in before if d.read(m["ref"]).get("SalvoStockIndex") != SLOT]
+                assert db.read(tr)["MountedWeaponDescriptorList"] == expected
+    return result, db
+
+
 def capacities(d, report):
     text = (ROOT / "development/tools/runtime/smoke_self/unit_registry.h").read_text()
     guids = {}

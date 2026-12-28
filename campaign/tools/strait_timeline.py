@@ -15,14 +15,14 @@ RULES = {
     "bomber":"轰-6首次与蓝方作战棋子同区或被摧毁（近似）",
     "stealth":"歼-20首次与蓝方作战棋子同区或被摧毁（近似）",
     "trials":"美军首次损失带战略舰体的舰队",
-    "mobilizeTW":"任一开局蓝方陆区首次转红，触发台岛动员并开启阶段二",
+    "mobilizeTW":"记录任一开局蓝方陆区首次转红，最早第2日动员并开启阶段二",
     "japan":"首次登岛后1日，日本方向未曾被红方控制",
     "stryker":"首次控制本岛地块，花莲未被红方控制",
     "strykerAlt":"首次控制本岛地块，花莲已被红方控制",
     "assault":"首次控制本岛地块后2日，初始行动力为0，次日指向台北",
     "mountain":"首次控制本岛地块后2日，立即指向台东",
     "airborne":"首次摧毁台军舰队，空运到场，初始行动力为0，次日指向花莲",
-    "south":"新发现本岛开局美军，排除两支始终暴露的编制",
+    "south":"新发现本岛开局美军，排除两支始终暴露的编制，最早第1日开放，独立于阶段二",
     "america":"台北四邻任一转红，美利坚号编队",
     "escape":"台北从未转红且四邻任一转红，东线未封且北侧未双向受阻",
     "detour":"台北从未转红且四邻任一转红，东线未封且北侧两区均有红军",
@@ -47,7 +47,7 @@ NOTICE = dict(expand=EXPAND, evacEnd=EPILOGUE,
     md1=RULES["marines"],mobilize=RULES["mass"],final=RULES["final"],
     day2="第2日增援",day5="第5日增援",day6="第6日增援",armor="第10日第一装甲师后续增援",
     bomber=RULES["bomber"],stealth=RULES["stealth"],loss=RULES["trials"])
-PHASE={"airborneCab","assaultConvoy","taipeiSupport","japan","stryker","strykerAlt","assault","mountain","airborne","south","america","escape",
+PHASE={"airborneCab","assaultConvoy","taipeiSupport","japan","stryker","strykerAlt","assault","mountain","airborne","america","escape",
        "detour","marines","rapid","mass","north","wasp","final","fleet"}
 
 
@@ -68,7 +68,7 @@ def timeline(p):
         loc=zones[zone] if zone else g["zone"] if g else zones["台北"]
         title={"spawn":"出场","unlock":"开放","lock":"关闭","message":"通报","settle":"结算","check":"判定"}[action]
         notes=rule
-        if phase:notes="任一开局蓝方陆区首次转红，开启阶段二后生效。"+rule
+        if phase:notes="任一开局蓝方陆区曾转红，最早第2日开启阶段二后生效。"+rule
         if g and action=="spawn":
             notes+="。出场于"+zone
             if g["ai"]["targets"]:
@@ -90,15 +90,15 @@ def timeline(p):
     for node,(cls,data) in graph.rows.items():
         if cls.endswith(".DynamicCampaignDialogLine") and data["Line"] in messages:
             k=messages[data["Line"]]
-            add(NOTICE[k],"message",turn=dict(day2=2,day5=5,day6=6,armor=10).get(k,0),
-                msg=TEXT[k][1],phase=k in "landing south flight detour stay escaped peace armed unity md1 mobilize final".split())
+            add(NOTICE[k],"message",turn=dict(south=1,phase=2,day2=2,day5=5,day6=6,armor=10).get(k,0),
+                msg=TEXT[k][1],phase=k in "landing flight detour stay escaped peace armed unity md1 mobilize final".split())
         if cls==stage_events.SPAWN:
             g=names[data["PawnName"]]
             w=g["wave"]
             z=areas[data["SectorName"]]
             rule=RULES.get(w)
-            turn=10 if w.startswith("armor") else 0
-            if w in ("america","wasp") or turn:
+            turn=10 if w.startswith("armor") else 2 if w=="mobilizeTW" else 0
+            if w in ("america","wasp") or w.startswith("armor"):
                 rule+="，原出场区"+("已转红，改由关岛方向增援" if z==GUAM else "未转红")
             if w=="intercept":
                 rule=RULES["trials"]+("，冲绳已红" if z=="夏威夷" else "，冲绳未红")
@@ -123,7 +123,7 @@ def timeline(p):
             w=graph.rules.get(node,w)
             rule=gs[watch]["name"]+"到场" if watch else RULES[w]
             if w in ("fallback","recover") and g["origin"]=="CN-AF-X":rule="美舰损失解锁后，"+rule
-            add(rule,action,g=g,turn=DAYS.get(w,0),offer=o,watch=watch,phase=w in PHASE)
+            add(rule,action,g=g,turn=1 if w=='south' else DAYS.get(w,0),offer=o,watch=watch,phase=w in PHASE)
     for rule,turn in [(LOSS,0),(FAIL14,14),(CLOCK,21)]:
         add(rule,"check",turn=turn)
     for cls,data in graph.rows.values():

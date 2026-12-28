@@ -31,7 +31,11 @@ def verify():
     if 'type100-aps-z10-smoke' in r['components']:
         from weapon_targets import defence
         before = (STAGE/'before-defence.ndfbin').read_bytes()
-        assert defence.apply(before,r)[0] == gameplay
+        expected = defence.apply(before,r)[0]
+        if 'isolated-smoke-stock' in r['components']:
+            from weapon_targets import smoke_stock
+            expected = smoke_stock.isolate(expected,r)[0]
+        assert expected == gameplay
         gameplay = before
     if 'role-badges' in r['components']:
         from weapon_targets import role_badges

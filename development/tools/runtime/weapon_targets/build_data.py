@@ -446,6 +446,8 @@ def main():
         before = archive.get(MEMBER)
         (STAGE/'before-defence.ndfbin').write_bytes(before)
         payload, _ = defence.apply(before,result)
+        payload, _ = smoke_stock.isolate(payload,result)
+        result['components'].append('isolated-smoke-stock')
         archive.write(STAGE/'NDF_Win.dat',{MEMBER:payload})
         result['ndf_sha256'] = digest(STAGE/'NDF_Win.dat')
         result['components'].append('type100-aps-z10-smoke')

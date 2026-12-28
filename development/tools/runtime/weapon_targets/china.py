@@ -517,6 +517,13 @@ def build(packed, report, labels, stage):
                     m[k]=src[k]
                 else:
                     m.pop(k,None)
+            if spec.get('vehicle')=='Z09CMD':
+                # Keep the armed ASLAV frame, but track sector changes like
+                # its same-radius command variant. Never edit the shared APC.
+                position=dict(d.read(18709)['Modules'])['Position']
+                cmd=d.read(body(d,position))
+                assert cmd['MustUpdateZoneIndice'] and cmd['Radius']==d.read(body(d,m['Position']))['Radius']
+                m['Position']=position
             changes.update(UnitMovingType=donor_unit['UnitMovingType'],IsPrototype=bool(fields['prototype']))
         cargo = spec['role']=='SUPPLY' and not fob
         if cargo and rotor:

@@ -142,9 +142,10 @@ class StageTests(unittest.TestCase):
                 if t=="DynamicCampaignUnlockPurchasableBattleGroup":unlock.append(node["BattleGroupName"])
             self.assertEqual(spawn,expected)
             self.assertEqual(Counter(unlock),expected_unlocks+Counter(replacements))
-            self.assertEqual([o["Value"] for o in rows.values()
-                              if o["type"]=="OperatorIntegerCompare" and o["Value"]>1],
-                             {2:[14,21,2,5,6,7,10],1:[14,21,2,5,6,10]}.get(self.p.get("fixedNodes"),[14,21]))
+            fixed={2:[2,5,6,7,10],1:[2,5,6,10]}.get(self.p.get("fixedNodes"),[])
+            self.assertCountEqual([rows[o["Operator"]]["Value"] for o in rows.values()
+                                   if o["type"]=="ConditionDynamicCampaignCurrentTurn"],
+                                  [1,2,14,21]+fixed)
             mass=[day0_build.entry(g) for g in self.g if g.get("wave")=="mass"]
             runs=[r for r in rows.values() if r["type"]=="DescriptorSequential"
                   and len(r["SubActions"])==len(mass)*2-1]
@@ -287,6 +288,10 @@ class StageTests(unittest.TestCase):
         from strait_timeline import timeline
         self.assertEqual(self.p["events"],timeline(deepcopy(self.p))["events"])
         groups={g["id"]:g for g in self.g}
+        for e in self.p["events"]:
+            if e.get("group") and groups[e["group"]].get("wave")=="mobilizeTW":
+                self.assertEqual(e["turn"],2)
+                self.assertNotIn("原出场区",e["scriptRule"])
         expected=Counter((day0_build.entry(groups[e["group"]]),self.zone[e["target"]])
                          for e in self.p["events"] if e.get("scriptRule") and e["action"]=="spawn")
         for rows in self.versions:
@@ -368,7 +373,22 @@ class StageTests(unittest.TestCase):
             mobilize=rows["IR_UBMobilization"]
             decision=rows["IR_UBEvacDecision"]
             self.assertEqual((mobilize["NbExecutions"],decision["NbExecutions"]),(1,1))
-            wait,wave,say,enable=map(rows.get,mobilize["SubActions"])
+            parallel=rows[rows["IR_536"]["SubActions"][-1]]["SubActions"]
+            for name,cause,day in [("IR_UBSouth","IR_UBSightings",1),("IR_UBMobilization","IR_UBFirstLand",2)]:
+                self.assertIn(name,parallel)
+                self.assertIn(cause,parallel)
+                self.assertEqual(rows[name]["NbExecutions"],1)
+                date,trigger=map(rows.get,rows[name]["SubActions"][:2])
+                check=rows[date["Condition"]]
+                self.assertEqual(check["type"],"ConditionDynamicCampaignCurrentTurn")
+                self.assertEqual(rows[check["Operator"]]["Value"],day)
+                saved=rows[rows[cause]["SubActions"][1]]
+                self.assertEqual(rows[trigger["Condition"]]["Variable"],saved["Variable1"])
+            reveal,unlock=map(rows.get,rows["IR_UBSouth"]["SubActions"][2:])
+            self.assertTrue(reveal["SubActions"])
+            self.assertEqual(rows[unlock["DialogLines"][0]]["Line"],stage_events.text_id("south"))
+            wait=rows[rows["IR_UBFirstLand"]["SubActions"][0]]
+            wave,say,enable=map(rows.get,mobilize["SubActions"][2:])
             self.assertCountEqual(sectors(rows[wait["Condition"]]),eligible)
             self.assertEqual(len(wave["SubActions"]),27)
             self.assertEqual(rows[say["DialogLines"][0]]["Line"],stage_events.text_id("phase"))

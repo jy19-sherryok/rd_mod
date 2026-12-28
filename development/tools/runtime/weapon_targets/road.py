@@ -198,6 +198,8 @@ def verify(d,db,specs,spk,stage,guid):
         assert ('CommandManager' in mods(sid))==(sid==1041)
         assert ('Transporter' in mods(sid))==(sid==1042)
         if sid in (1041,1042):
+            assert bool(read(sid,'Position').get('MustUpdateZoneIndice'))==(sid==1041)
+            assert mods(sid)['Position']==dict(d.read(18709 if sid==1041 else 18708)['Modules'])['Position']
             assert all(a['Caliber']==d.read(89964)['Caliber'] for a in ammo(sid)[:2])
             assert c['smoke']==(6 if sid==1041 else 3)
             assert ('MissileCarriage' in mods(sid))==(sid==1041)

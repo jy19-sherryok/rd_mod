@@ -294,6 +294,9 @@ def compose(p,guids,briefings=None):
         if g['side']=='blue':graph.blue_offers.add(entry(g))
     def open_all(key):
         return par(*(offer(name) for name in available[key]))
+    def day(n):
+        compare=graph.node("leveldesign.operator.OperatorIntegerCompare",OperatorType=0,Value=n,Variable=NULL)
+        return graph.test("DynamicCampaignCurrentTurn",Operator=compare)
     def spawn(g,where=None):
         return graph.node(SPAWN,Allegiance=PACT if g["side"]=="red" else NATO,
                           PawnName=entry(g),SectorName=graph.tags[where or zones[g["zone"]]])
@@ -341,7 +344,12 @@ def compose(p,guids,briefings=None):
     sightings=[graph.test("BGVisibilityStatus",Pawn=symbol(g),LookingAllegiance=PACT,VisibilityLevel=v)
                for g in exposed for v in VISIBLE]
     spotted,record=graph.flag()
-    triggers.append(seq(wait(either(sightings)),record))
+    triggers.append(seq(wait(either(sightings)),record,out="IR_UBSightings"))
+    # Start each date wait on Day 0. A sighting or capture may happen before
+    # the date and disappear again, or happen after the exact day has passed.
+    triggers.append(seq(wait(day(1)),wait(spotted),open_all("south"),say("south"),out="IR_UBSouth"))
+    first_taken,remember_land=graph.flag()
+    triggers.append(seq(wait(first_land),remember_land,out="IR_UBFirstLand"))
     sunk,record=graph.flag()
     unity,mark_unity=graph.flag()
     finished,mark_finished=graph.flag()
@@ -358,7 +366,6 @@ def compose(p,guids,briefings=None):
     landed,record=graph.flag()
     triggers.append(seq(wait(either([red_on_land,hold])),record))
     phase=[
-        seq(wait(spotted),open_all("south"),say("south")),
         seq(wait(sunk),seq(wave("airborne"),open_all("airborneCab")) if extended else wave("airborne")),
         seq(wait(landed),say("landing"),after(1),
             branch(no(closed,control("日本方向")),wave("japan"))),
@@ -448,9 +455,6 @@ def compose(p,guids,briefings=None):
             return seq(*(spawn(g,where) for g in waves[key]))
         def divert(key,home):
             return branch(control(home),at(key,GUAM),at(key))
-        def day(n):
-            compare=graph.node("leveldesign.operator.OperatorIntegerCompare",OperatorType=0,Value=n,Variable=NULL)
-            return graph.test("DynamicCampaignCurrentTurn",Operator=compare)
         for turn in (2,5,6):
             keys=[k for k,v in DAYS.items() if v==turn]
             triggers.append(seq(wait(day(turn)),par(*(open_all(k) for k in keys)),say("day"+str(turn))))
@@ -504,7 +508,7 @@ def compose(p,guids,briefings=None):
                             flight("EFS4","夏威夷"),say("stealth")))
         triggers.append(seq(wait(loss),open_all("trials"),scramble("FW3"),say("loss")))
     # The phase gate runs separately from the perpetual native turn loop.
-    triggers.append(seq(wait(first_land),wave("mobilizeTW"),say("phase"),activate,
+    triggers.append(seq(wait(day(2)),wait(first_taken),wave("mobilizeTW"),say("phase"),activate,
                         out="IR_UBMobilization"))
     triggers.append(seq(wait(active),par(*phase)))
     graph.launch(start,triggers)
