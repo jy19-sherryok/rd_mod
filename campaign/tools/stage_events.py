@@ -233,7 +233,7 @@ class Graph:
 
 
 def endgame(graph, groups, mainland, escaped):
-    """Take one verdict, independent of the phase gate, after both sides have acted."""
+    """Take one verdict, after both sides have acted."""
     from strait_endings import COAST, FLEET, OUTER, RESULTS
     seq, wait, branch = graph.seq, graph.wait, graph.branch
     both, either, no, red = graph.both, graph.either, graph.no, graph.control
@@ -322,7 +322,6 @@ def compose(p,guids,briefings=None):
                        if z["side"]=="blue" and z["terrain"]=="land"])
     taipei=control("台北")
     all_red=both(*(control(n) for n in MAINLAND))
-    active,activate=graph.flag()
     capital_taken,remember_capital=graph.flag()
     triggers=[seq(wait(taipei),remember_capital,graph.label("台北"),
                   *(graph.label(z,"UB_D21") for z in TARGETS),say("expand"))]
@@ -383,9 +382,8 @@ def compose(p,guids,briefings=None):
         # Only the optional sentence depends on the US presence. Never gate the rescue.
         others=[g for g in groups.values() if g["nation"]=="US" and g.get("wave") not in ("escape","detour")]
         return branch(no(visit(others,["台北"],True)),say("flightHint"),say("flight"))
-    # E020 is a one-shot race, including while the E068 dialogue is open.
-    # Taking Taipei first (or in a tie) consumes the decision with no flight.
-    eligible=both(active,either([control(z) for z in near]))
+    # The capital winning a tie cancels evacuation even before mobilization.
+    eligible=either([control(z) for z in near])
     departure_choice=branch(control("TAIWAN EAST"),departure("stay"),
         branch(north,seq(wave("detour"),departure("detour")),seq(wave("escape"),departure("flight"))))
     triggers.append(seq(wait(either([taipei,capital_taken,eligible])),
@@ -509,9 +507,11 @@ def compose(p,guids,briefings=None):
         triggers.append(seq(wait(stealth),open_all("stealth"),offer(fourth,False),
                             flight("EFS4","夏威夷"),say("stealth")))
         triggers.append(seq(wait(loss),open_all("trials"),scramble("FW3"),say("loss")))
-    # The phase gate runs separately from the perpetual native turn loop.
-    triggers.append(seq(wait(day(2)),wait(first_taken),wave("mobilizeTW"),say("phase"),activate,
+    # Only E068 waits for Day 2. Never recreate blue reserves after a
+    # pre-Day-2 handover. Each other chain starts its own clock at its trigger.
+    triggers.append(seq(wait(day(2)),wait(first_taken),
+                        branch(no(unity),seq(wave("mobilizeTW"),say("phase"))),
                         out="IR_UBMobilization"))
-    triggers.append(seq(wait(active),par(*phase)))
+    triggers.extend(phase)
     graph.launch(start,triggers)
     return graph

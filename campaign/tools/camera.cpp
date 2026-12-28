@@ -5,6 +5,7 @@
 #include <cstring>
 #include "camera_bounds.h"
 #include "stage_policy.h"
+#include "spatial_nodes.h"
 #include "fleet_policy.h"
 #include "swim_policy.h"
 #include "wrg_patcher.h"
@@ -200,11 +201,55 @@ void __cdecl updateCounters() {
         api->log("UB layout pass %u stationary %d placed %d",layout.pass,seen,placed);
     }
 }
+// The strategic roster groups cards by purchase key, not by factory id.
+// Retail iterates keys 0..9 in a sparse map. special_category supplies
+// ANTIAIR and AIRBORNE as keys 11 and 12. Keep unused key 10 empty.
+void installRoster() {
+    constexpr unsigned loop=0x12db124;
+    constexpr unsigned char expected[]={0x83,0xc0,0x10,0x41,0x89,0x4d,0x28,0x89,0x45,0x24,
+        0x3d,0xa0,0,0,0,0x0f,0x85,0x17,0xee,0xff,0xff};
+    unsigned char actual[sizeof expected]={};
+    constexpr unsigned end=(12+1)*16;
+    if(api->read_mem(loop,actual,sizeof actual)==WRG_OK &&
+       !std::memcmp(actual,expected,sizeof actual) &&
+       api->write_mem(loop+11,&end,sizeof end)==WRG_OK)
+        api->log("UB strategic roster keys 0..12");
+}
+// Only the two calls in SpatialDB's per-object link resize routine.
+// Objects may outlive a camera switch. Always free by origin, even
+// during teardown, and leave all native links with the original pool.
+ub::SpatialNodes<65536> spatialNodes;
+SRWLOCK spatialLock=SRWLOCK_INIT;
+volatile LONG spatialActive=0;
+void* __cdecl newLink(unsigned size) {
+    if(size==16 && InterlockedCompareExchange(&spatialActive,0,0)) {
+        AcquireSRWLockExclusive(&spatialLock);
+        void* p=spatialNodes.take();
+        bool first=spatialNodes.created==1;
+        ReleaseSRWLockExclusive(&spatialLock);
+        if(first) api->log("UB strategic spatial links active");
+        if(p) return p;
+    }
+    return reinterpret_cast<void*(__cdecl*)(unsigned)>(0x7e3740)(size);
+}
+void __cdecl deleteLink(void* p) {
+    if(!spatialNodes.owns(p)) {
+        reinterpret_cast<void(__cdecl*)(void*)>(0x7e3fc0)(p);
+        return;
+    }
+    AcquireSRWLockExclusive(&spatialLock);
+    bool released=spatialNodes.release(p);
+    ReleaseSRWLockExclusive(&spatialLock);
+    if(!released) api->log("UB duplicate spatial link retirement");
+}
 void installCounterPose() {
     struct Call {unsigned at,original,hook;};
     const Call sites[]={
+        {0x7ed875,0x7e3740,reinterpret_cast<unsigned>(newLink)},
+        {0x7ed8e9,0x7e3fc0,reinterpret_cast<unsigned>(deleteLink)},
 #ifdef UB_FLEET
         {0x103adaa,0xfac120,reinterpret_cast<unsigned>(orders::orderSlot)},
+        {0x106284a,0xfc1c40,reinterpret_cast<unsigned>(orders::objective)},
         {0x103c134,0xfb3200,reinterpret_cast<unsigned>(orders::update)},
         {0x9d0578,0x9d3590,reinterpret_cast<unsigned>(contact::notify)},
         {0xfb3411,0xfd8ce0,reinterpret_cast<unsigned>(orders::execute)},
@@ -268,6 +313,7 @@ void __fastcall selectProfile(unsigned char* mover,void*,void* view,void* ctx,un
         orders::state=orders::State{};
 #endif
         scoreFont(false);
+        InterlockedExchange(&spatialActive,0);
         std::swap(field<void*>(mover,0xd8),field<void*>(source,0xd8));
         active=source=nullptr;
         api->log("UB camera restored");
@@ -279,6 +325,7 @@ void __fastcall selectProfile(unsigned char* mover,void*,void* view,void* ctx,un
             active=mover;
             source=profile;
             scoreFont(true);
+            InterlockedExchange(&spatialActive,1);
             api->log("UB camera selected");
         }
     }
@@ -310,6 +357,7 @@ void event(WrgEvent ev,const void*,void*) {
         return;
     }
     installSwim();
+    installRoster();
     installCounterPose();
     api->log("UB camera adapter loaded");
 }

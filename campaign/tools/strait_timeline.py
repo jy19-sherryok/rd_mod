@@ -15,7 +15,7 @@ RULES = {
     "bomber":"轰-6首次与蓝方作战棋子同区或被摧毁（近似）",
     "stealth":"歼-20首次与蓝方作战棋子同区或被摧毁（近似）",
     "trials":"美军首次损失带战略舰体的舰队",
-    "mobilizeTW":"记录任一开局蓝方陆区首次转红，最早第2日动员并开启阶段二",
+    "mobilizeTW":"记录任一开局蓝方陆区首次转红，最早第2日动员，整建制移交后取消",
     "japan":"首次登岛后1日，日本方向未曾被红方控制",
     "stryker":"首次控制本岛地块，花莲未被红方控制",
     "strykerAlt":"首次控制本岛地块，花莲已被红方控制",
@@ -47,9 +47,6 @@ NOTICE = dict(expand=EXPAND, evacEnd=EPILOGUE,
     md1=RULES["marines"],mobilize=RULES["mass"],final=RULES["final"],
     day2="第2日增援",day5="第5日增援",day6="第6日增援",armor="第10日第一装甲师后续增援",
     bomber=RULES["bomber"],stealth=RULES["stealth"],loss=RULES["trials"])
-PHASE={"airborneCab","assaultConvoy","taipeiSupport","japan","stryker","strykerAlt","assault","mountain","airborne","america","escape",
-       "detour","marines","rapid","mass","north","wasp","final","fleet"}
-
 
 def timeline(p):
     import stage_events
@@ -64,11 +61,10 @@ def timeline(p):
     areas={v:k for k,v in graph.tags.items()}
     rows=[e for e in p["events"] if not e.get("scriptRule") and e["id"]!="d0Alert"
           and not e["id"].startswith("unlock-buy-CN-CVA1-")]
-    def add(rule,action,*,g=None,zone=None,turn=0,offer=None,watch=None,msg="",phase=False):
+    def add(rule,action,*,g=None,zone=None,turn=0,offer=None,watch=None,msg=""):
         loc=zones[zone] if zone else g["zone"] if g else zones["台北"]
         title={"spawn":"出场","unlock":"开放","lock":"关闭","message":"通报","settle":"结算","check":"判定"}[action]
         notes=rule
-        if phase:notes="任一开局蓝方陆区曾转红，最早第2日开启阶段二后生效。"+rule
         if g and action=="spawn":
             notes+="。出场于"+zone
             if g["ai"]["targets"]:
@@ -76,7 +72,7 @@ def timeline(p):
                 notes+="。目标为"+" → ".join(reverse[t["ref"]] if t["kind"]=="zone" else
                     "跟随"+gs[t["ref"]]["name"] for t in g["ai"]["targets"])
         row=dict(id="script-"+str(len(rows)),name=title+" · "+(g["name"] if g else rule),
-            when="onMap" if watch else "turn" if not phase and (rule=="开局" or rule.startswith("第") and "日，" not in rule) else "flag",
+            when="onMap" if watch else "turn" if (rule=="开局" or rule.startswith("第") and "日，" not in rule) else "flag",
             side=g["side"] if g else "red",zone=loc,target=loc,action=action,turn=turn,
             order=len(rows),group=g["id"] if action=="spawn" else "",requires="",threshold=0,points=0,
             scriptRule=notes,notes=msg or notes,flag=rule)
@@ -91,7 +87,7 @@ def timeline(p):
         if cls.endswith(".DynamicCampaignDialogLine") and data["Line"] in messages:
             k=messages[data["Line"]]
             add(NOTICE[k],"message",turn=dict(south=1,phase=2,day2=2,day5=5,day6=6,armor=10).get(k,0),
-                msg=TEXT[k][1],phase=k in "landing flight detour stay escaped peace armed unity md1 mobilize final".split())
+                msg=TEXT[k][1])
         if cls==stage_events.SPAWN:
             g=names[data["PawnName"]]
             w=g["wave"]
@@ -109,7 +105,7 @@ def timeline(p):
                         if any(r["group"]==g["id"] and r["target"]==zones[z] for r in rows):
                             rule=RULES["stealth"]+"，早于美舰损失"
             if w=="open":rule=RULES["stealth"]+"，第4远征中队未购且未损失"
-            add(rule,"spawn",g=g,zone=z,turn=turn,phase=w in PHASE)
+            add(rule,"spawn",g=g,zone=z,turn=turn)
         if "BattleGroupName" in data:
             key=data["BattleGroupName"]
             g=rapid.get(key) or names[key]
@@ -123,7 +119,7 @@ def timeline(p):
             w=graph.rules.get(node,w)
             rule=gs[watch]["name"]+"到场" if watch else RULES[w]
             if w in ("fallback","recover") and g["origin"]=="CN-AF-X":rule="美舰损失解锁后，"+rule
-            add(rule,action,g=g,turn=1 if w=='south' else DAYS.get(w,0),offer=o,watch=watch,phase=w in PHASE)
+            add(rule,action,g=g,turn=1 if w=='south' else DAYS.get(w,0),offer=o,watch=watch)
     for rule,turn in [(LOSS,0),(FAIL14,14),(CLOCK,21)]:
         add(rule,"check",turn=turn)
     for cls,data in graph.rows.values():

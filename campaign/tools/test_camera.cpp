@@ -3,6 +3,22 @@
 #include "swim_policy.h"
 #include "stage_policy.h"
 #include "fleet_policy.h"
+#include "spatial_nodes.h"
+static void testSpatialNodes() {
+    ub::SpatialNodes<3> pool;
+    auto a=pool.take(),b=pool.take();
+    assert(pool.release(a) && !pool.release(a));
+    assert(!pool.owns(&pool.retired) && !pool.owns(static_cast<char*>(a)+1));
+    auto c=pool.take();
+    assert(c!=a && c!=b && a!=b);
+    // A stale first word must not be interpreted as a link address.
+    pool.links[0].words[0]=0x52;
+    assert(pool.take()==a && !pool.take());
+    for(int i=0;i<100;++i) {
+        assert(pool.release(b) && pool.release(c) && pool.release(a));
+        assert(pool.take()==b && pool.take()==c && pool.take()==a);
+    }
+}
 #ifdef UB_FLEET
 static void testOrders() {
     using namespace ub::ops;
@@ -84,9 +100,10 @@ static void testGrid() {
     assert(locate(c)==z && locate(d)==z);
     Stage stage;
     assert(stage.hold(Intervention,z) && stage.hold(Regroup,z));
-    stage.mobilized=stage.landed=true;
+    stage.landed=true;
     assert(!stage.hold(Intervention,z) && stage.hold(Regroup,z));
     stage.foothold=true;
+    assert(!stage.hold(Regroup,(nantou+1)%zones));
     assert(stage.hold(Regroup,nantou) && !stage.hold(RedLand,z));
     float camera[14]{};
     stage.destination={500,100};
@@ -211,6 +228,7 @@ static void testGrid() {
 }
 
 int main() {
+    testSpatialNodes();
     testGrid();
 #ifdef UB_FLEET
     testOrders();

@@ -300,6 +300,7 @@ class StageTests(unittest.TestCase):
                 self.assertEqual(g["ap"]==0,name!="mountain")
                 self.assertEqual(bool(g.get("day0Airlift")),name=="airborne")
         for rows in self.versions:
+            parallel=rows[rows["IR_536"]["SubActions"][-1]]["SubActions"]
             def subtree(k):
                 return set([k]).union(*(subtree(s) for s in rows[k].get("SubActions",[])))
             def batches(wave):
@@ -307,8 +308,8 @@ class StageTests(unittest.TestCase):
                         [day0_build.entry(x) for x in units(wave)]}
             def chains(wave,n):
                 keys=batches(wave)
-                return [v["SubActions"] for v in rows.values() if v["type"]=="DescriptorSequential"
-                        and len(v["SubActions"])==n and keys<=subtree(v["SubActions"][-1])]
+                return [rows[k]["SubActions"] for k in parallel if rows[k]["type"]=="DescriptorSequential"
+                        and len(rows[k]["SubActions"])==n and keys<=subtree(rows[k]["SubActions"][-1])]
             def condition(wait):
                 return rows[rows[wait]["Condition"]]
             def trigger(wait):
@@ -320,6 +321,12 @@ class StageTests(unittest.TestCase):
             self.assertEqual(rows[delay]["NbTurn"],2)
             self.assertTrue(batches("mountain")<=subtree(both))
             self.assertEqual(len(trigger(stay)["SousConditions"]),len(MAINLAND))
+            # Landing and capture have different clocks. Both start at the
+            # opening parallel action, even if E068 is still waiting for day 2.
+            landing,=[rows[k]["SubActions"] for k in parallel if len(rows[k].get("SubActions",[]))==4
+                      and rows[rows[k]["SubActions"][2]].get("NbTurn")==1
+                      and rows[rows[k]["SubActions"][1]]["type"]=="DynamicCampaignPostDialog"]
+            self.assertEqual(len(trigger(landing[0])["SousConditions"]),2)
             start,_=chains("airborne",2)[0]
             flag=condition(start)["Variable"]
             cause=next(condition(r["SubActions"][0]) for r in rows.values()
@@ -434,17 +441,30 @@ class StageTests(unittest.TestCase):
             self.assertTrue(reveal["SubActions"])
             self.assertEqual(rows[unlock["DialogLines"][0]]["Line"],stage_events.text_id("south"))
             wait=rows[rows["IR_UBFirstLand"]["SubActions"][0]]
-            wave,say,enable=map(rows.get,mobilize["SubActions"][2:])
+            guard=rows[mobilize["SubActions"][2]]
+            self.assertEqual(guard["EffetIfFalse"],"None")
+            blocked,=rows[guard["Condition"]]["SousConditions"]
+            self.assertEqual(rows[guard["Condition"]]["type"],"ConditionNone")
+            self.assertEqual(rows[blocked]["Variable"],rows[rows["IR_UBUnity"]["SubActions"][0]]["Variable1"])
+            wave,say=map(rows.get,rows[guard["EffetIfTrue"]]["SubActions"])
             self.assertCountEqual(sectors(rows[wait["Condition"]]),eligible)
             self.assertEqual(len(wave["SubActions"]),27)
             self.assertEqual(rows[say["DialogLines"][0]]["Line"],stage_events.text_id("phase"))
             race,branch=map(rows.get,decision["SubActions"])
             cond=rows[race["Condition"]]
             self.assertEqual(cond["type"],"ConditionOr")
-            now,ever,ready=cond["SousConditions"]
+            now,ever,near=cond["SousConditions"]
             self.assertEqual(tags[rows[now]["Sectors"][0]],"台北")
-            live,near=rows[ready]["SousConditions"]
-            self.assertEqual(rows[live]["Variable"],enable["Variable1"])
+            self.assertIn("IR_UBEvacDecision",parallel)
+            self.assertEqual(rows[near]["type"],"ConditionOr")
+            if self.p.get("fixedNodes"):
+                # The only other chains sharing this exact predicate are
+                # America and the Okinawa detachment. Both start on day 0.
+                nearby=[k for k in parallel if rows[k].get("SubActions")
+                        and rows[rows[k]["SubActions"][0]].get("Condition")==near]
+                self.assertEqual(len(nearby),1+int(any(g.get("wave")=="taipeiSupport" for g in self.g)))
+            for event in self.p["events"]:
+                self.assertNotIn("开启阶段二后生效",event.get("scriptRule",""))
             self.assertCountEqual(sectors(rows[near]),["基隆","新北东","新北西","淡水河口"])
             guard=rows[branch["Condition"]]
             self.assertEqual((guard["type"],guard["SousConditions"]),("ConditionNone",[now,ever]))

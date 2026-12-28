@@ -125,7 +125,8 @@ template<class Add> bool destinations(Id id, Add add) {
 // unit's budget, origin, edge cost, command state and movement blockers.
 struct MoveArgs {Span modes;unsigned team,from,to;const Span* via;};
 bool __fastcall orderPath(Id id,const MoveArgs* a) {
-    if (holdOrder(id)) return false;
+    // Stock retreat orders also use MOVE. Only gate voluntary moves in
+    // the AI dispatcher, never reject a battle result in path validation.
     if (move(a->modes,a->team,a->from,a->to,a->via)) return true;
     if (!active || !a->via || a->via->size || !family(descriptor(id),'N')) return false;
     auto s=site(id);

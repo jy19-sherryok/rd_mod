@@ -34,28 +34,22 @@ const SavedOrder* identifyOrder(Ptr slot,unsigned& pawn) {
 }
 Ptr __fastcall readOrder(Ptr out,Ptr slot,Ptr target,Ptr areas,unsigned flag) {
     auto read=reinterpret_cast<Ptr(__thiscall*)(Ptr,Ptr,Ptr,unsigned)>(0xfac120);
-    if(!active || !grid::unitySector[0]) return read(out,target,areas,flag);
+    if(target || !active || !grid::unitySector[0]) return read(out,target,areas,flag);
     unsigned pawn=~0u;
     const auto* o=identifyOrder(slot,pawn);
-    int here=-1;
-    if(o && (grid::status[o->form] & (grid::Regroup|grid::Intervention)) && holdOrder(&pawn))
-        here=layout.seats[o->form].area;
-    if(target && here<0) return read(out,target,areas,flag);
     // The stock reader copies only the sector name or the leader descriptor.
     // An unmatched legacy slot resolves to an empty native order.
     alignas(4) unsigned char temp[20]{};
     auto key=reinterpret_cast<unsigned*>(temp+12);
     reinterpret_cast<void(__thiscall*)(unsigned*,const char*)>(0x4e6b00)(
-        key,here>=0 ? mapAreas[here].key : o && o->zone>=0 ? mapAreas[o->zone].key : "");
-    if(here<0 && o && o->leader>=0 && *reinterpret_cast<Ptr*>(0x203a8d0))
+        key,o && o->zone>=0 ? mapAreas[o->zone].key : "");
+    if(o && o->leader>=0 && *reinterpret_cast<Ptr*>(0x203a8d0))
         field<Ptr>(temp,16)=reinterpret_cast<Ptr(__cdecl*)(const unsigned char*,int)>(0xb59d70)(
             pieces[o->leader].guid,0);
     Ptr result=read(out,temp,areas,flag);
     reinterpret_cast<void(__thiscall*)(unsigned*)>(0x4f9270)(key);
-    static unsigned restored=0,held=0;
-    if(here>=0 && (++held<=4 || held%10==0))
-        api->log("UB hold objective %u form %d here %d",held,o->form,here);
-    if(!target && (++restored<=4 || restored%50==0 || !field<unsigned>(out,0)))
+    static unsigned restored=0;
+    if(++restored<=4 || restored%50==0 || !field<unsigned>(out,0))
         api->log("UB legacy objective %u form %d type %u",restored,o?o->form:-1,field<unsigned>(out,0));
     return result;
 }
@@ -220,6 +214,29 @@ bool resting(int i,Id id) {
     int dest=missions[i].rest;
     return dest>=0 && state.ready && state.rest[i].wait(dest,state.location(id),turn());
 }
+// The planner caches goals across turns. A synthetic "hold here" goal
+// therefore orders a retreating defender back to its former sector.
+// Suppress the goal for this planning pass only. Keep the real objective
+// for mobilization and never discard a MOVE the planner is waiting for.
+Ptr __fastcall objective(Ptr plan,void*) {
+    Ptr goal=reinterpret_cast<Ptr(__thiscall*)(Ptr)>(0xfc1c40)(plan);
+    if(!goal || !active || !grid::unitySector[0]) return goal;
+    Ptr root=*reinterpret_cast<Ptr*>(0x2026bc0);
+    Ptr manager=root ? field<Ptr>(root,0x2c) : nullptr;
+    Ptr world=manager ? field<Ptr>(manager,4) : nullptr;
+    unsigned slot=field<unsigned>(plan,0);
+    if(!world || slot>=field<unsigned>(world,0x80)) return goal;
+    auto ids=field<Id>(world,0x7c);
+    if(!ids || ids[slot]==~0u) return goal;
+    auto pawn=ids+slot;
+    int i=pieceFor(pawn);
+    if(i<0 || !(grid::status[i] & (grid::Intervention|grid::Regroup)) ||
+       unity::player(pawn) || !stage.hold(grid::status[i],layout.seats[i].area)) return goal;
+    static unsigned held=0;
+    if(++held<=3 || held%100==0)
+        api->log("UB planning hold %u form %d area %d",held,i,layout.seats[i].area);
+    return nullptr;
+}
 // Same MOVE / ASSIGNMENT constructor, legality check, message and cleanup as native AI.
 // A rejected move never submits an order. AP and home links belong to the engine.
 bool submit(Id id,Ptr control,unsigned from,unsigned to,bool assign) {
@@ -264,7 +281,7 @@ bool advance(int i) {
         if(!manned) return false;
     } else if(field<int>(points,0x14)<m.cost) return false;
     int next=(m.plane ? state.air : state.sea).next[here][goal];
-    if(next<0) return false;
+    if(next<0 || (!assign && holdOrder(&t.id))) return false;
     bool valid=submit(&t.id,control,current,state.number[next],assign);
     if(assign || !valid || !m.plane)
         api->log("UB AI day %u form %d %s %d -> %d aim %d valid %d",state.day,i,
@@ -296,7 +313,7 @@ void __fastcall update(Ptr queue,void*) {
 }
 void __fastcall execute(Ptr queue,void*,Id pawn,Id target,Ptr action) {
     if(active && grid::unitySector[0] && field<unsigned>(queue,0x10)==0 && state.ready &&
-       state.day==turn() && pawn && *pawn!=~0u && reinterpret_cast<unity::Object>(0xb006d0)(pawn)) {
+       state.day==turn() && action && pawn && *pawn!=~0u && reinterpret_cast<unity::Object>(0xb006d0)(pawn)) {
         auto types=*reinterpret_cast<Ptr*>(0x203af20);
         int i=pieceFor(pawn);
         if(types && i>=0 && !unity::player(pawn)) {
