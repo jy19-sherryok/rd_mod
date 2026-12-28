@@ -1,14 +1,21 @@
 # 战争游戏：红龙 Mod 控制器
 
-当前 master 稳定基线为 **[v1.1.0](development/versioning/v1.1.0/RELEASE.md)**，对应本机运行时 **0.30.0-test-only**。保留原有 TEST 单位和编号，移除后续批量登记的 245 张中国兵牌及其专用资源。后续新增单位逐项实装、逐项验收。
+## 最新分发包 RD0556 直接下载
 
-## RD0556 整合测试版
+**首次安装请下载全部八个分卷**，保留原文件名，放在同一个空文件夹中。
 
-从 [GitHub Release](https://github.com/jy19-sherryok/rd_mod/releases/tag/RD0556) 下载全部八个游戏分卷和 RD0556-Install.cmd，放在同一目录后运行脚本，也可以用 7-Zip 解压 .001。后续版本可在控制器内点击“查找更新”。
+[分卷 001](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0556/RD0556.zip.001) · [分卷 002](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0556/RD0556.zip.002) · [分卷 003](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0556/RD0556.zip.003) · [分卷 004](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0556/RD0556.zip.004)
+
+[分卷 005](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0556/RD0556.zip.005) · [分卷 006](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0556/RD0556.zip.006) · [分卷 007](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0556/RD0556.zip.007) · [分卷 008](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0556/RD0556.zip.008)
+
+[下载首装脚本 RD0556-Install.cmd](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0556/RD0556-Install.cmd) · [完整 ZIP 的 SHA-256](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0556/RD0556.zip.sha256) · [发布说明](https://github.com/jy19-sherryok/rd_mod/releases/tag/RD0556)
+
+将首装脚本放在分卷旁双击运行，自动合并、校验并解压。也可以用 7-Zip 打开 `.001` 解压。进入 `RD0556` 文件夹，双击 `打开Mod控制器.cmd`。此后可在控制器里点击“查找更新”。
 
 - **RD0556** 包含运行扩展 `0.55.6-cn-lift`、八张遭遇战地图和《未竟之事》战役。升级时先恢复原版，再启用新版。参见[安装、玩家档案和更新说明](development/docs/FRIEND_TEST_PACKAGE.md)。
-- [上一版独立编辑器下载](https://github.com/jy19-sherryok/rd_mod/releases/tag/RD0542)
-- **Brainstorm0542.zip** 可独立运行，包含 397 个实装平台、570 套挂载及电磁环境和步兵防护预览。详见 [Brainstorm 操作说明](modern%20data/brainstorm/README.md)。
+- [上一版独立编辑器 Brainstorm0542.zip](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0542/Brainstorm0542.zip) 可独立运行，包含 397 个实装平台、570 套挂载及电磁环境和步兵防护预览。详见 [Brainstorm 操作说明](modern%20data/brainstorm/README.md)。
+
+历史开发基线 [v1.1.0](development/versioning/v1.1.0/RELEASE.md) 对应本机运行时 0.30.0-test-only。
 
 ## 鸣谢
 
