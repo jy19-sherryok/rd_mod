@@ -68,16 +68,28 @@ class StageTests(unittest.TestCase):
             if g.get("wave") in ("airborne","assault","assaultConvoy"):
                 self.assertEqual(g["ap"],0)
         folders,body=render(self.p)
-        for e in self.p["events"]:
-            self.assertEqual(body.count("["+e["id"]+"]"),1)
+        messages=[e for e in self.p["events"] if e["action"]=="message"]
+        self.assertEqual((len(messages),len(folders)),(23,20))
+        self.assertEqual(render({"events":messages+messages[::-1]}),(folders,body))
+        self.assertEqual(render({"events":[e for e in self.p["events"] if e["action"]!="message"]})[0],[])
+        self.assertTrue(all(body.count(name)==1 for name in folders))
+        from strait_timeline import NOTICE
+        for keys,code in [(("stay","detour","flight"),"E020"),(("armed","peace"),"E026")]:
+            subset=[e for e in messages if e["flag"] in {NOTICE[k] for k in keys}]
+            self.assertEqual(len(subset),len(keys))
+            self.assertEqual([name[:4] for name in render({"events":subset})[0]],[code])
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)
             generate(self.p,root)
             self.assertTrue(all(not list((root/k).iterdir()) for k in folders))
             resource=root/folders[0]/"text.txt"
             resource.write_bytes(b"artist")
+            shared=root/"士兵"
+            shared.mkdir()
             generate(self.p,root)
             self.assertEqual(resource.read_bytes(),b"artist")
+            self.assertEqual({x.name for x in root.iterdir()},set(folders)|{"触发器.txt","士兵"})
+            self.assertEqual((root/"触发器.txt").read_text("utf-8-sig"),body)
 
     def test_reserve(self):
         reserve=[g for g in self.g if g.get("wave")=="mobilizeTW"]
