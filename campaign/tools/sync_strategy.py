@@ -116,6 +116,11 @@ def build():
                           design, ub.strategic_plan(plan)[1])
     patch(tier / "DataMap.dat", {scene: design, spatial: index})
     groups = apply_groups(files, plan, sectors)
+    import briefings
+    story = None
+    if briefings.enabled(ndf.get(taipei.GFX)):
+        files[taipei.GFX] = briefings.register(files[taipei.GFX])
+        story = briefings.Script()
     files[taipei.UI] = taipei.patch_ui(base.get(taipei.UI))
     import shop_art
     if shop_art.PREFIX.encode() in ub.unpack_ndf(ndf.get(taipei.UI))[0]:
@@ -135,7 +140,7 @@ def build():
             # name. Refuse to ship a script/plugin mismatch after a map edit.
             signal,=[z for z in plan["zones"] if z["name"]==stage_events.UNITY_SIGNAL]
             assert sectors[signal["id"]]==stage_events.UNITY_NATIVE
-            stage=stage_events.compose(plan,stage_events.sector_guids(design,plan))
+            stage=stage_events.compose(plan,stage_events.sector_guids(design,plan),story)
             groups.update({bytes.fromhex(korea_guide.token(k)):v for k,v in stage_events.OBJECTIVES.items()})
         sources = ub.Edat(ub.PC / "49964/58710/ZZ_Win.dat")
         for key in sources.entries:
@@ -152,7 +157,7 @@ def build():
         elif plan.get("day0") and ("\\" + ub.NEW.lower() + "\\") in key and key.endswith(r"\localization.dic"):
             values = {day0_events.LINE.to_bytes(8,"little"): ALERT,
                       day0_events.BUTTON.to_bytes(8,"little"): ("Acknowledge","收到")}
-            if stage: values=stage_events.dictionary()
+            if stage: values=story.words if story else stage_events.dictionary()
         elif plan.get("straitStage") and key.endswith(r"localisation\maps.dic") and ub.TOKENS["Length"] in ub.dictionary(labels.get(key)):
             from strait_endings import MENU
             values={ub.TOKENS["Length"]:MENU}

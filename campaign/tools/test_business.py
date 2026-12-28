@@ -521,9 +521,19 @@ class CampaignTests(unittest.TestCase):
 
         if "Descriptor_Unit_RD_SPECIAL_TW001_1" in t.symbols(base.get(t.GFX), "EXPR"):
             # Permanent US/TW cards supersede the hidden Taipei trial units.
-            self.assertEqual(data, t.pawn_exports(base.get(t.GFX), campaign))
+            import briefings
+            expected = t.pawn_exports(base.get(t.GFX), campaign)
+            textures = set()
+            if briefings.enabled(data):
+                expected = briefings.register(expected)
+                textures = {exports[key] for key in briefings.ART}
+                self.assertEqual(len(textures), 26)
+                for index in textures:
+                    self.assertEqual(db.cls(index), "TUIResourceTexture")
+                    self.assertTrue(db.read(index)[0]["FileName"].startswith(briefings.PREFIX))
+            self.assertEqual(data, expected)
             tags = {k for k in imports if k.startswith(t.DECK_TAG)}
-            self.assertEqual({exports[k] for k in tags}, set(range(len(original.objects),len(db.objects))))
+            self.assertEqual({exports[k] for k in tags} | textures, set(range(len(original.objects),len(db.objects))))
             self.assertEqual(len(tags),len({g["carrier"] for g in self.plan["groups"] if g.get("carrier")}))
             for tag in tags:
                 self.assertEqual(db.cls(exports[tag]), "TTypeUnitTag")

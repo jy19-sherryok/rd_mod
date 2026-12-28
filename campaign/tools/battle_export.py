@@ -536,7 +536,9 @@ def simulate(plan, tier, events=False):
     data[scene], sectors = strategic(data[scene], plan)
     if events:
         labels = files["ZZ_Win.dat"]
-        graph = stage_events.compose(plan, stage_events.sector_guids(data[scene], plan))
+        import briefings, taipei
+        story = briefings.Script() if briefings.enabled(files["NDF_Win.dat"][taipei.GFX]) else None
+        graph = stage_events.compose(plan, stage_events.sector_guids(data[scene], plan), story)
         for k in list(labels):
             if "\\campdyn_ub\\" in k and k.endswith("effetmap.xyz"):
                 donor = ub.Edat(ub.PC / "49964/58710/ZZ_Win.dat").get(

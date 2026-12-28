@@ -420,10 +420,20 @@ class StageTests(unittest.TestCase):
                     if mark:flags.add(mark["Variable1"])
                 if not condition(rows[wait]["Condition"]):return None
                 end=branch(tree)
-                self.assertEqual(end["type"]=="DynamicCampaignPostDialog",escape)
-                if escape:
-                    self.assertEqual(rows[end["DialogLines"][0]]["Line"],stage_events.text_id("evacEnd"))
+                dialog=[]
+                while end["type"]=="DynamicCampaignPostDialog":
+                    dialog.append(rows[end["DialogLines"][0]]["Line"])
+                    self.assertLessEqual(len(dialog),3)
                     end=rows[end["Action0"]]
+                expected=[]
+                if rows["IR_227"]["GrandPortrait"].startswith("UBE_"):
+                    import briefings
+                    story=briefings.Script()
+                    key=story.verdict(end["VictoryType"].split(".")[-1])
+                    expected=[page[0] for page in story.lines[key]]
+                if escape:
+                    expected.append(stage_events.text_id("evacEnd"))
+                self.assertEqual(dialog,expected)
                 self.assertEqual(end["Allegiance"],stage_events.PACT)
                 return end["VictoryType"].split(".")[-1]
 
@@ -451,13 +461,53 @@ class StageTests(unittest.TestCase):
                     (complete,21,carriers,"MajorVictory"),(complete,0,[],"TotalVictory")]:
                 self.assertEqual(resolve(red,day=day,ships=ships,escape=True),expected)
 
+    def test_briefing_pages(self):
+        import briefings
+        if not self.versions[0]["IR_227"]["GrandPortrait"].startswith("UBE_"):
+            self.skipTest("No event portraits in this build")
+        story=briefings.Script()
+        for rows in self.versions:
+            def pages(key):
+                result=[]
+                while key!="None" and rows[key]["type"]=="DynamicCampaignPostDialog":
+                    post=rows[key]
+                    result.append((rows[post["DialogLines"][0]]["Line"],post["Button1Text"],
+                                   post["GrandPortrait"],post["GrandPortraitGauche"]))
+                    key=post["Action0"]
+                    self.assertLessEqual(len(result),6)
+                return result
+            self.assertEqual(pages("IR_227"),story.lines["open"])
+            self.assertEqual([p[-1] for p in pages("IR_227")],["UBE_open","",""])
+            self.assertEqual(pages(rows["IR_UBUnity"]["SubActions"][-2]),story.lines["unity"])
+            checks=0
+            for r in rows.values():
+                if r["type"]!="DescriptorIfThenElse" or pages(r["EffetIfFalse"])!=story.lines["flight"]:
+                    continue
+                self.assertEqual(pages(r["EffetIfTrue"]),story.lines["flightHint"])
+                gate=rows[r["Condition"]]
+                self.assertEqual(gate["type"],"ConditionNone")
+                test,=gate["SousConditions"]
+                pawns={rows[k]["Pawn"] for k in rows[test]["SousConditions"]}
+                for g in self.g:
+                    if g["nation"]=="US":
+                        self.assertEqual(day0_build.symbol(g) in pawns,g.get("wave") not in ("detour","escape"))
+                checks+=1
+            self.assertEqual(checks,3)
+
     def test_text(self):
+        import briefings
+        story=self.versions[0]["IR_227"]["GrandPortrait"].startswith("UBE_")
+        words=briefings.Script().words if story else stage_events.dictionary()
+        if story:
+            sc=ub.dictionary(self.labels.get("pc\\localisation\\sc\\"+briefings.DIC))
+            for key,pair in words.items():
+                self.assertEqual(sc[key].decode("utf-16le"),pair[1])
         for lang,index in (("tc",1),("us",0)):
             def strings(suffix):
                 key,=[k for k in self.labels.entries if ("\\"+lang+"\\") in k and k.endswith(suffix)]
                 return ub.dictionary(self.labels.get(key))
             script=strings(r"campdyn_ub\scriptingforalternative1\localization.dic")
-            for key,pair in stage_events.dictionary().items():
+            for key,pair in words.items():
                 self.assertEqual(script[key].decode("utf-16le"),pair[index])
             battle=strings(r"\battlegroup.dic")
             for name,pair in OBJECTIVES.items():

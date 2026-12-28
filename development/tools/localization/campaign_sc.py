@@ -146,6 +146,10 @@ def generate(files, plan, gameplay):
         if lang == "us":
             if path in edits:
                 raw = rewrite(raw, decode(raw) | edits[path])
+            if path.endswith("campdyn_ub/scriptingforalternative1/localization.dic"):
+                import briefings
+                if briefings.enabled(gameplay):
+                    raw = ub.localisation(raw, briefings.Script().words, True)
             archive[member("sc", path)] = raw
     return archive
 

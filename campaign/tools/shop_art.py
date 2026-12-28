@@ -50,10 +50,14 @@ def render():
         jobs.append(
             "\t".join(map(str, [source, WORK / (name(key).split("/")[-1] + ".bgra"), *size(key), zoom]))
         )
-    batch = WORK / "render.tsv"
+    rasterize(WORK, jobs)
+
+
+def rasterize(work, jobs):
+    batch = work / "render.tsv"
     batch.write_text("\n".join(jobs), encoding="utf8")
     csc = Path(os.environ["WINDIR"]) / "Microsoft.NET/Framework64/v4.0.30319/csc.exe"
-    exe = WORK / "ShopTextures.exe"
+    exe = work / "ShopTextures.exe"
     subprocess.run(
         [
             str(csc),
@@ -70,6 +74,10 @@ def render():
 def texture(key):
     w, h = size(key)
     pixels = (WORK / (name(key).split("/")[-1] + ".bgra")).read_bytes()
+    return encode_bgra(w, h, pixels)
+
+
+def encode_bgra(w, h, pixels):
     assert len(pixels) == w * h * 4
     compressor = zlib.compressobj(7)
     stream = (
@@ -188,7 +196,8 @@ def merge(art, work, previous=None, *, refresh=False):
         old = ub.Edat(tmp)
         if not refresh:
             check_pack(old)
-        files.update({k: old.get(k) for k in old.entries if k.startswith(PREVIEW_DIR)})
+        import briefings
+        files.update({k: old.get(k) for k in old.entries if k.startswith((PREVIEW_DIR, briefings.DIR))})
     files.update({resource(k): old.get(resource(k)) if previous and not refresh else texture(k) for k in records()})
     ub.create(path, files, path)
     check_pack(ub.Edat(path))

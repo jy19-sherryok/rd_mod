@@ -1,0 +1,76 @@
+[开局警报]
+open|雷达操作员|Commander, we have WZ-8 imagery from half an hour ago. The tanks just unloaded at Hualien as M1A2Ts are actually M1A2 SEP V3s. They look like part of the US 1st Armored Division.
+open|参谋|You know what this means, sir. The Central Military Commission has ordered all units taking part in Exercise Joint Sword to switch to live ammunition. The final battle of the War of Liberation is upon us.
+open|参谋|Take out their eyes on Kinmen and Penghu quickly, then push on to Taipei. The 71st Group Army is already in position for the exercise and can move at once. More forces are assembling across the Eastern Theater.
+
+[发现驻岛美军]
+south|联络员|Commander, four of the twelve reconnaissance satellites we just repositioned have spotted more US troops on Taiwan. Their presence exceeds our estimates. The Commission has placed the Southern Theater's 74th Group Army under the General Front Committee.
+
+[首次登岛]
+landing|陆战队员|Our first beachhead is secure. We're pushing inland.
+
+[台北高层撤离决策]
+flight|侦察兵|Commander, the assault regiment has reached the outskirts of Taipei.
+flight|雷达操作员|We're picking up a massive concentration of helicopters in Taipei. Lai Ching-te is making a run for it.
+hint|参谋|Commander, there are no American troops in Taipei. If we surround the city, we may be able to negotiate a peaceful surrender as we did at Beiping.
+
+[台北高层撤离成功]
+escaped|参谋|Confirmed. The leadership in Taipei has reached Japanese territory. Let's focus on the fighting here, Commander.
+
+[兄弟阋墙外御其侮]
+unity|参谋|Commander, we've received a call in the clear from Taiwan's armed forces.
+unity|台军宪兵|The Americans who landed last night complained about the food we served them. The dispute escalated. We lost 120 of our men, and a residential building was looted.|Go on.
+unity|台军宪兵|This has shaken our entire military. The President is no longer in command. As the senior officer of the Republic of China Armed Forces, I request that you take us into the ranks of the People's Liberation Army.|Go on.
+unity|台军宪兵|Please, Commander. Give us a chance to avenge our brothers.|Brothers stand together against outsiders.
+
+[控制台北]
+peace|参谋|Confirmed. The entire Taipei garrison has laid down its arms. Our troops are entering the city.
+armed|特战|We broke through the last line of defense at the so-called Presidential Office twelve minutes ago. We hold all rail and highway junctions, Songshan Airport, the banks and the police stations.
+capital|海军参谋|In 1959, 230 generals who helped found the People's Republic sang "We Must Plant the Flag of Victory on Taiwan" together. The last of them has since passed away.
+capital|海军参谋|We didn't let them down.
+capital|参谋|When did a new chapter begin in the history of the Chinese nation? Was it 1912? 1921? 1945? 1949? 1964? 1971? Or 2001? Perhaps 2011?
+capital|参谋|None of those. It begins today. The Taiwan question arose when our nation was weak and divided. Now our nation's resurgence has resolved it.
+capital|参谋|Press the pursuit while we still have strength. Don't play the King of Chu for the sake of a good name.|Even Heaven would age. Change is the way of the world.
+
+[解放军动员]
+mobilize|联络员|Commander, ever since the 1st Marine Division appeared yesterday, requests to join the fight have poured in from all over the country. The Commission and the General Front Committee are buried in them.|So nobody slept last night.
+mobilize|联络员|The Commission approved a small fraction of the requests.|How many?
+mobilize|装甲兵|Commander, the entire 82nd Group Army has arrived. Six combined arms brigades, plus artillery, air defense, army aviation, special operations, engineers, chemical defense and support brigades. Awaiting orders!|They won't get away this time.
+
+[发现美军陆战一师]
+md1|雷达操作员|A WZ-8 has spotted another US Marine force. It's enormous. We believe we're looking at the entire 1st Marine Division.|Our old friends are back after 80 years.
+
+[总体决战]
+final|海军参谋|Commander, satellite imagery shows another US carrier strike group. There's no mistaking that flight deck. It's the Ford.
+final|004舰长|The kings never meet face to face, Commander. Your ace in the hole has arrived, too.|Our pilots may just break Best's record.
+
+[第2日增员]
+day2|空降兵|Commander, the PLA Airborne Corps reporting for duty. Send us in first. We'll bring you victory!
+
+[第5日增员]
+day5|参谋|The 2nd Naval Air Division has arrived, Commander. The 12th Brigade will be here tomorrow. These H-6s can fly across Taiwan and strike directly into the western Pacific.
+
+[第10日美军第一装甲师]
+armor|雷达操作员|Large concentrations of US heavy armor spotted. I repeat, large concentrations of US heavy armor spotted.
+armor|参谋|Commander, that's the US 1st Armored Division. Those tanks with the unusual silhouette in the satellite photos are AbramsX models. They have formidable firepower and protection. Use our information advantage to fight on our terms.
+
+[轰6首次参战]
+bomber|参谋|Commander, our early warning aircraft are picking up a large number of probable fifth-generation fighters. The F-22 and F-35 reinforcements have arrived.
+
+[美军首次损失大型舰队]
+loss|海军参谋|The Americans won't let this go. We're seeing four times as many US aircraft on radar as we did yesterday.
+loss|歼36飞行员|Commander, Air Force Long-Range Trials Detachment reporting for duty. Let's see if the Americans have the nerve to trade eight of theirs for one of ours.
+
+[金门澎湖与台岛动员]
+phase|参谋|Mobilization has begun on the island. One or two reserve brigades have appeared in every county. They're poorly equipped, but there are a lot of them. Don't let them slow our advance.
+
+[追加21日目标]
+expand|联络员|Orders from the Commission. To cut off US intervention for good, take the Miyako Islands and the bases on Okinawa while doing all you can to secure the whole of Taiwan.
+
+[战役终报]
+setback|参谋|Comrade, the Commission has lost confidence in your judgment. The fighting will continue, but they already have someone in mind to replace you.
+minor|参谋|The Olympic Games in Jerusalem, Palestine, open in twelve hours. The Commission has ordered a halt to military operations.
+minor|参谋|We didn't meet every objective, but we've done enough to bring Washington to a ceasefire on terms favorable to us.
+major|参谋|Congratulations, Commander. Pardon me, Marshal.
+major|参谋|The central authorities have just approved plans for the new United Nations headquarters in Xiong'an. Would you care to attend the groundbreaking ceremony?|It would be an honor.
+evacEnd|参谋|The hunt for Taiwan independence war criminals will continue. I wonder if our colleagues at 12339 will thank you.

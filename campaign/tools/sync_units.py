@@ -37,7 +37,11 @@ def prepare(stage, installed=None):
     # Keep map, briefing and story data as installed. The three unit-related
     # archives are rebuilt from the candidate, never from the lower FPV layer.
     members = entries("NDF_Win.dat")
+    import briefings
+    story = briefings.enabled(members[taipei.GFX])
     taipei.inject(members, ub.Edat(ndf))
+    if story:
+        members[taipei.GFX] = briefings.register(members[taipei.GFX])
     import shop_art
     packs = entries("ZZ_4.dat")
     assert set(packs) in ({taipei.PACK}, {taipei.PACK, shop_art.PACK})

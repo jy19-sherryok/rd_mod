@@ -6,6 +6,16 @@
 
 ## 从这里继续
 
+### 中英文通报
+
+[通报编译器](tools/briefings.py)读取作者提供的本地原稿 `events/通报文本.txt` 和[英文对白](events/briefings.en.txt)。章节、发言人和回应按钮逐行配对。简体中文直接采用原文，原稿中的条件说明用于分支，回应文字显示在按钮上。繁中菜单下这批对白也使用简体，其他语言使用英文。
+
+本地图片取自 `events/士兵` 和相应的事件目录。根目录的 `2.PNG` 用于发现驻岛美军后开放的 076 编队。修改配图页码时编辑 `PICTURES`，页码从 1 开始，未列出的页只显示人物。原始图片及生成的游戏贴图留在本机。
+
+用 `python campaign/tools/briefings.py build` 构建候选战役。游戏退出后用 `python campaign/tools/sync_strategy.py install` 安装，随后用 `python campaign/tools/briefings.py verify` 回读。离线检查覆盖脚本、字典、资源引用和贴图数据。按钮长文本和连续换图的显示效果仍需游戏内检查。
+
+### 剧本与编制
+
 2030 年联合利剑剧本从[出场与编制说明](story/strait.md)、[逐棋库存](story/strait_pawns.csv)和[逐单位明细](story/strait_units.csv)开始。下面的候选库保留原编号，出场批次以新清单为准。
 
 | 工作 | 入口 |

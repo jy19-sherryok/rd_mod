@@ -75,7 +75,8 @@ def literal(x):
 
 
 class Graph:
-    def __init__(self,guids):
+    def __init__(self,guids,briefings=None):
+        self.briefings=briefings
         self.rows={}
         self.init=[Ref("IR_226"),Ref("IR_225")]
         self.tags={n:self.node("leveldesignsolo.ld_tags.CampDynSector",out="GR_"+str(i),
@@ -147,11 +148,16 @@ class Graph:
                                ModificationType=0,Value=1)
 
     def say(self,k,*,line=None,then=NULL):
-        line=line or self.node(DC+"DynamicCampaignDialogLine",Line=text_id(k),out="IR_2" if k=="open" else None)
-        return self.node(DC+"DynamicCampaignPostDialog",out="IR_227" if k=="open" else None,
-            DialogLines=[line],Allegiance=PACT,Action0=then,Action1=NULL,Button1Text=BUTTON,
+        if self.briefings:
+            return self.briefings.post(self,k,then)
+        return self.post(text_id(k),then,opening=k=="open",line=line)
+
+    def post(self,token,then,*,opening=False,line=None,button=BUTTON,speaker="",picture=""):
+        line=line or self.node(DC+"DynamicCampaignDialogLine",Line=token,out="IR_2" if opening else None)
+        return self.node(DC+"DynamicCampaignPostDialog",out="IR_227" if opening else None,
+            DialogLines=[line],Allegiance=PACT,Action0=then,Action1=NULL,Button1Text=button,
             Button1Hint=1123058188016010542,Button2Hint=323247914315893017,Button2Text=1129702914232274289,
-            GrandPortrait="",GrandPortraitGauche="",PetitPortrait="")
+            GrandPortrait=speaker,GrandPortraitGauche=picture,PetitPortrait="")
 
     def label(self,z,title=""):
         return self.node(DC+"DynamicCampaignChangeSectorObjectiveLabel",Sector=self.tags[z],
@@ -250,12 +256,17 @@ def endgame(graph, groups, mainland, escaped):
     defeat=either([lost,missed])
     # Choose the result before displaying the epilogue. Clicking acknowledge
     # runs the same native ending as the direct path, as in the retail campaign.
-    line=graph.node(DC+"DynamicCampaignDialogLine",Line=text_id("evacEnd"))
+    line=None if graph.briefings else graph.node(DC+"DynamicCampaignDialogLine",Line=text_id("evacEnd"))
     endings={}
     for key in RESULTS:
         outcome=graph.node(DC+"DynamicCampaignSetVictoryOrDefeatForGivenAllegiance",
             Allegiance=PACT,VictoryType=Ref("_enum_for_game_play.TModernWarfareVictoryType."+key))
-        endings[key]=branch(escaped,graph.say("evacEnd",line=line,then=outcome),outcome)
+        extra=graph.say("evacEnd",line=line,then=outcome)
+        if graph.briefings:
+            report=graph.briefings.verdict(key)
+            extra=graph.say(report,then=extra)
+            outcome=graph.say(report,then=outcome)
+        endings[key]=branch(escaped,extra,outcome)
     tree=branch(defeat,endings["TotalDefeat"],
           branch(no(taipei),endings["MajorDefeat"],
           branch(no(core),endings["Draw"],
@@ -265,8 +276,8 @@ def endgame(graph, groups, mainland, escaped):
             seq(wait(either([defeat,sweep,due])),tree,out="IR_UBVerdict")]
 
 
-def compose(p,guids):
-    graph=Graph(guids)
+def compose(p,guids,briefings=None):
+    graph=Graph(guids,briefings)
     seq,par,wait,branch=graph.seq,graph.par,graph.wait,graph.branch
     either,both,no,control,inside=graph.either,graph.both,graph.no,graph.control,graph.inside
     say,offer,after=graph.say,graph.offer,graph.after
@@ -355,10 +366,16 @@ def compose(p,guids):
     arrived=either([inside(entry(waves["escape"][0]),["冲绳"]),inside(entry(waves["detour"][0]),["关岛"])])
     triggers.extend(endgame(graph,groups,all_red,either([escaped,arrived])))
     north=both(visit(red,["TAIWAN NORTH"],True),visit(red,["TAIWAN NORTH 2"],True))
+    def departure(route):
+        if not briefings:
+            return say(route)
+        # Only the optional sentence depends on the US presence. Never gate the rescue.
+        others=[g for g in groups.values() if g["nation"]=="US" and g.get("wave") not in ("escape","detour")]
+        return branch(no(visit(others,["台北"],True)),say("flightHint"),say("flight"))
     phase.extend([
         seq(wait(either([control(z) for z in near])),
-            branch(control("TAIWAN EAST"),say("stay"),
-                   branch(north,seq(wave("detour"),say("detour")),seq(wave("escape"),say("flight"))))),
+            branch(control("TAIWAN EAST"),departure("stay"),
+                   branch(north,seq(wave("detour"),departure("detour")),seq(wave("escape"),departure("flight"))))),
         seq(wait(arrived),mark_escape,wait(escaped),say("escaped")),
     ])
     # The capital's own defenders stand down before the later island-wide event.
