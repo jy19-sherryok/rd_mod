@@ -16,7 +16,7 @@ import zipfile
 ROOT=Path(__file__).resolve().parents[3]
 GAME=Path('D:/SteamLibrary/steamapps/common/Wargame Red Dragon')
 CACHE=ROOT/'controller-data/installs/870c605eb220e9160cd187b9/objects'
-PACKAGE=ROOT/'development/build/friend-package/RD0558'
+PACKAGE=ROOT/'development/build/friend-package/RD0559'
 
 
 def digest(path):

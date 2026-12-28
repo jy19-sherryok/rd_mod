@@ -129,7 +129,78 @@ internal static class App {
     }
 }
 
+// Counters and clock are cumulative across HTTP ranges and ZIP volumes.
+internal sealed class DownloadStats {
+    readonly Queue<Tuple<long,long>> samples=new Queue<Tuple<long,long>>();
+    internal long Total,Done;
+    long elapsed;
+    internal double Rate;
+    internal int Percent {
+        get {return Done==Total?100:Math.Min(99,(int)(100.0*Done/Total));}
+    }
+    internal static string Size(double bytes) {
+        string[] units={"B","KiB","MiB","GiB","TiB"};
+        int i=0;
+        while(bytes>=1024 && i<units.Length-1){bytes/=1024;i++;}
+        return bytes.ToString(i==0?"0":"0.##",System.Globalization.CultureInfo.InvariantCulture)+" "+units[i];
+    }
+    internal string Remaining {
+        get {
+            if(Done==Total)return "00:00";
+            if(Rate<=0)return "估算中";
+            long seconds=(long)Math.Ceiling((Total-Done)/Rate);
+            return (seconds>=3600?(seconds/3600).ToString()+":":"")+
+                (seconds/60%60).ToString("00")+":"+(seconds%60).ToString("00");
+        }
+    }
+    internal bool Read(string line) {
+        var fields=line.Split(' ');
+        long done,total,ms;
+        if(fields.Length!=4 || fields[0]!="RD_BYTES" || !long.TryParse(fields[1],out done) ||
+           !long.TryParse(fields[2],out total) || !long.TryParse(fields[3],out ms) ||
+           done<Done || total<done || ms<elapsed || (samples.Count!=0 && total!=Total))return false;
+        Total=total;Done=done;elapsed=ms;
+        // Smooth bursty reads over the last few seconds of active network time.
+        while(samples.Count>1 && ms-samples.Peek().Item1>4000)samples.Dequeue();
+        if(samples.Count>0) {
+            var first=samples.Peek();
+            if(ms>first.Item1)Rate=1000.0*(done-first.Item2)/(ms-first.Item1);
+        }
+        samples.Enqueue(Tuple.Create(ms,done));
+        return true;
+    }
+}
+
 internal sealed class PanelWindow : Form {
+    readonly ProgressBar progress=new ProgressBar{Dock=DockStyle.Fill,Height=16,Maximum=1000,Style=ProgressBarStyle.Continuous};
+    readonly Label amount=new Label{AutoSize=true,Margin=new Padding(0,0,12,0)};
+    readonly Label speed=new Label{AutoSize=true,Margin=new Padding(0)};
+    readonly Label eta=new Label{AutoSize=true,Margin=new Padding(12,0,0,0)};
+    readonly TableLayoutPanel transfer=new TableLayoutPanel{AutoSize=true,Dock=DockStyle.Fill,
+        ColumnCount=3,RowCount=2,Visible=false,Margin=new Padding(0,6,0,10)};
+    readonly System.Windows.Forms.Timer idle=new System.Windows.Forms.Timer{Interval=3000};
+    DownloadStats download;
+    void UpdateLine(string line) {
+        idle.Stop();
+        if(!download.Read(line)) {
+            status.Text=line;
+            if(download.Done<download.Total) {
+                if(line.StartsWith("正在下载",StringComparison.Ordinal)) {
+                    speed.Text="当前网速  连接中";
+                    idle.Start();
+                } else speed.Text="当前网速  —";
+            }
+            return;
+        }
+        transfer.Visible=true;
+        progress.Value=download.Percent==100?1000:Math.Min(999,(int)(1000.0*download.Done/download.Total));
+        amount.Text=download.Percent+"%    "+DownloadStats.Size(download.Done)+" / "+DownloadStats.Size(download.Total);
+        bool finished=download.Done==download.Total;
+        speed.Text=finished?"下载完成":"当前网速  "+(download.Rate>0?DownloadStats.Size(download.Rate)+"/s":"—");
+        eta.Text="预计剩余  "+download.Remaining;
+        if(!finished && download.Done>0)idle.Start();
+    }
+
     readonly string store;
     string game;
     readonly TextBox path = new TextBox { Dock=DockStyle.Fill, ReadOnly=true };
@@ -162,7 +233,16 @@ internal sealed class PanelWindow : Form {
         layout.Controls.Add(backupTitle,0,4); layout.SetColumnSpan(backupTitle,2);
         layout.Controls.Add(statePath,0,5); layout.SetColumnSpan(statePath,2);
         layout.Controls.Add(backupStatus,0,6); layout.SetColumnSpan(backupStatus,2);
-        layout.Controls.Add(update,1,7);
+        transfer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,42));
+        transfer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,33));
+        transfer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,25));
+        transfer.Controls.Add(amount,0,0);transfer.Controls.Add(speed,1,0);transfer.Controls.Add(eta,2,0);
+        progress.Margin=new Padding(0,7,0,0);
+        transfer.Controls.Add(progress,0,1);transfer.SetColumnSpan(progress,3);
+        layout.Controls.Add(transfer,0,7);layout.SetColumnSpan(transfer,2);
+        layout.Controls.Add(update,1,8);
+        idle.Tick+=(s,e)=>{idle.Stop();speed.Text="当前网速  0 B/s";eta.Text="预计剩余  等待数据";};
+        Disposed+=(s,e)=>idle.Dispose();
         update.Click+=(s,e)=>CheckUpdate();
         details.Click+=(s,e)=>Open(Path.Combine(Controller.Release,"changes.csv"));
         log.Click+=(s,e)=>Open(engine.State);
@@ -192,7 +272,9 @@ internal sealed class PanelWindow : Form {
     }
     void CheckUpdate() {
         if(switching || engine==null)return;
-        switching=true;Enabled=false;UseWaitCursor=true;
+        switching=true;
+        toggle.Enabled=browse.Enabled=repair.Enabled=details.Enabled=diagnostics.Enabled=log.Enabled=update.Enabled=false;
+        download=new DownloadStats();
         status.Text="正在查询 GitHub 上的最新整合包…";
         var worker=new BackgroundWorker();
         worker.DoWork+=(s,e)=> {
@@ -210,7 +292,7 @@ internal sealed class PanelWindow : Form {
                 while((line=proc.StandardOutput.ReadLine())!=null) {
                     if(line=="RD_READY") {e.Result=true;return;}
                     string message=line;
-                    BeginInvoke((Action)(()=>status.Text=message));
+                    BeginInvoke((Action)(()=>UpdateLine(message)));
                 }
                 proc.WaitForExit();
                 if(proc.ExitCode!=0)throw new IOException("更新未完成，请检查网络和更新提示。");
@@ -218,6 +300,8 @@ internal sealed class PanelWindow : Form {
         };
         worker.RunWorkerCompleted+=(s,e)=> {
             switching=false;worker.Dispose();
+            idle.Stop();transfer.Visible=false;
+            browse.Enabled=details.Enabled=true;
             if(e.Error==null && e.Result is bool) {Close();return;}
             Enabled=true;UseWaitCursor=false;RefreshState();
             if(e.Error!=null)MessageBox.Show(e.Error.Message,Text);

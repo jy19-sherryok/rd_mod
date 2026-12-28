@@ -16,10 +16,48 @@ function Get-RDParts($release) {
     }
     $list
 }
-function Receive-RDFile($client,$tag,$asset,$file) {
+# The clock runs only for network requests, never for local copies, hashing or restoration.
+function New-RDTransfer([long]$total) {
+    if ($total -lt 0) {throw '下载总量无效。'}
+    $meter=@{total=$total;done=[long]0;clock=[Diagnostics.Stopwatch]::new();last=[long]0;buffer=(New-Object byte[] 131072)}
+    [Console]::WriteLine("RD_BYTES 0 $total 0")
+    return $meter
+}
+function Copy-RDDownload($stream,$output,[long]$expected,$meter) {
+    [long]$count=0
+    $meter.clock.Start()
+    try {
+        while (($n=$stream.Read($meter.buffer,0,$meter.buffer.Length)) -gt 0) {
+            $count+=$n
+            if ($count -gt $expected -or $meter.done+$n -gt $meter.total) {throw '下载量超出预期。'}
+            $output.Write($meter.buffer,0,$n)
+            $meter.done+=$n
+            $now=$meter.clock.ElapsedMilliseconds
+            if ($now-$meter.last -ge 250 -and $count -lt $expected) {
+                [Console]::WriteLine("RD_BYTES $($meter.done) $($meter.total) $now")
+                $meter.last=$now
+            }
+        }
+        if ($count -ne $expected) {throw '下载不完整。'}
+        $meter.last=$meter.clock.ElapsedMilliseconds
+        [Console]::WriteLine("RD_BYTES $($meter.done) $($meter.total) $($meter.last)")
+    } finally {$meter.clock.Stop()}
+}
+function Receive-RDFile($client,$tag,$asset,$file,$meter=$null) {
     $url = "https://github.com/jy19-sherryok/rd_mod/releases/download/$tag/" + $asset.name
     if ($asset.browser_download_url -cne $url -or $asset.size -le 0) {throw '下载地址或大小无效。'}
-    $client.DownloadFile($url,$file)
+    if ($null -eq $meter) {
+        # Index and checksum metadata are outside the confirmed download size.
+        $client.DownloadFile($url,$file)
+    } else {
+        $meter.clock.Start()
+        $source=$client.OpenRead($url)
+        try {
+            $target=[IO.File]::Open($file,'CreateNew','Write')
+            try {Copy-RDDownload $source $target $asset.size $meter} finally {$target.Dispose()}
+        } finally {$source.Dispose()}
+        [Console]::WriteLine("正在校验并合并 $($asset.name)")
+    }
     if ((Get-Item -LiteralPath $file).Length -ne $asset.size) {throw '下载不完整。'}
     if ($asset.digest -and $asset.digest -ne ('sha256:'+(Get-RDHash $file))) {throw 'GitHub 附件校验失败。'}
 }
@@ -58,22 +96,24 @@ function Get-RDPlan($index,$parts,$tag,$root) {
     if (!$seen.ContainsKey('files.sha256.json')) {throw '缺少文件清单。'}
     [pscustomobject]@{files=$index.files;bytes=$bytes}
 }
-function Read-RDRange($url,[long]$start,[long]$count,[long]$size,$output) {
+function Read-RDRange($url,[long]$start,[long]$count,[long]$size,$output,$meter=$null) {
     $request=[Net.HttpWebRequest]::Create($url)
     $request.UserAgent='RDModController'
     $last=$start+$count-1
     $request.AddRange($start,$last)
+    if ($meter) {$meter.clock.Start()}
     $response=$request.GetResponse()
     try {
         if ([int]$response.StatusCode -ne 206 -or $response.Headers['Content-Range'] -ne "bytes $start-$last/$size") {
             throw '下载服务器未返回指定区间，已停止。请检查代理或手动下载完整包。'
         }
         $before=$output.Position
-        $response.GetResponseStream().CopyTo($output)
+        if ($meter) {Copy-RDDownload $response.GetResponseStream() $output $count $meter}
+        else {$response.GetResponseStream().CopyTo($output)}
         if ($output.Position-$before -ne $count) {throw '区间下载不完整。'}
     } finally {$response.Dispose()}
 }
-function Receive-RDMember($item,$parts,$tag,$file) {
+function Receive-RDMember($item,$parts,$tag,$file,$meter) {
     [long]$pos=$item.offset
     [long]$left=$item.packed
     $temp=$file+'.download'
@@ -84,12 +124,13 @@ function Receive-RDMember($item,$parts,$tag,$file) {
             $n=[Math]::Min($left,([long]$part.size-$pos))
             $url="https://github.com/jy19-sherryok/rd_mod/releases/download/$tag/"+$part.name
             if ($part.browser_download_url -cne $url) {throw '异常分卷地址。'}
-            Read-RDRange $url $pos $n $part.size $packed
+            Read-RDRange $url $pos $n $part.size $packed $meter
             $left-=$n
             if (!$left) {break}
             $pos=0
         }
         if ($left -or $packed.Length -ne $item.packed) {throw '文件下载不完整。'}
+        [Console]::WriteLine('正在解压并校验更新文件…')
         $packed.Position=0
         $data=New-Object IO.Compression.DeflateStream($packed,[IO.Compression.CompressionMode]::Decompress)
         try {
@@ -99,20 +140,26 @@ function Receive-RDMember($item,$parts,$tag,$file) {
     } finally {$packed.Dispose();[IO.File]::Delete($temp)}
 }
 function Expand-RDPlan($plan,$parts,$tag,$root,$dest,$oldVersion) {
+    $meter=New-RDTransfer $plan.bytes
+    $copying=$false
     $seen=@{}
     foreach ($item in $plan.files) {
         $name=$item.name
         $file=Join-Path $dest $name
         [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($file))
         if ($item.reuse) {
+            if (!$copying) {[Console]::WriteLine('正在复用并校验本地文件…')}
+            $copying=$true
             [IO.File]::Copy((Join-Path $root $name),$file,$false)
         } else {
             [Console]::WriteLine("正在下载 $name")
-            Receive-RDMember $item $parts $tag $file
+            $copying=$false
+            Receive-RDMember $item $parts $tag $file $meter
         }
         if ((Get-Item -LiteralPath $file).Length -ne $item.length -or (Get-RDHash $file) -ne $item.sha256) {throw "文件校验失败 $name"}
         $seen[$name]=$item.sha256
     }
+    if ($meter.done -ne $meter.total) {throw '更新文件下载总量不符。'}
     Confirm-RDPackage $dest $seen $tag $oldVersion
 }
 function Expand-RDPackage($zip,$dest,$tag,$oldVersion) {
@@ -235,17 +282,20 @@ function Invoke-RDUpdate {
         $record=(Get-Content -LiteralPath "$zip.sha256" -Raw).Trim()
         if ($record -notmatch "^([a-f0-9]{64})\s+$tag\.zip$") {throw '校验记录格式无效。'}
         $expected=$Matches[1]
+        $meter=New-RDTransfer ($parts | Measure-Object size -Sum).Sum
         $output=[IO.File]::Open($zip,'CreateNew','Write')
         try {
             foreach ($asset in $parts) {
-                [Console]::WriteLine('正在下载并校验 '+$asset.name)
+                [Console]::WriteLine('正在下载 '+$asset.name)
                 $temp=Join-Path $work 'download.tmp'
-                Receive-RDFile $client $tag $asset $temp
+                Receive-RDFile $client $tag $asset $temp $meter
                 $stream=[IO.File]::OpenRead($temp)
                 try {$stream.CopyTo($output)} finally {$stream.Dispose()}
                 [IO.File]::Delete($temp)
             }
         } finally {$output.Dispose();$client.Dispose()}
+        if ($meter.done -ne $meter.total) {throw '分卷下载总量不符。'}
+        [Console]::WriteLine('正在校验完整压缩包…')
         if ((Get-RDHash $zip) -ne $expected) {throw '整包校验失败，已中止。'}
         [Console]::WriteLine('正在逐项校验新版文件…')
         Expand-RDPackage $zip $stage $tag $current

@@ -53,9 +53,16 @@ $prefix='https://github.com/jy19-sherryok/rd_mod/releases/download/RD0560/RD0560
 $parts=@(1,2 | ForEach-Object {
     [pscustomobject]@{name="RD0560.zip.00$_";size=$(if ($_ -eq 1) {2} else {$raw.Length-2});browser_download_url=$prefix+"00$_"}
 })
-function Read-RDRange($url,$start,$count,$size,$output) {
+$large=New-RDTransfer 3GB
+$large.done=[long]2GB-1
+$testStream=[IO.MemoryStream]::new([byte[]](5,4,3))
+Copy-RDDownload $testStream ([IO.Stream]::Null) 3 $large
+if ($large.done -ne 2147483650 -or $large.clock.IsRunning) {throw 'Transfer counter overflow'}
+Expect-Rejection {Copy-RDDownload $testStream ([IO.Stream]::Null) 1 $large}
+function Read-RDRange($url,$start,$count,$size,$output,$meter) {
     $offset=if ($url.EndsWith('001')) {0} else {2}
-    $output.Write($raw.ToArray(),$start+$offset,$count)
+    $stream=[IO.MemoryStream]::new($raw.ToArray(),($start+$offset),$count)
+    Copy-RDDownload $stream $output $count $meter
     $script:received+=$count
 }
 $script:received=0
