@@ -19,6 +19,12 @@
 
 历史开发基线 [v1.1.0](development/versioning/v1.1.0/RELEASE.md) 对应本机运行时 0.30.0-test-only。
 
+### 原版启动异常时使用
+
+[下载独立强制恢复工具 RD0558-Clean.zip（约 9 MiB）](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0558/RD0558-Clean.zip)。**正常安装和升级无需下载此工具。** 退出游戏和控制器，等待 Steam 云同步结束，在游戏目录外解压并运行 `RD-Clean.exe`。
+
+工具先备份本机 Steam 红龙档案、控制器历史和当前 Windows 用户的录像及存档。只重置选定账号的卡组和本地进度，保留登录设置和“记住密码”。**共享存档、录像和整个 mods 目录都会移出游戏，包括第三方 Mod。** 备份位于 `%LOCALAPPDATA%\RD-Clean`，可能包含登录信息，请勿外传。 [查看适用范围及恢复说明](development/tools/controller/RetailReset.md)
+
 ## 鸣谢
 
 感谢 **北京战锤俱乐部** 的支持。

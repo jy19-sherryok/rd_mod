@@ -508,7 +508,7 @@ internal sealed class Controller {
         }
         return BackupStatus();
     }
-    static void ApplyPatch(string source, string patch, string target) {
+    internal static void ApplyPatch(string source, string patch, string target) {
         using (var input = File.OpenRead(patch))
         using (var reader = new BinaryReader(input)) {
             string magic=Encoding.ASCII.GetString(reader.ReadBytes(8));
@@ -958,7 +958,7 @@ internal sealed class Controller {
     }
     [DllImport("shell32.dll")]
     static extern int SHGetKnownFolderPath(ref Guid id,uint flags,IntPtr token,out IntPtr path);
-    static string SavedGames() {
+    internal static string SavedGames() {
         Guid id=new Guid("4C5C32FF-BB9D-43B0-B5B4-2D72E54EAAA4");
         IntPtr path;
         Marshal.ThrowExceptionForHR(SHGetKnownFolderPath(ref id,0x4000,IntPtr.Zero,out path));
