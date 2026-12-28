@@ -108,6 +108,23 @@ Pair* __fastcall counterTarget(swim::Ptr handler,void*,Pair* out) {
     bool same=grid::dist(seat.native,*result)<16;
     if constexpr(query!=Query::Overlay) {
         int z=same ? seat.area : grid::locate(*result);
+#ifdef UB_FLEET
+        // Do not pull an in-flight waypoint into a sector. For an unrecognised
+        // target, wait for two consecutive identical samples, then use the
+        // position controller, never the nearest neighbouring sector.
+        if constexpr(query==Query::Move) {
+            if(active && z<0 && same && seat.seen+1==layout.pass && orders::state.mapSectors()) {
+                int area=orders::state.location(reinterpret_cast<swim::Id>(handler+8));
+                z=grid::arrival(*result,area);
+                if(z>=0) {
+                    same=false;
+                    static unsigned rescued=0;
+                    if(++rescued<=60)
+                        api->log("UB distant arrival form %d zone %d at %.0f %.0f",i,z,result->x,result->y);
+                }
+            }
+        }
+#endif
         layout.note(i,z,*result);
         if(z>=0 && !same) {
             int moved=0;
@@ -270,7 +287,7 @@ extern "C" __declspec(dllexport) int WrgPluginInit(const WrgApi* host,WrgPlugin*
     api=host;
     self->api_version=host->api_version;
     self->name="Unfinished business camera";
-    self->version="1.3";
+    self->version="1.4";
     briefingLocale();
     return host->on_event(event,nullptr);
 }

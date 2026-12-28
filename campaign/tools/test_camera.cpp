@@ -118,6 +118,40 @@ static void testGrid() {
     assert(moved==0 && dist(first,opening.seats[a].target)==0);
     assert(separated(first,Land,{opening.seats[deck].target,Deck},1));
     assert(locate({0,0})==-1);
+    // An isolated arrival must pick the same safe cell from every direction.
+    // The original engine grid centre remains usable for sector recognition.
+    for(int k=0;k<zones;++k) {
+        const auto& board=boards[k];
+        assert(locate(board.center)==k);
+        assert(arrival(board.low,k)==k && arrival(board.high,k)==k);
+        assert(arrival({0,0},k)==-1 && arrival(board.low,-1)==-1);
+        for(int id:{a,deck}) {
+            Layout edge;
+            edge.note(id,k,board.low);
+            assert(edge.arrange(k,moved,scale)==1 && scale==1.f);
+            auto p=edge.seats[id].target;
+            assert(board.covers(p));
+            if(board.mask[width*width/2]=='4') assert(dist(p,board.rally)==0);
+            edge.note(id,k,board.high);
+            edge.arrange(k,moved,scale);
+            assert(dist(p,edge.seats[id].target)==0);
+        }
+    }
+    // A remaining counter must reclaim the middle when its neighbour leaves.
+    l.begin();
+    l.note(a,z,d);
+    l.finish([](int,int n,int,float s){ assert(n==1 && s==1.f); });
+    assert(dist(l.seats[a].target,boards[z].rally)==0);
+    Board narrow{};
+    std::fill_n(narrow.mask,width*width,'0');
+    int middle=width*width/2;
+    narrow.mask[middle-3]=narrow.mask[middle+3]='2';
+    Place pair[2]={{{},Plane},{}};
+    assert(Layout::splitPair(narrow,pair,Land,1.f));
+    assert(pair[0].point.x==-3*step && pair[1].point.x==3*step);
+    assert(separated(pair[0].point,Plane,pair[1],1.f));
+    narrow.mask[middle+3]='0';
+    assert(!Layout::splitPair(narrow,pair,Land,1.f));
     // Stress the smallest island with six overlapping native land slots.
     int island=-1,smallest=width*width;
     for(int i=0;i<zones;++i) {

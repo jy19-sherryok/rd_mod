@@ -9,13 +9,11 @@ struct Task {
     Decision choice;
     bool blue=false;
 };
-struct State {
-    Graph air{},sea{};
-    unsigned number[zones]{},day=~0u;
-    Task tasks[count]{};
-    Rest rest[count]{};
-    bool ready=false,captured=false,waspSeen=false,guam=false;
-    int polls=0;
+// Sector lookup is also needed before the first AI turn, for distant arrivals.
+// It must not activate AI planning, orders or rest timers.
+struct SectorIndex {
+    unsigned number[zones]{};
+    bool indexed=false;
     int index(unsigned key) const {
         for(int z=0;z<zones;++z) if(number[z]==key) return z;
         return -1;
@@ -25,13 +23,10 @@ struct State {
         auto pos=swim::controller(id,0x54);
         return pos ? index(field<unsigned>(pos,0x3c)) : -1;
     }
-    bool init() {
+    bool mapSectors() {
+        if(indexed) return true;
         auto manager=*reinterpret_cast<Ptr*>(0x201eca0);
-        auto local=*reinterpret_cast<Ptr*>(0x201d318);
-        if(!manager || !local) return false;
-        unsigned team=field<unsigned>(local,0x24);
-        if(!reinterpret_cast<unity::Object>(0xb006d0)(&team) ||
-            reinterpret_cast<unity::Side>(0xd7bbf0)(&team)!=1) return false;
+        if(!manager) return false;
         for(int z=0;z<zones;++z) {
             unsigned name=0;
             reinterpret_cast<void(__thiscall*)(unsigned*,const char*)>(0x4e6b00)(&name,mapAreas[z].key);
@@ -40,6 +35,23 @@ struct State {
             if(!area || swim::sector(field<unsigned>(area,8))!=area) return false;
             number[z]=field<unsigned>(area,8);
         }
+        indexed=true;
+        return true;
+    }
+};
+struct State : SectorIndex {
+    Graph air{},sea{};
+    unsigned day=~0u;
+    Task tasks[count]{};
+    Rest rest[count]{};
+    bool ready=false,captured=false,waspSeen=false,guam=false;
+    int polls=0;
+    bool init() {
+        auto local=*reinterpret_cast<Ptr*>(0x201d318);
+        if(!local) return false;
+        unsigned team=field<unsigned>(local,0x24);
+        if(!reinterpret_cast<unity::Object>(0xb006d0)(&team) ||
+            reinterpret_cast<unity::Side>(0xd7bbf0)(&team)!=1 || !mapSectors()) return false;
         air.build(false);
         sea.build(true);
         ready=true;

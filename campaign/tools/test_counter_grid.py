@@ -20,6 +20,12 @@ class CounterGridTests(unittest.TestCase):
         self.assertEqual(mask.shape,(2*HALF+1,)*2)
         self.assertGreater(STEP*12,100000)
 
+    def test_centroid_does_not_follow_native_origin(self):
+        shifted = dict(self.zone, center=[85000, -50000])
+        self.assertTrue((stencil(self.zone, [(0,0)]) == stencil(shifted, [(0,0)])).all())
+        self.assertEqual(stencil(shifted, [])[HALF, HALF], 4)
+        self.assertEqual(shifted["center"], [85000, -50000])
+
     def test_forms_and_scope(self):
         group = dict(category="ground", transport={"mode":"sea"}, nation="TW",
                      arrival="start", day0Airlift=True)

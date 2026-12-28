@@ -1,4 +1,4 @@
-"""Build a visual-only stencil around each native campaign grid origin."""
+"""Keep native campaign grid origins separate from visual rally points."""
 import numpy as np
 import shapely as sh
 from shapely.geometry import shape
@@ -9,9 +9,10 @@ HALF = 32
 
 
 def stencil(zone, sites):
-    axis = np.arange(-HALF, HALF+1) * STEP
-    x, y = np.meshgrid(axis + zone["center"][0], axis + zone["center"][1])
     poly = shape(zone["geometry"])
+    center = poly.centroid
+    axis = np.arange(-HALF, HALF+1) * STEP
+    x, y = np.meshgrid(axis + round(center.x), axis + round(center.y))
     quality = np.zeros(x.shape, dtype=np.uint8)
     # Smaller clearances are last resorts on narrow islands. Protect static
     # airport and harbour markers even when the nearest ring is crowded.
@@ -38,9 +39,16 @@ def generate(plan, guid, path, sectors=None):
             island.append(str(int(zone.get("name") in MAINLAND)))
             sites = [s["xy"] for s in plan["sites"] if s["zone"] == zone["id"]]
             mask = stencil(zone, sites)
-            x, y = (round(v+OFFSET) for v in zone["center"])
+            if not mask.any():
+                raise ValueError(f"No usable rally cells in {zone['id']}")
+            poly = shape(zone["geometry"])
+            def pair(x, y):
+                return f"{{{round(x+OFFSET)}.f,{round(y+OFFSET)}.f}}"
+            origin = pair(*zone["center"])
+            rally = pair(*poly.centroid.coords[0])
+            left, top, right, bottom = poly.bounds
             rows = "\n".join('"' + ''.join(map(str,row)) + '"' for row in mask)
-            zones.append(f"{{{{{x}.f,{y}.f}},\n{rows}}},")
+            zones.append(f"{{{origin},{rally},{pair(left,top)},{pair(right,bottom)},\n{rows}}},")
         for g in plan["groups"]:
             forms = [("",g["category"])]
             if g["transport"]["mode"] == "sea":

@@ -9,7 +9,13 @@ namespace ub::grid {
 constexpr int half=32, width=2*half+1, step=8500;
 enum Kind { Land,Helo,Plane,Ship,Deck };
 struct Piece { unsigned char guid[16]; Kind kind; bool varied; };
-struct Board { Pair center; char mask[width*width+1]; };
+struct Board {
+    Pair center,rally,low,high; // engine grid origin, polygon centroid, bounds
+    char mask[width*width+1];
+    bool covers(Pair p) const {
+        return p.x>=low.x && p.x<=high.x && p.y>=low.y && p.y<=high.y;
+    }
+};
 enum Mode { Passive, Washington, Ford, America, Wasp, Wing, DeckWing, HeloWing };
 struct Area { const char* key; bool blocked,airport; };
 struct Link { int a,b; bool sea; };
@@ -52,12 +58,17 @@ inline int locate(Pair at) {
     // Multi-cell ships can average to a third of a cell. Only accept an
     // off-grid centre if it is inside a known sector's usable interior.
     for(int i=0;i<zones;++i) {
-        auto c=boards[i].center;
+        auto c=boards[i].rally;
         if(dist(at,c)>square(275000.f)) continue;
         int x=half+int(std::round((at.x-c.x)/step)),y=half+int(std::round((at.y-c.y)/step));
         if(x>=0 && x<width && y>=0 && y<width && boards[i].mask[y*width+x]>'0') return i;
     }
     return -1;
+}
+// A native arrival at a route entrance may be far outside the 65x65 stencil.
+// Accept it only in the pawn's reported sector and inside that sector's bounds.
+inline int arrival(Pair at,int reported) {
+    return reported>=0 && reported<zones && boards[reported].covers(at) ? reported : -1;
 }
 struct Seat {
     Pair native{}, target{};
@@ -88,8 +99,27 @@ struct Layout {
         seat.area=zone;
         seat.native=at;
     }
-    // Search near the engine-assigned cell first. Existing pieces keep their
-    // seats at full spacing unless a larger footprint needs part of that space.
+    // A single central seat can block the entire inner ring on a tiny island.
+    // Try sharing the centre before compressing either unit's footprint.
+    static bool splitPair(const Board& board,Place* pair,Kind second,float scale) {
+        float best=1.e16f;
+        const int cells=width*width;
+        for(int i=0;i<cells/2;++i) {
+            int q=std::min(board.mask[i],board.mask[cells-1-i])-'0';
+            if(!q) continue;
+            Pair d={(i%width-half)*float(step),(i/width-half)*float(step)};
+            Pair a={board.rally.x+d.x,board.rally.y+d.y};
+            Pair b={board.rally.x-d.x,board.rally.y-d.y};
+            float score=dist(a,b)+square((4-q)*82000.f);
+            if(score>=best || !separated(b,second,{a,pair[0].kind},scale)) continue;
+            best=score;
+            pair[0].point=a;
+            pair[1]={b,second};
+        }
+        return best<1.e16f;
+    }
+    // Build rings outwards from the centroid. Old seats are only locked while
+    // the engine is drawing the opening one pawn at a time.
     bool tryFit(int z,const int* order,int n,float scale,bool retain) {
         Place placed[count+1];
         const auto& board=boards[z];
@@ -105,25 +135,37 @@ struct Layout {
                 placed[j]={seat.target,kind};
                 continue;
             }
-            Pair goal=seat.native;
-            float dilation=std::min(.34f,35000.f/std::max(1.f,std::sqrt(dist(goal,board.center))));
-            goal.x+=(goal.x-board.center.x)*dilation;
-            goal.y+=(goal.y-board.center.y)*dilation;
+            const Pair goal=board.rally;
             float best=1.e16f;
             Pair chosen{};
-            const int margin=kind>=Ship?4:3;
+            const int margin=kind>=Plane?4:3;
+            Pair sum{};
+            for(int k=0;k<j;++k) {
+                sum.x+=placed[k].point.x-goal.x;
+                sum.y+=placed[k].point.y-goal.y;
+            }
             for(int s=0;s<width*width;++s) {
                 int q=board.mask[s]-'0';
                 if(q<=0) continue;
-                Pair p={board.center.x+(s%width-half)*float(step),board.center.y+(s/width-half)*float(step)};
-                float penalty=square(std::max(0,margin-q)*18000.f);
+                Pair delta={(s%width-half)*float(step),(s/width-half)*float(step)};
+                Pair p={goal.x+delta.x,goal.y+delta.y};
+                // Keep the shallowest edge cells as a last resort on small
+                // islands. A large stack should expand inland before using them.
+                float penalty=square(std::max(0,margin-q)*82000.f);
                 float score=dist(p,goal)+penalty;
-                if(seat.seated) score+=.35f*dist(p,seat.target);
+                // Prefer the emptier side of a ring. Bound the continuity
+                // bonus so a depleted stack returns to the middle.
+                score+=.25f*std::min(square(140000.f),
+                    (square(sum.x+delta.x)+square(sum.y+delta.y))/(j+1));
+                if(seat.seated) score+=.08f*std::min(dist(p,seat.target),square(3.f*step));
                 if(score>=best || !clear(p)) continue;
                 best=score;
                 chosen=p;
             }
-            if(best>=1.e16f) return false;
+            if(best>=1.e16f) {
+                if(!retain && n==2 && j==1 && splitPair(board,placed,kind,scale)) break;
+                return false;
+            }
             placed[j]={chosen,kind};
         }
         for(int j=0;j<n;++j) {
@@ -148,11 +190,10 @@ struct Layout {
             if(spawning && seats[i].seated!=seats[j].seated) return seats[i].seated;
             if(pieces[i].kind!=pieces[j].kind) return pieces[i].kind>pieces[j].kind;
             if(seats[i].seated!=seats[j].seated) return seats[i].seated;
-            float a=dist(seats[i].native,boards[z].center),b=dist(seats[j].native,boards[z].center);
-            return a==b ? i<j : a<b;
+            return i<j;
         });
         scale=1.f;
-        bool ok=tryFit(z,order,n,scale,true);
+        bool ok=spawning && tryFit(z,order,n,scale,true);
         if(!ok) for(float factor : {1.f,.90f,.80f,.70f,.60f,.50f,.40f}) {
             if(!tryFit(z,order,n,factor,false)) continue;
             scale=factor;
