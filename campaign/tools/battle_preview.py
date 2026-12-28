@@ -1,7 +1,7 @@
 """Build UB's strategic battle previews from the actual exported tactical scenes."""
 
 import hashlib
-import io
+import math
 import struct
 import sys
 import tempfile
@@ -26,6 +26,10 @@ DEFINITION = "TTacticalScreenshotDefinition"
 ZONE = "TTacticalScreenshotZone"
 TEXTURE = "TUIResourceTexture"
 PREFIX = "GameData:/Assets/2D/Interface/UseStrategic/TacticalMapScreenshots/UB/"
+CLUSTER = r"pc\ndf\patchable\scenario\campdyn_ub\scenarioalternative1\clustermap.ndfbin"
+PACK_NAME = "Pack/CampDyn_UB/NdfScriptingTexturePack_CampDyn.ppk"
+DONOR_NAME = PACK_NAME.replace(ub.NEW, ub.OLD)
+PACK = "pc\\texture\\" + PACK_NAME.replace("/", "\\").lower()
 CORRIDORS = dict(
     ground="HasReinforcementLocation",
     sea="HasMaritimeCorridor",
@@ -46,12 +50,11 @@ def resource(name):
 def layout(plan, z, scene):
     battle = z["battle"]
     size = t.dimensions(t.maps()[battle["map"]]["root"])
-    scale = SIZE / max(size)
-    w, h = (round(d * scale) for d in size)
+    w, h = SIZE, SIZE if size[0] == size[1] else 952
     left, top = (SIZE - w) // 2, (SIZE - h) // 2
 
     def pixel(xy):
-        return (round(left + xy[0] * scale), round(top + xy[1] * scale))
+        return (round(left + xy[0] * w / size[0]), round(top + xy[1] * h / size[1]))
 
     links = project.battle_links(plan, z["id"])
     names = {s["id"]: sector(s["name"]) for s in plan["zones"]}
@@ -82,7 +85,20 @@ def layout(plan, z, scene):
             row.update(RoadLink="Alamo", AlamoPriority=1)
         row.update({flag: True for kind, flag in CORRIDORS.items() if kind in kinds})
         zones.append(row)
-        drawing.append(([pixel(v) for v in ring], center, title, spec["points"]))
+        arrows = tuple(
+            k for k in ("air", "ground", "sea") if k in kinds and spec["link"]
+        )
+        angle = next(
+            (
+                s["angle"]
+                for s in battle["spawns"]
+                if s["area"] == spec["id"] and s["kind"] == "air"
+            ),
+            0,
+        )
+        drawing.append(
+            ([pixel(v) for v in ring], center, title, spec["points"], arrows, angle)
+        )
 
     # Independently match the actual addons to command polygons by position.
     db = scene.ndf
@@ -111,37 +127,112 @@ def layout(plan, z, scene):
     return zones, ((left, top, w, h), drawing)
 
 
-def render(uid, layout):
-    (left, top, w, h), drawing = layout
-    base = Image.open(io.BytesIO(t.preview(uid))).convert("RGB")
-    image = Image.new("RGB", (SIZE, SIZE), "#101719")
-    image.paste(base.resize((w, h), Image.Resampling.LANCZOS), (left, top))
-    pen = ImageDraw.Draw(image, "RGBA")
-    for ring, _, _, _ in drawing:
-        pen.polygon(ring, fill=(236, 241, 235, 62))
-        pen.line(ring + ring[:1], fill=(10, 18, 23, 150), width=6, joint="curve")
-        pen.line(ring + ring[:1], fill="#f6f5e9", width=3, joint="curve")
-    for _, (x, y), title, points in drawing:
-        for label, dy, height in [
-            (f"+{points}", -17, 25),
-            (title, 15 if points else 0, 25),
-        ]:
-            if not points and dy < 0:
-                continue
-            while True:
-                font = ImageFont.truetype("msyhbd.ttc", height)
-                if pen.textlength(label, font=font) <= 132 or height <= 14:
-                    break
-                height -= 1
-            pen.text(
-                (x, y + dy),
-                label,
-                font=font,
-                anchor="mm",
-                fill="white",
-                stroke_width=2,
-                stroke_fill="#101a20",
+def corridors(pen, ring, center, kinds, angle):
+    """Native solid air / dashed surface arrows on the approach to a road link."""
+    x, y = center
+    dx, dy = math.cos(math.radians(angle)), math.sin(math.radians(angle))
+    half_x = max(a for a, b in ring) - x
+    half_y = max(b for a, b in ring) - y
+    side = min(half_x / max(abs(dx), 0.001), half_y / max(abs(dy), 0.001))
+    for offset, kind in zip((-15, 15), kinds):
+
+        def point(d, lateral=0):
+            return round(x - (side + d) * dx - (offset + lateral) * dy), round(
+                y - (side + d) * dy + (offset + lateral) * dx
             )
+
+        length = next(
+            (n for n in range(80, 13, -1) if all(8 <= v <= SIZE - 8 for v in point(n))),
+            14,
+        )
+        if kind == "air":
+            pen.line([point(length), point(3)], "white", 3)
+        else:
+            for d in range(3, length, 9):
+                pen.line([point(d), point(min(d + 5, length))], "white", 4)
+        pen.polygon([point(-9), point(4, -5), point(4, 5)], "white")
+        name = {"air": "Air", "ground": "Land", "sea": "Sea"}[kind]
+        label = Image.new("RGBA", (36, 16))
+        ImageDraw.Draw(label).text(
+            (18, 8),
+            name,
+            font=ImageFont.truetype("arialbd.ttf", 12),
+            anchor="mm",
+            fill="white",
+        )
+        rot = label.rotate(
+            -(angle + 90) % 180 - 90, expand=True, resample=Image.Resampling.BICUBIC
+        )
+        alpha = rot.getchannel("A")
+        x0, y0, x1, y1 = alpha.getbbox()
+        for dist in range(max(12, length - 14), -6, -1):
+            u, v = point(dist, -12 if offset < 0 else 12)
+            left, top = u - rot.width // 2, v - rot.height // 2
+            if (
+                left + x0 >= 2
+                and left + x1 < SIZE - 2
+                and top + y0 >= 2
+                and top + y1 < SIZE - 2
+            ):
+                pen.bitmap((left, top), alpha, fill="white")
+                break
+
+
+def annotation(ring, center, title):
+    # PosOnScreenshot anchors the TOP of the 80x48 live flag, not its centre.
+    x, y = center
+    width = min(x - min(a for a, b in ring), max(a for a, b in ring) - x) * 2
+    top = min(b for a, b in ring)
+    size = next(
+        n
+        for n in range(22, 11, -1)
+        if ImageFont.truetype("msyhbd.ttc", n).getlength(title) <= width - 10
+    )
+    return top + (y - top) // 2, size
+
+
+def render(uid, layout):
+    from battle_surface import overview
+
+    (left, top, w, h), drawing = layout
+    image = Image.new("RGB", (SIZE, SIZE), "black")
+    image.paste(overview(uid, w, h), (left, top))
+    pen = ImageDraw.Draw(image, "RGBA")
+    for ring, center, _, _, kinds, angle in drawing:
+        pen.polygon(ring, fill=(234, 225, 220, 85))
+        pen.line(ring + ring[:1], fill=(255, 250, 244, 215), width=2, joint="curve")
+        if kinds:
+            corridors(pen, ring, center, kinds, angle)
+    for ring, (x, y), title, points, _, _ in drawing:
+        cy, size = annotation(ring, (x, y), title)
+        if points:
+            score = ImageFont.truetype("arialbd.ttf", 21)
+            pen.text(
+                (x - 10, cy - 13), f"+{points}", anchor="mm", font=score, fill="white"
+            )
+            cx = x + 15
+            pen.ellipse((cx - 8, cy - 21, cx + 8, cy - 5), outline="white", width=2)
+            star = [
+                (
+                    cx + math.sin(a * math.pi / 5) * r,
+                    cy - 13 - math.cos(a * math.pi / 5) * r,
+                )
+                for a, r in enumerate([6, 2.8] * 5)
+            ]
+            pen.polygon(star, fill="white")
+        font = ImageFont.truetype("msyhbd.ttc", size)
+        box = font.getbbox(title, anchor="mm")
+        pos = x, cy + (12 if points else 0) - (box[1] + box[3]) // 2
+        assert pos[1] + box[3] < y, (title, box, cy, y)
+        pen.text(
+            pos,
+            title,
+            font=font,
+            anchor="mm",
+            fill="white",
+            stroke_width=1,
+            stroke_fill=(44, 42, 36, 80),
+        )
     header = struct.pack("<6I2H4s", 2, 1, SIZE, SIZE, SIZE, SIZE, 1, 4, b"DXT1")
     return terrain.tgv(header + bytes(16), [terrain.bc1(image)])
 
@@ -232,6 +323,31 @@ def bind(raw, screens):
     return packed
 
 
+def texture_loader(db):
+    # The game resolves local texture references using the pack assigned to
+    # the declaring NDF. A file in commoninterface alone has no dimensions here.
+    source = "Scenario/" + ub.NEW + "/NdfScripting.NdfBin"
+    (i,) = [
+        i
+        for i in range(len(db.objects))
+        if db.cls(i) == "TResourceDescriptorTexturePack"
+        and source in db.read(i)[0].get("FillResourceListFileNames", [])
+    ]
+    assert db.read(i)[0]["LoadResourceAtRegister"]
+    return i
+
+
+def cluster(raw):
+    b = ub.editor(raw)
+    i = texture_loader(b.template)
+    name = b.template.read(i)[0]["PackName"]
+    if name == PACK_NAME:
+        return raw
+    assert name == DONOR_NAME
+    b.objects[i] = ub.edit(b, i, {"PackName": shop_art.tp.string(b, PACK_NAME, 28)})
+    return ub.emit(b)
+
+
 def build(tier, plan):
     import sync_strategy as ss
 
@@ -248,16 +364,28 @@ def build(tier, plan):
             else ub.Edat(shop_art.tp.ART).get(shop_art.PACK)
         )
         old = ub.Edat(path)
-        files = {
+        shared = {
             k: old.get(k) for k in old.entries if not k.startswith(shop_art.PREVIEW_DIR)
+        }
+        packs = {k: outer.get(k) for k in outer.entries}
+        if len(shared) != len(old.entries):
+            ub.create(path, shared, path)
+            packs[shop_art.PACK] = path.read_bytes()
+        donor = PACK.replace(ub.NEW.lower(), ub.OLD.lower())
+        path.write_bytes(ub.Edat(ub.PC / "48574/ZZ_4.dat").get(donor))
+        base = ub.Edat(path)
+        files = {
+            k: base.get(k)
+            for k in base.entries
+            if "\\tacticalmapscreenshots\\" not in k
         }
         for name, _, uid, visual in screens.values():
             files[resource(name)] = render(uid, visual)
         ub.create(path, files, path)
-        packs = {k: outer.get(k) for k in outer.entries}
-        packs[shop_art.PACK] = path.read_bytes()
+        packs[PACK] = path.read_bytes()
         ub.create(archive, packs, archive)
-    ss.patch(tier / "NDF_Win.dat", {key: script})
+    ndf = tier / "NDF_Win.dat"
+    ss.patch(ndf, {key: script, CLUSTER: cluster(ub.Edat(ndf).get(CLUSTER))})
 
 
 def verify(tier, plan, data, *, redraw=False):
@@ -266,7 +394,11 @@ def verify(tier, plan, data, *, redraw=False):
     a = b.template
     entries = a.read(root(a))[0]["ScreenshotDefinitions"]
     assert len(entries) == len(screens) and set(dict(entries)) == set(screens)
-    pack = ub.Edat(t.Buffer(ub.Edat(tier / "ZZ_4.dat").get(shop_art.PACK)))
+    db = ub.editor(ub.Edat(tier / "NDF_Win.dat").get(CLUSTER)).template
+    loader = db.read(texture_loader(db))[0]
+    assert loader["PackName"] == PACK_NAME
+    pack_key = "pc\\texture\\" + loader["PackName"].replace("/", "\\").lower()
+    pack = ub.Edat(t.Buffer(ub.Edat(tier / "ZZ_4.dat").get(pack_key)))
     assets = {k for k in pack.entries if k.startswith(shop_art.PREVIEW_DIR)}
     for n, ref in entries:
         name, rows, uid, visual = screens[n]

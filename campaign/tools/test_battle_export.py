@@ -51,6 +51,13 @@ class TacticalTests(unittest.TestCase):
     def test_battle_screenshots(self):
         data = ub.Edat(self.tier / "DataMap.dat")
         preview.verify(self.tier, self.p, data, redraw=True)
+        ndf = ub.Edat(self.tier / "NDF_Win.dat")
+        cluster = ndf.get(preview.CLUSTER)
+        self.assertEqual(preview.cluster(cluster), cluster)
+        outer = ub.Edat(self.tier / "ZZ_4.dat")
+        self.assertIn(preview.PACK, outer.entries)
+        shared = ub.Edat(t.Buffer(outer.get(preview.shop_art.PACK)))
+        self.assertFalse(any(k.startswith(preview.shop_art.PREVIEW_DIR) for k in shared.entries))
         screens = preview.screenshots(self.p, data)
         raw = preview.shop_art.inspect(self.tier)[1]
         self.assertEqual(preview.bind(raw, screens), raw)

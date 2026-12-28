@@ -251,7 +251,9 @@ def build():
     tier = ub.DIST / ub.TIER
     archive = ub.Edat(tier / "ZZ_4.dat")
     previous = archive.get(PACK) if PACK in archive.entries else None
-    tp.textures(tier / "ZZ_4.dat", work=WORK, shop=merge(tp.ART, WORK, previous, refresh=True))
+    import battle_preview
+    previews = archive.get(battle_preview.PACK) if battle_preview.PACK in archive.entries else None
+    tp.textures(tier / "ZZ_4.dat", work=WORK, shop=merge(tp.ART, WORK, previous, refresh=True), previews=previews)
     ss.patch(tier / "NDF_Win.dat", {key: packed, tp.UI: ui})
     verify(tier, plan)
     candidate = dict(index=prev, project=ub.sha(ss.SAVE), files={k: ub.sha(ub.DIST / k) for k in prev})

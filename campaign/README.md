@@ -16,6 +16,10 @@
 
 ### 剧本与编制
 
+Show Map 通过战役 `ScenarioAlternative1/ClusterMap` 为 `NdfScripting` 指定的专用贴图包读取底图。将本地纹理只放在公共界面包会导致弹窗没有地图尺寸，旗帜仍然显示。更新单位或购买立绘时应保留 `Pack/CampDyn_UB/NdfScriptingTexturePack_CampDyn.ppk`。
+
+[预览地表](tools/battle_surface.py)从所选战场的 TMST 地表纹理和高程生成，海色、浅滩和光照为近似效果。自制沿海地图另读街区建筑轮廓。区块轮廓以战术场景为准，仍由游戏绘制实时阵营旗帜。区名和分值已画入共用贴图，切换语言不会改变它们。原版战役自带的截图含其他地图的区块与箭头，不能按编号直接复用。
+
 2030 年联合利剑剧本从[出场与编制说明](story/strait.md)、[逐棋库存](story/strait_pawns.csv)和[逐单位明细](story/strait_units.csv)开始。下面的候选库保留原编号，出场批次以新清单为准。
 
 | 工作 | 入口 |

@@ -94,7 +94,7 @@ def flag_tgv(raw):
     return header + payload + bytes(-len(payload) % 4)
 
 
-def textures(out, *, art=ART, work=WORK, replace_sa=False, shop=None):
+def textures(out, *, art=ART, work=WORK, replace_sa=False, shop=None, previews=None):
     pack = work / "reserve-art.ppk"
     pack.write_bytes(Edat(art).get(PACK))
     arc = Edat(pack)
@@ -122,6 +122,9 @@ def textures(out, *, art=ART, work=WORK, replace_sa=False, shop=None):
     if shop is not None:
         import shop_art
         packs[shop_art.PACK] = shop
+    if previews is not None:
+        import battle_preview
+        packs[battle_preview.PACK] = previews
     create(out, packs, art)
 
 
