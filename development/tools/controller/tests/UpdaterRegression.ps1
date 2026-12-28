@@ -1,0 +1,39 @@
+﻿$ErrorActionPreference='Stop'
+. (Join-Path $PSScriptRoot '..\Update-RD.ps1')
+function Expect-Rejection([scriptblock]$action) {
+    try {& $action} catch {return}
+    throw 'Invalid package accepted'
+}
+$release=[pscustomobject]@{tag_name='RD0560';assets=@(@{name='RD0560.zip.002'},@{name='RD0560.zip.001'},@{name='extra.zip'})}
+if (@(Get-RDParts $release).Count -ne 2) {throw 'Missing volumes'}
+$release.assets[0].name='RD0560.zip.003'
+Expect-Rejection {Get-RDParts $release}
+$dir=Join-Path $env:TEMP ('rd-test-'+[guid]::NewGuid().ToString('N'))
+$package=Join-Path $dir 'input\RD0560'
+$root=Join-Path $dir 'RD0556'
+$stage=Join-Path $dir 'stage'
+$zip=Join-Path $dir 'package.zip'
+[void][IO.Directory]::CreateDirectory((Join-Path $package 'release'))
+[void][IO.Directory]::CreateDirectory((Join-Path $root 'controller-data'))
+[void][IO.Directory]::CreateDirectory((Join-Path $root 'release'))
+$items=@{}
+foreach ($name in @('release/RDController.exe','release/bundle.xml','release/manifest.xml','Update-RD.ps1','打开Mod控制器.cmd')) {
+    $file=Join-Path $package $name
+    [IO.File]::WriteAllText($file,'<release version="0.56.0-integrated-test"/>')
+    $items[$name]=Get-RDHash $file
+}
+[IO.File]::WriteAllText((Join-Path $package 'files.sha256.json'),($items | ConvertTo-Json))
+[IO.File]::WriteAllText((Join-Path $root 'files.sha256.json'),'{}')
+[IO.File]::WriteAllText((Join-Path $root 'controller-data\state'),'keep')
+[IO.File]::WriteAllText((Join-Path $root 'release\old'),'old')
+[IO.Compression.ZipFile]::CreateFromDirectory((Join-Path $dir 'input'),$zip)
+Expand-RDPackage $zip $stage RD0560 '0.55.6-test'
+Expect-Rejection {Expand-RDPackage $zip ($stage+'-old') RD0560 '0.56.0-test'}
+Install-RDPackage $root $stage (Join-Path $dir 'backup')
+if (!(Test-Path (Join-Path $dir 'backup\release\old')) -or
+    !(Test-Path (Join-Path $root 'release\RDController.exe')) -or
+    (Get-Content (Join-Path $root 'controller-data\state')) -ne 'keep') {throw 'Update failed'}
+[IO.File]::WriteAllText((Join-Path $package 'release\bundle.xml'),'tampered')
+[IO.Compression.ZipFile]::CreateFromDirectory((Join-Path $dir 'input'),($zip+'.bad'))
+Expect-Rejection {Expand-RDPackage ($zip+'.bad') ($stage+'-bad') RD0560 '0.55.6-test'}
+Write-Output 'PASS: split order, gaps, hashes, downgrade, backup, install, persistent state'

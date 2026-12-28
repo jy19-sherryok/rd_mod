@@ -98,6 +98,7 @@ internal sealed class PanelWindow : Form {
     readonly Button log = new Button { Text="切换记录", AutoSize=true };
     readonly Button repair = new Button { Text="修复原版备份", AutoSize=true };
     readonly Button diagnostics = new Button { Text="启动诊断", AutoSize=true };
+    readonly Button update = new Button { Text="查找更新", AutoSize=true };
     readonly TextBox statePath = new TextBox { Dock=DockStyle.Fill, ReadOnly=true };
     readonly Label backupStatus = new Label { AutoSize=true, Margin=new Padding(0,6,0,8) };
     Controller engine;
@@ -119,6 +120,8 @@ internal sealed class PanelWindow : Form {
         layout.Controls.Add(backupTitle,0,4); layout.SetColumnSpan(backupTitle,2);
         layout.Controls.Add(statePath,0,5); layout.SetColumnSpan(statePath,2);
         layout.Controls.Add(backupStatus,0,6); layout.SetColumnSpan(backupStatus,2);
+        layout.Controls.Add(update,1,7);
+        update.Click+=(s,e)=>CheckUpdate();
         details.Click+=(s,e)=>Open(Path.Combine(Controller.Release,"changes.csv"));
         log.Click+=(s,e)=>Open(engine.State);
         repair.Click+=(s,e)=> {
@@ -145,6 +148,40 @@ internal sealed class PanelWindow : Form {
         Shown+=(s,e)=>RefreshState();
         FormClosing+=(s,e)=> {if(switching)e.Cancel=true;};
     }
+    void CheckUpdate() {
+        if(switching || engine==null)return;
+        switching=true;Enabled=false;UseWaitCursor=true;
+        status.Text="正在查询 GitHub 上的最新整合包…";
+        var worker=new BackgroundWorker();
+        worker.DoWork+=(s,e)=> {
+            string root=Path.GetFullPath(Path.Combine(Controller.Release,".."));
+            var info=new ProcessStartInfo(Path.Combine(Environment.SystemDirectory,@"WindowsPowerShell\v1.0\powershell.exe"),
+                "-NoProfile -NonInteractive -STA -ExecutionPolicy Bypass -File \""+Path.Combine(root,"Update-RD.ps1")+"\"") {
+                WorkingDirectory=root,UseShellExecute=false,RedirectStandardOutput=true,
+                StandardOutputEncoding=Encoding.UTF8,CreateNoWindow=true
+            };
+            info.EnvironmentVariables["RD_UPDATE_PID"]=Process.GetCurrentProcess().Id.ToString();
+            info.EnvironmentVariables["RD_UPDATE_GAME"]=game;
+            info.EnvironmentVariables["RD_UPDATE_STATE"]=Path.GetFullPath(store);
+            using(var proc=Process.Start(info)) {
+                string line;
+                while((line=proc.StandardOutput.ReadLine())!=null) {
+                    if(line=="RD_READY") {e.Result=true;return;}
+                    string message=line;
+                    BeginInvoke((Action)(()=>status.Text=message));
+                }
+                proc.WaitForExit();
+                if(proc.ExitCode!=0)throw new IOException("更新未完成，请检查网络和更新提示。");
+            }
+        };
+        worker.RunWorkerCompleted+=(s,e)=> {
+            switching=false;worker.Dispose();
+            if(e.Error==null && e.Result is bool) {Close();return;}
+            Enabled=true;UseWaitCursor=false;RefreshState();
+            if(e.Error!=null)MessageBox.Show(e.Error.Message,Text);
+        };
+        worker.RunWorkerAsync();
+    }
     void SwitchTo(bool enable) {
         if(switching)return;
         switching=true;Enabled=false;UseWaitCursor=true;
@@ -163,10 +200,11 @@ internal sealed class PanelWindow : Form {
         catch (Exception e) { MessageBox.Show(e.Message,Text); }
     }
     void RefreshState() {
-        path.Text=game??""; toggle.Enabled=false; log.Enabled=false; repair.Enabled=false; diagnostics.Enabled=false; engine=null;
+        path.Text=game??""; toggle.Enabled=false; log.Enabled=false; repair.Enabled=false; diagnostics.Enabled=false; update.Enabled=false; engine=null;
         if(game==null) { status.Text="请选择游戏安装目录。"; toggle.Text="启用 Mod"; return; }
         try {
             engine=new Controller(game,store); mode=engine.Status();
+            update.Enabled=mode!="unknown" && File.Exists(Path.Combine(Controller.Release,"..","Update-RD.ps1"));
             statePath.Text=engine.State; backupStatus.Text=engine.BackupStatus();
             repair.Enabled=mode!="unknown"; diagnostics.Enabled=true;
             status.Text="当前状态　" + Controller.Label(mode) + "       发布版本　" + engine.Version;
@@ -799,25 +837,33 @@ internal sealed class Controller {
             if(File.Exists(path))File.Replace(tmp,path,null);else File.Move(tmp,path);
         } finally {if(File.Exists(tmp))File.Delete(tmp);}
     }
+    // An empty slot tells the game to generate its own ESAV on first launch.
+    static readonly string EmptySlot=new string('0',64);
+    static string Observed(string path) {
+        NoProfileLinks(path);
+        if(Directory.Exists(path))throw new IOException("档案路径是目录。");
+        return File.Exists(path)?ProfileHash(path):EmptySlot;
+    }
     internal static string SwitchProfile(string live,string root,string current,string wanted,Func<string> changeGame) {
         string path=Path.Combine(root,"profiles.xml"), objects=Path.Combine(root,"objects");
         string gate=Path.Combine(root,"profile.lock");
         NoProfileLinks(path); NoProfileLinks(objects); NoProfileLinks(gate);
         Directory.CreateDirectory(root);
         using(var locked=new FileStream(gate,FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None)) {
-            string observed=ProfileHash(live);
+            string observed=Observed(live);
             string snapshot=Path.Combine(objects,observed);
             NoProfileLinks(snapshot);
-            SaveCopy(live,snapshot,observed);
+            if(observed!=EmptySlot)SaveCopy(live,snapshot,observed);
+            // Even a legacy uninstall can leave Mod cards in the live profile.
             XElement slots=File.Exists(path)?XElement.Load(path):new XElement("profiles",
-                new XAttribute("active",current),new XAttribute("vanilla",observed),new XAttribute("mod",observed));
+                new XAttribute("active","mod"),new XAttribute("vanilla",EmptySlot),new XAttribute("mod",observed));
             string active=Attr(slots,"active"), pending=(string)slots.Attribute("pending");
             if(slots.Name!="profiles" || (active!="mod" && active!="vanilla") ||
                (pending!=null && pending!="mod" && pending!="vanilla"))
                 throw new InvalidDataException("档案记录异常，已保留当前档案并停止切换。");
             foreach(string mode in new[]{"mod","vanilla"}) {
                 string hash=Digest(slots,mode), file=Path.Combine(objects,hash);
-                NoProfileLinks(file); Verify(file,hash);
+                if(hash!=EmptySlot) {NoProfileLinks(file); Verify(file,hash);}
             }
             // A crash can leave either version of the game installed. Use the
             // recorded file identities to finish the request without swapping slots.
@@ -826,33 +872,76 @@ internal sealed class Controller {
                 else if(observed!=Digest(slots,active))
                     throw new IOException("上次切换中断后档案又发生了变化。已备份，请检查 "+root);
             } else if(observed!=Digest(slots,active)) {
-                if(active!=current || observed==Digest(slots,active=="mod"?"vanilla":"mod"))
+                if(active!=current || observed==EmptySlot || observed==Digest(slots,active=="mod"?"vanilla":"mod"))
                     throw new IOException("档案与上次切换记录冲突。已单独备份，请检查 Steam 云同步和 "+root);
                 slots.SetAttributeValue(active,observed);
+            }
+            if(Digest(slots,"vanilla")==Digest(slots,"mod") && observed!=EmptySlot) {
+                // Old controllers could initialize both pointers from a single Mod file.
+                active="mod";
+                slots.SetAttributeValue("vanilla",EmptySlot);
             }
             string next=Digest(slots,wanted);
             string tmp=live+".rdmod-"+Guid.NewGuid().ToString("N")+".tmp";
             try {
-                if(next!=observed) {
+                if(next!=observed && next!=EmptySlot) {
+                    Directory.CreateDirectory(Path.GetDirectoryName(live));
                     DurableCopy(Path.Combine(objects,next),tmp);
                     if(ProfileHash(tmp)!=next)throw new InvalidDataException("待恢复的档案校验失败。");
                 }
-                Verify(live,observed);
+                if(Observed(live)!=observed)throw new IOException("档案在备份时发生变化。");
                 slots.SetAttributeValue("active",active);
                 slots.SetAttributeValue("pending",wanted);
                 WriteSlots(path,slots);
                 string result=changeGame();
                 if(result!=wanted)throw new IOException("未能切换到目标版本。");
                 EnsureClosed();
-                Verify(live,observed);
-                if(next!=observed)File.Replace(tmp,live,null);
-                Verify(live,next);
+                if(Observed(live)!=observed)throw new IOException("档案在切换时发生变化。");
+                if(next!=observed) {
+                    if(next==EmptySlot) {
+                        Verify(snapshot,observed);
+                        File.Move(live,tmp);
+                        try { Verify(tmp,observed); }
+                        catch { File.Move(tmp,live); throw; }
+                    } else if(observed==EmptySlot)File.Move(tmp,live);
+                    else File.Replace(tmp,live,null);
+                }
+                if(Observed(live)!=next)throw new IOException("切换后档案复核失败。");
                 slots.SetAttributeValue("active",wanted);
                 slots.SetAttributeValue("pending",null);
                 WriteSlots(path,slots);
                 return result;
-            } finally {if(File.Exists(tmp))File.Delete(tmp);}
+            } finally {if(File.Exists(tmp) && (next!=EmptySlot || Hash(tmp)==observed))File.Delete(tmp);}
         }
+    }
+    [DllImport("shell32.dll")]
+    static extern int SHGetKnownFolderPath(ref Guid id,uint flags,IntPtr token,out IntPtr path);
+    static string SavedGames() {
+        Guid id=new Guid("4C5C32FF-BB9D-43B0-B5B4-2D72E54EAAA4");
+        IntPtr path;
+        Marshal.ThrowExceptionForHR(SHGetKnownFolderPath(ref id,0x4000,IntPtr.Zero,out path));
+        try {return Path.Combine(Marshal.PtrToStringUni(path),"EugenSystems","WarGame3");}
+        finally {Marshal.FreeCoTaskMem(path);}
+    }
+    // These files have no reliable version marker. Preserve names and contents without
+    // guessing ownership, editing the game directory or pruning previous snapshots.
+    internal static void ArchiveGames(string source,string root,string mode,string version) {
+        NoProfileLinks(source);
+        if(!Directory.Exists(source))return;
+        var rows=new XElement("history",new XAttribute("mode",mode),new XAttribute("version",version));
+        foreach(string file in Directory.GetFiles(source).OrderBy(f=>f,StringComparer.OrdinalIgnoreCase)) {
+            if(!Regex.IsMatch(file,@"\.(wargamesav|wargamerpl)\d*$",RegexOptions.IgnoreCase))continue;
+            NoProfileLinks(file);
+            string hash=Hash(file),target=Path.Combine(root,"objects",hash);
+            NoProfileLinks(target);
+            SaveCopy(file,target,hash);
+            rows.Add(new XElement("file",new XAttribute("name",Path.GetFileName(file)),
+                new XAttribute("sha256",hash),new XAttribute("utc",File.GetLastWriteTimeUtc(file))));
+        }
+        if(!rows.HasElements)return;
+        string manifest=Path.Combine(root,DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fffffff")+"-"+mode+".xml");
+        NoProfileLinks(manifest);
+        WriteSlots(manifest,rows);
     }
     string SwitchSteam(bool enable,Func<string> changeGame) {
         string store=Path.Combine(Game,"RDMod-Profiles"),steam=App.SteamHome();
@@ -872,16 +961,26 @@ internal sealed class Controller {
         }
         if(user==null && Directory.Exists(data)) {
             var users=Directory.GetDirectories(data).Select(p=>Path.GetFileName(p))
-                .Where(id=>Regex.IsMatch(id,@"^[1-9][0-9]*$") && File.Exists(profile(id))).ToArray();
+                .Where(id=>Regex.IsMatch(id,@"^[1-9][0-9]*$") &&
+                    (File.Exists(profile(id)) || File.Exists(Path.Combine(store,id,"profiles.xml")))).ToArray();
             if(users.Length>1)throw new IOException("存在多份游戏档案，请先在 Steam 选定使用的账号。");
             user=users.SingleOrDefault();
         }
-        if(user==null || !File.Exists(profile(user))) {
+        if(user==null) {
             if(Directory.Exists(store) && (user==null || Directory.Exists(Path.Combine(store,user))))
                 throw new IOException("未找到当前 Steam 游戏档案，已保留备份并停止切换。");
             return changeGame(); // first run before the game has created its profile
         }
         string current=Mode(Scan())=="vanilla"?"vanilla":"mod";
+        string folder=Path.Combine(store,user);
+        string installed=Path.Combine(State,"model-loader.xml");
+        string runtime=current=="vanilla"?"vanilla":"legacy";
+        if(current=="mod" && File.Exists(installed)) {
+            using(var reader=new StreamReader(installed,Encoding.UTF8,true))
+                runtime=(string)XElement.Load(reader).Attribute("runtimeVersion")??runtime;
+        }
+        ArchiveGames(SavedGames(),Path.Combine(folder,"history"),current,runtime);
+        EnsureClosed();
         return SwitchProfile(profile(user),Path.Combine(store,user),current,enable?"mod":"vanilla",changeGame);
     }
     internal string Switch(bool enable) {

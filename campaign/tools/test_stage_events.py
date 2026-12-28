@@ -99,7 +99,10 @@ class StageTests(unittest.TestCase):
                 self.assertEqual(g["ap"],0)
         folders,body=render(self.p)
         messages=[e for e in self.p["events"] if e["action"]=="message"]
-        self.assertEqual((len(messages),len(folders)),(23,20))
+        self.assertEqual((len(messages),len(folders)),(22,19))
+        self.assertFalse(any(e["turn"]==6 for e in messages))
+        self.assertEqual([e["turn"] for e in self.p["events"] if e["action"]=="unlock"
+                          and e.get("offer")=="buy-CN-NA12"],[6])
         self.assertEqual(render({"events":messages+messages[::-1]}),(folders,body))
         self.assertEqual(render({"events":[e for e in self.p["events"] if e["action"]!="message"]})[0],[])
         self.assertTrue(all(body.count(name)==1 for name in folders))

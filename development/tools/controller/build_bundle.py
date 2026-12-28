@@ -13,14 +13,14 @@ import xml.etree.ElementTree as ET
 ROOT=Path(__file__).resolve().parents[3]
 GAME=Path('D:/SteamLibrary/steamapps/common/Wargame Red Dragon')
 WORK=ROOT/'development/build/friend-package'
-VERSION='0.54.2-integrated-test'
-PACKAGE=WORK/'RD0542'
+VERSION='0.55.6-integrated-test'
+PACKAGE=WORK/'RD0556'
 RELEASE=PACKAGE/'release'
 PROFILE=ROOT/'controller-data/installs/870c605eb220e9160cd187b9/model-loader.xml'
 CACHE=PROFILE.parent/'objects'
-RUNTIME='0.54.2-command-sleeves'
+RUNTIME='0.55.6-cn-lift'
 PLUGIN='mods/ztz85iia_model_probe/smoke_capture.wrgp.dll'
-MP_HASH='d24ab8ebb4122f18b8b48ec536949e990cf60bffeb5381827828d0c2e069a84a'
+MP_HASH='5ca1610babb28c0e206dd3c04f149d428d412d189ab936dda16cff07f1e8abf2'
 
 def digest(path):
     with path.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
@@ -37,13 +37,13 @@ def verify_deployment(state,profile):
             assert digest(path)==expected,path
 
 def verify_runtime_upgrade(bundle,metadata):
-    reference=WORK/'RD050/release/bundle.xml'
-    assert digest(reference)=='f4de525d88674c7f16c9cde548471a081c02608f0c07c7e28afae9e66483c556'
+    reference=WORK/'RD0542/release/bundle.xml'
+    assert digest(reference)=='1bf2a6f64c81878f2276338277af6b9b7eaa8c9186d68c6a62f92c80f33b9890'
     base=ET.parse(reference).getroot()
     assert base.get('executable')==bundle.get('executable')
     previous={e.get('path'):e.get('sha256') for e in base}
     current={e.get('path'):e.get('sha256') for e in bundle}
-    assert previous.keys() | {CAMPAIGN+k for k in (*SKIRMISH, CAMERA)} == current.keys()
+    assert previous.keys() | {CAMPAIGN+k for k in (*SKIRMISH, 'Briefing/SC.dat')} == current.keys()
     assert current[PLUGIN]==MP_HASH and previous[PLUGIN]!=MP_HASH
     # Confirm that both the main unit table and its campaign overlay changed.
     for p in (metadata,'mods/ztz85iia_model_probe/131544/NDF_Win.dat',
@@ -166,7 +166,9 @@ PC = "Data/WarGame/PC/"
 CAMERA = "ub_camera.wrgp.dll"
 SKIRMISH = {f"Maps/WarGame/PC/map_{key}.dat": "Maps/WarGame/PC/_3x2_Haenam_v11.dat"
             for key in ("afe1fd1f4ba26316776aed9f23e461ef", "b4c21d48063a9c76fa62befbdaa5f8e3",
-                        "fb1ba68c73efe5545295b4929da09fe6")}
+                        "fb1ba68c73efe5545295b4929da09fe6", "0703a5620024297c2ca4ca1bdd0c1c38",
+                        "9930078d977d5b6b787fbca96f05d145", "9dac4717556d2a47d2a18f320606ea38",
+                        "b30794a5778b7ebd50a2dafc6895391f", "b973fd37dd614d389b90e032ac855b92")}
 CAMPAIGN_BASES = {
     **SKIRMISH,
     "Maps/WarGame/PC/CampDyn_UB_v11.dat": "Maps/WarGame/PC/CampDyn_ClimbNarodnaia_v11.dat",
@@ -227,7 +229,10 @@ def main():
     report=json.loads((ROOT/'development/build/weapon-targets/report.json').read_text())
     assert profile.get('runtimeFeature')=='weapon-targets'
     assert feature['version']==report['version']==profile.get('runtimeVersion')
-    assert digest(GAME/'mods/ztz85iia_model_probe/131544/NDF_Win.dat')==report['ndf_sha256']
+    # The command/smoke correction was deployed after the CN lift build.
+    assert digest(ROOT/'development/build/weapon-targets/NDF_Win.dat')==report['ndf_sha256']
+    live_ndf=digest(GAME/'mods/ztz85iia_model_probe/131544/NDF_Win.dat')
+    assert live_ndf=='07ad9ffffeadc9e1851bffe9eb018f085eabf9c3ba1abae18dc4d369b9a11343'
     assert digest(GAME/'mods/ztz85iia_model_probe/130278/131544/ZZ_Win.dat')==report['loc_sha256']
     legacy=ET.parse(ROOT/'release/manifest.xml').getroot()
     for entry in legacy:
@@ -331,20 +336,22 @@ def main():
     if notice.is_file():shutil.copy2(notice,PACKAGE/'NOTICE_WRG-Patcher.txt')
     build_info={'package_version':VERSION,'runtime_feature':profile.get('runtimeFeature'),
         'runtime_version':RUNTIME,'components':feature['components'],'multiplayer':feature['multiplayer'],
-        'ndf_sha256':report['ndf_sha256'],'localisation_sha256':report['loc_sha256'],
+        'ndf_sha256':live_ndf,'localisation_sha256':report['loc_sha256'],
         'built_utc':datetime.now(timezone.utc).isoformat(),
         'source_commit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
         'upgrade_policy':'separate automatic uninstall and local enable; unknown remnants block',
-        'campaign':'unfinished_business','skirmish_maps':['Taipei Core','Kinmen','Penghu'],
+        'campaign':'unfinished_business','skirmish_maps':['Taipei Core','Kinmen','Penghu',
+            'Tamsui Estuary','Keelung Harbor','Tainan Harbor','Kaohsiung Harbor','Okinawa West'],
         'old_versions':[v for v in compatibility['versions'] if v!=VERSION],
         'gameplay_acceptance':'Private test. See included README for limits.'}
     (PACKAGE/'build-info.json').write_text(json.dumps(build_info,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
     (PACKAGE/'打开Mod控制器.cmd').write_text('@echo off\r\nstart "" "%~dp0release\\RDController.exe"\r\n',encoding='ascii',newline='')
     shutil.copy2(Path(__file__).with_name('Collect-Logs.ps1'),PACKAGE/'Collect-Logs.ps1')
+    shutil.copy2(Path(__file__).with_name('Update-RD.ps1'),PACKAGE/'Update-RD.ps1')
     (PACKAGE/'收集联机日志.cmd').write_text('@echo off\r\npowershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0Collect-Logs.ps1" -MultiplayerOnly\r\nset "result=%errorlevel%"\r\npause\r\nexit /b %result%\r\n',encoding='ascii',newline='')
     # Explicit shipping inventory: never accidentally ZIP local diagnostics,
     # installation state, or stale payloads from an earlier rebuild.
-    shipping={'打开Mod控制器.cmd','收集联机日志.cmd','Collect-Logs.ps1','README_安装与修改清单.md',
+    shipping={'打开Mod控制器.cmd','收集联机日志.cmd','Collect-Logs.ps1','Update-RD.ps1','README_安装与修改清单.md',
               'CREDITS.md','LICENSE_WRG-Patcher.txt','release/RDController.exe','release/manifest.xml',
               'release/bundle.xml','release/changes.csv','release/recovery.xml','build-info.json'}
     if notice.is_file():shipping.add('NOTICE_WRG-Patcher.txt')
@@ -367,6 +374,9 @@ def main():
     verify_deployment(state,profile)
     temporary.replace(out)
     out.with_suffix('.zip.sha256').write_text(digest(out)+'  '+out.name+'\n',encoding='ascii')
+    if out.stat().st_size>=2**31:
+        from release_parts import split
+        split(out)
     (WORK/'package.json').write_text(json.dumps({'zip':str(out),'sha256':digest(out),'bytes':out.stat().st_size,
         'package':str(PACKAGE),'version':VERSION,'runtime_version':RUNTIME,
         'runtime_files':len(files),'gameplay_ndf_sha256':digest(mod/'131544/NDF_Win.dat')},indent=2))

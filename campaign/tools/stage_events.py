@@ -455,9 +455,11 @@ def compose(p,guids,briefings=None):
             return seq(*(spawn(g,where) for g in waves[key]))
         def divert(key,home):
             return branch(control(home),at(key,GUAM),at(key))
-        for turn in (2,5,6):
+        for turn in (2,5):
             keys=[k for k,v in DAYS.items() if v==turn]
             triggers.append(seq(wait(day(turn)),par(*(open_all(k) for k in keys)),say("day"+str(turn))))
+        # Keep the day6 localization slot stable for existing saves.
+        triggers.append(seq(wait(day(DAYS["naval6"])),open_all("naval6")))
         if extended:
             triggers.append(seq(wait(day(DAYS["mechanized7"])),open_all("mechanized7")))
             phase.append(seq(wait(either([control(z) for z in near])),wave("taipeiSupport")))

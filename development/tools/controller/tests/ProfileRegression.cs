@@ -27,7 +27,10 @@ internal static class ProfileRegression {
             change("mod","mod");
             File.WriteAllBytes(live,Profile(2));
             change("mod","vanilla");
-            Check(File.ReadAllBytes(live).SequenceEqual(Profile(1)));
+            Check(!File.Exists(live));
+            change("vanilla","mod");
+            Check(File.ReadAllBytes(live).SequenceEqual(Profile(2)));
+            change("mod","vanilla");
             File.WriteAllBytes(live,Profile(3));
             change("vanilla","mod");
             Check(File.ReadAllBytes(live).SequenceEqual(Profile(2)));
@@ -60,6 +63,24 @@ internal static class ProfileRegression {
             MustFail(()=>change("mod","vanilla"));
             Check(File.ReadAllBytes(live).SequenceEqual(Profile(4)));
             Check(Directory.GetFiles(dir).Length==1);
+            var legacy=Path.Combine(dir,"legacy");
+            Controller.SwitchProfile(live,legacy,"vanilla","mod",()=>"mod");
+            Controller.SwitchProfile(live,legacy,"mod","vanilla",()=>"vanilla");
+            Check(!File.Exists(live));
+            Controller.SwitchProfile(live,legacy,"vanilla","mod",()=>"mod");
+            Check(File.ReadAllBytes(live).SequenceEqual(Profile(4)));
+            var games=Path.Combine(dir,"games");
+            Directory.CreateDirectory(games);
+            File.WriteAllText(Path.Combine(games,"金门.wargamesav2"),"save");
+            File.WriteAllText(Path.Combine(games,"Option.ini"),"settings");
+            string replay=Path.Combine(games,"round.wargamerpl2"),history=Path.Combine(dir,"history");
+            File.WriteAllText(replay,"original");
+            Controller.ArchiveGames(games,history,"vanilla","vanilla");
+            File.WriteAllText(replay,"new recording");
+            Controller.ArchiveGames(games,history,"mod","test");
+            Check(Directory.GetFiles(history,"*.xml").Length==2);
+            Check(Directory.GetFiles(Path.Combine(history,"objects")).Length==3);
+            Check(File.ReadAllText(replay)=="new recording");
             Console.WriteLine("Profile isolation, interruption and conflict tests passed.");
         } finally {Directory.Delete(dir,true);}
     }

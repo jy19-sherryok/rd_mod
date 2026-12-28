@@ -274,7 +274,7 @@ def verify(tier, plan):
         } == ART.keys()
         lines = {rows[r["DialogLines"][0]]["Line"] for r in posts}
         buttons = {r["Button1Text"] for r in posts}
-        assert len(lines) == 43 and len(buttons) == 11
+        assert len(lines) == 42 and se.text_id("day6") not in lines and len(buttons) == 11
         assert rows["IR_227"]["DialogLines"] == ["IR_2"]
     for lang in ("sc", "us"):
         words = ub.dictionary(labels.get("pc\\localisation\\" + lang + "\\" + DIC))
