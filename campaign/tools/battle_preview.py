@@ -1,6 +1,9 @@
 """Build UB's strategic battle previews from the actual exported tactical scenes."""
 
 import hashlib
+import io
+import mmap
+from functools import lru_cache
 import math
 import struct
 import sys
@@ -69,7 +72,10 @@ def layout(plan, z, scene):
             assert all(
                 abs(x / span * 10000 - u) < 0.01 for x, span, u in zip(xy, size, uv)
             )
-        center = pixel(area["attachment"])
+        # Keep the complete text/flag stack inside the widest part of an irregular zone.
+        poly = project.sh.Polygon(spec["polygon"])
+        xy = project.sh.maximum_inscribed_circle(poly, tolerance=5).coords[0]
+        center = pixel([v * d / 10000 for v, d in zip(xy, size)])
         row = dict(PosOnScreenshot=list(center))
         if i:
             row["Id"] = i
@@ -127,68 +133,110 @@ def layout(plan, z, scene):
     return zones, ((left, top, w, h), drawing)
 
 
-def corridors(pen, ring, center, kinds, angle):
-    """Native solid air / dashed surface arrows on the approach to a road link."""
+@lru_cache(None)
+def font(face, size):
+    # Use the same local fonts as the game. Do not redistribute the font files.
+    with (
+        (ub.PC / "48574/Data.dat").open("rb") as stream,
+        mmap.mmap(stream.fileno(), 0, access=mmap.ACCESS_READ) as data,
+    ):
+        raw = ub.Edat(t.Buffer(data)).get("assets\\fonts\\" + face + ".ttf")
+    return ImageFont.truetype(io.BytesIO(raw), size)
+
+
+def caption(title, center):
     x, y = center
-    dx, dy = math.cos(math.radians(angle)), math.sin(math.radians(angle))
-    half_x = max(a for a, b in ring) - x
-    half_y = max(b for a, b in ring) - y
-    side = min(half_x / max(abs(dx), 0.001), half_y / max(abs(dy), 0.001))
-    for offset, kind in zip((-15, 15), kinds):
-
-        def point(d, lateral=0):
-            return round(x - (side + d) * dx - (offset + lateral) * dy), round(
-                y - (side + d) * dy + (offset + lateral) * dx
-            )
-
-        length = next(
-            (n for n in range(80, 13, -1) if all(8 <= v <= SIZE - 8 for v in point(n))),
-            14,
-        )
-        if kind == "air":
-            pen.line([point(length), point(3)], "white", 3)
-        else:
-            for d in range(3, length, 9):
-                pen.line([point(d), point(min(d + 5, length))], "white", 4)
-        pen.polygon([point(-9), point(4, -5), point(4, 5)], "white")
-        name = {"air": "Air", "ground": "Land", "sea": "Sea"}[kind]
-        label = Image.new("RGBA", (36, 16))
-        ImageDraw.Draw(label).text(
-            (18, 8),
-            name,
-            font=ImageFont.truetype("arialbd.ttf", 12),
-            anchor="mm",
-            fill="white",
-        )
-        rot = label.rotate(
-            -(angle + 90) % 180 - 90, expand=True, resample=Image.Resampling.BICUBIC
-        )
-        alpha = rot.getchannel("A")
-        x0, y0, x1, y1 = alpha.getbbox()
-        for dist in range(max(12, length - 14), -6, -1):
-            u, v = point(dist, -12 if offset < 0 else 12)
-            left, top = u - rot.width // 2, v - rot.height // 2
-            if (
-                left + x0 >= 2
-                and left + x1 < SIZE - 2
-                and top + y0 >= 2
-                and top + y1 < SIZE - 2
-            ):
-                pen.bitmap((left, top), alpha, fill="white")
-                break
-
-
-def annotation(ring, center, title):
-    # PosOnScreenshot anchors the TOP of the 80x48 live flag, not its centre.
-    x, y = center
-    width = min(x - min(a for a, b in ring), max(a for a, b in ring) - x) * 2
-    top = min(b for a, b in ring)
-    size = next(
-        n
-        for n in range(22, 11, -1)
-        if ImageFont.truetype("msyhbd.ttc", n).getlength(title) <= width - 10
+    face = next(
+        font("msjhbd", n)
+        for n in range(25, 12, -1)
+        if font("msjhbd", n).getlength(title) <= min(162, 2 * min(x, SIZE - x) - 6)
     )
-    return top + (y - top) // 2, size
+    half = max(41, math.ceil(face.getlength(title) / 2) + 2)
+    return face, project.sh.box(x - half, y - 55, x + half, y + 49)
+
+
+def corridors(pen, ring, center, kinds, angle, excluded):
+    """Project the approach along the spawn heading. Clip to the pop-up and flags."""
+    x, y = center
+    shape = project.sh.Polygon(ring)
+    canvas = project.sh.box(6, 6, SIZE - 6, SIZE - 6)
+
+    # Aim both symbols together. Short, edge-adjacent approaches may need
+    # a small offset so the live flag never obscures one of the arrows.
+    def propose(turn):
+        heading = angle + turn
+        dx, dy = math.cos(math.radians(heading)), math.sin(math.radians(heading))
+
+        def point(d, offset):
+            return (round(x - d * dx - offset * dy), round(y - d * dy + offset * dx))
+
+        paths = []
+        for offset, kind in zip((-13, 13), kinds):
+            approach = project.sh.LineString([point(0, offset), point(500, offset)])
+            edge = approach.intersection(shape)
+            reach = max(
+                (
+                    approach.project(project.sh.Point(v))
+                    for v in project.sh.get_coordinates(edge)
+                ),
+                default=45,
+            )
+            sections = approach.intersection(canvas).difference(excluded)
+            for line in project.sh.get_parts(sections):
+                if line.length < 18:
+                    continue
+                lo, hi = sorted(
+                    round(approach.project(project.sh.Point(v)))
+                    for v in (line.coords[0], line.coords[-1])
+                )
+                a, b = max(lo, round(reach) - 22), min(hi, round(reach) + 128)
+                if b - a >= 18 and a <= reach + 95:
+                    paths.append((a, b, kind, offset))
+                    break
+        length = min((b - a for a, b, *_ in paths), default=0)
+        return (
+            1000 * len(paths) + min(length, 86) - abs(turn) * 1.4,
+            point,
+            paths,
+            heading,
+        )
+
+    best = propose(0)
+    if best[0] < 1000 * len(kinds) + 70:
+        best = max(
+            (best, *(propose(t) for t in (-9, 9, -18, 18, -30, 30, -44, 44, -65, 65))),
+            key=lambda p: p[0],
+        )
+    _, point, paths, heading = best
+    assert len(paths) == len(kinds), (center, kinds, angle)
+    for a, b, kind, offset in paths:
+        if kind == "air":
+            pen.line([point(b, offset), point(a + 9, offset)], "white", 5)
+        else:
+            for d in range(a + 10, b, 12):
+                pen.line([point(d, offset), point(min(d + 7, b), offset)], "white", 6)
+        pen.polygon(
+            [point(a, offset), point(a + 13, offset - 6), point(a + 13, offset + 6)],
+            "white",
+        )
+        label = Image.new("L", (38, 18))
+        ImageDraw.Draw(label).text(
+            (19, 9),
+            dict(air="Air", sea="Sea", ground="Land")[kind],
+            font=font("bombard", 16),
+            anchor="mm",
+            fill=255,
+        )
+        rotated = label.rotate(
+            -(heading + 90) % 180 - 90, expand=True, resample=Image.Resampling.BICUBIC
+        )
+        for dist in range(b - 18, a + 9, -4):
+            u, v = point(dist, offset + (-12 if offset < 0 else 12))
+            left, top = u - rotated.width // 2, v - rotated.height // 2
+            box = project.sh.box(left, top, left + rotated.width, top + rotated.height)
+            if project.sh.box(0, 0, SIZE, SIZE).covers(box) and excluded.disjoint(box):
+                pen.bitmap((left, top), rotated, fill="white")
+                break
 
 
 def render(uid, layout):
@@ -198,41 +246,55 @@ def render(uid, layout):
     image = Image.new("RGB", (SIZE, SIZE), "black")
     image.paste(overview(uid, w, h), (left, top))
     pen = ImageDraw.Draw(image, "RGBA")
+    labels = [caption(row[2], row[1]) for row in drawing]
+    reserved = project.sh.union_all([box for _, box in labels]).buffer(4)
+    for ring, *_ in drawing:
+        pen.polygon(ring, fill=(216, 202, 196, 80))
+        pen.line(ring + ring[:1], fill=(250, 238, 230, 186), width=3, joint="curve")
     for ring, center, _, _, kinds, angle in drawing:
-        pen.polygon(ring, fill=(234, 225, 220, 85))
-        pen.line(ring + ring[:1], fill=(255, 250, 244, 215), width=2, joint="curve")
         if kinds:
-            corridors(pen, ring, center, kinds, angle)
-    for ring, (x, y), title, points, _, _ in drawing:
-        cy, size = annotation(ring, (x, y), title)
+            corridors(pen, ring, center, kinds, angle, reserved)
+    for (_, (x, y), title, points, _, _), (face, box) in zip(drawing, labels):
         if points:
-            score = ImageFont.truetype("arialbd.ttf", 21)
+            cy = y - 42
             pen.text(
-                (x - 10, cy - 13), f"+{points}", anchor="mm", font=score, fill="white"
+                (x - 11, cy),
+                f"+{points}",
+                anchor="mm",
+                font=font("bombard", 29),
+                fill="white",
             )
             cx = x + 15
-            pen.ellipse((cx - 8, cy - 21, cx + 8, cy - 5), outline="white", width=2)
-            star = [
-                (
-                    cx + math.sin(a * math.pi / 5) * r,
-                    cy - 13 - math.cos(a * math.pi / 5) * r,
+            pen.ellipse((cx - 7, cy - 7, cx + 7, cy + 7), outline="white", width=2)
+            for start in (-38, 142):
+                pen.arc(
+                    (cx - 10, cy - 10, cx + 10, cy + 10),
+                    start,
+                    start + 76,
+                    fill="white",
+                    width=2,
                 )
-                for a, r in enumerate([6, 2.8] * 5)
-            ]
-            pen.polygon(star, fill="white")
-        font = ImageFont.truetype("msyhbd.ttc", size)
-        box = font.getbbox(title, anchor="mm")
-        pos = x, cy + (12 if points else 0) - (box[1] + box[3]) // 2
-        assert pos[1] + box[3] < y, (title, box, cy, y)
+            pen.polygon(
+                [
+                    (
+                        cx + math.sin(i * math.pi / 5) * r,
+                        cy - math.cos(i * math.pi / 5) * r,
+                    )
+                    for i, r in enumerate([5, 2.3] * 5)
+                ],
+                fill="white",
+            )
+        bounds = face.getbbox(title, anchor="mm")
+        pos = x, y - 16 - (bounds[1] + bounds[3]) // 2
+        assert pos[1] + bounds[3] < y and box.bounds[1] >= 0 and box.bounds[3] <= SIZE
         pen.text(
-            pos,
+            (pos[0] + 1, pos[1] + 1),
             title,
-            font=font,
+            font=face,
             anchor="mm",
-            fill="white",
-            stroke_width=1,
-            stroke_fill=(44, 42, 36, 80),
+            fill=(15, 14, 13, 140),
         )
+        pen.text(pos, title, font=face, anchor="mm", fill="white")
     header = struct.pack("<6I2H4s", 2, 1, SIZE, SIZE, SIZE, SIZE, 1, 4, b"DXT1")
     return terrain.tgv(header + bytes(16), [terrain.bc1(image)])
 

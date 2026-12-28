@@ -98,6 +98,25 @@ class TacticalTests(unittest.TestCase):
             bindings, Counter({k: 2 for k, v in edges.items() if v["ground"] or v["kind"] == "sea"})
         )
 
+    def test_native_layout_and_flag_clearance(self):
+        data = ub.Edat(self.tier / "DataMap.dat")
+        screens = preview.screenshots(self.p, data)
+        for i, z in enumerate(self.p["zones"], 1):
+            battle = z["battle"]
+            old = ex.layout(self.p, z, t.maps()[battle["map"]])
+            self.assertNotEqual(battle["areas"], old["areas"], z["name"])
+            _, rows, _, (_, drawing) = screens[i]
+            boxes = []
+            for row, (ring, center, title, _, arrows, _) in zip(rows, drawing, strict=True):
+                self.assertEqual(list(center), row["PosOnScreenshot"])
+                self.assertTrue(project.sh.Polygon(ring).covers(project.sh.Point(center)))
+                if row.get("RoadLink", "").startswith("Link_"):
+                    self.assertEqual(len(arrows), 2)
+                _, box = preview.caption(title, center)
+                self.assertTrue(project.sh.box(0, 0, preview.SIZE, preview.SIZE).covers(box))
+                self.assertTrue(all(box.disjoint(other) for other in boxes), z["name"])
+                boxes.append(box)
+
     def test_actual_corridors(self):
         data = ub.Edat(self.tier / "DataMap.dat")
         maps = t.maps()

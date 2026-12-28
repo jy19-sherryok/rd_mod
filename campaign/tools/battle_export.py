@@ -198,6 +198,8 @@ def layout(plan, z, m):
 
 
 def allocate(plan):
+    from battle_layout import fit
+
     maps = list(t.maps().values())
     for i, z in enumerate(plan["zones"]):
         if z.get("battle"):
@@ -210,6 +212,7 @@ def allocate(plan):
             target = INLAND[2] if z["name"] == "台北" else INLAND[i % 2]
             m = next(v for v in maps if v["terrain"] == "land" and v["root"] == target)
         z["battle"] = layout(plan, z, m)
+        fit(z["battle"])
         project.check_battle(z)
     return project.check(plan)
 
