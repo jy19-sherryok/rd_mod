@@ -57,6 +57,11 @@ int main() {
     assert(!prefer_candidate(Rank::OwnSEAD,Rank::OwnProjectile,true,true,false));
     assert(prefer_candidate(Rank::OwnProjectile,Rank::OwnSEAD,true,false,true));
     assert(!prefer_candidate(Rank::Unit,Rank::Unit,true,true,false));
+    assert(distribute(true,false,1.,100.));
+    assert(!distribute(false,true,100.,1.));
+    assert(distribute(true,true,100.,1.));
+    assert(!distribute(true,true,100.,100.));
+    assert(distribute(false,false,100.,1.));
     const Rank order[]={priority(Kind::SEAD,true),priority(Kind::ATGM,true),
         priority(Kind::Other,false,true),priority(Kind::Other,false,false,true),
         priority(Kind::Other,false),priority(Kind::SEAD,false)};

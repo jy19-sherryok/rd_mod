@@ -66,7 +66,8 @@ static void test_panel_tags(){
         const bool replacement=row.guid==hj::ammo_guid || row.guid==hj::top_ammo_guid ||
             row.guid==hj::hj8_ammo_guid || row.guid==hj::hj8_top_ammo_guid;
         const bool link=guided || air || patrol || impact;
-        const bool tgs=guided || air || patrol || replacement;
+        const bool tgs=guided || air || patrol || replacement ||
+            tags::has(row.tags,data::Tag::T_TGS);
         if(link&&tgs)++dual;
         else if(link)++link_only;
         else if(tgs)++tgs_only;
@@ -81,7 +82,12 @@ static void test_panel_tags(){
     }
     assert(dual+link_only+tgs_only==data::panel_traits.size());
     assert(dual==rd::datalink::data::profiles.size()+data::salvo_links.size()+loitering);
-    assert(tgs_only==4 && neither>0 && loitering>0);
+#ifdef RD_TIDES
+    assert(tgs_only>4 && std::size(data::assigned_hulls)==9 && std::size(data::shared_tgs)>0);
+#else
+    assert(tgs_only==4);
+#endif
+    assert(neither>0 && loitering>0);
 #ifdef RD_PCL_IMPACT
     assert(link_only==2);
 #endif

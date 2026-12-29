@@ -317,7 +317,10 @@ public:
         for(unsigned i=0;i<count;++i){
             void* ammo=at<void* (__thiscall*)(void*)>(0x629650)(cursors+i*0x70);
             if(!ammo || field<unsigned>(ammo)!=0x19b00ac)continue;
-            if(const auto* p=permission(ammo))mask|=p->mask;
+            if(const auto* p=permission(ammo)){
+                mask|=p->mask;
+                range=std::max(range,p->maximum);
+            }
             for(unsigned offset:{0x6cu,0x74u,0x7cu,0x84u,0x8cu})
                 range=std::max(range,field<float>(ammo,offset));
         }
@@ -325,7 +328,20 @@ public:
         const Claim me{self,index};
         if(fleet && mask)observe(viewer);
         bool occupied=fleet && mask && covered(best,me);
-        if(!occupied && rank==Rank::OwnSEAD)return best;
+        bool allocate=false;
+#ifdef RD_TIDES
+        const auto* desc=field<const unsigned char*>(source,0x28);
+        allocate=fleet && mask && desc && std::any_of(std::begin(data::assigned_hulls),
+            std::end(data::assigned_hulls),[&](const auto& key){return data::matches(desc+12,key);});
+#endif
+        if(!allocate && !occupied && rank==Rank::OwnSEAD)return best;
+        const auto distance=[&](const Float3& xyz){
+            const double x=xyz.x-here.x,y=xyz.y-here.y,z=xyz.z-here.z;
+            return x*x+y*y+z*z;
+        };
+        const auto* initial=rd::awacs::native::module(proposed,0x19a1184);
+        double nearest=initial?distance(field<Float3>(initial,0x30)):1.e30;
+        bool intercept=allocate && tags::target_kind(target_profile(proposed))!=Kind::Other;
         using Enemy=bool (__thiscall*)(const void*,const void*);
         using Visible=bool (__thiscall*)(void*,const void*);
         const auto try_target=[&](const Handle& h,bool projectile){
@@ -339,9 +355,10 @@ public:
                 if(!(mask&(1u<<unsigned(k))))return;
             }
             const auto candidate=ranked(u,self);
-            if(candidate>rank)return;
             const bool taken=fleet && projectile && covered(h.id,me);
-            if(!prefer_candidate(rank,candidate,fleet,occupied,taken))return;
+            if(intercept && projectile){
+                if(!distribute(occupied,taken,nearest,distance(xy)))return;
+            }else if(!prefer_candidate(rank,candidate,fleet,occupied,taken))return;
             const auto* team=rd::awacs::native::team(u);
             if(!team || !at<Enemy>(0xb7abf0)(team,viewer) || !at<Visible>(0xa737f0)(u,viewer))return;
             alignas(16) std::array<std::uint8_t,0x100> info{};
@@ -351,12 +368,17 @@ public:
             void* ready=at<void* (__thiscall*)(void*,void*,bool,bool)>(0xd8b6c0)(turret,info.data(),false,false);
             probing=false;
             at<void (__thiscall*)(void*)>(0xb4d700)(info.data());
-            if(ready){rank=candidate;best=h.id;occupied=taken;}
+            if(ready){
+                rank=candidate;best=h.id;occupied=taken;
+                nearest=distance(xy);
+                intercept=allocate && projectile;
+            }
         };
         if(mask)for(const auto& h:incoming_){
             try_target(h,true);
-            if(rank==Rank::OwnSEAD && !occupied)break;
+            if(!allocate && rank==Rank::OwnSEAD && !occupied)break;
         }
+        if(intercept)return best;
         if(rank>Rank::Helicopter)for(const auto& h:air_){
             try_target(h,false);
             if(rank<=Rank::Helicopter)break;

@@ -21,6 +21,11 @@ inline bool prefer_candidate(Rank rank,Rank next,bool fleet,bool occupied,bool t
     return fleet && occupied && !taken &&
         (next==Rank::OwnSEAD || next==Rank::OwnProjectile || next==Rank::Projectile);
 }
+// With no free threat left, do not keep a stale reservation in preference
+// to a closer legal projectile. Equal distances preserve the native choice.
+inline bool distribute(bool busy,bool taken,double current,double next){
+    return busy!=taken ? !taken : next<current;
+}
 inline bool in_range(double dx,double dy,double minimum,double maximum) {
     const double d2=dx*dx+dy*dy;
     return d2>=minimum*minimum && d2<=maximum*maximum;

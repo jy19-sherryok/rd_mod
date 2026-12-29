@@ -5,6 +5,7 @@
 #include "native_targeting.h"
 #ifdef RD_WEAPON_TARGETS
 #include "air_atgm_data.h"
+#include "../weapon_targets/tag_index.h"
 #endif
 #include <map>
 
@@ -73,6 +74,22 @@ inline bool hj8_ammunition(const void* ammo) {
         || !std::memcmp(static_cast<const std::uint8_t*>(ammo)+0xc,data::hj8_top_ammo_guid.data(),16));
 }
 inline const char* label(bool hj8) { return hj8 ? "hj8" : "hj9"; }
+#ifdef RD_TIDES
+inline bool terminal_search(void* guided) {
+    namespace wt=rd::weapon_targets;
+    auto* ammo=field<void*>(guided,0x14);
+    if(!ammo || field<unsigned>(ammo)!=0x19b00ac)return false;
+    const auto* row=wt::tags::find(wt::data::ammo,field<wt::data::Guid>(ammo,12));
+    if(!row)return false;
+    if(wt::tags::has(row->tags,wt::data::Tag::T_TGS))return true;
+    for(const auto& pair:wt::data::shared_tgs)if(row->guid==pair.ammo) {
+        auto* launcher=targeting::resolve(field<unsigned>(guided,0x18));
+        auto* desc=launcher?field<const unsigned char*>(launcher,0x28):nullptr;
+        if(desc && wt::data::matches(desc+12,pair.unit))return true;
+    }
+    return false;
+}
+#endif
 struct Record {
     void* guided=nullptr;
     unsigned entity=~0u;
@@ -87,6 +104,7 @@ struct Record {
     const void* viewer=nullptr;
     unsigned active_mode=0;
     bool guidance_lost=false;
+    bool native_flight=false;
 };
 class Manager {
     std::map<void*,Record> records_;
@@ -109,8 +127,14 @@ public:
     // only our cloned ammunition; no guesses based on shared missile meshes.
     void remember(void* guided) {
         unsigned tick=0;
-        if (!clock(tick) || !guided || field<unsigned>(guided)!=0x19b9e40
-            || !ammunition(field<void*>(guided,0x14))) return;
+        if (!clock(tick) || !guided || field<unsigned>(guided)!=0x19b9e40) return;
+        const bool custom=ammunition(field<void*>(guided,0x14));
+#ifdef RD_TIDES
+        const bool terminal=terminal_search(guided);
+#else
+        const bool terminal=false;
+#endif
+        if(!custom && !terminal)return;
         const bool hj8=hj8_ammunition(field<void*>(guided,0x14));
         const auto reject=[&](const char* reason){
             if(log)log("mp-event: tick=%u guided %s reject=%s",tick,label(hj8),reason);
@@ -126,23 +150,25 @@ public:
         const auto speed=field<float>(movement,0x1d8)/kUnitsPerMetre;
         if (!finite(start)||!finite(target)||!std::isfinite(maximum)||maximum<=0
             ||!std::isfinite(acceleration)||acceleration<0||!std::isfinite(speed)||speed<0) return reject("motion");
-        if(log)log("mp-event: tick=%u guided %s accepted=1",tick,label(hj8));
+        if(log && custom)log("mp-event: tick=%u guided %s accepted=1",tick,label(hj8));
         Record r;
+        r.native_flight=!custom;
         r.guided=guided; r.entity=field<unsigned>(guided,8);
         r.active_mode=field<unsigned>(movement,0x160)<=1 ? field<unsigned>(movement,0x160) : 0;
         r.hj8=hj8_ammunition(field<void*>(guided,0x14));
-        r.flight=launch(start,target,speed,maximum,acceleration,r.hj8 ? hj8_config() : Config{});
+        if(custom)r.flight=launch(start,target,speed,maximum,acceleration,r.hj8 ? hj8_config() : Config{});
         void* missile=targeting::resolve(r.entity);
         r.viewer=targeting::team(missile);
         r.seeker.target=field<unsigned>(guided,0x1c);
         void* original_target=targeting::resolve(r.seeker.target);
-        r.seeker.enabled=!scv_round(field<void*>(guided,0x14)) && !air_round(field<void*>(guided,0x14))
+        r.seeker.enabled=!scv_round(field<void*>(guided,0x14)) && (terminal || !air_round(field<void*>(guided,0x14)))
             && r.viewer && original_target && field<unsigned>(original_target)==0x199440c;
         r.seeker.identity=reinterpret_cast<std::uintptr_t>(original_target);
         r.seeker.last_seen=target;
         TargetCandidate first;
         if(r.seeker.enabled && targeting::observe(r.seeker.target,r.viewer,first)) track_visible(r.seeker,first);
         records_[movement]=r;
+        if(!custom)return;
         if(log) log("%s: launch missile=%08x source=%08x target=%08x range=%.3f mode=%s speed=%.3f max=%.3f accel=%.3f climb_s=%.2f height_agl=%.1f dive=%s retarget=%u",
             label(r.hj8),r.entity,field<unsigned>(guided,0x18),field<unsigned>(guided,0x1c),horizontal(start,target),
             name(r.flight.phase),speed,maximum,acceleration,r.flight.config.climb_seconds,r.flight.config.height,
@@ -175,7 +201,7 @@ public:
             label(r.hj8),r.entity,r.seeker.target,reason,r.seeker.spent?1u:0u);
     }
     void retarget(Record& r,void* movement) {
-        if(!r.seeker.enabled || !ammunition(field<void*>(r.guided,0x14))) return;
+        if(!r.seeker.enabled) return;
         const unsigned mode=field<unsigned>(movement,0x160);
         if((mode!=0 && mode!=1 && mode!=5) || field<unsigned char>(r.guided,0x4c)) return;
         TargetCandidate current;
@@ -245,7 +271,7 @@ public:
         void* movement=field<void*>(guided,0xa8);
         Record* r=find(movement);
         if(r && r->guided==guided && !scv_round(field<void*>(guided,0x14))) retarget(*r,movement);
-        if(!r || r->guided!=guided || field<unsigned>(movement,0x160)>1)
+        if(!r || r->guided!=guided || r->native_flight || field<unsigned>(movement,0x160)>1)
             return at<Original>(0xCED210)(guided);
         void* position=field<void*>(guided,0xb0);
         if(!prepare(*r,metres(field<Float3>(position,0x30))))
@@ -330,7 +356,7 @@ public:
     // rest of CF2BA0 still publishes retail type-3/mask-7 movement/rotation.
     bool motion(void* movement) {
         Record* r=find(movement);
-        if(!r || field<unsigned>(movement,0x160)>1) return false;
+        if(!r || r->native_flight || field<unsigned>(movement,0x160)>1) return false;
         const auto start=metres(field<Float3>(movement,0x4c));
         if(!prepare(*r,start)) return false;
         const auto phase=r->flight.phase;
