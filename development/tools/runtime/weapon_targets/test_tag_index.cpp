@@ -105,6 +105,9 @@ static void test_squad_and_aura(){
     rd::fpv::ControlCircle<Float3> circle;
     const Float3 origin{1000,2000,10},far{270000,2000,9000};
     assert(!circle.outside(far));
+    const auto speed=rd::fpv::helicopter_speed(150);
+    const double inset=4.*rd::smoke::native::kUnitsPerMetre;
+    assert(circle.recover(far,inset,speed,.2).x==far.x);
     circle.centre=origin;
     circle.radius=data::control_radius_m*rd::smoke::native::kUnitsPerMetre;
     assert(std::abs(circle.radius-260000)<1e-6);
@@ -116,8 +119,23 @@ static void test_squad_and_aura(){
     assert(circle.constrain(rim,origin).x==origin.x && !circle.stop_requested);
     circle.centre.x-=1;
     assert(circle.outside(rim) && circle.constrain(rim,origin).x==rim.x);
+    const auto recovered=circle.recover(rim,inset,speed,.2);
+    assert(!circle.outside(recovered) && recovered.z==rim.z && recovered.x<rim.x);
+    assert(!circle.stop_requested && circle.recover(recovered,inset,speed,.2).x==recovered.x);
     circle.centre.x+=2;
     assert(!circle.outside(rim));
+    assert(circle.recover(rim,inset,speed,.2).x==rim.x);
+    circle.centre.x-=8000;
+    assert(circle.recover(rim,inset,speed,0).x==rim.x);
+    auto moving=rim;
+    for(int i=0;i<100;++i) {
+        circle.centre.x-=100;
+        const auto last=moving;
+        moving=circle.recover(moving,inset,speed,.2);
+        assert(last.x>=moving.x && last.x-moving.x<=speed*.2 && moving.z==rim.z);
+        if (i>=5) assert(!circle.outside(moving));
+    }
+    assert(circle.constrain(moving,origin).x==origin.x && !circle.stop_requested);
     circle.centre=origin;
     for(int i=0;i<360;++i){
         const Float3 next{float(1000+300000*std::cos(i)),float(2000+300000*std::sin(i)),0};

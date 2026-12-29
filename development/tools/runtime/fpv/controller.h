@@ -40,7 +40,7 @@ struct Unit {
     bool moving = false;
     bool panicked = false;
     bool vehicle = false;
-    bool suspended() const { return operator_suspended(vehicle,moving,panicked); }
+    bool suspended() const { return panicked; }
 };
 enum class Warhead { HE5, HEAT10 };
 enum class End { Impact, Destroyed, RangeExhausted, LinkLost };

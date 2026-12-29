@@ -108,6 +108,8 @@ struct Flight {
     rd::fpv::LaunchPhase ascent{data::launch_seconds};
     Float3 launch_origin{}, launch_position{};
     ControlCircle<Float3> control{};
+    bool returning = false;
+    Float3 return_position{};
     void cancel_attack() {
         impacts.clear();payload_committed=false;diving=false;point_target=false;
         target=~0u;contact_tick=~0u;dive_velocity={};
@@ -236,18 +238,6 @@ inline bool target_position(unsigned entity,Float3& position,const void* owner,b
     position=field<Float3>(location,0x30);
     return std::isfinite(position.x) && std::isfinite(position.y) && std::isfinite(position.z);
 }
-inline bool operator_vehicle(const UnitPose& source) {
-#ifdef RD_WEAPON_TARGETS
-    if (source.descriptor) {
-        const auto* key=static_cast<const unsigned char*>(source.descriptor)+0xc;
-        for (const auto& guid:rd::weapon_targets::data::fpv_vehicle_units)
-            if (rd::weapon_targets::data::matches(key,guid)) return true;
-    }
-#else
-    (void)source;
-#endif
-    return false;
-}
 inline bool inventory_enabled(const UnitPose& source) {
     void* unit=source.unit;
     void* wm=module(unit,0x19bf3a8);
@@ -305,7 +295,7 @@ public:
         for (const auto& entry:flights_) {
             const auto& f=entry.second;
             if (f.terminating || !f.position_identity ||
-                (!f.diving && !f.ascent.active && !(f.control.radius && f.suspended))) continue;
+                (!f.diving && !f.returning && !f.ascent.active && !(f.control.radius && f.suspended))) continue;
             UnitPose drone;
             if (!resolve_tracked(f.entity,drone) || drone.unit!=f.drone_identity ||
                 module(drone.unit,0x19a1184)!=f.position_identity ||
@@ -324,7 +314,7 @@ public:
         for (const auto& entry:flights_) {
             const auto& f=entry.second;
             if (f.terminating) continue;
-            const bool locked=f.ascent.active || f.suspended || f.control.stop_requested;
+            const bool locked=f.ascent.active || f.suspended || f.returning || f.control.stop_requested;
             if (!locked && !f.control.radius)continue;
             UnitPose drone;
             if (!resolve_tracked(f.entity,drone) || drone.unit!=f.drone_identity) continue;
@@ -363,7 +353,7 @@ public:
             if (!valid && f.point_target) {
                 target=f.target; goal=f.point_position; point=true; valid=true;
             }
-            if (!valid || f.impacts.size()>=8 || f.control.outside(goal) ||
+            if (!valid || f.returning || f.impacts.size()>=8 || f.control.outside(goal) ||
                 f.control.outside(drone.position) || f.control.stop_requested) return;
             NativeImpact impact;
             impact.engine=engine;
@@ -420,8 +410,9 @@ public:
             // the ground-unit pose resolver's nonzero horizontal heading.
             if (f.terminating || f.position_identity!=position || field<unsigned>(position,8)!=f.entity) continue;
             // All native Position setters converge on B53E90. Own the full
-            // trajectory only during climb/dive; otherwise leave helicopter
+            // trajectory during climb, recovery and dive. Otherwise leave helicopter
             // terrain planning and horizontal physics intact.
+            if (f.returning)return f.return_position;
             if (f.control.radius && f.suspended)return f.hover_position;
             if (f.ascent.active) return f.launch_position;
             if (f.diving) return f.dive_position;
@@ -451,7 +442,7 @@ public:
             return item.second.source==p.entity && item.second.source_identity==p.unit;
         });
         return {rounds, rounds && inventory_enabled(p) && active<capacity && !blocked
-            && !operator_suspended(operator_vehicle(p),moving(p.unit),panicked(p.unit))
+            && !panicked(p.unit)
             && !(electromagnetic_blocked && electromagnetic_blocked(p)), true,
             stock_capacity(p.unit,native::inventory_slot(p))};
     }
@@ -559,18 +550,23 @@ public:
                 ++it; continue;
             }
             f.control.centre=source.position;
-            if(f.control.outside(drone.position)) {
-                f.cancel_attack();f.terminating=true;
-                kill(f.entity);
-                if(log_)log_("fpv: outside operator radius source=%08x drone=%08x tick=%u; pending payload discarded",f.source,f.entity,tick);
-                ++it;continue;
+            const bool outside=f.control.outside(drone.position);
+            if (outside!=f.returning) {
+                // Discard the old attack and outward order once. A moving circle
+                // does not destroy the carrier or create a new one.
+                f.return_position=drone.position;
+                f.returning=outside;
+                f.control.stop_requested=true;
+                if(log_)log_("fpv: circle %s source=%08x drone=%08x tick=%u distance_m=%.3f",
+                    outside?"return":"restored",f.source,f.entity,tick,
+                    std::hypot(double(drone.position.x)-source.position.x,double(drone.position.y)-source.position.y)/kUnitsPerMetre);
             }
             if(f.control.stop_requested) {
                 f.cancel_attack();
                 stop_company(f.company);
                 f.control.stop_requested=false;
             }
-            const bool paused=operator_suspended(operator_vehicle(source),moving(source.unit),panic);
+            const bool paused=panic;
             const bool resumed=f.suspended && !paused;
             if (paused && !f.suspended) {
                 f.hover_position=drone.position;
@@ -591,7 +587,7 @@ public:
                 f.distance_m += distance;
                 // Use the native helicopter movement state. Position sync and
                 // hover bob must not turn hovering into full-rate consumption.
-                f.fuel_seconds += elapsed*0.2*((moving(drone.unit) || (!paused && (f.diving || f.ascent.active))) ? 1.0 : 0.5);
+                f.fuel_seconds += elapsed*0.2*((f.returning || moving(drone.unit) || (!paused && (f.diving || f.ascent.active))) ? 1.0 : 0.5);
                 f.previous=drone.position; f.last_tick=tick;
                 const bool light=light_drone(drone);
                 publish_fuel(drone.unit,f.fuel_seconds,endurance(light));
@@ -601,12 +597,28 @@ public:
                     kill(f.entity); f.terminating=true;
                     ++it; continue;
                 }
+                if (f.returning) {
+                    f.return_position=f.control.recover(drone.position,4.*kUnitsPerMetre,
+                        helicopter_speed(cruise_speed(light)),elapsed*0.2);
+                    Float3 ground=f.return_position;
+                    if (project_ground(ground)) f.return_position.z=std::max(f.return_position.z,
+                        ground.z+static_cast<float>(0.5*kUnitsPerMetre));
+                    if (paused) f.hover_position=f.return_position;
+                    if (f.ascent.active) {
+                        f.launch_origin.x=f.launch_position.x=f.return_position.x;
+                        f.launch_origin.y=f.launch_position.y=f.return_position.y;
+                    }
+                    set_position(drone.unit,f.return_position);
+                    if (link_visible(source)) links_.push_back({f.source,f.entity,link_color(source),
+                        source.position,f.return_position,tick});
+                    ++it; continue;
+                }
                 if (paused) {
                     // Clear queued orders. Limited flights hold their sampled
                     // position while the operator moves independently.
                     stop_company(f.company);
                     if (f.control.radius) {
-                        // The circle follows the squad. Never drag the paused FPV along with it.
+                        // Hold while panicked unless the moving circle requires recovery.
                         set_position(drone.unit,f.hover_position);
                     } else if (f.ascent.active) set_position(drone.unit,f.launch_position);
                     if (f.diving && !f.control.radius) {

@@ -282,12 +282,14 @@ void test_swept_collision() {
     assert(e.hits == 1 && e.consumes == 1); // End point misses; swept path crosses the target.
     assert(!c.has_flights());
 }
-void test_mobile_operator() {
+void test_mobile_operator(bool vehicle) {
     Controller c(instant_config()); FakeEngine e; c.begin_battle(1);
     auto& source=e.units.at(key(1));
     source.moving=true;
+    source.vehicle=vehicle;
+    source.panicked=true;
     assert(c.launch(key(1),0,e)==Result::InvalidSource);
-    source.vehicle=true;
+    source.panicked=false;
     const auto drone=launch(c,e);
     assert(c.order(drone,Order::Move,{100,20,87},{},e)==Result::Accepted);
     source.position.x-=2;
@@ -313,7 +315,7 @@ void test_link_loss_and_miss() {
             assert(e.removals==1 && !e.units.at(d).alive);
         } else {
             assert(e.removals==0 && e.units.at(d).alive && distance(before,e.units.at(d).position)==0);
-            if (reason<2) assert(c.order(d,Order::Move,{100,20,87},{},e)==Result::InvalidOrder);
+            if (reason==1) assert(c.order(d,Order::Move,{100,20,87},{},e)==Result::InvalidOrder);
             e.units.at(key(1)).moving=false; e.units.at(key(1)).panicked=false;
             assert(c.order(d,Order::Move,{100,20,87},{},e)==Result::Accepted);
             c.pump(600,e);
@@ -363,8 +365,10 @@ void test_locked_ascent() {
     c.pump(200,e); // Paused simulation must not advance the climb.
     assert(std::abs(e.units.at(drone).position.z-36.4)<1e-6);
     e.units.at(key(1)).moving=true; c.pump(600,e);
-    assert(std::abs(e.units.at(drone).position.z-36.4)<1e-6);
-    e.units.at(key(1)).moving=false; c.pump(800,e); c.pump(1400,e);
+    assert(std::abs(e.units.at(drone).position.z-69.4)<1e-6);
+    e.units.at(key(1)).panicked=true; c.pump(800,e);
+    assert(std::abs(e.units.at(drone).position.z-69.4)<1e-6);
+    e.units.at(key(1)).panicked=false; c.pump(1200,e);
     assert(distance(e.units.at(drone).position,{10,20,87})<1e-6);
     c.pump(1600,e); // Climb-time input was rejected, never queued.
     assert(distance(e.units.at(drone).position,{10,20,87})<1e-6);
@@ -395,6 +399,7 @@ int main() {
     for (bool armored : {false,true})
         for (auto terminal : {Config::Terminal::FixedHeight,Config::Terminal::Dive}) test_impact(armored,terminal);
     test_target_visibility_and_move(); test_range_and_failures(); test_identity_and_battle();
-    test_swept_collision(); test_mobile_operator(); test_link_loss_and_miss(); test_hover_endurance(); test_locked_ascent(); test_render_endpoints(); test_native_motion();
+    test_mobile_operator(false); test_mobile_operator(true);
+    test_swept_collision(); test_link_loss_and_miss(); test_hover_endurance(); test_locked_ascent(); test_render_endpoints(); test_native_motion();
     std::cout << "FPV lifecycle, orders, collision, range and inventory tests passed\n";
 }
