@@ -12,13 +12,13 @@ function battleButton(z, links) {
 
 async function openBattle(z) {
   const dialog = $("battle");
-  const { maps, defaults, exits } = await request("battle-maps", {
+  const { maps, defaults, exits, entryDistance } = await request("battle-maps", {
     zones: doc.zones.map(({ id, name, terrain }) => ({ id, name, terrain })), links: doc.links, zone: z.id,
   });
   const stock = defaults[z.id];
   const names = dict("zones"), routes = Object.keys(exits);
   const entry = (key) => "TO " + names[exits[key][1]];
-  const kindNames = { start: "入口出生点", ground: "地面增援", air: "空中走廊", sea: "海上走廊",
+  const kindNames = { start: "S 战略通路绑定点", ground: "陆 · 地面增援箭头", air: "空 · 空中增援箭头", sea: "海 · 海上增援箭头",
     alamo: "中央出生点 Alamo", command: "初始指挥单位", fob: "初始补给基地" };
   const symbols = { start: "S", ground: "陆", air: "空", sea: "海", alamo: "A", command: "指", fob: "补" };
   const sort = (m) => m.id === stock ? 0 : m.title ? 1 : m.terrain === z.terrain ? 2 : m.terrain === "other" ? 3 : 4;
@@ -33,7 +33,19 @@ async function openBattle(z) {
   const initial = JSON.stringify(b);
   const history = [], future = [];
   let selectedArea = "", selectedSpawn = "", tool = "pick", binding = "", vertices = [], zoom = 1, pan = [0, 0];
-  let drag, pending = false;
+  let drag, origin, projected, pending = false;
+  const inks = { ground:"#ffcc77", sea:"#57e2ee", air:"#e6d6ff" };
+  const arrow = (kind) => Object.hasOwn(inks,kind);
+  function tail(p) {
+    if (p.tail) return p.tail;
+    const a = p.angle*Math.PI/180;
+    const dir = [Math.cos(a),Math.sin(a)];
+    return byId.get(b.map).size.map((span,i)=>p.xy[i]-10000*entryDistance*dir[i]/span);
+  }
+  function bearing(p) {
+    const [dx,dy] = byId.get(b.map).size.map((span,i)=>(p.xy[i]-p.tail[i])*span);
+    p.angle = (Math.round(Math.atan2(dy,dx)*180/Math.PI)+360)%360;
+  }
   const area = () => b.areas.find((a) => a.id === selectedArea);
   const spawn = () => b.spawns.find((s) => s.id === selectedSpawn);
   const label = (a) => a.link ? entry(a.link) : a.name;
@@ -89,6 +101,8 @@ async function openBattle(z) {
     future.length = 0;
   }
   function resetTool(mode = "pick") {
+    origin = null;
+    projected = null;
     tool = mode;
     vertices = [];
     binding = "";
@@ -150,15 +164,35 @@ async function openBattle(z) {
       const yLabel = pairs(a.id).length && top > 24 ? top - 8 : v;
       html += `<polygon data-area="${a.id}" points="${coords(a.polygon)}" stroke="${color}" stroke-width="${active?3:1.7}"
         fill="${color}" fill-opacity="${active ? .26 : .15}"/>
+        <path data-border="${a.id}" d="M${coords(a.polygon)}Z" stroke="transparent" stroke-width="8" fill="none" pointer-events="stroke"/>
         <text class="bt-label" x="${u}" y="${yLabel}" fill="${color}">${esc(label(a))} +${a.points}</text>`;
       if (active && tool === "pick") a.polygon.forEach((p,i) => {
         const [cx,cy]=screen(p);
         html += `<circle data-vertex="${i}" cx="${cx}" cy="${cy}" r="4.5" stroke="#101d27" fill="${color}"/>`;
       });
     }
-    const priority = (p) => p.id === selectedSpawn ? 2 : ["start","alamo"].includes(p.kind) ? 1 : 0;
+    function route(kind, from, to, id) {
+      const [x1,y1]=screen(from), [x2,y2]=screen(to);
+      const turn=Math.atan2(y2-y1,x2-x1)*180/Math.PI;
+      const active = id && id===selectedSpawn;
+      const color = active ? "#fff" : inks[kind];
+      const segment = `x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"`;
+      return `<g ${id?'data-spawn="'+id+'"':'pointer-events="none"'} class="bt-arrow">
+        <title>${kindNames[kind]} · 圆点为生成端，尖端绑定控制区</title>
+        <line ${segment} stroke="#09171f" stroke-width="${active?6:4}"/>
+        <line ${segment} stroke="${color}" stroke-width="${active?3.5:2.3}" ${kind==="air"?'':'stroke-dasharray="7 3"'}/>
+        <line ${segment} stroke="transparent" stroke-width="9" data-part="body"/>
+        <circle data-part="tail" cx="${x1}" cy="${y1}" r="${active?10:8}" fill="#0c2432" stroke="${color}" stroke-width="2"/>
+        <text x="${x1}" y="${y1+3.5}" text-anchor="middle" font-size="10" fill="${color}">${symbols[kind]}</text>
+        <path data-part="head" d="M0 0L-16 -7L-13 0L-16 7Z" transform="translate(${x2} ${y2}) rotate(${turn})"
+          fill="${color}" stroke="#09171f" stroke-width="1"/>
+        <circle data-part="head" cx="${x2}" cy="${y2}" r="6" fill="transparent"/>
+        </g>`;
+    }
+    const priority = (p) => p.id === selectedSpawn ? 2 : ["start","alamo"].includes(p.kind) ? 1 : arrow(p.kind) ? -1 : 0;
     const order = cores();
     for (const p of [...b.spawns].sort((a,c) => priority(a) - priority(c))) {
+      if (arrow(p.kind)) { html += route(p.kind,tail(p),p.xy,p.id); continue; }
       const [u,v]=screen(p.xy);
       const central = p.kind === "alamo";
       const mark = central ? "A" + (order.indexOf(p)+1) : symbols[p.kind];
@@ -170,6 +204,13 @@ async function openBattle(z) {
         <path d="M10 -4L18 0L10 4Z" fill="${color}" transform="rotate(${p.angle}) translate(${central?3:0} 0)"/>
         <text y="4" text-anchor="middle" font-size="11" fill="${color}">${mark}</text></g>`;
     }
+    if (projected && !drag && selectedSpawn === projected.id) {
+      const [tx,ty] = screen(projected.tail), [hx,hy] = screen(projected.xy);
+      html += `<g pointer-events="none" stroke="#45ffab" stroke-width="2.5" fill="none">
+        <line x1="${tx}" y1="${ty}" x2="${hx}" y2="${hy}"/>
+        <circle cx="${tx}" cy="${ty}" r="12"/><circle cx="${hx}" cy="${hy}" r="5"/></g>`;
+    }
+    if (origin) html += route(type.value,origin,cursor || origin);
     if (vertices.length) {
       html += `<polyline points="${coords(cursor ? [...vertices,cursor] : vertices)}" fill="none"
         stroke="#ffd379" stroke-width="2.2" stroke-dasharray="5 3"/>`;
@@ -203,7 +244,11 @@ async function openBattle(z) {
         <div class="row">${action("spawn","＋ 出生点")}${action("removeArea","删除区域","","danger")}</div></div>`;
       if (s) {
         html += `<div class="card"><label>出生点类型<select id="bt-spawn-kind">${options(Object.entries(kindNames),s.kind)}</select></label>
-          <label>朝向（度）<input id="bt-angle" type="number" min="0" max="359" value="${s.angle}"></label>
+          ${arrow(s.kind) ? `<div class="meta">生成端　${tail(s).map(Math.round).join("，")}<br>到达端　${s.xy.map(Math.round).join("，")}<br>朝向　${s.angle}° · 拖动两端可修改</div>
+          ${s.kind==="ground" && s.tail ? action("snap","预览道路吸附","","full") : ""}
+          ${action("redraw","重画增援箭头","","full")}` :
+          `<label>朝向（度）<input id="bt-angle" type="number" min="0" max="359" value="${s.angle}"></label>
+          ${s.kind==="start"?'<p class="meta">S 将本区绑定到战略通路，决定开局部署区。购买单位从增援箭尾进入。</p>':""}`}
           ${action("removeSpawn","删除出生点","","danger full")}</div>`;
       }
       html += pairs(a.id).map((p) => action("chooseSpawn",kindNames[p.kind] + " · " + p.angle + "°", p.id,
@@ -217,7 +262,7 @@ async function openBattle(z) {
     html += `<h3>区域 ${b.areas.length} · 出生点 ${b.spawns.length} · 合计 +${b.areas.reduce((n,q)=>n+q.points,0)}</h3>`;
     html += b.areas.map((q) => action("choose",label(q) + "　+" + q.points + "　·　" + pairs(q.id).length + " 点",
       q.id, "list" + (a===q?" active":""))).join("");
-    html += `<p class="meta">左键选点，滚轮缩放，右键拖动平移。选中后拖动顶点或出生点。调整分值不会改变战略区块的每日收入。</p>
+    html += `<p class="meta">拖动区内空白处可移动整区及所有标记。拖箭尾改生成位置，拖箭尖改到达位置。右键平移视图，滚轮缩放。</p>
       <p class="meta">应用后请保存项目。重新导出战役时同步实战和预览。</p>`;
     panel.innerHTML = html;
   }
@@ -232,8 +277,9 @@ async function openBattle(z) {
       action("back","退一点") + action("pick","取消绘制") : "";
     svg.style.cursor = tool === "pick" ? "default" : "crosshair";
     hint(tool === "draw" ? (binding ? entry(binding)+" · " : "")+"依次点击轮廓，点首点或按 Enter 闭合。区域不能重叠。" :
+      (tool === "spawn" || tool === "redraw") && arrow(type.value) ? "从生成端向区内画箭头，可拖画或分两次点击。箭尾可在区外，箭尖必须在控制区内。" :
       tool === "spawn" ? "在" + (area()?label(area()):"已绘区域") + "内点击放置" + kindNames[type.value] + "。" :
-      "S 为方向入口，A1、A2 为中央防区的分配顺序。选中中央防区可调整顺序。");
+      "拖区内空白处整体移动。S 绑定战略通路，A1、A2 为中央顺位。增援从圆点向箭尖进入。");
   }
   function focus(a) {
     const width = (i) => Math.max(...a.polygon.map((p)=>p[i])) - Math.min(...a.polygon.map((p)=>p[i]));
@@ -272,6 +318,15 @@ async function openBattle(z) {
       case "chooseSpawn": selectedSpawn = val; resetTool(); break;
       case "locateCore": select(b.spawns.find((p)=>p.id===val).area,val); focus(area()); break;
       case "central": type.value="alamo"; resetTool("spawn"); break;
+      case "redraw": type.value=s.kind; resetTool("redraw"); break;
+      case "snap": {
+        resetTool();
+        const result = await request("battle-check",{battle:b,previewRoads:true});
+        projected = result.snapped[s.id];
+        refresh();
+        return hint(projected ? "绿圈表示导出时的道路生成端，绿线表示实际朝向。手绘位置保留。" :
+          "无需调整或附近没有合适道路，导出时保留手绘位置。");
+      }
       case "exit": {
         const existing = b.areas.find((q) => q.link === val);
         if (existing) {
@@ -328,7 +383,7 @@ async function openBattle(z) {
           if (!confirm("放弃这次未应用的战术图编辑？")) return;
         dialog.close(); return;
       case "apply":
-        if (vertices.length) throw Error("请先完成或取消正在绘制的区域");
+        if (vertices.length || origin) throw Error("请先完成或取消正在绘制的区域或箭头");
         await valid(b);
         remember();
         z.battle = b;
@@ -381,7 +436,9 @@ async function openBattle(z) {
           if (value==="alamo") list.push(s);
           renumber(list);
         }
-        s.kind=value; break;
+        if (!arrow(value)) { delete s.tail; delete s.crossScale; }
+        else if (!arrow(s.kind)) s.tail=tail(s);
+        s.kind=value; resetTool(); break;
       }
       case "bt-kind": if (tool !== "draw" && b.areas.length) resetTool("spawn"); break;
       default: return;
@@ -390,7 +447,7 @@ async function openBattle(z) {
   };
 
   function hit(e) {
-    return e.target.closest("[data-spawn],[data-area],[data-vertex],[data-corner]")?.dataset || {};
+    return e.target.closest("[data-spawn],[data-area],[data-vertex],[data-corner],[data-border]")?.dataset || {};
   }
   function inside([x,y], ring) {
     let result = false;
@@ -401,8 +458,21 @@ async function openBattle(z) {
     return result;
   }
   svg.oncontextmenu = (e)=>e.preventDefault();
+  const shift = (xy,dx,dy) => [xy[0]+dx,xy[1]+dy];
+  function placeArrow(to) {
+    const a = area() || b.areas.find((q)=>inside(to,q.polygon));
+    if (!a || !inside(to,a.polygon)) return hint("箭尖须落在目标区域内部，请重新指定尖端。",true);
+    if (Math.hypot(to[0]-origin[0],to[1]-origin[1])<1) return hint("请画出有长度的箭头。",true);
+    const s = tool==="redraw" ? {...spawn()} : {id:unique("s"),area:a.id,kind:type.value};
+    s.tail=origin; s.xy=to; bearing(s);
+    const next = tool==="redraw" ? b.spawns.map((p)=>p.id===s.id?s:p) : [...b.spawns,s];
+    safely(async()=>{
+      await valid({...b,spawns:next});
+      record(); b.spawns=next; select(a.id,s.id); refresh(); panel.scrollTop=0;
+    });
+  }
   svg.onpointerdown = (e) => {
-    if (pending) return;
+    if (pending || drag) return;
     const target = hit(e);
     const p = position(e);
     if (e.button !== 0 || (tool === "pick" && !Object.keys(target).length)) {
@@ -412,6 +482,12 @@ async function openBattle(z) {
       if (p.some((v)=>v<0 || v>10000)) return hint("请在底图范围内绘制。",true);
       vertices.push(p);
       return refresh();
+    } else if ((tool==="spawn" || tool==="redraw") && arrow(type.value)) {
+      if (origin) return placeArrow(p);
+      if (p.some((v)=>v<0 || v>10000)) return hint("请在底图上选择生成端，允许在区域外。",true);
+      origin=p; drag={drawing:true,x:e.clientX,y:e.clientY};
+      hint("将箭尖放在"+(area()?label(area()):"目标区域")+"内部。Esc 取消。");
+      draw(p);
     } else if (tool === "spawn") {
       const a = area() || b.areas.find((q)=>inside(p,q.polygon));
       if (!a || !inside(p,a.polygon)) return hint("出生点需要放在选中区域内。",true);
@@ -421,29 +497,53 @@ async function openBattle(z) {
       record();
       if (s.kind==="alamo") renumber([...cores(),s]);
       b.spawns.push(s); select(a.id,s.id); refresh(); panel.scrollTop=0; return;
-    } else if (target.area) {
-      select(target.area); refresh(); panel.scrollTop=0; return;
+    } else if (target.border) {
+      select(target.border); refresh(); panel.scrollTop=0; return;
     } else {
+      if (target.area) { select(target.area); panel.scrollTop=0; }
       if (target.spawn) select(b.spawns.find((s)=>s.id===target.spawn).area,target.spawn);
-      drag={before:structuredClone(b),vertex:target.vertex,pt:target.spawn,x:e.clientX,y:e.clientY};
+      drag={before:structuredClone(b),vertex:target.vertex,pt:target.spawn,part:e.target.dataset.part,
+        region:target.area,from:p,x:e.clientX,y:e.clientY};
       refresh();
     }
     svg.setPointerCapture(e.pointerId);
   };
   svg.onpointermove = (e) => {
-    if (!drag) { if (vertices.length) draw(position(e)); return; }
+    if (!drag) { if (!pending && (vertices.length || origin)) draw(position(e)); return; }
     const x=e.clientX-drag.x, y=e.clientY-drag.y;
     if (drag.scroll) pan=[drag.pan[0]+x,drag.pan[1]+y];
+    else if (drag.drawing) return draw(position(e));
     else if (drag.moved || Math.hypot(x,y)>3) {
       drag.moved=true;
       const p=position(e);
-      if (drag.pt) spawn().xy=p;
-      else area().polygon[Number(drag.vertex)]=p;
+      const move = (xy) => shift(xy,p[0]-drag.from[0],p[1]-drag.from[1]);
+      if (drag.region) {
+        const old = drag.before.areas.find((a)=>a.id===drag.region);
+        area().polygon=old.polygon.map(move);
+        b.spawns.forEach((s,i)=>{
+          if (s.area!==drag.region) return;
+          const src=drag.before.spawns[i];
+          s.xy=move(src.xy);
+          if (src.tail) s.tail=move(src.tail);
+        });
+      } else if (drag.pt) {
+        const s=spawn(), old=drag.before.spawns.find((q)=>q.id===drag.pt);
+        if (arrow(s.kind)) {
+          s.tail=drag.part==="head"?tail(old):move(tail(old));
+          s.xy=drag.part==="tail"?old.xy:move(old.xy);
+          bearing(s);
+        } else s.xy=move(old.xy);
+      } else area().polygon[Number(drag.vertex)]=p;
     }
     draw();
   };
-  svg.onpointerup = () => {
+  svg.onpointerup = (e) => {
+    if (drag && !drag.scroll && !drag.drawing) svg.onpointermove(e);
     const previous=drag; drag=null;
+    if (previous?.drawing) {
+      if (Math.hypot(e.clientX-previous.x,e.clientY-previous.y)>3) placeArrow(position(e));
+      return;
+    }
     if (!previous || previous.scroll || !previous.moved) return;
     safely(async()=>{
       try { await valid(b); }
@@ -453,10 +553,12 @@ async function openBattle(z) {
   };
   svg.onpointercancel = () => {
     if (drag?.before) b=drag.before;
+    if (drag?.drawing) origin=null;
     drag=null; refresh();
   };
   svg.onwheel = (e) => {
     e.preventDefault();
+    if (drag) return;
     const rect = svg.getBoundingClientRect();
     scale(Math.exp(-e.deltaY*.0018), e.clientX-rect.left-rect.width/2, e.clientY-rect.top-rect.height/2);
   };

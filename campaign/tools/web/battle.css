@@ -138,6 +138,18 @@
 #bt-canvas [data-vertex], #bt-canvas [data-spawn] {
   cursor: move;
 }
+#bt-canvas [data-area] {
+  cursor: grab;
+}
+#bt-canvas [data-area]:active {
+  cursor: grabbing;
+}
+#bt-canvas [data-border] {
+  cursor: pointer;
+}
+#bt-canvas[style*="crosshair"] * {
+  cursor: crosshair;
+}
 #bt-draw {
   position: absolute;
   bottom: 12px;

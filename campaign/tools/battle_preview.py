@@ -16,6 +16,7 @@ from PIL import Image, ImageDraw, ImageFont
 import business as ub
 from opening import engine_xy
 import project
+import entry_roads
 import shop_art
 import tactical as t
 import terrain
@@ -62,6 +63,7 @@ def callsign(index):
 def layout(plan, z, scene):
     battle = z["battle"]
     cores = project.alamo_priorities(battle)
+    spawns = entry_roads.exported(battle)
     size = t.dimensions(t.maps()[battle["map"]]["root"])
     w, h = SIZE, SIZE if size[0] == size[1] else 952
     left, top = (SIZE - w) // 2, (SIZE - h) // 2
@@ -108,6 +110,18 @@ def layout(plan, z, scene):
         arrows = tuple(
             k for k in ("air", "ground", "sea") if k in kinds and spec["link"]
         )
+        # Retain the original caption-aware placement on untouched maps.
+        # Edited entries, including local entrances without a Link, have
+        # individual directions and lengths in the editor.
+        entries = [s for s in spawns if s["area"] == spec["id"] and s["kind"] in CORRIDORS]
+        if any("tail" in s for s in entries):
+            def route(s):
+                head = [v * span / 10000 for v, span in zip(s["xy"], size)]
+                tail = s.get("tail")
+                if tail is None:
+                    tail = t.entry_tail(dict(Position=head, Rotation=math.radians(s["angle"])), size)
+                return s["kind"], pixel([v * span / 10000 for v, span in zip(tail, size)]), pixel(head)
+            arrows = tuple(map(route, entries))
         angle = next(
             (
                 s["angle"]
@@ -124,7 +138,7 @@ def layout(plan, z, scene):
     db = scene.ndf
     expected = [{} for _ in zones]
     shapes = [project.sh.Polygon(spec["polygon"]) for spec in battle["areas"]]
-    for ref in db.read(0)[0]["GameDesignItemList"]:
+    for j, ref in enumerate(db.read(0)[0]["GameDesignItemList"]):
         item = db.read(ref["ref"])[0]
         idx = item["AddOn"]["ref"]
         kind = db.cls(idx).removeprefix("TGameDesignAddOn_")
@@ -143,6 +157,11 @@ def layout(plan, z, scene):
             target["GeneratedCommandPoints"] = value["Points"]
         elif t.SPAWNS.get(kind) in CORRIDORS:
             target[CORRIDORS[t.SPAWNS[kind]]] = True
+            spawn = spawns[j]
+            assert spawn["kind"] == t.SPAWNS[kind]
+            if "tail" in spawn:
+                assert math.dist(t.entry_tail(item, size), spawn["tail"]) < 0.01
+                assert math.dist(pos.coords[0], spawn["xy"]) < 0.01
     for row, actual in zip(zones, expected):
         assert actual == {
             k: v
@@ -259,6 +278,40 @@ def corridors(pen, ring, center, kinds, angle, excluded):
                 break
 
 
+def drawn_corridor(pen, kind, tail, tip, reserved):
+    """Keep the edited line of approach. Clip only the visual, never the spawn."""
+    path = project.sh.LineString([tail, tip])
+    if path.length < 1:
+        return
+    visible = path.intersection(project.sh.box(4, 4, SIZE-4, SIZE-4)).difference(reserved)
+    for segment in project.sh.get_parts(visible):
+        if segment.length < 8:
+            continue
+        a, b = sorted(path.project(project.sh.Point(p)) for p in (segment.coords[0],segment.coords[-1]))
+        x, y = tip
+        dx, dy = (x-tail[0])/path.length, (y-tail[1])/path.length
+
+        def at(distance, side=0):
+            return (tail[0]+distance*dx-side*dy, tail[1]+distance*dy+side*dx)
+
+        head = min(12, (b-a)*.4)
+        if kind == "air":
+            pen.line([at(a), at(b-head*.6)], "white", 4)
+        else:
+            for d in range(round(a), round(b-head*.6), 12):
+                pen.line([at(d), at(min(d+7, b-head*.6))], "white", 5)
+        pen.polygon([at(b), at(b-head,-head/2), at(b-head,head/2)], "white")
+        if b-a >= 45:
+            word = dict(air="Air", sea="Sea", ground="Land")[kind]
+            face = font("bombard", 16)
+            for offset in (-15, 15):
+                pos = at((a+b)/2, offset)
+                box = project.sh.box(*pen.textbbox(pos, word, font=face, anchor="mm"))
+                if reserved.disjoint(box) and project.sh.box(0, 0, SIZE, SIZE).covers(box):
+                    pen.text(pos, word, fill="white", font=face, anchor="mm")
+                    break
+
+
 def render(uid, layout):
     from battle_surface import overview
 
@@ -272,7 +325,10 @@ def render(uid, layout):
         pen.polygon(ring, fill=(216, 202, 196, 80))
         pen.line(ring + ring[:1], fill=(250, 238, 230, 186), width=3, joint="curve")
     for ring, center, _, _, kinds, angle in drawing:
-        if kinds:
+        if kinds and isinstance(kinds[0], tuple):
+            for kind, start, end in kinds:
+                drawn_corridor(pen, kind, start, end, reserved)
+        elif kinds:
             corridors(pen, ring, center, kinds, angle, reserved)
     for (_, (x, y), title, points, _, _), (face, box) in zip(drawing, labels):
         if points:

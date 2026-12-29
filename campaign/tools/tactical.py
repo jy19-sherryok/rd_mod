@@ -3,6 +3,7 @@
 from functools import lru_cache
 from io import BytesIO
 import mmap
+import math
 import struct
 from uuid import UUID
 import zlib
@@ -11,10 +12,29 @@ from PIL import Image
 
 from business import BASE, GAME, MENU, OLD, PC, TARGET, TIER, Edat, dictionary, editor
 from opening import sector_slots
-from project import sh
+from project import CORRIDORS, sh
 from scenario_io import Scenario, read_areas
 
 SOURCE = PC / "48574"
+# TModernWarfareTunableConstante.DistanceRenfortProjete_Multi in
+# gfx/gdconstanteoriginal.ndfbin, shared by all three native entry types.
+ENTRY_DISTANCE = 260150.0
+
+
+def entry_tail(item, size):
+    angle = item.get("Rotation", 0)
+    scale = item.get("Scale")
+    length = ENTRY_DISTANCE * (scale[0] if scale and any(scale) else 1)
+    return [(v - length * d) * 10000 / span for v, d, span in
+            zip(item["Position"], (math.cos(angle), math.sin(angle)), size)]
+
+
+def entry_transform(spawn, size):
+    dx, dy = ((v - start) * span / 10000 for v, start, span in
+              zip(spawn["xy"], spawn["tail"], size, strict=True))
+    return math.atan2(dy, dx), math.hypot(dx, dy) / ENTRY_DISTANCE
+
+
 OVERLAY = TARGET / TIER
 COASTS = {
     "Tamsui Estuary": "淡水河口",
@@ -165,7 +185,8 @@ def catalog(zones):
     except ValueError:
         # New strategic sectors may exceed the current build's stock slots.
         pass
-    return dict(maps=list(maps().values()), defaults=defaults)
+    return dict(maps=[dict(m, size=dimensions(m["root"])) for m in maps().values()],
+                defaults=defaults, entryDistance=ENTRY_DISTANCE)
 
 
 @lru_cache(maxsize=12)
@@ -245,6 +266,10 @@ def layout(uid):
                            xy=pos, angle=round(item.get("Rotation", 0) * 180 / 3.141592653589793) % 360))
         if road == "Alamo":
             spawns[-1]["alamoPriority"] = props.get("AlamoPriority", 0)
+        elif SPAWNS[kind] in CORRIDORS:
+            spawns[-1]["tail"] = [round(v, 5) for v in entry_tail(item, size)]
+            if item.get("Scale"):
+                spawns[-1]["crossScale"] = item["Scale"][1:]
     # Stable scene order resolves retail ties (e.g. BP_7). The screenshot
     # enumerates by area instead, so never leave equal priorities on export.
     cores = [s for s in spawns if s["kind"] == "alamo"]

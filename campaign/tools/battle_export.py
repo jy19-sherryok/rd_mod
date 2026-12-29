@@ -15,6 +15,7 @@ import tactical as t
 import project
 import opening
 import battle_preview
+import entry_roads
 from spatial import encode_triangles
 from formats import replace_sections
 from scenario_io import read_areas, Scenario
@@ -235,6 +236,7 @@ def design(plan, z, m):
     battle = z["battle"]
     project.check_battle(z)
     cores = project.alamo_priorities(battle)
+    spawns = entry_roads.exported(battle)
     root = m["root"]
     source = t.scenario(m["path"])
     # CN_1 supplies both kinds of start and the optional AlamoPriority field.
@@ -267,7 +269,7 @@ def design(plan, z, m):
         return [*point, sample(root, point)[0]]
 
     items = []
-    for s in battle["spawns"]:
+    for s in spawns:
         extra = {}
         kind = kinds.get(s["kind"], "TacticalStartingPoint")
         if s["kind"] in ("start", "alamo"):
@@ -306,11 +308,15 @@ def design(plan, z, m):
         {"GameDesignItemList": (17, [b.ref(i + 1, template.cls(1)) for i in range(len(items))])},
     )
     for i, (kind, pos, angle, _) in enumerate(items):
+        transform = dict(Rotation=(5, math.radians(angle)))
+        if i < len(spawns) and "tail" in (s := spawns[i]):
+            radians, length = t.entry_transform(s, t.dimensions(root))
+            transform.update(Rotation=(5, radians), Scale=(11, [length, *s.get("crossScale", [1., 1.])]))
         b.add(
             template.cls(1),
             dict(
                 Position=(11, pos),
-                Rotation=(5, math.radians(angle)),
+                **transform,
                 AddOn=b.ref(i + len(items) + 1, "TGameDesignAddOn_" + kind),
             ),
         )

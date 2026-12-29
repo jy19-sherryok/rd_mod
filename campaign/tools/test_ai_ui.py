@@ -439,9 +439,18 @@ def exercise_battle(page, origin, path):
     action("exit")
     box = loc("#bt-canvas").bounding_box()
 
-    def click(x, y):
+    def screen(x, y):
         size = min(box["width"], box["height"]) - 18
-        page.mouse.click(box["x"] + box["width"]/2 + size * (x-.5), box["y"] + box["height"]/2 + size * (y-.5))
+        return box["x"] + box["width"]/2 + size * (x-.5), box["y"] + box["height"]/2 + size * (y-.5)
+
+    def click(x, y):
+        page.mouse.click(*screen(x,y))
+
+    def drag(start, end):
+        page.mouse.move(*screen(*start))
+        page.mouse.down()
+        page.mouse.move(*screen(*end), steps=6)
+        page.mouse.up()
 
     for xy in [(.2,.2),(.75,.2),(.75,.7),(.2,.7)]:
         click(*xy)
@@ -455,7 +464,25 @@ def exercise_battle(page, origin, path):
     loc("#bt-points").fill("7")
     loc("#bt-points").press("Tab")
     loc("#bt-kind").select_option("ground")
+    click(.08,.41)
     click(.58,.41)
+    loc("#bt-canvas .bt-arrow").wait_for()
+    action("snap")
+    loc("#bt-hint").filter(has_text="导出时").wait_for()
+    for kind, y in [("sea", .49), ("air", .57)]:
+        loc("#bt-kind").select_option(kind)
+        drag((.09,y),(.60,y))
+        loc('#bt-spawn-kind option:checked').filter(has_text="海" if kind=="sea" else "空").wait_for(state="attached")
+    for kind, y in [("command", .30), ("fob", .34)]:
+        loc("#bt-kind").select_option(kind)
+        click(.50,y)
+    with page.expect_response(lambda r:r.url.endswith("/battle-check")):
+        drag((.68,.64),(.73,.67))
+    action("undo")
+    action("redo")
+    with page.expect_response(lambda r:r.url.endswith("/battle-check")):
+        drag((.73,.67),(.98,.69))
+    loc("#bt-hint.gold").wait_for()
     assert "1 / 4" in loc("#bt-required").inner_text()
     action("apply")
     loc("#battle").wait_for(state="hidden")
@@ -473,7 +500,16 @@ def exercise_battle(page, origin, path):
     assert data["z56"] == dict(map=selected, areas=[], spawns=[])
     saved = data["z25"]
     assert saved["areas"][0]["points"] == 7 and saved["areas"][0]["link"]
-    assert [(s["kind"], s["angle"]) for s in saved["spawns"]] == [("start", 35), ("ground", 0)]
+    assert [(s["kind"], s["angle"]) for s in saved["spawns"]] == [
+        ("start", 35), ("ground", 0), ("sea", 0), ("air", 0), ("command", 0), ("fob", 0)]
+    def moved(actual, x, y):
+        assert abs(actual[0] - x - 500) < 40 and abs(actual[1] - y - 300) < 40, actual
+    moved(saved["areas"][0]["polygon"][0], 2000, 2000)
+    for s, (x,y) in zip(saved["spawns"], [(3100,3700),(5800,4100),(6000,4900),
+                                            (6000,5700),(5000,3000),(5000,3400)], strict=True):
+        moved(s["xy"], x, y)
+        if s["kind"] in ("ground", "sea", "air"):
+            moved(s["tail"], 800 if s["kind"]=="ground" else 900, y)
     page.reload()
     open_zone("z25")
     assert "1 / 4" in loc("#bt-required").inner_text()

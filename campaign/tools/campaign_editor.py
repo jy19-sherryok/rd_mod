@@ -83,6 +83,12 @@ def api(action, data, path):
         from project import check_battle
 
         check_battle(data)
+        if data.get("previewRoads"):
+            from entry_roads import exported
+
+            battle = data["battle"]
+            return dict(ok=True, snapped={s["id"]: s for src, s in
+                        zip(battle["spawns"], exported(battle), strict=True) if src != s})
         return dict(ok=True)
     if action == "battle-layout":
         from tactical import layout

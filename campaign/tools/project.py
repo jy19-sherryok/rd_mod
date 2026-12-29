@@ -216,6 +216,7 @@ def resize_project(doc):
 
 
 SITE_TERRAIN = {"airport": "land", "port": "land", "navalRefit": "sea", "seaAirport": "sea"}
+CORRIDORS = {"ground", "sea", "air"}
 
 
 def battle_links(doc, zone):
@@ -275,6 +276,14 @@ def check_battle(zone):
         require(s["kind"] in ("start", "alamo", "ground", "sea", "air", "command", "fob"), "出生点类型无效")
         require(type(s["angle"]) is int and 0 <= s["angle"] < 360, "出生点方向须为 0–359°")
         require(s["area"] in polys and polys[s["area"]].covers(point(s["xy"])), "出生点须在所属区域内")
+        if "crossScale" in s:
+            require(s["kind"] in CORRIDORS, "仅增援箭头可设置横向缩放")
+            point(s["crossScale"])
+        if "tail" in s:
+            require(s["kind"] in CORRIDORS, "仅增援箭头可设置生成端")
+            # The native path projects the tail. Only the tip determines ownership.
+            require(point(s["tail"]).distance(point(s["xy"])) > 0.001, "增援箭头的起点和终点不能重合")
+            require(polys[s["area"]].contains(point(s["xy"])), "箭头尖端须在所属区域内部")
         if s["kind"] in ("start", "alamo"):
             require(s["area"] not in entries, "每区只能有一个入口或中央出生点")
             entries.add(s["area"])

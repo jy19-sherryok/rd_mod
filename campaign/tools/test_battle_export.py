@@ -19,6 +19,75 @@ import stage_events
 
 
 class TacticalTests(unittest.TestCase):
+    def test_land_entry_alignment(self):
+        import entry_roads as roads
+
+        area = project.sh.box(1, -100, 300, 300)
+        tail, tip = np.array([0., 24.]), np.array([100., 5.])
+        for dx in (1, -1):
+            net = np.array([[[-200.*dx,0.],[200.*dx,0.]]]), np.array([10.])
+            start, end = roads.align(tail, tip, net, area, np.ones(2))
+            np.testing.assert_allclose(start, [0., 0.])
+            np.testing.assert_allclose(end, [100., 0.])
+            self.assertIsNone(roads.align(tail+[0.,2.], tip, net, area, np.ones(2)))
+            _, end = roads.align(tail, tip, net, project.sh.box(50,1,110,30), np.ones(2))
+            np.testing.assert_allclose(end, tip)
+
+        # Try a slightly misplaced tail on an actual road of each custom coast.
+        checked = set()
+        for m in t.maps().values():
+            if m.get("english") not in roads.SOURCES:
+                continue
+            seg, widths = roads.network(m["root"], m["english"])
+            scale = np.array(t.dimensions(m["root"]))/10000
+            delta = seg[:,1]-seg[:,0]
+            lengths = np.linalg.norm(delta, axis=1)
+            for i in lengths.argsort()[::-1][:60]:
+                mid = seg[i].mean(axis=0)
+                offset = delta[i,::-1]*[-1,1]/lengths[i]*2.2*widths[i]
+                pt = (mid + delta[i]*.35)/scale
+                spawn = dict(area="a", kind="ground", tail=((mid+offset)/scale).tolist(), xy=pt.tolist())
+                b = dict(map=m["id"], areas=[dict(id="a",polygon=project.sh.Point(pt).buffer(10).exterior.coords)],
+                         spawns=[spawn,dict(spawn,kind="air"),dict(spawn,kind="sea")])
+                land, air, sea = roads.exported(b)
+                self.assertEqual([air, sea], b["spawns"][1:])
+                np.testing.assert_allclose(spawn["tail"]*scale, mid+offset)
+                if np.linalg.norm(land["tail"]*scale - mid) < .1:
+                    checked.add(m["english"])
+                    break
+        self.assertEqual(checked, set(roads.SOURCES))
+
+    def test_reinforcement_arrows(self):
+        from copy import deepcopy
+
+        z = deepcopy(next(z for z in self.p["zones"] if z["id"] == "z03"))
+        battle = z["battle"]
+        m = t.maps()[battle["map"]]
+        size = t.dimensions(m["root"])
+        self.assertNotEqual(*size)
+        polygons = {a["id"]: project.sh.Polygon(a["polygon"]) for a in battle["areas"]}
+        seen = set()
+        for s in battle["spawns"]:
+            if s["kind"] not in project.CORRIDORS:
+                continue
+            seen.add(s["kind"])
+            s["tail"] = next([x, y] for x, y in [(111, 199), (9800, 9100)]
+                             if not polygons[s["area"]].covers(project.sh.Point(x, y)))
+        self.assertEqual(seen, project.CORRIDORS)
+        sc = t.Scenario(ex.design(self.p, z, m)[0])
+        rows, visual = preview.layout(self.p, z, sc)
+        self.assertTrue(preview.render(m["id"], visual))
+        for i, s in enumerate(ex.entry_roads.exported(battle)):
+            if "tail" not in s:
+                continue
+            item = sc.ndf.read(i+1)[0]
+            np.testing.assert_allclose(t.entry_tail(item, size), s["tail"], rtol=0, atol=.01)
+            np.testing.assert_allclose(np.array(item["Position"][:2])*10000/size, s["xy"], rtol=0, atol=.01)
+        entry = next(s for s in battle["spawns"] if "tail" in s)
+        entry["tail"] = entry["xy"]
+        with self.assertRaisesRegex(ValueError, "重合"):
+            project.check_battle(z)
+
     def test_multiple_central_areas(self):
         from copy import deepcopy
 
