@@ -1,18 +1,20 @@
 # 战争游戏：红龙 Mod 控制器
 
-## 最新分发包 RD0559 直接下载
+## 最新分发包 RD0560 直接下载
 
-**已装 RD0558** 的玩家请退出游戏，打开控制器点击“查找更新”，本地文件完整时，更新内容约 48 KiB，另有约 11 KiB 的文件索引。升级完成后重新启用 Mod。**进度条从安装 RD0559 后的下一次下载开始显示**，包括百分比、已下载量、总下载量、当前网速和预计下载剩余时间。游戏与战役内容沿用 RD0558。
+**已装 RD0558 或 RD0559** 的玩家请退出游戏，保留旧版解压目录和 `controller-data`，在控制器中点击“查找更新”。本地 RD0559 文件完整时，更新约需下载 1.06 GB，另有约 11 KiB 的索引。更新完成后重新启用 Mod。
+
+本版调整《未竟之事》的战区地图和增援入口，修复步兵驻防点漏读，更新 FPV 操控、TGS 目标重选和部分武器数据。建议先备份存档再新开战役，联机各方请使用相同版本。
 
 **首次安装请下载全部八个分卷**，保留原文件名，放在同一个空文件夹中。RD0556 或 RD0557 的“查找更新”也需要下载完整包。
 
-[分卷 001](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0559/RD0559.zip.001) · [分卷 002](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0559/RD0559.zip.002) · [分卷 003](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0559/RD0559.zip.003) · [分卷 004](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0559/RD0559.zip.004)
+[分卷 001](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0560/RD0560.zip.001) · [分卷 002](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0560/RD0560.zip.002) · [分卷 003](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0560/RD0560.zip.003) · [分卷 004](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0560/RD0560.zip.004)
 
-[分卷 005](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0559/RD0559.zip.005) · [分卷 006](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0559/RD0559.zip.006) · [分卷 007](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0559/RD0559.zip.007) · [分卷 008](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0559/RD0559.zip.008)
+[分卷 005](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0560/RD0560.zip.005) · [分卷 006](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0560/RD0560.zip.006) · [分卷 007](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0560/RD0560.zip.007) · [分卷 008](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0560/RD0560.zip.008)
 
-[下载首装脚本 RD0559-Install.cmd](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0559/RD0559-Install.cmd) · [完整 ZIP 的 SHA-256](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0559/RD0559.zip.sha256) · [发布说明](https://github.com/jy19-sherryok/rd_mod/releases/tag/RD0559)
+[下载首装脚本 RD0560-Install.cmd](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0560/RD0560-Install.cmd) · [完整 ZIP 的 SHA-256](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0560/RD0560.zip.sha256) · [发布说明](https://github.com/jy19-sherryok/rd_mod/releases/tag/RD0560)
 
-将首装脚本放在分卷旁双击运行，自动合并、校验并解压。也可以用 7-Zip 打开 `.001` 解压。进入 `RD0559` 文件夹，双击 `打开Mod控制器.cmd`。请勿混用不同版本的分卷。
+将首装脚本放在分卷旁双击运行，自动合并、校验并解压。也可以用 7-Zip 打开 `.001` 解压。进入 `RD0560` 文件夹，双击 `打开Mod控制器.cmd`。请勿混用不同版本的分卷。
 
 请保留解压目录和 `controller-data`。无需保留旧 ZIP，也无需手动下载 `.index.json`。更新时先校验新版文件，再恢复原版、备份旧包并替换。参见[安装、玩家档案和更新说明](development/docs/FRIEND_TEST_PACKAGE.md)。
 
