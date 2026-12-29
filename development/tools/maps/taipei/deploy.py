@@ -14,7 +14,7 @@ from pathlib import Path
 from bake import IMPORT, OUT
 from edat_create import create
 from ndf_source import Builder
-from scenario_io import Edat, Ndf, Scenario, read_areas
+from scenario_io import Edat, Ndf, Scenario, read_areas, align_scenario, verify_scenario
 from formats import unpack_ndf, pack_ndf, dictionary, extend_dictionary
 from shoreline_deploy import GAME, sha, GFX
 from shoreline_verify import refs
@@ -446,7 +446,7 @@ def add_opening(data, *, anchors=(WEST, EAST), prefix="Taipei", sea=(), water_z=
         data[:36] + b"".join(struct.pack("<I", len(p)) + p for p in parts)
     )
     result[10:26] = hashlib.md5(result[:10] + result[28:]).digest()
-    return bytes(result)
+    return align_scenario(bytes(result))
 
 
 def assemble():
@@ -585,6 +585,7 @@ def check(folder):
             )
         )
     )
+    verify_scenario(s.data)
     areas = read_areas(s.parts[0])
     n = s.ndf
     active = n.read(0)[0]["GameDesignItemList"]

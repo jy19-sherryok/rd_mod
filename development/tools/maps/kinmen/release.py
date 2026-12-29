@@ -18,7 +18,7 @@ from bake import AREA, PROJECTS, NAME, SOURCE, OUT, ROOT, LARGE
 from core_scenario import WEST, EAST, SEA, ZONES, HOMES
 from mapinfo import chunks, path, replace_path, covers
 from road_audit import verify
-from scenario_io import Edat, Ndf, Scenario, read_areas
+from scenario_io import Edat, Ndf, Scenario, read_areas, align_scenario, verify_scenario
 from formats import unpack_ndf, dictionary, extend_dictionary
 from edat_create import create
 import numpy as np
@@ -225,7 +225,7 @@ def elevation(ed):
 
 
 def place_opening(area, data, world):
-    """Patch only the 12 position vectors and scenario digest on the current copy."""
+    """Patch the 12 positions and normalize legacy scene padding on repack."""
     scene = Scenario(data)
     n = scene.ndf
     assert data[10:26] == hashlib.md5(data[:10] + data[28:]).digest()
@@ -262,10 +262,11 @@ def place_opening(area, data, world):
         struct.pack_into("<3f", result, at, *d.xy(x, y, large=COAST), z)
     assert not targets
     result[10:26] = hashlib.md5(result[:10] + result[28:]).digest()
-    return bytes(result)
+    return align_scenario(bytes(result))
 
 
 def inspect_scene(data, world):
+    verify_scenario(data)
     scene = Scenario(data)
     areas = read_areas(scene.parts[0])
     n = scene.ndf
@@ -704,9 +705,8 @@ def audit(folder):
             for k, v in labels.items()
             if k.endswith(r"localisation\maps.dic")
         } == {"#3vs3 #land_sea " + TITLES[a]}
-        assert (
-            dm[r["scene"]] == (BUILD / a / "publish/leveldesign.scenario").read_bytes()
-        )
+        verify_scenario(dm[r["scene"]])
+        assert dm[r["scene"]] == (BUILD / a / "publish/leveldesign.scenario").read_bytes()
         assert d.sha(folder / WORLD / (r["stem"] + ".dat")) == d.sha(
             BUILD / a / "publish" / (r["stem"] + ".dat")
         )

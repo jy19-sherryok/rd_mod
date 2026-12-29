@@ -14,7 +14,7 @@ import struct
 import uuid
 
 from ndf_source import Builder
-from scenario_io import Edat, Ndf, Scenario, read_areas
+from scenario_io import Edat, Ndf, Scenario, read_areas, align_scenario
 
 DATAMAP=Path('D:/SteamLibrary/steamapps/common/Wargame Red Dragon/Data/WARGAME/PC/48574/DataMap.dat')
 WORLD=1310720
@@ -79,7 +79,7 @@ def add_naval(data,water_z):
     parts=list(scenario.parts);parts[0]=area;parts[1]=replacement
     result=bytearray(data[:36]+b''.join(struct.pack('<I',len(p))+p for p in parts))
     result[10:26]=hashlib.md5(result[:10]+result[28:]).digest()
-    result=bytes(result);check=Scenario(result)
+    result=align_scenario(bytes(result));check=Scenario(result)
     assert check.parts[0]==area and check.parts[2]==scenario.parts[2]
     return result,{'added':added,'starting_markers':starters,'native_NumAlliance':source['NumAlliance'],
         'schema_reference':'Wonsan Port native MaritimeCorridor','area_geometry_preserved':True,

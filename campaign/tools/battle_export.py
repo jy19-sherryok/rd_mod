@@ -18,7 +18,7 @@ import battle_preview
 import entry_roads
 from spatial import encode_triangles
 from formats import replace_sections
-from scenario_io import read_areas, Scenario
+from scenario_io import read_areas, Scenario, align_scenario, verify_scenario
 
 # Native conquest terrain for districts without a dedicated local map.
 INLAND = {
@@ -360,7 +360,7 @@ def design(plan, z, m):
     out[10:26] = hashlib.md5(out[:10] + out[28:]).digest()
     arc, key = t.scenarios()[m["path"].lower()]
     index = arc.get(key.replace("leveldesign.scenario", "commandzone\\leveldesign.kdt"))
-    return bytes(out), encode_triangles(index, triangles)
+    return align_scenario(bytes(out)), encode_triangles(index, triangles)
 
 
 def substitute(s, old, new):
@@ -598,7 +598,7 @@ def strategic(raw, plan):
     for x in [sc.parts[0], b.emit(), sc.parts[2]]:
         out += ub.integer(len(x)) + x
     out[10:26] = hashlib.md5(out[:10] + out[28:]).digest()
-    return bytes(out), sectors
+    return align_scenario(bytes(out)), sectors
 
 
 def simulate(plan, tier, events=False):
@@ -656,6 +656,11 @@ def simulate(plan, tier, events=False):
             design(plan, z, m)
         )
     for name, allfiles in files.items():
+        if name == "DataMap.dat":
+            # Older local imports predate the native NDF alignment fix.
+            for key in allfiles:
+                if key.startswith("map\\scenario\\scenario_import_") and key.endswith("\\leveldesign.scenario"):
+                    allfiles[key] = align_scenario(allfiles[key])
         ub.create(tier / name, allfiles, tier / name)
         ar = ub.Edat(tier / name)
         assert set(ar.entries) == set(allfiles)
@@ -671,6 +676,9 @@ def verify(plan, tier):
     from collections import Counter
 
     data = ub.Edat(tier / "DataMap.dat")
+    for key in data.entries:
+        if key.startswith("map\\scenario\\scenario_import_") and key.endswith("\\leveldesign.scenario"):
+            verify_scenario(data.get(key))
     ndf = ub.Edat(tier / "NDF_Win.dat")
     battle_preview.verify(tier, plan, data)
     verify_battles(ndf.get(ub.MENU), plan["zones"])
@@ -688,6 +696,7 @@ def verify(plan, tier):
         name = path(z).lower()
         prefix = "map\\scenario\\" + name + "\\"
         raw = data.get(prefix + "leveldesign.scenario")
+        verify_scenario(raw)
         assert raw[10:26] == hashlib.md5(raw[:10] + raw[28:]).digest()
         sc = Scenario(raw)
         areas = read_areas(sc.parts[0])[1]

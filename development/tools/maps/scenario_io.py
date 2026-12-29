@@ -154,7 +154,41 @@ class Scenario:
         check = Scenario(bytes(result))
         assert self.parts[0] == check.parts[0]
         assert self.parts[2] == check.parts[2]
-        return bytes(result)
+        return align_scenario(bytes(result))
+
+
+def verify_scenario(raw: bytes) -> int:
+    """Read the GDP0 record count from the position used by the game loader."""
+    scenario = Scenario(raw)
+    area, ndf, gdp = scenario.parts
+    start = scenario.part_offsets[1]
+    size = struct.unpack_from('<Q', ndf, 32)[0]
+    # The game rounds the stream position up before reading the GDP0 length.
+    # The outer section size includes those zeros, the CNDF size does not.
+    cursor = (start + len(ndf) + 3) & ~3
+    if (area[:4] != b'AREA' or start % 4 or not 40 <= size <= len(ndf)
+            or ndf[size:] != bytes(-size % 4) or cursor != scenario.part_offsets[2] - 4):
+        raise ValueError('Invalid scenario CNDF alignment')
+    if (u32(raw, cursor) != len(gdp) or len(gdp) < 24 or gdp[:4] != b'GDP0'
+            or u32(gdp, 8) + 12 != len(gdp) or 24 + 16 * u32(gdp, 16) != len(gdp)):
+        raise ValueError('Invalid scenario GDP0 records')
+    return u32(gdp, 16)
+
+
+def align_scenario(raw: bytes) -> bytes:
+    """Pad the outer CNDF section without changing any embedded game data."""
+    scenario = Scenario(raw)
+    start = scenario.part_offsets[1]
+    size = len(scenario.parts[1])
+    padding = -size % 4
+    if padding:
+        result = bytearray(raw)
+        result[start + size:start + size] = bytes(padding)
+        struct.pack_into('<I', result, start - 4, size + padding)
+        result[10:26] = hashlib.md5(result[:10] + result[28:]).digest()
+        raw = bytes(result)
+    verify_scenario(raw)
+    return raw
 
 
 def read_areas(data, *, accept_import_marker=False, end_offsets=None):
