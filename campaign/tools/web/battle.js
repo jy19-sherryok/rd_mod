@@ -18,7 +18,10 @@ async function openBattle(z) {
   });
   const stock = defaults[z.id];
   const names = dict("zones"), routes = Object.keys(exits);
-  const entry = (key) => "TO " + names[exits[key][1]];
+  const entry = (key) => {
+    const [n,other] = exits[key], l = doc.links[n-1];
+    return l.kind === "coast" && !l.ground ? "向"+names[other]+"方向（两栖）" : "TO "+names[other];
+  };
   const kindNames = { start: "S 战略通路绑定点", ground: "陆 · 地面增援箭头", air: "空 · 空中增援箭头", sea: "海 · 海上增援箭头",
     alamo: "中央出生点 Alamo", command: "初始指挥单位", fob: "初始补给基地" };
   const symbols = { start: "S", ground: "陆", air: "空", sea: "海", alamo: "A", command: "指", fob: "补" };
@@ -35,6 +38,7 @@ async function openBattle(z) {
   const initial = JSON.stringify(b);
   const history = [], future = [];
   let selectedArea = "", selectedSpawn = "", tool = "pick", binding = "", vertices = [], zoom = 1, pan = [0, 0];
+  let turn = 0;
   let drag, origin, projected, pending = false;
   const inks = { ground:"#ffcc77", sea:"#57e2ee", air:"#e6d6ff" };
   const arrow = (kind) => Object.hasOwn(inks,kind);
@@ -79,7 +83,12 @@ async function openBattle(z) {
     <div class="bt-work"><div class="bt-main">
     <div class="bt-bar">${action("pick","选择 / 移动")}${action("draw","＋ 区域")}${action("spawn","＋ 出生点")}
     <select id="bt-kind" aria-label="新建出生点类型">${options(Object.entries(kindNames), "start")}</select>
-    <span class="grow"></span>${action("out","−")}${action("fit","全图")}${action("in","＋")}</div>
+    <span class="grow"></span>
+    <div class="bt-turn" title="拖动或输入角度，也可按住 Alt 滚动鼠标滚轮。仅旋转编辑视角。">
+      <input id="bt-turn" type="range" min="-180" max="180" step="0.1" value="0" aria-label="旋转地图">
+      <input id="bt-degrees" type="number" step="any" value="0" aria-label="旋转角度">°
+      ${action("north","回正")}</div>
+    ${action("out","−")}${action("fit","全图")}${action("in","＋")}</div>
     <div id="bt-stage"><svg id="bt-canvas" xmlns="http://www.w3.org/2000/svg"></svg>
     <div id="bt-draw"></div></div><div id="bt-hint" role="status"></div></div>
     <div id="bt-panel"></div></div>`;
@@ -143,20 +152,41 @@ async function openBattle(z) {
       !b.spawns.some((s) => s.kind === "start" && !b.areas.find((a) => a.id === s.area)?.link);
     dialog.querySelector('[data-battle="apply"]').textContent = complete ? "应用到地块" : "应用草稿";
   }
+  function rotate([u,v], degrees) {
+    const a = degrees*Math.PI/180, c = Math.cos(a), s = Math.sin(a);
+    return [c*u-s*v,s*u+c*v];
+  }
   function view() {
     const w = stage.clientWidth, h = stage.clientHeight;
-    const k = Math.min(w - 18, h - 18) * zoom / 10000;
+    const span = rotate([1,0],turn).reduce((n,v)=>n+Math.abs(v),0);
+    const k = Math.min(w - 18, h - 18) * zoom / (10000*span);
     return { w, h, k, x: w / 2 + pan[0] - 5000 * k, y: h / 2 + pan[1] - 5000 * k };
+  }
+  function setTurn(value) {
+    if (!Number.isFinite(value) || drag) return;
+    const old = turn, k = view().k;
+    turn = Math.round((value%360)*10)/10;
+    if (turn>180) turn-=360;
+    if (turn< -180) turn+=360;
+    const scale = view().k/k;
+    pan = rotate(pan,turn-old).map(x=>x*scale);
+    $("bt-turn").value = $("bt-degrees").value = turn.toFixed(1);
+    draw();
   }
   function position(e) {
     const box = svg.getBoundingClientRect(), v = view();
-    return [Math.round((e.clientX - box.left - v.x) / v.k), Math.round((e.clientY - box.top - v.y) / v.k)];
+    return rotate([e.clientX-box.left-v.w/2-pan[0],e.clientY-box.top-v.h/2-pan[1]],-turn)
+      .map(x=>Math.round(5000+x/v.k));
   }
   function draw(cursor) {
     const { x, y, k } = view();
-    const screen = ([u, v]) => [u * k + x, v * k + y];
+    const screen = ([u,v]) => {
+      const [a,b] = rotate([u-5000,v-5000],turn);
+      return [(a+5000)*k+x,(b+5000)*k+y];
+    };
     const coords = (points) => points.map((p) => screen(p).join(",")).join(" ");
     let html = `<image x="${x}" y="${y}" width="${10000*k}" height="${10000*k}"
+      transform="rotate(${turn} ${x+5000*k} ${y+5000*k})"
       href="/battle-preview/${esc(b.map)}" preserveAspectRatio="none" opacity=".84"/>`;
     for (const a of b.areas) {
       const active = a.id === selectedArea;
@@ -204,7 +234,7 @@ async function openBattle(z) {
       html += `<g data-spawn="${p.id}" transform="translate(${u} ${v}) scale(${compact ? 0.38 : 1})">
         <title>${kindNames[p.kind]} · ${p.angle}°</title>
         <circle r="${central?13:10}" fill="#0c2432" stroke="${color}" stroke-width="1.6"/>
-        <path d="M10 -4L18 0L10 4Z" fill="${color}" transform="rotate(${p.angle}) translate(${central?3:0} 0)"/>
+        <path d="M10 -4L18 0L10 4Z" fill="${color}" transform="rotate(${p.angle+turn}) translate(${central?3:0} 0)"/>
         <text y="4" text-anchor="middle" font-size="11" fill="${color}">${mark}</text></g>`;
     }
     if (projected && !drag && selectedSpawn === projected.id) {
@@ -230,6 +260,7 @@ async function openBattle(z) {
     const order = cores();
     let html = `<small>战术图 · ${maps.length} 张可选</small><h3>${esc(m?.title || m?.root || "本机未安装")}</h3>
       <small>${esc(m?.source || "")} · ${esc(m?.english || m?.path || b.map)}</small>
+      ${z.terrain==="land" ? `<p class="meta">战役购买规则 · 海陆两栖${b.spawns.some(s=>s.kind==="sea")?"":" · 无海上增援箭头"}</p>` : ""}
       <div class="row">${action("import","载入原图布局")}${action("clear","清空布局")}</div>`;
     if (binding) {
       html += `<div class="card"><b>${esc(entry(binding))}</b><p>画新区域，或指定已有区域</p>
@@ -288,7 +319,7 @@ async function openBattle(z) {
     const width = (i) => Math.max(...a.polygon.map((p)=>p[i])) - Math.min(...a.polygon.map((p)=>p[i]));
     zoom = Math.max(1, Math.min(4, 6800 / Math.max(width(0),width(1))));
     const v = view();
-    pan = [0,1].map((i) => (5000 - a.polygon.reduce((n,p) => n + p[i]/a.polygon.length,0)) * v.k);
+    pan = rotate([0,1].map((i) => (5000 - a.polygon.reduce((n,p) => n + p[i]/a.polygon.length,0)) * v.k),turn);
   }
   function scale(f, u = 0, v = 0) {
     const before = zoom;
@@ -303,6 +334,8 @@ async function openBattle(z) {
     if (key && core(a.id)) return hint("中央防区不能同时绑定战略出口。",true);
     record();
     a.link = key;
+    if (key && !doc.links[exits[key][0]-1].ground && doc.links[exits[key][0]-1].kind === "coast")
+      a.name = entry(key);
     select(a.id);
     refresh();
   }
@@ -316,6 +349,7 @@ async function openBattle(z) {
       case "in": return scale(1.35);
       case "out": return scale(1/1.35);
       case "fit": return scale(0);
+      case "north": return setTurn(0);
       case "pick": resetTool(); break;
       case "choose": select(val); focus(area()); break;
       case "chooseSpawn": selectedSpawn = val; resetTool(); break;
@@ -345,7 +379,7 @@ async function openBattle(z) {
       case "back": vertices.pop(); break;
       case "finish": {
         if (vertices.length < 3) throw Error("请至少放置三个顶点");
-        const q = {id:unique("a"), name:"区域 " + (b.areas.length+1), polygon:vertices, points:0, link:binding};
+        const q = {id:unique("a"), name:binding ? entry(binding) : "区域 " + (b.areas.length+1), polygon:vertices, points:0, link:binding};
         await valid({...b,areas:[...b.areas,q]});
         record();
         b.areas.push(q);
@@ -410,9 +444,12 @@ async function openBattle(z) {
     if (el) safely(()=>command(el.dataset.battle,el.dataset.value));
   };
   $("bt-search").oninput = filterMaps;
+  $("bt-turn").oninput = (e) => setTurn(e.target.valueAsNumber);
+  $("bt-degrees").onkeydown = (e) => { if (e.key === "Enter") e.target.blur(); };
   dialog.onchange = (e) => {
     const el = e.target, value = el.value, a = area(), s = spawn();
-    if (el.id === "bt-search") return;
+    if (el.id === "bt-search" || el.id === "bt-turn") return;
+    if (el.id === "bt-degrees") return setTurn(el.valueAsNumber || 0);
     if (!el.validity.valid) { refresh(); hint("请填写有效整数。",true); return; }
     switch (el.id) {
       case "bt-map":
@@ -565,6 +602,7 @@ async function openBattle(z) {
   svg.onwheel = (e) => {
     e.preventDefault();
     if (drag) return;
+    if (e.altKey) return setTurn(turn+Math.sign(e.deltaY)*(e.shiftKey?1:5));
     const rect = svg.getBoundingClientRect();
     scale(Math.exp(-e.deltaY*.0018), e.clientX-rect.left-rect.width/2, e.clientY-rect.top-rect.height/2);
   };

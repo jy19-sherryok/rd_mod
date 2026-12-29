@@ -180,11 +180,12 @@ def verify(raw, root, plan):
         b = zone["battle"]
         if t.maps()[b["map"]]["root"] != root:
             continue
-        water = {s["area"] for s in b["spawns"] if s["kind"] == "sea"}
         for s in b["spawns"]:
             if s["kind"] not in ("sea", "command", "ground"):
                 continue
-            sea = s["area"] in water
+            # A single port may own both land and sea corridors.
+            sea = s["kind"] == "sea" or (s["kind"] == "command" and
+                  ex.sample(root, np.asarray(s["xy"]) * size / 10000)[0] < 2601 * 215000 / 65535)
             i, d = nearest(s["xy"], sea)
             assert i in main and d <= 0, (zone["name"], s, i, d)
             stats[("sea-" if sea else "land-") + s["kind"]] += 1

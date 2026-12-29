@@ -12,7 +12,7 @@ S 代表 TacticalStartingPoint，使用 RenfortName 关联战略通路。增援�
 
 中央出生点按原版 CN_1 的 StartingPoints_Alamo 导出，方向起点仍用 StartingPoints_Renfort。预览与实战同步中央点优先值，预览给无方向区附上游戏呼号。参见[多中央点的分配调查](ALAMO.md)。
 
-从五张自制图的原始地图包运行 `coastal_paths.build`，仅替换 mapinfo.win 的 PATH 1，保留原有路网和舰船通行图。重新导入地图会覆盖导航修改，需再次生成并运行 `test_battle_export.py`。测试覆盖海上指挥点、海陆入口连通和索引重建。实际部署、直升机进区、岸边下水及跨河快速移动仍需开局观察。
+从七张自制图的原始地图包运行 `coastal_paths.build`，仅替换 mapinfo.win 的 PATH 1，保留原有路网和舰船通行图。重新导入地图会覆盖导航修改，需再次生成并运行 `test_battle_export.py`。测试覆盖海上指挥点、海陆入口连通和索引重建。实际部署、直升机进区、岸边下水及跨河快速移动仍需开局观察。
 
 在战役项目副本上运行 `port_command.apply` 为缺两栖指挥车且已有猛士指挥车的解放军港口转船编制补一辆 ZSL-10 CMD。无指挥车编制保持原样。转换外观复用现有 726，编制有野牛时优先野牛。未修改游戏自动提供指挥舰的兜底规则。
 
@@ -30,75 +30,75 @@ S 代表 TacticalStartingPoint，使用 RenfortName 关联战略通路。增援�
 
 地图和区块保存在编辑器项目的 zones[].battle 中。首次分配使用 battle_export.py prepare，已有布局优先保留。日后可用 sync_strategy.py build 重新导出。安装使用 sync_strategy.py install，离线回读使用 battle_export.py verify。三个步骤分开执行。导出按地块复制地图加载记录和场景，不覆盖原版场景或遭遇战入口。区块使用持久的战略通路 ID，生成时再翻译成原生 Link 编号。每个地块设有 Alamo 孤立防区。纯空中通路不创建地面增援。
 
-42 个陆区均使用五张自制海陆地图之一，24 个海区保留纯海战。原先有 15 个陆区虽有海面，但近海目标没有海军增援入口，另有 6 个陆区使用纯陆图。现在全部陆区的战役开战条目均启用 `IsPlayableWithNavalUnitsAndTerrestrialUnits`，同时保留 `CampagneDynamiqueMode`。遭遇战与原版战役的注册项保持不变。
+42 个陆区都在各自的战役开战条目启用 `IsPlayableWithNavalUnitsAndTerrestrialUnits` 和 `CampagneDynamiqueMode`，其中 33 个用海陆两栖底图，9 个用陆战底图。24 个海区保留纯海战。8 张专属底图分别归对应地块，其他战区取自原版征服图池。
 
-表中海上入口只列战略相邻地块。没有海上通路的 21 个陆区在“近海目标”另设本地 `MaritimeCorridor`，战前预览同步标记。区块横跨岸线，给指挥车留出陆地，给舰船留出与主海面相连的深水。该入口不新增战略通路、驻军或出生点。海军增援仍取决于参战编制、库存与战术区控制权。地图登记、地形采样、预览和通路已离线核对，NAVAL 实际显示及购买仍待实战验证。
+已去掉所有「近海目标」。表中标注「两栖」的通路在战略层只带空中通行标记，两栖棋子可双向通过，战前预览和战术场景都使用同一个 Link 编号。淡水河口通往新北西的区域兼有陆、海增援。没有海上增援箭头的地块仍可使用海陆两栖购买规则。舰艇入场仍受水面入口、战术区控制权和参战编制限制。登记和导航已离线检查，实际购买和部署需实测。
 
 | 战略地块 | 战术地形 | 区块数 | 地面入口通往 | 海上入口通往 |
 |---|---|---:|---|---|
-| 广东 | 台南港 | 4 | 龙岩、漳州 | 东沙群岛 |
-| 三明 | 淡水河口 | 7 | 江西、福州、泉州、南平、龙岩 | — |
-| 桃园 | 淡水河口 | 4 | 新北西、新竹 | STRAIT 2A |
-| 新竹 | 淡水河口 | 4 | 苗栗、桃园 | — |
-| 苗栗 | 淡水河口 | 4 | 新竹、台中 | — |
-| 台中 | 台南港 | 5 | 彰化、南投、苗栗 | STRAIT 2B |
-| 彰化 | 台南港 | 5 | 台中、云林、南投 | — |
-| 云林 | 台南港 | 5 | 彰化、嘉义、南投 | — |
-| 嘉义 | 台南港 | 6 | 云林、高雄、南投、台南 | — |
-| 台南 | 台南港 | 4 | 高雄、嘉义 | STRAIT 2D |
-| 高雄 | 高雄港 | 5 | 嘉义、台南、屏东 | TAIWAN SOUTHWEST |
-| 屏东 | 高雄港 | 4 | 高雄 | — |
-| 台东 | 冲绳西海岸 | 4 | 花莲 | — |
-| 花莲 | 冲绳西海岸 | 5 | 宜兰、台东、南投 | TAIWAN EAST |
-| 宜兰 | 基隆港 | 5 | 新北东、花莲、新北西 | TAIWAN NORTH |
-| 基隆 | 基隆港 | 5 | 台北、淡水河口、新北东 | TAIWAN NORTH |
-| 浙江 | 基隆港 | 6 | 江西、南平、宁德 | 马祖列岛、温州海域 |
+| 广东 | Gunboat diplomacy | 4 | 龙岩、漳州 | 东沙群岛 |
+| 三明 | Plunjing Valley | 6 | 江西、福州、泉州、南平、龙岩 | — |
+| 桃园 | Strait to the point | 4 | 新北西、新竹 | 海峡 2A |
+| 新竹 | Wonsan harbor | 4 | 苗栗、桃园 | 海峡 2A（两栖） |
+| 苗栗 | Another D-Day in paradise | 4 | 新竹、台中 | 海峡 2B（两栖） |
+| 台中 | Wonsan harbor | 5 | 彰化、南投、苗栗 | 海峡 2B |
+| 彰化 | Gunboat diplomacy | 5 | 台中、云林、南投 | 海峡 2C（两栖） |
+| 云林 | Another D-Day in paradise | 5 | 彰化、嘉义、南投 | 海峡 2C（两栖） |
+| 嘉义 | Gunboat diplomacy | 6 | 云林、高雄、南投、台南 | 海峡 2D（两栖） |
+| 台南 | 台南港 | 4 | 高雄、嘉义 | 海峡 2D |
+| 高雄 | 高雄港 | 5 | 嘉义、台南、屏东 | 台湾西南海域 |
+| 屏东 | Strait to the point | 5 | 高雄 | 台湾南部海域（两栖）、台湾东部海域（两栖） |
+| 台东 | Another D-Day in paradise | 4 | 花莲 | 台湾东部海域（两栖） |
+| 花莲 | Wonsan harbor | 5 | 宜兰、台东、南投 | 台湾东部海域 |
+| 宜兰 | Gunboat diplomacy | 5 | 新北东、花莲、新北西 | 台湾北部海域 |
+| 基隆 | 基隆港 | 5 | 台北、淡水河口、新北东 | 台湾北部海域 |
+| 浙江 | Strait to the point | 6 | 江西、南平、宁德 | 马祖列岛、温州海域 |
 | 冲绳 | 冲绳西海岸 | 4 | — | 日本方向、宫古北、太平洋方向 |
-| 金门 | 高雄港 | 4 | 厦门 | STRAIT 1C、STRAIT 1B |
-| 巴丹南岛 | 冲绳西海岸 | 3 | — | TAIWAN SOUTH |
-| 澎湖 | 冲绳西海岸 | 4 | — | STRAIT 2D、STRAIT 2C |
-| 南投 | 台南港 | 7 | 彰化、嘉义、台中、云林、花莲 | — |
-| 台北 | 淡水河口 | 6 | 淡水河口、基隆、新北东、新北西 | — |
-| 江西 | 基隆港 | 6 | 浙江、三明、龙岩、南平 | — |
-| TAIWAN NORTH 2 | _4x4_Marine_4 | 6 | — | 东海、宫古北、西表·石垣、TAIWAN NORTH、TAIWAN EAST 2 |
-| 福州 | 淡水河口 | 7 | 三明、莆田、泉州、南平、宁德 | STRAIT 1A |
-| 厦门 | 高雄港 | 5 | 泉州、漳州、金门 | STRAIT 1C |
-| 莆田 | 台南港 | 4 | 福州、泉州 | — |
-| 泉州 | 高雄港 | 8 | 三明、福州、厦门、莆田、龙岩、漳州 | STRAIT 1B |
-| 漳州 | 台南港 | 6 | 广东、厦门、龙岩、泉州 | — |
-| 南平 | 基隆港 | 7 | 三明、浙江、福州、宁德、江西 | — |
-| 龙岩 | 高雄港 | 7 | 广东、三明、江西、泉州、漳州 | — |
-| 宁德 | 基隆港 | 5 | 福州、南平、浙江 | — |
-| 西表·石垣 | 冲绳西海岸 | 5 | — | TAIWAN NORTH 2、TAIWAN EAST 2、宫古北、宫古南 |
-| 宫古岛 | 冲绳西海岸 | 4 | — | 宫古南、宫古北、太平洋方向 |
-| 巴丹北岛 | 冲绳西海岸 | 3 | — | — |
-| 绿岛 | 冲绳西海岸 | 3 | — | TAIWAN EAST |
-| 兰屿 | 冲绳西海岸 | 4 | — | TAIWAN SOUTH 2、TAIWAN EAST、TAIWAN SOUTH |
-| 新北西 | 淡水河口 | 7 | 桃园、宜兰、新北东、台北、淡水河口 | — |
-| 淡水河口 | 淡水河口 | 5 | 台北、新北西、基隆 | STRAIT 2A |
-| 新北东 | 基隆港 | 6 | 宜兰、新北西、台北、基隆 | — |
-| STRAIT 2C | _4x4_Marine_9 | 6 | — | STRAIT 1C、STRAIT 1B、澎湖、STRAIT 2D、STRAIT 2B |
-| STRAIT 1C | _4x4_Marine_10 | 7 | — | 金门、STRAIT 1B、东沙群岛、STRAIT 2D、STRAIT 2C、厦门 |
-| 马祖列岛 | _4x4_Marine_7 | 6 | — | STRAIT 1A、温州海域、浙江、东海、TAIWAN NORTH |
-| STRAIT 2A | _4x4_Marine_4 | 6 | — | 淡水河口、桃园、STRAIT 1A、TAIWAN NORTH、STRAIT 2B |
-| STRAIT 2D | _4x4_Marine_9 | 6 | — | 台南、STRAIT 1C、TAIWAN SOUTHWEST、澎湖、STRAIT 2C |
-| STRAIT 2B | _4x4_Marine_10 | 6 | — | 台中、STRAIT 1B、STRAIT 1A、STRAIT 2C、STRAIT 2A |
-| STRAIT 1A | _4x4_Marine_7 | 6 | — | STRAIT 1B、STRAIT 2B、STRAIT 2A、马祖列岛、福州 |
-| STRAIT 1B | _4x4_Marine_4 | 7 | — | 金门、STRAIT 1C、STRAIT 1A、STRAIT 2C、STRAIT 2B、泉州 |
-| TAIWAN SOUTH | _4x4_Marine_9 | 7 | — | TAIWAN SOUTHWEST、TAIWAN SOUTH 2、兰屿、巴丹南岛、TAIWAN EAST、东沙群岛 |
-| 太平洋方向 | _4x4_Marine_10 | 6 | — | 宫古南、关岛方向、宫古北、冲绳、宫古岛 |
-| TAIWAN EAST | _4x4_Marine_7 | 8 | — | TAIWAN NORTH、绿岛、兰屿、TAIWAN EAST 2、TAIWAN SOUTH 2、TAIWAN SOUTH、花莲 |
-| TAIWAN SOUTH 2 | _4x4_Marine_4 | 6 | — | 兰屿、TAIWAN SOUTH、宫古南、TAIWAN EAST 2、TAIWAN EAST |
-| 日本方向 | _4x4_Marine_9 | 5 | — | 宫古北、东海、冲绳、日本海 |
-| 宫古北 | _4x4_Marine_10 | 9 | — | TAIWAN NORTH 2、太平洋方向、日本方向、东海、冲绳、宫古南、宫古岛、西表·石垣 |
-| 温州海域 | _4x4_Marine_7 | 4 | — | 马祖列岛、东海、浙江 |
-| 东海 | _4x4_Marine_4 | 6 | — | 温州海域、TAIWAN NORTH 2、日本方向、宫古北、马祖列岛 |
-| TAIWAN NORTH | _4x4_Marine_9 | 7 | — | 基隆、STRAIT 2A、宜兰、TAIWAN EAST、TAIWAN NORTH 2、马祖列岛 |
-| 宫古南 | _4x4_Marine_10 | 8 | — | TAIWAN SOUTH 2、太平洋方向、宫古北、宫古岛、西表·石垣、TAIWAN EAST 2、关岛方向 |
-| TAIWAN EAST 2 | _4x4_Marine_7 | 6 | — | 西表·石垣、TAIWAN SOUTH 2、TAIWAN NORTH 2、TAIWAN EAST、宫古南 |
-| TAIWAN SOUTHWEST | _4x4_Marine_4 | 5 | — | 高雄、TAIWAN SOUTH、STRAIT 2D、东沙群岛 |
-| 东沙群岛 | _4x4_Marine_9 | 5 | — | STRAIT 1C、广东、TAIWAN SOUTHWEST、TAIWAN SOUTH |
-| 关岛方向 | _4x4_Marine_10 | 4 | — | 太平洋方向、宫古南 |
-| 夏威夷 | 冲绳西海岸 | 3 | — | — |
-| 关岛 | 冲绳西海岸 | 3 | — | — |
-| 日本海 | _4x4_Marine_9 | 3 | — | 日本方向 |
+| 金门 | 金门 | 4 | 厦门 | 海峡 1C、海峡 1B |
+| 巴丹南岛 | Smoke in the water | 4 | — | 台湾南部海域、台湾南部海域2（两栖） |
+| 澎湖 | 澎湖 | 4 | — | 海峡 2D、海峡 2C |
+| 南投 | Cold War Z | 6 | 彰化、嘉义、台中、云林、花莲 | — |
+| 台北 | 台北 | 6 | 淡水河口、基隆、新北东、新北西 | — |
+| 江西 | Paddy Field | 5 | 浙江、三明、龙岩、南平 | — |
+| 台湾北部海域2 | Atoll Inbound | 6 | — | 东海、宫古北、西表·石垣、台湾北部海域、台湾东部海域2 |
+| 福州 | Gunboat diplomacy | 7 | 三明、莆田、泉州、南平、宁德 | 海峡 1A |
+| 厦门 | Wonsan harbor | 5 | 泉州、漳州、金门 | 海峡 1C |
+| 莆田 | Korea Rocks | 3 | 福州、泉州 | — |
+| 泉州 | Strait to the point | 8 | 三明、福州、厦门、莆田、龙岩、漳州 | 海峡 1B |
+| 漳州 | Another D-Day in paradise | 6 | 广东、厦门、龙岩、泉州 | 海峡 1C（两栖） |
+| 南平 | Tough Jungle | 6 | 三明、浙江、福州、宁德、江西 | — |
+| 龙岩 | Death Row | 6 | 广东、三明、江西、泉州、漳州 | — |
+| 宁德 | Wonsan harbor | 5 | 福州、南平、浙江 | 马祖列岛（两栖） |
+| 西表·石垣 | Smoke in the water | 5 | — | 台湾北部海域2、台湾东部海域2、宫古北、宫古南 |
+| 宫古岛 | Smoke in the water | 4 | — | 宫古南、宫古北、太平洋方向 |
+| 巴丹北岛 | Another D-Day in paradise | 4 | — | 台湾南部海域（两栖）、台湾南部海域2（两栖） |
+| 绿岛 | Smoke in the water | 3 | — | 台湾东部海域 |
+| 兰屿 | Smoke in the water | 4 | — | 台湾南部海域2、台湾东部海域、台湾南部海域 |
+| 新北西 | Highway to Seoul | 6 | 桃园、宜兰、新北东、台北、淡水河口 | — |
+| 淡水河口 | 淡水河口 | 5 | 台北、新北西、基隆 | 海峡 2A、新北西 |
+| 新北东 | Gunboat diplomacy | 6 | 宜兰、新北西、台北、基隆 | 台湾北部海域（两栖） |
+| 海峡 2C | Bulldogs and Vampires | 8 | — | 海峡 1C、海峡 1B、澎湖、海峡 2D、海峡 2B、彰化（两栖）、云林（两栖） |
+| 海峡 1C | Alea Jacta West | 8 | — | 金门、海峡 1B、东沙群岛、海峡 2D、海峡 2C、厦门、漳州（两栖） |
+| 马祖列岛 | Standoff in Barents | 7 | — | 海峡 1A、温州海域、浙江、东海、台湾北部海域、宁德（两栖） |
+| 海峡 2A | Atoll Inbound | 7 | — | 淡水河口、桃园、海峡 1A、台湾北部海域、海峡 2B、新竹（两栖） |
+| 海峡 2D | Bulldogs and Vampires | 7 | — | 台南、海峡 1C、台湾西南海域、澎湖、海峡 2C、嘉义（两栖） |
+| 海峡 2B | Alea Jacta West | 7 | — | 台中、海峡 1B、海峡 1A、海峡 2C、海峡 2A、苗栗（两栖） |
+| 海峡 1A | Standoff in Barents | 6 | — | 海峡 1B、海峡 2B、海峡 2A、马祖列岛、福州 |
+| 海峡 1B | Atoll Inbound | 7 | — | 金门、海峡 1C、海峡 1A、海峡 2C、海峡 2B、泉州 |
+| 台湾南部海域 | Bulldogs and Vampires | 9 | — | 台湾西南海域、台湾南部海域2、兰屿、巴丹南岛、台湾东部海域、东沙群岛、巴丹北岛（两栖）、屏东（两栖） |
+| 太平洋方向 | Alea Jacta West | 7 | — | 宫古南、关岛方向、宫古北、冲绳、宫古岛、夏威夷（两栖） |
+| 台湾东部海域 | Standoff in Barents | 10 | — | 台湾北部海域、绿岛、兰屿、台湾东部海域2、台湾南部海域2、台湾南部海域、花莲、屏东（两栖）、台东（两栖） |
+| 台湾南部海域2 | Atoll Inbound | 8 | — | 兰屿、台湾南部海域、宫古南、台湾东部海域2、台湾东部海域、巴丹北岛（两栖）、巴丹南岛（两栖） |
+| 日本方向 | Bulldogs and Vampires | 5 | — | 宫古北、东海、冲绳、日本海 |
+| 宫古北 | Alea Jacta West | 9 | — | 台湾北部海域2、太平洋方向、日本方向、东海、冲绳、宫古南、宫古岛、西表·石垣 |
+| 温州海域 | Standoff in Barents | 4 | — | 马祖列岛、东海、浙江 |
+| 东海 | Atoll Inbound | 6 | — | 温州海域、台湾北部海域2、日本方向、宫古北、马祖列岛 |
+| 台湾北部海域 | Bulldogs and Vampires | 8 | — | 基隆、海峡 2A、宜兰、台湾东部海域、台湾北部海域2、马祖列岛、新北东（两栖） |
+| 宫古南 | Alea Jacta West | 8 | — | 台湾南部海域2、太平洋方向、宫古北、宫古岛、西表·石垣、台湾东部海域2、关岛方向 |
+| 台湾东部海域2 | Standoff in Barents | 6 | — | 西表·石垣、台湾南部海域2、台湾北部海域2、台湾东部海域、宫古南 |
+| 台湾西南海域 | Atoll Inbound | 5 | — | 高雄、台湾南部海域、海峡 2D、东沙群岛 |
+| 东沙群岛 | Bulldogs and Vampires | 5 | — | 海峡 1C、广东、台湾西南海域、台湾南部海域 |
+| 关岛方向 | Alea Jacta West | 4 | — | 太平洋方向、宫古南 |
+| 夏威夷 | Another D-Day in paradise | 3 | — | 太平洋方向（两栖） |
+| 关岛 | Another D-Day in paradise | 2 | — | — |
+| 日本海 | Bulldogs and Vampires | 3 | — | 日本方向 |

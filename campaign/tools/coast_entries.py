@@ -10,16 +10,17 @@ import project
 import tactical as t
 
 
-def sea_tail(root, head):
-    # Prefer an inward-facing approach, staying inside the main body of water.
+def approach(root, head, water=True):
+    # Prefer an inward-facing approach through continuous land or water.
     angles = np.arange(0, 360, 5) * math.pi / 180
     rays = np.column_stack((np.cos(angles), np.sin(angles)))
     order = np.argsort(rays @ (5000 - head))
-    for length in (1100, 850, 600, 400, 250):
+    for length in (1100, 850, 600, 400, 250, 150):
         ends = head + rays[order] * length
         paths = np.linspace(head, ends, 33)
-        depths = bl.depth(root, True, paths.reshape(-1, 2)).reshape(33, -1)
-        good = np.flatnonzero((depths.min(axis=0) > 50) & (np.minimum(ends, 10000 - ends).min(axis=1) > 90))
+        depths = bl.depth(root, water, paths.reshape(-1, 2)).reshape(33, -1)
+        good = np.flatnonzero((depths.min(axis=0) > (50 if water else 20)) &
+                              (np.minimum(ends, 10000 - ends).min(axis=1) > 90))
         if len(good):
             return ends[good[0]]
     raise ValueError((root, head))
@@ -42,14 +43,14 @@ def apply(plan):
             used = [sh.Polygon(a["polygon"]) for a in b["areas"]]
             poly, at = bl.extra(root, True, target, used)
             area = "aCoast" + str(number)
-            b["areas"].append(dict(id=area, name="通往" + other["name"], link=edge["id"],
+            b["areas"].append(dict(id=area, name=project.entry_name(edge, other["name"]), link=edge["id"],
                                     polygon=np.round(poly.exterior.coords[:-1], 2).tolist(), points=3))
             for kind in ("start", "command", "sea", "air"):
                 head = (at + bl.OFFSETS[kind]).round(2)
                 delta = 5000 - head
                 spawn = dict(id=area + kind, kind=kind, area=area, xy=head.tolist())
                 if kind in ("sea", "air"):
-                    tail = (sea_tail(root, head) if kind == "sea" else
+                    tail = (approach(root, head) if kind == "sea" else
                             head - delta * min(0.28, 1000 / max(1, np.linalg.norm(delta))))
                     spawn["tail"] = tail.round(2).tolist()
                     delta = head - tail

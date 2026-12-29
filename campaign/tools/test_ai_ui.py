@@ -379,11 +379,14 @@ def exercise_candidates(page, origin, path):
     page.goto(origin)
     loc = page.locator
     titles = [*tactical.COASTS.values(), "端川"]
-    targets = [z["id"] for z in json.loads(path.read_bytes())["zones"][:len(titles)]]
+    zones = json.loads(path.read_bytes())["zones"]
+    targets = [next(z["id"] for z in zones if tactical.LOCAL_MAPS.get(z["name"]) == title)
+               for title in titles[:-1]] + ["z03"]
     selected = {}
     for title, zone in zip(titles, targets, strict=True):
         loc('[data-key="zone"]').first.select_option(zone)
         loc('[data-do="battle"]').click()
+        assert loc("#bt-map option").filter(has_text="台北 /").count() == 0
         loc("#bt-search").fill(title)
         match = loc('#bt-map option:not([value=""])')
         assert match.count() == 1, title
@@ -439,8 +442,12 @@ def exercise_battle(page, origin, path):
     action("exit")
     box = loc("#bt-canvas").bounding_box()
 
+    angle = 0
     def screen(x, y):
-        size = min(box["width"], box["height"]) - 18
+        import math
+        c, s = math.cos(math.radians(angle)), math.sin(math.radians(angle))
+        x, y = .5+c*(x-.5)-s*(y-.5), .5+s*(x-.5)+c*(y-.5)
+        size = (min(box["width"], box["height"]) - 18)/(abs(c)+abs(s))
         return box["x"] + box["width"]/2 + size * (x-.5), box["y"] + box["height"]/2 + size * (y-.5)
 
     def click(x, y):
@@ -452,6 +459,10 @@ def exercise_battle(page, origin, path):
         page.mouse.move(*screen(*end), steps=6)
         page.mouse.up()
 
+    angle = 32.5
+    loc("#bt-degrees").fill(str(angle))
+    loc("#bt-degrees").press("Enter")
+    assert loc("#bt-canvas image").get_attribute("transform").startswith("rotate(32.5 ")
     for xy in [(.2,.2),(.75,.2),(.75,.7),(.2,.7)]:
         click(*xy)
     action("finish")
@@ -478,6 +489,9 @@ def exercise_battle(page, origin, path):
         click(.50,y)
     with page.expect_response(lambda r:r.url.endswith("/battle-check")):
         drag((.68,.64),(.73,.67))
+    action("north")
+    angle = 0
+    assert loc("#bt-turn").input_value() == "0"
     action("undo")
     action("redo")
     with page.expect_response(lambda r:r.url.endswith("/battle-check")):

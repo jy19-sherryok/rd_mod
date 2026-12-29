@@ -74,6 +74,7 @@ def layout(plan, z, scene):
     links = project.battle_links(plan, z["id"])
     names = {s["id"]: sector(s["name"]) for s in plan["zones"]}
     zones = []
+    reserved = []
     drawing = []
     for area, spec in zip(read_areas(scene.parts[0])[1], battle["areas"], strict=True):
         i = area["id"]
@@ -100,7 +101,8 @@ def layout(plan, z, scene):
         if spec["link"]:
             index, other = links[spec["link"]]
             row["RoadLink"] = f"Link_{index}"
-            title = names[other]
+            edge = plan["links"][index - 1]
+            title = project.entry_name(edge, names[other]) if project.amphibious_edge(edge) else names[other]
         elif "alamo" in kinds:
             row.update(RoadLink="Alamo", AlamoPriority=cores[spec["id"]])
         if not spec["link"]:
@@ -130,9 +132,11 @@ def layout(plan, z, scene):
             ),
             0,
         )
-        drawing.append(
-            ([pixel(v) for v in ring], center, title, spec["points"], arrows, angle)
-        )
+        outline = [pixel(v) for v in ring]
+        center, box = label_position(outline, center, title, reserved)
+        reserved.append(box)
+        row["PosOnScreenshot"] = list(center)
+        drawing.append((outline, center, title, spec["points"], arrows, angle))
 
     # Independently match the actual addons to command polygons by position.
     db = scene.ndf
@@ -182,9 +186,27 @@ def font(face, size):
     return ImageFont.truetype(io.BytesIO(raw), size)
 
 
+def label_position(ring, center, title, reserved):
+    """Move the preview flag with its caption, never the tactical polygon."""
+    shape = project.sh.Polygon(ring)
+    bounds = project.sh.box(0, 0, SIZE, SIZE)
+    for radius in range(0, 155, 3):
+        count = max(1, radius * 2)
+        for i in range(count):
+            a = math.tau * i / count
+            xy = round(center[0]+radius*math.cos(a)), round(center[1]+radius*math.sin(a))
+            if not shape.contains(project.sh.Point(xy)):
+                continue
+            _, box = caption(title, xy)
+            if bounds.covers(box) and all(box.disjoint(other) for other in reserved):
+                return xy, box
+    return center, caption(title, center)[1]
+
+
+@lru_cache(maxsize=4096)
 def caption(title, center):
     x, y = center
-    limit = 134 if title.startswith(("核心防区 ", "中央目标 ", "近海目标 ")) else 162
+    limit = 134 if title.startswith(("核心防区 ", "中央目标 ")) else 162
     face = next(
         font("msjhbd", n)
         for n in range(25, 10, -1)

@@ -44,6 +44,8 @@ COASTS = {
     "Okinawa West Coast": "冲绳西海岸",
 }
 IMPORT_TITLES = {**COASTS, "Taipei Core": "台北", "Penghu Inner Sea": "澎湖", "Kinmen Crossing": "金门"}
+LOCAL_MAPS = {"台北":"台北", "澎湖":"澎湖", "金门":"金门", "淡水河口":"淡水河口",
+              "基隆":"基隆港", "台南":"台南港", "高雄":"高雄港", "冲绳":"冲绳西海岸"}
 TANCHON = "WG3_CampDyn_2KW_6"
 CAMPAIGNS = {
     "campdyn_2nd_korean_war": "二次朝战", "campdyn_climbnarodnaia": "攀登纳罗达峰",
@@ -177,11 +179,18 @@ def maps():
     return result
 
 
-def catalog(zones, current=None):
+def allowed(m, name):
+    return not m["root"].startswith("map_") or (name in LOCAL_MAPS and m.get("title") == LOCAL_MAPS[name])
+
+
+def catalog(zones, current=None, zone=None):
     original = scenario(OLD).ndf
     korea = scenario("campdyn_2nd_korean_war").ndf
     registry = maps()
     choices = {uid: m for uid, m in registry.items() if m.get("conquest") or m["path"] == TANCHON}
+    if zone is not None:
+        name = next(z["name"] for z in zones if z["id"] == zone)
+        choices = {uid: m for uid,m in choices.items() if allowed(m, name)}
     defaults = {}
     donors = sector_slots(original, korea, {z["id"]: z for z in zones})
     try:

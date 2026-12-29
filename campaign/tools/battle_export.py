@@ -20,42 +20,18 @@ from spatial import encode_triangles
 from formats import replace_sections
 from scenario_io import read_areas, Scenario
 
-COAST = {
-    "淡水河口": "淡水河口",
-    "台南": "台南港",
-    "高雄": "高雄港",
-    "基隆": "基隆港",
-    "冲绳": "冲绳西海岸",
-    "南投": "台南港",
-    "三明": "淡水河口",
-    "江西": "基隆港",
-    "南平": "基隆港",
-    "龙岩": "高雄港",
-    "台北": "淡水河口",
-    "台中": "台南港",
-    "桃园": "淡水河口",
-    "新竹": "淡水河口",
-    "嘉义": "台南港",
-    "彰化": "台南港",
-    "苗栗": "淡水河口",
-    "云林": "台南港",
-    "新北东": "基隆港",
-    "新北西": "淡水河口",
-    "宜兰": "基隆港",
-    "花莲": "冲绳西海岸",
-    "屏东": "高雄港",
-    "台东": "冲绳西海岸",
-    "关岛": "冲绳西海岸",
-    "金门": "高雄港",
-    "澎湖": "冲绳西海岸",
-    "厦门": "高雄港",
-    "福州": "淡水河口",
-    "莆田": "台南港",
-    "漳州": "台南港",
-    "宁德": "基隆港",
-    "泉州": "高雄港",
-    "浙江": "基隆港",
-    "广东": "台南港",
+# Native conquest terrain for districts without a dedicated local map.
+INLAND = {
+    "三明": "_3x3_Muju", "南投": "_3x3_Montagne_1", "江西": "_2x3_Tohoku",
+    "莆田": "_3x3_Chongju", "南平": "_3x2_Sangju", "龙岩": "_2x3_Montagne_1",
+    "新北西": "_3x3_Highway", "关岛": "_3x3_Marine_3_Terrestre",
+}
+SHORES = {
+    "_2x2_port_Wonsan": "新竹 台中 花莲 厦门 宁德".split(),
+    "_3x2_Boryeong": "广东 彰化 嘉义 宜兰 福州 新北东".split(),
+    "_5x3_Marine_1": "桃园 浙江 屏东 泉州".split(),
+    "_3x3_Marine_3": "苗栗 云林 台东 漳州 巴丹北岛 夏威夷".split(),
+    "_3x3_Marine_2": "巴丹南岛 西表·石垣 宫古岛 绿岛 兰屿".split(),
 }
 MARINE = ["_4x4_Marine_4", "_4x4_Marine_9", "_4x4_Marine_10", "_4x4_Marine_7"]
 MIXED = "IsPlayableWithNavalUnitsAndTerrestrialUnits"
@@ -94,7 +70,7 @@ def sample(root, xy):
 def sites(root, water):
     a = terrain(root)
     if water:
-        valid = a < 500 if root.startswith("map_") else a < 3400
+        valid = a < 500 if root.startswith("map_") else a < 8000
         labels, n = ndimage.label(valid)
         assert n
         valid = labels == np.bincount(labels.ravel())[1:].argmax() + 1
@@ -131,6 +107,9 @@ def layout(plan, z, m):
             gap = np.min(np.max(abs(points[:, None] - np.asarray(centres)), axis=2), axis=1)
             score += np.minimum(4100, gap) * (0.55 if central else 0.72)
             score[gap < 1475] = -np.inf
+        if objective and not np.isfinite(score).any():
+            # A small island can lack room for an optional second inland objective.
+            return
         assert np.isfinite(score).any(), (z["name"], title)
         x, y = map(int, points[score.argmax()])
         centres.append((x, y))
@@ -175,6 +154,9 @@ def layout(plan, z, m):
         spawn("command", 85, 95)
         if not water:
             spawn("fob", 105, -100)
+        if central and any(plan["links"][n-1]["ground"] or plan["links"][n-1]["kind"] == "sea"
+                           for n, _ in routes.values()):
+            return
         spawn("air", -95, -110)
         spawn("sea" if water else "ground", -110, 110)
 
@@ -185,47 +167,89 @@ def layout(plan, z, m):
         if np.linalg.norm(direction) < 1:
             direction = np.subtract(byid[other]["center"], z["center"])
         direction = direction / max(1, np.linalg.norm(direction))
-        tasks.append((k, sea or edge["kind"] == "coast", direction, "通往" + byid[other]["name"]))
+        tasks.append((k, sea or edge["kind"] == "coast", direction, project.entry_name(edge, byid[other]["name"])))
     # Allocate the scarcer coastline entries first. Unlinked air-only
     # neighbours never receive a fictitious road or sea reinforcement.
     for task in sorted(tasks, key=lambda a: not a[1]):
         place(*task)
     place("", sea, None, "核心防区", True)
-    if not sea and m["terrain"] == "amphibious" and not any(r[1] for r in tasks):
-        place("", True, None, "近海目标", True, True)
     if len(areas) < 4:
         place("", sea, None, "中央目标", True, True)
     return dict(map=m["id"], areas=areas, spawns=spawns)
 
 
 def allocate(plan):
-    from battle_layout import fit, shore_access
+    """Migrate old borrowed maps once. Keep hand edits on matching or stock terrain."""
+    from battle_layout import fit
+    from coast_entries import approach
 
-    maps = list(t.maps().values())
+    maps = t.maps()
+    stock = {m["path"]:m for m in maps.values() if m.get("conquest")}
+    imports = {m["title"]:m for m in stock.values() if m["root"].startswith("map_")}
+    zones = {z["id"]:z for z in plan["zones"]}
     for i, z in enumerate(plan["zones"]):
-        current = z.get("battle")
-        if current:
-            old = t.maps()[current["map"]]
-            if z["terrain"] == "sea":
+        b = z.get("battle")
+        name = z["name"]
+        current = maps[b["map"]] if b else None
+        routes = project.battle_links(plan, z["id"])
+        if b:
+            removed = {a["id"] for a in b["areas"] if a["name"] == "近海目标" and not a["link"]}
+            b["areas"] = [a for a in b["areas"] if a["id"] not in removed]
+            b["spawns"] = [s for s in b["spawns"] if s["area"] not in removed]
+            for a in b["areas"]:
+                if a["link"] in routes:
+                    n, other = routes[a["link"]]
+                    edge = plan["links"][n-1]
+                    if project.amphibious_edge(edge):
+                        a["name"] = project.entry_name(edge, zones[other]["name"])
+            if t.allowed(current, name) and (current.get("conquest") or current["path"] == t.TANCHON):
                 continue
-            if old["terrain"] == "amphibious":
-                shore_access(current)
-                project.check_battle(z)
-                continue
-            # Only migrate unmodified auto-generated inland battles.
-            prior = layout(plan, z, old)
-            fit(prior)
-            if current != prior:
-                raise ValueError(f"Review hand-edited inland battle: {z['name']}")
         if z["terrain"] == "sea":
-            m = next(v for v in maps if v["terrain"] == "sea" and v["root"] == MARINE[i % len(MARINE)])
+            root = current["root"] if current else MARINE[i % len(MARINE)]
+            m = stock[root]
+        elif name in t.LOCAL_MAPS:
+            m = imports[t.LOCAL_MAPS[name]]
+        elif name in INLAND:
+            m = stock[INLAND[name]]
         else:
-            m = next(v for v in maps if v.get("title") == COAST.get(z["name"], "冲绳西海岸"))
-        z["battle"] = layout(plan, z, m)
-        fit(z["battle"])
-        if z["terrain"] == "land":
-            shore_access(z["battle"])
+            m = stock[next(k for k, names in SHORES.items() if name in names)]
+        if b and current["root"] == m["root"]:
+            b["map"] = m["id"]
+            continue
+        if not b:
+            b = z["battle"] = layout(plan, z, m)
+        b["map"] = m["id"]
+        # Keep the binding, points, order and marker types, but fit the shapes
+        # and marker positions to actual navigable surfaces on the new terrain.
+        fit(b)
+        for s in b["spawns"]:
+            s.pop("crossScale", None)
+            s.pop("tail", None)
+            if s["kind"] == "sea":
+                head = np.array(s["xy"])
+                tail = approach(m["root"], head).round(2)
+                s["tail"] = tail.tolist()
+                dx, dy = (head-tail)*t.dimensions(m["root"])
+                s["angle"] = round(math.degrees(math.atan2(dy,dx))) % 360
         project.check_battle(z)
+    # The legacy fixed-length land entry can project offshore or beyond the
+    # smaller replacement map. Never override a hand-drawn generation point.
+    for z in plan["zones"]:
+        b = z["battle"]
+        root = maps[b["map"]]["root"]
+        size = np.array(t.dimensions(root))
+        for s in b["spawns"]:
+            if s["kind"] != "ground" or "tail" in s:
+                continue
+            head = np.array(s["xy"])
+            old = t.entry_tail(dict(Position=head*size/10000, Rotation=math.radians(s["angle"])), size)
+            if min(old) >= 0 and max(old) <= 10000 and sample(root,old*size/10000)[0] > (
+                    2601 if root.startswith("map_") else 9820) * 215000 / 65535:
+                continue
+            tail = approach(root,head,False).round(2)
+            s["tail"] = tail.tolist()
+            dx,dy = (head-tail)*size
+            s["angle"] = round(math.degrees(math.atan2(dy,dx))) % 360
     return project.check(plan)
 
 
@@ -487,11 +511,9 @@ def register_battles(raw, zones):
     for z in zones:
         if not z.get("battle"):
             continue
-        mixed = t.maps()[z["battle"]["map"]]["terrain"] == "amphibious"
-        if mixed:
-            # Islands with only maritime approaches can have no land
-            # corridor. Their mixed terrain and landing decks still apply.
-            assert any(s["kind"] == "sea" for s in z["battle"]["spawns"]), z["name"]
+        # All UB land sectors accept naval cards, including inland terrain
+        # with no maritime reinforcement corridor. Keep sea battles intact.
+        mixed = z["terrain"] == "land"
         if guid(z).hex in ids:
             i = ids[guid(z).hex]
             if bool(q.read(i)[0].get(MIXED)) == mixed:
@@ -544,7 +566,7 @@ def verify_battles(raw, zones):
         pack, i, row = matches[0]
         assert pack == parent and i in b.topos and q.cls(i) == q.cls(sample)
         assert row.get("CampagneDynamiqueMode") and row["NetworkName"] == path(z)
-        mixed = t.maps()[z["battle"]["map"]]["terrain"] == "amphibious"
+        mixed = z["terrain"] == "land"
         assert bool(row.get(MIXED)) == mixed and not row.get("IsPlayableOnlyWithNavalUnits"), z["name"]
     return q
 
@@ -583,6 +605,9 @@ def simulate(plan, tier, events=False):
     import stage_events
 
     pairs = [(z, t.maps()[z["battle"]["map"]]) for z in plan["zones"] if z.get("battle")]
+    for z, m in pairs:
+        if not t.allowed(m, z["name"]):
+            raise ValueError(f'{z["name"]} 不能使用其他地块的专属地图 {m["title"]}')
     files = {}
     for name in ("DataMap.dat", "ZZ_Win.dat", "NDF_Win.dat"):
         ar = ub.Edat(tier / name)

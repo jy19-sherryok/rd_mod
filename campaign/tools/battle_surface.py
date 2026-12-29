@@ -79,7 +79,7 @@ def overview(uid, w, h):
     relief = 1 + 0.28 * np.tanh((gx + gy) / 420)
     land = rgb * relief[:, :, None] * (1.16 if imported else 1.42)
     # World imports use a different height encoding from the stock naval maps.
-    if imported or m["terrain"] == "sea":
+    if imported or m["terrain"] in ("sea", "amphibious"):
         wet = z < (2601 if imported else 9000)
         d = ndimage.distance_transform_edt(wet)
         sea = np.full_like(rgb, (32, 36, 45))

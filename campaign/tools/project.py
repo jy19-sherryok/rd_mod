@@ -219,6 +219,14 @@ SITE_TERRAIN = {"airport": "land", "port": "land", "navalRefit": "sea", "seaAirp
 CORRIDORS = {"ground", "sea", "air"}
 
 
+def amphibious_edge(link):
+    return link["kind"] == "coast" and not link["ground"]
+
+
+def entry_name(link, dest):
+    return f"向{dest}方向（两栖）" if amphibious_edge(link) else "通往" + dest
+
+
 def battle_links(doc, zone):
     """Use persistent edge IDs. Link_N is assigned only at scenario export."""
     return {r["id"]: (i, r["b"] if r["a"] == zone else r["a"])

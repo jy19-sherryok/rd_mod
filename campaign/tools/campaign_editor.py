@@ -78,7 +78,7 @@ def api(action, data, path):
         from tactical import catalog
         from project import battle_links
 
-        return dict(catalog(data["zones"], data.get("current")), exits=battle_links(data, data["zone"]))
+        return dict(catalog(data["zones"], data.get("current"), data["zone"]), exits=battle_links(data, data["zone"]))
     if action == "battle-check":
         from project import check_battle
 

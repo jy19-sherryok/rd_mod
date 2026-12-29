@@ -100,6 +100,26 @@
 #bt-kind {
   width: 168px;
 }
+.bt-turn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+#bt-turn {
+  width: clamp(65px, 8vw, 130px);
+  padding: 0;
+  accent-color: var(--accent);
+  cursor: ew-resize;
+}
+#bt-degrees {
+  width: 66px;
+  text-align: right;
+  padding: 5px;
+  appearance: textfield;
+}
+#bt-degrees::-webkit-inner-spin-button {
+  appearance: none;
+}
 #bt-cores {
   border-left: 3px solid #d8b5ff;
   padding: 1px 0 1px 10px;

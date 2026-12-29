@@ -155,7 +155,9 @@ class TacticalTests(unittest.TestCase):
 
         total = Counter()
         # Only the campaign's custom coasts use the rebuilt path tree.
-        roots = {t.maps()[z["battle"]["map"]]["root"] for z in self.p["zones"] if z["terrain"] == "land"}
+        roots = {m["root"] for z in self.p["zones"] if
+                 (m := t.maps()[z["battle"]["map"]])["root"].startswith("map_") and m["terrain"] == "amphibious"}
+        self.assertEqual(len(roots), 7)
         for root in roots:
             archive = ub.Edat(t.world_file(root))
             payload = cp.mapinfo.path(archive.get(cp.NAV), 1).payload
@@ -163,9 +165,9 @@ class TacticalTests(unittest.TestCase):
             rows, cut, _, _ = cp.unpack(payload)
             offset = struct.unpack_from("<I", payload, 32)[0] + 4
             self.assertEqual(payload[offset:], cp.tree(np.array(rows[:cut-1])[:,:3]))
-        self.assertEqual(total["sea-command"], 48)
-        self.assertEqual(total["sea-sea"], 69)
-        self.assertEqual(total["land-ground"], 107)
+        self.assertEqual(total["sea-command"], 11)
+        self.assertEqual(total["sea-sea"], 12)
+        self.assertEqual(total["land-ground"], 12)
 
     def test_transport_models(self):
         import day0_build, port_command
@@ -243,32 +245,33 @@ class TacticalTests(unittest.TestCase):
             b = z["battle"]
             m = t.maps()[b["map"]]
             project.check_battle(z)
+            self.assertTrue(t.allowed(m, z["name"]))
+            self.assertTrue(m.get("conquest"))
+            if z["name"] in t.LOCAL_MAPS:
+                self.assertEqual(t.LOCAL_MAPS[z["name"]],m["title"])
+            self.assertNotIn("近海目标", [a["name"] for a in b["areas"]])
             r = project.battle_links(self.p, z["id"])
             self.assertEqual(set(r), {a["link"] for a in b["areas"] if a["link"]})
             if z["terrain"] == "sea":
                 self.assertEqual(m["terrain"], "sea")
             else:
-                self.assertEqual(m["terrain"], "amphibious")
-                self.assertIn("sea", {s["kind"] for s in b["spawns"]}, z["name"])
+                coast = any(edges[e]["kind"] == "coast" for e in r)
+                self.assertEqual(m["terrain"], "amphibious" if coast else "land")
+                self.assertEqual(coast, any(s["kind"]=="sea" for s in b["spawns"]), z["name"])
                 if any(edges[e]["kind"] == "land" for e in r):
                     self.assertIn("ground", {s["kind"] for s in b["spawns"]}, z["name"])
-                if not any(edges[e]["kind"] == "coast" for e in r):
-                    from battle_layout import shore_points, depth
-
-                    sea, = [s for s in b["spawns"] if s["kind"] == "sea"]
-                    port, = [a for a in b["areas"] if a["id"] == sea["area"]]
-                    self.assertFalse(port["link"])
-                    self.assertIsNotNone(shore_points(m["root"], project.sh.Polygon(port["polygon"])), z["name"])
-                    self.assertGreater(depth(m["root"], True, np.array([sea["xy"]]))[0], 209)
             for a in b["areas"]:
                 if not a["link"]:
                     continue
                 bindings[a["link"]] += 1
                 kinds = {s["kind"] for s in b["spawns"] if s["area"] == a["id"]}
                 marine = z["terrain"] == "sea" or edges[a["link"]]["kind"] == "coast"
-                self.assertEqual(
-                    kinds, {"start", "air", "command"} | ({"sea"} if marine else {"ground", "fob"})
-                )
+                required = {"start", "air", "command"} | ({"sea"} if marine else {"ground", "fob"})
+                self.assertTrue(required <= kinds)
+                if project.amphibious_edge(edges[a["link"]]):
+                    dest = next(q for q in self.p["zones"] if q["id"]==r[a["link"]][1])
+                    self.assertEqual(a["name"],f'向{dest["name"]}方向（两栖）')
+                    self.assertEqual(kinds,required)
         self.assertEqual(
             bindings, Counter({k: 2 for k, v in edges.items() if v["ground"] or v["kind"] != "land"})
         )
@@ -302,7 +305,7 @@ class TacticalTests(unittest.TestCase):
                 self.assertEqual(list(center), row["PosOnScreenshot"])
                 self.assertTrue(project.sh.Polygon(ring).covers(project.sh.Point(center)))
                 if row.get("RoadLink", "").startswith("Link_"):
-                    self.assertEqual(len(arrows), 2)
+                    self.assertEqual(len(arrows), sum(row.get(f,False) for f in preview.CORRIDORS.values()))
                 _, box = preview.caption(title, center)
                 self.assertTrue(project.sh.box(0, 0, preview.SIZE, preview.SIZE).covers(box))
                 self.assertTrue(all(box.disjoint(other) for other in boxes), z["name"])
