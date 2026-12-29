@@ -129,6 +129,13 @@ def site_key(site):
     return "UB_D0_Site_" + site["id"].replace("-","_")
 
 
+def port_model(g):
+    zubr = any(r.get("count", 0) and (
+        r["unitId"] in (170517, 170521) or r.get("transportId") in (170517, 170521)
+        or "ZUBR" in r["unit"].upper()) for r in g["units"])
+    return dict(kind="unit", id=170521 if zubr else 170345, name="ZUBR" if zubr else "TYPE 726")
+
+
 def model(g):
     kind, role = g["category"], g["role"]
     east = g["side"] == "red"
@@ -311,6 +318,10 @@ def build(files, p, sectors):
                     b,support,graph,g["appearance"],external,hexagon=kind=="swim",
                     support_scale=1.55 if kind=="fleet" else 1.,
                     body_scale=relative_scale(kind,g["appearance"]["name"]),existing_exports=gfx)
+            elif suffix=="_Ship" and side=="CHI":
+                hull=port_model(g)
+                m["ApparenceModel"] = appearance(b,m["ApparenceModel"],graph,hull,external,
+                    body_scale=.67 if hull["id"]==170521 else 1.,existing_exports=gfx)
             elif suffix in ("_Air","_Rapid"):
                 # The tactical C-5M is a C-17 mesh. Reuse the native strategic Galaxy.
                 heavy=values["model"]=="C-5M"
@@ -476,6 +487,13 @@ def verify(files,p,sectors):
         if g["transport"]["mode"]=="sea":
             ship = ex[symbol(g)+"_Ship"]
             assert mod(ship,"BattleGroupMouvementHandler")["MovementType"]==[2]
+            if g["nation"]=="CHI":
+                model=mod(ship,"ApparenceModel")
+                base_view=read(read(model["Depiction"]["ref"])["DepictionTemplate"]["ref"])
+                sub=read(base_view["SubDepictions"][0]["ref"])
+                views=read(sub["Depiction"]["ref"])["DepictionAlternatives"]
+                meshes={gfx[refs[read(v["ref"])["MeshDescriptor"]["import"]]] for v in views}
+                assert views and meshes=={170487 if port_model(g)["id"]==170521 else 170298}
             for src,dst in ((base,ship),(ship,base)):
                 assert mod(src,"DynamicCampaignTransformableModule")["TransformationResult"]["ref"]==dst
                 assert mod(src,"BattleGroupUnitList")["Deck"]["ref"]==deck

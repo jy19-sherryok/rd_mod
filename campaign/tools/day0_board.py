@@ -36,6 +36,65 @@ PORT = {
 INSETS = {"夏威夷", "关岛", "日本海", "关岛方向"}
 
 
+BASE = 35000  # Diameter of grid::Land in counter_grid.h
+
+
+def inset_facilities(plan):
+    """Move only edge markers. Keep ports and airfields on their own island."""
+    from opening import INSET
+
+    def arrange(points, face, margin):
+        safe = face.buffer(-margin, quad_segs=64)
+        if safe.is_empty:
+            return None
+        # Day 0 has at most two icons per island. Try either priority when
+        # the two nearest projections would collide at a cape.
+        candidates = []
+        for order in (list(points), list(reversed(points))):
+            placed = {}
+            for key in order:
+                pt = points[key]
+                if pt.distance(face.boundary) >= BASE:
+                    if any(pt.distance(other) < BASE for other in placed.values()):
+                        break
+                    placed[key] = pt
+                    continue
+                area = safe
+                for other in placed.values():
+                    area = area.difference(other.buffer(BASE + 25, quad_segs=64))
+                if area.is_empty:
+                    break
+                placed[key] = nearest_points(pt, area)[1]
+            else:
+                candidates.append(placed)
+        return min(candidates, default=None, key=lambda loc: sum(
+            points[k].distance(v)**2 for k, v in loc.items()))
+
+    icons = {s["id"]: s for s in plan["sites"] if s["kind"] in ("airport", "seaAirport", "port")}
+    margins = {}
+    for zone in plan["zones"]:
+        drawn = shape(zone["geometry"]).buffer(-INSET, quad_segs=2)
+        for face in sh.get_parts(drawn):
+            pts = {k: sh.Point(s["xy"]) for k, s in icons.items() if s["zone"] == zone["id"]
+                   and face.contains(sh.Point(s["xy"]))}
+            if not pts:
+                continue
+            # Never jump across the strait to gain clearance on a small island.
+            for margin in range(BASE + 25, 0, -500):
+                loc = arrange(pts, face, margin)
+                if loc:
+                    break
+            else:
+                raise ValueError(f"No room for facilities in {zone['name']}")
+            for k, pt in loc.items():
+                if not pt.equals(pts[k]):
+                    icons[k]["xy"] = list(pt.coords[0])
+                margins[k] = pt.distance(face.boundary)
+    if margins.keys() != icons.keys():
+        raise ValueError(f"Outside rendered area: {icons.keys() - margins.keys()}")
+    return margins
+
+
 def migrate(plan, folder):
     zones = {r["name"]:r for r in plan["zones"]}
     names = {r["id"]:n for n,r in zones.items()}
@@ -91,6 +150,12 @@ def migrate(plan, folder):
         pos = nearest_points(target,safe)[1]
         r["xy"] = list(pos.coords[0])
         facilities.append([k,r["kind"],label,lon,lat,*coord(pos),round(pos.distance(target))])
+    inset_facilities(plan)
+    for row, site in zip(facilities, (s for s in plan["sites"] if s["kind"] != "navalRefit"), strict=True):
+        pos = sh.Point(site["xy"])
+        row[5:7] = coord(pos)
+        if row[0] not in INSETS:
+            row[7] = round(pos.distance(point(*row[3:5])))
     check(plan)
     for filename,header,rows in [
         ("facilities","驻区 类别 参考设施 参考经度 参考纬度 图标经度 图标纬度 偏移地图单位",facilities),

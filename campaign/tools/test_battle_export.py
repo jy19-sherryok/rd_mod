@@ -19,6 +19,58 @@ import stage_events
 
 
 class TacticalTests(unittest.TestCase):
+    def test_facility_clearance(self):
+        from copy import deepcopy
+        from itertools import combinations
+
+        import day0_board as board
+
+        plan = deepcopy(self.p)
+        margins = board.inset_facilities(plan)
+        self.assertEqual(plan["sites"], self.p["sites"])
+        names = {z["id"]: z["name"] for z in plan["zones"]}
+        points = []
+        archive = ub.Edat(self.tier / "DataMap.dat")
+        scene = t.Scenario(archive.get(r"map\scenario\campdyn_ub\leveldesign.scenario"))
+        items = scene.ndf.read(0)[0]["GameDesignItemList"][-len(plan["sites"]):]
+        for site, item in zip(plan["sites"], items, strict=True):
+            if site["kind"] == "navalRefit":
+                continue
+            limit = 25500 if names[site["zone"]] == "厦门" else board.BASE
+            self.assertGreaterEqual(margins[site["id"]], limit)
+            xy = scene.ndf.read(item["ref"])[0]["Position"][:2]
+            np.testing.assert_allclose(xy, ex.opening.engine_xy(site["xy"]), rtol=0, atol=1)
+            points.append(project.sh.Point(xy))
+        self.assertEqual(len(points), 44)
+        self.assertTrue(all(a.distance(b) >= board.BASE for a, b in combinations(points, 2)))
+
+    def test_coastal_navigation(self):
+        import coastal_paths as cp
+
+        total = Counter()
+        for m in t.maps().values():
+            if m["terrain"] != "amphibious":
+                continue
+            root = m["root"]
+            archive = ub.Edat(t.world_file(root))
+            payload = cp.mapinfo.path(archive.get(cp.NAV), 1).payload
+            total.update(cp.verify(payload, root, self.p))
+            rows, cut, _, _ = cp.unpack(payload)
+            offset = struct.unpack_from("<I", payload, 32)[0] + 4
+            self.assertEqual(payload[offset:], cp.tree(np.array(rows[:cut-1])[:,:3]))
+        self.assertEqual(total["sea-command"], 33)
+        self.assertEqual(total["sea-sea"], 54)
+        self.assertEqual(total["land-ground"], 146)
+
+    def test_transport_models(self):
+        import day0_build, port_command
+
+        self.assertEqual(port_command.apply(self.p), {})
+        models = Counter(day0_build.port_model(g)["name"] for g in self.p["groups"]
+                         if g["nation"] == "CHI" and g["transport"]["mode"] == "sea")
+        self.assertEqual(models, {"TYPE 726":62})
+        self.assertEqual(day0_build.port_model({"units":[{"unitId":170521,"count":1}]})["name"],"ZUBR")
+
     @classmethod
     def setUpClass(cls):
         source = ub.WORK / "built-project.json"
@@ -68,6 +120,9 @@ class TacticalTests(unittest.TestCase):
             self.assertEqual(uid, z["battle"]["map"])
             self.assertEqual([v.get("Id", 0) for v in rows], list(range(len(rows))))
             self.assertEqual(sum(v.get("AlamoPriority", 0) for v in rows), 1)
+            if z["id"] == "z03":
+                self.assertEqual(rows[3]["RoadLink"],"Alamo")
+                self.assertEqual(screens[i][-1][1][3][2],"核心防区 DMITRI")
             self.assertCountEqual(
                 [v["RoadLink"] for v in rows if v.get("RoadLink", "").startswith("Link_")],
                 ["Link_" + str(n) for n, _ in project.battle_links(self.p, z["id"]).values()],

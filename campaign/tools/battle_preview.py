@@ -50,6 +50,15 @@ def resource(name):
     )
 
 
+@lru_cache(None)
+def callsign(index):
+    # Unlinked tactical objectives are named by the engine using the PACT
+    # alphabet. Never replace those global strings in other campaigns.
+    dic = ub.dictionary(ub.Edat(t.SOURCE / "ZZ_Win.dat").get(
+        r"pc\localisation\us\localisation\interface_ingame.dic"))
+    return dic[(0x091960f68b35e94b + index).to_bytes(8, "little")].decode("utf-16le")
+
+
 def layout(plan, z, scene):
     battle = z["battle"]
     size = t.dimensions(t.maps()[battle["map"]]["root"])
@@ -89,6 +98,8 @@ def layout(plan, z, scene):
             title = names[other]
         elif "alamo" in kinds:
             row.update(RoadLink="Alamo", AlamoPriority=1)
+        if not spec["link"]:
+            title += " " + callsign(i)
         row.update({flag: True for kind, flag in CORRIDORS.items() if kind in kinds})
         zones.append(row)
         arrows = tuple(
@@ -120,6 +131,11 @@ def layout(plan, z, scene):
         if "RenfortName" in value:
             assert "RoadLink" not in target
             target["RoadLink"] = value["RenfortName"]
+            if value["RenfortName"] == "Alamo":
+                assert value["Ranking"] == "StartingPoints_Alamo"
+                target["AlamoPriority"] = value["AlamoPriority"]
+            else:
+                assert value["Ranking"] == "StartingPoints_Renfort" and "AlamoPriority" not in value
         elif kind == "CommandPoints" and value.get("Points"):
             target["GeneratedCommandPoints"] = value["Points"]
         elif t.SPAWNS.get(kind) in CORRIDORS:
@@ -128,7 +144,7 @@ def layout(plan, z, scene):
         assert actual == {
             k: v
             for k, v in row.items()
-            if k not in ("Id", "PosOnScreenshot", "AlamoPriority")
+            if k not in ("Id", "PosOnScreenshot")
         }, z["name"]
     return zones, ((left, top, w, h), drawing)
 
@@ -146,10 +162,11 @@ def font(face, size):
 
 def caption(title, center):
     x, y = center
+    limit = 134 if title.startswith(("核心防区 ", "中央目标 ", "近海目标 ")) else 162
     face = next(
         font("msjhbd", n)
-        for n in range(25, 12, -1)
-        if font("msjhbd", n).getlength(title) <= min(162, 2 * min(x, SIZE - x) - 6)
+        for n in range(25, 10, -1)
+        if font("msjhbd", n).getlength(title) <= min(limit, 2 * min(x, SIZE - x) - 6)
     )
     half = max(41, math.ceil(face.getlength(title) / 2) + 2)
     return face, project.sh.box(x - half, y - 55, x + half, y + 49)

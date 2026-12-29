@@ -235,11 +235,13 @@ def design(plan, z, m):
     battle = z["battle"]
     root = m["root"]
     source = t.scenario(m["path"])
-    template = t.scenario("WG3_CampDyn_CJ_1").ndf
+    # CN_1 supplies both kinds of start and the optional AlamoPriority field.
+    template = t.scenario("WG3_CampDyn_CN_1").ndf
     b = opening.Builder(template)
     kinds = {v: k for k, v in t.SPAWNS.items()}
     ranks = {
-        template.cls(i)[17:]: template.read(i)[0]["Ranking"]
+        (template.cls(i)[17:], template.read(i)[0].get("RenfortName") == "Alamo"):
+        template.read(i)[0]["Ranking"]
         for i in range(len(template.objects))
         if template.cls(i).startswith("TGameDesignAddOn_")
     }
@@ -268,6 +270,8 @@ def design(plan, z, m):
             extra = dict(
                 WarmupCamPath=b.string(cams[0] if cams else "CampDyn"), RenfortName=b.string(road)
             )
+            if road == "Alamo":
+                extra["AlamoPriority"] = (3, 1)
         elif s["kind"] in ("sea", "air"):
             extra = dict(NumAlliance=(2, 1))
         items.append((kind, world(s["xy"]), s["angle"], extra))
@@ -310,7 +314,7 @@ def design(plan, z, m):
             "TGameDesignAddOn_" + kind,
             dict(
                 Name=b.string(f"P0_AutoName_{i}"),
-                Ranking=b.string(ranks[kind]),
+                Ranking=b.string(ranks[kind, "AlamoPriority" in fields]),
                 GUID=(26, uuid5(guid(z), f"item/{i}").bytes_le),
                 **fields,
             ),
