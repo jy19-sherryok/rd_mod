@@ -23,7 +23,15 @@ constexpr Ride embark(unsigned from, unsigned to, unsigned sourceType, unsigned 
     return port && next==2 ? Ride::ship : Ride::none;
 }
 constexpr bool landing(unsigned from, unsigned to) {
-    return from==2 && to==1;
+    return (from==2 && to==1) || (from==1 && to==2);
+}
+constexpr bool assaultModes(const unsigned* modes, unsigned count) {
+    return count==2 && modes && modes[0]==1 && modes[1]==2;
+}
+template<class Native, class Air>
+bool retreat(unsigned from,unsigned to,bool assault,Native native,Air air) {
+    if (from==to) return native();
+    return assault && landing(from,to) && (native() || air());
 }
 constexpr bool unload(Ride ride, unsigned from, unsigned to, unsigned sourceType, unsigned targetType) {
     if (targetType!=1) return false;

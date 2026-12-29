@@ -154,19 +154,18 @@ class TacticalTests(unittest.TestCase):
         import coastal_paths as cp
 
         total = Counter()
-        for m in t.maps().values():
-            if m["terrain"] != "amphibious":
-                continue
-            root = m["root"]
+        # Only the campaign's custom coasts use the rebuilt path tree.
+        roots = {t.maps()[z["battle"]["map"]]["root"] for z in self.p["zones"] if z["terrain"] == "land"}
+        for root in roots:
             archive = ub.Edat(t.world_file(root))
             payload = cp.mapinfo.path(archive.get(cp.NAV), 1).payload
             total.update(cp.verify(payload, root, self.p))
             rows, cut, _, _ = cp.unpack(payload)
             offset = struct.unpack_from("<I", payload, 32)[0] + 4
             self.assertEqual(payload[offset:], cp.tree(np.array(rows[:cut-1])[:,:3]))
-        self.assertEqual(total["sea-command"], 33)
-        self.assertEqual(total["sea-sea"], 54)
-        self.assertEqual(total["land-ground"], 146)
+        self.assertEqual(total["sea-command"], 48)
+        self.assertEqual(total["sea-sea"], 69)
+        self.assertEqual(total["land-ground"], 107)
 
     def test_transport_models(self):
         import day0_build, port_command
@@ -250,7 +249,9 @@ class TacticalTests(unittest.TestCase):
                 self.assertEqual(m["terrain"], "sea")
             else:
                 self.assertEqual(m["terrain"], "amphibious")
-                self.assertTrue({"ground", "sea"} <= {s["kind"] for s in b["spawns"]}, z["name"])
+                self.assertIn("sea", {s["kind"] for s in b["spawns"]}, z["name"])
+                if any(edges[e]["kind"] == "land" for e in r):
+                    self.assertIn("ground", {s["kind"] for s in b["spawns"]}, z["name"])
                 if not any(edges[e]["kind"] == "coast" for e in r):
                     from battle_layout import shore_points, depth
 
@@ -269,8 +270,24 @@ class TacticalTests(unittest.TestCase):
                     kinds, {"start", "air", "command"} | ({"sea"} if marine else {"ground", "fob"})
                 )
         self.assertEqual(
-            bindings, Counter({k: 2 for k, v in edges.items() if v["ground"] or v["kind"] == "sea"})
+            bindings, Counter({k: 2 for k, v in edges.items() if v["ground"] or v["kind"] != "land"})
         )
+
+    def test_coastal_link_flags(self):
+        data = ub.Edat(self.tier / "DataMap.dat")
+        db = t.Scenario(data.get(r"map\scenario\campdyn_ub\leveldesign.scenario")).ndf
+        links = {db.read(i)[0]["Name"]: db.read(i)[0] for i in range(len(db.objects))
+                 if db.cls(i).endswith("SectorLink_Wargame")}
+        counts = Counter()
+        for n, edge in enumerate(self.p["links"], 1):
+            row = links[f"Link_{n}"]
+            if edge["ground"] or edge["kind"] == "sea":
+                continue
+            counts[edge["kind"]] += 1
+            self.assertEqual(row.get("HasTacticalZone", False), edge["kind"] == "coast")
+            self.assertTrue(row["Deplacement_Aerien"])
+            self.assertFalse(row.get("Deplacement_Terrestre") or row.get("Deplacement_Naval"))
+        self.assertEqual(counts, {"coast": 15, "land": 7})
 
     def test_native_layout_and_flag_clearance(self):
         data = ub.Edat(self.tier / "DataMap.dat")

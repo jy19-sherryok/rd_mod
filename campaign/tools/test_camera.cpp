@@ -261,7 +261,17 @@ int main() {
         assert(embark(4,4,2,2,port,airport)==Ride::none);
         assert(embark(4,5,2,1,port,airport)==Ride::none);
     }
-    assert(landing(2,1) && !landing(1,1) && !landing(1,2) && !landing(2,2));
+    assert(landing(2,1) && !landing(1,1) && landing(1,2) && !landing(2,2));
+    const unsigned assault[]={1,2}, helicopter[]={3}, reverse[]={2,1};
+    assert(assaultModes(assault,2) && !assaultModes(assault,1) && !assaultModes(assault+1,1));
+    assert(!assaultModes(helicopter,1) && !assaultModes(reverse,2) && !assaultModes(nullptr,2));
+    for (unsigned a : {1u,2u}) for (unsigned b : {1u,2u})
+        for (bool swim : {false,true}) for (bool normal : {false,true}) for (bool fly : {false,true}) {
+            bool triedAir=false;
+            bool ok=retreat(a,b,swim,[&]{return normal;},[&]{triedAir=true;return fly;});
+            assert(ok==(a==b ? normal : swim && (normal || fly)));
+            assert(triedAir==(a!=b && swim && !normal));
+        }
     assert(unload(Ride::plane,4,4,1,1));
     assert(!unload(Ride::plane,4,4,2,2));
     assert(!unload(Ride::plane,4,5,2,1));

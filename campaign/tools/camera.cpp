@@ -59,6 +59,7 @@ unsigned char* mapProfile(unsigned char* mover) {
 // Swap profile references for its active lifetime, including wheel input.
 unsigned char *active=nullptr, *source=nullptr;
 bool holdOrder(const unsigned*);
+int pieceFor(const unsigned*);
 #include "swim_adapter.inl"
 // Work only with visual targets. No game object survives a sample pass.
 using Pair=ub::Pair;

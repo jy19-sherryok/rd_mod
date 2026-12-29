@@ -429,9 +429,9 @@ def exercise_battle(page, origin, path):
     assert loc("#bt-routes button").count() == 4
     action("import")
     loc("#bt-canvas polygon").first.wait_for()
-    assert loc("#bt-canvas polygon").count() == 5
+    assert loc("#bt-canvas polygon").count() == 8
     action("exit")
-    loc("#bt-bind").select_option("a1")
+    loc("#bt-bind").select_option("a0")
     assert "1 / 4" in loc("#bt-required").inner_text()
     action("undo")
     action("undo")
@@ -484,12 +484,18 @@ def exercise_battle(page, origin, path):
         drag((.73,.67),(.98,.69))
     loc("#bt-hint.gold").wait_for()
     assert "1 / 4" in loc("#bt-required").inner_text()
+    selected = "76b66d26-5c99-414f-a079-437575465a85"
+    loc("#bt-map").select_option(selected)
+    assert loc("#bt-canvas polygon").count() == 1
+    assert "1 / 4" in loc("#bt-required").inner_text()
+    assert "+7" in loc("#bt-canvas .bt-label").first.text_content()
     action("apply")
     loc("#battle").wait_for(state="hidden")
     open_zone("z56")
     assert loc("#bt-routes button").count() == 0
     loc("#bt-search").fill("WG3_CampDyn_CN_1")
-    selected = "8e66c881-c7b4-4a0d-898f-07e2f2a83684"
+    assert loc('#bt-map option:not([value=""])').count() == 0
+    loc("#bt-search").fill("端川")
     loc("#bt-map").select_option(selected)
     assert loc("#bt-canvas polygon").count() == 0
     action("apply")
@@ -499,6 +505,7 @@ def exercise_battle(page, origin, path):
     data = {r["id"]: r.get("battle") for r in json.loads(path.read_bytes())["zones"]}
     assert data["z56"] == dict(map=selected, areas=[], spawns=[])
     saved = data["z25"]
+    assert saved["map"] == selected
     assert saved["areas"][0]["points"] == 7 and saved["areas"][0]["link"]
     assert [(s["kind"], s["angle"]) for s in saved["spawns"]] == [
         ("start", 35), ("ground", 0), ("sea", 0), ("air", 0), ("command", 0), ("fob", 0)]
@@ -510,12 +517,16 @@ def exercise_battle(page, origin, path):
         moved(s["xy"], x, y)
         if s["kind"] in ("ground", "sea", "air"):
             moved(s["tail"], 800 if s["kind"]=="ground" else 900, y)
+    legacy = json.loads(path.read_bytes())
+    next(z for z in legacy["zones"] if z["id"]=="z56")["battle"]["map"] = "8e66c881-c7b4-4a0d-898f-07e2f2a83684"
+    path.write_bytes(json.dumps(legacy).encode())
     page.reload()
     open_zone("z25")
     assert "1 / 4" in loc("#bt-required").inner_text()
     assert "+7" in loc("#bt-canvas .bt-label").first.text_content()
     action("cancel")
     open_zone("z56")
+    assert "当前沿用" in loc("#bt-map option:checked").inner_text()
     action("import")
     loc('#bt-cores [data-battle="locateCore"]').nth(1).wait_for()
     action("locateCore")

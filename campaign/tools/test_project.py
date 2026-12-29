@@ -49,11 +49,30 @@ class ProjectTests(unittest.TestCase):
             self.assertEqual(battle_links(plan, other)[key], (index, "z25"))
             plan["links"][index - 1]["ground"] = False
         self.assertFalse(battle_links(plan, "z25"))
+        coast = next(r for r in plan["links"] if r["kind"] == "coast")
+        coast["ground"] = False
+        for end in ("a","b"):
+            self.assertIn(coast["id"], battle_links(plan, coast[end]))
         sea = next(r for r in plan["links"] if r["kind"] == "sea")
         sea["ground"] = False
         self.assertIn(sea["id"], battle_links(plan, sea["a"]))
         plan["links"].reverse()
         self.assertEqual(battle_links(plan, sea["b"])[sea["id"]][1], sea["a"])
+
+    def test_clear_central_corridors_once(self):
+        from project import clear_central_corridors
+        from copy import deepcopy
+
+        markers = [dict(area="core", kind=k) for k in ("alamo","command","fob","ground","air","sea")]
+        markers.append(dict(area="port", kind="sea"))
+        plan = dict(zones=[dict(id=k, battle=dict(spawns=deepcopy(markers))) for k in ("island","sea","port")],
+                    links=[dict(a="sea", b="port", kind="coast", ground=True),
+                           dict(a="island", b="sea", kind="coast", ground=False)])
+        removed = clear_central_corridors(plan)
+        self.assertEqual(removed, {"sea": markers[3:6], "port": markers[3:6]})
+        self.assertEqual(plan["zones"][0]["battle"]["spawns"], markers)
+        self.assertEqual(plan["zones"][1]["battle"]["spawns"], markers[:3]+markers[6:])
+        self.assertFalse(clear_central_corridors(plan))
 
     def test_tactical_region_validation(self):
         from project import check_battle

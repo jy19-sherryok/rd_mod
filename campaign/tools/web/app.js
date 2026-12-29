@@ -492,6 +492,7 @@ function zoneView() {
         <div class="kicker">${types[l.kind]} · 双向${l.scaleY ? " · 跨海 Y × " + esc(String(l.scaleY)) : ""}</div>
         <label><input type="checkbox" data-key="link/ground" ${l.ground ? "checked" : ""}>地面通行</label>
         ${note(l.kind === "sea" ? "保留空中与海军通行。海区本身仍有地形限制。" :
+          l.kind === "coast" && !l.ground ? "两栖突击棋子可沿空中通路进退。两端战区须各绑定一个 S 点。" :
           l.ground ? "关闭地面通行后仍可从空中通过。" : "仅空中通行。游戏中无常驻箭头，编辑器保留绿色标记。")}
         <label>通路费用（LinkCost）<input data-key="link/cost" type="number" min="1" max="2147483647" step="1" value="${l.cost}"></label>
         ${note("陆地间的地面通路设为 200 时显示锯齿箭头。战役插件对单段直达移动扣除双倍行动力。其他数值不按比例换算。")}

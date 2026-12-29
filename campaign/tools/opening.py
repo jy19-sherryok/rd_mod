@@ -29,9 +29,9 @@ def engine_xy(point):
 def link_fields(link):
     # LinkCost belongs to the edge. APCostMove belongs to a battlegroup.
     raw = ints(8, 3, link["cost"])
-    # Retail pure air links have no tactical entry. Sea links still have one
-    # even when the editor's ground movement checkbox is off.
-    if link["ground"] or link["kind"] == "sea":
+    # An amphibious landing has a tactical entrance, but does not grant
+    # ordinary ground or fleet movement across an air-only coastal link.
+    if link["ground"] or link["kind"] != "land":
         raw += ints(9, 0) + b"\1"
     if link["ground"]:
         raw += ints(25, 0) + b"\1"

@@ -1,7 +1,7 @@
 "use strict";
 
 function battleButton(z, links) {
-  const required = links.filter((l) => l.ground || l.kind === "sea");
+  const required = links.filter((l) => l.ground || l.kind !== "land");
   const b = z.battle;
   const ready = required.filter((l) => b?.areas.some((a) => a.link === l.id &&
     b.spawns.some((s) => s.area === a.id && s.kind === "start"))).length;
@@ -12,7 +12,8 @@ function battleButton(z, links) {
 
 async function openBattle(z) {
   const dialog = $("battle");
-  const { maps, defaults, exits, entryDistance } = await request("battle-maps", {
+  const { maps, defaults, exits, entryDistance, current } = await request("battle-maps", {
+    current: z.battle?.map,
     zones: doc.zones.map(({ id, name, terrain }) => ({ id, name, terrain })), links: doc.links, zone: z.id,
   });
   const stock = defaults[z.id];
@@ -24,6 +25,7 @@ async function openBattle(z) {
   const sort = (m) => m.id === stock ? 0 : m.title ? 1 : m.terrain === z.terrain ? 2 : m.terrain === "other" ? 3 : 4;
   maps.sort((a, b) => sort(a) - sort(b) || a.path.localeCompare(b.path, "en", { numeric: true }));
   const byId = new Map(maps.map((m) => [m.id, m]));
+  if (current) byId.set(current.id, current);
   if (!maps.length) throw Error("游戏目录中没有可用战术地图");
   const blank = (map) => ({ map, areas: [], spawns: [] });
   const base = z.battle || blank(stock || maps.find((m) => m.terrain === z.terrain)?.id || maps[0].id);
@@ -92,7 +94,8 @@ async function openBattle(z) {
     const opts = hits.map((m) => [m.id, (m.id === stock ? "默认 · " : "") +
       (m.title ? m.title + " / " + m.source + " / " + (m.english || m.root) : m.source + " / " + m.root + " / " + m.path)]);
     const selected = hits.some((m) => m.id === b.map) ? b.map : "";
-    if (!selected) opts.unshift(["", hits.length ? "请选择地图" : "没有匹配的地图"]);
+    if (!selected) opts.unshift(["", !term && current?.id === b.map ?
+      "当前沿用 · " + (current.title || current.path) : hits.length ? "请选择地图" : "没有匹配的地图"]);
     $("bt-map").innerHTML = options(opts, selected);
   }
   function record() {
@@ -131,10 +134,10 @@ async function openBattle(z) {
       const state = !a ? "待画区" : done ? "已设置" : "待放出生点";
       const active = key === binding || key === area()?.link;
       return `<button data-battle="exit" data-value="${esc(key)}" class="${done ? "done" : ""} ${active ? "active" : ""}">
-        <strong>${esc(entry(key))}</strong><small>Link_${n} · ${l.kind === "sea" ? "海" : "陆"} · ${state}</small></button>`;
+        <strong>${esc(entry(key))}</strong><small>Link_${n} · ${l.kind === "sea" ? "海" : l.ground ? "陆" : "两栖"} · ${state}</small></button>`;
     }).join("");
     $("bt-required").innerHTML = `<b>必设出口 ${count} / ${routes.length}</b>
-      <small>${routes.length ? "陆路和海路各对应一个区域与入口出生点，纯空中通路不计入。"
+      <small>${routes.length ? "陆路、海路和两栖通路各绑定一个区域和 S 点。陆地间纯空中通路不计入。"
       : "该地块没有陆路或海路，可自由创建区域。"}</small>`;
     const complete = count === routes.length && (count || cores().length) &&
       !b.spawns.some((s) => s.kind === "start" && !b.areas.find((a) => a.id === s.area)?.link);
@@ -414,8 +417,11 @@ async function openBattle(z) {
     switch (el.id) {
       case "bt-map":
         if (!byId.has(value) || value === b.map) return;
-        if ((b.areas.length || vertices.length) && !confirm("更换底图会清空当前布局，可撤销。继续？")) return filterMaps();
-        record(); b = blank(value); select(); scale(0); break;
+        record();
+        for (const p of b.spawns) if (arrow(p.kind) && !p.tail) p.tail = tail(p);
+        b.map = value;
+        for (const p of b.spawns) if (p.tail) bearing(p);
+        select(); scale(0); break;
       case "bt-bind": if (value) return bindingTo(b.areas.find((q)=>q.id===value),binding); break;
       case "bt-edge": return bindingTo(a,value);
       case "bt-name": if (value.trim()) { record(); a.name = value.trim(); } break;

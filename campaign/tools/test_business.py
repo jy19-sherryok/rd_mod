@@ -490,11 +490,14 @@ class CampaignTests(unittest.TestCase):
 
         selection = tactical.catalog(self.plan["zones"])
         ids = {row["id"] for row in selection["maps"]}
-        self.assertEqual(set(selection["defaults"]), {r["id"] for r in self.plan["zones"]} - {"zGuam"})
+        self.assertTrue(all(m.get("conquest") or m["path"] == tactical.TANCHON for m in selection["maps"]))
+        self.assertIn(tactical.TANCHON, {m["path"] for m in selection["maps"]})
         self.assertTrue(set(selection["defaults"].values()) <= ids)
         taipei = selection["defaults"]["z25"]
-        self.assertEqual(tactical.maps()[taipei]["path"], "WG3_CampDyn_CN_1")
-        self.assertEqual([r["points"] for r in tactical.layout(taipei)["areas"]], [4,0,1,8,0])
+        legacy = next(k for k,m in tactical.maps().items() if m["path"]=="WG3_CampDyn_CN_1")
+        self.assertNotIn(legacy, ids)
+        self.assertEqual(tactical.catalog(self.plan["zones"], legacy)["current"]["id"], legacy)
+        self.assertEqual(tactical.maps()[taipei]["root"], tactical.maps()[legacy]["root"])
         for uid in ids:
             self.assertTrue(tactical.preview(uid).startswith(b"\x89PNG"))
             check_battle({"battle": dict(map=uid, **tactical.layout(uid))})
@@ -720,7 +723,7 @@ class CampaignTests(unittest.TestCase):
         for i, (a, b, xy, angle) in enumerate(layout["paths"], n):
             self.assertEqual(addons[i]["LinkCost"], links[i - n]["cost"])
             kind = layout["kinds"][i - n]
-            self.assertEqual(addons[i].get("HasTacticalZone", False), links[i - n]["ground"] or kind == "sea")
+            self.assertEqual(addons[i].get("HasTacticalZone", False), links[i - n]["ground"] or kind != "land")
             self.assertEqual(addons[i].get("Deplacement_Terrestre", False), links[i - n]["ground"])
             self.assertTrue(addons[i]["Deplacement_Aerien"])
             self.assertEqual(addons[i].get("Deplacement_Naval", False), kind == "sea")
@@ -800,7 +803,7 @@ class CampaignTests(unittest.TestCase):
             item = db.read(0)[0]["GameDesignItemList"][i]["ref"]
             link = db.read(db.read(item)[0]["AddOn"]["ref"])[0]
             self.assertTrue(link["Deplacement_Aerien"])
-            self.assertEqual(link.get("HasTacticalZone", False), ground or kind == "sea")
+            self.assertEqual(link.get("HasTacticalZone", False), ground or kind != "land")
             self.assertEqual(link.get("Deplacement_Terrestre", False), ground)
             self.assertEqual(link.get("Deplacement_Naval", False), kind == "sea")
             self.assertEqual(link["LinkCost"], cost)

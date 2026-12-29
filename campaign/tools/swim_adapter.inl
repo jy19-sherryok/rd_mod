@@ -38,7 +38,7 @@ Ptr airplane(Ptr ship) {
 }
 bool swimmer(Span modes) {
     // Reserved for the UB amphibious vehicles.
-    return active && modes.size==2 && modes.data && modes.data[0]==1 && modes.data[1]==2;
+    return active && ub::assaultModes(modes.data,modes.size);
 }
 bool __cdecl preview(Span modes,unsigned team,unsigned from,unsigned to) {
     // A ground flag on a coastal link is also used by assault vehicles.
@@ -74,6 +74,26 @@ Ptr controller(Id id,unsigned offset) {
     field<Read>(field<Ptr>(c,0),0x3c)(c,&table,nullptr);
     unsigned n=*id&0xffff;
     return n<table.count && table.data ? table.data[n] : nullptr;
+}
+// The retail retreat loop tests the route, then rejects different terrain.
+// Combine those two tests only. Keep the surrounding candidate filters and
+// scoring, including the native empty-list result. Battle resolution may
+// happen before the strategic camera is active again; identify the UB pawn.
+bool __cdecl retreatEdge(Id id,unsigned to) {
+    auto native=[&] { return reinterpret_cast<bool(__cdecl*)(Id,unsigned)>(0xd77050)(id,to); };
+    auto pos=controller(id,0x54);
+    if (!pos) return false;
+    unsigned from=field<unsigned>(pos,0x3c);
+    unsigned a=terrain(from), b=terrain(to);
+    if (a==b) return native();
+    auto motion=controller(id,0x120);
+    if (!motion) return false;
+    Span modes=field<Span>(motion,0x60);
+    bool assault=ub::assaultModes(modes.data,modes.size) && pieceFor(id)>=0;
+    return ub::retreat(a,b,assault,native,[&] {
+        auto team=reinterpret_cast<unsigned(__cdecl*)(Id)>(0xd7b110)(id);
+        return reinterpret_cast<Edge>(0xd77260)({&fly,1},team,from,to);
+    });
 }
 struct Site {
     unsigned here,team;
@@ -280,6 +300,8 @@ void installSwim() {
         {0xc57e61,0xd77260,reinterpret_cast<unsigned>(preview)},
         {0x1038d3a,0xd77260,reinterpret_cast<unsigned>(preview)},
         {0xd7714d,0xd772a0,reinterpret_cast<unsigned>(move)},
+        {0xd40f0c,0xd77050,reinterpret_cast<unsigned>(retreatEdge)},
+        {0xd40f16,0,0xd41044}, // success resumes at the original team restriction
         {0xd7722a,0xd772a0,reinterpret_cast<unsigned>(move)},
         {0xc3e210,0xd772a0,reinterpret_cast<unsigned>(orderMove)},
         {0xc39bf6,0xc70360,reinterpret_cast<unsigned>(enabled)},
@@ -297,7 +319,12 @@ void installSwim() {
     for(auto& s:sites) {
         auto p=old[n++];
         if (api->read_mem(s.at,p,6)!=WRG_OK) return;
-        if (s.original) {
+        if (s.at==0xd40f16) {
+            Byte gate[21];
+            if (api->read_mem(0xd40fa4,gate,sizeof gate)!=WRG_OK ||
+                std::memcmp(gate,"\x8b\x4d\xec\x8b\x86\x0c\x01\x00\x00\x3b\x81\x0c\x01\x00\x00\x0f\x84\x8b\x00\x00\x00",21) ||
+                std::memcmp(p,"\x0f\x85\x88\x00\x00\x00",6)) return;
+        } else if (s.original) {
             if (p[0]!=0xe8 || field<unsigned>(p,1)+s.at+5!=s.original) return;
         } else if (std::memcmp(p,s.at==0xd6000e ? "\x8b\x45\xec\x8b\x40\x24" : "\x8b\x40\x18\x89\x45\xf0",6)) return;
     }
@@ -305,6 +332,10 @@ void installSwim() {
     for(auto& s:sites) {
         Byte patch[6]={0xe8,0,0,0,0,0x90};
         field<unsigned>(patch,1)=s.hook-s.at-5;
+        if (s.at==0xd40f16) {
+            patch[0]=0x0f; patch[1]=0x85;
+            field<unsigned>(patch,2)=s.hook-s.at-6;
+        }
         if (api->write_mem(s.at,patch,s.original?5:6)!=WRG_OK) {
             while(n) {--n;api->write_mem(sites[n].at,old[n],sites[n].original?5:6);}
             return;

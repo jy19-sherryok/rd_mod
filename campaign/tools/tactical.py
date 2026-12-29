@@ -43,6 +43,8 @@ COASTS = {
     "Kaohsiung Harbor": "高雄港",
     "Okinawa West Coast": "冲绳西海岸",
 }
+IMPORT_TITLES = {**COASTS, "Taipei Core": "台北", "Penghu Inner Sea": "澎湖", "Kinmen Crossing": "金门"}
+TANCHON = "WG3_CampDyn_2KW_6"
 CAMPAIGNS = {
     "campdyn_2nd_korean_war": "二次朝战", "campdyn_climbnarodnaia": "攀登纳罗达峰",
     "campdyn_crown_jewel": "王冠宝石", "campdyn_pusan_pocket": "釜山防御圈",
@@ -104,38 +106,40 @@ def overlay_minimaps():
     return Edat(OVERLAY / "ZZ_2.dat")
 
 
-def coastal_maps():
-    """Resolve the installed GUIDs, which can change on a fresh Toolkit import."""
-    if not all((OVERLAY / f).is_file() for f in ("NDF_Win.dat", "ZZ_Win.dat", "ZZ_2.dat", "DataMap.dat")):
-        return
-    archive = Edat(OVERLAY / "NDF_Win.dat")
+def conquest_maps():
+    """Use only active skirmish packs, not unused objects or filename guesses."""
+    installed = all((OVERLAY / f).is_file() for f in ("NDF_Win.dat", "ZZ_Win.dat", "ZZ_2.dat", "DataMap.dat"))
+    archive = Edat((OVERLAY if installed else BASE / "131544") / "NDF_Win.dat")
     info = editor(archive.get(r"pc\ndf\patchable\mapinfo.ndfbin")).template
     menu = editor(archive.get(MENU)).template
-    labels = dictionary(Edat(OVERLAY / "ZZ_Win.dat").get(r"pc\localisation\us\localisation\maps.dic"))
-    titles = {}
-    for i in range(len(menu.objects)):
-        if menu.cls(i) != "TModernWarfareMultiMapInfo":
-            continue
-        slot = menu.read(i)[0]
-        if not slot.get("NetworkName", "").startswith("Conquete_scenario_import_"):
-            continue
-        name = labels.get(bytes.fromhex(slot["Description"]), b"").decode("utf-16le")
-        title = name.removeprefix("#3vs3 #land_sea ")
-        if title in COASTS:
-            titles[slot["GUID"]] = title
+    labels = dictionary(Edat((OVERLAY if installed else SOURCE) / "ZZ_Win.dat").get(r"pc\localisation\us\localisation\maps.dic"))
+    manager, = [i for i in range(len(menu.objects)) if menu.cls(i) == "TMultiPackManager"]
+    slots = {}
+    for pack in menu.read(manager)[0]["MultiPackList"]:
+        for ref in menu.read(pack["ref"])[0].get("MultiList", []):
+            slot = menu.read(ref["ref"])[0]
+            if (4 in slot.get("GameModeAvailability", []) and not slot.get("CampagneDynamiqueMode")
+                    and slot["NetworkName"].startswith("Conquete_")):
+                slots[slot["GUID"]] = slot
     for i in range(len(info.objects)):
         if info.cls(i) != "TMapLoadInfo":
             continue
         row = info.read(i)[0]
-        title = titles.get(row.get("GUID"))
-        if not title or row.get("MapTypeMask") != 16:
+        slot = slots.get(row.get("GUID"))
+        if not slot or row.get("MapTypeMask") != 16:
             continue
         root, path = row["RootDatapackName"], row["Path"]
+        custom = root.startswith("map_")
         if (path.lower() not in scenarios() or not world_file(root).is_file()
-                or minimap_key(root) not in overlay_minimaps().entries):
+                or minimap_key(root) not in (overlay_minimaps() if custom else minimaps()).entries):
             continue
-        yield dict(id=str(UUID(row["GUID"])), path=path, root=root, source="自制 · 海陆两栖",
-                   terrain="amphibious", title=COASTS[title], english=title)
+        name = labels.get(bytes.fromhex(slot["Description"]), b"").decode("utf-16le")
+        title = " ".join(word for word in name.split() if not word.startswith("#")) or path
+        terrain = ("sea" if slot.get("IsPlayableOnlyWithNavalUnits") else "amphibious"
+                   if slot.get("IsPlayableWithNavalUnitsAndTerrestrialUnits") else "land")
+        family = {"land": "陆战", "amphibious": "海陆两栖", "sea": "海战"}[terrain]
+        yield dict(id=str(UUID(row["GUID"])), path=path, root=root, source="征服 · " + family,
+                   terrain=terrain, title=IMPORT_TITLES.get(title, title), english=title, conquest=True)
 
 
 @lru_cache(maxsize=1)
@@ -166,26 +170,38 @@ def maps():
         if not world_file(root).is_file():
             continue
         result[uid] = dict(id=uid, path=path, root=root, source=source, terrain=terrain)
-        if path == "WG3_CampDyn_2KW_6" and root == "N_Hamhung_Gamescon":
+        if path == TANCHON and root == "N_Hamhung_Gamescon":
             result[uid].update(title="端川（咸兴）", source="二次朝战专用 · Tanchon")
-    for row in coastal_maps():
+    for row in conquest_maps():
         result[row["id"]] = row
     return result
 
 
-def catalog(zones):
+def catalog(zones, current=None):
     original = scenario(OLD).ndf
     korea = scenario("campdyn_2nd_korean_war").ndf
+    registry = maps()
+    choices = {uid: m for uid, m in registry.items() if m.get("conquest") or m["path"] == TANCHON}
     defaults = {}
     donors = sector_slots(original, korea, {z["id"]: z for z in zones})
     try:
         for z, (_, row) in zip(zones, donors):
             if row.get("MapGUID"):
-                defaults[z["id"]] = str(UUID(row["MapGUID"]))
+                uid = str(UUID(row["MapGUID"]))
+                if uid in choices:
+                    defaults[z["id"]] = uid
+                elif uid in registry:
+                    same = [m for m in choices.values() if m["root"] == registry[uid]["root"]]
+                    if same:
+                        defaults[z["id"]] = same[0]["id"]
     except ValueError:
         # New strategic sectors may exceed the current build's stock slots.
         pass
-    return dict(maps=[dict(m, size=dimensions(m["root"])) for m in maps().values()],
+    def describe(m):
+        return dict(m, size=dimensions(m["root"]))
+
+    legacy = describe(registry[current]) if current in registry and current not in choices else None
+    return dict(maps=[describe(m) for m in choices.values()], current=legacy,
                 defaults=defaults, entryDistance=ENTRY_DISTANCE)
 
 
@@ -245,7 +261,7 @@ def layout(uid):
         item = db.read(obj["ref"])[0]
         i = item["AddOn"]["ref"]
         kind = db.cls(i).removeprefix("TGameDesignAddOn_")
-        if kind == "StartingPoint" and info["terrain"] == "amphibious":
+        if kind == "StartingPoint" and info.get("conquest"):
             kind = "TacticalStartingPoint"
         if kind != "CommandPoints" and kind not in SPAWNS:
             continue

@@ -489,7 +489,9 @@ def register_battles(raw, zones):
             continue
         mixed = t.maps()[z["battle"]["map"]]["terrain"] == "amphibious"
         if mixed:
-            assert {"ground", "sea"} <= {s["kind"] for s in z["battle"]["spawns"]}, z["name"]
+            # Islands with only maritime approaches can have no land
+            # corridor. Their mixed terrain and landing decks still apply.
+            assert any(s["kind"] == "sea" for s in z["battle"]["spawns"]), z["name"]
         if guid(z).hex in ids:
             i = ids[guid(z).hex]
             if bool(q.read(i)[0].get(MIXED)) == mixed:

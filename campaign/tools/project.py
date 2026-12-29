@@ -223,7 +223,7 @@ def battle_links(doc, zone):
     """Use persistent edge IDs. Link_N is assigned only at scenario export."""
     return {r["id"]: (i, r["b"] if r["a"] == zone else r["a"])
             for i, r in enumerate(doc["links"], 1)
-            if zone in (r["a"], r["b"]) and (r["ground"] or r["kind"] == "sea")}
+            if zone in (r["a"], r["b"]) and (r["ground"] or r["kind"] != "land")}
 
 
 def alamo_priorities(battle):
@@ -238,6 +238,22 @@ def alamo_priorities(battle):
         require(s["area"] not in ranks, "同一区域只能有一个中央出生点")
         ranks[s["area"]] = rank
     return ranks
+
+
+def clear_central_corridors(plan):
+    """Explicit migration only. Never erase later edits on save or export."""
+    removed = {}
+    for z in plan["zones"]:
+        battle = z.get("battle")
+        if not battle or not any(z["id"] in (r["a"], r["b"]) and (r["ground"] or r["kind"] == "sea")
+                                 for r in plan["links"]):
+            continue  # Keep the original corridors on islands with no surface links.
+        cores = alamo_priorities(battle)
+        drop = [s for s in battle["spawns"] if s["area"] in cores and s["kind"] in CORRIDORS]
+        if drop:
+            removed[z["id"]] = drop
+            battle["spawns"] = [s for s in battle["spawns"] if s not in drop]
+    return removed
 
 
 def check_battle(zone):
