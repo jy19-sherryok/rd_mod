@@ -52,6 +52,7 @@
 #include "../weapon_targets/landing.h"
 #include "../weapon_targets/zubr.h"
 #include "../weapon_targets/water_speed.h"
+#include "../weapon_targets/walk_trace.h"
 #endif
 #ifdef RD_LOITERING
 #include "../loitering/native.h"
@@ -101,6 +102,7 @@ unsigned order_tick(){
     auto* sim=global(0x201d31c);
     return sim?field<unsigned>(sim,0x2bc):0u;
 }
+#include "../weapon_targets/walk_trace.inl"
 // Resolve only the simulation-side selections. For non-unit records
 // (companies and point targets) hash their presence, never a pointer.
 unsigned selection_digest(const rd::salvo::Selection* list){
@@ -137,6 +139,11 @@ void __cdecl salvo_order(const rd::salvo::Selection* sources,const rd::salvo::Se
         // Compact fingerprint of the native order actually delivered, before
         // any custom handling. Ignore process-local indices and unused data.
         const bool has_point=position&&field<unsigned char>(order,3);
+        if(walk_log::enabled && sources){
+            std::lock_guard<std::recursive_mutex> guard(state_lock);
+            walk_log::note(*sources,wire,position,(!targets || !targets->size) &&
+                           (has_point || wire[0]==0x00010100),order_tick());
+        }
         const auto point=has_point?field<Float3>(position):Float3{};
         api->log("mp-event: tick=%u native type=%x token=%x mode=%u src=%u/%08x dst=%u/%08x point=%08x",
                  order_tick(),wire[4],wire[5],mode,sources?sources->size:0u,selection_digest(sources),
@@ -606,6 +613,8 @@ void __fastcall fpv_movement_event(void* writer,void*,const void* event) {
 __declspec(noinline) float __fastcall water_speed_factor(const void* terrain,const unsigned* uid,unsigned moving) {
     using Original=float (__thiscall*)(const void*,unsigned);
     const float stock=at<Original>(0xab0600)(terrain,moving);
+    if(walk_log::enabled && uid && terrain && moving==1)
+        walk_log::terrain[*uid%walk_log::terrain.size()]={*uid,field<unsigned>(terrain,0x6c),stock};
     if(!uid || !terrain || stock!=0.5f)return stock;
     const auto mask=field<unsigned>(terrain,0x6c);
     if(!rd::water::eligible(mask,moving,stock))return stock;
@@ -915,6 +924,7 @@ void reset() {
     datalink.reset();
 #endif
 #ifdef RD_WEAPON_TARGETS
+    if(walk_log::enabled)walk_log::clear();
     weapon_targets.reset();decks.reset();rd::salvo::bursts.clear();
     rd::airdrop::reset();rd::landing::reset();release_button=deck_button=nullptr;
     rd::zubr::reset();
@@ -1162,6 +1172,7 @@ void service_and_audit_step(){
             for(unsigned off=12;off<28;off+=4)key=mix(key,field<unsigned>(desc,off));
             units.push_back(key);
             const auto pos=field<Float3>(loc,0x30);
+            if(walk_log::enabled)walk_log::observe(last_tick,(w<<16)|j,u,desc,damage,pos);
             const unsigned placed=mix(key,rd::mp::location(pos));
             poses.push_back(placed);
             unsigned h=mix(placed,rd::mp::quant(field<float>(damage,0x19c)));
@@ -1981,6 +1992,7 @@ int install() {
 #ifdef RD_WEAPON_TARGETS
     call(0xCF8672,0xC83900,&rd::hull::collide);
     api->log("mp: MP045 wire=1 step-audit=1");
+    walk_log::init();
     rd::mp::log=api->log;
     rd::spatial::report=api->log;
     call(0xb559b3,0xab2990,&rd::spatial::unregister_position);

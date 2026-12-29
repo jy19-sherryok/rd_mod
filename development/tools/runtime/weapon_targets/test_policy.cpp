@@ -1,4 +1,5 @@
 #include "policy.h"
+#include "walk_trace.h"
 #include "salvo_policy.h"
 #include <cassert>
 #include <iostream>
@@ -115,5 +116,13 @@ int main() {
     assert(tracer_velocity(a,b,10,0,20).z==90 && tracer_velocity(a,b,10,10,20).z==-110);
     const auto rpg=ballistic_position(a,b,10,5,0);
     assert(rpg.z==50); // Direct-shot RPG proxies must not use artillery gravity.
-    std::cout<<"PASS: allowlist, six priority levels, range, LINK ties, FPV, proxies\n";
+    rd::walk::Progress walk{};
+    assert(!walk.step(-3,0,100,0,1));
+    assert(!walk.step(-6,0,100,0,1));
+    assert(!walk.step(-9,0,100,0,1));
+    assert(walk.step(-12,0,100,0,1));
+    assert(!walk.step(-10,0,100,0,1) && walk.away==0);
+    assert(!walk.step(-10,12,100,0,1));
+    assert(!walk.step(-200,12,100,0,1));
+    std::cout<<"PASS: allowlist, six priority levels, range, LINK ties, FPV, proxies and movement diagnostics\n";
 }

@@ -20,7 +20,7 @@ PROFILE=ROOT/'controller-data/installs/870c605eb220e9160cd187b9/model-loader.xml
 CACHE=PROFILE.parent/'objects'
 RUNTIME='0.55.6-cn-lift'
 PLUGIN='mods/ztz85iia_model_probe/smoke_capture.wrgp.dll'
-MP_HASH='31291154b1cbf6776226666dfbb941145a290018d2c15885caa8626ab3d6b142'
+MP_HASH='9f3c68690d01c9dbacc9dc5b0932dd8891c79c70a7497b77c4fceadf0cadcc2d'
 
 def digest(path):
     with path.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
