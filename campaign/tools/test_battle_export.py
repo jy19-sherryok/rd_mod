@@ -69,6 +69,27 @@ class TacticalTests(unittest.TestCase):
                     break
         self.assertEqual(checked, set(roads.SOURCES))
 
+    def test_road_heading_uses_the_continuing_route(self):
+        import entry_roads as roads
+
+        # Two short, successive 45 degree bends hide a perpendicular approach.
+        bent = [[[-20000, 0], [100, 0]], [[100, 0], [200, 100]], [[200, 100], [200, 30000]]]
+        straight = [[[-20000, 15], [25000, 15]]]
+        start = np.zeros(2)
+        tip = np.array([15000., 0.])
+        core = tip*2
+        area = project.sh.box(1000, -1000, 18000, 1000)
+        for reverse in [False, True]:
+            seg = np.array(bent+straight, dtype=float)
+            if reverse:
+                seg = seg[:, ::-1]
+            course = roads.RoadCourse(seg)
+            self.assertGreater(course.angle(0, start, tip, core), 60)
+            road = seg, np.full(len(seg),10.)
+            tail, _ = roads.align(start, tip, road, area, np.ones(2), course, core)
+            np.testing.assert_allclose(tail, [0,15])
+            self.assertIsNone(roads.align(start, tip, road, area, np.ones(2), course, -core))
+
     def test_reinforcement_arrows(self):
         from copy import deepcopy
 
@@ -282,11 +303,13 @@ class TacticalTests(unittest.TestCase):
                 required = {"start", "air", "command"} | ({"sea"} if marine else {"ground", "fob"})
                 self.assertTrue(required <= kinds)
                 if project.amphibious_edge(edges[a["link"]]):
+                    self.assertEqual(z["terrain"], "land")
                     dest = next(q for q in self.p["zones"] if q["id"]==r[a["link"]][1])
                     self.assertEqual(a["name"],f'向{dest["name"]}方向（两栖）')
                     self.assertEqual(kinds,required)
         self.assertEqual(
-            bindings, Counter({k: 2 for k, v in edges.items() if v["ground"] or v["kind"] != "land"})
+            bindings, Counter({k: 1 if project.amphibious_edge(v) else 2
+                               for k, v in edges.items() if project.has_tactical_link(v)})
         )
 
     def test_regional_layouts(self):
@@ -418,6 +441,12 @@ class TacticalTests(unittest.TestCase):
                             self.assertGreaterEqual(
                                 heights.min(), 2601 if root.startswith("map_") else 9820, msg
                             )
+                            scale = size / 10000
+                            course = ex.entry_roads.road_course(root, maps[battle["map"]].get("english"))
+                            core = ex.entry_roads.core_position(battle, scale)
+                            distance = ex.entry_roads.projections(tail * scale, course.segments)[1]
+                            self.assertLess(distance.min(), 1, msg)
+                            self.assertLessEqual(course.measure(tail*scale, tip*scale, core), 60, msg)
                 actual = Counter()
                 for r in q.read(0)[0]["GameDesignItemList"]:
                     item = q.read(r["ref"])[0]

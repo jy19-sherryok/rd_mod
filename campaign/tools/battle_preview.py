@@ -142,7 +142,7 @@ def layout(plan, z, scene):
             0,
         )
         outline = [pixel(v) for v in ring]
-        center, box = label_position(outline, center, title, reserved, approaches)
+        center, box = label_position(outline, center, title, reserved, approaches, leads)
         reserved.append(box)
         row["PosOnScreenshot"] = list(center)
         drawing.append((outline, center, title, spec["points"], arrows, angle))
@@ -195,11 +195,12 @@ def font(face, size):
     return ImageFont.truetype(io.BytesIO(raw), size)
 
 
-def label_position(ring, center, title, reserved, approaches=None):
+def label_position(ring, center, title, reserved, approaches=None, leads=()):
     """Move the preview flag with its caption, never the tactical polygon."""
     shape = project.sh.Polygon(ring)
     bounds = project.sh.box(0, 0, SIZE, SIZE)
     fallback = None
+    best_visible = -1
     for radius in range(0, 155, 3):
         if fallback and radius > 55:
             return fallback
@@ -213,7 +214,14 @@ def label_position(ring, center, title, reserved, approaches=None):
             if bounds.covers(box) and all(box.disjoint(other) for other in reserved):
                 if approaches is None or approaches.disjoint(box):
                     return xy, box
-                fallback = fallback or (xy, box)
+                # A narrow sector may have no completely clear label slot.
+                # Keep the greatest visible portion of adjacent approaches.
+                mask = box.buffer(4)
+                visible = min((line.difference(mask).length for line in leads
+                               if line.intersects(mask)), default=math.inf)
+                if visible > best_visible:
+                    fallback = (xy, box)
+                    best_visible = visible
     return center, caption(title, center)[1]
 
 

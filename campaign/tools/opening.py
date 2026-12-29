@@ -13,7 +13,7 @@ from scenario_io import Scenario, read_areas
 from formats import dictionary, extend_dictionary
 from ndf_source import Builder
 from regions import main, preview, sh
-from project import template, shape
+from project import template, shape, has_tactical_link
 from relief import SEA, surface
 from terrain import OFFSET
 from shapely.affinity import translate
@@ -29,9 +29,8 @@ def engine_xy(point):
 def link_fields(link):
     # LinkCost belongs to the edge. APCostMove belongs to a battlegroup.
     raw = ints(8, 3, link["cost"])
-    # An amphibious landing has a tactical entrance, but does not grant
-    # ordinary ground or fleet movement across an air-only coastal link.
-    if link["ground"] or link["kind"] != "land":
+    # The shared link flag is still needed for the land-side entrance.
+    if has_tactical_link(link):
         raw += ints(9, 0) + b"\1"
     if link["ground"]:
         raw += ints(25, 0) + b"\1"

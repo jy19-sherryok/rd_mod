@@ -39,7 +39,7 @@ class ProjectTests(unittest.TestCase):
         self.doc = copy.deepcopy(self.base)
 
     def test_tactical_exits_follow_links(self):
-        from project import battle_links
+        from project import battle_links, has_tactical_link
 
         plan = template()
         exits = battle_links(plan, "z25")
@@ -51,13 +51,41 @@ class ProjectTests(unittest.TestCase):
         self.assertFalse(battle_links(plan, "z25"))
         coast = next(r for r in plan["links"] if r["kind"] == "coast")
         coast["ground"] = False
-        for end in ("a","b"):
-            self.assertIn(coast["id"], battle_links(plan, coast[end]))
+        self.assertTrue(has_tactical_link(coast))
+        for end in ("a", "b"):
+            key = coast[end]
+            self.assertEqual(coast["id"] in battle_links(plan, key), lookup(plan, "zones")[key]["terrain"] == "land")
         sea = next(r for r in plan["links"] if r["kind"] == "sea")
         sea["ground"] = False
         self.assertIn(sea["id"], battle_links(plan, sea["a"]))
         plan["links"].reverse()
         self.assertEqual(battle_links(plan, sea["b"])[sea["id"]][1], sea["a"])
+
+    def test_retire_only_sea_side_amphibious_sectors(self):
+        from project import battle_links, remove_amphibious_areas
+
+        def sector(zone, terrain):
+            # Both ends deliberately reuse the same local object identifiers.
+            areas = [dict(id=key, link=link) for key, link in
+                     (("a0", "viaAir"), ("a1", "viaPort"), ("a2", ""))]
+            spawns = [dict(area="a0", kind=k) for k in ("start", "command", "sea", "air")]
+            spawns.extend([dict(area="a1", kind="start"), dict(area="a2", kind="alamo")])
+            return dict(id=zone, terrain=terrain, battle=dict(areas=areas, spawns=spawns))
+
+        plan = dict(
+            zones=[sector("offshore", "sea"), sector("island", "land"), dict(id="port", terrain="land")],
+            links=[dict(id="viaAir", a="offshore", b="island", kind="coast", ground=False),
+                   dict(id="viaPort", a="port", b="offshore", kind="coast", ground=True)],
+        )
+        expected = copy.deepcopy(plan)
+        battle = expected["zones"][0]["battle"]
+        del battle["areas"][0]
+        del battle["spawns"][:4]
+        self.assertEqual(remove_amphibious_areas(plan), 1)
+        self.assertEqual(remove_amphibious_areas(plan), 0)
+        self.assertEqual(plan, expected)
+        self.assertEqual(battle_links(plan, "offshore"), {"viaPort": (2, "port")})
+        self.assertEqual(battle_links(plan, "island"), {"viaAir": (1, "offshore")})
 
     def test_clear_central_corridors_once(self):
         from project import clear_central_corridors

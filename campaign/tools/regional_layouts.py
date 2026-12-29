@@ -497,6 +497,9 @@ def apply(plan, selected=None):
         draw(z, selected[z["id"]], tasks_for(plan, z), i)
     port_layouts.apply(plan)
     sea_layouts.apply(plan)
+    project.remove_amphibious_areas(plan)
+    for z in plan["zones"]:
+        roads.correct_approaches(z["battle"])
     roots = {z["id"]: t.maps()[z["battle"]["map"]]["root"] for z in plan["zones"]}
     for edge in plan["links"]:
         if roots[edge["a"]] == roots[edge["b"]]:

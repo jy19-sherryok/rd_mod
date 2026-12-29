@@ -223,15 +223,38 @@ def amphibious_edge(link):
     return link["kind"] == "coast" and not link["ground"]
 
 
+def has_tactical_link(link):
+    """The shared strategic flag is true when either endpoint has a TO sector."""
+    return link["ground"] or link["kind"] != "land"
+
+
 def entry_name(link, dest):
     return f"向{dest}方向（两栖）" if amphibious_edge(link) else "通往" + dest
 
 
 def battle_links(doc, zone):
-    """Use persistent edge IDs. Link_N is assigned only at scenario export."""
+    """Filter endpoints without renumbering the underlying strategic Link_N."""
+    at_sea = lookup(doc, "zones")[zone]["terrain"] == "sea"
     return {r["id"]: (i, r["b"] if r["a"] == zone else r["a"])
             for i, r in enumerate(doc["links"], 1)
-            if zone in (r["a"], r["b"]) and (r["ground"] or r["kind"] != "land")}
+            if zone in (r["a"], r["b"]) and has_tactical_link(r)
+            and not (at_sea and amphibious_edge(r))}
+
+
+def remove_amphibious_areas(plan):
+    """Explicitly retire only the sea ends of air-only coastal approaches."""
+    retired = {r["id"] for r in plan["links"] if amphibious_edge(r)}
+    removed = 0
+    for zone in plan["zones"]:
+        battle = zone.get("battle")
+        if not battle or zone["terrain"] != "sea":
+            continue
+        drop = {a["id"] for a in battle["areas"] if a["link"] in retired}
+        if drop:
+            battle["areas"] = [a for a in battle["areas"] if a["id"] not in drop]
+            battle["spawns"] = [s for s in battle["spawns"] if s["area"] not in drop]
+            removed += len(drop)
+    return removed
 
 
 def alamo_priorities(battle):

@@ -1,7 +1,9 @@
 "use strict";
 
 function battleButton(z, links) {
-  const required = links.filter((l) => l.ground || l.kind !== "land");
+  // Match project.battle_links before the server supplies the editor's exit list.
+  const required = links.filter((l) => l.ground || l.kind === "sea" ||
+    (l.kind === "coast" && z.terrain === "land"));
   const b = z.battle;
   const ready = required.filter((l) => b?.areas.some((a) => a.link === l.id &&
     b.spawns.some((s) => s.area === a.id && s.kind === "start"))).length;
@@ -146,8 +148,8 @@ async function openBattle(z) {
         <strong>${esc(entry(key))}</strong><small>Link_${n} · ${l.kind === "sea" ? "海" : l.ground ? "陆" : "两栖"} · ${state}</small></button>`;
     }).join("");
     $("bt-required").innerHTML = `<b>必设出口 ${count} / ${routes.length}</b>
-      <small>${routes.length ? "陆路、海路和两栖通路各绑定一个区域和 S 点。陆地间纯空中通路不计入。"
-      : "该地块没有陆路或海路，可自由创建区域。"}</small>`;
+      <small>${routes.length ? "每条所列通路各绑定一个区域和 S 点。海陆间的纯空中通路只在陆地一端设置两栖出口。"
+      : "该地块没有战术出口，请设置中央出生点。"}</small>`;
     const complete = count === routes.length && (count || cores().length) &&
       !b.spawns.some((s) => s.kind === "start" && !b.areas.find((a) => a.id === s.area)?.link);
     dialog.querySelector('[data-battle="apply"]').textContent = complete ? "应用到地块" : "应用草稿";
