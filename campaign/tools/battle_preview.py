@@ -76,6 +76,15 @@ def layout(plan, z, scene):
     zones = []
     reserved = []
     drawing = []
+    # Keep a recognisable length of each explicit approach visible beside
+    # the dynamic flags. Reserve the tail, never move the actual spawn.
+    leads = []
+    for s in spawns:
+        if s["kind"] in CORRIDORS and "tail" in s:
+            start, end = [pixel([v*d/10000 for v,d in zip(s[k],size)]) for k in ("tail","xy")]
+            line = project.sh.LineString([start,end])
+            leads.append(project.sh.LineString([start,line.interpolate(33)]))
+    approaches = project.sh.union_all(leads).buffer(5)
     for area, spec in zip(read_areas(scene.parts[0])[1], battle["areas"], strict=True):
         i = area["id"]
         assert i == len(zones)
@@ -133,7 +142,7 @@ def layout(plan, z, scene):
             0,
         )
         outline = [pixel(v) for v in ring]
-        center, box = label_position(outline, center, title, reserved)
+        center, box = label_position(outline, center, title, reserved, approaches)
         reserved.append(box)
         row["PosOnScreenshot"] = list(center)
         drawing.append((outline, center, title, spec["points"], arrows, angle))
@@ -186,12 +195,15 @@ def font(face, size):
     return ImageFont.truetype(io.BytesIO(raw), size)
 
 
-def label_position(ring, center, title, reserved):
+def label_position(ring, center, title, reserved, approaches=None):
     """Move the preview flag with its caption, never the tactical polygon."""
     shape = project.sh.Polygon(ring)
     bounds = project.sh.box(0, 0, SIZE, SIZE)
+    fallback = None
     for radius in range(0, 155, 3):
-        count = max(1, radius * 2)
+        if fallback and radius > 55:
+            return fallback
+        count = min(32, max(1, radius * 2))
         for i in range(count):
             a = math.tau * i / count
             xy = round(center[0]+radius*math.cos(a)), round(center[1]+radius*math.sin(a))
@@ -199,14 +211,16 @@ def label_position(ring, center, title, reserved):
                 continue
             _, box = caption(title, xy)
             if bounds.covers(box) and all(box.disjoint(other) for other in reserved):
-                return xy, box
+                if approaches is None or approaches.disjoint(box):
+                    return xy, box
+                fallback = fallback or (xy, box)
     return center, caption(title, center)[1]
 
 
 @lru_cache(maxsize=4096)
 def caption(title, center):
     x, y = center
-    limit = 134 if title.startswith(("核心防区 ", "中央目标 ")) else 162
+    limit = 134 if title.startswith(("核心防区", "中央目标 ")) else 162
     face = next(
         font("msjhbd", n)
         for n in range(25, 10, -1)

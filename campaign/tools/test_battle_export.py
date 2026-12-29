@@ -72,7 +72,7 @@ class TacticalTests(unittest.TestCase):
     def test_reinforcement_arrows(self):
         from copy import deepcopy
 
-        z = deepcopy(next(z for z in self.p["zones"] if z["id"] == "z03"))
+        z = deepcopy(next(z for z in self.p["zones"] if z["name"] == "广东"))
         battle = z["battle"]
         m = t.maps()[battle["map"]]
         size = t.dimensions(m["root"])
@@ -178,11 +178,12 @@ class TacticalTests(unittest.TestCase):
             offset = struct.unpack_from("<I", payload, 32)[0] + 4
             self.assertEqual(payload[offset:], cp.tree(np.array(rows[:cut-1])[:,:3]))
         self.assertEqual(total["sea-command"], 11)
-        self.assertEqual(total["sea-sea"], 12)
+        self.assertEqual(total["sea-sea"], 19)
         self.assertEqual(total["land-ground"], 12)
 
     def test_transport_models(self):
-        import day0_build, port_command
+        import day0_build
+        import port_command
 
         self.assertEqual(port_command.apply(self.p), {})
         models = Counter(day0_build.port_model(g)["name"] for g in self.p["groups"]
@@ -244,7 +245,7 @@ class TacticalTests(unittest.TestCase):
                              project.alamo_priorities(z["battle"]))
             if z["id"] == "z03":
                 self.assertEqual(rows[3]["RoadLink"],"Alamo")
-                self.assertEqual(screens[i][-1][1][3][2],"核心防区 DMITRI")
+                self.assertEqual(screens[i][-1][1][3][2],"核心防区A DMITRI")
             self.assertCountEqual(
                 [v["RoadLink"] for v in rows if v.get("RoadLink", "").startswith("Link_")],
                 ["Link_" + str(n) for n, _ in project.battle_links(self.p, z["id"]).values()],
@@ -287,6 +288,48 @@ class TacticalTests(unittest.TestCase):
         self.assertEqual(
             bindings, Counter({k: 2 for k, v in edges.items() if v["ground"] or v["kind"] != "land"})
         )
+
+    def test_regional_layouts(self):
+        import regional_layouts as regions
+
+        zones = {z["id"]: z for z in self.p["zones"]}
+        roots = {k: t.maps()[z["battle"]["map"]]["root"] for k, z in zones.items()}
+        for edge in self.p["links"]:
+            self.assertNotEqual(roots[edge["a"]], roots[edge["b"]], edge["id"])
+        self.assertEqual(
+            {zones[k]["name"] for k, r in roots.items() if r == "_3x3_Marine_2"}, regions.ISLETS
+        )
+        self.assertEqual(
+            sorted(Counter(roots[k] for k, z in zones.items() if z["terrain"] == "sea").values()), [4] * 6
+        )
+        angles, ports = [], set()
+        for k, z in zones.items():
+            battle = z["battle"]
+            scale = np.array(t.dimensions(roots[k])) / 10000
+            routes = project.battle_links(self.p, k)
+            spawns = ex.entry_roads.exported(battle)
+            cores = [s["xy"] for s in spawns if s["kind"] == "alamo"]
+            self.assertIn(len(cores), (1, 2, 3))
+            for s in spawns:
+                if s["kind"] == "ground":
+                    road = ex.entry_roads.network(roots[k], t.maps()[battle["map"]].get("english"))[0]
+                    dist = ex.entry_roads.projections(s["tail"] * scale, road)[1].min()
+                    self.assertLess(dist, 0.01, z["name"])
+            for a in battle["areas"]:
+                if not a["link"]:
+                    continue
+                n, other = routes[a["link"]]
+                markers = {s["kind"]: s for s in spawns if s["area"] == a["id"]}
+                if project.CORRIDORS <= markers.keys():
+                    ports.add(z["name"])
+                    self.assertEqual(zones[other]["terrain"], "land")
+                    self.assertEqual(self.p["links"][n - 1]["kind"], "land")
+                origin = np.subtract(self.p["links"][n - 1]["xy"], z["center"])
+                actual = (markers["start"]["xy"] - np.mean(cores, axis=0)) * scale
+                angles.append(regions.difference(regions.bearing(actual), regions.bearing(origin)))
+        self.assertEqual(ports, set(regions.PORTS) | regions.DEDICATED)
+        self.assertLess(max(angles), 50)
+        self.assertLess(np.mean(angles), 5)
 
     def test_coastal_link_flags(self):
         data = ub.Edat(self.tier / "DataMap.dat")
@@ -343,6 +386,38 @@ class TacticalTests(unittest.TestCase):
                 q = ex.Scenario(
                     data.get("map\\scenario\\" + ex.path(z).lower() + "\\leveldesign.scenario")
                 ).ndf
+                # Read back the projected tails, including the part of the
+                # arrow outside the ownership polygon. Check the entire path.
+                size = np.asarray(t.dimensions(root))
+                battle = z["battle"]
+                polygons = {a["id"]: project.sh.Polygon(a["polygon"]) for a in battle["areas"]}
+                paths = []
+                for i, s in enumerate(ex.entry_roads.exported(battle), 1):
+                    if s["kind"] not in project.CORRIDORS:
+                        continue
+                    item = q.read(i)[0]
+                    tip = np.asarray(item["Position"][:2]) * 10000 / size
+                    tail = np.asarray(t.entry_tail(item, size))
+                    msg = (z["name"], s["id"], s["kind"])
+                    np.testing.assert_allclose(tip, s["xy"], rtol=0, atol=0.01)
+                    np.testing.assert_allclose(tail, s["tail"], rtol=0, atol=0.01)
+                    path = project.sh.LineString([tail, tip])
+                    self.assertFalse(any(path.crosses(other) for other in paths), msg)
+                    self.assertFalse(
+                        any(path.intersects(poly) for aid, poly in polygons.items() if aid != s["area"]),
+                        msg,
+                    )
+                    paths.append(path)
+                    if s["kind"] != "air":
+                        heights = (
+                            ex.sample(root, np.linspace(tail, tip, 300) * size / 10000) * 65535 / 215000
+                        )
+                        if s["kind"] == "sea":
+                            self.assertLess(heights.max(), 2300 if root.startswith("map_") else 9820, msg)
+                        else:
+                            self.assertGreaterEqual(
+                                heights.min(), 2601 if root.startswith("map_") else 9820, msg
+                            )
                 actual = Counter()
                 for r in q.read(0)[0]["GameDesignItemList"]:
                     item = q.read(r["ref"])[0]
