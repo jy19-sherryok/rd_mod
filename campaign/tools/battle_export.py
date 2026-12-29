@@ -233,6 +233,8 @@ def design(plan, z, m):
     from shapely.affinity import scale
 
     battle = z["battle"]
+    project.check_battle(z)
+    cores = project.alamo_priorities(battle)
     root = m["root"]
     source = t.scenario(m["path"])
     # CN_1 supplies both kinds of start and the optional AlamoPriority field.
@@ -248,9 +250,12 @@ def design(plan, z, m):
     size = np.array(t.dimensions(root)) / 10000
     links = project.battle_links(plan, z["id"])
     bound = {v["id"]: v["link"] for v in battle["areas"] if v["link"]}
-    assert set(bound.values()) == set(links), z["name"]
-    assert sorted(bound) == sorted(s["area"] for s in battle["spawns"] if s["kind"] == "start")
-    assert sum(s["kind"] == "alamo" for s in battle["spawns"]) == 1
+    if set(bound.values()) != set(links) or set(bound) != {
+        s["area"] for s in battle["spawns"] if s["kind"] == "start"
+    }:
+        raise ValueError(z["name"] + " 的战略出口与入口出生点未一一绑定")
+    if not bound and not cores:
+        raise ValueError(z["name"] + " 没有可用的入口或中央出生点")
     cams = [
         source.ndf.read(i)[0]["WarmupCamPath"]
         for i in range(len(source.ndf.objects))
@@ -271,7 +276,7 @@ def design(plan, z, m):
                 WarmupCamPath=b.string(cams[0] if cams else "CampDyn"), RenfortName=b.string(road)
             )
             if road == "Alamo":
-                extra["AlamoPriority"] = (3, 1)
+                extra["AlamoPriority"] = (3, cores[s["area"]])
         elif s["kind"] in ("sea", "air"):
             extra = dict(NumAlliance=(2, 1))
         items.append((kind, world(s["xy"]), s["angle"], extra))
@@ -666,7 +671,8 @@ def verify(plan, tier):
             if "RenfortName" in add:
                 roads.append(add["RenfortName"])
         want = ["Link_" + str(i) for i, _ in project.battle_links(plan, z["id"]).values()]
-        assert sorted(roads) == sorted(["Alamo", *want])
+        cores = project.alamo_priorities(z["battle"])
+        assert sorted(roads) == sorted(["Alamo"] * len(cores) + want)
         total.update(dict(areas=len(areas), entrances=len(want)))
         total[t.maps()[z["battle"]["map"]]["terrain"]] += 1
     print("Battle maps", len(seen), total)

@@ -479,6 +479,40 @@ def exercise_battle(page, origin, path):
     assert "1 / 4" in loc("#bt-required").inner_text()
     assert "+7" in loc("#bt-canvas .bt-label").first.text_content()
     action("cancel")
+    open_zone("z56")
+    action("import")
+    loc('#bt-cores [data-battle="locateCore"]').nth(1).wait_for()
+    action("locateCore")
+    assert loc("#bt-edge").is_disabled()
+    assert loc("#bt-order").input_value() == "0"
+    loc("#bt-order").select_option("1")
+    assert loc("#bt-order").input_value() == "1"
+    action("undo")
+    action("locateCore")
+    assert loc("#bt-name").input_value() == "Alamo · 3"
+    action("redo")
+    action("locateCore")
+    assert loc("#bt-name").input_value() == "Alamo · 0"
+    point = loc('#bt-canvas [data-spawn]').filter(has_text="A1").locator("circle").bounding_box()
+    action("removeSpawn")
+    assert loc("#bt-order").count() == 0
+    action("central")
+    assert "中央出生点" in loc("#bt-hint").inner_text()
+    page.mouse.click(point["x"]+point["width"]/2, point["y"]+point["height"]/2)
+    assert loc("#bt-order").input_value() == "1"
+    assert loc("#bt-edge").is_disabled()
+    action("undo")
+    action("undo")
+    action("apply")
+    loc("#battle").wait_for(state="hidden")
+    loc('[data-do="save"]').first.click()
+    loc("#status").filter(has_text="已保存").wait_for()
+    page.reload()
+    open_zone("z56")
+    action("locateCore")
+    assert loc("#bt-name").input_value() == "Alamo · 0"
+    assert loc("#bt-canvas [data-spawn] text").all_text_contents().count("A2") == 1
+    action("cancel")
     assert not errors, errors
 
 
@@ -533,7 +567,9 @@ def exercise_command(page, origin, path):
     assert len(data["groups"]) == len(doc["groups"]) + 2
     ship = data["groups"][-2]
     assert ship["strategicHull"] == {"name": "075型两栖攻击舰", "count": 1}
-    assert {u["unitId"] for u in ship["units"]} == {139408, 141187, 141204}
+    assert {u["unitId"]: u["count"] for u in ship["units"]} == {
+        139408: 1, 141187: 2, 141204: 2, 20272: 3,  # MUNA flotilla
+    }
     assert len(data["groups"][-1]["units"]) == 40
     templates = {p["id"]: p for p in data["formationTemplates"]}
     assert templates["US-MD1"]["units"] == []

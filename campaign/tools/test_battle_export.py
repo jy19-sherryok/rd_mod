@@ -19,6 +19,43 @@ import stage_events
 
 
 class TacticalTests(unittest.TestCase):
+    def test_multiple_central_areas(self):
+        from copy import deepcopy
+
+        script = preview.shop_art.inspect(self.tier)[1]
+        for path, expected in [
+            ("WG3_CampDyn_2KW_1", {"a3": 0, "a4": 1}),
+            ("WG3_CampDyn_BP_7", {"a4": 0, "a2": 1, "a0": 2}),
+        ]:
+            m = next(m for m in t.maps().values() if m["path"] == path)
+            battle = dict(map=m["id"], **deepcopy(t.layout(m["id"])))
+            self.assertEqual(project.alamo_priorities(battle), expected)
+            starts = [s["area"] for s in battle["spawns"] if s["kind"] == "start"]
+            z = next(z for z in self.p["zones"]
+                     if len(project.battle_links(self.p, z["id"])) == len(starts))
+            z = dict(z, battle=battle)
+            areas = {a["id"]: a for a in battle["areas"]}
+            for aid, edge in zip(starts, project.battle_links(self.p, z["id"]), strict=True):
+                areas[aid]["link"] = edge
+            sc = t.Scenario(ex.design(self.p, z, m)[0])
+            rows, visual = preview.layout(self.p, z, sc)
+            self.assertEqual({a["id"]: row["AlamoPriority"]
+                              for a, row in zip(battle["areas"], rows, strict=True)
+                              if row.get("RoadLink") == "Alamo"}, expected)
+            screens = {1: (preview.PREFIX + ex.path(z) + ".png", rows, m["id"], visual)}
+            db = ub.editor(preview.bind(script, screens)).template
+            ((_, ref),) = db.read(preview.root(db))[0]["ScreenshotDefinitions"]
+            saved = db.read(ref["ref"])[0]["ZoneList"]
+            self.assertEqual([db.read(v["ref"])[0] for v in saved], rows)
+            cores = [s for s in battle["spawns"] if s["kind"] == "alamo"]
+            areas[cores[0]["area"]]["link"] = "badLink"
+            with self.assertRaisesRegex(ValueError, "战略出口"):
+                project.check_battle(z)
+            areas[cores[0]["area"]]["link"] = ""
+            cores[0]["alamoPriority"] = cores[1]["alamoPriority"]
+            with self.assertRaisesRegex(ValueError, "优先值重复"):
+                project.check_battle(z)
+
     def test_facility_clearance(self):
         from copy import deepcopy
         from itertools import combinations
@@ -119,7 +156,10 @@ class TacticalTests(unittest.TestCase):
             self.assertTrue(name.endswith("/" + ex.path(z) + ".png"))
             self.assertEqual(uid, z["battle"]["map"])
             self.assertEqual([v.get("Id", 0) for v in rows], list(range(len(rows))))
-            self.assertEqual(sum(v.get("AlamoPriority", 0) for v in rows), 1)
+            self.assertEqual({a["id"]: row["AlamoPriority"]
+                              for a, row in zip(z["battle"]["areas"], rows, strict=True)
+                              if row.get("RoadLink") == "Alamo"},
+                             project.alamo_priorities(z["battle"]))
             if z["id"] == "z03":
                 self.assertEqual(rows[3]["RoadLink"],"Alamo")
                 self.assertEqual(screens[i][-1][1][3][2],"核心防区 DMITRI")

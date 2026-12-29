@@ -243,4 +243,12 @@ def layout(uid):
             area["name"] = road + " · " + area["id"][1:]
         spawns.append(dict(id="s" + str(i), area=area["id"], kind="alamo" if road == "Alamo" else SPAWNS[kind],
                            xy=pos, angle=round(item.get("Rotation", 0) * 180 / 3.141592653589793) % 360))
+        if road == "Alamo":
+            spawns[-1]["alamoPriority"] = props.get("AlamoPriority", 0)
+    # Stable scene order resolves retail ties (e.g. BP_7). The screenshot
+    # enumerates by area instead, so never leave equal priorities on export.
+    cores = [s for s in spawns if s["kind"] == "alamo"]
+    last = -1
+    for s in sorted(cores, key=lambda s: s["alamoPriority"]):
+        last = s["alamoPriority"] = max(last + 1, s["alamoPriority"])
     return dict(areas=areas, spawns=spawns, skipped=skipped)

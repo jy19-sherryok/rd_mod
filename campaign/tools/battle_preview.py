@@ -61,6 +61,7 @@ def callsign(index):
 
 def layout(plan, z, scene):
     battle = z["battle"]
+    cores = project.alamo_priorities(battle)
     size = t.dimensions(t.maps()[battle["map"]]["root"])
     w, h = SIZE, SIZE if size[0] == size[1] else 952
     left, top = (SIZE - w) // 2, (SIZE - h) // 2
@@ -77,12 +78,14 @@ def layout(plan, z, scene):
         assert i == len(zones)
         start, count = area["border_vertices"]
         ring = [v[:2] for v in area["vertices"][start : start + count]]
-        for xy, uv in zip(ring, spec["polygon"], strict=True):
+        # area_mesh writes counterclockwise contours even when a retail
+        # import or a hand-drawn polygon uses the opposite winding.
+        poly = project.sh.orient_polygons(project.sh.Polygon(spec["polygon"]))
+        for xy, uv in zip(ring, list(poly.exterior.coords)[:-1], strict=True):
             assert all(
                 abs(x / span * 10000 - u) < 0.01 for x, span, u in zip(xy, size, uv)
             )
         # Keep the complete text/flag stack inside the widest part of an irregular zone.
-        poly = project.sh.Polygon(spec["polygon"])
         xy = project.sh.maximum_inscribed_circle(poly, tolerance=5).coords[0]
         center = pixel([v * d / 10000 for v, d in zip(xy, size)])
         row = dict(PosOnScreenshot=list(center))
@@ -97,7 +100,7 @@ def layout(plan, z, scene):
             row["RoadLink"] = f"Link_{index}"
             title = names[other]
         elif "alamo" in kinds:
-            row.update(RoadLink="Alamo", AlamoPriority=1)
+            row.update(RoadLink="Alamo", AlamoPriority=cores[spec["id"]])
         if not spec["link"]:
             title += " " + callsign(i)
         row.update({flag: True for kind, flag in CORRIDORS.items() if kind in kinds})

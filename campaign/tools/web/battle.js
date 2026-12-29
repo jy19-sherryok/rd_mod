@@ -6,7 +6,8 @@ function battleButton(z, links) {
   const ready = required.filter((l) => b?.areas.some((a) => a.link === l.id &&
     b.spawns.some((s) => s.area === a.id && s.kind === "start"))).length;
   return button("battle", "内部战斗地图 · " + (b ? b.areas.length + " 区" : "沿用原图") +
-    " · TO " + ready + "/" + required.length, "", "full battle-open");
+    " · TO " + ready + "/" + required.length +
+    (b ? " · 中央 " + b.spawns.filter((s) => s.kind === "alamo").length : ""), "", "full battle-open");
 }
 
 async function openBattle(z) {
@@ -18,7 +19,7 @@ async function openBattle(z) {
   const names = dict("zones"), routes = Object.keys(exits);
   const entry = (key) => "TO " + names[exits[key][1]];
   const kindNames = { start: "入口出生点", ground: "地面增援", air: "空中走廊", sea: "海上走廊",
-    alamo: "Alamo 孤立点", command: "初始指挥单位", fob: "初始补给基地" };
+    alamo: "中央出生点 Alamo", command: "初始指挥单位", fob: "初始补给基地" };
   const symbols = { start: "S", ground: "陆", air: "空", sea: "海", alamo: "A", command: "指", fob: "补" };
   const sort = (m) => m.id === stock ? 0 : m.title ? 1 : m.terrain === z.terrain ? 2 : m.terrain === "other" ? 3 : 4;
   maps.sort((a, b) => sort(a) - sort(b) || a.path.localeCompare(b.path, "en", { numeric: true }));
@@ -37,6 +38,19 @@ async function openBattle(z) {
   const spawn = () => b.spawns.find((s) => s.id === selectedSpawn);
   const label = (a) => a.link ? entry(a.link) : a.name;
   const pairs = (id) => b.spawns.filter((s) => s.area === id);
+  const core = (id) => pairs(id).find((s) => s.kind === "alamo");
+  const cores = () => b.spawns.filter((s) => s.kind === "alamo")
+    .sort((a,c) => (a.alamoPriority ?? 0) - (c.alamoPriority ?? 0));
+  function renumber(list) {
+    list.forEach((s,i) => { s.alamoPriority = i; });
+  }
+  function conflict(a, kind, except) {
+    if (kind !== "start" && kind !== "alamo") return "";
+    if (kind === "alamo" && a.link) return "请先解除该区的战略出口绑定。";
+    if (pairs(a.id).some((s) => s !== except && ["start","alamo"].includes(s.kind)))
+      return "该区已有入口或中央出生点，请选中原点修改类型。";
+    return "";
+  }
   const unique = (prefix) => prefix + crypto.randomUUID().slice(0, 12);
   const action = (cmd, text, arg = "", cls = "") =>
     `<button type="button" class="${cls}" data-battle="${cmd}" data-value="${esc(arg)}">${esc(text)}</button>`;
@@ -108,7 +122,9 @@ async function openBattle(z) {
     $("bt-required").innerHTML = `<b>必设出口 ${count} / ${routes.length}</b>
       <small>${routes.length ? "陆路和海路各对应一个区域与入口出生点，纯空中通路不计入。"
       : "该地块没有陆路或海路，可自由创建区域。"}</small>`;
-    dialog.querySelector('[data-battle="apply"]').textContent = count === routes.length ? "应用到地块" : "应用草稿";
+    const complete = count === routes.length && (count || cores().length) &&
+      !b.spawns.some((s) => s.kind === "start" && !b.areas.find((a) => a.id === s.area)?.link);
+    dialog.querySelector('[data-battle="apply"]').textContent = complete ? "应用到地块" : "应用草稿";
   }
   function view() {
     const w = stage.clientWidth, h = stage.clientHeight;
@@ -127,7 +143,7 @@ async function openBattle(z) {
       href="/battle-preview/${esc(b.map)}" preserveAspectRatio="none" opacity=".84"/>`;
     for (const a of b.areas) {
       const active = a.id === selectedArea;
-      const color = active ? "#ffd379" : a.link ? "#6bf3d3" : "#b8dcff";
+      const color = active ? "#ffd379" : a.link ? "#6bf3d3" : core(a.id) ? "#d8b5ff" : "#b8dcff";
       const n = a.polygon.length;
       const [u,v] = screen([0,1].map((i) => a.polygon.reduce((t,p) => t+p[i]/n,0)));
       const top = Math.min(...a.polygon.map((q) => screen(q)[1]));
@@ -141,15 +157,18 @@ async function openBattle(z) {
       });
     }
     const priority = (p) => p.id === selectedSpawn ? 2 : ["start","alamo"].includes(p.kind) ? 1 : 0;
+    const order = cores();
     for (const p of [...b.spawns].sort((a,c) => priority(a) - priority(c))) {
       const [u,v]=screen(p.xy);
-      const color = p.id === selectedSpawn ? "#ffd379" : p.kind === "start" ? "#6bf3d3" : "#fff";
+      const central = p.kind === "alamo";
+      const mark = central ? "A" + (order.indexOf(p)+1) : symbols[p.kind];
+      const color = p.id === selectedSpawn ? "#ffd379" : p.kind === "start" ? "#6bf3d3" : central ? "#d8b5ff" : "#fff";
       const compact = zoom < 2 && !priority(p) && pairs(p.area).length > 2;
       html += `<g data-spawn="${p.id}" transform="translate(${u} ${v}) scale(${compact ? 0.38 : 1})">
         <title>${kindNames[p.kind]} · ${p.angle}°</title>
-        <circle r="10" fill="#0c2432" stroke="${color}" stroke-width="1.6"/>
-        <path d="M10 -4L18 0L10 4Z" fill="${color}" transform="rotate(${p.angle})"/>
-        <text y="4" text-anchor="middle" font-size="11" fill="${color}">${symbols[p.kind]}</text></g>`;
+        <circle r="${central?13:10}" fill="#0c2432" stroke="${color}" stroke-width="1.6"/>
+        <path d="M10 -4L18 0L10 4Z" fill="${color}" transform="rotate(${p.angle}) translate(${central?3:0} 0)"/>
+        <text y="4" text-anchor="middle" font-size="11" fill="${color}">${mark}</text></g>`;
     }
     if (vertices.length) {
       html += `<polyline points="${coords(cursor ? [...vertices,cursor] : vertices)}" fill="none"
@@ -164,19 +183,23 @@ async function openBattle(z) {
 
   function inspect() {
     const a = area(), s = spawn(), m = byId.get(b.map);
+    const order = cores();
     let html = `<small>战术图 · ${maps.length} 张可选</small><h3>${esc(m?.title || m?.root || "本机未安装")}</h3>
       <small>${esc(m?.source || "")} · ${esc(m?.english || m?.path || b.map)}</small>
       <div class="row">${action("import","载入原图布局")}${action("clear","清空布局")}</div>`;
     if (binding) {
       html += `<div class="card"><b>${esc(entry(binding))}</b><p>画新区域，或指定已有区域</p>
-        <select id="bt-bind">${options([["","选择未绑定区域"],...b.areas.filter((q)=>!q.link).map((q)=>[q.id,q.name])],"")}</select></div>`;
+        <select id="bt-bind">${options([["","选择未绑定区域"],...b.areas.filter((q)=>!q.link && !core(q.id)).map((q)=>[q.id,q.name])],"")}</select></div>`;
     }
     if (a) {
       html += `<div class="card"><small>选中区域 · ${a.polygon.length} 个顶点</small>
         <label>区域名称<input id="bt-name" value="${esc(label(a))}" ${a.link?"readonly":""}></label>
-        <label>对应战略出口<select id="bt-edge">${options([["","普通区域"], ...routes.filter((r) =>
+        <label>对应战略出口<select id="bt-edge" ${core(a.id)?"disabled":""}>${options([["",core(a.id)?"中央防区 · 无方向":"普通区域"], ...routes.filter((r) =>
           !b.areas.some((p) => p !== a && p.link === r)).map((r)=>[r,entry(r)])],a.link)}</select></label>
         <label>区域加分<input id="bt-points" type="number" value="${a.points}" min="0" max="2147483647" step="1"></label>
+        ${core(a.id) ? `<label>中央防区分配顺序<select id="bt-order">${options(order.map((p,i) =>
+          [String(i), "A"+(i+1)+" · 第 "+(i+1)+" 顺位"]),String(order.indexOf(core(a.id))))}</select></label>` :
+          !a.link && !pairs(a.id).some((p)=>p.kind==="start") ? action("central","＋ 设为中央防区","","full") : ""}
         <div class="row">${action("spawn","＋ 出生点")}${action("removeArea","删除区域","","danger")}</div></div>`;
       if (s) {
         html += `<div class="card"><label>出生点类型<select id="bt-spawn-kind">${options(Object.entries(kindNames),s.kind)}</select></label>
@@ -186,11 +209,16 @@ async function openBattle(z) {
       html += pairs(a.id).map((p) => action("chooseSpawn",kindNames[p.kind] + " · " + p.angle + "°", p.id,
         "list" + (p===s?" active":""))).join("");
     }
+    html += `<section id="bt-cores"><h3>中央防区 · ${order.length}</h3>
+      <p class="meta">每方最多分配一个，按顺序取用，与进入方向无关。增援走廊和指挥单位另设。</p>
+      ${order.map((p,i) => action("locateCore","A"+(i+1)+"　"+label(b.areas.find((q)=>q.id===p.area))+
+        "　·　"+(i===0?"优先":i===1?"双方均符合时":"后备"),p.id,"list"+(p.area===a?.id?" active":""))).join("")}
+      ${order.length ? "" : '<p class="meta">选中未绑定出口的区域，可放置中央出生点。</p>'}</section>`;
     html += `<h3>区域 ${b.areas.length} · 出生点 ${b.spawns.length} · 合计 +${b.areas.reduce((n,q)=>n+q.points,0)}</h3>`;
     html += b.areas.map((q) => action("choose",label(q) + "　+" + q.points + "　·　" + pairs(q.id).length + " 点",
       q.id, "list" + (a===q?" active":""))).join("");
     html += `<p class="meta">左键选点，滚轮缩放，右键拖动平移。选中后拖动顶点或出生点。调整分值不会改变战略区块的每日收入。</p>
-      <p class="meta">应用后请保存项目。当前仅编辑布局，尚未写入战斗场景或接管占领结算。</p>`;
+      <p class="meta">应用后请保存项目。重新导出战役时同步实战和预览。</p>`;
     panel.innerHTML = html;
   }
   function refresh() {
@@ -205,7 +233,7 @@ async function openBattle(z) {
     svg.style.cursor = tool === "pick" ? "default" : "crosshair";
     hint(tool === "draw" ? (binding ? entry(binding)+" · " : "")+"依次点击轮廓，点首点或按 Enter 闭合。区域不能重叠。" :
       tool === "spawn" ? "在" + (area()?label(area()):"已绘区域") + "内点击放置" + kindNames[type.value] + "。" :
-      "点击顶部 TO 出口定位或划区。选中区域可设加分，S 代表入口出生点。");
+      "S 为方向入口，A1、A2 为中央防区的分配顺序。选中中央防区可调整顺序。");
   }
   function focus(a) {
     const width = (i) => Math.max(...a.polygon.map((p)=>p[i])) - Math.min(...a.polygon.map((p)=>p[i]));
@@ -223,6 +251,7 @@ async function openBattle(z) {
     await request("battle-check",{ battle: candidate });
   }
   function bindingTo(a,key) {
+    if (key && core(a.id)) return hint("中央防区不能同时绑定战略出口。",true);
     record();
     a.link = key;
     select(a.id);
@@ -241,6 +270,8 @@ async function openBattle(z) {
       case "pick": resetTool(); break;
       case "choose": select(val); focus(area()); break;
       case "chooseSpawn": selectedSpawn = val; resetTool(); break;
+      case "locateCore": select(b.spawns.find((p)=>p.id===val).area,val); focus(area()); break;
+      case "central": type.value="alamo"; resetTool("spawn"); break;
       case "exit": {
         const existing = b.areas.find((q) => q.link === val);
         if (existing) {
@@ -274,11 +305,14 @@ async function openBattle(z) {
       case "removeArea":
         if (pairs(a.id).length && !confirm("同时移除此区域内的出生点？可撤销。")) return;
         record();
+        if (core(a.id)) renumber(cores().filter((p)=>p.area !== a.id));
         b.spawns = b.spawns.filter((p) => p.area !== a.id);
         b.areas = b.areas.filter((p) => p !== a);
         select(); break;
       case "removeSpawn":
-        record(); b.spawns = b.spawns.filter((p) => p !== s); select(a.id); break;
+        record(); b.spawns = b.spawns.filter((p) => p !== s);
+        if (s.kind === "alamo") renumber(cores());
+        select(a.id); break;
       case "import": {
         if (b.areas.length && !confirm("用原图的区域、分数和出生点替换当前布局？可撤销。")) return;
         const { areas,spawns,skipped } = await request("battle-layout",{id:b.map});
@@ -304,7 +338,7 @@ async function openBattle(z) {
         return;
     }
     refresh();
-    if (["choose","exit","finish"].includes(cmd)) panel.scrollTop=0;
+    if (["choose","exit","finish","locateCore"].includes(cmd)) panel.scrollTop=0;
   }
   async function safely(work) {
     if (pending) return;
@@ -332,12 +366,23 @@ async function openBattle(z) {
       case "bt-name": if (value.trim()) { record(); a.name = value.trim(); } break;
       case "bt-points": record(); a.points=Number(value); break;
       case "bt-angle": record(); s.angle=Number(value); break;
-      case "bt-spawn-kind":
-        if (value==="start" && pairs(a.id).some((p)=>p.kind==="start" && p!==s)) {
-          el.value=s.kind;
-          return hint("该区域已有入口出生点，可拖动调整。",true);
+      case "bt-order": {
+        const list = cores(), p = core(a.id);
+        record(); list.splice(list.indexOf(p),1); list.splice(Number(value),0,p);
+        renumber(list); break;
+      }
+      case "bt-spawn-kind": {
+        const reason = conflict(a,value,s);
+        if (reason) { el.value=s.kind; return hint(reason,true); }
+        record();
+        if (s.kind==="alamo" || value==="alamo") {
+          const list=cores().filter((p)=>p!==s);
+          delete s.alamoPriority;
+          if (value==="alamo") list.push(s);
+          renumber(list);
         }
-        record(); s.kind=value; break;
+        s.kind=value; break;
+      }
       case "bt-kind": if (tool !== "draw" && b.areas.length) resetTool("spawn"); break;
       default: return;
     }
@@ -370,9 +415,12 @@ async function openBattle(z) {
     } else if (tool === "spawn") {
       const a = area() || b.areas.find((q)=>inside(p,q.polygon));
       if (!a || !inside(p,a.polygon)) return hint("出生点需要放在选中区域内。",true);
-      if (type.value==="start" && pairs(a.id).some((s)=>s.kind==="start")) return hint("该区域已有入口出生点，可拖动调整。",true);
+      const reason = conflict(a,type.value);
+      if (reason) return hint(reason,true);
       const s={id:unique("s"),area:a.id,kind:type.value,xy:p,angle:0};
-      record(); b.spawns.push(s); select(a.id,s.id); refresh(); panel.scrollTop=0; return;
+      record();
+      if (s.kind==="alamo") renumber([...cores(),s]);
+      b.spawns.push(s); select(a.id,s.id); refresh(); panel.scrollTop=0; return;
     } else if (target.area) {
       select(target.area); refresh(); panel.scrollTop=0; return;
     } else {

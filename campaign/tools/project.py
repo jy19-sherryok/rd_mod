@@ -225,6 +225,20 @@ def battle_links(doc, zone):
             if zone in (r["a"], r["b"]) and (r["ground"] or r["kind"] == "sea")}
 
 
+def alamo_priorities(battle):
+    """Return one shared area -> priority mapping for the scene and preview."""
+    cores = [s for s in battle["spawns"] if s["kind"] == "alamo"]
+    ranks = {}
+    for i, s in enumerate(cores):
+        # Legacy single-core projects were exported with an explicit 1.
+        rank = s.get("alamoPriority", 1 if len(cores) == 1 else i)
+        require(type(rank) is int and 0 <= rank <= 2147483647, "中央防区优先值须为非负整数")
+        require(rank not in ranks.values(), "中央防区优先值重复，请调整分配顺序")
+        require(s["area"] not in ranks, "同一区域只能有一个中央出生点")
+        ranks[s["area"]] = rank
+    return ranks
+
+
 def check_battle(zone):
     battle = zone.get("battle")
     if battle is None:
@@ -255,12 +269,14 @@ def check_battle(zone):
             require(not poly.relate_pattern(other, "T********"), label + " 与其他区域重叠")
         polys[area["id"]] = poly
     entries = set()
+    cores = alamo_priorities(battle)
+    require(not any(a["link"] and a["id"] in cores for a in areas), "中央防区不能同时绑定战略出口")
     for s in spawns:
         require(s["kind"] in ("start", "alamo", "ground", "sea", "air", "command", "fob"), "出生点类型无效")
         require(type(s["angle"]) is int and 0 <= s["angle"] < 360, "出生点方向须为 0–359°")
         require(s["area"] in polys and polys[s["area"]].covers(point(s["xy"])), "出生点须在所属区域内")
-        if s["kind"] == "start":
-            require(s["area"] not in entries, "同一个区域只能指定一个入口出生点")
+        if s["kind"] in ("start", "alamo"):
+            require(s["area"] not in entries, "每区只能有一个入口或中央出生点")
             entries.add(s["area"])
 
 

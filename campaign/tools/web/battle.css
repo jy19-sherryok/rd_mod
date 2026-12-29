@@ -98,7 +98,19 @@
   padding: 6px 10px;
 }
 #bt-kind {
-  width: 139px;
+  width: 168px;
+}
+#bt-cores {
+  border-left: 3px solid #d8b5ff;
+  padding: 1px 0 1px 10px;
+  margin: 12px 0;
+}
+#bt-cores h3 {
+  color: #d8b5ff;
+}
+#bt-cores .meta {
+  margin: 6px 0;
+  line-height: 1.55;
 }
 #bt-stage {
   position: relative;
