@@ -21,7 +21,8 @@
     "0.55.6-integrated-test",
     "0.55.7-integrated-test",
     "0.55.8-integrated-test",
-    "0.55.9-integrated-test"
+    "0.55.9-integrated-test",
+    "0.56.0-integrated-test"
   ],
   "originals": [
     {
@@ -122,6 +123,10 @@
     },
     {
       "path": "mods/unfinished_business/131547/DataMap.dat",
+      "sha256": "725cc34cd6019ae9ac9f8b28f849f3135c9fd187581977b070e5c153c17a63c5"
+    },
+    {
+      "path": "mods/unfinished_business/131547/DataMap.dat",
       "sha256": "7391da1dc4b23ac25d60baf1d0327474c59fbbf6e19a6e6061c2809c7860cb7a"
     },
     {
@@ -139,6 +144,10 @@
     {
       "path": "mods/unfinished_business/131547/NDF_Win.dat",
       "sha256": "7a9f1b6862162b11c43ee3e63090dead42e019c2aad956b985ead43ccad87e74"
+    },
+    {
+      "path": "mods/unfinished_business/131547/NDF_Win.dat",
+      "sha256": "8a0b5db650eb3f759be4198d75af3463e61ef6a891828f886eb51456a291170f"
     },
     {
       "path": "mods/unfinished_business/131547/NDF_Win.dat",
@@ -198,7 +207,15 @@
     },
     {
       "path": "mods/unfinished_business/131547/ZZ_4.dat",
+      "sha256": "57434483a433ef8e00d8770353981f92407236d2555089570516f44c3ef05b58"
+    },
+    {
+      "path": "mods/unfinished_business/131547/ZZ_4.dat",
       "sha256": "63a69955ad87bb1e84182f3538ddc1c16a5c2c5bbe4054a3ed4e636d2dc3862c"
+    },
+    {
+      "path": "mods/unfinished_business/131547/ZZ_Win.dat",
+      "sha256": "3145e83f156a9fd1ff25e5cd8b3f96165b16584b17e77e3b8c5f5f38b360b28c"
     },
     {
       "path": "mods/unfinished_business/131547/ZZ_Win.dat",
@@ -241,12 +258,24 @@
       "sha256": "056b0da3a644db2076533004b877b12287ed2b310cb98b802fd9ebc2ad6c77ab"
     },
     {
+      "path": "mods/unfinished_business/Maps/WarGame/PC/map_0703a5620024297c2ca4ca1bdd0c1c38.dat",
+      "sha256": "92164ed42fde596c0ef11f7dfbe39f0a1a978667e3541357528392ab0e52727c"
+    },
+    {
       "path": "mods/unfinished_business/Maps/WarGame/PC/map_9930078d977d5b6b787fbca96f05d145.dat",
       "sha256": "d970865eed9443673ed0df272cb92c6baecf7d8660751678794e294e2bd39a59"
     },
     {
+      "path": "mods/unfinished_business/Maps/WarGame/PC/map_9930078d977d5b6b787fbca96f05d145.dat",
+      "sha256": "eb6a504064d3219cc795882025112bef9f212bbc98bd07ac7ef752cdf0d7f56e"
+    },
+    {
       "path": "mods/unfinished_business/Maps/WarGame/PC/map_9dac4717556d2a47d2a18f320606ea38.dat",
       "sha256": "4259e42b22f63d9946648110159c0a4ff20db606cddba74f43cd59c3d50188e6"
+    },
+    {
+      "path": "mods/unfinished_business/Maps/WarGame/PC/map_9dac4717556d2a47d2a18f320606ea38.dat",
+      "sha256": "a85f292b306febf6e849dfb0290be201c96da17aa6914484348adb42afeb135e"
     },
     {
       "path": "mods/unfinished_business/Maps/WarGame/PC/map_afe1fd1f4ba26316776aed9f23e461ef.dat",
@@ -254,7 +283,15 @@
     },
     {
       "path": "mods/unfinished_business/Maps/WarGame/PC/map_b30794a5778b7ebd50a2dafc6895391f.dat",
+      "sha256": "2715b44385441d432f72e83a441f8430ab1463d6f68062cb5588b5ee3ee2535e"
+    },
+    {
+      "path": "mods/unfinished_business/Maps/WarGame/PC/map_b30794a5778b7ebd50a2dafc6895391f.dat",
       "sha256": "c57b1a399f9b59e3f77ca7ddb5ef15904b0af1b5421afdd18396251dc8f6febb"
+    },
+    {
+      "path": "mods/unfinished_business/Maps/WarGame/PC/map_b4c21d48063a9c76fa62befbdaa5f8e3.dat",
+      "sha256": "6c22c32603b096cb675f4a0bc39e59992cb175d29c021fb3943946cbe45d7bc2"
     },
     {
       "path": "mods/unfinished_business/Maps/WarGame/PC/map_b4c21d48063a9c76fa62befbdaa5f8e3.dat",
@@ -265,8 +302,16 @@
       "sha256": "21bb353c7d3f3a63e1e05c48187c7e0b0d5f6ac6afb9ef99c853986741475a64"
     },
     {
+      "path": "mods/unfinished_business/Maps/WarGame/PC/map_b973fd37dd614d389b90e032ac855b92.dat",
+      "sha256": "f20494123dfdf531a359e83b9bf01e38c295b845aedf27e11048a308e783e00e"
+    },
+    {
       "path": "mods/unfinished_business/Maps/WarGame/PC/map_fb1ba68c73efe5545295b4929da09fe6.dat",
       "sha256": "3997445d0aa78d6f2e792b11184bb6c5bb13c6d5d53b4a0a1324eced8b05c0e1"
+    },
+    {
+      "path": "mods/unfinished_business/Maps/WarGame/PC/map_fb1ba68c73efe5545295b4929da09fe6.dat",
+      "sha256": "cb165198846564240f5a2963e1f95e8512f9fb5972d45b7d41c622e503f77448"
     },
     {
       "path": "mods/unfinished_business/mod.json",
@@ -283,6 +328,10 @@
     {
       "path": "mods/unfinished_business/ub_camera.wrgp.dll",
       "sha256": "2d5072b84cea6ca9cf719fd7c09b027e25003609e982b79192aa7111360d5ae6"
+    },
+    {
+      "path": "mods/unfinished_business/ub_camera.wrgp.dll",
+      "sha256": "4b08b74417f87b2c03d1db127f5f837f5b47431dd299fe6a3d0eac518f91c419"
     },
     {
       "path": "mods/unfinished_business/ub_camera.wrgp.dll",
@@ -414,6 +463,10 @@
     },
     {
       "path": "mods/ztz85iia_model_probe/130278/131544/ZZ_Win.dat",
+      "sha256": "622131fb4fcd145a9a5141cc244d79ad90936e2acf79a57cda8071c4985e3fc1"
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/130278/131544/ZZ_Win.dat",
       "sha256": "68cea5658ea95bcb7939005229c0ed8e44ea57a8679f3fa05807b8f19f68d8b7"
     },
     {
@@ -447,6 +500,10 @@
     {
       "path": "mods/ztz85iia_model_probe/131544/NDF_Win.dat",
       "sha256": "477e02ac907700ec281f4e2b4017a3928a1dc4571f8a92b14c4cfb0519d34f61"
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/131544/NDF_Win.dat",
+      "sha256": "4d9786c0ad20076b7780e0c371b42706fe231cf52896146741d2d13489d7ba57"
     },
     {
       "path": "mods/ztz85iia_model_probe/131544/NDF_Win.dat",
@@ -526,6 +583,10 @@
     },
     {
       "path": "mods/ztz85iia_model_probe/smoke_capture.wrgp.dll",
+      "sha256": "cbaf8e694dd39d037b2e38cf3dc51af5516fa9a4688628e6fd684055194ed40d"
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/smoke_capture.wrgp.dll",
       "sha256": "d24ab8ebb4122f18b8b48ec536949e990cf60bffeb5381827828d0c2e069a84a"
     },
     {
@@ -583,6 +644,10 @@
     {
       "path": "mods/ztz85iia_model_probe/weapon_targets.json",
       "sha256": "68a40700152f4299136d598b456fa934163694c8c1c54e1cb584d5e1581c774e"
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/weapon_targets.json",
+      "sha256": "7b182ed5886a41867649729f49f2311d4dc4c261524c80c432be5a7371bf6e19"
     },
     {
       "path": "mods/ztz85iia_model_probe/weapon_targets.json",

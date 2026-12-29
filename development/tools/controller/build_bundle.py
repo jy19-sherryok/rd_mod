@@ -13,14 +13,14 @@ import xml.etree.ElementTree as ET
 ROOT=Path(__file__).resolve().parents[3]
 GAME=Path('D:/SteamLibrary/steamapps/common/Wargame Red Dragon')
 WORK=ROOT/'development/build/friend-package'
-VERSION='0.55.9-integrated-test'
-PACKAGE=WORK/'RD0559'
+VERSION='0.56.0-integrated-test'
+PACKAGE=WORK/'RD0560'
 RELEASE=PACKAGE/'release'
 PROFILE=ROOT/'controller-data/installs/870c605eb220e9160cd187b9/model-loader.xml'
 CACHE=PROFILE.parent/'objects'
 RUNTIME='0.55.6-cn-lift'
 PLUGIN='mods/ztz85iia_model_probe/smoke_capture.wrgp.dll'
-MP_HASH='9f3c68690d01c9dbacc9dc5b0932dd8891c79c70a7497b77c4fceadf0cadcc2d'
+MP_HASH='cbaf8e694dd39d037b2e38cf3dc51af5516fa9a4688628e6fd684055194ed40d'
 
 def digest(path):
     with path.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
@@ -232,9 +232,9 @@ def main():
     # Balance overlay follows the command/smoke correction and the CN lift build.
     assert digest(ROOT/'development/build/weapon-targets/NDF_Win.dat')==report['ndf_sha256']
     live_ndf=digest(GAME/'mods/ztz85iia_model_probe/131544/NDF_Win.dat')
-    assert live_ndf=='8768ba1653e2747c72cb0eec92428e517d42addb4cf4eecae5b2eb8014198e15'
+    assert live_ndf=='4d9786c0ad20076b7780e0c371b42706fe231cf52896146741d2d13489d7ba57'
     live_loc=digest(GAME/'mods/ztz85iia_model_probe/130278/131544/ZZ_Win.dat')
-    assert live_loc=='ba08de4ea3cdc96ee2bdd2eb97e5c42db95987f704113bda7ded6341ccc532f8'
+    assert live_loc=='622131fb4fcd145a9a5141cc244d79ad90936e2acf79a57cda8071c4985e3fc1'
     legacy=ET.parse(ROOT/'release/manifest.xml').getroot()
     for entry in legacy:
         name=entry.get('patch');assert digest(ROOT/'release'/name)==entry.get('sha256')
