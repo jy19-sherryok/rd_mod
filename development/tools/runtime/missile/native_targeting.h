@@ -34,6 +34,39 @@ inline bool infantry(void* u) {
     std::memcpy(guid.data(),static_cast<const std::uint8_t*>(descriptor)+0xc,16);
     return std::binary_search(data::infantry_guids.begin(),data::infantry_guids.end(),guid);
 }
+inline bool embarked(void* u) {
+    auto* rider=module(u,0x19be678);
+    return rider && field<unsigned>(rider,0x10)!=no_target;
+}
+// Read only the identity and combat state of the bound unit. Native CEF6B0
+// owns the trajectory. Do not feed hidden coordinates to the search cache.
+inline BoundTarget bound_target(const RetargetState& lock,const void* viewer,void* ammo) {
+    BoundTarget result;
+    void* u=resolve(lock.target);
+    if(!u || field<unsigned>(u)!=0x199440c || reinterpret_cast<std::uintptr_t>(u)!=lock.identity)return result;
+    result.identity=lock.identity;
+    result.embarked=embarked(u);
+    if(result.embarked)return result;
+    result.active=field<unsigned char>(u,0x40) && module(u,0x19b5b08) && module(u,0x19a1184);
+    if(!result.active)return result;
+    const auto* owner=team(u);
+    using Enemy=bool (__thiscall*)(const void*,const void*);
+    result.enemy=owner && viewer && at<Enemy>(0xB7ABF0)(owner,viewer);
+    if(!result.enemy)return result;
+    // Same targetable flag as DA2C70. Do not reroll eligibility against
+    // the current armor facing, the launch range or a firing arc.
+    using Flags=const void* (__cdecl*)(const unsigned*);
+    const auto* flags=at<Flags>(0xA94230)(&lock.target);
+    result.targetable=flags && (field<unsigned>(flags,4)&0x02000000u);
+    if(!result.targetable)return result;
+    // CEDA45: use the current target channel (including takeoff), not the
+    // unit descriptor. A positive maximum means this round supports it.
+    using Channel=unsigned (__cdecl*)(const unsigned*);
+    using Maximum=float (__thiscall*)(void*,unsigned);
+    const auto channel=at<Channel>(0xDA5B90)(&lock.target);
+    result.channel=at<Maximum>(0xC2BA70)(ammo,channel)>0.f;
+    return result;
+}
 // Read team visibility BEFORE position; never use an unseen unit's actual
 // coordinates as the remembered last position or as a replacement candidate.
 inline bool observe(unsigned id,const void* viewer,TargetCandidate& out) {
@@ -77,7 +110,8 @@ inline bool legal(void* ammo,void* missile,void* candidate,const Float3& origin)
     return allowed;
 }
 inline bool candidates(unsigned missile_id,const void* viewer,void* ammo,const Float3& origin,
-                       Vec3 last_seen,const SearchWindow& window,std::vector<TargetCandidate>& result) {
+                       Vec3 last_seen,const SearchWindow& window,std::vector<TargetCandidate>& result,
+                       bool exclude_embarked=false) {
     const unsigned world=missile_id>>16;
     if(world>31 || !viewer) return false;
     const auto table=0x2037d34u+world*0x50u;
@@ -92,6 +126,7 @@ inline bool candidates(unsigned missile_id,const void* viewer,void* ammo,const F
         if((id>>16)!=world || (id&0xffff)!=i || id==missile_id) continue;
         TargetCandidate c;
         if(!observe(id,viewer,c)) continue;
+        if(exclude_embarked && embarked(u)) continue;
         if(!inside_search_window(last_seen,c.position,window)) continue;
         c.legal=legal(ammo,missile,u,origin);
         if(c.legal) result.push_back(c);

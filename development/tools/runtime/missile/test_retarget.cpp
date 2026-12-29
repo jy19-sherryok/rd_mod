@@ -1,5 +1,6 @@
 #include "retarget.h"
 #include <cassert>
+#include <cstring>
 #include <iostream>
 #include <limits>
 using namespace rd::missile;
@@ -11,7 +12,52 @@ static const SearchWindow window{{0,0,0},{1,0,0}};
 static RetargetChoice select(std::vector<TargetCandidate> options) {
     auto s=state(); return choose_replacement(s,options,window);
 }
+static void test_autonomous_lock() {
+    assert(autonomous_lock(true,false,true));
+    assert(!autonomous_lock(true,true,true));   // LINK
+    assert(!autonomous_lock(true,false,false)); // continuous guidance
+    assert(!autonomous_lock(false,false,true)); // no TGS
+    auto s=state();
+    auto target=candidate(s.target,{650,0,0});
+    BoundTarget unit{s.identity,true,true,false,true,true};
+    assert(track_visible(s,target));
+    target.visible=false;
+    target.position={990,30,0};
+    for(int i=0;i<100;++i) {
+        assert(!binding_loss(s,unit));
+        assert(!track_visible(s,target));
+        assert(!s.spent && s.last_seen.x==650 && s.last_seen.y==0);
+    }
+    target.visible=true;
+    assert(!binding_loss(s,unit) && track_visible(s,target) && s.last_seen.x==990);
+    auto invalid=unit;
+    invalid.channel=false; // e.g. landed helicopter takes off, no air channel
+    assert(!std::strcmp(binding_loss(s,invalid),"unsupported-channel"));
+    invalid=unit; invalid.embarked=true;
+    assert(!std::strcmp(binding_loss(s,invalid),"embarked"));
+    invalid=unit; invalid.targetable=false;
+    assert(!std::strcmp(binding_loss(s,invalid),"untargetable"));
+    invalid=unit; invalid.enemy=false;
+    assert(!std::strcmp(binding_loss(s,invalid),"not-hostile"));
+    invalid=unit; invalid.active=false;
+    assert(!std::strcmp(binding_loss(s,invalid),"inactive"));
+    invalid=unit; ++invalid.identity;
+    assert(!std::strcmp(binding_loss(s,invalid),"missing-or-replaced"));
+    assert(binding_loss(s,{}));
+    auto hidden=candidate(2,{950,0,0});
+    hidden.visible=false;
+    auto next=candidate(3,{800,0,0});
+    assert(choose_replacement(s,{hidden,next},window).id==3 && s.spent);
+    s.target=next.id; s.identity=unit.identity=next.identity;
+    next.visible=false;
+    assert(!track_visible(s,next) && !binding_loss(s,unit));
+    unit.embarked=true;
+    assert(binding_loss(s,unit));
+    hidden.visible=true;
+    assert(choose_replacement(s,{hidden},window).id==no_target);
+}
 int main() {
+    test_autonomous_lock();
     // Every restriction applies to both priority tiers, with inclusive limits.
     assert(inside_search_window({350,0,0},{1050,0,0},window));
     assert(!inside_search_window({350,0,0},{1050.001,0,0},window));

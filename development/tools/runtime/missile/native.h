@@ -75,12 +75,13 @@ inline bool hj8_ammunition(const void* ammo) {
 }
 inline const char* label(bool hj8) { return hj8 ? "hj8" : "hj9"; }
 #ifdef RD_TIDES
-inline bool terminal_search(void* guided) {
+inline bool terminal_search(void* guided,bool& linked) {
     namespace wt=rd::weapon_targets;
     auto* ammo=field<void*>(guided,0x14);
     if(!ammo || field<unsigned>(ammo)!=0x19b00ac)return false;
     const auto* row=wt::tags::find(wt::data::ammo,field<wt::data::Guid>(ammo,12));
     if(!row)return false;
+    linked=wt::tags::has(row->tags,wt::data::Tag::T_DATALINK);
     if(wt::tags::has(row->tags,wt::data::Tag::T_TGS))return true;
     for(const auto& pair:wt::data::shared_tgs)if(row->guid==pair.ammo) {
         auto* launcher=targeting::resolve(field<unsigned>(guided,0x18));
@@ -105,6 +106,7 @@ struct Record {
     unsigned active_mode=0;
     bool guidance_lost=false;
     bool native_flight=false;
+    bool autonomous=false,hidden=false;
 };
 class Manager {
     std::map<void*,Record> records_;
@@ -128,9 +130,11 @@ public:
     void remember(void* guided) {
         unsigned tick=0;
         if (!clock(tick) || !guided || field<unsigned>(guided)!=0x19b9e40) return;
-        const bool custom=ammunition(field<void*>(guided,0x14));
+        auto* ammo=field<void*>(guided,0x14);
+        const bool custom=ammunition(ammo);
+        bool linked=false;
 #ifdef RD_TIDES
-        const bool terminal=terminal_search(guided);
+        const bool terminal=terminal_search(guided,linked);
 #else
         const bool terminal=false;
 #endif
@@ -153,6 +157,9 @@ public:
         if(log && custom)log("mp-event: tick=%u guided %s accepted=1",tick,label(hj8));
         Record r;
         r.native_flight=!custom;
+        // Same IsFireAndForget byte used by native guidance at CED8FC.
+        // Capture shared-ammo authorization once, before a launcher can leave.
+        r.autonomous=autonomous_lock(terminal,linked,field<unsigned char>(ammo,0xf7)!=0);
         r.guided=guided; r.entity=field<unsigned>(guided,8);
         r.active_mode=field<unsigned>(movement,0x160)<=1 ? field<unsigned>(movement,0x160) : 0;
         r.hj8=hj8_ammunition(field<void*>(guided,0x14));
@@ -167,6 +174,9 @@ public:
         r.seeker.last_seen=target;
         TargetCandidate first;
         if(r.seeker.enabled && targeting::observe(r.seeker.target,r.viewer,first)) track_visible(r.seeker,first);
+        if(log && r.autonomous && r.seeker.enabled)
+            log("tgs: bound tick=%u missile=%08x ammo=%08x source=%08x target=%08x",
+                tick,r.entity,field<unsigned>(ammo,12),field<unsigned>(guided,0x18),r.seeker.target);
         records_[movement]=r;
         if(!custom)return;
         if(log) log("%s: launch missile=%08x source=%08x target=%08x range=%.3f mode=%s speed=%.3f max=%.3f accel=%.3f climb_s=%.2f height_agl=%.1f dive=%s retarget=%u",
@@ -205,7 +215,25 @@ public:
         const unsigned mode=field<unsigned>(movement,0x160);
         if((mode!=0 && mode!=1 && mode!=5) || field<unsigned char>(r.guided,0x4c)) return;
         TargetCandidate current;
-        if(field<unsigned>(r.guided,0x1c)==r.seeker.target
+        const unsigned primary=field<unsigned>(r.guided,0x1c);
+        if(r.autonomous) {
+            const auto unit=targeting::bound_target(r.seeker,r.viewer,field<void*>(r.guided,0x14));
+            const auto* reason=binding_loss(r.seeker,unit);
+            if(!reason) {
+                const bool visible=targeting::observe(r.seeker.target,r.viewer,current) && track_visible(r.seeker,current);
+                const bool hidden=!visible;
+                if(log && hidden!=r.hidden)
+                    log("tgs: retained tick=%u missile=%08x target=%08x visible=%u spent=%u",
+                        last_tick_,r.entity,r.seeker.target,unsigned(visible),unsigned(r.seeker.spent));
+                r.hidden=hidden;
+                if(mode<=1)r.active_mode=mode;
+                // Leave primary/secondary UIDs, native miss and flight state
+                // untouched. Only an actual replacement writes a binding.
+                return;
+            }
+            if(log)log("tgs: invalid tick=%u missile=%08x target=%08x reason=%s spent=%u",
+                last_tick_,r.entity,r.seeker.target,reason,unsigned(r.seeker.spent));
+        } else if(primary==r.seeker.target
             && targeting::observe(r.seeker.target,r.viewer,current) && track_visible(r.seeker,current)) {
             if(mode<=1) r.active_mode=mode;
             return;
@@ -217,7 +245,7 @@ public:
         const SearchWindow window{metres(origin),{forward.x,forward.y,forward.z}};
         std::vector<TargetCandidate> options;
         targeting::candidates(r.entity,r.viewer,field<void*>(r.guided,0x14),origin,
-                              r.seeker.last_seen,window,options);
+                              r.seeker.last_seen,window,options,r.autonomous);
         const auto choice=choose_replacement(r.seeker,options,window);
         if(choice.id==no_target) { drop_target(r,movement,"no-legal-target-in-window"); return; }
         const auto found=std::find_if(options.begin(),options.end(),[&](const auto& c){return c.id==choice.id;});
@@ -233,6 +261,7 @@ public:
         write(r.guided,0x40,static_cast<unsigned char>(!at<Special>(0xB9DAF0)(&choice.id)));
         if(mode>1) write(movement,0x160,r.active_mode);
         r.pending=false;
+        r.hidden=false;
         r.seeker.target=selected.id; r.seeker.identity=selected.identity;
         r.seeker.company=selected.company; r.seeker.company_identity=selected.company_identity;
         r.seeker.last_seen=selected.position;
