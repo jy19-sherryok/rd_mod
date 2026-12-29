@@ -20,7 +20,7 @@ PROFILE=ROOT/'controller-data/installs/870c605eb220e9160cd187b9/model-loader.xml
 CACHE=PROFILE.parent/'objects'
 RUNTIME='0.55.6-cn-lift'
 PLUGIN='mods/ztz85iia_model_probe/smoke_capture.wrgp.dll'
-MP_HASH='5ca1610babb28c0e206dd3c04f149d428d412d189ab936dda16cff07f1e8abf2'
+MP_HASH='31291154b1cbf6776226666dfbb941145a290018d2c15885caa8626ab3d6b142'
 
 def digest(path):
     with path.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
@@ -229,11 +229,12 @@ def main():
     report=json.loads((ROOT/'development/build/weapon-targets/report.json').read_text())
     assert profile.get('runtimeFeature')=='weapon-targets'
     assert feature['version']==report['version']==profile.get('runtimeVersion')
-    # The command/smoke correction was deployed after the CN lift build.
+    # Balance overlay follows the command/smoke correction and the CN lift build.
     assert digest(ROOT/'development/build/weapon-targets/NDF_Win.dat')==report['ndf_sha256']
     live_ndf=digest(GAME/'mods/ztz85iia_model_probe/131544/NDF_Win.dat')
-    assert live_ndf=='07ad9ffffeadc9e1851bffe9eb018f085eabf9c3ba1abae18dc4d369b9a11343'
-    assert digest(GAME/'mods/ztz85iia_model_probe/130278/131544/ZZ_Win.dat')==report['loc_sha256']
+    assert live_ndf=='8768ba1653e2747c72cb0eec92428e517d42addb4cf4eecae5b2eb8014198e15'
+    live_loc=digest(GAME/'mods/ztz85iia_model_probe/130278/131544/ZZ_Win.dat')
+    assert live_loc=='ba08de4ea3cdc96ee2bdd2eb97e5c42db95987f704113bda7ded6341ccc532f8'
     legacy=ET.parse(ROOT/'release/manifest.xml').getroot()
     for entry in legacy:
         name=entry.get('patch');assert digest(ROOT/'release'/name)==entry.get('sha256')
@@ -336,7 +337,7 @@ def main():
     if notice.is_file():shutil.copy2(notice,PACKAGE/'NOTICE_WRG-Patcher.txt')
     build_info={'package_version':VERSION,'runtime_feature':profile.get('runtimeFeature'),
         'runtime_version':RUNTIME,'components':feature['components'],'multiplayer':feature['multiplayer'],
-        'ndf_sha256':live_ndf,'localisation_sha256':report['loc_sha256'],
+        'ndf_sha256':live_ndf,'localisation_sha256':live_loc,
         'built_utc':datetime.now(timezone.utc).isoformat(),
         'source_commit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
         'upgrade_policy':'separate automatic uninstall and local enable; unknown remnants block',
