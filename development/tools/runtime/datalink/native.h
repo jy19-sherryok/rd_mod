@@ -46,6 +46,7 @@ struct Record {
     rd::salvo::Flight salvo{};
 #endif
 #ifndef RD_NATIVE_LINK_TRAIL
+    bool local_trail=false;
     std::vector<Vec> trail;unsigned trail_tick=none;
 #endif
 };
@@ -172,8 +173,8 @@ public:
         for(const auto& pair:records_){const auto& r=pair.second;
             // Cosmetics use only published simulation coordinates and the local
             // team's own ammunition; never reveal enemy trajectories through fog.
-            if(!is_local_team(r.team))continue;
-            for(unsigned i=1;i<r.trail.size();++i)out.push_back({r.entity*16+i,r.guided,r.team,floats(r.trail[i-1]),floats(r.trail[i]),tick_});
+            if(!r.local_trail)continue;
+            for(unsigned i=1;i<r.trail.size();++i)out.push_back({r.entity*16+i,r.entity,0,floats(r.trail[i-1]),floats(r.trail[i]),tick_});
         }
         return out;
     }
@@ -233,6 +234,9 @@ public:
         r.seeker.enabled=item && rd::weapon_targets::tags::has(item->tags,rd::weapon_targets::data::Tag::T_TGS);
 #endif
         void* source=resolve(r.source);r.team=source?rd::awacs::native::team(source):nullptr;if(!r.team)return;
+#ifndef RD_NATIVE_LINK_TRAIL
+        r.local_trail=is_local_team(r.team);
+#endif
         r.origin=vector(field<Float3>(position,0x30));r.last=vector(field<Float3>(guided,0x28));
 #ifdef RD_WEAPON_TARGETS
         if(r.config==&air_link_profile){

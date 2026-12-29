@@ -1,5 +1,6 @@
 #pragma once
 #include "native_factory.h"
+#include "profile.h"
 #include "launch_phase.h"
 #include "motion.h"
 #include "control_circle.h"
@@ -16,7 +17,25 @@ inline bool (*electromagnetic_blocked)(const UnitPose&)=nullptr;
 inline bool resolve_tracked(unsigned entity,UnitPose& pose) {
     return rd::smoke::native::resolve_entity(entity,pose,false);
 }
+inline LinkScene link_scene() {
+    return {reinterpret_cast<std::uintptr_t>(global(0x201D31C)),
+            reinterpret_cast<std::uintptr_t>(global(0x201D318)),
+            reinterpret_cast<std::uintptr_t>(global(0x20237d4))};
+}
+inline unsigned link_color(const UnitPose& source) {
+    // Resolve the badge while we still have a live, identity-checked operator.
+    unsigned color=0;
+    using Color=unsigned* (__cdecl*)(unsigned*,unsigned,const void*,unsigned);
+    at<Color>(0xB50470)(&color,0,source.team,0);
+    return path_color(color);
+}
+inline bool light_drone(const UnitPose& drone) {
+    return drone.descriptor && !std::memcmp(static_cast<const std::uint8_t*>(drone.descriptor)+0xc,
+                                            light_airframe.data(),16);
+}
 inline bool link_visible(const UnitPose& source) {
+    if (!source.team || field<unsigned>(source.team)!=kTeamVtable ||
+        !global(0x201D31C) || !global(0x201D318) || !global(0x20237d4)) return false;
     if (is_local_team(source.team)) return true;
     void* world=global(0x201D31C);
     if (!world) return false;
@@ -47,13 +66,14 @@ inline bool collision_ammo(const void* ammo) {
 struct View { unsigned remaining = 0; bool ready = false; bool supported = false; unsigned capacity = 0; };
 struct LinkView {
     unsigned source;
-    void* identity;
-    const void* team;
+    unsigned identity;
+    unsigned color;
     Float3 from, to;
     unsigned tick=0;
 };
 struct NativeImpact {
     void* engine = nullptr;
+    Float3 acquired{};
     // Retail C4B0F0 copies these 0x68 bytes without retaining pointers;
     // the UID destructors at CFF684/CFF68B are empty (4DC2C0).
     alignas(4) std::array<std::uint8_t,0x68> shot{};
@@ -170,13 +190,13 @@ inline bool kill(unsigned entity) {
     at<Kill>(0xAFE8C0)(&entity,0,&attacker);
     return true;
 }
-inline bool publish_fuel(void* unit,double consumed_seconds) {
+inline bool publish_fuel(void* unit,double consumed_seconds,double duration) {
     void* fuel=module(unit,0x19b3dbc);
     if (!fuel || !std::isfinite(consumed_seconds) || consumed_seconds<0) return false;
     const float capacity=field<float>(fuel,0x18);
     const float current=field<float>(fuel,0x1c);
     if (!std::isfinite(capacity) || capacity<=0 || !std::isfinite(current)) return false;
-    const float remaining=capacity*static_cast<float>(std::clamp(1.0-consumed_seconds/data::fuel_move_seconds,0.0,1.0));
+    const float remaining=capacity*static_cast<float>(std::clamp(1.0-consumed_seconds/duration,0.0,1.0));
     // C718D4's native resupply path writes this same amount field, then
     // publishes through the IATo3D wrapper. Use one cumulative flight budget:
     // subtracting our cost from native consumption would charge movement twice.
@@ -268,9 +288,12 @@ class Manager {
     std::map<unsigned,void*> rejected_;
     Log log_ = nullptr;
     std::vector<LinkView> links_;
+    LinkScene scene_;
 public:
     void log(Log value) { log_=value; }
-    void reset() { flights_.clear(); shot_sources_.clear(); rejected_.clear(); links_.clear(); }
+    void invalidate_links() { scene_={}; links_.clear(); }
+    void reset() { flights_.clear(); shot_sources_.clear(); rejected_.clear(); invalidate_links(); }
+    bool current_scene() const { return scene_.matches(link_scene()); }
     const std::vector<LinkView>& links() const { return links_; }
     bool active() const { return !flights_.empty(); }
     bool managed_movement_event(void* writer) const {
@@ -344,6 +367,7 @@ public:
                 f.control.outside(drone.position) || f.control.stop_requested) return;
             NativeImpact impact;
             impact.engine=engine;
+            impact.acquired=goal;
             std::memcpy(impact.shot.data(),shot,impact.shot.size());
             if (point) {
                 // A fake point has no armor classification. Explicitly choose
@@ -351,9 +375,7 @@ public:
                 // Preserve the original scatter, phase flags and impact record.
                 auto guid=data::he_guid;
 #ifdef RD_WEAPON_TARGETS
-                if(drone.descriptor && rd::weapon_targets::data::matches(
-                       static_cast<const unsigned char*>(drone.descriptor)+0xc,
-                       rd::weapon_targets::data::scv_drone_unit))
+                if(scv_collision_ammo(field<void*>(shot)))
                     guid=rd::weapon_targets::data::scv_drone_he;
 #endif
                 void* he=native::find_descriptor(guid,0x19b00ac);
@@ -489,6 +511,7 @@ public:
     }
     void pump(unsigned tick) {
         links_.clear();
+        scene_=link_scene();
         for (auto it=flights_.begin(); it!=flights_.end();) {
             auto& f=it->second;
             UnitPose drone, source;
@@ -570,10 +593,11 @@ public:
                 // hover bob must not turn hovering into full-rate consumption.
                 f.fuel_seconds += elapsed*0.2*((moving(drone.unit) || (!paused && (f.diving || f.ascent.active))) ? 1.0 : 0.5);
                 f.previous=drone.position; f.last_tick=tick;
-                publish_fuel(drone.unit,f.fuel_seconds);
+                const bool light=light_drone(drone);
+                publish_fuel(drone.unit,f.fuel_seconds,endurance(light));
                 // Native simulation ticks are 200 ms; wall time would incorrectly
                 // consume endurance while the match is paused.
-                if (f.distance_m >= 100000 || f.fuel_seconds >= data::fuel_move_seconds) {
+                if (f.distance_m >= 100000 || f.fuel_seconds >= endurance(light)) {
                     kill(f.entity); f.terminating=true;
                     ++it; continue;
                 }
@@ -593,7 +617,7 @@ public:
                             ground.z+static_cast<float>(0.5*kUnitsPerMetre));
                         set_position(drone.unit,f.dive_position);
                     }
-                    if (link_visible(source)) links_.push_back({f.source,f.drone_identity,source.team,source.position,
+                    if (link_visible(source)) links_.push_back({f.source,f.entity,link_color(source),source.position,
                         f.diving ? f.dive_position : drone.position,tick});
                     ++it; continue;
                 }
@@ -618,7 +642,7 @@ public:
                         f.ascent.finish();
                         if (log_) log_("fpv: ascent complete unit=%08x z=%.3f seconds=%.3f stock=%u",f.entity,f.launch_position.z,f.ascent.elapsed,stock(drone.unit,0));
                     }
-                    if (link_visible(source)) links_.push_back({f.source,f.drone_identity,source.team,source.position,f.launch_position,tick});
+                    if (link_visible(source)) links_.push_back({f.source,f.entity,link_color(source),source.position,f.launch_position,tick});
                     ++it; continue;
                 }
                 unsigned target=attack_target(drone.unit);
@@ -670,12 +694,12 @@ public:
                         if (!f.diving && log_) log_("fpv: terminal dive unit=%08x target=%08x distance_m=%.2f z=%.2f goal_z=%.2f",f.entity,target,horizontal_to_target,drone.position.z,goal.z);
                         if (!f.diving) f.dive_position=drone.position;
                         f.diving=true;
+                        const Float3 contact=goal;
                         goal.z+=static_cast<float>(0.5*kUnitsPerMetre);
-                        const Float3 start=f.dive_position;
-                        const double dx=goal.x-start.x,dy=goal.y-start.y,dz=goal.z-start.z;
-                        const double terminal_distance=std::hypot(std::hypot(dx,dy),dz);
                         rd::fpv::advance_motion(f.dive_position,f.dive_velocity,goal,
-                            rd::fpv::helicopter_speed(data::cruise_kmh),elapsed*0.2);
+                            rd::fpv::helicopter_speed(cruise_speed(light)),elapsed*0.2);
+                        const auto& pos=f.dive_position;
+                        const double terminal_distance=std::hypot(goal.x-pos.x,goal.y-pos.y,goal.z-pos.z);
                         if(f.control.outside(f.dive_position)) {
                             f.cancel_attack();stop_company(f.company);
                             ++it;continue;
@@ -689,14 +713,15 @@ public:
                         if (terminal_distance<=5.0*kUnitsPerMetre) {
                             if (f.contact_tick==~0u) f.contact_tick=tick;
                             // Retail creates/selects/rolls the single HE/HEAT
-                            // payload at terminal acquisition. Apply its exact
-                            // native impact record only when the carrier arrives.
+                            // payload at terminal acquisition. Apply the saved
+                            // result only when the carrier actually arrives.
                             const bool fired=!f.impacts.empty();
                             if (fired) {
                                 for (auto& impact:f.impacts) {
                                     const unsigned owner=shot_source(f.entity);
                                     std::memcpy(impact.shot.data()+8,&owner,4);
-                                    if (log_) log_("fpv: native impact drone=%08x hunter=%08x target=%08x",f.entity,owner,field<unsigned>(impact.shot.data(),4));
+                                    const bool tracked=!light && follow_direct_hit(impact.shot,target,point,impact.acquired,contact);
+                                    if (log_) log_("fpv: native impact drone=%08x hunter=%08x target=%08x light=%u tracked=%u",f.entity,owner,field<unsigned>(impact.shot.data(),4),unsigned(light),unsigned(tracked));
                                     using Apply=void (__thiscall*)(void*,void*);
                                     at<Apply>(0xCF8490)(impact.engine,impact.shot.data());
                                 }
@@ -710,7 +735,7 @@ public:
                     }
                 }
             }
-            if (!f.terminating && link_visible(source)) links_.push_back({f.source,f.drone_identity,source.team,source.position,
+            if (!f.terminating && link_visible(source)) links_.push_back({f.source,f.entity,link_color(source),source.position,
                 f.diving ? f.dive_position : drone.position,tick});
             ++it;
         }

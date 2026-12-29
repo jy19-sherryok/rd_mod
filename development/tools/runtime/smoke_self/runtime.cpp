@@ -509,14 +509,25 @@ rd::fpv::drawing::Links drone_links;
 #if defined(RD_DATALINK) && !defined(RD_NATIVE_LINK_TRAIL)
 rd::fpv::drawing::Links datalink_trails{"rd_datalink_drop",0xff359effu,.65f};
 #endif
+void reset_flight_paths() {
+    drones.invalidate_links();
+    drone_links.reset();
+#if defined(RD_DATALINK) && !defined(RD_NATIVE_LINK_TRAIL)
+    datalink_trails.reset();
+#endif
+}
 void __fastcall fpv_path_frame(void* manager,void*,float elapsed) {
     std::lock_guard<std::recursive_mutex> guard(state_lock);
     // Run visual construction on the native drawing-manager callback, using
     // immutable endpoint snapshots published by the simulation task.
-    drone_links.update(manager,drones.links(),api->log);
+    if (!battle_world || global(0x201D31C)!=battle_world || !drones.current_scene()) {
+        reset_flight_paths();
+    } else {
+        drone_links.update(manager,drones.links(),api->log);
 #if defined(RD_DATALINK) && !defined(RD_NATIVE_LINK_TRAIL)
-    datalink_trails.update(manager,datalink.trails(),nullptr);
+        datalink_trails.update(manager,datalink.trails(),nullptr);
 #endif
+    }
     using Original=void (__thiscall*)(void*,float);
     at<Original>(0xB47330)(manager,elapsed);
 }
@@ -834,11 +845,17 @@ void* __cdecl fpv_damage(void* result,const void* ammo,const void* victim,const 
     const bool fpv=rd::fpv::live::collision_ammo(ammo);
     // C842C0's top-attack branch returns side 4. DA3A20 passes the side
     // unchanged to C9B800, which reads the victim's native armor array.
+#ifdef RD_WEAPON_TARGETS
+    // The two strike payloads always use roof armour on a native hit. Leave
+    // the light payload's hit side and the retail accuracy roll untouched.
+    bool force_top=rd::fpv::live::scv_collision_ammo(ammo);
+#else
     bool force_top=fpv;
+#endif
 #ifdef RD_MISSILES
     force_top=force_top || rd::missile::native::top_ammunition(ammo);
 #endif
-    const unsigned applied=force_top ? 4u : side;
+    const unsigned applied=rd::fpv::impact_side(force_top,side);
     using Original=void* (__cdecl*)(void*,const void*,const void*,const void*,unsigned,unsigned,float,const void*);
 #ifdef RD_WEAPON_TARGETS
     const auto heat=rd::weapon_targets::native::heat_check(ammo,victim,shot,type,distance);
@@ -938,6 +955,7 @@ void reset() {
 #endif
 #endif
 #ifdef RD_FPV
+    reset_flight_paths();
     drones.reset(); published_drones.clear(); drone_button=nullptr;
 #endif
 }
@@ -1407,7 +1425,9 @@ void __fastcall fpv_card_row(void* self,void*,void** slot,const void* name,const
     void* ammo=mount ? field<void*>(mount,0xc) : nullptr;
     const bool inventory=ammo && field<std::uintptr_t>(ammo)==0x19b00ac &&
         !std::memcmp(static_cast<const std::uint8_t*>(ammo)+0xc,rd::fpv::data::inventory_guid.data(),16);
-    const bool fpv=inventory || rd::fpv::live::collision_ammo(ammo);
+    const bool light_inventory=ammo && field<std::uintptr_t>(ammo)==0x19b00ac &&
+        !std::memcmp(static_cast<const std::uint8_t*>(ammo)+0xc,rd::fpv::light_inventory.data(),16);
+    const bool fpv=inventory || light_inventory || rd::fpv::live::collision_ammo(ammo);
     const auto offset=reinterpret_cast<std::uintptr_t>(slot)-reinterpret_cast<std::uintptr_t>(self);
 #ifdef RD_WEAPON_TARGETS
     value=rd::weapon_targets::panel::range_bar(mount,offset,value,maximum);
@@ -1416,7 +1436,8 @@ void __fastcall fpv_card_row(void* self,void*,void** slot,const void* name,const
     if (fpv) {
         if (offset==0xc0 || offset==0xc4) { literal=L"750 m"; value=33.3333f; }
 #ifdef RD_WEAPON_TARGETS
-        else if (offset==0xd0 && rd::fpv::live::scv_collision_ammo(ammo)) { literal=L"15"; value=50.0f; }
+        else if (offset==0xd0 && (inventory || rd::fpv::live::scv_collision_ammo(ammo))) { literal=L"15"; value=50.0f; }
+        else if (offset==0xd4 && (inventory || rd::fpv::live::scv_collision_ammo(ammo))) { literal=L"7"; value=70.0f; }
 #endif
         else if (offset==0xd0) { literal=L"10"; value=33.3333f; }
         else if (offset==0xd4) { literal=L"5"; value=50.0f; }

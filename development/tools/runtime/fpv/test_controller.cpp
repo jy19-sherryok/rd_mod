@@ -1,6 +1,7 @@
 #include "controller.h"
 #include "render_interpolation.h"
 #include "motion.h"
+#include "profile.h"
 #include "inventory_display.h"
 #include <cassert>
 #include <functional>
@@ -9,6 +10,27 @@
 
 using namespace rd::fpv;
 namespace {
+void test_contact() {
+    struct P {float x,y,z;};
+    std::array<std::uint8_t,0x68> shot{};
+    shot[4]=91;
+    const P acquired{100,500,7},moved{110,504,6};
+    const std::array<P,3> path{{{30,11,50},{101,500,7},{98,501,8}}};
+    std::memcpy(shot.data()+0x14,path.data(),sizeof(path));
+    const auto miss=shot;
+    assert(!follow_direct_hit(shot,91,false,acquired,moved) && shot==miss);
+    shot[0x64]=7;
+    const auto hit=shot;
+    assert(!follow_direct_hit(shot,91,true,acquired,moved) && shot==hit);
+    assert(!follow_direct_hit(shot,92,false,acquired,moved) && shot==hit);
+    assert(!follow_direct_hit(shot,91,false,acquired,acquired) && shot==hit);
+    assert(follow_direct_hit(shot,91,false,acquired,moved));
+    P contact{};
+    std::memcpy(&contact,shot.data()+0x2c,sizeof(contact));
+    assert(contact.x==108 && contact.y==505 && contact.z==7);
+    std::memcpy(shot.data()+0x14,path.data(),sizeof(path));
+    assert(shot==hit);
+}
 void test_inventory_display() {
     InventoryDisplay empty;
     assert(empty.label()=="drone(0/0)");
@@ -354,6 +376,20 @@ void test_locked_ascent() {
 
 }
 int main() {
+    test_contact();
+    const LinkScene active{1,2,3};
+    assert(active.matches({1,2,3}));
+    assert(!active.matches({0,2,3}) && !active.matches({4,2,3}));
+    assert(!active.matches({1,0,3}) && !active.matches({1,4,3}));
+    assert(!active.matches({1,2,0}) && !active.matches({1,2,4}));
+    assert(!LinkScene{}.matches({}));
+    assert(path_color(0xff141ebeu)==0xffbe1e14u);
+    for (unsigned side=0;side<=4;++side) {
+        assert(impact_side(true,side)==4);
+        assert(impact_side(false,side)==side);
+    }
+    assert(helicopter_speed(cruise_speed(true))==7800 && endurance(true)==2400);
+    assert(helicopter_speed(cruise_speed(false))==10400 && endurance(false)==1800);
     test_inventory_display();
     test_inventory(); test_spawn_and_orders(); test_invalid_source_and_reentry();
     for (bool armored : {false,true})

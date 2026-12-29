@@ -19,7 +19,7 @@ class Links {
     unsigned fixed_color_=0;
     float opacity_=.22f;
     struct Entry {
-        void* identity=nullptr;
+        unsigned identity=0;
         void* path=nullptr;
         ULONGLONG attempted=0;
         rd::fpv::RenderEndpoints endpoints;
@@ -43,6 +43,8 @@ class Links {
 public:
     Links()=default;
     Links(const char* style,unsigned color,float opacity):style_(style),fixed_color_(color),opacity_(opacity){}
+    // A released scene owns its old paths. Never Stop them through a new manager.
+    void reset() { entries_.clear(); manager_=nullptr; }
     void update(void* manager,const std::vector<live::LinkView>& links,live::Log log) {
         if (!manager || field<unsigned>(manager)!=0x19a09b0) return;
         if (manager_!=manager) { entries_.clear(); manager_=manager; }
@@ -57,7 +59,7 @@ public:
         for (const auto& link:links) {
             // Simulation snapshots already apply the hunter's native
             // visibility to the local viewer, independently of the FPV.
-            if (!link.team || !global(0x201D31C) || !global(0x20237d4)) continue;
+            if (!fixed_color_ && !link.color) continue;
             auto& entry=entries_[link.source];
             entry.identity=link.identity;
             entry.endpoints.sample({link.from.x,link.from.y,link.from.z},{link.to.x,link.to.y,link.to.z},link.tick,now);
@@ -65,13 +67,7 @@ public:
             Params params;
             params.from={static_cast<float>(from.x),static_cast<float>(from.y),static_cast<float>(from.z)};
             params.to={static_cast<float>(to.x),static_cast<float>(to.y),static_cast<float>(to.z)};
-            using Color=unsigned* (__cdecl*)(unsigned*,unsigned,const void*,unsigned);
-            at<Color>(0xB50470)(&params.color,0,link.team,0);
-            // Team badges pack ABGR; the path vertex color consumes ARGB.
-            // Preserve the player's current alpha/green and exchange red/blue.
-            params.color=(params.color&0xff00ff00u) |
-                ((params.color&0x000000ffu)<<16) | ((params.color&0x00ff0000u)>>16);
-            if(fixed_color_)params.color=fixed_color_;
+            params.color=fixed_color_ ? fixed_color_ : link.color;
             if (entry.path && !contains(entry.path)) entry.path=nullptr;
             if (!entry.path && GetTickCount64()-entry.attempted>=1000) {
                 entry.attempted=GetTickCount64();

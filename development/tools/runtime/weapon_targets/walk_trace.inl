@@ -25,12 +25,34 @@ struct Trail {
     bool reported=false;
 };
 struct Surface { unsigned id=~0u,mask=0; float factor=0; };
+struct District {
+    unsigned company=~0u;
+    int id=-1;
+    bool linked=false;
+};
 thread_local std::array<Surface,512> terrain{};
 std::array<Move,64> orders{};
 std::map<unsigned,Trail> trails;
+std::map<unsigned,District> districts;
 unsigned sequence=0;
 void clear(){
-    orders={};trails.clear();sequence=0;terrain={};
+    orders={};trails.clear();districts.clear();sequence=0;terrain={};
+}
+// District membership belongs to the company, not the individual squad.
+// Resolve on this census only. No company or module pointer survives a split.
+District district_of(unsigned company){
+    District result{company};
+    if((company>>16)>=32 || !global(0x201d31c) || !global(0x201d318))return result;
+    auto* card=rd::naval::lookup(company);
+    if(!card)return result;
+    const auto* list=rd::fpv::live::module(card,0x19bf314); // TUnitListCompanyModule
+    if(!list || field<unsigned>(list,8)!=company)return result;
+    const auto* link=rd::fpv::live::module(card,0x19b49f0); // TLinkToDistrictModule
+    if(!link || field<unsigned>(link,8)!=company)return result;
+    // C8062F initializes -1. C90337 passes non-negative IDs to the district registry.
+    result.linked=true;
+    result.id=field<int>(link,0x10);
+    return result;
 }
 void note(const rd::salvo::Selection& list,const rd::mp::Wire& wire,
           const void* position,bool point,unsigned tick){
@@ -52,11 +74,26 @@ void observe(unsigned tick,unsigned id,void* unit,const void* desc,const void* d
         if(!m.serial || tick-m.tick>300 || (m.source!=id && (company==~0u || m.source!=company)))continue;
         if(!cmd || m.serial>cmd->serial)cmd=&m;
     }
+    // Track addressed companies even if a new custom unit's menu category
+    // differs from retail infantry. Only the native link can confirm entry.
+    if(!cmd && !districts.count(id))return;
+    const auto* team=at<const void* (__cdecl*)(void*)>(0xb9c670)(unit);
+    if(!is_local_team(team))return;
+    const auto district=district_of(company);
+    if(district.linked || districts.count(id)){
+        // The order ring can turn over before arrival. Keep reporting actual
+        // changes even without a positional order or after a company split.
+        if(districts.size()>512)districts.clear();
+        auto& last=districts[id];
+        if(last.company!=company || last.linked!=district.linked || last.id!=district.id){
+            api->log("walk: district tick=%u id=%08x company=%08x link=%u district=%d pos=%.0f,%.0f",
+                     tick,id,company,unsigned(district.linked),district.id,pos.x,pos.y);
+            last=district;
+        }
+    }
     if(!cmd || !cmd->point)return;
     auto* mobile=rd::fpv::live::module(unit,0x199f658);
     if(!mobile)return;
-    const auto* team=at<const void* (__cdecl*)(void*)>(0xb9c670)(unit);
-    if(!is_local_team(team))return;
     if(trails.size()>512)trails.clear();
     auto& t=trails[id];
     const bool start=t.identity!=unit || cmd->serial!=t.serial;
@@ -71,11 +108,12 @@ void observe(unsigned tick,unsigned id,void* unit,const void* desc,const void* d
     const auto& s=terrain[id%terrain.size()];
     auto* rider=rd::fpv::live::module(unit,0x19be678);
     api->log("walk: %s tick=%u cmd=%u at=%u id=%08x company=%08x desc=%08x/%08x type=%x flags=%08x "
-             "goal=%.0f,%.0f pos=%.0f,%.0f,%.0f sim=%.0f,%.0f mask=%u factor=%.2f parent=%08x stress=%u away=%.1f",
+             "goal=%.0f,%.0f pos=%.0f,%.0f,%.0f sim=%.0f,%.0f mask=%u factor=%.2f parent=%08x stress=%u away=%.1f "
+             "link=%u district=%d",
              start?"begin":alert?"opposite":"sample",tick,cmd->serial,cmd->tick,id,company,
              field<unsigned>(desc,12),field<unsigned>(desc,24),cmd->code,cmd->flags,
              cmd->goal.x,cmd->goal.y,pos.x,pos.y,pos.z,sim.x,sim.y,
              s.id==id?s.mask:~0u,s.id==id?s.factor:0.f,rider?field<unsigned>(rider,0x10):~0u,
-             field<unsigned>(damage,0x1b0),t.progress.away);
+             field<unsigned>(damage,0x1b0),t.progress.away,unsigned(district.linked),district.id);
 }
 }
