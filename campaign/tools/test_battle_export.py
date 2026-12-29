@@ -19,6 +19,18 @@ import stage_events
 
 
 class TacticalTests(unittest.TestCase):
+    def test_batch_road_limits(self):
+        from entry_roads import within_limits
+
+        tail = np.array([0., 0.])
+        tip = np.array([100., 0.])
+        self.assertTrue(within_limits(tail, tip, np.array([50., 0.]), tip))
+        self.assertFalse(within_limits(tail, tip, np.array([50.1, 0.]), tip))
+        self.assertTrue(within_limits(tail, tip, np.array([0., 49.]), tip))
+        self.assertFalse(within_limits(tail, tip, np.array([0., 49.]), np.array([80., 0.])))
+        self.assertFalse(within_limits(tail, tip, tail, -tip))
+        self.assertFalse(within_limits(tail, tail, tail, tail))
+
     def test_land_entry_alignment(self):
         import entry_roads as roads
 

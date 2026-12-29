@@ -68,15 +68,21 @@ def network(root, title):
     return segments, road_widths(title, segments)
 
 
-def align(tail, tip, road, area, scale):
-    """Use the nearest segment in either vertex order. Never reverse an entry."""
-    segments, widths = road
+def projections(tail, segments):
+    """Project a world-space origin onto each finite road segment."""
     vectors = segments[:, 1] - segments[:, 0]
     lengths = np.linalg.norm(vectors, axis=1)
     axis = vectors / lengths[:, None]
     along = np.sum((tail - segments[:, 0]) * axis, axis=1)
     foot = segments[:, 0] + np.clip(along, 0, lengths)[:, None] * axis
     distance = np.linalg.norm(foot - tail, axis=1)
+    return foot, distance, axis
+
+
+def align(tail, tip, road, area, scale):
+    """Use the nearest segment in either vertex order. Never reverse an entry."""
+    segments, widths = road
+    foot, distance, axis = projections(tail, segments)
     heading = tip - tail
     candidates = np.flatnonzero(distance < widths * TOLERANCE)
     if not len(candidates):
@@ -94,6 +100,62 @@ def align(tail, tip, road, area, scale):
             and area.contains(sh.Point(projected / scale))):
         tip = projected
     return start / scale, tip / scale
+
+
+def within_limits(tail, tip, start, end):
+    """One-off layout migration limits, measured in the actual map aspect ratio."""
+    old, new = tip - tail, end - start
+    length = np.linalg.norm(old)
+    return (length > 0 and np.linalg.norm(new) > 0 and
+            np.linalg.norm(start - tail) <= length * .5 and
+            old @ new >= math.cos(math.radians(30)) * length * np.linalg.norm(new))
+
+
+def snap_layout(battle):
+    """Explicit batch edit only. Leave distant entries and non-land markers untouched."""
+    import battle_export as ex
+
+    m = t.maps()[battle["map"]]
+    root = m["root"]
+    size = np.asarray(t.dimensions(root))
+    scale = size / 10000
+    ground = [s for s in battle["spawns"] if s["kind"] == "ground"]
+    if not ground:
+        return {}
+    road = network(root, m.get("english"))
+    if road is None:
+        return {s["id"]: False for s in ground}
+    areas = {a["id"]: sh.Polygon(a["polygon"]) for a in battle["areas"]}
+    report = {}
+    for s in ground:
+        tip = s["xy"] * scale
+        if "tail" in s:
+            tail = s["tail"] * scale
+        else:
+            item = dict(Position=tip, Rotation=math.radians(s["angle"]))
+            tail = t.entry_tail(item, size) * scale
+        feet, distance, _ = projections(tail, road[0])
+        start = feet[distance.argmin()]
+        area = areas[s["area"]]
+        # Reuse the normal heading correction so the project matches the export.
+        result = align(start, tip, road, area, scale)
+        report[s["id"]] = False
+        if result is None:
+            continue
+        start, end = result
+        if not within_limits(tail, tip, start*scale, end*scale):
+            continue
+        if not area.contains(sh.Point(end)) or np.any(start < 0) or np.any(start > 10000):
+            continue
+        heights = ex.sample(root, np.array([start, end])*scale)
+        if heights.min() < (2601 if root.startswith("map_") else 9820) * 215000 / 65535:
+            continue
+        report[s["id"]] = True
+        if "tail" in s and distance.min() < .0001 and np.linalg.norm(end*scale-tip) < .0001:
+            continue
+        dx, dy = (end-start)*scale
+        s.update(tail=start.tolist(), xy=end.tolist(), angle=round(math.degrees(math.atan2(dy, dx))) % 360)
+    return report
 
 
 def exported(battle):
