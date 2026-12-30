@@ -1,0 +1,10 @@
+虚拟上级,父级,名称,大类
+FR-EXP,,法国远征特遣部队,ground
+FR-WING,FR-EXP,戴高乐号舰载航空群,air
+FR-AMP,FR-EXP,法国两栖战斗群,amphibious
+FR-RES,FR-EXP,法军后续梯队,ground
+GB-EXP,,英国航母与滨海响应群,fleet
+GB-WING,GB-EXP,女王号联合舰载航空群,air
+GB-AMP,GB-EXP,皇家海军陆战队滨海群,amphibious
+AU-EXP,,澳大利亚两栖特遣群,amphibious
+CA-EXP,,加拿大太平洋支队,fleet
