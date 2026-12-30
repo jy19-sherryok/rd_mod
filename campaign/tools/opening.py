@@ -9,7 +9,7 @@ from uuid import NAMESPACE_URL, uuid5
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-from scenario_io import Scenario, read_areas
+from scenario_io import Scenario, align_scenario, read_areas
 from formats import dictionary, extend_dictionary
 from ndf_source import Builder
 from regions import main, preview, sh
@@ -212,6 +212,12 @@ def strategic_plan(plan=None):
     return rows, zones, paths, facilities
 
 
+def sector_deck_type(zone):
+    # The strategic pre-battle roster reads DeckUnitesType independently of
+    # the tactical map's mixed-mode flag. Retail Sonchon uses 2 (land + sea).
+    return {"land": 2, "sea": 1}[zone["terrain"]]
+
+
 def sector_slots(a, other, rows):
     # Reserve the original departure keys and use sea maps only at sea.
     slots = {i: a.read(i)[0] for i in range(146, 291) if a.cls(i) == a.cls(152)}
@@ -298,8 +304,7 @@ def opening(data, work, dev, extra_scenario, extra_dev, field, plan=None, sector
         raw += ints(14, 3, 2 if sea else 1, 18 if sea else 15, 0) + b"\1"
         if row["side"] != "neutral":
             raw += ints(20 if row["side"] == "red" else 16, 0) + b"\1"
-        if sea:
-            raw += ints(19, 3, 1)
+        raw += ints(b.props[a.cls(oid), "DeckUnitesType"], 3, sector_deck_type(row))
         if row["score"]:
             raw += ints(26, 3, row["score"])
         for side, prop in (("red", 17), ("blue", 23)):
@@ -358,14 +363,17 @@ def opening(data, work, dev, extra_scenario, extra_dev, field, plan=None, sector
     parts = [drawing(sc.parts[0], rows, zones, sample, plan["links"]), b.emit(), sc.parts[2]]
     result = bytearray(data[:36] + b"".join(ints(len(p)) + p for p in parts))
     result[10:26] = hashlib.md5(result[:10] + result[28:]).digest()
-    check = Scenario(bytes(result))
+    result = align_scenario(bytes(result))
+    check = Scenario(result)
     for i in range(2 * size + 1):
         check.ndf.read(i)
+    for i, row in enumerate(rows.values(), size + 1):
+        assert check.ndf.read(i)[0]["DeckUnitesType"] == sector_deck_type(row), row["id"]
     preview(zones, paths, facilities, work, rows)
     (work / "layout.json").write_text(
         json.dumps(dict(sectors=list(zones), paths=paths, kinds=[r["kind"] for r in plan["links"]], sites=facilities), indent=2)
     )
-    return bytes(result), names
+    return result, names
 
 
 def briefing(work):

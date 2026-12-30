@@ -22,10 +22,10 @@ python development/tools/controller/build_bundle.py
 
 ```powershell
 python development/tools/controller/verify_bundle.py `
-  --fixture development/build/v561 `
-  --zip dist/RD0561.zip `
+  --fixture development/build/v562 `
+  --zip dist/RD0562.zip `
   --upgrade-from development/build/friend-package/RD0557 `
-  --upgrade-from development/build/friend-package/RD0560
+  --upgrade-from development/build/friend-package/RD0561
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File development/tools/controller/tests/UpdaterRegression.ps1
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File development/tools/controller/tests/CollectLogsRegression.ps1
 ```

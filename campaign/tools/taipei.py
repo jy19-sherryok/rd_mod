@@ -382,6 +382,9 @@ def pawn_exports(member, script):
 
 
 def inject(files, ndf):
+    import battle_roster
+
+    files[battle_roster.KEY] = battle_roster.patch(ndf.get(battle_roster.KEY))
     script = next(v for k, v in files.items() if k.endswith(r"\campdyn_ub\ndfscripting.ndfbin"))
     files[GFX] = pawn_exports(gameplay(ndf.get(GFX)), script)
     files[UI] = patch_ui(ndf.get(UI))

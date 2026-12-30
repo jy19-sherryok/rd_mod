@@ -576,6 +576,7 @@ def strategic(raw, plan):
     b = opening.Builder(sc.ndf)
     b.objects = list(sc.ndf.objects)
     sectors = {}
+    expected = {}
     machines = [i for i in range(len(b.objects)) if "SectorName" in sc.ndf.read(i)[0]]
     native = t.sector_slots(
         t.scenario(t.OLD).ndf,
@@ -583,25 +584,41 @@ def strategic(raw, plan):
         {z["id"]: z for z in plan["zones"]},
     )
     for z, i, (_, base) in zip(plan["zones"], machines, native, strict=True):
-        row = sc.ndf.read(i)[0]
+        row, spans = sc.ndf.read(i)
         assert row["SectorName"] == base["SectorName"]
         sectors[z["id"]] = row["SectorName"]
-        if not z.get("battle"):
-            continue
-        token = b.encode(b.string("{" + str(guid(z)) + "}"))
-        if "MapGUID" in row:
-            b.objects[i] = ub.edit(b, i, dict(MapGUID=token))
-        else:
-            off = sc.ndf.read(i)[1]["SectorName"][1] - sc.ndf.object_offsets[i]
-            b.objects[i] = b.objects[i][:off] + ub.integer(13) + token + b.objects[i][off:]
+        deck = opening.sector_deck_type(z)
+        expected[i] = dict(row, DeckUnitesType=deck)
+        fields = {"DeckUnitesType": ub.integer(3, deck)}
+        if z.get("battle"):
+            expected[i]["MapGUID"] = "{" + str(guid(z)) + "}"
+            fields["MapGUID"] = b.encode(b.string(expected[i]["MapGUID"]))
+        # Older UB exports omitted the deck field on land and could also
+        # lack Guam's MapGUID. Insert missing fields from right to left so
+        # all offsets still refer to the input object. Replace existing ones.
+        obj = ub.edit(b, i, {k: v for k, v in fields.items() if k in row})
+        for key, anchors in (
+            ("DeckUnitesType", ("IsTerre", "IsMer", "OtanOwningZone", "PactOwningZone")),
+            ("MapGUID", ("SectorName",)),
+        ):
+            if key not in fields or key in row:
+                continue
+            off = max(spans[k][1] for k in anchors if k in spans) - sc.ndf.object_offsets[i]
+            obj = obj[:off] + ub.integer(b.props[sc.ndf.cls(i), key]) + fields[key] + obj[off:]
+        b.objects[i] = obj
     out = bytearray(raw[:36])
     for x in [sc.parts[0], b.emit(), sc.parts[2]]:
         out += ub.integer(len(x)) + x
     out[10:26] = hashlib.md5(out[:10] + out[28:]).digest()
-    return align_scenario(bytes(out)), sectors
+    result = align_scenario(bytes(out))
+    check = Scenario(result).ndf
+    for i, wanted in expected.items():
+        assert check.read(i)[0] == wanted, wanted["SectorName"]
+    return result, sectors
 
 
 def simulate(plan, tier, events=False):
+    import battle_roster
     import stage_events
 
     pairs = [(z, t.maps()[z["battle"]["map"]]) for z in plan["zones"] if z.get("battle")]
@@ -632,6 +649,7 @@ def simulate(plan, tier, events=False):
         if key.endswith("\\mapinfo.ndfbin"):
             files["NDF_Win.dat"][key] = register(files["NDF_Win.dat"][key], pairs)
     base = ub.Edat(ub.BASE / "131544/NDF_Win.dat")
+    ndf[battle_roster.KEY] = battle_roster.patch(base.get(battle_roster.KEY))
     loc = ub.Edat(ub.PC / "48574/ZZ_Win.dat")
     for z, m in pairs:
         old, new = m["path"].lower(), path(z).lower()
@@ -672,6 +690,7 @@ def simulate(plan, tier, events=False):
 
 
 def verify(plan, tier):
+    import battle_roster
     import korea_events as ke
     from collections import Counter
 
@@ -680,15 +699,19 @@ def verify(plan, tier):
         if key.startswith("map\\scenario\\scenario_import_") and key.endswith("\\leveldesign.scenario"):
             verify_scenario(data.get(key))
     ndf = ub.Edat(tier / "NDF_Win.dat")
+    battle_roster.check(ndf, ub.Edat(ub.BASE / "131544/NDF_Win.dat"))
     battle_preview.verify(tier, plan, data)
     verify_battles(ndf.get(ub.MENU), plan["zones"])
     labels = ub.Edat(tier / "ZZ_Win.dat")
     scene = next(k for k in data.entries if k.endswith("\\campdyn_ub\\leveldesign.scenario"))
-    q = Scenario(data.get(scene)).ndf
+    strategic_scene = data.get(scene)
+    verify_scenario(strategic_scene)
+    q = Scenario(strategic_scene).ndf
     sector = [q.read(i)[0] for i in range(len(q.objects)) if "SectorName" in q.read(i)[0]]
     seen = set()
     total = Counter()
     for row, z in zip(sector, plan["zones"], strict=True):
+        assert row["DeckUnitesType"] == opening.sector_deck_type(z), z["name"]
         if not z.get("battle"):
             continue
         assert row["MapGUID"] == "{" + str(guid(z)) + "}" and guid(z) not in seen

@@ -642,8 +642,12 @@ def build(plan=None):
 def check_unit_overlay(folder, ndf, units):
     """The appended tier shadows the complete gameplay member and unit dictionaries."""
     import taipei
+    import battle_roster
 
     gameplay = Edat(folder / TIER / "NDF_Win.dat")
+    # A pre-RD0562 installation can be the source of a one-time migration.
+    if battle_roster.KEY in gameplay.entries:
+        battle_roster.check(gameplay, Edat(ndf))
     script = next(k for k in gameplay.entries if k.endswith(r"\campdyn_ub\ndfscripting.ndfbin"))
     expected = taipei.pawn_exports(taipei.gameplay(Edat(ndf).get(taipei.GFX)), gameplay.get(script))
     import briefings

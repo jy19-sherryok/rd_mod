@@ -1,8 +1,10 @@
 """Read-only validation of the local UB candidate."""
 
 from collections import Counter
+import hashlib
 import json
 import unittest
+from unittest.mock import MagicMock, patch
 import struct
 import zlib
 import mmap
@@ -241,6 +243,100 @@ class TacticalTests(unittest.TestCase):
                 self.assertEqual(match["Path"], ex.path(z))
                 self.assertEqual(match["MapTypeMask"], 16)
                 self.assertEqual(match["RootDatapackName"], t.maps()[z["battle"]["map"]]["root"])
+
+    def test_campaign_battle_filters(self):
+        import battle_roster as roster
+        import taipei
+
+        arc = ub.Edat(self.tier / "NDF_Win.dat")
+        source = ub.Edat(next(iter(ub.SOURCES)))
+        roster.check(arc, source)
+        member = arc.get(roster.KEY)
+        self.assertEqual(roster.patch(member), member)
+        tables = ub.editor(member).template.read(1)[0]
+        original = ub.editor(source.get(roster.KEY)).template.read(1)[0]
+        rules = dict(tables[roster.FILTER])
+        self.assertEqual(rules[1], [12, 11, 7])
+        self.assertEqual(set(rules[0]), {3, 6, 13, 9, 10, 8, 11, 7, 14, 15})
+        self.assertEqual(set(rules[2]), set(rules[0]) | {12})
+        for result, pairs in tables[roster.LOSSES]:
+            old = dict(dict(original[roster.LOSSES])[result])
+            self.assertEqual(dict(pairs), {**old, 14: old[13], 15: old[7]})
+
+        data = ub.Edat(self.tier / "DataMap.dat")
+        db = t.Scenario(data.get(roster.SCENE)).ndf
+        sectors = [db.read(i)[0] for i in range(len(db.objects)) if "SectorName" in db.read(i)[0]]
+        zone = next(v for z, v in zip(self.p["zones"], sectors, strict=True) if z["name"] == "台南")
+        self.assertEqual(zone["DeckUnitesType"], 2)
+        gfx = ub.editor(arc.get(taipei.GFX)).template
+
+        def visible(unit, rule):
+            return all(gfx.read(unit[k])[0]["Factory"] in rule
+                       for k in ("unitId", "transportId") if unit.get(k))
+
+        convoy = next(g for g in self.p["groups"] if g["id"] == "d0-CN-GA74-LIFT")
+        self.assertEqual([sum(u["count"] for u in convoy["units"] if visible(u, rules[n]))
+                          for n in (0, 1, 2)], [5, 10, 15])
+        for group in self.p["groups"]:
+            for unit in group["units"]:
+                self.assertTrue(visible(unit, rules[2]), (group["name"], unit["unit"]))
+
+    def test_strategic_deck_upgrade(self):
+        archive = ub.Edat(self.tier / "DataMap.dat")
+        original = t.Scenario(archive.get(r"map\scenario\campdyn_ub\leveldesign.scenario"))
+        db = original.ndf
+        sectors = [i for i in range(len(db.objects)) if "SectorName" in db.read(i)[0]]
+        # Recreate an old export even after the local candidate has been upgraded.
+        # Guam once lacked both fields. Also exercise repair of an explicit wrong value.
+        b = ex.opening.Builder(db)
+        b.objects = list(db.objects)
+        for i, z in zip(sectors, self.p["zones"], strict=True):
+            row, spans = db.read(i)
+            if z["terrain"] == "sea":
+                b.objects[i] = ub.edit(b, i, {"DeckUnitesType": ub.integer(3, 2)})
+                continue
+            for key in ("DeckUnitesType", "MapGUID"):
+                if key in row and (key == "DeckUnitesType" or z["id"] == "zGuam"):
+                    start, end = (v - db.object_offsets[i] for v in spans[key])
+                    b.objects[i] = b.objects[i][:start - 4] + b.objects[i][end:]
+        legacy = bytearray(original.data[:36])
+        for part in (original.parts[0], b.emit(), original.parts[2]):
+            legacy += ub.integer(len(part)) + part
+        legacy[10:26] = hashlib.md5(legacy[:10] + legacy[28:]).digest()
+        upgraded, names = ex.strategic(ex.align_scenario(bytes(legacy)), self.p)
+        self.assertEqual(ex.strategic(upgraded, self.p), (upgraded, names))
+        self.assertEqual(ex.verify_scenario(upgraded), ex.verify_scenario(original.data))
+        after = t.Scenario(upgraded)
+        self.assertEqual(after.parts[::2], original.parts[::2])
+        self.assertEqual(len(db.objects), len(after.ndf.objects))
+        counts = Counter()
+        for i, z in zip(sectors, self.p["zones"], strict=True):
+            expected = dict(db.read(i)[0], DeckUnitesType=2 if z["terrain"] == "land" else 1)
+            self.assertEqual(after.ndf.read(i)[0], expected, z["name"])
+            self.assertEqual(names[z["id"]], expected["SectorName"])
+            counts[expected["DeckUnitesType"]] += 1
+        self.assertEqual(counts, {2: 42, 1: 24})
+        for i in set(range(len(db.objects))) - set(sectors):
+            self.assertEqual(after.ndf.objects[i], db.objects[i])
+
+    def test_opening_deck_types(self):
+        stock = ub.Edat(t.SOURCE / "ZZ_Win.dat")
+        dev = next(k for k in stock.entries if ub.OLD.lower() in k and "\\dev\\" in k
+                   and k.endswith("leveldesignlocalisation.dic"))
+        donor = "campdyn_2nd_korean_war"
+        base = t.scenario(ub.OLD)
+        # Only the strategic descriptors are under test. Keep the drawing,
+        # preview and layout output entirely in memory.
+        with patch.object(ex.opening, "drawing", return_value=base.parts[0]), \
+             patch.object(ex.opening, "preview"):
+            raw, _ = ub.opening(base.data, MagicMock(), stock.get(dev), t.scenario(donor).data,
+                                stock.get(dev.replace(ub.OLD.lower(), donor)),
+                                np.zeros((3840, 3840), dtype="<u2"), self.p)
+        ex.verify_scenario(raw)
+        q = t.Scenario(raw).ndf
+        rows = [q.read(i)[0] for i in range(len(q.objects)) if "SectorName" in q.read(i)[0]]
+        for row, z in zip(rows, self.p["zones"], strict=True):
+            self.assertEqual(row["DeckUnitesType"], 2 if z["terrain"] == "land" else 1, z["name"])
 
     def test_battle_screenshots(self):
         data = ub.Edat(self.tier / "DataMap.dat")

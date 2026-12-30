@@ -13,8 +13,8 @@ import xml.etree.ElementTree as ET
 ROOT=Path(__file__).resolve().parents[3]
 GAME=Path('D:/SteamLibrary/steamapps/common/Wargame Red Dragon')
 WORK=ROOT/'development/build/friend-package'
-VERSION='0.56.1-integrated-test'
-PACKAGE=WORK/'RD0561'
+VERSION='0.56.2-integrated-test'
+PACKAGE=WORK/'RD0562'
 UPGRADE_BASELINE=WORK/'RD0557/release/bundle.xml'
 RELEASE=PACKAGE/'release'
 PROFILE=ROOT/'controller-data/installs/870c605eb220e9160cd187b9/model-loader.xml'
