@@ -20,6 +20,14 @@
 
 - [上一版独立编辑器 Brainstorm0542.zip](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0542/Brainstorm0542.zip) 可独立运行，包含 397 个实装平台、570 套挂载及电磁环境和步兵防护预览。详见 [Brainstorm 操作说明](modern%20data/brainstorm/README.md)。
 
+## 许可
+
+本项目的原创代码、配方与文档采用 [MIT + NO CLAUDE License（MITNC-1.0）](LICENSE)，标识为 `LicenseRef-MITNC-1.0`。再分发时请保留版权声明和许可全文，并遵守第 2 条的排除条件。[上游版本原文](https://github.com/the-shop/mitnc/blob/ae1b101db4b537710ae8634c95a265a903932d22/versions/MITNC-1.0/LICENSE)。
+
+游戏本体与原始资源、第三方模型、图片、工具和其他另有声明的内容归各自权利人所有，按各自许可使用。
+
+## 历史版本
+
 历史开发基线 [v1.1.0](development/versioning/v1.1.0/RELEASE.md) 对应本机运行时 0.30.0-test-only。
 
 ### 原版启动异常时使用

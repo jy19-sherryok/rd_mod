@@ -331,6 +331,7 @@ def main():
     subprocess.run([str(csc),'/nologo','/optimize+','/target:winexe','/platform:x64','/utf8output','/codepage:65001',
         '/r:System.Windows.Forms.dll','/r:System.Drawing.dll',f'/out:{RELEASE/"RDController.exe"}',str(Path(__file__).with_name('Controller.cs'))],check=True)
     for source,name in [(ROOT/'development/docs/FRIEND_TEST_PACKAGE.md','README_安装与修改清单.md'),
+                        (ROOT/'LICENSE','LICENSE_rd_mod.txt'),
                         (ROOT/'development/mod/assets/CREDITS.md','CREDITS.md'),
                         (ROOT/'development/build/wrg-patcher/LICENSE','LICENSE_WRG-Patcher.txt')]:
         shutil.copy2(source,PACKAGE/name)
@@ -354,7 +355,7 @@ def main():
     # Explicit shipping inventory: never accidentally ZIP local diagnostics,
     # installation state, or stale payloads from an earlier rebuild.
     shipping={'打开Mod控制器.cmd','收集联机日志.cmd','Collect-Logs.ps1','Update-RD.ps1','README_安装与修改清单.md',
-              'CREDITS.md','LICENSE_WRG-Patcher.txt','release/RDController.exe','release/manifest.xml',
+              'CREDITS.md','LICENSE_rd_mod.txt','LICENSE_WRG-Patcher.txt','release/RDController.exe','release/manifest.xml',
               'release/bundle.xml','release/changes.csv','release/recovery.xml','build-info.json'}
     if notice.is_file():shipping.add('NOTICE_WRG-Patcher.txt')
     shipping.update('release/'+e.get('patch') for e in legacy)

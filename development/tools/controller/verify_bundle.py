@@ -61,6 +61,7 @@ def verify_metadata(package):
             assert info['ndf_sha256']==files['mods/ztz85iia_model_probe/131544/NDF_Win.dat'].get('sha256')
             assert '0.54.2-integrated-test' in info['old_versions']
             if info['package_version']=='0.56.1-integrated-test':
+                assert (package/'LICENSE_rd_mod.txt').read_bytes()==(ROOT/'LICENSE').read_bytes()
                 assert {'0.55.7-integrated-test','0.55.8-integrated-test','0.55.9-integrated-test',
                         '0.56.0-integrated-test'} <= set(info['old_versions'])
             assert 'mods/unfinished_business/Briefing/SC.dat' in files
