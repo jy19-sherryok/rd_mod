@@ -13,9 +13,12 @@ import xml.etree.ElementTree as ET
 ROOT=Path(__file__).resolve().parents[3]
 GAME=Path('D:/SteamLibrary/steamapps/common/Wargame Red Dragon')
 WORK=ROOT/'development/build/friend-package'
-VERSION='0.56.2-integrated-test'
-PACKAGE=WORK/'RD0562'
-UPGRADE_BASELINE=WORK/'RD0557/release/bundle.xml'
+# Defaults for the next local build. Never write into the published baseline.
+VERSION='0.56.3-integrated-test'
+PACKAGE=WORK/'RD0563'
+BASE_PACKAGE=WORK/'RD0562'
+BASE_VERSION='0.56.2-integrated-test'
+UPGRADE_BASELINE=BASE_PACKAGE/'release/bundle.xml'
 RELEASE=PACKAGE/'release'
 PROFILE=ROOT/'controller-data/installs/870c605eb220e9160cd187b9/model-loader.xml'
 CACHE=PROFILE.parent/'objects'
@@ -37,26 +40,41 @@ def verify_deployment(state,profile):
         for path,expected in entries.items():
             assert digest(path)==expected,path
 
-def verify_runtime_upgrade(bundle,metadata):
-    assert digest(UPGRADE_BASELINE)=='fb05161f5f7ed549abcf2c1ee3269d41626aedd853d6c3d208934adbeee9267b'
+def upgrade_baseline():
+    assert digest(UPGRADE_BASELINE)=='19fc98609e3c82db931ea8e34afe0872a9ab22c3de273b75a3462a989700375b'
+    inventory=BASE_PACKAGE/'files.sha256.json'
+    assert digest(inventory)=='2f9b4220d858adf97d05033af1b8adeeb9dbef1ceac250e706db862f9e55d8fd'
+    records=json.loads(inventory.read_bytes())
+    assert digest(BASE_PACKAGE/'Update-RD.ps1')==records['Update-RD.ps1']
+    assert digest(UPGRADE_BASELINE)==records['release/bundle.xml']
     base=ET.parse(UPGRADE_BASELINE).getroot()
-    assert base.get('version')=='0.55.7-integrated-test'
+    assert base.get('version')==BASE_VERSION
+    return base
+
+def verify_runtime_upgrade(bundle,metadata):
+    base=upgrade_baseline()
     assert base.get('executable')==bundle.get('executable')
     previous={e.get('path'):e.get('sha256') for e in base}
     current={e.get('path'):e.get('sha256') for e in bundle}
-    assert previous.keys()==current.keys()
-    assert current[PLUGIN]==MP_HASH and previous[PLUGIN]!=MP_HASH
-    # Confirm that both the main unit table and its campaign overlay changed.
-    for p in (metadata,'mods/ztz85iia_model_probe/131544/NDF_Win.dat',
-              'mods/unfinished_business/131547/NDF_Win.dat'):
-        assert current[p]!=previous[p],p
+    assert previous.keys()==current.keys() and len(current)==len(bundle)
+    assert current[PLUGIN]==MP_HASH
+    # A campaign-only update can legitimately reuse the unit archive, plugin
+    # and metadata. Verify their deployed/portable identities independently.
+    assert current[metadata]==digest(WORK/'portable-weapon_targets.json')
+    for p in ('mods/ztz85iia_model_probe/131544/NDF_Win.dat',
+              'mods/unfinished_business/131547/NDF_Win.dat',
+              'mods/unfinished_business/131547/DataMap.dat'):
+        assert current[p]==digest(GAME/p),p
     registered=json.loads((ROOT/'development/mod/controller_compatibility.json').read_bytes())
+    assert BASE_VERSION in registered['versions']
     assert set(previous.items())<={(e['path'],e['sha256']) for e in registered['files']}
 
 def reuse_payload(destination, legacy_name):
     # Previous builds used full hashes in filenames. Only reuse verified data.
-    for candidate in [*sorted(WORK.glob('RD*/release/payload/'+destination.name)),
+    for candidate in [BASE_PACKAGE/'release/payload'/destination.name,
+                      *sorted(WORK.glob('RD*/release/payload/'+destination.name), reverse=True),
                       *sorted(WORK.glob('RD_Mod_*/release/payload/'+legacy_name))]:
+        if not candidate.is_file():continue
         inventory=candidate.parents[2]/'files.sha256.json'
         if not inventory.is_file():continue
         expected=json.loads(inventory.read_text(encoding='utf8')).get(candidate.relative_to(candidate.parents[2]).as_posix())
@@ -219,6 +237,9 @@ def main():
     args=parser.parse_args()
     assert args.name and Path(args.name).name==args.name and '/' not in args.name and '\\' not in args.name
     VERSION=args.version;PACKAGE=WORK/args.name;RELEASE=PACKAGE/'release'
+    if PACKAGE.resolve()==BASE_PACKAGE.resolve() or VERSION==BASE_VERSION:
+        parser.error('RD0562 is the published upgrade baseline. Use a new --name and --version.')
+    upgrade_baseline()
     RELEASE.mkdir(parents=True,exist_ok=True);(RELEASE/'payload').mkdir(exist_ok=True)
     assert (GAME/'mods/load_order.txt').read_text().splitlines()==['ztz85iia_model_probe','unfinished_business'],'Expected the verified integration and campaign'
     state=json.loads((ROOT/'development/build/weapon-targets/deployment.json').read_text())

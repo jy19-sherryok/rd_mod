@@ -11,29 +11,28 @@
 
 ```powershell
 $env:TEMP = $env:TMP = (Resolve-Path development/build/friend-package).Path
-python development/tools/controller/build_bundle.py
+python development/tools/controller/build_bundle.py --name RD0563 --version 0.56.3-integrated-test
 ```
 
 ## 验收
 
-从 RD0561 起，以 RD0557 为升级回归基准。固定校验其 bundle.xml、游戏版本和资源路径，保留更早的历史文件身份和原版恢复数据。超过 2 GiB 的 ZIP 按 300 MiB 分卷，发布所有分卷、完整 ZIP 的 SHA-256、首装脚本和 .zip.index.json 索引。本地保留完整 ZIP 用于回归。
+从 RD0562 发布后，以 RD0562 为后续升级回归基准。示例使用下一个本地构建号 RD0563。保留 RD0562 目录和完整 ZIP，固定核对 bundle.xml、files.sha256.json、更新脚本、游戏版本和资源路径。沿用已有插件和兵牌表时核对实际文件哈希。更早的历史文件身份和原版恢复数据仍保留。超过 2 GiB 的 ZIP 按 300 MiB 分卷，发布所有分卷、完整 ZIP 的 SHA-256、首装脚本和 .zip.index.json 索引。本地保留完整 ZIP 用于回归。
 
-退出游戏。为每轮测试指定尚不存在的短路径，且位于 `development/build` 内。下列命令测试基准版和上一版。另用 RD0557 自带的更新脚本验证合卷和解压，用 RD0558 起各版的更新脚本验证索引、分段下载及复用后的全部文件哈希。
+退出游戏。为每轮测试指定尚不存在的短路径，且位于 `development/build` 内。使用 RD0562 自带的更新脚本验证索引、分段下载、文件复用及全部文件哈希。正式控制器在独立副本中验证升级和恢复。测试新版本时省略 --upgrade-from 默认使用 RD0562，后续可再指定上一版。首装另行验证合卷和解压。
 
 ```powershell
 python development/tools/controller/verify_bundle.py `
-  --fixture development/build/v562 `
-  --zip dist/RD0562.zip `
-  --upgrade-from development/build/friend-package/RD0557 `
-  --upgrade-from development/build/friend-package/RD0561
+  --fixture development/build/v563 `
+  --zip dist/RD0563.zip `
+  --upgrade-from development/build/friend-package/RD0562
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File development/tools/controller/tests/UpdaterRegression.ps1
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File development/tools/controller/tests/CollectLogsRegression.ps1
 ```
 
 核对测试目录下的 `result.json` 和 ZIP 校验值。验收覆盖包内文件、原版与 Mod 切换、旧备份不可用、旧资源残留和未知文件保护。游戏中的战役、联机和存档兼容性需另行验证。
 
-另在隔离副本中准备 RD044 加独立 MP045 补丁的已安装文件，保留 RD044 的可移植说明。从空白控制器目录检查旧版识别、自动卸载和启用。把已保存的插件日志放到副本的 `mods/patcher.log`，运行包内的“收集联机日志.cmd”。核对 32 项资源匹配、原始日志字节一致、未包含转储或旧控制器详情，再用 `development/tools/audit/compare_steps.py` 对照日志。完整诊断另行运行 `Collect-Logs.ps1`，其中可能含转储及本机目录信息。
+排查早期版本问题时，可另在隔离副本中准备 RD044 加独立 MP045 补丁的已安装文件，保留 RD044 的可移植说明。从空白控制器目录检查旧版识别、自动卸载和启用。把已保存的插件日志放到副本的 `mods/patcher.log`，运行包内的“收集联机日志.cmd”。核对 32 项资源匹配、原始日志字节一致、未包含转储或旧控制器详情，再用 `development/tools/audit/compare_steps.py` 对照日志。完整诊断另行运行 `Collect-Logs.ps1`，其中可能含转储及本机目录信息。
 
 ## 保留历史识别信息
 
-验收通过后，向 `development/mod/controller_compatibility.json` 追加本版版本号及 `release/bundle.xml` 中新增的路径与 SHA-256 组合。如根目录差分有变化，同时登记 `release/manifest.xml` 的新记录并在本地保留对应原版和修改版对象。相同路径可能有多个历史哈希，必须全部保留。下次打包时将本版加入旧包回归列表。归档、游戏文件、测试目录及本机状态均不提交。
+验收通过后，向 `development/mod/controller_compatibility.json` 追加本版版本号及 `release/bundle.xml` 中新增的路径与 SHA-256 组合。如根目录差分有变化，同时登记 `release/manifest.xml` 的新记录并在本地保留对应原版和修改版对象。相同路径可能有多个历史哈希，必须全部保留。常规验证以 RD0562 为基准。归档、游戏文件、测试目录及本机状态均不提交。

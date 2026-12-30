@@ -13,10 +13,16 @@ import time
 import xml.etree.ElementTree as ET
 import zipfile
 
+from build_bundle import BASE_PACKAGE, BASE_VERSION, PACKAGE, upgrade_baseline
+
 ROOT=Path(__file__).resolve().parents[3]
 GAME=Path('D:/SteamLibrary/steamapps/common/Wargame Red Dragon')
 CACHE=ROOT/'controller-data/installs/870c605eb220e9160cd187b9/objects'
-PACKAGE=ROOT/'development/build/friend-package/RD0562'
+
+
+def after_baseline(package):
+    name=package.name
+    return name.startswith('RD') and name[2:].isdigit() and int(name[2:])>int(BASE_PACKAGE.name[2:])
 
 
 def digest(path):
@@ -37,6 +43,12 @@ def verify_metadata(package):
     bundle=ET.parse(release/'bundle.xml').getroot()
     info=json.loads((package/'build-info.json').read_bytes())
     assert info['package_version']==bundle.get('version')==ET.parse(release/'manifest.xml').getroot().get('version')
+    if after_baseline(package):
+        assert BASE_VERSION in info['old_versions']
+        recovery=ET.parse(release/'recovery.xml').getroot()
+        known={(e.get('path'),e.get('sha256')) for e in recovery.findall('file')}
+        assert {(e.get('path'),e.get('sha256')) for e in upgrade_baseline()}<=known
+        assert (package/'LICENSE_rd_mod.txt').read_bytes()==(ROOT/'LICENSE').read_bytes()
     assert info['runtime_version']==bundle.get('runtimeVersion')
     if 'multiplayer' not in info:
         assert bundle.get('runtimeVersion') not in ('0.45.0-MP045','0.49.0-chi','0.50.0-chi','0.54.2-command-sleeves')
@@ -83,6 +95,8 @@ def main():
     parser.add_argument('--historic',action='store_true')
     args=parser.parse_args()
     fixture=args.fixture.resolve();package=args.package.resolve()
+    if not args.upgrade_from and after_baseline(package):
+        args.upgrade_from=[BASE_PACKAGE]
     assert fixture.is_relative_to((ROOT/'development/build').resolve()) and not fixture.exists(),'Use a new isolated fixture under development/build'
     records=package_inventory(package)
     verify_metadata(package)
