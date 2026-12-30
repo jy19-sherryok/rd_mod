@@ -1,8 +1,11 @@
 """Build the standalone RD0563 campaign diagnostic. No retail bytes are shipped."""
+import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
+import subprocess
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile, ZIP_DEFLATED
 
@@ -81,6 +84,23 @@ def reference():
     return dict(build=manifest.get('build'), targets=targets, layout=layout)
 
 
+def progress_check():
+    """Independent opt-in download. The file checker never opens player profiles."""
+    OUT.mkdir(parents=True, exist_ok=True)
+    exe = OUT / 'Check-UB-Progress.exe'
+    csc = Path(os.environ['WINDIR']) / 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
+    subprocess.run([str(csc), '/nologo', '/target:winexe', '/optimize+', '/codepage:65001',
+                    '/utf8output', '/r:System.Windows.Forms.dll', '/out:' + str(exe),
+                    str(HERE / 'CampaignProgress.cs')], check=True)
+    archive = OUT / 'RD0563-ProgressCheck.zip'
+    with ZipFile(archive, 'w', ZIP_DEFLATED) as z:
+        z.write(exe, exe.name)
+    with ZipFile(archive) as z:
+        assert z.namelist() == [exe.name] and z.read(exe.name) == exe.read_bytes()
+    print(archive, archive.stat().st_size, sha(archive))
+    return exe
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     ps = (HERE / 'CampaignCheck.ps1').read_text(encoding='utf-8-sig')
@@ -114,4 +134,9 @@ exit /b %ec%
 
 
 if __name__ == '__main__':
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--progress', action='store_true', help='Build only the optional profile check')
+    if parser.parse_args().progress:
+        progress_check()
+    else:
+        main()
