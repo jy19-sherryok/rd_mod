@@ -54,6 +54,7 @@
 #include "../weapon_targets/zubr.h"
 #include "../weapon_targets/water_speed.h"
 #include "../weapon_targets/walk_trace.h"
+#include "../weapon_targets/strike_vision.h"
 #endif
 #ifdef RD_LOITERING
 #include "../loitering/native.h"
@@ -333,6 +334,26 @@ bool __cdecl ew_emitter(const unsigned* target) {
     std::lock_guard<std::recursive_mutex> guard(state_lock);
     return electronic_warfare.emitter(target);
 }
+#ifdef RD_STRIKE_VISION
+bool strike_visible(void* scanner,const unsigned* target,unsigned special) {
+    namespace strike=rd::weapon_targets::strike;
+    if(!target || !scanner || field<unsigned>(scanner)!=0x19a1bb8 ||
+       !strike::applies(field<unsigned>(scanner,0x10),special))return true;
+    const auto observer=field<unsigned>(scanner,8);
+    const auto* aircraft=rd::weapon_targets::native::resolve(observer);
+    if(!aircraft || field<unsigned>(aircraft)!=0x199440c)return true;
+    const auto* desc=field<const unsigned char*>(aircraft,0x28);
+    if(!desc || !strike::configured(field<rd::weapon_targets::data::Guid>(desc,0xc)))return true;
+    UnitPose pose;
+    void* ground=rd::weapon_targets::native::resolve(*target);
+    if(!ground || field<unsigned>(ground)!=0x199440c || !resolve_entity(observer,pose,false))return false;
+    const void* module=rd::awacs::native::module(ground,0x19a1184);
+    if(!module)return false;
+    const auto location=field<Float3>(module,0x30);
+    return strike::inside(pose.hull_forward.x,pose.hull_forward.y,
+                          location.x-pose.position.x,location.y-pose.position.y);
+}
+#endif
 float __cdecl ew_detection(const unsigned* target,unsigned kind,unsigned special,void* scanner) {
     std::lock_guard<std::recursive_mutex> guard(state_lock);
 #ifdef RD_WEAPON_TARGETS
@@ -344,6 +365,10 @@ float __cdecl ew_detection(const unsigned* target,unsigned kind,unsigned special
 #endif
 #ifdef RD_DATALINK
     result=datalink_sensor(scanner,target,result);
+#endif
+#ifdef RD_STRIKE_VISION
+    // Drop this observer's contribution only. Allied spotting remains native.
+    if(result>0 && !strike_visible(scanner,target,special))return 0;
 #endif
     return result;
 }

@@ -1,4 +1,5 @@
 #include "tag_index.h"
+#include "strike_vision.h"
 #include "panel.h"
 #include "naval_policy.h"
 #include "naval_pairs.h"
@@ -266,6 +267,24 @@ static void test_infantry_armor(){
     std::cout<<"PASS infantry armor physical hits, suppression and exclusions\n";
 }
 int main(){
+#ifdef RD_STRIKE_VISION
+    const auto& sensors=data::strike_aircraft;
+    assert(sensors.size()==105 && std::is_sorted(sensors.begin(),sensors.end()));
+    for(const auto& id:sensors)assert(strike::configured(id));
+    assert(!strike::configured(data::Guid{}));
+    for(unsigned i=0;i<9;++i){
+        assert(strike::applies(4,i)==(i==1));
+        assert(strike::applies(i,1)==(i==4));
+    }
+    for(int deg=-180;deg<=180;++deg){
+        const double angle=deg*3.141592653589793/180.;
+        const auto x=std::cos(angle),y=std::sin(angle);
+        assert(strike::inside(1,0,x,y)==(std::abs(deg)<=60));
+        assert(strike::inside(0,.7,-y,x)==(std::abs(deg)<=60));
+    }
+    assert(strike::inside(1,0,0,0) && !strike::inside(0,0,1,0));
+    std::cout<<"PASS: 105 strike aircraft, forward 120 degrees, ground only\n";
+#endif
     unsigned headings=0;
     for(const auto& ship:rd::hull::shipUnits){
         assert(ship.extent>=16000);

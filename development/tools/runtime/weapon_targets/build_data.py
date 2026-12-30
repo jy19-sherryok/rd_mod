@@ -448,6 +448,12 @@ def main():
         payload, _ = defence.apply(before,result)
         payload, _ = smoke_stock.isolate(payload,result)
         result['components'].append('isolated-smoke-stock')
+        from weapon_targets import strike_vision
+        (STAGE/'before-strike-vision.ndfbin').write_bytes(payload)
+        payload = strike_vision.build(payload,result,weapon_icons.names(STAGE),strike_vision.distance_factor(archive))
+        with (STAGE/'weapon_targets_data.h').open('a') as generated:
+            generated.write(strike_vision.header(after,result))
+        result['components'].append('strike-vision')
         archive.write(STAGE/'NDF_Win.dat',{MEMBER:payload})
         result['ndf_sha256'] = digest(STAGE/'NDF_Win.dat')
         result['components'].append('type100-aps-z10-smoke')

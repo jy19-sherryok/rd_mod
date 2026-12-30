@@ -28,6 +28,9 @@ def verify():
     assert digest(STAGE/'ZZ_Win.dat')==r['loc_sha256']
     original=Edat(STAGE/'source-NDF_Win.dat');candidate=Edat(STAGE/'NDF_Win.dat')
     gameplay = candidate.get(MEMBER)
+    if 'strike-vision' in r['components']:
+        from weapon_targets import strike_vision
+        gameplay = strike_vision.verify_build(STAGE,candidate,r)
     if 'type100-aps-z10-smoke' in r['components']:
         from weapon_targets import defence
         before = (STAGE/'before-defence.ndfbin').read_bytes()
