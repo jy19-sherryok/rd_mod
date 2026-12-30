@@ -1,6 +1,7 @@
 // Exercise the real adapter against local buffers without a game process.
 // No engine routine may run in this test.
 #include "full_salvo.h"
+#include "cruise_mount.h"
 #include "tag_index.h"
 #include "../awacs/native.h"
 #include <cassert>
@@ -98,7 +99,65 @@ static void spectrum_test(){
     std::cout<<"PASS: EW roles, aliases and Full Salvo live round, hit rule, vision and budget\n";
 }
 
+#if defined(RD_CRUISE) && defined(RD_CHI46)
+static void launch_test(){
+    using namespace rd::salvo;
+    using rd::cruise::launcher;
+    std::array<unsigned char,0xd0> wm{};
+    std::array<unsigned char,0x28> missiles{},smoke{};
+    std::array<unsigned char,0xe0> pair{};
+    std::array<unsigned char,0x70> spare{};
+    std::array<unsigned char,29*0x50> racks{};
+    std::array<unsigned char,0x10> mount0{},mount1{};
+    std::array<unsigned char,0x20> ammo0{},ammo1{};
+    void* list[]={missiles.data(),smoke.data()};
+    store(wm.data(),0x20,&list[0]);store(wm.data(),0xc4,racks.data());
+    store(missiles.data(),0x20,pair.data());store(missiles.data(),0x24,1u);
+    store(smoke.data(),0x20,spare.data());store(smoke.data(),0x24,1u);
+    store(pair.data(),0x14,mount0.data());store(mount0.data(),0xc,ammo0.data());
+    store(spare.data(),0x14,mount1.data());store(mount1.data(),0xc,ammo1.data());
+    store(spare.data(),0x6c,racks.data()+28*0x50);
+    store(wm.data(),0x24,1u);
+    store(ammo0.data(),12,wt::cruise_ammo);
+    store(pair.data(),0x6c,racks.data()+wt::cruise_slot*0x50);
+    assert(launcher(wm.data(),wt::cruise_ammo,wt::cruise_slot)==pair.data());
+    store(wm.data(),0x24,2u);
+    store(pair.data(),0x6c,racks.data());
+    for(const auto& row:wt::ground_cruise){
+        store(ammo0.data(),12,row.ammo);
+        assert(launcher(wm.data(),row.ammo,0)==pair.data());
+        std::swap(list[0],list[1]);
+        assert(launcher(wm.data(),row.ammo,0)==pair.data());
+        assert(!launcher(wm.data(),row.ammo,28));
+        assert(!launcher(wm.data(),wt::cruise_ammo,0));
+        std::swap(list[0],list[1]);
+        store(missiles.data(),0x24,2u);
+        std::memcpy(pair.data()+0x70,pair.data(),0x70);
+        assert(!launcher(wm.data(),row.ammo,0));
+        std::memcpy(pair.data(),spare.data(),0x70);
+        assert(launcher(wm.data(),row.ammo,0)==pair.data()+0x70);
+        std::memcpy(pair.data(),pair.data()+0x70,0x70);
+        store(missiles.data(),0x24,1u);
+    }
+    unsigned stock=2,cycles=0;
+    const auto charge_mock=[&](void* w,unsigned rounds,unsigned next,unsigned pendingCount){
+        assert(w==pair.data() && !next && !pendingCount);
+        stock-=rounds;
+        ++cycles;
+    };
+    rejected={pair.data(),true};
+    settle(pair.data(),1,1,1,charge_mock);
+    assert(stock==2 && cycles==1 && !rejected.cursor);
+    settle(pair.data(),1,0,0,charge_mock);
+    assert(stock==1 && cycles==2);
+    std::cout<<"PASS: cruise and smoke turrets, slot and ammo identity, rejected cooldown, next debit\n";
+}
+#endif
+
 int main(){
+#if defined(RD_CRUISE) && defined(RD_CHI46)
+    launch_test();
+#endif
     spectrum_test();
     using namespace rd::salvo;
     static_assert(sizeof(void*)==4);
@@ -164,8 +223,8 @@ int main(){
     assert(field<float>(m,0x130)==1040000 && field<float>(m,0x1c8)==78000);
     assert(field<float>(m,0x1d4)==30 && field<float>(m,0x1d8)==94400);
     assert(field<float>(m,0x1ac)==200 && field<float>(g,0x44)==858000);
-    rejected_cursor=g;
+    rejected={g,false};
     charge(g,nullptr,1,0,0);
-    assert(!rejected_cursor);
+    assert(!rejected.cursor);
     std::cout<<"PASS: Full Salvo launch identity, native state, motion fields and rejected debit\n";
 }

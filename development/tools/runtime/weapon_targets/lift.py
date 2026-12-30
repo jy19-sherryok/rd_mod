@@ -1,4 +1,6 @@
 """Campaign tactical transports and independent air-drop inventory. No map edits."""
+import re
+
 from airborne_ew.build_data import token
 from awacs.build_data import body
 from special_category.build import export_units
@@ -188,7 +190,39 @@ def pairs(report, rows):
                  if c['country']=='CHI' and c['donor'] in base]
 
 
+def link_classes(text, report, guid):
+    """Clone donor LINK classes after the independent AIR_CARGO IDs exist."""
+    lines = text.splitlines()
+    start, = (i for i, line in enumerate(lines) if ' classes{{' in line)
+    end = lines.index('}};', start)
+    rows = {}
+    for line in lines[start+1:end]:
+        key, kind = line[len('TargetClass{'):-2].rsplit(',', 1)
+        assert line == 'TargetClass{' + key + ',' + kind + '},' and kind in ('0', '1', '2')
+        assert key not in rows
+        rows[key] = kind
+    assert f'<TargetClass,{len(rows)}>' in lines[start]
+    for card in report['lift']['cards']:
+        if card['role'] != 'AIR_CARGO':
+            continue
+        # The clone has the AIRBORNE factory, so deriving kind from that
+        # factory would turn its light tanks into ordinary vehicles.
+        key, donor = guid(card['unit']), guid(card['donor'])
+        assert donor in rows and key != donor
+        rows[key] = rows[donor]
+    def binary(key):
+        value = bytes(map(int, key[2:-2].split(',')))
+        assert len(value) == 16
+        return value
+    lines[start] = re.sub(r'<TargetClass,\d+>', f'<TargetClass,{len(rows)}>', lines[start])
+    lines[start+1:end] = ['TargetClass{' + key + ',' + rows[key] + '},'
+                          for key in sorted(rows, key=binary)]
+    return '\n'.join(lines)+'\n'
+
+
 def extend_operators(stage,report,guid):
+    link = stage/'datalink_data.h'
+    link.write_text(link_classes(link.read_text(), report, guid))
     path=stage/'fpv_variants_data.h'
     lines=path.read_text().splitlines()
     rows=[s for s in lines if s.startswith('Operator{')]
@@ -213,6 +247,10 @@ def verify(before, actual, final, r, stage):
     replay=copy.deepcopy(r)
     assert apply(before,replay)[0]==actual and replay['lift']==r['lift']
     db=APSEditor(final).db
+    def guid(i):
+        return '{{'+','.join(map(str, bytes.fromhex(db.read(i)['DescriptorId'])))+'}}'
+    targets=(stage/'datalink_data.h').read_text()
+    assert link_classes(targets,r,guid)==targets, 'Missing or stale AIR_CARGO LINK classes'
     serial=db.read(r['c625']['serializer'])
     catalog=db.read(r['c625']['catalog'])['PlayableUnits']
     loc=Edat(stage/'ZZ_Win.dat')

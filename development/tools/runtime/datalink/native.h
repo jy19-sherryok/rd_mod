@@ -56,7 +56,14 @@ class Manager {
     bool clock(){void* w=global(0x201d31c);if(!w||!global(0x201d318)){reset();return false;}
         const auto t=field<unsigned>(w,0x2bc);if(w!=world_||t<tick_){reset();world_=w;}tick_=t;return true;}
     bool observe(unsigned id,const void* viewer,Target& out){
+#ifdef RD_WEAPON_TARGETS
+        // Direct LINK acquisition and its one TGS replacement both come here.
+        if(rd::airdrop::suspended(id))return false;
+#endif
         void* u=resolve(id);if(!u||field<unsigned>(u)!=0x199440c||!field<unsigned char>(u,0x40)||!module(u,0x19b5b08))return false;
+#ifdef RD_WEAPON_TARGETS
+        if(rd::missile::targeting::embarked(u))return false;
+#endif
         const void* owner=rd::awacs::native::team(u);using Enemy=bool (__thiscall*)(const void*,const void*);
         if(!owner||!viewer||!at<Enemy>(0xB7ABF0)(owner,viewer))return false;
         using Visible=bool (__thiscall*)(void*,const void*);if(!at<Visible>(0xA737F0)(u,viewer))return false;

@@ -24,7 +24,7 @@ PROFILE=ROOT/'controller-data/installs/870c605eb220e9160cd187b9/model-loader.xml
 CACHE=PROFILE.parent/'objects'
 RUNTIME='0.55.6-cn-lift'
 PLUGIN='mods/ztz85iia_model_probe/smoke_capture.wrgp.dll'
-MP_HASH='1935485e4ad7d5a7be30c59a56333df999b50a9484b53efc09ee1393c2d539c6'
+MP_HASH='ec1cc72d0f9daa6484f9d75a554f5f8012bc8027957703bfce0b4066ed154555'
 
 def digest(path):
     with path.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
@@ -254,7 +254,7 @@ def main():
     # Balance overlay follows the command/smoke correction and the CN lift build.
     assert digest(ROOT/'development/build/weapon-targets/NDF_Win.dat')==report['ndf_sha256']
     live_ndf=digest(GAME/'mods/ztz85iia_model_probe/131544/NDF_Win.dat')
-    assert live_ndf=='b047111df928418c712f6cb2319733c4e9906cd5a397566123c07eb570d73cfc'
+    assert live_ndf=='698aff07af40a9419d914ea3740a38212b1ff255f3dbca092c9e16275a4c374d'
     assert all(c['nation']=='NOR' for c in feature['strait']['cards'] if c['code'].startswith('TW'))
     live_loc=digest(GAME/'mods/ztz85iia_model_probe/130278/131544/ZZ_Win.dat')
     assert live_loc=='622131fb4fcd145a9a5141cc244d79ad90936e2acf79a57cda8071c4985e3fc1'

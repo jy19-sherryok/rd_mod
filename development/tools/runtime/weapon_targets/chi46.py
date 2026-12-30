@@ -28,6 +28,21 @@ CRUISE_LOADOUTS = {"L_9ac3e3ab03f0", "L_9ac3e3ab03f0_link"}
 SCALE = 520 / 7
 
 
+def cruise_sea_ranges(ammo):
+    """Use the same Fire Pos envelope on both surfaces for managed ground launchers."""
+    low, high = ammo["PorteeMinimale"], ammo["PorteeMaximale"]
+    if not 0 < low < high:
+        raise ValueError("Invalid ground cruise range")
+    return {"PorteeMinimaleBateaux": low, "PorteeMaximaleBateaux": high}
+
+
+def cruise_min_pitch(db):
+    """Reuse the stock VPM 120 Fire Pos depression limit in radians."""
+    pitch = db.read(54744)["AngleRotationMinPitch"]
+    assert -0.17454 < pitch < -0.17452
+    return pitch
+
+
 def extend(selected, weapons):
     from weapon_targets.china import catalog
 
@@ -314,6 +329,12 @@ def verify(d, report, specs, spk, check):
     assert {x["unit"] for x in cfg["ground"] if x["entity"] != common} == linked
     assert len({x["entity"] for x in cfg["ground"]}) == 1 + len(linked)
     assert {x["unit"] for x in cfg["ground"]} == {c["unit"] for c in rows if ROWS[c["id"]][2] in CRUISE or c["id"] in CRUISE_LOADOUTS}
+    for launcher in cfg["ground"]:
+        ammo = d.read(launcher["ammo"])
+        assert cruise_sea_ranges(ammo).items() <= ammo.items()
+        wm = body(d, dict(d.read(launcher["unit"])["Modules"])["WeaponManager"])
+        primary = d.read(d.read(wm)["TurretDescriptorList"][0]["ref"])
+        assert primary["AngleRotationMinPitch"] == cruise_min_pitch(d)
     for row in rows:
         sid, name, key = ROWS[row["id"]]
         assert row["serializer_id"] == sid and row["name"] == name
@@ -467,6 +488,7 @@ def projectiles(packed, report):
         e.patch(
             aid,
             **changes,
+            **cruise_sea_ranges(d.read(aid)),
             Arme=3,
             IsSubAmmunition=False,
             PhysicalDamages=float(fields["physical"]),
@@ -485,6 +507,8 @@ def projectiles(packed, report):
         wm = body(d, dict(d.read(uid)["Modules"])["WeaponManager"])
         (tr,) = d.read(wm)["TurretDescriptorList"]
         assert len(d.read(tr["ref"])["MountedWeaponDescriptorList"]) == 1
+        assert d.cls(tr["ref"]) == "TTurretTwoAxisDescriptor"
+        e.patch(tr["ref"], AngleRotationMinPitch=cruise_min_pitch(d))
         e.patch(wm, HasMainSalvo=True, SalvoIsMainSalvo=[True, False, False, False])
         cfg["ground"].append(
             dict(

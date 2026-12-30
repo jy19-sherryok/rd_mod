@@ -168,14 +168,27 @@ inline unsigned __fastcall limit(void* cursor,void*) {
 }
 // CDF148 is the immediate charge following CDF11C. A plane can enter
 // the inner circle during aiming. Rejecting the shot must not spend it.
-inline thread_local void* rejected_cursor=nullptr;
-inline void __fastcall charge(void* cursor,void*,unsigned count,unsigned next,unsigned aborting){
-    if(cursor && rejected_cursor==cursor){
-        rejected_cursor=nullptr;
+struct RejectedShot {
+    void* cursor=nullptr;
+    bool cooldown=false;
+};
+inline thread_local RejectedShot rejected{};
+template<class Debit>
+inline void settle(void* cursor,unsigned count,unsigned next,unsigned aborting,Debit debit){
+    if(cursor && rejected.cursor==cursor){
+        const bool cooldown=rejected.cooldown;
+        rejected={};
+        // A cruise rack that stays ready is retried within this same tick.
+        // The native non-burst path advances the clock and multiplies cost
+        // by the round count. A zero-round cycle therefore leaves stock intact.
+        if(cooldown)debit(cursor,0u,0u,0u);
         return;
     }
+    debit(cursor,count,next,aborting);
+}
+inline void __fastcall charge(void* cursor,void*,unsigned count,unsigned next,unsigned aborting){
     using Original=void (__thiscall*)(void*,unsigned,unsigned,unsigned);
-    at<Original>(0xcd7580)(cursor,count,next,aborting);
+    settle(cursor,count,next,aborting,at<Original>(0xcd7580));
 }
 using Emit=void (__cdecl*)(const unsigned*,void*,void*,void*,void*,void*,const Float3*,
                            const Float3*,float,void*,void*,unsigned);
@@ -183,12 +196,12 @@ inline void emit(Log log,const unsigned* id,void* snapshot,void* cursor,void* co
                  void* pose,void* vector,const Float3* position,const Float3* velocity,
                  float angle,void* rule,void* tracked,unsigned flags) {
     auto original=at<Emit>(0xce1830);
-    rejected_cursor=nullptr;
+    rejected={};
     if(!matches(command,wt::salvo_command)) {
         original(id,snapshot,cursor,command,pose,vector,position,velocity,angle,rule,tracked,flags);
         return;
     }
-    rejected_cursor=cursor;
+    rejected={cursor,false};
     UnitPose plane{};
     if(!id || !snapshot || !cursor || !resolve_entity(*id,plane,false))return;
     const auto* spec=profile(plane.descriptor);
@@ -220,7 +233,7 @@ inline void emit(Log log,const unsigned* id,void* snapshot,void* cursor,void* co
     pending=previous;
     // At least one factory call completed, even if the LINK registration
     // was unavailable. The native loaded round was physically emitted.
-    rejected_cursor=nullptr;
+    rejected={};
     // D9AE90 charges +8 and selects the stock shot interval if one remains.
     // Do not retain any shot-local pointers between updates.
     unsigned reserve=field<unsigned>(rack),loaded=field<unsigned>(rack,8);

@@ -1,7 +1,7 @@
 #pragma once
 #include "../multiplayer/protocol.h"
 #include "cruise_policy.h"
-#include "full_salvo.h"
+#include "cruise_mount.h"
 #include "../loitering/native.h"
 #include "../engineer/native.h"
 
@@ -23,16 +23,16 @@ struct Profile {
     Config motion;
     unsigned count,slot;
     bool ground;
-    wt::Guid entity;
+    wt::Guid entity,ammoKey;
 };
 inline bool profile(const void* source,Profile& p,const void* a=nullptr){
     if(matches(source,wt::cruise_unit) && (!a || matches(a,wt::cruise_ammo))){
-        p={config,wt::cruise_count,wt::cruise_slot,false,wt::cruise_entity};
+        p={config,wt::cruise_count,wt::cruise_slot,false,wt::cruise_entity,wt::cruise_ammo};
         return true;
     }
 #ifdef RD_CHI46
     for(const auto& row:wt::ground_cruise)if(matches(source,row.unit) && (!a || matches(a,row.ammo))){
-        p={{row.minimum,row.maximum,row.speed/flight::scale,config.radius,config.clearance,config.terminal,row.delay},2,0,true,row.entity};
+        p={{row.minimum,row.maximum,row.speed/flight::scale,config.radius,config.clearance,config.terminal,row.delay},2,0,true,row.entity,row.ammo};
         return true;
     }
 #endif
@@ -101,12 +101,10 @@ class Manager {
         tick_=now;
         return true;
     }
-    static void* cursor(void* u){
-        void* wm=flight::module(u,0x19bf3a8);
-        if(!wm || field<unsigned>(wm,0x24)!=1)return nullptr;
-        auto** list=field<void**>(wm,0x20);
-        if(!list || !list[0] || !field<unsigned>(list[0],0x24))return nullptr;
-        return field<void*>(list[0],0x20);
+    static bool launcher_enabled(const UnitPose& plane){
+        Profile p{};
+        return profile(plane.descriptor,p) &&
+            enabled(launcher(flight::module(plane.unit,0x19bf3a8),p.ammoKey,p.slot));
     }
     static void publish(const Record& r){
         auto* p=flight::module(r.unit,0x19a1184);
@@ -135,7 +133,7 @@ class Manager {
         put(s,0x38,units(hit-start));put(s,0x44,static_cast<float>(horizontal(hit-start)*flight::scale));
         put(s,0x4c,tick_);put(s,0x60,.2f);put(s,0x64,7u);
         at<void (__thiscall*)(void*,void*)>(0xcf8490)(r.engine,s);
-        if(log)log("mp-event: tick=%u akd20 contact=%08x terminal=%u",tick_,mp::location(units(hit)),unsigned(r.path.diving));
+        if(log)log("mp-event: tick=%u cruise contact=%08x terminal=%u",tick_,mp::location(units(hit)),unsigned(r.path.diving));
         if(log)log("cruise: contact id=%08x tick=%u terminal=%u remaining_m=%.2f",r.id,tick_,
                    unsigned(r.path.diving),horizontal(r.path.goal-hit));
     }
@@ -151,7 +149,7 @@ public:
                 it=series_.erase(it);continue;
             }
             if(selection ? !selection->contains(id,rd::fpv::native::company_id(plane.unit)) :
-                enabled(cursor(plane.unit)) && within(saved.motion,metres(plane.position),saved.burst.goal)){
+                launcher_enabled(plane) && within(saved.motion,metres(plane.position),saved.burst.goal)){
                 ++it;continue;
             }
             it=series_.erase(it);
@@ -196,31 +194,34 @@ public:
         publish(r);
         r.propulsion=native::play_attached_fx(r.unit);
         flying_[r.id]=r;
-        if(log)log("mp-event: tick=%u akd20 release=%u goal=%08x",tick_,pending->count,mp::location(units(initial)));
+        if(log)log("mp-event: tick=%u cruise release=%u goal=%08x ammo=%08x delta_z_m=%.1f",tick_,
+                   pending->count,mp::location(units(initial)),field<unsigned>(field<void*>(shot),12),
+                   pending->goal.z-metres(plane.position).z);
         if(log)log("cruise: release source=%08x entity=%08x tick=%u distance_m=%.2f error_deg=%.4f",
                    plane.entity,r.id,tick_,horizontal(r.path.goal-metres(plane.position)),error*180./pi);
     }
     void emit(const unsigned* id,void* snapshot,void* weapon,void* a,void* pose,void* vector,
               const Float3* velocity,float angle,void* rule,void* tracked,unsigned flags){
-        rd::salvo::rejected_cursor=weapon;
+        rd::salvo::rejected={weapon,true};
         Release launch{};
         auto& plane=launch.plane;
         const auto reject=[&](const char* reason){
-            if(log)log("mp-event: tick=%u akd20 rejected=%s",tick_,reason);
+            if(log)log("mp-event: tick=%u cruise rejected=%s ammo=%08x",tick_,reason,a?field<unsigned>(a,12):0u);
         };
         if(!id||!snapshot||!clock()||!resolve_entity(*id,plane,false))return reject("actor");
         auto& p=launch.profile;
         if(!profile(plane.descriptor,p,a))return reject("descriptor");
-        if(weapon!=cursor(plane.unit)||!enabled(weapon))return reject("mount-disabled");
+        void* wm=flight::module(plane.unit,0x19bf3a8);
+        if(!weapon || weapon!=launcher(wm,p.ammoKey,p.slot))return reject("mount-unmatched");
+        if(!enabled(weapon))return reject("mount-disabled");
         const auto order=rd::salvo::current(plane.unit);
         void* rack=field<void*>(weapon,0x6c);
-        void* wm=flight::module(plane.unit,0x19bf3a8);
         const unsigned count=rd::fpv::live::stock(plane.unit,p.slot);
         if(!order.state || !count || count>p.count || !wm || !rack ||
            rack!=field<unsigned char*>(wm,0xc4)+p.slot*0x50)return reject("order-stock-rack");
         auto it=series_.find(*id);
         if(it!=series_.end() && it->second.order.same(order)){
-            if(!it->second.burst.next(p.motion,tick_,metres(plane.position),true,true,count))return;
+            if(!it->second.burst.next(p.motion,tick_,metres(plane.position),true,true,count))return reject("cadence-or-range");
             launch.goal=it->second.burst.goal;
         }else{
             Float3 goal{};
@@ -237,7 +238,7 @@ public:
             if(log)log("cruise: release failed, retaining stock source=%08x",*id);
             return;
         }
-        rd::salvo::rejected_cursor=nullptr;
+        rd::salvo::rejected={};
         const unsigned cost=field<unsigned>(rack,0x10);
         unsigned reserve=field<unsigned>(rack),loaded=field<unsigned>(rack,8);
         if(!field<unsigned>(rack,4) && rd::salvo::stage_next(reserve,loaded,cost,count,p.count)){

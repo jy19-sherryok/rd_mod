@@ -4,6 +4,10 @@
 #include "missile_data.h"
 #include <algorithm>
 
+#ifdef RD_WEAPON_TARGETS
+namespace rd::airdrop { inline bool suspended(unsigned id); }
+#endif
+
 namespace rd::missile::targeting {
 using namespace rd::smoke::native;
 inline void* resolve(unsigned id) {
@@ -71,6 +75,9 @@ inline BoundTarget bound_target(const RetargetState& lock,const void* viewer,voi
 // coordinates as the remembered last position or as a replacement candidate.
 inline bool observe(unsigned id,const void* viewer,TargetCandidate& out) {
     out={}; out.id=id;
+#ifdef RD_WEAPON_TARGETS
+    if(rd::airdrop::suspended(id))return false;
+#endif
     void* u=resolve(id);
     if(!u || field<unsigned>(u)!=0x199440c || !field<unsigned char>(u,0x40)
         || !module(u,0x19b5b08) || !viewer) return false;

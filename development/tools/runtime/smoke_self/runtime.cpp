@@ -190,7 +190,7 @@ void __cdecl salvo_emit(const unsigned* id,void* snapshot,void* cursor,void* amm
     std::lock_guard<std::recursive_mutex> guard(state_lock);
 #ifdef RD_CRUISE
     if(rd::cruise::ammo(ammo)){
-        api->log("mp-event: tick=%u emit akd20",order_tick());
+        api->log("mp-event: tick=%u emit cruise ammo=%08x",order_tick(),field<unsigned>(ammo,12));
         return cruise.emit(id,snapshot,cursor,ammo,pose,vector,velocity,angle,rule,tracked,flags);
     }
 #ifdef RD_MISSILES

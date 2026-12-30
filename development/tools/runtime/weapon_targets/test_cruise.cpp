@@ -55,6 +55,19 @@ int main(){
     assert(b.next(cfg,35,{-20000,0,1050},true,true,2));
     assert(!b.next(cfg,35,{-20001,0,1050},true,true,2));
     auto level=[](double,double,double& z){z=0;return true;};
+    // Gunboat Diplomacy, order 568. Only x/y were recorded for the goal.
+    // Exercise lower, sea-level and higher surfaces separately.
+    const Config cj{3500,10500,525,400,300,1000,150};
+    constexpr double scale=52000./700.;
+    const Vec source{835729/scale,1214944/scale,38350/scale};
+    for(double z:{31950.,37000.,44000.}){
+        Vec clicked{742666/scale,798861/scale,z/scale};
+        assert(within(cj,source,clicked) && std::abs(horizontal(clicked-source)-5739.508)<.01);
+        auto surface=[&](double,double,double& h){h=clicked.z;return true;};
+        Vec actual{};
+        assert(release_goal(source,clicked,azimuth_error(7,7658,2),surface,actual));
+        assert(actual.z==clicked.z && within(cj,source,actual));
+    }
     for(auto c:{Config{1400,7000,525,400,300,1000,10},Config{3500,10500,525,400,300,1000,150}}){
         assert(!within(c,{0,0,0},{c.minimum-1,0,0}));
         assert(!within(c,{0,0,0},{c.maximum+1,0,0}));
