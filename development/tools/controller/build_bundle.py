@@ -13,8 +13,9 @@ import xml.etree.ElementTree as ET
 ROOT=Path(__file__).resolve().parents[3]
 GAME=Path('D:/SteamLibrary/steamapps/common/Wargame Red Dragon')
 WORK=ROOT/'development/build/friend-package'
-VERSION='0.56.0-integrated-test'
-PACKAGE=WORK/'RD0560'
+VERSION='0.56.1-integrated-test'
+PACKAGE=WORK/'RD0561'
+UPGRADE_BASELINE=WORK/'RD0557/release/bundle.xml'
 RELEASE=PACKAGE/'release'
 PROFILE=ROOT/'controller-data/installs/870c605eb220e9160cd187b9/model-loader.xml'
 CACHE=PROFILE.parent/'objects'
@@ -37,13 +38,13 @@ def verify_deployment(state,profile):
             assert digest(path)==expected,path
 
 def verify_runtime_upgrade(bundle,metadata):
-    reference=WORK/'RD0542/release/bundle.xml'
-    assert digest(reference)=='1bf2a6f64c81878f2276338277af6b9b7eaa8c9186d68c6a62f92c80f33b9890'
-    base=ET.parse(reference).getroot()
+    assert digest(UPGRADE_BASELINE)=='fb05161f5f7ed549abcf2c1ee3269d41626aedd853d6c3d208934adbeee9267b'
+    base=ET.parse(UPGRADE_BASELINE).getroot()
+    assert base.get('version')=='0.55.7-integrated-test'
     assert base.get('executable')==bundle.get('executable')
     previous={e.get('path'):e.get('sha256') for e in base}
     current={e.get('path'):e.get('sha256') for e in bundle}
-    assert previous.keys() | {CAMPAIGN+k for k in (*SKIRMISH, 'Briefing/SC.dat')} == current.keys()
+    assert previous.keys()==current.keys()
     assert current[PLUGIN]==MP_HASH and previous[PLUGIN]!=MP_HASH
     # Confirm that both the main unit table and its campaign overlay changed.
     for p in (metadata,'mods/ztz85iia_model_probe/131544/NDF_Win.dat',
@@ -232,7 +233,7 @@ def main():
     # Balance overlay follows the command/smoke correction and the CN lift build.
     assert digest(ROOT/'development/build/weapon-targets/NDF_Win.dat')==report['ndf_sha256']
     live_ndf=digest(GAME/'mods/ztz85iia_model_probe/131544/NDF_Win.dat')
-    assert live_ndf=='4d9786c0ad20076b7780e0c371b42706fe231cf52896146741d2d13489d7ba57'
+    assert live_ndf=='2bf48ff421bef52f872a78b67547cd0cc95eff9f24ab4ff60eb743627333e713'
     live_loc=digest(GAME/'mods/ztz85iia_model_probe/130278/131544/ZZ_Win.dat')
     assert live_loc=='622131fb4fcd145a9a5141cc244d79ad90936e2acf79a57cda8071c4985e3fc1'
     legacy=ET.parse(ROOT/'release/manifest.xml').getroot()

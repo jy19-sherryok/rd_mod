@@ -16,7 +16,7 @@ import zipfile
 ROOT=Path(__file__).resolve().parents[3]
 GAME=Path('D:/SteamLibrary/steamapps/common/Wargame Red Dragon')
 CACHE=ROOT/'controller-data/installs/870c605eb220e9160cd187b9/objects'
-PACKAGE=ROOT/'development/build/friend-package/RD0560'
+PACKAGE=ROOT/'development/build/friend-package/RD0561'
 
 
 def digest(path):
@@ -60,6 +60,9 @@ def verify_metadata(package):
             assert (package/'Update-RD.ps1').is_file()
             assert info['ndf_sha256']==files['mods/ztz85iia_model_probe/131544/NDF_Win.dat'].get('sha256')
             assert '0.54.2-integrated-test' in info['old_versions']
+            if info['package_version']=='0.56.1-integrated-test':
+                assert {'0.55.7-integrated-test','0.55.8-integrated-test','0.55.9-integrated-test',
+                        '0.56.0-integrated-test'} <= set(info['old_versions'])
             assert 'mods/unfinished_business/Briefing/SC.dat' in files
         assert all(files[p].get('kind')=='delta' for p in maps)
         assert '0.50.0-integrated-test' in info['old_versions']

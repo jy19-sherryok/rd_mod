@@ -16,22 +16,16 @@ python development/tools/controller/build_bundle.py
 
 ## 验收
 
-RD0556 以 RD0542 为升级参照，使用最新部署记录及指挥占区修复后的主表摘要。超过 2 GiB 的 ZIP 按 300 MiB 分卷，发布所有分卷、完整 ZIP 的 SHA-256 和首装脚本。保留本地完整 ZIP 用于回归。
+从 RD0561 起，以 RD0557 为升级回归基准。固定校验其 bundle.xml、游戏版本和资源路径，保留更早的历史文件身份和原版恢复数据。超过 2 GiB 的 ZIP 按 300 MiB 分卷，发布所有分卷、完整 ZIP 的 SHA-256、首装脚本和 .zip.index.json 索引。本地保留完整 ZIP 用于回归。
 
-退出游戏。为每轮测试指定尚不存在的短路径，且位于 `development/build` 内。以下命令覆盖完整的旧包回归范围。
+退出游戏。为每轮测试指定尚不存在的短路径，且位于 `development/build` 内。下列命令测试基准版和上一版。另用 RD0557 自带的更新脚本验证合卷和解压，用 RD0558 起各版的更新脚本验证索引、分段下载及复用后的全部文件哈希。
 
 ```powershell
 python development/tools/controller/verify_bundle.py `
-  --fixture development/build/v556 `
-  --zip dist/RD0556.zip --historic `
-  --upgrade-from development/build/friend-package/RD_Mod_0.11_EW_Test `
-  --upgrade-from development/build/friend-package/RD_Mod_0.18_Integrated_Test `
-  --upgrade-from development/build/friend-package/RD_Mod_0.22.3_Integrated_Test `
-  --upgrade-from development/build/friend-package/RD044 `
-  --upgrade-from development/build/friend-package/RD045 `
-  --upgrade-from development/build/friend-package/RD049 `
-  --upgrade-from development/build/friend-package/RD050 `
-  --upgrade-from development/build/friend-package/RD0542
+  --fixture development/build/v561 `
+  --zip dist/RD0561.zip `
+  --upgrade-from development/build/friend-package/RD0557 `
+  --upgrade-from development/build/friend-package/RD0560
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File development/tools/controller/tests/UpdaterRegression.ps1
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File development/tools/controller/tests/CollectLogsRegression.ps1
 ```

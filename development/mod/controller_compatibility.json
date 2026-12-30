@@ -22,7 +22,8 @@
     "0.55.7-integrated-test",
     "0.55.8-integrated-test",
     "0.55.9-integrated-test",
-    "0.56.0-integrated-test"
+    "0.56.0-integrated-test",
+    "0.56.1-integrated-test"
   ],
   "originals": [
     {
@@ -144,6 +145,10 @@
     {
       "path": "mods/unfinished_business/131547/NDF_Win.dat",
       "sha256": "7a9f1b6862162b11c43ee3e63090dead42e019c2aad956b985ead43ccad87e74"
+    },
+    {
+      "path": "mods/unfinished_business/131547/NDF_Win.dat",
+      "sha256": "8707e86e944bf4a1323347edbb358b523a306dd71e5c2773cd6ba0c2c4b2faf0"
     },
     {
       "path": "mods/unfinished_business/131547/NDF_Win.dat",
@@ -355,6 +360,10 @@
     },
     {
       "path": "mods/ztz85iia_model_probe/116084/130278/ZZ_1.dat",
+      "sha256": "57f34abf66103e3b70a1f7dabd6fac89050e0c8867f1790e9ebb3d8f1b2a733c"
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/116084/130278/ZZ_1.dat",
       "sha256": "98cee3b09a6607b51f5c5ee18cccc1cec967e578d8af6a17917e6e9f08e15ec2"
     },
     {
@@ -396,6 +405,10 @@
     {
       "path": "mods/ztz85iia_model_probe/116084/130278/ZZ_Win.dat",
       "sha256": "3efc75212b6b374f5aefd520d4f027dc716182d3b1954247717a9444a75ff2ee"
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/130278/131544/ZZ_1.dat",
+      "sha256": "5d560ea11c88a3ee7f591215c862abec417c7c942336c8368ea461354e228a5e"
     },
     {
       "path": "mods/ztz85iia_model_probe/130278/131544/ZZ_1.dat",
@@ -492,6 +505,10 @@
     {
       "path": "mods/ztz85iia_model_probe/131544/NDF_Win.dat",
       "sha256": "23f608e070eb02a13d0e2c1a0e45c5c90692a47aef46e654d7821c753c865ec8"
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/131544/NDF_Win.dat",
+      "sha256": "2bf48ff421bef52f872a78b67547cd0cc95eff9f24ab4ff60eb743627333e713"
     },
     {
       "path": "mods/ztz85iia_model_probe/131544/NDF_Win.dat",
@@ -636,6 +653,10 @@
     {
       "path": "mods/ztz85iia_model_probe/weapon_targets.json",
       "sha256": "41f75c189d5d4be13d358ca2ac4536ac2478a1d8c56584f70da042c9360a5742"
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/weapon_targets.json",
+      "sha256": "4a643c544f63d43455c45436ee47a4078ffd2789f4e93ec8f7f4e12e81517022"
     },
     {
       "path": "mods/ztz85iia_model_probe/weapon_targets.json",
