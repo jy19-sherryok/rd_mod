@@ -2,7 +2,7 @@
 COAST = "广东 三明 浙江 江西 福州 厦门 莆田 泉州 漳州 南平 龙岩 宁德".split()
 OUTER = ["冲绳", "西表·石垣", "宫古岛"]
 TARGETS = ["冲绳", "花莲", "高雄", "西表·石垣", "宫古岛"]
-FLEET = {"US-CSG5", "US-CVN79", "US-CSG1", "US-CSG3", "US-CSG9", "US-CSG11"}
+FLEET = {"US-CSG5", "US-CVN79", "US-CSG1", "US-CSG3", "US-CSG9", "US-CSG11", "US-CSG-N"}
 RESULTS = {
     "TotalDefeat": ("完全失败", "任一大陆陆区转蓝立即结算，或第14日结束时红方未控制台北。"),
     "MajorDefeat": ("重大失败", "第21日结束，未触发全败且台北未由红方控制。"),

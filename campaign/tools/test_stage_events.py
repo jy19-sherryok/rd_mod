@@ -69,8 +69,8 @@ class StageTests(unittest.TestCase):
             return a.read(dict(a.read(i)[0]["Modules"])[k]["ref"])[0]
         gs={g["id"]:g for g in self.g}
         deck=[g for g in self.g if g.get("carrier")]
-        self.assertEqual(Counter(g["category"] for g in deck),{"air":44,"helicopter":16})
-        self.assertEqual(len({g["carrier"] for g in deck}),14)
+        self.assertEqual(Counter(g["category"] for g in deck),{"air":48,"helicopter":17})
+        self.assertEqual(len({g["carrier"] for g in deck}),15)
         offers={o["group"]:o for o in self.p["shop"]}
         helo=[g for g in deck if g["category"]=="helicopter"]
         self.assertEqual(sum(g["id"] in offers for g in helo),8)
@@ -193,6 +193,89 @@ class StageTests(unittest.TestCase):
                          ("淡水河口","start","M1127 RV"))
         self.assertFalse(any(g["origin"]=="TW-GD0" and g["arrival"]=="start" for g in self.g))
 
+    def test_okinawa_guard(self):
+        if self.p.get("fixedNodes")!=2:
+            self.skipTest("Requires fixed nodes")
+        expected={"JP-OKI-INF":(5,81,20021),"JP-OKI-ARM":(6,79,20076),"JP-OKI-AD":(5,88,170571)}
+        templates={t["id"]:t for t in self.p["formationTemplates"]}
+        shop={o["group"] for o in self.p["shop"]}
+        guard=[g for g in self.g if g.get("stationaryGuard")]
+        self.assertCountEqual([g["origin"] for g in guard],expected.keys())
+        totals=Counter()
+        for g in guard:
+            key=g["origin"]
+            cohesion,stock,model=expected[key]
+            self.assertEqual((g["side"],g["nation"],g["category"]),("blue","JAP","ground"))
+            self.assertEqual((self.zone[g["zone"]],g["arrival"],g["wave"]),("冲绳","start","start"))
+            self.assertEqual(g["transport"]["mode"],"none")
+            self.assertEqual(g["ai"],dict(mode=None,targets=[],purchases=[]))
+            self.assertNotIn(g["id"],shop)
+            self.assertFalse(any(g.get(k) for k in ("waitLanding","regroup","carrier","day0Airlift","rapidAir")))
+            self.assertEqual((g["cohesion"],g["maxCohesion"]),(cohesion,cohesion))
+            self.assertEqual(g["appearance"]["id"],model)
+            self.assertEqual(templates[key]["parentId"],"JP-OKI")
+            self.assertEqual(templates[key]["units"],g["units"])
+            self.assertEqual(sum(r["count"] for r in g["units"]),stock)
+            for row in g["units"]:
+                totals[row["unitId"]]+=row["count"]
+            for rows in self.versions:
+                self.assertFalse(any(r.get("PawnName")==day0_build.entry(g) for r in rows.values()))
+        self.assertEqual([totals[i] for i in (19145,20076,20049,170571,20012)],[60,24,12,20,36])
+        self.assertEqual([totals[i] for i in (19130,19994,19150,20071,19423,19157,19156)],[4,10,6,16,4,10,4])
+
+    def test_escort_gates(self):
+        from us_escorts import NORTH, apply
+        from copy import deepcopy
+        self.assertEqual(apply(deepcopy(self.p)),self.p)
+        self.assertEqual(Counter(g["arrival"] for g in self.g),{"start":227,"reserve":304})
+        groups={g["id"]:g for g in self.g}
+        offers={o["group"] for o in self.p["shop"]}
+        for old,(key,_) in NORTH.items():
+            added=groups["d0-"+key]
+            source=groups["d0-"+old]
+            self.assertEqual(added["units"],source["units"])
+            self.assertNotEqual(day0_build.pawn_guid(added),day0_build.pawn_guid(source))
+            self.assertNotIn(added["id"],offers)
+            self.assertNotIn("extraProducer",added)
+            if added["category"]!="fleet":self.assertEqual(added["carrier"],"d0-US-CSG-N")
+        self.assertEqual(sum(g["origin"]=="US-MD3-LIFT" for g in self.g),1)
+        for rows in self.versions:
+            parallel=rows[rows["IR_536"]["SubActions"][-1]]["SubActions"]
+            ready=[]
+            gates=[]
+            for wave,zone,size in (("northEscort","日本海",6),("america","关岛方向",4)):
+                key="IR_UBEscort_"+wave
+                self.assertIn(key,parallel)
+                self.assertEqual(rows[key]["NbExecutions"],1)
+                wait,spawn,record=[rows[i] for i in rows[key]["SubActions"]]
+                gate=rows[wait["Condition"]]
+                self.assertEqual(gate["type"],"ConditionOr")
+                signal,date=gate["SousConditions"]
+                gates.append(signal)
+                self.assertEqual(rows[rows[date]["Operator"]]["Value"],7)
+                ready.append(record["Variable1"])
+                units=[g for g in self.g if g.get("wave")==wave]
+                self.assertEqual(len(units),size)
+                self.assertEqual({self.zone[g["zone"]] for g in units},{zone})
+                hull,=[g for g in units if g.get("strategicHull")]
+                spawned=[rows[i]["PawnName"] for i in spawn["SubActions"]]
+                self.assertEqual(spawned[0],day0_build.entry(hull))
+                self.assertCountEqual(spawned,[day0_build.entry(g) for g in units])
+                self.assertTrue(any(r["type"]=="ConditionIsPawnDestroyed" and r["Pawn"]==spawned[0]
+                                    for r in rows.values()))
+            self.assertNotEqual(*gates)
+            self.assertNotEqual(*ready)
+            chains=[[rows[s] for s in rows[i]["SubActions"]] for i in parallel
+                    if rows[i]["type"]=="DescriptorSequential" and len(rows[i]["SubActions"])==3]
+            opening,=[c for c in chains if c[0].get("Condition")==date]
+            guard=rows[opening[1]["Condition"]]
+            self.assertEqual(guard["type"],"ConditionAnd")
+            self.assertEqual([rows[k]["Variable"] for k in guard["SousConditions"]],ready)
+            stryker,=[c for c in chains if c[0].get("Condition")==gates[1] and
+                      c[1]["type"]=="DescriptorWaitCondition"]
+            self.assertEqual(rows[stryker[1]["Condition"]]["Variable"],ready[1])
+            self.assertEqual(stryker[2]["type"],"DescriptorIfThenElse")
+
     def test_spawns_and_unlocks(self):
         self.assertEqual(len(self.versions),2)
         shop={o["group"] for o in self.p["shop"]}
@@ -203,7 +286,7 @@ class StageTests(unittest.TestCase):
         for g in self.g:
             w=g.get("wave")
             key=day0_build.entry(g)
-            if w in ("america","wasp","armorK","armorH","armorO"):
+            if w in ("wasp","armorK","armorH","armorO"):
                 expected[key,"关岛方向"]+=1
             if w=="intercept":
                 expected[key,"夏威夷"]+=1 if g["origin"]=="US-FW3" else 2
@@ -338,7 +421,8 @@ class StageTests(unittest.TestCase):
             self.assertEqual(len(units(name)),size)
             for g in units(name):
                 self.assertEqual(self.zone[g["zone"]],home)
-                self.assertEqual([self.zone[t["ref"]] for t in g["ai"]["targets"]],[end])
+                targets=["花莲",end] if name=="mountain" and g.get("embarked") else [end]
+                self.assertEqual([self.zone[t["ref"]] for t in g["ai"]["targets"]],targets)
                 self.assertEqual(g["ap"]==0,name!="mountain")
                 self.assertEqual(bool(g.get("day0Airlift")),name=="airborne")
         for rows in self.versions:
@@ -483,14 +567,51 @@ class StageTests(unittest.TestCase):
             self.assertTrue(reveal["SubActions"])
             self.assertEqual(rows[unlock["DialogLines"][0]]["Line"],stage_events.text_id("south"))
             wait=rows[rows["IR_UBFirstLand"]["SubActions"][0]]
-            guard=rows[mobilize["SubActions"][2]]
+            delay,guard=map(rows.get,mobilize["SubActions"][2:])
+            self.assertGreater(delay["Duree"],0)
             self.assertEqual(guard["EffetIfFalse"],"None")
             blocked,=rows[guard["Condition"]]["SousConditions"]
             self.assertEqual(rows[guard["Condition"]]["type"],"ConditionNone")
             self.assertEqual(rows[blocked]["Variable"],rows[rows["IR_UBUnity"]["SubActions"][0]]["Variable1"])
-            wave,say=map(rows.get,rows[guard["EffetIfTrue"]]["SubActions"])
+            wave,settle,report=map(rows.get,rows[guard["EffetIfTrue"]]["SubActions"])
             self.assertCountEqual(sectors(rows[wait["Condition"]]),eligible)
-            self.assertEqual(len(wave["SubActions"]),27)
+            self.assertEqual((wave["type"],wave["NbExecutions"]),("DescriptorSimultaneous",1))
+            expected={day0_build.entry(g):self.zone[g["zone"]] for g in self.g
+                      if g.get("wave")=="mobilizeTW"}
+            homes={}
+            for key in wave["SubActions"]:
+                gate=rows[key]
+                self.assertEqual((gate["type"],gate["EffetIfFalse"]),("DescriptorIfThenElse","None"))
+                exclude=rows[gate["Condition"]]
+                self.assertEqual(exclude["type"],"ConditionNone")
+                owned,=map(rows.get,exclude["SousConditions"])
+                self.assertEqual((owned["type"],owned["Allegiance"]),
+                                 ("ConditionDynamicCampaignIsSectorControlledByAllegiance",stage_events.PACT))
+                tag,=owned["Sectors"]
+                sector=tags[tag]
+                self.assertNotIn(sector,homes)
+                local=rows[gate["EffetIfTrue"]]
+                self.assertEqual((local["type"],local["NbExecutions"]),("DescriptorSimultaneous",1))
+                homes[sector]=[]
+                for spawn in map(rows.get,local["SubActions"]):
+                    self.assertEqual((spawn["type"],spawn["SectorName"],spawn["Allegiance"]),
+                                     ("DescriptorDynamicCampaignSpawn",tag,stage_events.NATO))
+                    homes[sector].append(spawn["PawnName"])
+            self.assertEqual(set(homes),set(MAINLAND)-{"台北"})
+            self.assertCountEqual([(n,z) for z,local in homes.items() for n in local],expected.items())
+            for complete,count in [(set(),27),({"淡水河口"},26),({"淡水河口","基隆"},24),(set(MAINLAND),0)]:
+                self.assertEqual(sum(len(local) for z,local in homes.items() if z not in complete),count)
+            self.assertGreater(settle["Duree"],0)
+            self.assertEqual(report["EffetIfFalse"],"None")
+            required=rows[report["Condition"]]
+            self.assertEqual(required["type"],"ConditionAnd")
+            allowed,any_present=required["SousConditions"]
+            self.assertEqual(allowed,guard["Condition"])
+            self.assertEqual(rows[any_present]["type"],"ConditionOr")
+            present=[rows[i] for i in rows[any_present]["SousConditions"]]
+            self.assertEqual({r["type"] for r in present},{"ConditionIsPawnOnMap"})
+            self.assertCountEqual([r["Pawn"] for r in present],expected.keys())
+            say=rows[report["EffetIfTrue"]]
             self.assertEqual(rows[say["DialogLines"][0]]["Line"],stage_events.text_id("phase"))
             race,branch=map(rows.get,decision["SubActions"])
             cond=rows[race["Condition"]]
@@ -500,11 +621,10 @@ class StageTests(unittest.TestCase):
             self.assertIn("IR_UBEvacDecision",parallel)
             self.assertEqual(rows[near]["type"],"ConditionOr")
             if self.p.get("fixedNodes"):
-                # The only other chains sharing this exact predicate are
-                # America and the Okinawa detachment. Both start on day 0.
+                # America is now triggered by first capture, not the capital.
                 nearby=[k for k in parallel if rows[k].get("SubActions")
                         and rows[rows[k]["SubActions"][0]].get("Condition")==near]
-                self.assertEqual(len(nearby),1+int(any(g.get("wave")=="taipeiSupport" for g in self.g)))
+                self.assertEqual(len(nearby),int(any(g.get("wave")=="taipeiSupport" for g in self.g)))
             for event in self.p["events"]:
                 self.assertNotIn("开启阶段二后生效",event.get("scriptRule",""))
             self.assertCountEqual(sectors(rows[near]),["基隆","新北东","新北西","淡水河口"])
@@ -525,7 +645,7 @@ class StageTests(unittest.TestCase):
         self.assertEqual(set(COAST),{z["name"] for z in self.p["zones"] if z["terrain"]=="land"
                                      and z["side"]=="red"})
         carriers=[day0_build.entry(g) for g in self.g if g["origin"] in FLEET]
-        self.assertEqual(len(carriers),6)
+        self.assertEqual(len(carriers),7)
         for rows in self.versions:
             tags=dict(zip(rows["ER_537"]["TagList"],self.sectors))
             start=rows["IR_536"]["SubActions"]

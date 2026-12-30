@@ -62,7 +62,7 @@ loss|海军参谋|The Americans won't let this go. We're seeing four times as ma
 loss|歼36飞行员|Commander, Air Force Long-Range Trials Detachment reporting for duty. Let's see if the Americans have the nerve to trade eight of theirs for one of ours.
 
 [金门澎湖与台岛动员]
-phase|参谋|Mobilization has begun on the island. One or two reserve brigades have appeared in every county. They're poorly equipped, but there are a lot of them. Don't let them slow our advance.
+phase|参谋|Mobilization has begun on the island. One or two reserve brigades have appeared in sectors we have not fully secured. They're poorly equipped, but there are a lot of them. Don't let them slow our advance.
 
 [追加21日目标]
 expand|联络员|Orders from the Commission. To cut off US intervention for good, take the Miyako Islands and the bases on Okinawa while doing all you can to secure the whole of Taiwan.

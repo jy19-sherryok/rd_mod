@@ -1,5 +1,41 @@
-"""Add three stock supply craft to concrete fleets, including reinforcement copies."""
+"""Stock supply craft for fleets and naval detachments in UB."""
 CRAFT = {"CHI": (20272, "MUNA"), "US": (20270, "LCU 1610"), "JAP": (20270, "LCU 1610")}
+BASIC = {"red": CRAFT["CHI"], "blue": CRAFT["US"]}
+
+
+def equip_land(plan, graph):
+    """Check both ends of each card, including landing craft carrying ground units."""
+    from functools import lru_cache
+
+    @lru_cache(None)
+    def naval(uid):
+        data = graph.read(uid)[0]
+        # The NAVAL tab also contains deck aircraft and amphibious vehicles.
+        if data.get("UnitMovingType") != 9:
+            return False, False
+        supply = dict(data["Modules"]).get("Supply")
+        if not supply:
+            return True, False
+        config = graph.read(supply["ref"])[0]
+        if "Default" in config:
+            config = graph.read(config["Default"]["ref"])[0]
+        return True, config.get("SupplyCapacity", 0) > 0
+
+    changes = {"formationTemplates": [], "groups": []}
+    for key, changed in changes.items():
+        for g in plan[key]:
+            if g.get("virtual") or g["category"] not in ("ground", "swim", "amphibious", "airborne"):
+                continue
+            flags = [naval(r[k]) for r in g["units"] if r["count"] > 0
+                     for k in ("unitId", "transportId") if r.get(k) is not None]
+            if not any(water for water, _ in flags) or any(supply for _, supply in flags):
+                continue
+            uid, name = BASIC[g["side"]]
+            if naval(uid) != (True, True):
+                raise ValueError(f"Missing stock supply boat {name}")
+            g["units"].append(dict(unitId=uid, unit=name, transportId=None, count=1, level=1))
+            changed.append(g["id"])
+    return changes
 
 
 def equip(plan):

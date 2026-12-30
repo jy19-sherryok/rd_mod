@@ -5,7 +5,8 @@ import re
 ORDERS = {
     "US-CSG5": ("Washington", "红方首次控制台湾本岛任一区后前往东海。"),
     "US-CVN79": ("Ford", "携舰载固定翼追踪最近的中国航母或两栖攻击舰，无目标前往 STRAIT 1C。"),
-    "US-LHA6": ("America", "靠拢两格内最近的友军船团，否则前往 TAIWAN EAST。"),
+    "US-LHA6": ("America", "关岛方向接应南线美军船团，先行清理敌舰，护送至登陆口。"),
+    "US-CSG-N": ("Reagan", "出日本海接应冲绳及太平洋方向美军船团，护送至登陆口。"),
     "US-LHD1": ("Wasp", "关岛方向出场前往 TAIWAN EAST，其余出场点前往 TAIWAN NORTH。"),
 }
 FREE = "争夺区友军优先，其次允许转场至蓝控且有友军的西表或巴丹机场，最后护航非争夺区友军。"
@@ -47,6 +48,8 @@ def describe(p):
                 note = "母舰遇敌优先回防，其次支援争夺中的冲绳。自由护航选距红军最近的友军，驻舰不转场。"
                 if traits(g)[0]:
                     note += RANK
+            elif g["carrier"] in ("d0-US-LHA6", "d0-US-CSG-N"):
+                note = ROTOR + "行动力允许时优先支援本群和受护船团。"
         elif g["category"] == "air":
             fighter, bomber, extra = traits(g)
             note = "先保卫本场，同档支援最远友军。"
@@ -83,6 +86,31 @@ def saved_orders(forms, idx):
             yield i,j,len(steps),zone,leader
 
 
+def escort_metadata(forms, idx, ids):
+    """One identity across embarkations. Only US sea transports need guards."""
+    for g,suffix,kind in forms:
+        key=g["origin"]
+        us=g["side"]=="blue" and g["nation"]=="US"
+        sea=us and (kind=="swim" or suffix=="_Ship")
+        base=sea or (us and not suffix and g["transport"]["mode"]=="sea")
+        standby=us and key.startswith(("US-CSG","US-DD")) and key not in ORDERS
+        lane="Unassigned"
+        ports=[]
+        if base:
+            if g.get("wave") in ("stryker","strykerAlt","mountain"):
+                lane="Southern"
+            elif key.startswith(("US-MD1-","US-MD3-")) or g.get("wave")=="assaultConvoy":
+                lane="Northern"
+            steps=g["ai"]["targets"]
+            # Follow orders and unassigned purchases must retain their native
+            # choice of next sector. Do not target a helicopter with a fleet.
+            if steps and steps[0]["kind"]=="zone":
+                ports=[idx[s["ref"]] for s in steps if s["kind"]=="zone"]
+        first,second=(ports+[-1,-1])[:2]
+        yield "{%d,%s,%d,%d,%d,%d}," % (ids[g["id"]] if base else -1,lane,
+                                           first,second,sea,standby)
+
+
 def emit(plan, forms, sectors):
     if not sectors or plan.get("fixedNodes") != 2:
         return ""
@@ -90,16 +118,19 @@ def emit(plan, forms, sectors):
     idx = {v["id"]:i for i,v in enumerate(zones)}
     names = {v["name"]:i for i,v in enumerate(zones)}
     ids = {g["id"]:i for i,(g,suffix,_) in enumerate(forms) if not suffix}
-    areas = ["东海","STRAIT 1C","TAIWAN EAST","TAIWAN NORTH","关岛方向","关岛","冲绳","西表·石垣","巴丹北岛","巴丹南岛","兰屿"]
+    areas = ["东海","STRAIT 1C","TAIWAN EAST","TAIWAN NORTH","关岛方向","关岛","冲绳","西表·石垣","巴丹北岛","巴丹南岛","兰屿",
+             "日本海","日本方向","太平洋方向","宫古北","宫古南","TAIWAN NORTH 2","TAIWAN EAST 2","宜兰","花莲","基隆"]
     ports = {s["zone"] for s in plan["sites"] if s["kind"]=="airport"}
     lines = ["#define UB_FLEET 1", "static constexpr int landmarks[]={" +
              ",".join(str(names[name]) for name in areas)+"};",
              "static constexpr Area mapAreas[]={"]
     for v in zones:
-        lines.append("{%s,%d,%d}," % (json.dumps(sectors[v["id"]]),v["access"]=="blueBlocked",v["id"] in ports))
+        lines.append("{%s,%d,%d,%d}," % (json.dumps(sectors[v["id"]]),v["access"]=="blueBlocked",v["id"] in ports,v["terrain"]=="sea"))
     lines += ["};","static constexpr Link routes[]={"]
     for e in plan["links"]:
-        lines.append("{%d,%d,%d}," % (idx[e["a"]],idx[e["b"]],e["kind"]=="sea"))
+        lines.append("{%d,%d,%d,%d}," % (idx[e["a"]],idx[e["b"]],e["kind"]=="sea",e["kind"]=="coast" and e["ground"]))
+    lines += ["};","static constexpr EscortForm escorts[]={"]
+    lines.extend(escort_metadata(forms,idx,ids))
     lines += ["};","static constexpr Mission missions[]={"]
     for g,suffix,kind in forms:
         key = g["origin"]

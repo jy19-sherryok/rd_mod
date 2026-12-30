@@ -79,12 +79,6 @@ __declspec(naked) void orderSlot() {
         jmp readOrder
     }
 }
-struct Task {
-    unsigned id=~0u;
-    int position=-1,expected=-1;
-    Decision choice;
-    bool blue=false;
-};
 // Sector lookup is also needed before the first AI turn, for distant arrivals.
 // It must not activate AI planning, orders or rest timers.
 struct SectorIndex {
@@ -119,6 +113,7 @@ struct State : SectorIndex {
     Graph air{},sea{};
     unsigned day=~0u;
     Task tasks[count]{};
+    Shipping shipping;
     Rest rest[count]{};
     bool ready=false,captured=false,waspSeen=false,guam=false;
     int polls=0;
@@ -163,6 +158,10 @@ struct State : SectorIndex {
             t.id=id;
             t.position=z;
             t.blue=side==0;
+            if(t.blue && (escorts[i].owner>=0 || escorts[i].standby || station(i)!=Unassigned)) {
+                auto ap=swim::controller(&id,0x3c);
+                if(ap) t.ap=field<int>(ap,0x14);
+            }
             if(m.plane) continue; // Overflight is neither a garrison nor a land/sea contest.
             auto& a=board.zone[z];
             if(t.blue) {
@@ -186,18 +185,101 @@ struct State : SectorIndex {
         }
         return true;
     }
-    void plan(unsigned turn) {
+    // FB3200 walks 1c-byte orders. FB33BB resolves slot zero through the
+    // world's pawn table; FD8DDB passes +14 as the destination sector.
+    // Read only the first MOVE. Unscripted purchases retain their AI target.
+    void destinations(Ptr queue) {
+        Ptr root=*reinterpret_cast<Ptr*>(0x2026bc0);
+        Ptr manager=root ? field<Ptr>(root,0x2c) : nullptr;
+        Ptr world=manager ? field<Ptr>(manager,4) : nullptr;
+        Ptr types=*reinterpret_cast<Ptr*>(0x203af20);
+        auto ids=world ? field<Id>(world,0x7c) : nullptr;
+        auto actions=field<Ptr>(queue,8);
+        unsigned size=field<unsigned>(queue,0xc);
+        if(!types || !ids || !actions || size>65536) return;
+        for(unsigned j=0;j<size;++j) {
+            Ptr order=actions+j*0x1c;
+            unsigned slot=field<unsigned>(order,0);
+            if(field<unsigned>(order,12)!=0 || field<unsigned>(order,8)!=field<unsigned>(types,0x90) ||
+               slot>=field<unsigned>(world,0x80) || ids[slot]==~0u) continue;
+            int i=pieceFor(ids+slot);
+            if(i>=0 && escorts[i].owner>=0 && tasks[i].id==ids[slot] && tasks[i].request<0)
+                tasks[i].request=index(field<unsigned>(order,0x14));
+        }
+    }
+    bool protectedAt(int ship,int z) const {
+        if(ship<0 || z<0 || !tasks[ship].blue || !tasks[ship].assigned) return false;
+        const auto& guard=tasks[ship];
+        if(location(&guard.id)!=z || pieceFor(&guard.id)!=ship || unity::player(&guard.id)) return false;
+        for(int j=0;j<count;++j) {
+            const auto& other=tasks[j];
+            if(!other.blue && other.id!=~0u && !missions[j].plane && location(&other.id)==z) return false;
+        }
+        return true;
+    }
+    // Embarkation or a purchase can create a new _Ship between two orders.
+    // Join a compatible leg, or call an idle ship. Never retask an escort
+    // already committed to a different sector on this turn.
+    void embark(int i,Id pawn,int to) {
+        int from=location(pawn);
+        auto points=swim::controller(pawn,0x3c);
+        if(from<0 || !points || mapAreas[to].blocked) return;
+        auto& t=tasks[i];
+        if(t.id!=*pawn) t=Task{};
+        t.id=*pawn;
+        t.position=from;
+        t.blue=true;
+        t.request=to;
+        t.ap=field<int>(points,0x14);
+        if(t.ap<missions[i].cost || (mapAreas[from].water ? sea.distance[from][to]!=1 : !coast(from,to))) return;
+        auto& memory=shipping.memory[escorts[i].owner];
+        memory.embark(escorts[i].lane,from,to,day,sea);
+        int idle=-1;
+        for(int j=0;j<count;++j) {
+            auto& g=tasks[j];
+            if(!g.blue || (station(j)==Unassigned && !escorts[j].standby)) continue;
+            int z=location(&g.id);
+            if(z<0) continue;
+            if(g.assigned) {
+                int dest=g.expected>=0 ? g.expected : g.choice.target>=0 ? g.choice.target : z;
+                if(dest!=to) continue;
+                t.guard=j;
+                break;
+            }
+            if(g.expected<0 && (station(j)==memory.lane || (idle<0 && escorts[j].standby))) idle=j;
+        }
+        if(t.guard<0 && idle>=0) {
+            auto& g=tasks[idle];
+            int here=location(&g.id);
+            int goal=here==from || here==to || !mapAreas[from].water ? to : from;
+            g.choice={here==goal ? -1 : goal};
+            g.assigned=true;
+            t.guard=idle;
+        }
+        if(t.guard>=0 && escorts[i].ship) t.choice={to};
+        api->log("UB embark day %u form %d at %d target %d escort %d",day,i,from,to,t.guard);
+    }
+    void plan(unsigned turn,Ptr queue) {
         if(!ready && !init()) return;
         Situation board;
         if(!survey(board)) return;
         day=turn;
         polls=0;
+        destinations(queue);
+        // After a load, the early carrier or a convoy already under way
+        // proves intervention happened. The Day 7 fallback alone does not.
+        for(int i=0;i<count;++i) if(tasks[i].blue && (captured ||
+            (station(i)==Northern && turn<7) ||
+            (escorts[i].ship && (status[i]&Intervention) && mapAreas[tasks[i].position].water &&
+             tasks[i].position!=landmarks[JapanSea]))) stage.landed=true;
         int planned=0,relocate=0;
         for(int i=0;i<count;++i) {
             auto& t=tasks[i];
             auto& m=missions[i];
             if(!t.blue) continue;
             rest[i].wait(m.rest,t.position,day);
+            if(escorts[i].owner>=0)
+                t.held=stage.hold(status[i],t.position) || rest[i].wait(m.rest,t.position,day);
             if(!takesOrdersFromPlugin(m.mode)) continue;
             if(m.mode==Wasp && !waspSeen) {
                 guam=t.position==landmarks[GuamSea] || t.position==landmarks[Guam];
@@ -219,6 +301,13 @@ struct State : SectorIndex {
             if(t.choice.target==t.position && !t.choice.rebase) t.choice={};
             if(t.choice.target>=0) ++planned;
             if(t.choice.rebase) ++relocate;
+        }
+        shipping.plan(tasks,day,board,sea);
+        for(int i=0;i<count;++i) {
+            auto& t=tasks[i];
+            if(t.blue && (escorts[i].ship || t.guard>=0))
+                api->log("UB convoy day %u form %d at %d AP %d native %d escort %d next %d hold %d",
+                         day,i,t.position,t.ap,t.request,t.guard,t.choice.target,int(t.held));
         }
         api->log("UB blue turn %u objectives %d relocations %d foothold %d",day,planned,relocate,int(captured));
     }
@@ -248,7 +337,7 @@ Ptr __fastcall objective(Ptr plan,void*) {
     if(!ids || ids[slot]==~0u) return goal;
     auto pawn=ids+slot;
     int i=pieceFor(pawn);
-    if(i<0 || !(grid::status[i] & (grid::Intervention|grid::Regroup)) ||
+    if(i<0 || !(grid::status[i] & (grid::Intervention|grid::Regroup|grid::Garrison)) ||
        unity::player(pawn) || !stage.hold(grid::status[i],layout.seats[i].area)) return goal;
     static unsigned held=0;
     if(++held<=3 || held%100==0)
@@ -279,7 +368,7 @@ bool advance(int i) {
     int goal=t.choice.target;
     if(goal<0) return false;
     int here=state.location(&t.id);
-    if(here<0 || unity::player(&t.id)) return false;
+    if(here<0 || unity::player(&t.id) || pieceFor(&t.id)!=i) return false;
     auto control=swim::controller(&t.id,0x12c);
     auto points=swim::controller(&t.id,0x3c);
     if(!control || !points || !field<Ptr>(control,4)) return false;
@@ -298,8 +387,12 @@ bool advance(int i) {
         }
         if(!manned) return false;
     } else if(field<int>(points,0x14)<m.cost) return false;
-    int next=(m.plane ? state.air : state.sea).next[here][goal];
+    int next=(m.plane || escortRotor(i) ? state.air : state.sea).next[here][goal];
+    if(escorts[i].ship && !mapAreas[here].water && coast(here,goal)) next=goal;
     if(next<0 || (!assign && holdOrder(&t.id))) return false;
+    // A scheduled MOVE is not proof that a carrier reached the sector.
+    // Recheck its live location and enemy presence before every release.
+    if(t.guard>=0 && !state.protectedAt(t.guard,next)) return true;
     bool valid=submit(&t.id,control,current,state.number[next],assign);
     if(assign || !valid || !m.plane)
         api->log("UB AI day %u form %d %s %d -> %d aim %d valid %d",state.day,i,
@@ -320,10 +413,11 @@ void __fastcall update(Ptr queue,void*) {
     if(active && field<unsigned>(queue,0x10)==0 && grid::unitySector[0]) {
         auto day=turn();
         unsigned n=field<unsigned>(queue,0xc);
-        if(n && day!=~0u && day!=state.day) state.plan(day);
+        if(n && day!=~0u && day!=state.day) state.plan(day,queue);
         if(day==state.day && day!=~0u && state.polls<120) {
             ++state.polls;
-            for(int i=0;i<count;++i) if(!advance(i)) state.tasks[i].choice={};
+            for(int i=0;i<count;++i) if(state.tasks[i].assigned && !advance(i)) state.tasks[i].choice={};
+            for(int i=0;i<count;++i) if(!state.tasks[i].assigned && !advance(i)) state.tasks[i].choice={};
         }
     }
     // Never stall the queue or replace the engine's end-turn action.
@@ -338,8 +432,20 @@ void __fastcall execute(Ptr queue,void*,Id pawn,Id target,Ptr action) {
             auto type=field<unsigned>(action,8);
             bool move=type==field<unsigned>(types,0x90);
             bool assign=type==field<unsigned>(types,0xac);
-            if((move || assign) && takesOrdersFromPlugin(missions[i].mode)) return;
+            auto& t=state.tasks[i];
+            if((move || assign) && (takesOrdersFromPlugin(missions[i].mode) || t.assigned)) return;
             if((move || type==field<unsigned>(types,0xb0)) && resting(i,pawn)) return;
+            if(move && escorts[i].owner>=0) {
+                int to=state.index(field<unsigned>(action,0x14));
+                if(to>=0 && mapAreas[to].water) {
+                    // Only voluntary computer MOVE orders to sea. Unloading,
+                    // withdrawals and the native end-turn are independent.
+                    if(t.expected>=0 || holdOrder(pawn)) return;
+                    if(t.id!=*pawn || (t.guard<0 && t.request<0)) state.embark(i,pawn,to);
+                    if(!state.protectedAt(t.guard,to)) return;
+                    t.choice={};
+                }
+            }
         }
     }
     reinterpret_cast<void(__thiscall*)(Ptr,Id,Id,Ptr)>(0xfd8ce0)(queue,pawn,target,action);

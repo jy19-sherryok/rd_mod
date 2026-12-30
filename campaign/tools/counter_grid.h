@@ -16,9 +16,11 @@ struct Board {
         return p.x>=low.x && p.x<=high.x && p.y>=low.y && p.y<=high.y;
     }
 };
-enum Mode { Passive, Washington, Ford, America, Wasp, Wing, DeckWing, HeloWing };
-struct Area { const char* key; bool blocked,airport; };
-struct Link { int a,b; bool sea; };
+enum Mode { Passive, Washington, Ford, America, Wasp, Wing, DeckWing, HeloWing, Reagan };
+enum Lane { Unassigned, Northern, Southern };
+struct EscortForm { int owner; Lane lane; int first,second; bool ship,standby; };
+struct Area { const char* key; bool blocked,airport,water; };
+struct Link { int a,b; bool sea,coast; };
 struct SavedOrder { int form,slot,size,zone,leader; };
 struct Mission {
     Mode mode;

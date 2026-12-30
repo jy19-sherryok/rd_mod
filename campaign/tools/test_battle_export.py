@@ -275,8 +275,11 @@ class TacticalTests(unittest.TestCase):
                        for k in ("unitId", "transportId") if unit.get(k))
 
         convoy = next(g for g in self.p["groups"] if g["id"] == "d0-CN-GA74-LIFT")
+        boats = [u for u in convoy["units"] if u["unitId"] == 20272]
+        self.assertEqual([u["count"] for u in boats], [1])
+        self.assertEqual([visible(boats[0], rules[n]) for n in (0, 1, 2)], [False, True, True])
         self.assertEqual([sum(u["count"] for u in convoy["units"] if visible(u, rules[n]))
-                          for n in (0, 1, 2)], [5, 10, 15])
+                          for n in (0, 1, 2)], [5, 11, 16])
         for group in self.p["groups"]:
             for unit in group["units"]:
                 self.assertTrue(visible(unit, rules[2]), (group["name"], unit["unit"]))

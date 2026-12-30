@@ -5,7 +5,8 @@
 namespace ub::ops {
 using namespace grid;
 static_assert(sizeof(missions)/sizeof(Mission)==count && sizeof(mapAreas)/sizeof(Area)==zones);
-enum Place { EastSea, Strait, East, North, GuamSea, Guam, Okinawa, Iriomote, NorthIsland, SouthIsland, Orchid };
+enum Place { EastSea, Strait, East, North, GuamSea, Guam, Okinawa, Iriomote, NorthIsland, SouthIsland, Orchid,
+             JapanSea, JapanExit, Pacific, MiyakoN, MiyakoS, North2, East2, Yilan, Hualien, Keelung };
 inline bool takesOrdersFromPlugin(Mode mode) {
     return mode!=Passive && mode!=HeloWing;
 }
@@ -49,9 +50,10 @@ struct Situation {
     int naval(Mode type,int here,bool captured,bool guam,const Graph& sea) const {
         if(type==Washington) return captured ? landmarks[EastSea] : here;
         if(type==Wasp) return landmarks[guam ? East : North];
-        int best=type==America ? 3 : inf, goal=landmarks[type==America ? East : Strait];
+        if(type!=Ford) return here; // dedicated escorts are planned together
+        int best=inf,goal=landmarks[Strait];
         for(int z=0;z<zones;++z) {
-            if(!(type==America ? zone[z].convoy : zone[z].hull)) continue;
+            if(!zone[z].hull) continue;
             int d=sea.distance[here][z];
             if(d<best) {best=d;goal=z;}
             // Two Chinese bases are in red-only waters. Approach the nearest
@@ -113,4 +115,5 @@ struct Rest {
     }
 };
 }
+#include "escort_policy.h"
 #endif

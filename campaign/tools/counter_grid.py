@@ -67,6 +67,7 @@ def generate(plan, guid, path, sectors=None):
                 if g.get("wave")=="mobilizeTW": watch |= 4
                 if g.get("wave")=="mass": watch |= 8
                 if g.get("nation")=="TW" and g["arrival"]=="start": watch |= 64
+                if g.get("stationaryGuard"): watch |= 128
                 if size in ("Land","Helo"):watch |= 16 if g.get("side")=="red" else 32
                 masks.append(str(watch))
                 key = ",".join(map(str,guid(g,suffix)))

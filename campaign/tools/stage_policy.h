@@ -2,7 +2,8 @@
 #include "counter_grid.h"
 
 namespace ub::grid {
-enum Marker : unsigned { Intervention=1,Regroup=2,Reserve=4,Reinforcement=8,RedLand=16,BlueLand=32 };
+enum Marker : unsigned { Intervention=1,Regroup=2,Reserve=4,Reinforcement=8,RedLand=16,BlueLand=32,
+                         Garrison=128 };
 struct Stage {
     bool landed=false,foothold=false;
     float focus=0;
@@ -21,6 +22,7 @@ struct Stage {
         }
     }
     bool hold(unsigned flags,int area) const {
+        if(flags&Garrison) return true;
         if(flags&Intervention) return !landed;
         if(flags&Regroup) return area==nantou || !foothold;
         return false;

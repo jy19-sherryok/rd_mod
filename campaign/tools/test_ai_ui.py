@@ -141,6 +141,17 @@ def exercise(page, origin, path):
     assert page.locator(".ai-route text").count() == 3
     assert page.locator("#panel p.gold").count() == 1
     button("tab", "groups")
+    # A long script order used to leave zero horizontal space for the name.
+    row = page.locator('#panel .list[data-do="groups"][data-arg="stacked"]')
+    assert row.locator("span").inner_text() == "第72集团军 两栖突击第124旅"
+    name = row.locator("span").bounding_box()
+    order = row.locator("small").bounding_box()
+    assert name["y"] + name["height"] <= order["y"] and order["height"] > name["height"]
+    assert row.evaluate("""b => {
+      const text = b.querySelector("span");
+      return text.clientHeight <= parseFloat(getComputedStyle(text).lineHeight) + 1 &&
+        [text, b, b.querySelector("small")].every(e => e.scrollWidth <= e.clientWidth + 1);
+    }""")
     button("groups", "stacked")
     button("delete", "groups/stacked")
     assert "AI 目标" in page.locator("#toast").inner_text()
@@ -622,7 +633,8 @@ def exercise_command(page, origin, path):
     loc('[data-do="formationCommand"]').click()
     loc("#cmd-nation").select_option("US")
     loc("#cmd-detail [data-apply=US-MD1]").click()
-    assert "14,880" in loc("#total-points").inner_text()
+    # The applied group must include every attachment counted in the command view.
+    assert "15,890" in loc("#total-points").inner_text()
     loc('[data-do="save"]').click()
     loc("#status").filter(has_text="已保存").wait_for()
     data = json.loads(path.read_bytes())
@@ -632,7 +644,7 @@ def exercise_command(page, origin, path):
     assert {u["unitId"]: u["count"] for u in ship["units"]} == {
         139408: 1, 141187: 2, 141204: 2, 20272: 3,  # MUNA flotilla
     }
-    assert len(data["groups"][-1]["units"]) == 40
+    assert len(data["groups"][-1]["units"]) == 42
     templates = {p["id"]: p for p in data["formationTemplates"]}
     assert templates["US-MD1"]["units"] == []
     assert templates["US-FW3"]["units"][2]["count"] == 3
@@ -646,7 +658,8 @@ def main():
         path = Path(tmp) / "plan.json"
         doc = template()
         extra = copy.deepcopy(doc["groups"][0])
-        extra.update(id="stacked", name="同区预备", arrival="reserve")
+        extra.update(id="stacked", name="第72集团军 两栖突击第124旅", arrival="reserve",
+                     scriptOrder="本岛集结。按开局位置选择最近据点，被迫进入南投后停止。")
         doc["groups"].insert(2, extra)
         save(path, doc, "")
         with server(path=path) as http, sync_playwright() as pw:

@@ -15,15 +15,16 @@ RULES = {
     "bomber":"轰-6首次与蓝方作战棋子同区或被摧毁（近似）",
     "stealth":"歼-20首次与蓝方作战棋子同区或被摧毁（近似）",
     "trials":"美军首次损失带战略舰体的舰队",
-    "mobilizeTW":"记录任一开局蓝方陆区首次转红，最早第2日动员，整建制移交后取消",
+    "mobilizeTW":"任一开局蓝方陆区首次转红后，最早第2日逐区动员。完全红控的原驻区跳过且不补刷，争夺区保留原额。整建制移交优先",
     "japan":"首次登岛后1日，日本方向未曾被红方控制",
     "stryker":"首次控制本岛地块，花莲未被红方控制",
     "strykerAlt":"首次控制本岛地块，花莲已被红方控制",
     "assault":"首次控制本岛地块后2日，初始行动力为0，次日指向台北",
-    "mountain":"首次控制本岛地块后2日，立即指向台东",
+    "mountain":"首次控制本岛地块后2日，海运部队经花莲前往台东",
     "airborne":"首次摧毁台军舰队，满行动力空运抵达冲绳，目标花莲",
     "south":"新发现本岛开局美军，排除两支始终暴露的编制，最早第1日开放，独立于阶段二",
-    "america":"台北四邻任一转红，美利坚号编队",
+    "america":"首次控制本岛地块，最晚第7日，美利坚号南线护航",
+    "northEscort":"首次登岛或控制本岛地块，最晚第7日，里根号北线护航",
     "escape":"台北从未转红且四邻任一转红，东线未封且北侧未双向受阻",
     "detour":"台北从未转红且四邻任一转红，东线未封且北侧两区均有红军",
     "marines":"台北转红，陆战一师增援",
@@ -38,12 +39,12 @@ RULES = {
     "armorO":"第10日，基隆与花莲均已转红",
 }
 NOTICE = dict(expand=EXPAND, evacEnd=EPILOGUE,
-    phase=RULES["mobilizeTW"],landing="首次登岛或控制本岛地块",south=RULES["south"],
+    phase=RULES["mobilizeTW"]+"，仅在实际动员时通报",landing="首次登岛或控制本岛地块",south=RULES["south"],
     flight=RULES["escape"],detour=RULES["detour"],stay="台北从未转红且四邻任一转红，东线已封",
     escaped="撤离直升机抵达冲绳或经兰屿抵达关岛，记录成功",
     peace="台北四邻全红、城内无美军陆战队，撤销城内台军后移交台北",
     armed="武力攻占台北（仅通报，保留战损）",
-    unity="和平移交时岛内无美军地面或直升机，之后美军先于本岛全红登岛，撤销27支动员旅并原地移交台军",
+    unity="和平移交时岛内无美军地面或直升机，之后美军先于本岛全红登岛，撤销仍在场的动员旅并原地移交台军",
     md1=RULES["marines"],mobilize=RULES["mass"],final=RULES["final"],
     day2="第2日增援",day5="第5日增援",day6="第6日增援",armor="第10日第一装甲师后续增援",
     bomber=RULES["bomber"],stealth=RULES["stealth"],loss=RULES["trials"])
@@ -94,7 +95,7 @@ def timeline(p):
             z=areas[data["SectorName"]]
             rule=RULES.get(w)
             turn=10 if w.startswith("armor") else 2 if w=="mobilizeTW" else 0
-            if w in ("america","wasp") or w.startswith("armor"):
+            if w=="wasp" or w.startswith("armor"):
                 rule+="，原出场区"+("已转红，改由关岛方向增援" if z==GUAM else "未转红")
             if w=="intercept":
                 rule=RULES["trials"]+("，冲绳已红" if z=="夏威夷" else "，冲绳未红")

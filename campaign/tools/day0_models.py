@@ -2,7 +2,7 @@
 import csv
 
 # Use the strategic-only hull where the game has no tactical card.
-HULL = {**{k:(114319,"尼米兹号") for k in ("US-CSG1","US-CSG3","US-CSG9","US-CSG11")},
+HULL = {**{k:(114319,"尼米兹号") for k in ("US-CSG1","US-CSG3","US-CSG9","US-CSG11","US-CSG-N")},
         "US-LHA6":(114322,"贝劳伍德号"),"US-LHD1":(114322,"贝劳伍德号"),
         "CN-CV3":(114319,"尼米兹号"),"US-CVN79":(114319,"尼米兹号"),
         "CN-LHD76":(114322,"贝劳伍德号"),"JP-AM1":(114322,"贝劳伍德号"),"CN-CV0": (114318,"库兹涅佐夫号"), "CN-CV1": (114318,"库兹涅佐夫号"),
@@ -37,6 +37,7 @@ def choose(group, cards):
         card = next(c for prefix in prefs for c in candidates if c["name"].startswith(prefix))
         return dict(kind="unit",id=card["id"],name=card["name"])
     prefs={"US-SOFA-SFG1":"M1278 JLTV","US-MD1-MR1":"ACV-P","US-MD1-MR5":"ACV-P","US-MD1-MR7":"MV-22",
+           "JP-OKI-INF":"KYU-ROKU","JP-OKI-ARM":"KYU-MARU","JP-OKI-AD":"TYPE 12 SSM",
            "US-MD1-ASSAULT":"M1A1","US-MD1-RECON":"LAV-25","US-MD1-MR11":"M142",
            "US-AD1-B3":"ABRAMSX","US-AB82-RC":"M1278","JP-AR1":"KYU-ROKU","JP-AR2":"HMV","JP-AR3":"HMV"}
     if key in prefs:

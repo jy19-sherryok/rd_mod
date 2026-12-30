@@ -248,7 +248,8 @@ def endgame(graph, groups, mainland, escaped):
     core=both(mainland,red("绿岛"),red("兰屿"))
     outer=both(*(red(z) for z in OUTER))
     carriers=[g for g in groups.values() if g.get("origin") in FLEET]
-    assert {g["origin"] for g in carriers}==FLEET and len(carriers)==6
+    expected=FLEET if "d0-US-CSG-N" in groups else FLEET-{"US-CSG-N"}
+    assert {g["origin"] for g in carriers}==expected and len(carriers)==len(expected)
     afloat=either([graph.test("IsPawnOnMap",Pawn=entry(g)) for g in carriers])
     sweep=both(core,outer,no(afloat))
     missed,mark_missed=graph.flag()
@@ -450,7 +451,8 @@ def compose(p,guids,briefings=None):
         from strait_revision import DAYS, PAC, JP, GUAM
         def at(key,where=None):
             # The ship must exist before AutoAssignmentOnSpawn on its aircraft.
-            return seq(*(spawn(g,where) for g in waves[key]))
+            ordered=sorted(waves[key],key=lambda g:bool(g.get("carrier")))
+            return seq(*(spawn(g,where) for g in ordered))
         def divert(key,home):
             return branch(control(home),at(key,GUAM),at(key))
         for turn in (2,5):
@@ -458,13 +460,26 @@ def compose(p,guids,briefings=None):
             triggers.append(seq(wait(day(turn)),par(*(open_all(k) for k in keys)),say("day"+str(turn))))
         # Keep the day6 localization slot stable for existing saves.
         triggers.append(seq(wait(day(DAYS["naval6"])),open_all("naval6")))
+        escort_ready=[]
         if extended:
-            triggers.append(seq(wait(day(DAYS["mechanized7"])),open_all("mechanized7")))
+            deadline=day(DAYS["mechanized7"])
+            if "d0-US-CSG-N" in groups:
+                # Each one-shot sequence owns its deadline and completion flag.
+                # Never infer a second spawn from a sunk or absent carrier.
+                for route,gate in (("northEscort",landed),("america",captured)):
+                    ready,mark_ready=graph.flag()
+                    triggers.append(seq(wait(either([gate,deadline])),at(route),mark_ready,
+                                        out="IR_UBEscort_"+route))
+                    escort_ready.append(ready)
+            guards=[wait(both(*escort_ready))] if escort_ready else []
+            triggers.append(seq(wait(deadline),*guards,open_all("mechanized7")))
             phase.append(seq(wait(either([control(z) for z in near])),wave("taipeiSupport")))
         # Separate mutually exclusive routes. The opening cavalry and two
         # Hualien counters never respawn, even if already destroyed.
-        phase.append(seq(wait(captured),branch(control("花莲"),wave("strykerAlt"),wave("stryker"))))
-        phase.append(seq(wait(either([control(z) for z in near])),divert("america",PAC)))
+        south=[wait(escort_ready[-1])] if escort_ready else []
+        phase.append(seq(wait(captured),*south,branch(control("花莲"),wave("strykerAlt"),wave("stryker"))))
+        if not escort_ready:
+            phase.append(seq(wait(either([control(z) for z in near])),divert("america",PAC)))
         phase.append(seq(wait(taipei),after(1),divert("wasp",JP)))
         def armor(where):
             return branch(no(control("基隆")),at("armorK",where),
@@ -507,11 +522,20 @@ def compose(p,guids,briefings=None):
         triggers.append(seq(wait(stealth),open_all("stealth"),offer(fourth,False),
                             flight("EFS4","夏威夷"),say("stealth")))
         triggers.append(seq(wait(loss),open_all("trials"),scramble("FW3"),say("loss")))
-    # Only E068 waits for Day 2. Never recreate blue reserves after a
-    # pre-Day-2 handover. Each other chain starts its own clock at its trigger.
-    triggers.append(seq(wait(day(2)),wait(first_taken),
-                        branch(no(unity),seq(wave("mobilizeTW"),say("phase"))),
-                        out="IR_UBMobilization"))
     triggers.extend(phase)
+    # E068. Native IsSectorControlledByAllegiance tests full ownership of
+    # the sector and its subdivisions, independent of pawn presence. Test
+    # once per home, never wait for a skipped sector to change hands again.
+    homes=defaultdict(list)
+    for g in waves["mobilizeTW"]:
+        homes[zones[g["zone"]]].append(g)
+    muster=par(*(branch(no(control(z)),par(*(spawn(g) for g in local)))
+                 for z,local in homes.items()))
+    # Let a handover starting on the same tick set its latch first. Give
+    # spawned pawns a tick to register before checking for a real muster.
+    announce=branch(both(no(unity),either([present(n) for n in reserves])),say("phase"))
+    triggers.append(seq(wait(day(2)),wait(first_taken),graph.pause(.5),
+                        branch(no(unity),seq(muster,graph.pause(.5),announce)),
+                        out="IR_UBMobilization"))
     graph.launch(start,triggers)
     return graph

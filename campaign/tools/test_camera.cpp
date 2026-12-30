@@ -97,7 +97,104 @@ static void testSpatialNodes() {
     }
 }
 #ifdef UB_FLEET
+static void testEscorts() {
+    using namespace ub::ops;
+    Graph sea{};
+    sea.build(true);
+    int n=-1,s=-1,spare=-1,rotor=-1,lift=-1,stryk=-1,alternate=-1,md1=-1,armor=-1,id4=-1,foreign=-1;
+    int marines[6]{},size=0;
+    const int japan=landmarks[JapanSea],exit=landmarks[JapanExit],guam=landmarks[GuamSea];
+    const int mn=landmarks[MiyakoN],ms=landmarks[MiyakoS],pac=landmarks[Pacific];
+    const int west=landmarks[Iriomote],n2=landmarks[North2],north=landmarks[North],okinawa=landmarks[Okinawa];
+    for(int i=0;i<count;++i) {
+        const auto& f=escorts[i];
+        if(station(i)==Northern) n=i;
+        if(station(i)==Southern) s=i;
+        if(f.standby) spare=i;
+        if(escortRotor(i) && station(missions[i].leader)==Northern) rotor=i;
+        if(missions[i].convoy && f.owner<0) foreign=i;
+        if(!f.ship) continue;
+        if(f.first==landmarks[Keelung] && f.lane==Northern) {
+            if(f.owner==i) lift=i;
+            else {assert(size<6);marines[size++]=i;}
+        }
+        if(f.first==landmarks[Hualien] && f.lane==Southern && f.second<0) stryk=i;
+        if(f.first==west && f.lane==Southern) alternate=i;
+        if(f.first==west && f.lane==Northern && f.owner!=i) md1=i;
+        if(f.first==landmarks[Keelung] && f.lane==Unassigned) armor=i;
+        if(f.first<0 && f.lane==Unassigned) id4=i;
+    }
+    assert(n>=0 && s>=0 && size==6 && lift>=0 && stryk>=0 && alternate>=0 && md1>=0);
+    assert(rotor>=0 && armor>=0 && id4>=0 && spare>=0 && foreign>=0);
+    assert(approach(sea,guam,landmarks[Hualien])==landmarks[East]);
+    assert(approach(sea,pac,landmarks[Keelung])==north);
+    assert(sea.next[japan][north]==exit && sea.next[guam][landmarks[East]]==ms);
+    Situation b;
+    Task t[count]{};
+    Shipping route;
+    auto clear=[&]() {for(auto& v:t) v=Task{};};
+    auto put=[&](int i,int where,int ap=3,int request=-1) {
+        t[i].blue=true;t[i].position=where;t[i].ap=ap;t[i].request=request;
+    };
+    put(n,japan);put(rotor,japan);put(s,guam);put(lift,japan);put(stryk,guam);put(foreign,guam);
+    route.plan(t,1,b,sea);
+    assert(t[n].choice.target==exit && t[lift].guard==n && t[lift].choice.target==exit);
+    assert(t[rotor].choice.target==exit && t[s].choice.target==ms && t[stryk].choice.target==ms);
+    assert(t[foreign].guard<0 && t[foreign].choice.target<0);
+    clear();put(n,exit);put(lift,exit);
+    for(auto i:marines) put(i,okinawa,3,mn);
+    route.plan(t,2,b,sea);
+    assert(t[n].choice.target==mn && t[lift].choice.target==mn);
+    for(auto i:marines) assert(t[i].guard==n && t[i].choice.target==mn);
+    clear();put(n,mn);put(lift,mn);
+    for(auto i:marines) put(i,mn);
+    t[marines[2]].ap=0;
+    route.plan(t,3,b,sea);
+    assert(t[n].choice.target<0 && t[lift].choice.target<0);
+    clear();put(n,mn);put(lift,mn);b.zone[n2].enemy=true;
+    route.plan(t,4,b,sea);
+    assert(t[n].choice.target==n2 && t[lift].choice.target<0);
+    clear();put(n,n2);put(lift,mn);b.zone[n2].enemy=false;
+    route.plan(t,5,b,sea);
+    assert(t[n].choice.target<0 && t[lift].choice.target==n2);
+    clear();put(n,north);put(lift,north);put(md1,pac);
+    route.plan(t,6,b,sea);
+    assert(t[n].choice.target<0 && t[lift].guard==n && t[md1].guard<0);
+    clear();put(n,mn);put(md1,west,3,n2);t[md1].held=true;
+    route.plan(t,7,b,sea);
+    assert(t[md1].guard<0);
+    clear();put(n,mn);put(md1,west,3,n2);
+    route.plan(t,8,b,sea);
+    assert(t[n].choice.target==n2 && t[md1].choice.target==n2);
+    // A new session sees the second leg in progress, without the old timer.
+    clear();put(n,n2);put(md1,n2);
+    Shipping{}.plan(t,9,b,sea);
+    assert(t[n].choice.target==north && t[md1].choice.target==north);
+    clear();put(n,pac);put(s,guam);put(id4,pac,3,mn);put(armor,guam);
+    route.plan(t,10,b,sea);
+    assert(t[id4].guard==n && t[id4].choice.target==mn && t[armor].guard==s);
+    clear();put(n,pac);put(s,guam);put(armor,pac);put(id4,guam,3,ms);
+    route.plan(t,11,b,sea);
+    assert(t[id4].guard==s && t[armor].guard==n);
+    clear();put(s,guam);put(alternate,guam);put(stryk,landmarks[East2]);
+    route.plan(t,12,b,sea);
+    assert(t[stryk].guard==s && t[alternate].guard<0);
+    clear();put(n,guam);put(stryk,guam);
+    route.plan(t,13,b,sea);
+    assert(t[stryk].guard==n && t[stryk].choice.target==ms);
+    clear();put(spare,guam);put(stryk,guam);
+    route.plan(t,14,b,sea);
+    assert(t[stryk].guard==spare && t[spare].choice.target==ms);
+    clear();put(stryk,guam);put(lift,mn);
+    route.plan(t,15,b,sea);
+    assert(t[stryk].choice.target<0 && t[lift].choice.target==pac);
+    clear();put(n,japan);put(s,guam);put(foreign,pac);
+    route.plan(t,16,b,sea);
+    assert(t[n].choice.target==exit && t[s].choice.target<0);
+}
+
 static void testOrders() {
+    testEscorts();
     using namespace ub::ops;
     assert(!takesOrdersFromPlugin(Passive) && !takesOrdersFromPlugin(HeloWing));
     assert(takesOrdersFromPlugin(DeckWing) && takesOrdersFromPlugin(Ford));
@@ -163,8 +260,7 @@ static void testOrders() {
     assert(s.naval(Wasp,x,true,true,sea)==x && s.naval(Wasp,x,true,false,sea)==y);
     assert(s.naval(Ford,x,true,false,sea)==landmarks[Strait]);
     s.zone[y].convoy=s.zone[y].hull=true;
-    assert(s.naval(America,x,true,false,sea)==y && s.naval(Ford,x,true,false,sea)==y);
-    assert(s.naval(America,landmarks[GuamSea],true,false,sea)==x);
+    assert(s.naval(America,x,true,false,sea)==x && s.naval(Ford,x,true,false,sea)==y);
     Rest r;
     assert(!r.wait(b,c,1) && r.wait(b,b,2) && r.wait(b,b,2) && !r.wait(b,b,3));
 }
@@ -172,6 +268,24 @@ static void testOrders() {
 
 static void testGrid() {
     using namespace ub::grid;
+#ifdef UB_FLEET
+    int guards=0;
+    for(int i=0;i<count;++i) if(status[i]&Garrison) {
+        ++guards;
+        assert(status[i]==(Garrison|BlueLand) && pieces[i].kind==Land);
+        assert(missions[i].mode==Passive && missions[i].leader<0 && !missions[i].convoy);
+        assert(escorts[i].owner<0 && escorts[i].lane==Unassigned);
+        for(int area=0;area<zones;++area) {
+            Stage policy;
+            assert(policy.hold(status[i],area));
+            policy.landed=true;
+            assert(policy.hold(status[i],area));
+            policy.foothold=true;
+            assert(policy.hold(status[i],area));
+        }
+    }
+    assert(guards==3);
+#endif
     int a=-1,b=-1,deck=-1,z=-1;
     for(int i=0;i<count;++i) {
         if(pieces[i].kind==Deck) deck=i;
