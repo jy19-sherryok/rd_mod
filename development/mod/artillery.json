@@ -1,0 +1,65 @@
+{
+  "anchors": {
+    "gun":    {"unit":19054, "ammo":83619, "km":39,  "range_m":[3990,39900],  "dispersion_m":[105,105], "rounds":36, "arme":3,  "physical":7, "suppression":357},
+    "rocket": {"unit":19489, "ammo":85348, "km":32,  "range_m":[8400,42000],  "dispersion_m":[175,700], "rounds":12, "arme":40, "physical":1, "suppression":450},
+    "strike": {"unit":19399, "ammo":85333, "km":165, "range_m":[8400,105000], "dispersion_m":[35,35],   "rounds":2,  "arme":54, "physical":1, "suppression":1420}
+  },
+  "damage": {
+    "120":       {"retail":81284},
+    "122":       {"retail":81269},
+    "155":       {"retail":83619},
+    "203":       {"retail":84426},
+    "117R":      {"retail":81917, "he":5, "suppression":235},
+    "122R":      {"retail":81917},
+    "180R":      {"retail":81928, "he":9, "suppression":365},
+    "227R":      {"retail":85339},
+    "M26":       {"retail":85348},
+    "300R":      {"retail":85339, "he":13, "suppression":680, "radii_m":[122.5,525]},
+    "300CLU":    {"retail":81934},
+    "370R":      {"retail":85339, "he":15, "suppression":800, "radii_m":[140,560]},
+    "370CLU":    {"retail":81934, "suppression":800, "radii_m":[192.5,192.5]},
+    "light":     {"retail":85333, "he":18, "suppression":1000, "radii_m":[140,280]},
+    "unitary":   {"retail":85333, "he":22, "suppression":1200, "radii_m":[175,350]},
+    "heavy":     {"retail":85333, "he":26, "suppression":1420, "radii_m":[210,420]},
+    "strategic": {"retail":85333, "he":30, "suppression":1420, "radii_m":[245,490]}
+  },
+  "guns": {
+    "PCL-161":        {"cards":[1044,1045], "km":22,   "aim":10, "dispersion":[122.5,140], "speed":46000, "rounds":40, "salvo":4, "damage":"122", "illum":true},
+    "PCL-171":        {"cards":[1207,1208], "km":22,   "aim":9,  "dispersion":[105,140],   "speed":46000, "rounds":30, "salvo":6, "damage":"122", "smoke":6},
+    "PCL-181":        {"cards":[1209,1210], "km":40,   "aim":9,  "dispersion":[105,105],   "speed":58000, "rounds":30, "salvo":6, "damage":"155", "smoke":6},
+    "PLL-05":         {"cards":[1218,1219], "km":12.8, "aim":7,  "dispersion":[105,140],   "speed":43000, "rounds":36, "salvo":3, "damage":"120", "smoke":9},
+    "PLL-09":         {"cards":[1220,1221], "km":22,   "aim":12, "dispersion":[140,175],   "speed":45000, "rounds":30, "salvo":6, "damage":"122", "smoke":6},
+    "PLZ-05":         {"cards":[1222,1223], "km":39,   "aim":9,  "dispersion":[105,105],   "speed":58000, "rounds":30, "salvo":6, "damage":"155", "smoke":6},
+    "PLZ-05B":        {"cards":[1224,1225], "km":39,   "aim":8,  "dispersion":[87.5,105],  "speed":58000, "rounds":48, "salvo":6, "damage":"155", "smoke":12},
+    "PLZ-07":         {"cards":[1226,1227], "km":22,   "aim":11, "dispersion":[140,175],   "speed":45000, "rounds":40, "salvo":5, "damage":"122", "smoke":10},
+    "PLZ-89":         {"cards":[1231,1232], "km":18,   "aim":20, "dispersion":[210,245],   "speed":43000, "rounds":40, "salvo":5, "damage":"122", "smoke":10},
+    "M109A7":         {"cards":[1514,1515], "km":30,   "aim":9,  "dispersion":[105,122.5], "speed":55000, "rounds":42, "salvo":3, "damage":"155", "smoke":9},
+    "M109A6 PALADIN": {"cards":[1516,1517], "km":30,   "aim":10, "dispersion":[140,140],   "speed":55000, "rounds":39, "salvo":3, "damage":"155", "smoke":9},
+    "M109A2":         {"cards":[1753,1754], "km":23.5, "aim":30, "dispersion":[245,245],   "speed":52000, "rounds":36, "salvo":3, "damage":"155", "smoke":9},
+    "M109A5":         {"cards":[1755,1756], "km":30,   "aim":15, "dispersion":[140,175],   "speed":55000, "rounds":36, "salvo":3, "damage":"155", "smoke":9},
+    "M110A2":         {"cards":[1757],      "km":29,   "aim":35, "dispersion":[140,140],   "speed":55000, "rounds":2,  "salvo":1, "damage":"203"}
+  },
+  "rockets": {
+    "PHL-03":          {"cards":[1211], "km":130, "min":8400, "aim":10, "dispersion":[175,700], "speed":71500, "rounds":12, "salvo":12, "damage":"300R"},
+    "PHL-03 CLU":      {"cards":[1212], "km":130, "min":8400, "aim":10, "dispersion":[175,700], "speed":71500, "rounds":12, "salvo":12, "damage":"300CLU"},
+    "PHL-11":          {"cards":[1213], "km":40,  "min":4200, "aim":12, "dispersion":[175,630], "speed":55000, "rounds":40, "salvo":40, "damage":"122R"},
+    "PHL-16":          {"cards":[1214], "km":280, "min":8400, "aim":9,  "dispersion":[70,140],  "speed":82500, "rounds":8,  "salvo":8,  "damage":"370R"},
+    "PHL-16 CLU":      {"cards":[1217], "km":280, "min":8400, "aim":9,  "dispersion":[70,140],  "speed":82500, "rounds":8,  "salvo":8,  "damage":"370CLU"},
+    "PHZ-89":          {"cards":[1230], "km":20,  "min":3500, "aim":25, "dispersion":[210,770], "speed":49500, "rounds":80, "salvo":40, "damage":"122R"},
+    "M31A2 GMLRS":     {"cards":[1518,1522,1761], "km":70, "min":8400, "aim":8, "dispersion":[35,70], "speed":66000, "rounds":6, "salvo":6, "damage":"227R", "double_pod":1518},
+    "M26":             {"cards":[1521,1525], "km":32, "min":8400, "aim":8, "dispersion":[175,700], "speed":55000, "rounds":6, "salvo":6, "damage":"M26", "double_pod":1521},
+    "MK15":            {"cards":[1758], "km":15, "min":3500, "aim":10, "dispersion":[175,525], "speed":46000, "rounds":60, "salvo":20, "damage":"117R"},
+    "MK30":            {"cards":[1759], "km":30, "min":5250, "aim":10, "dispersion":[175,630], "speed":52000, "rounds":27, "salvo":9, "damage":"180R"},
+    "MK45":            {"cards":[1760], "km":45, "min":7000, "aim":10, "dispersion":[175,700], "speed":55000, "rounds":12, "salvo":6, "damage":"227R"}
+  },
+  "strikes": {
+    "CJ-1000":   {"cards":[1168], "min":5250, "aim":14, "error_m":35, "speed":104000, "rounds":2, "damage":"strategic"},
+    "CJ-100":    {"cards":[1169,1170], "min":5250, "aim":12, "error_m":35, "speed":78000, "rounds":2, "damage":"heavy"},
+    "PHL-16 P":  {"cards":[1215,1216], "min":8400, "aim":10, "error_m":35, "speed":78000, "rounds":2, "damage":"unitary"},
+    "DF-17":     {"cards":[1206], "min":10500, "aim":15, "dispersion":[35,35], "speed":137500, "rounds":1, "damage":"strategic"},
+    "M57 ATACMS":{"cards":[1519,1523,1762], "min":8400, "aim":10, "hit_pct":85, "speed":82500, "rounds":1, "damage":"unitary", "double_pod":1519},
+    "PrSM":      {"cards":[1520,1524], "min":8400, "aim":9, "hit_pct":90, "speed":99000, "rounds":2, "damage":"light", "double_pod":1520},
+    "LRHW":      {"cards":[1686], "min":10500, "aim":15, "hit_pct":90, "speed":137500, "rounds":2, "damage":"strategic"},
+    "BGM-109":   {"cards":[1687,1688], "min":5250, "aim":12, "hit_pct":85, "speed":52000, "rounds":4, "damage":"heavy"}
+  }
+}

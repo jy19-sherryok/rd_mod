@@ -24,6 +24,7 @@ struct Profile {
     unsigned count,slot;
     bool ground;
     wt::Guid entity,ammoKey;
+    double error_m=0.;
 };
 inline bool profile(const void* source,Profile& p,const void* a=nullptr){
     if(matches(source,wt::cruise_unit) && (!a || matches(a,wt::cruise_ammo))){
@@ -33,6 +34,9 @@ inline bool profile(const void* source,Profile& p,const void* a=nullptr){
 #ifdef RD_CHI46
     for(const auto& row:wt::ground_cruise)if(matches(source,row.unit) && (!a || matches(a,row.ammo))){
         p={{row.minimum,row.maximum,row.speed/flight::scale,config.radius,config.clearance,config.terminal,row.delay},2,0,true,row.entity,row.ammo};
+#ifdef RD_GROUND_CRUISE_ACCURACY
+        p.error_m=row.error_m;
+#endif
         return true;
     }
 #endif
@@ -178,9 +182,13 @@ public:
             start.z=std::max(start.z,floor)+11.;
         }else start=start+forward*(rail[0]/flight::scale)+
                         left*(rail[1]/flight::scale)+Vec{0,0,rail[2]/flight::scale};
-        const auto error=azimuth_error(mp::path(metres(plane.position),pending->goal),tick_,pending->count);
+        const auto origin=metres(plane.position);
+        double error=azimuth_error(mp::path(origin,pending->goal),tick_,pending->count);
+#ifdef RD_GROUND_CRUISE_ACCURACY
+        if(p.ground)error=ground_azimuth_error(error,horizontal(pending->goal-origin),p.error_m);
+#endif
         Vec initial{};
-        if(!release_goal(metres(plane.position),pending->goal,error,flight::ground,initial))return;
+        if(!release_goal(origin,pending->goal,error,flight::ground,initial))return;
         Vec launch=forward;
         if(p.ground){
             const auto delta=initial-start;
@@ -260,12 +268,12 @@ public:
             }
             if(!r.propulsion)r.propulsion=native::play_attached_fx(r.unit);
             if(tick_==r.last)continue;
-            if(tick_-r.born>900){expire(r);flying_.erase(it);continue;}
+            if(tick_-r.born>max_flight_ticks){expire(r);flying_.erase(it);continue;}
             Step state=Step::Airborne;
             Vec start{};
             while(r.last<tick_ && state==Step::Airborne){
                 ++r.last;
-                for(int j=0;j<20 && state==Step::Airborne;++j){
+                for(int j=0;j<steps_per_tick && state==Step::Airborne;++j){
                     start=r.path.p;state=advance(r.path,r.motion,.01,flight::ground);
                 }
             }

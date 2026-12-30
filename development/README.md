@@ -8,6 +8,7 @@
 |---|---|
 | [mod/unit_changes.csv](mod/unit_changes.csv) | 单位描述对象上的价格、年份、速度和单位名称 |
 | [mod/combat_changes.json](mod/combat_changes.json) | 武器参数、对象克隆、模块/特效引用、武器名称和立绘配方 |
+| [mod/artillery.json](mod/artillery.json) | 实装地面曲射武器的射程、瞄准、精度、库存、伤害和弹速，见[锚点与离线构建](docs/ARTILLERY.md) |
 | [mod/assets](mod/assets/) | 原始图片及 [来源记录](mod/assets/CREDITS.md) |
 | [baseline/131544/RedDragon_131544.sqlite](baseline/131544/RedDragon_131544.sqlite) | 原版单位、武器、挂载和模块查询基线 |
 | [tools/audit/reader.py](tools/audit/reader.py) | NDF 对象读取、类型解码和字段字节区间定位 |

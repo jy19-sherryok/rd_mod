@@ -21,7 +21,63 @@ Flight simulate(double range,double bearing,Ground ground){
     }
     assert(false);return f;
 }
+void ground_profiles(){
+    constexpr double scale=520./7.,error_m=35.;
+    constexpr Config cj1000{5250,105000,104000/scale,400,300,1000,150};
+    constexpr Config cj100{5250,105000,78000/scale,400,300,1000,10};
+    constexpr Config phl16{8400,105000,78000/scale,400,300,1000,10};
+    const Vec source{835729/scale,1214944/scale,38350/scale};
+    const Vec clicked{742666/scale,798861/scale,31950/scale};
+    const double recorded=horizontal(clicked-source);
+    assert(std::abs(recorded-5739.508)<.01);
+    assert(within(cj1000,source,clicked) && within(cj100,source,clicked));
+    assert(!within(phl16,source,clicked));
+    const double draw568=azimuth_error(7,7658,2);
+    Vec actual{};
+    auto sea=[&](double,double,double& z){z=clicked.z;return true;};
+    assert(release_goal(source,clicked,ground_azimuth_error(draw568,recorded,error_m),sea,actual));
+    assert(within(cj1000,source,actual) && actual.z==clicked.z);
+    assert(std::abs(horizontal(actual-clicked)-error_m*std::abs(draw568/azimuth_limit))<1e-7);
+    assert(ground_azimuth_error(azimuth_limit,0,error_m)==0.);
+    assert(ground_azimuth_error(azimuth_limit,recorded,0.)==0.);
+    auto level=[](double,double,double& z){z=0;return true;};
+    for(const Config& c:{cj1000,cj100,phl16}){
+        assert(!within(c,{},{c.minimum-1,0,0}) && !within(c,{},{c.maximum+1,0,0}));
+        for(double distance:{c.minimum,recorded,c.maximum}){
+            if(distance<c.minimum)continue;
+            const Vec origin{0,0,11};
+            const Vec target{distance*.6,distance*.8,0};
+            assert(within(c,origin,target));
+            const double range=horizontal(target-origin);
+            Vec goal{};
+            for(double draw:{-azimuth_limit,0.,azimuth_limit,azimuth_error(7,7658,2),azimuth_error(7,7658+c.delay,1)}){
+                const double angle=ground_azimuth_error(draw,range,error_m);
+                assert(release_goal(origin,target,angle,level,goal));
+                assert(std::abs(horizontal(goal-origin)-range)<1e-7 && within(c,origin,goal));
+                assert(std::abs(horizontal(goal-target)-error_m*std::abs(draw/azimuth_limit))<1e-7);
+            }
+            Burst pair{target,6};
+            assert(!pair.next(c,5+c.delay,origin,true,true,1));
+            assert(pair.next(c,6+c.delay,origin,true,true,1));
+            assert(!pair.next(c,6+c.delay,origin,true,true,0));
+            Flight shot{origin,normal({goal.x,goal.y,.55*range})*c.speed,goal};
+            Step state=Step::Airborne;
+            unsigned ticks=0;
+            while(ticks<max_flight_ticks && state==Step::Airborne){
+                ++ticks;
+                for(int j=0;j<steps_per_tick && state==Step::Airborne;++j){
+                    state=advance(shot,c,.01,level);
+                    assert(std::abs(length(shot.v)-c.speed)<1e-6);
+                }
+            }
+            assert(state==Step::Contact && shot.diving && length(shot.p-goal)<1.1);
+            assert(ticks<max_flight_ticks && ticks>=distance*5./c.speed);
+        }
+    }
+    std::puts("PASS ground cruise: 35m error, 105km envelope, launch cadence and flight lifetime");
+}
 int main(){
+    ground_profiles();
     Vec origin{3000,1250,900},ordered{6000,5250,0},goal{};
     auto ground=[](double x,double y,double& z){z=.05*x+.02*y;return true;};
     double last=0,sum=0;

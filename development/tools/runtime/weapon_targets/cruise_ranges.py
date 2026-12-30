@@ -8,7 +8,8 @@ from pathlib import Path
 
 from weapon_targets.balance_overlay import Edat, MEMBER, NDF, briefings, taipei, ub
 from weapon_targets.aps import APSEditor
-from weapon_targets.chi46 import cruise_min_pitch, cruise_sea_ranges
+from weapon_targets.chi46 import ROWS, cruise_min_pitch, cruise_sea_ranges
+from weapon_targets.artillery import recipes
 from weapon_targets.naval_salvos import installed_racks
 
 # Private ammunition -> owner, loadout, expected Fire Pos limits in game metres.
@@ -29,12 +30,17 @@ def repair(raw):
     users = [(a, u, slot) for u, _, _, _, _, a, slot in installed_racks(db) if a in ROUNDS]
     assert sorted(users) == sorted((a, row[0], 0) for a, row in ROUNDS.items()), users
     edits = {}
+    profiles = recipes()
     for aid, (uid, name, low, high) in ROUNDS.items():
         assert db.read(uid)["_ShortDatabaseName"] == "Descriptor_Unit_RD_SPECIAL_CHI_" + name
         a = db.read(aid)
         assert db.cls(aid) == "TAmmunition" and a["TirIndirect"] and a["WeaponCursorType"] == 7
         fields = cruise_sea_ranges(a)
-        assert fields == {"PorteeMinimaleBateaux": low * 520 / 7, "PorteeMaximaleBateaux": high * 520 / 7}
+        # Accept the pre-alignment ranges or the checked artillery recipe.
+        sid = ROWS["L_" + name[2:].lower()][0]
+        profile = profiles[sid]
+        bounds = (a["PorteeMinimale"] * 7 / 520, a["PorteeMaximale"] * 7 / 520)
+        assert bounds in ((low, high), (profile["low"], profile["high"]))
         current = {k: a[k] for k in fields}
         if current != fields:
             assert current == {"PorteeMinimaleBateaux": 104000., "PorteeMaximaleBateaux": 0.}, aid

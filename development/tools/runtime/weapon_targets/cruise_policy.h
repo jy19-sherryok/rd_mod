@@ -9,6 +9,10 @@ using rd::loitering::horizontal;
 using rd::loitering::finite;
 using rd::loitering::pi;
 
+constexpr unsigned max_flight_ticks=900;
+constexpr int steps_per_tick=20;
+constexpr double azimuth_limit=5.*pi/180.;
+
 struct Config {
     double minimum, maximum, speed, radius, clearance, terminal;
     unsigned delay;
@@ -17,7 +21,14 @@ struct Config {
 inline double azimuth_error(unsigned source,unsigned tick,unsigned remaining){
     unsigned x=source*0x9e3779b9u ^ tick*0x85ebca6bu ^ remaining*0xc2b2ae35u;
     x^=x>>16;x*=0x7feb352du;x^=x>>15;x*=0x846ca68bu;x^=x>>16;
-    return (x/4294967295.0*2.-1.)*(5.*pi/180.);
+    return (x/4294967295.0*2.-1.)*azimuth_limit;
+}
+// The ordered and scattered points lie on the same horizontal range circle.
+// Scale the existing draw to a signed chord length, in game metres.
+inline double ground_azimuth_error(double draw,double range,double error_m){
+    if(range<=0 || error_m<=0)return 0.;
+    const double chord=(draw/azimuth_limit)*error_m;
+    return 2.*std::asin(std::clamp(chord/(2.*range),-1.,1.));
 }
 template<class Ground>
 bool release_goal(Vec origin,Vec ordered,double angle,Ground ground,Vec& goal){

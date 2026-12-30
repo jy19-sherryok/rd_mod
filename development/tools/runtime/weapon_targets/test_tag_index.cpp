@@ -539,6 +539,12 @@ int main(){
         if(!data::zbl_command_units.empty()) {
 #ifdef RD_CHI46
             static_assert(std::size(data::ground_cruise)==5);
+#ifdef RD_GROUND_CRUISE_ACCURACY
+            for(const auto& launcher:data::ground_cruise){
+                assert(launcher.error_m>0 && launcher.error_m<launcher.minimum);
+                assert(launcher.maximum==105000 && launcher.speed>launcher.maximum*(520./7.)/180.);
+            }
+#endif
             static_assert(data::naval_visitors.size()==10+11 && data::landing_loads.size()==10 && data::us_first==2);
             static_assert(data::air_count==38 && data::cargo_catalog.size()==48 && data::shared_start==43);
             assert(data::chi_land_units.size()==107+5+164+23 && data::chi_naval_units.size()==8+19);

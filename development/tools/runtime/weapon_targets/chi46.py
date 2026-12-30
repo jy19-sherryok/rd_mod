@@ -544,8 +544,14 @@ def header(cfg, guid):
         out.append(
             "inline constexpr Guid chi_" + k + "[]={" + ",".join("Guid" + guid(i) for i in cfg[k]) + "};"
         )
+    keys = ("minimum", "maximum", "speed", "delay")
+    accuracy = ""
+    if any("error_m" in p for p in cfg["ground"]):
+        out.append("#define RD_GROUND_CRUISE_ACCURACY 1")
+        keys += ("error_m",)
+        accuracy = "double error_m; "
     out += [
-        "struct GroundCruise { Guid unit,ammo,entity; double minimum,maximum,speed; unsigned delay; };",
+        "struct GroundCruise { Guid unit,ammo,entity; double minimum,maximum,speed; unsigned delay; " + accuracy + "};",
         "inline constexpr GroundCruise ground_cruise[]={",
     ]
     for p in cfg["ground"]:
@@ -557,7 +563,7 @@ def header(cfg, guid):
             + ",Guid"
             + guid(p["entity"])
             + ","
-            + ",".join(str(p[k]) for k in ("minimum", "maximum", "speed", "delay"))
+            + ",".join(str(p[k]) for k in keys)
             + "},"
         )
     return out + ["};"]
