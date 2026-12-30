@@ -585,7 +585,7 @@ def exercise_command(page, origin, path):
     loc = page.locator
     loc("#status").filter(has_text="已保存").wait_for(timeout=12000)
     loc('[data-do="formationCommand"]').click()
-    assert loc(".cmd-stats b").all_text_contents() == ["201", "99", "14,880", "0"]
+    assert loc(".cmd-stats b").all_text_contents() == ["207", "99", "15,890", "0"]
     assert loc(".cmd-sub").count() == 9
     loc("#cmd-search").fill("ZUBR")
     assert loc("#cmd-tree .cmd-node:not([aria-expanded])").count() == 3

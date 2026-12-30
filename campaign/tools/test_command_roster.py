@@ -36,6 +36,43 @@ class CommandRosterTest(unittest.TestCase):
         self.assertEqual(equip(plan), {"formationTemplates": 0, "groups": 6})
         self.assertFalse(any(equip(plan).values()))
 
+    def test_sea_escorts(self):
+        from sea_escorts import allocations, equip
+
+        commands = {139389, 139408, 151767, 151871, 156029}
+        plan = {"formationTemplates": copy.deepcopy(self.nodes), "groups": []}
+        for t in self.nodes:
+            g = dict(copy.deepcopy(t), origin=t["id"])
+            if g["category"] == "ground" and g["parentId"] != "US-AB82":
+                g["transport"]["mode"] = "sea"
+            copies = 1
+            if t["parentId"] == "US-SBCT" and t["id"] != "US-SBCT-REC":
+                copies = 2
+            if t["id"] in ("US-AD1-B2", "US-AD1-B3", "US-AD1-ART"):
+                copies = 3
+            plan["groups"].extend(copy.deepcopy(g) for _ in range(copies))
+        expected = copy.deepcopy(plan)
+        templates = {t["id"]: t for t in plan["formationTemplates"]}
+        for g, row in allocations(plan):
+            if g["category"] == "swim":  # The six original landing convoys already have command hulls.
+                self.assertTrue(any(u["unitId"] in commands for u in g["units"]))
+                continue
+            self.assertEqual(g["units"].count(row), 1, g["id"])
+            g["units"].remove(row)
+            units = templates[g["origin"]]["units"]
+            if row in units:
+                units.remove(row)
+        counts = {"TYPE 056A": 62, "LEGEND": 33, "TYPE 054B": 7, "LCS INDEPENDENCE": 6}
+        self.assertEqual(equip(plan, commands), {"formationTemplates": counts, "groups": dict(counts, LEGEND=45)})
+        self.assertFalse(any(equip(plan, commands).values()))
+        self.assertEqual(plan, expected)
+        # Preserve larger non-command stocks. The additional escort is one separate row.
+        group = next(g for g in plan["groups"] if g["id"] == "CN-B2")
+        group["units"][-1]["count"] = 3
+        self.assertEqual(equip(plan, commands)["groups"], {"TYPE 056A": 1})
+        self.assertFalse(any(equip(plan, commands).values()))
+        self.assertEqual([u["count"] for u in group["units"] if u["unitId"] == 139426], [3, 1])
+
     def test_hierarchy(self):
         with (STORY / "strait_formations_2030.csv").open(encoding="utf-8-sig") as f:
             for row in csv.DictReader(f):
@@ -83,7 +120,7 @@ class CommandRosterTest(unittest.TestCase):
 
     def test_inventory(self):
         rows = [u for p in self.nodes if p["parentId"] == "US-MD1" for u in p["units"]]
-        self.assertEqual(sum(u["count"] for u in rows), 201)
+        self.assertEqual(sum(u["count"] for u in rows), 207)
         self.assertEqual(sum(u["count"] for u in rows if u["transportId"]), 99)
         self.assertEqual(sum(u["count"] for u in rows if u["unitId"] == 19389), 8)
         self.assertEqual([(p["id"], u["count"]) for p in self.nodes for u in p["units"]
