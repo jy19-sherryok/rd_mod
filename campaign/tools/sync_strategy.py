@@ -92,6 +92,7 @@ def build():
         if ub.OLD.lower() in key and key.endswith(SCRIPTS):
             files[ub.rename(key)] = ub.branch(base.get(key))
     assert len(files) == 3
+    files[ub.MENU] = ub.independent_campaign(ndf.get(ub.MENU))
 
     ub.prepare_terrain(plan)
     shutil.copy2(ub.WORK / ub.MAP.name, ub.DIST / ub.MAP)

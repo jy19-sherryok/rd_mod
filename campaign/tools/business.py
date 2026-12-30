@@ -109,6 +109,58 @@ def edit(b, source, fields):
     return raw
 
 
+def independent_campaign(member):
+    """Make UB the first scenario of an existing empty pack, also on RD0563 upgrades."""
+    b = editor(member)
+    a = b.template
+    (scenario,) = [
+        i for i in b.topos
+        if a.cls(i) == "TWargameStrategicMapInfo" and a.read(i)[0]["GUID"] == GUID.hex()
+    ]
+    # The game gates slot n > 0 on SucceededStrategicCampaign[PackGUID][n-1].
+    # All six entries must be slot zero. Keep UB immediately after Climb.
+    order = [315, 316, 317, 318, 314, 319]
+    rows = [320, 321, 322, 323, scenario, 324]
+
+    def layout(db):
+        packs = [v["ref"] for v in db.read(313)[0]["StrategicMapPackList"]]
+        items = [[v["ref"] for v in db.read(p)[0].get("StrategicMapList", [])] for p in packs]
+        return packs, items
+
+    target = (order, [[i] for i in rows])
+    current = layout(a)
+    empty = a.read(314)[0]
+    if empty["PackGUID"] != "f083079f627b4f4d85997062cdc6fb72" or empty["CategoryIdBitField"] != 1:
+        raise ValueError("Unexpected campaign pack 314")
+    if current == target:
+        return member
+    if current not in (
+        ([314, 315, 316, 317, 318, 319], [[], [320], [321], [322], [323], [324]]),
+        ([314, 315, 316, 317, 318, 319], [[], [320], [321], [322], [323, scenario], [324]]),
+    ) or set(empty) != {"PackGUID", "CategoryIdBitField"}:
+        raise ValueError("Unknown campaign layout, refusing to replace an occupied pack")
+
+    def refs(ids):
+        return b.encode((17, [b.ref(i, a.cls(i)) for i in ids]))
+
+    # 314 has no serialized list. Copy the single-item structure from 315.
+    b.objects[314] = edit(b, 315, {
+        "PackGUID": integer(26) + bytes.fromhex(empty["PackGUID"]),
+        "StrategicMapList": refs([scenario]),
+    })
+    b.objects[318] = edit(b, 318, {"StrategicMapList": refs([323])})
+    b.objects[313] = edit(b, 313, {"StrategicMapPackList": refs(order)})
+    result = emit(b)
+    checked = editor(result)
+    db = checked.template
+    assert layout(db) == target and checked.topos == b.topos
+    assert db.read(314)[0] == dict(empty, StrategicMapList=[{"ref": scenario}])
+    assert db.read(318)[0] == dict(a.read(318)[0], StrategicMapList=[{"ref": 323}])
+    assert all(db.objects[i] == raw for i, raw in enumerate(a.objects) if i not in (313, 314, 318))
+    assert len({db.read(i)[0]["PackGUID"] for i in order}) == len(order)
+    return result
+
+
 def menu(member):
     b = editor(member)
     a = b.template
@@ -134,11 +186,9 @@ def menu(member):
     path = "GameData:/Assets/Videos/Campagne/ub.wmv"
     b.objects.append(edit(b, 344, {"VideoFile": b.encode(b.string(path, 28))}))
     b.topos.extend([new_id, new_id + 2])
-    refs = [b.ref(i, a.cls(323)) for i in [323, new_id]]
-    b.objects[318] = edit(b, 318, {"StrategicMapList": b.encode((17, refs))})
-    packed = emit(b)
+    packed = independent_campaign(emit(b))
     check = editor(packed).template
-    assert all(check.objects[i] == o for i, o in enumerate(a.objects) if i != 318)
+    assert all(check.objects[i] == o for i, o in enumerate(a.objects) if i not in (313, 314))
     packs = check.read(313)[0]["StrategicMapPackList"]
     items = [
         check.read(v["ref"])[0]

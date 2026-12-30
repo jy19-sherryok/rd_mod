@@ -24,6 +24,16 @@
 
 ### 未竟之事的战役选择页
 
+《未竟之事》仍排在《攀登纳罗达峰》下方，现已使用独立战役包，无需先通关其他战役。从 RD0563 升级后请新开一局。旧《未竟之事》存档可留在原目录，实测不在读档列表显示。新版第 0 回合已验证能够保存并从主菜单读回，详见[战役入口对照记录](../development/docs/CAMPAIGN_CHECK.md#修复与读档实测)。
+
+[完整构建](tools/business.py)和[增量同步](tools/sync_strategy.py)都会生成独立入口。若仅更新已经启用且部署记录完整的本机集成版，退出游戏后可分步运行以下命令。第一步只构建并比对归档，第二步备份、安装并同步清单，第三步只读检查。备份和安装记录保存在 `campaign/build/strategic-update/campaign-entry/`。工具不修改玩家档案或存档。
+
+```powershell
+python -B campaign/tools/campaign_entry.py build
+python -B campaign/tools/campaign_entry.py install
+python -B campaign/tools/campaign_entry.py verify
+```
+
 [封面编译器](tools/campaign_cover.py)从本机的 `events/封面.png`、`events/内部封面.png` 和四张通报配图生成列表横幅与两套静态预启动画面。已有双语封面的战役可用 `python campaign/tools/sync_strategy.py build` 重新生成，需安装支持 drawtext、WMV2 和 VP8 的 FFmpeg。标题、年份和旗帜随视频加载，正文由游戏从 `maps.dic` 读取。改正文时保留手动换行，中文连续长句会在右边界截断。
 
 战役插件启动时读取游戏文字语言，简中和繁中选用 `Briefing/SC.dat`，其他语言使用英文版。替换后重启游戏，在选择页和 Launch 前分别检查横幅、建筑轮廓、五行正文及四张小图。封面源图、字体和生成资源均留在本机。

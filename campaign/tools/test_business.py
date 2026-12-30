@@ -646,12 +646,36 @@ class CampaignTests(unittest.TestCase):
                 [{"ref": ids[veh]}],
             )
 
+    def test_independent_campaign(self):
+        base = ub.Edat(ub.BASE / "131544/NDF_Win.dat").get(ub.MENU)
+        menu = ub.menu(base)
+        original = ub.editor(base).template
+        built = ub.editor(menu)
+        a = built.template
+        scenario, = [r["ref"] for r in a.read(314)[0]["StrategicMapList"]]
+        self.assertEqual(a.read(scenario)[0]["GUID"], ub.GUID.hex())
+        self.assertEqual(a.objects[318], original.objects[318])
+        self.assertEqual(ub.independent_campaign(menu), menu)
+        # Recreate RD0563's two-entry pack, then migrate without any other changes.
+        built.objects[313] = original.objects[313]
+        built.objects[314] = original.objects[314]
+        refs = [built.ref(i, a.cls(i)) for i in (323, scenario)]
+        built.objects[318] = ub.edit(built, 318, {"StrategicMapList": built.encode((17, refs))})
+        self.assertEqual(ub.independent_campaign(ub.emit(built)), menu)
+        built.objects[314] = a.objects[314]
+        with self.assertRaises(ValueError):
+            ub.independent_campaign(ub.emit(built))
+
     def test_story_flags(self):
         import taipei as t
 
         arc = ub.Edat(ub.DIST / ub.TIER / "NDF_Win.dat")
         menu = ub.editor(arc.get(ub.MENU)).template
-        scenario = menu.read(318)[0]["StrategicMapList"][-1]["ref"]
+        packs = [p["ref"] for p in menu.read(313)[0]["StrategicMapPackList"]]
+        self.assertEqual(packs, [315, 316, 317, 318, 314, 319])
+        self.assertTrue(all(len(menu.read(p)[0]["StrategicMapList"]) == 1 for p in packs))
+        scenario = menu.read(314)[0]["StrategicMapList"][0]["ref"]
+        self.assertEqual(menu.read(scenario)[0]["GUID"], ub.GUID.hex())
         self.assertEqual(
             menu.read(scenario)[0]["MainCountryByAllegiance"],
             [[0, "4dc6010000000000"], [1, "93d4000000000000"]],
