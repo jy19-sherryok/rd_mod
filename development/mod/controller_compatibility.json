@@ -24,7 +24,8 @@
     "0.55.9-integrated-test",
     "0.56.0-integrated-test",
     "0.56.1-integrated-test",
-    "0.56.2-integrated-test"
+    "0.56.2-integrated-test",
+    "0.56.3-integrated-test"
   ],
   "originals": [
     {
@@ -169,6 +170,10 @@
     },
     {
       "path": "mods/unfinished_business/131547/NDF_Win.dat",
+      "sha256": "99c27beb326bd4c1722ddc9e993ff6daa4eeeb7d78b8c25c80792d6238f11b98"
+    },
+    {
+      "path": "mods/unfinished_business/131547/NDF_Win.dat",
       "sha256": "b1aa60b94627cd58902ba115a99d01d84c2fc8cf9b0a6fd9fc76910d4fe138f5"
     },
     {
@@ -226,6 +231,10 @@
     {
       "path": "mods/unfinished_business/131547/ZZ_4.dat",
       "sha256": "63a69955ad87bb1e84182f3538ddc1c16a5c2c5bbe4054a3ed4e636d2dc3862c"
+    },
+    {
+      "path": "mods/unfinished_business/131547/ZZ_4.dat",
+      "sha256": "d1c08204c6e4720aa3b195b258e6586ebd7525dfa7c5155828b7babf0494897e"
     },
     {
       "path": "mods/unfinished_business/131547/ZZ_Win.dat",
@@ -341,6 +350,10 @@
     },
     {
       "path": "mods/unfinished_business/ub_camera.wrgp.dll",
+      "sha256": "233e92a18052f22d1860b26e3dc148b67a0e6ea8e6c570b9b609cb60672a4062"
+    },
+    {
+      "path": "mods/unfinished_business/ub_camera.wrgp.dll",
       "sha256": "2d5072b84cea6ca9cf719fd7c09b027e25003609e982b79192aa7111360d5ae6"
     },
     {
@@ -386,6 +399,10 @@
     {
       "path": "mods/ztz85iia_model_probe/116084/130278/ZZ_1.dat",
       "sha256": "ffe3a2b7fa3b9b34f50796366f5f7d27230196822341b81f1a73b83a7ec6a75b"
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/116084/130278/ZZ_4.dat",
+      "sha256": "0f26dfceeb37215e87ead28d94ad45ca7cb4f65bb0ba05b877da1e73965b8cc4"
     },
     {
       "path": "mods/ztz85iia_model_probe/116084/130278/ZZ_4.dat",
@@ -537,6 +554,10 @@
     },
     {
       "path": "mods/ztz85iia_model_probe/131544/NDF_Win.dat",
+      "sha256": "b047111df928418c712f6cb2319733c4e9906cd5a397566123c07eb570d73cfc"
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/131544/NDF_Win.dat",
       "sha256": "ca46f4a4d911d127c95c594dd9cd6c9717da85fb9e7087f8086daaffea073500"
     },
     {
@@ -593,6 +614,10 @@
     },
     {
       "path": "mods/ztz85iia_model_probe/smoke_capture.wrgp.dll",
+      "sha256": "1935485e4ad7d5a7be30c59a56333df999b50a9484b53efc09ee1393c2d539c6"
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/smoke_capture.wrgp.dll",
       "sha256": "5ca1610babb28c0e206dd3c04f149d428d412d189ab936dda16cff07f1e8abf2"
     },
     {
@@ -645,6 +670,10 @@
     },
     {
       "path": "mods/ztz85iia_model_probe/special_category.wrgp.dll",
+      "sha256": "558c346e6ead6bd0571b47dd32bb9621cfee2fafeef8e01e6d1371c9c359dcf4"
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/special_category.wrgp.dll",
       "sha256": "9ffbd607b271456eb3a014d526ce0da937ff3d6d534a0723b8ad8983be54f7df"
     },
     {
@@ -674,6 +703,10 @@
     {
       "path": "mods/ztz85iia_model_probe/weapon_targets.json",
       "sha256": "68a40700152f4299136d598b456fa934163694c8c1c54e1cb584d5e1581c774e"
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/weapon_targets.json",
+      "sha256": "72cb84b980a094e2427ca0eb069a638575f9edca49e465cfa3d981c95bc03a68"
     },
     {
       "path": "mods/ztz85iia_model_probe/weapon_targets.json",

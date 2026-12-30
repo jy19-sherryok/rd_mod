@@ -11,20 +11,20 @@
 
 ```powershell
 $env:TEMP = $env:TMP = (Resolve-Path development/build/friend-package).Path
-python development/tools/controller/build_bundle.py --name RD0563 --version 0.56.3-integrated-test
+python development/tools/controller/build_bundle.py --name RD0564 --version 0.56.4-integrated-test
 ```
 
 ## 验收
 
-从 RD0562 发布后，以 RD0562 为后续升级回归基准。示例使用下一个本地构建号 RD0563。保留 RD0562 目录和完整 ZIP，固定核对 bundle.xml、files.sha256.json、更新脚本、游戏版本和资源路径。沿用已有插件和兵牌表时核对实际文件哈希。更早的历史文件身份和原版恢复数据仍保留。超过 2 GiB 的 ZIP 按 300 MiB 分卷，发布所有分卷、完整 ZIP 的 SHA-256、首装脚本和 .zip.index.json 索引。本地保留完整 ZIP 用于回归。
+从 RD0563 发布后，以 RD0563 为后续升级回归基准。示例使用下一个本地构建号 RD0564。保留 RD0563 目录和完整 ZIP，固定核对 bundle.xml、files.sha256.json、更新脚本、游戏版本和资源路径。沿用已有插件和兵牌表时核对实际文件哈希。更早的历史文件身份和原版恢复数据仍保留。超过 2 GiB 的 ZIP 按 300 MiB 分卷，发布所有分卷、完整 ZIP 的 SHA-256、首装脚本和 .zip.index.json 索引。本地保留完整 ZIP 用于回归。
 
-退出游戏。为每轮测试指定尚不存在的短路径，且位于 `development/build` 内。使用 RD0562 自带的更新脚本验证索引、分段下载、文件复用及全部文件哈希。正式控制器在独立副本中验证升级和恢复。测试新版本时省略 --upgrade-from 默认使用 RD0562，后续可再指定上一版。首装另行验证合卷和解压。
+退出游戏。为每轮测试指定尚不存在的短路径，且位于 `development/build` 内。使用 RD0563 自带的更新脚本验证索引、分段下载、文件复用及全部文件哈希。正式控制器在独立副本中验证升级和恢复。测试新版本时省略 --upgrade-from 默认使用 RD0563，后续可再指定上一版。首装另行验证合卷和解压。
 
 ```powershell
 python development/tools/controller/verify_bundle.py `
-  --fixture development/build/v563 `
-  --zip dist/RD0563.zip `
-  --upgrade-from development/build/friend-package/RD0562
+  --fixture development/build/v564 `
+  --zip dist/RD0564.zip `
+  --upgrade-from development/build/friend-package/RD0563
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File development/tools/controller/tests/UpdaterRegression.ps1
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File development/tools/controller/tests/CollectLogsRegression.ps1
 ```
@@ -35,4 +35,4 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File development/tools/contro
 
 ## 保留历史识别信息
 
-验收通过后，向 `development/mod/controller_compatibility.json` 追加本版版本号及 `release/bundle.xml` 中新增的路径与 SHA-256 组合。如根目录差分有变化，同时登记 `release/manifest.xml` 的新记录并在本地保留对应原版和修改版对象。相同路径可能有多个历史哈希，必须全部保留。常规验证以 RD0562 为基准。归档、游戏文件、测试目录及本机状态均不提交。
+验收通过后，向 `development/mod/controller_compatibility.json` 追加本版版本号及 `release/bundle.xml` 中新增的路径与 SHA-256 组合。如根目录差分有变化，同时登记 `release/manifest.xml` 的新记录并在本地保留对应原版和修改版对象。相同路径可能有多个历史哈希，必须全部保留。常规验证以 RD0563 为基准。归档、游戏文件、测试目录及本机状态均不提交。
