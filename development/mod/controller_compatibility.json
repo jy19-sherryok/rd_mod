@@ -23,7 +23,8 @@
     "0.55.8-integrated-test",
     "0.55.9-integrated-test",
     "0.56.0-integrated-test",
-    "0.56.1-integrated-test"
+    "0.56.1-integrated-test",
+    "0.56.2-integrated-test"
   ],
   "originals": [
     {
@@ -132,11 +133,19 @@
     },
     {
       "path": "mods/unfinished_business/131547/DataMap.dat",
+      "sha256": "af6df96366a0f15a70f4fbce180edf9bd0eee8f935d72a47bd25afe618825a5e"
+    },
+    {
+      "path": "mods/unfinished_business/131547/DataMap.dat",
       "sha256": "be67f249049645e5090b5a7843ee49a454a77d461e277f11e62f103d4bdef7f6"
     },
     {
       "path": "mods/unfinished_business/131547/DataMap.dat",
       "sha256": "e50664127bfd7b36d738212622238a5dc0becf5f43b5a8fc52ae7a6df3626103"
+    },
+    {
+      "path": "mods/unfinished_business/131547/NDF_Win.dat",
+      "sha256": "27128baa706acf66988055bb14767ba73537abcdc3c5c062579fda8166fdc60b"
     },
     {
       "path": "mods/unfinished_business/131547/NDF_Win.dat",

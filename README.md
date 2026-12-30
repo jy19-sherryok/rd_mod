@@ -1,29 +1,32 @@
 # 战争游戏：红龙 Mod 控制器
 
-## 最新分发包 RD0561 直接下载
+## 最新分发包 RD0562 直接下载
 
-**已装 RD0557 至 RD0560** 的玩家请先退出游戏，保留旧版解压目录和 `controller-data`，在原控制器中点击“查找更新”。自动更新会先校验文件，恢复原版并备份旧包。更新完成后请重新启用 Mod。
+**已装 RD0557 至 RD0561** 的玩家请先退出游戏，保留旧版解压目录和 `controller-data`，在原控制器中点击“查找更新”。自动更新会先校验文件，恢复原版并备份旧包。更新完成后请重新启用 Mod。
 
 | 当前版本 | 预计下载量 | 更新方式 |
 | --- | ---: | --- |
-| RD0560 | 244 MB | 按需下载，复用 51 个文件 |
+| RD0561 | 19.9 MB | 按需下载，复用 55 个文件 |
+| RD0560 | 260 MB | 按需下载，复用 50 个文件 |
 | RD0559 | 1.30 GB | 按需下载，复用 38 个文件 |
 | RD0558 | 1.30 GB | 按需下载，复用 37 个文件 |
 | RD0557 | 2.35 GB | 自动下载完整包 |
 
 估算按已解压且文件完整的旧包计算，文件缺失或损坏时会补下对应内容。按需更新需要网络支持分段下载。
 
-本版为《未竟之事》中缺少指挥军舰的中美港口转船部队和两栖部队补充护航，启用欧洲野牛前部两座 AK-630，调整专用反舰导弹对小型艇的选敌规则。建议保留旧档并新开战役，联机各方请使用同一版本。
+本版修复《未竟之事》海军、防空、空降兵牌在战前编制和参战名单中缺失的问题。42 个陆区按海陆混合编制参战，24 个纯海区保持原规则。战斗中增援舰艇仍需有效海上入口。
+
+**旧存档** 请先保留原档，读取进入战斗前的战略存档。已有伤亡和库存继续沿用。旧档结构已离线核对，游戏内读档和实际部署仍待实测。联机各方请使用同一版本。
 
 **首次安装请下载全部八个分卷**，保留原文件名，放在同一个空文件夹中。
 
-[分卷 001](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0561/RD0561.zip.001) · [分卷 002](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0561/RD0561.zip.002) · [分卷 003](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0561/RD0561.zip.003) · [分卷 004](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0561/RD0561.zip.004)
+[分卷 001](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0562/RD0562.zip.001) · [分卷 002](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0562/RD0562.zip.002) · [分卷 003](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0562/RD0562.zip.003) · [分卷 004](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0562/RD0562.zip.004)
 
-[分卷 005](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0561/RD0561.zip.005) · [分卷 006](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0561/RD0561.zip.006) · [分卷 007](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0561/RD0561.zip.007) · [分卷 008](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0561/RD0561.zip.008)
+[分卷 005](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0562/RD0562.zip.005) · [分卷 006](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0562/RD0562.zip.006) · [分卷 007](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0562/RD0562.zip.007) · [分卷 008](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0562/RD0562.zip.008)
 
-[下载首装脚本 RD0561-Install.cmd](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0561/RD0561-Install.cmd) · [完整 ZIP 的 SHA-256](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0561/RD0561.zip.sha256) · [发布说明](https://github.com/jy19-sherryok/rd_mod/releases/tag/RD0561)
+[下载首装脚本 RD0562-Install.cmd](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0562/RD0562-Install.cmd) · [完整 ZIP 的 SHA-256](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0562/RD0562.zip.sha256) · [发布说明](https://github.com/jy19-sherryok/rd_mod/releases/tag/RD0562)
 
-将首装脚本放在分卷旁双击运行，自动合并、校验并解压。也可以用 7-Zip 打开 `.001` 解压。进入 `RD0561` 文件夹，双击 `打开Mod控制器.cmd`。请勿混用不同版本的分卷。
+将首装脚本放在分卷旁双击运行，自动合并、校验并解压。也可以用 7-Zip 打开 `.001` 解压。进入 `RD0562` 文件夹，双击 `打开Mod控制器.cmd`。请勿混用不同版本的分卷。
 
 无需保留旧 ZIP，也无需手动下载 `.index.json` 或 GitHub 的源码包。参见[安装、玩家档案和更新说明](development/docs/FRIEND_TEST_PACKAGE.md)。
 
