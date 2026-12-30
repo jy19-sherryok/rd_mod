@@ -69,6 +69,9 @@ def group_defaults(group):
 
 def fill_defaults(doc):
     doc.setdefault("formationTemplates", [])
+    if doc.get("fixedNodes") == 2:
+        from fleet_policy import refresh_deck_notes
+        refresh_deck_notes(doc)
     for g in [*doc["groups"], *doc["formationTemplates"]]:
         g.setdefault("visionRange", None)
         g.setdefault("defaultVisibilityLevel", None)

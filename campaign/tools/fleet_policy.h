@@ -6,6 +6,14 @@ namespace ub::ops {
 using namespace grid;
 static_assert(sizeof(missions)/sizeof(Mission)==count && sizeof(mapAreas)/sizeof(Area)==zones);
 enum Place { EastSea, Strait, East, North, GuamSea, Guam, Okinawa, Iriomote, NorthIsland, SouthIsland, Orchid };
+inline bool takesOrdersFromPlugin(Mode mode) {
+    return mode!=Passive && mode!=HeloWing;
+}
+inline bool oldHelicopterHome(int form,int home) {
+    return form>=0 && form<count && home>=0 && home<count &&
+        pieces[form].kind==Helo && missions[form].mode==HeloWing &&
+        missions[form].leader==home && pieces[home].kind==Deck;
+}
 inline const SavedOrder* recoverOrder(int form,int slot,int size) {
     if(form<0 || slot<0 || slot>=size) return nullptr;
     for(const auto& order:savedOrders)

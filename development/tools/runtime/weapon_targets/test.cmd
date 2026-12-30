@@ -20,6 +20,10 @@ cl /nologo /W4 /WX /EHsc /std:c++17 /Od /RTC1 "%~dp0test_airdrop.cpp" /Fe:test_a
 if errorlevel 1 (popd & exit /b 1)
 test_airdrop.exe
 if errorlevel 1 (popd & exit /b 1)
+cl /nologo /W4 /WX /EHsc /std:c++17 /O2 "%~dp0test_sea_purchase.cpp" /Fe:test_sea_purchase.exe
+if errorlevel 1 (popd & exit /b 1)
+test_sea_purchase.exe
+if errorlevel 1 (popd & exit /b 1)
 cl /nologo /W4 /WX /EHsc /std:c++17 /Od /RTC1 "%~dp0test_policy.cpp" /Fe:test_policy.exe
 if errorlevel 1 (popd & exit /b 1)
 test_policy.exe

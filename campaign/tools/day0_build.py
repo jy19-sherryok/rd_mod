@@ -3,7 +3,7 @@ from collections import defaultdict
 from uuid import uuid5, NAMESPACE_URL
 import taipei as tp
 import business as ub
-from formation_build import unit_deck, appearance, STATS
+from formation_build import unit_deck, appearance, red_swim_cover, STATS
 from korea_guide import imports
 from swim_trial import identity
 from day0 import MENU_LIMIT, MENU_NAMES
@@ -99,6 +99,20 @@ def register_targets(member):
 
 def deck_tag(g):
     return tp.DECK_TAG + symbol(g)
+
+
+def wing_assignment(b, kind, tag):
+    """Keep the saved controller slot, but give rotorcraft no valid home."""
+    if kind == "air":
+        return dict(PawnAssignmentType=b.encode((17, [tag])))
+    assert kind == "helicopter"
+    # 131545: C32070 queues assignment on spawn. C2B787 also handles an
+    # explicitly empty tag set, returning the invalid home ID at C2B92E.
+    # Old saves carry the actual home separately (fleet_adapter.inl).
+    return dict(AssignmentOrderActive=b.encode((0, False)),
+                AutoAssignmentOnSpawn=b.encode((0, False)),
+                PawnAssignmentType=b.encode((17, [])),
+                AutoReturnToAssignmentCondition=ub.integer(2, 0))
 
 
 def pawn_guid(g,suffix=""):
@@ -303,19 +317,19 @@ def build(files, p, sectors):
             if g.get("carrier"):
                 home = groups[g["carrier"]]
                 assert kind in ("air","helicopter") and not suffix and g["zone"]==home["zone"]
-                # CN_URSS_AVIA38 uses a mobile appointment and assigns on spawn.
-                # Preserve helicopter movement and combat instead of replacing the pawn.
+                # Leave the producer, appointment and module order intact. Only
+                # fixed wings (including drones) use the carrier as a moving base.
                 carrier_air = mods(1842)
-                m["DynamicCampaignAppointment"] = carrier_air["DynamicCampaignAppointment"]
                 m["Assignment"] = clone(carrier_air["Assignment"],
-                    PawnAssignmentType=b.encode((17,[external(deck_tag(home))])))
+                    **wing_assignment(b, kind, external(deck_tag(home))))
                 if kind=="air":
+                    m["DynamicCampaignAppointment"] = carrier_air["DynamicCampaignAppointment"]
                     m["TypeUnit"] = carrier_air["TypeUnit"]
             m["TypeUnit"] = clone(m["TypeUnit"],**type_fields)
             if not suffix and g["appearance"]:
                 support = {"air":2377, "transportPlane":2377, "helicopter":2325, "fleet":4095}.get(kind,2023)
                 m["ApparenceModel"] = appearance(
-                    b,support,graph,g["appearance"],external,hexagon=kind=="swim",
+                    b,support,graph,g["appearance"],external,hexagon=red_swim_cover(g),
                     support_scale=1.55 if kind=="fleet" else 1.,
                     body_scale=relative_scale(kind,g["appearance"]["name"]),existing_exports=gfx)
             elif suffix=="_Ship" and side=="CHI":
@@ -475,10 +489,18 @@ def verify(files,p,sectors):
             home = groups[g["carrier"]]
             home_id = ex[symbol(home)]
             assigned = mod(base,"Assignment")
-            assert assigned["AutoAssignmentOnSpawn"] and assigned["AutoReturnToAssignmentCondition"]==3
-            tag, = assigned["PawnAssignmentType"]
-            assert refs[tag["import"]]==deck_tag(home) and deck_tag(home) in gfx
-            assert tag in mod(home_id,"TypeUnit")["TagSet"]
+            assert read(base)["DescriptorId"]==pawn_guid(g).hex()
+            assert base in {v["ref"] for v in mod(home_id,"DynamicCampaignProducerModule")["ProductiblePawnList"]}
+            assert deck_tag(home) in gfx
+            tag, = [t for t in mod(home_id,"TypeUnit")["TagSet"] if refs[t["import"]]==deck_tag(home)]
+            wing = g["category"]=="air"
+            assert g["category"] in ("air","helicopter")
+            assert assigned["AssignmentOrderActive"]==assigned["AutoAssignmentOnSpawn"]==wing
+            assert assigned["AutoReturnToAssignmentCondition"]==(3 if wing else 0)
+            assert assigned["PawnAssignmentType"]==([tag] if wing else [])
+            if not wing:
+                assert mod(base,"BattleGroupMouvementHandler")==mod(2312,"BattleGroupMouvementHandler")
+                assert mod(base,"BattleGroupOrderable")["CanMove"]
             assert any(refs[v["import"]]=="UnitTag_Air_Carrier" for v in mod(base,"TypeUnit")["TagSet"])
             assert all(mod(n,"DynamicCampaignAppointment")["AppointmentMobile"] for n in (base,home_id))
         if g.get("day0Airlift"):

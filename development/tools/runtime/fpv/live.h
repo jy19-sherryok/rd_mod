@@ -104,6 +104,7 @@ struct Flight {
     unsigned last_dive_log = ~0u;
     unsigned last_attack_log = ~0u;
     bool payload_committed = false;
+    CollisionReservation reservation{};
     std::vector<NativeImpact> impacts;
     rd::fpv::LaunchPhase ascent{data::launch_seconds};
     Float3 launch_origin{}, launch_position{};
@@ -191,6 +192,19 @@ inline bool kill(unsigned entity) {
     using Kill = void (__cdecl*)(const unsigned*,unsigned,const unsigned*);
     at<Kill>(0xAFE8C0)(&entity,0,&attacker);
     return true;
+}
+inline bool restore_collision_round(void* unit) {
+    if (stock_capacity(unit,0)!=1) return false;
+    void* wm=module(unit,0x19bf3a8);
+    using Get=unsigned (__thiscall*)(void*,unsigned);
+    if (!wm || at<Get>(0xDA3490)(wm,0)!=0) return false;
+    const unsigned cost=at<Get>(0xDA3570)(wm,0);
+    if (!cost) return false;
+    using Delta=void (__thiscall*)(void*,unsigned,float);
+    using Publish=void (__thiscall*)(void*);
+    at<Delta>(0xDAF890)(wm,0,static_cast<float>(cost));
+    at<Publish>(0xDAF8F0)(wm);
+    return stock(unit,0)==1;
 }
 inline bool publish_fuel(void* unit,double consumed_seconds,double duration) {
     void* fuel=module(unit,0x19b3dbc);
@@ -314,14 +328,16 @@ public:
         for (const auto& entry:flights_) {
             const auto& f=entry.second;
             if (f.terminating) continue;
-            const bool locked=f.ascent.active || f.suspended || f.returning || f.control.stop_requested;
+            const bool locked=f.ascent.active || f.suspended || f.returning || f.control.stop_requested || f.payload_committed;
             if (!locked && !f.control.radius)continue;
             UnitPose drone;
             if (!resolve_tracked(f.entity,drone) || drone.unit!=f.drone_identity) continue;
             if (!locked) {
                 Float3 goal{};
-                if (!f.control.outside(drone.position) &&
-                    (!target_position(attack_target(drone.unit),goal,drone.team) || !f.control.outside(goal)))continue;
+                const auto id=attack_target(drone.unit);
+                // No order yet: native acquisition must remain possible.
+                if (!f.control.outside(drone.position) && (id==~0u ||
+                    (target_position(id,goal,drone.team) && !f.control.outside(goal))))continue;
             }
             void* wm=module(drone.unit,0x19bf3a8);
             if (!wm || field<unsigned>(wm,0x24)>32) continue;
@@ -354,7 +370,11 @@ public:
                 target=f.target; goal=f.point_position; point=true; valid=true;
             }
             if (!valid || f.returning || f.impacts.size()>=8 || f.control.outside(goal) ||
-                f.control.outside(drone.position) || f.control.stop_requested) return;
+                f.control.outside(drone.position) || f.ascent.active || f.suspended) {
+                if(log_)log_("fpv: rejected payload drone=%08x target=%08x valid=%u outside=%u return=%u",
+                    entity,target,unsigned(valid),unsigned(valid && f.control.outside(goal)),unsigned(f.returning));
+                return;
+            }
             NativeImpact impact;
             impact.engine=engine;
             impact.acquired=goal;
@@ -562,8 +582,15 @@ public:
                     std::hypot(double(drone.position.x)-source.position.x,double(drone.position.y)-source.position.y)/kUnitsPerMetre);
             }
             if(f.control.stop_requested) {
-                f.cancel_attack();
-                stop_company(f.company);
+                // Edge clipping can coincide with a valid Fire Pos. Do not
+                // discard that impact merely because the old velocity pointed out.
+                Float3 goal{};
+                const bool acquired=f.point_target ? (goal=f.point_position,true) :
+                    target_position(f.target,goal,drone.team);
+                if (outside || !(f.payload_committed || f.diving) || !acquired || f.control.outside(goal)) {
+                    f.cancel_attack();
+                    stop_company(f.company);
+                }
                 f.control.stop_requested=false;
             }
             const bool paused=panic;
@@ -590,6 +617,12 @@ public:
                 f.fuel_seconds += elapsed*0.2*((f.returning || moving(drone.unit) || (!paused && (f.diving || f.ascent.active))) ? 1.0 : 0.5);
                 f.previous=drone.position; f.last_tick=tick;
                 const bool light=light_drone(drone);
+                if (f.reservation.released(tick,stock(drone.unit,0),f.diving || f.payload_committed ||
+                        !f.impacts.empty() || f.contact_tick!=~0u)) {
+                    const bool restored=restore_collision_round(drone.unit);
+                    if(log_)log_("fpv: cancelled payload drone=%08x tick=%u restored=%u",
+                        f.entity,tick,unsigned(restored));
+                }
                 publish_fuel(drone.unit,f.fuel_seconds,endurance(light));
                 // Native simulation ticks are 200 ms; wall time would incorrectly
                 // consume endurance while the match is paused.
@@ -667,12 +700,18 @@ public:
                 bool valid=target_position(target,goal,drone.team,&point);
                 // The stock Shoot order destroys its fake target when firing.
                 // Retain the already acquired point through the terminal dive.
-                if (!valid && f.point_target && (f.payload_committed || f.diving)) {
+                if (f.point_target && (f.payload_committed || (!valid && f.diving && target==f.target))) {
                     target=f.target; goal=f.point_position; point=true; valid=true;
                 }
                 if (valid && f.control.outside(goal)) {
                     // No terminal motion or deferred hit against an out-of-circle
                     // goal. A normal approach can still fly up to the boundary.
+                    if (log_ && (f.last_attack_log==~0u || tick-f.last_attack_log>=10)) {
+                        f.last_attack_log=tick;
+                        log_("fpv: target beyond control drone=%08x target=%08x point=%u distance_m=%.2f stock=%u",
+                            f.entity,target,unsigned(point),std::hypot(double(goal.x)-source.position.x,
+                            double(goal.y)-source.position.y)/kUnitsPerMetre,stock(drone.unit,0));
+                    }
                     if(f.diving || f.payload_committed)stop_company(f.company);
                     f.cancel_attack();
                     valid=false;

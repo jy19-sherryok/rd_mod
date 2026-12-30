@@ -4,8 +4,10 @@
 #include <windows.h>
 #include <cstring>
 #include "camera_bounds.h"
+#include "ai_deploy.h"
 #include "stage_policy.h"
 #include "spatial_nodes.h"
+#include "loss_policy.h"
 #include "fleet_policy.h"
 #include "swim_policy.h"
 #include "wrg_patcher.h"
@@ -61,6 +63,7 @@ unsigned char *active=nullptr, *source=nullptr;
 bool holdOrder(const unsigned*);
 int pieceFor(const unsigned*);
 #include "swim_adapter.inl"
+#include "ai_deploy.inl"
 // Work only with visual targets. No game object survives a sample pass.
 using Pair=ub::Pair;
 namespace grid=ub::grid;
@@ -76,6 +79,7 @@ int pieceIndex(swim::Ptr handler) {
     return pieceFor(reinterpret_cast<swim::Id>(handler+8));
 }
 #include "unity_adapter.inl"
+#include "loss_adapter.inl"
 #ifdef UB_FLEET
 #include "fleet_adapter.inl"
 #include "air_contact.inl"
@@ -135,6 +139,10 @@ Pair* __fastcall counterTarget(swim::Ptr handler,void*,Pair* out) {
     if(state!=1 && state!=3 && query!=Query::Overlay) return result;
     int i=pieceIndex(handler);
     if(i<0) return result;
+#ifdef UB_FLEET
+    if constexpr(query==Query::Move)
+        orders::releaseOldDeck(i,reinterpret_cast<swim::Id>(handler+8));
+#endif
     auto& seat=layout.seats[i];
     bool same=grid::dist(seat.native,*result)<16;
     if constexpr(query!=Query::Overlay) {
@@ -359,7 +367,9 @@ void event(WrgEvent ev,const void*,void*) {
     }
     installSwim();
     installRoster();
+    casualties::install();
     installCounterPose();
+    ai_deploy::install();
     api->log("UB camera adapter loaded");
 }
 }

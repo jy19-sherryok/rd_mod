@@ -15,6 +15,26 @@ constexpr double cruise_speed(bool light) { return light ? 150.0 : 200.0; }
 constexpr double endurance(bool light) { return 360000.0/cruise_speed(light); }
 constexpr unsigned impact_side(bool top_attack,unsigned side) { return top_attack ? 4u : side; }
 
+// The collision round is a reservation until the carrier reaches contact.
+// Wait across native callback ordering, and only restore an observed 1 -> 0
+// transition on a live, idle single-use carrier. Never restock the operator.
+struct CollisionReservation {
+    bool seen_loaded=false;
+    unsigned empty_since=~0u;
+    bool released(unsigned tick,unsigned count,bool in_use) {
+        if (count || in_use) {
+            if (count) seen_loaded=count==1;
+            empty_since=~0u;
+            return false;
+        }
+        if (!seen_loaded) return false;
+        if (empty_since==~0u) empty_since=tick;
+        if (tick-empty_since<3u) return false;
+        seen_loaded=false;
+        return true;
+    }
+};
+
 // A deferred direct hit stores world coordinates from acquisition. Keep the
 // sweep at the same offset from the moving victim. Never re-roll a miss or
 // translate a Fire Position, a different target or an intercepted shot.

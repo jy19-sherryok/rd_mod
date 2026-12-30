@@ -1,9 +1,86 @@
 #include "camera_bounds.h"
+#include "ai_deploy.h"
 #include <cassert>
 #include "swim_policy.h"
 #include "stage_policy.h"
 #include "fleet_policy.h"
 #include "spatial_nodes.h"
+#include "loss_policy.h"
+static void testCasualtySlots() {
+    using namespace ub::loss;
+    Record r[]={{2994,3,100,0,{0,none},200,{0,none},0,{0,none}},
+                {2995,3,100,0,{0,none},200,{0,none},0,{0,none}},
+                {3531,2,100,0,{0,none},201,{0,none},0,{0,none}},
+                {3004,1,101,0,{0,none},0,{0,none},0,{0,none}}};
+    Deck d{r,4};
+    Key first{100,200,0,3};
+    assert(d.available(0,101,{101,0,0,1}).row==r+3); // ID zero is valid.
+    assert(!d.available(1,100,{100,201,0,3}).row); // wrong experience
+    assert(!d.available(1,100,{100,200,4,3}).row); // wrong outer
+    assert(!d.available(1,100,{100,0,0,3}).row); // missing carrier
+    assert(!d.available(1,300,first).row && !d.available(none,100,first).row);
+    assert(!Deck{}.available(1,100,first).row);
+    assert(d.available(5,200,first).role==1);
+    r[0].ride={1,5};
+    assert(d.available(6,200,first).row==r+1);
+    assert(!d.available(5,200,first).row);
+    assert(d.available(7,100,first).row==r);
+    r[0].rider={2,none};
+    assert(d.available(7,100,first).row==r+1);
+    r[1].rider={1,7};
+    assert(!d.available(8,100,first).row);
+    assert(d.available(8,100,{100,201,0,2}).row==r+2);
+    for(const auto& pair:rd::naval::deck_pairs) {
+        auto is=[&](unsigned descriptor,const rd::naval::data::Guid& guid){
+            return (descriptor==100 && guid==pair.main) || (descriptor==200 && guid==pair.option)
+                || (descriptor==300 && guid==pair.heli) || (descriptor==400 && guid==pair.ship);
+        };
+        Key actual{300,400,0,3};
+        r[0].rider={0,none};
+        auto hull=d.naval(9,400,actual,is),air=d.naval(10,300,actual,is);
+        assert(hull.row==r && hull.role==0 && air.row==r+1 && air.role==1);
+        assert(!d.naval(11,400,{300,400,0,1},is).row);
+        assert(!d.naval(11,400,{400,300,0,3},is).row);
+        assert(!d.naval(11,400,{400,0,0,3},is).row);
+    }
+    auto zubr=[](unsigned dsc,const rd::naval::data::Guid& guid) {
+        return (dsc==101 && guid==rd::naval::data::zubr_main) ||
+               (dsc==405 && guid==rd::naval::data::zubr_ship);
+    };
+    assert(d.naval(0,405,{405,0,0,1},zubr).row==r+3);
+    assert(!d.naval(1,405,{405,0,0,2},zubr).row);
+}
+static void testIslandDeployment() {
+    using namespace ub::deployment;
+    const Routes sea={{},0,1}, both={{},1,1}, land={{},1,0};
+    Zone zones[4]{};
+    for (int i=0;i<4;++i) {
+        zones[i].id=i;
+        zones[i].seaEntry=i<2;
+        zones[i].terrain=i<2 ? 2u : 1u;
+    }
+    const int attack[]={0,1}, defend[]={2};
+    Sectors assigned[]={{2,0,attack,2},{1,0,defend,1}};
+    auto start=[&](unsigned player,const Routes& r,bool campaign=true,unsigned phase=1) {
+        return eligible(&r,campaign,phase,player,assigned,2,zones,4);
+    };
+    assert(start(1,sea)==2 && start(0,sea)==-1 && start(2,sea)==-1);
+    assert(start(1,sea,false)==-1 && start(1,sea,true,2)==-1);
+    assert(start(1,land)==-1 && start(1,both)==-1);
+    zones[2].seaEntry=1;
+    assert(start(1,sea)==-1);
+    zones[2].seaEntry=0;
+    for (unsigned kind : {0u,2u,3u}) {
+        zones[2].terrain=kind;
+        assert(start(1,sea)==-1);
+    }
+    zones[2].terrain=1;
+    assigned[1].count=0;
+    assert(start(1,sea)==-1);
+    assigned[1].count=2;
+    assert(start(1,sea)==-1);
+    assert(sea.land==0 && sea.sea==1);
+}
 static void testSpatialNodes() {
     ub::SpatialNodes<3> pool;
     auto a=pool.take(),b=pool.take();
@@ -22,6 +99,16 @@ static void testSpatialNodes() {
 #ifdef UB_FLEET
 static void testOrders() {
     using namespace ub::ops;
+    assert(!takesOrdersFromPlugin(Passive) && !takesOrdersFromPlugin(HeloWing));
+    assert(takesOrdersFromPlugin(DeckWing) && takesOrdersFromPlugin(Ford));
+    assert(!oldHelicopterHome(-1,0) && !oldHelicopterHome(count,0));
+    for(int i=0;i<count;++i) {
+        int h=missions[i].leader;
+        assert(oldHelicopterHome(i,h)==(missions[i].mode==HeloWing));
+        assert(!oldHelicopterHome(i,-1) && !oldHelicopterHome(i,count));
+        if(missions[i].mode==HeloWing)
+            for(int j=0;j<count;++j) if(j!=h) assert(!oldHelicopterHome(i,j));
+    }
     for(const auto& o:savedOrders) {
         if(o.form<0) continue;
         assert(o.form<count && ((o.zone>=0)!=(o.leader>=0)));
@@ -228,7 +315,9 @@ static void testGrid() {
 }
 
 int main() {
+    testIslandDeployment();
     testSpatialNodes();
+    testCasualtySlots();
     testGrid();
 #ifdef UB_FLEET
     testOrders();

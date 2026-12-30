@@ -55,6 +55,48 @@ class StageTests(unittest.TestCase):
         forms=[(leader,"",""),(leader,"_Ship",""),(follower,"","")]
         self.assertEqual(list(saved_orders(forms,{"z":5})),[(2,0,3,-1,1),(2,1,3,-1,0),(2,2,3,5,-1)])
 
+    def test_carrier_production_and_assignment(self):
+        if self.p.get("fixedNodes")!=2:
+            self.skipTest("Requires fixed nodes")
+        from fleet_policy import ROTOR, refresh_deck_notes
+        from taipei import symbols
+        from copy import deepcopy
+        ndf=ub.Edat(ub.DIST/ub.TIER/"NDF_Win.dat")
+        raw=korea_guide.entry(ndf,r"campdyn_ub\ndfscripting.ndfbin")
+        a=ub.editor(raw).template
+        ids=symbols(raw,"EXPR")
+        def module(i,k):
+            return a.read(dict(a.read(i)[0]["Modules"])[k]["ref"])[0]
+        gs={g["id"]:g for g in self.g}
+        deck=[g for g in self.g if g.get("carrier")]
+        self.assertEqual(Counter(g["category"] for g in deck),{"air":44,"helicopter":16})
+        self.assertEqual(len({g["carrier"] for g in deck}),14)
+        offers={o["group"]:o for o in self.p["shop"]}
+        helo=[g for g in deck if g["category"]=="helicopter"]
+        self.assertEqual(sum(g["id"] in offers for g in helo),8)
+        self.assertEqual({g["origin"] for g in helo if g["carrier"]=="d0-CN-LHD75"},
+                         {"CN-LHA75-AT","CN-LHA75-TR"})
+        self.assertEqual(gs["d0-CN-U3"]["carrier"],"d0-CN-LHD75")
+        self.assertEqual(gs["d0-CN-U3"]["category"],"air")
+        for g in deck:
+            pawn=ids[day0_build.symbol(g)]
+            home=ids[day0_build.symbol(gs[g["carrier"]])]
+            listing=module(home,"DynamicCampaignProducerModule")["ProductiblePawnList"]
+            self.assertIn(pawn,{v["ref"] for v in listing})
+            assigned=module(pawn,"Assignment")
+            wing=g["category"]=="air"
+            self.assertEqual((assigned["AutoAssignmentOnSpawn"], assigned["AssignmentOrderActive"],
+                              assigned["AutoReturnToAssignmentCondition"],len(assigned["PawnAssignmentType"])),
+                             (True,True,3,1) if wing else (False,False,0,0))
+            if not wing:
+                self.assertIn(ROTOR,g["scriptOrder"])
+                self.assertFalse(any(t["kind"]=="follow" for t in g["ai"]["targets"]))
+                if g["id"] in offers:
+                    self.assertEqual(offers[g["id"]]["zones"],[])
+        previous=deepcopy(self.p)
+        refresh_deck_notes(previous)
+        self.assertEqual(previous,self.p)
+
     def test_airlift_initiative(self):
         groups=[g for g in self.g if g.get("day0Airlift")]
         self.assertEqual(len(groups),44)

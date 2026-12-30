@@ -49,6 +49,7 @@
 #include "../weapon_targets/spatial_native.h"
 #include "../weapon_targets/panel.h"
 #include "../weapon_targets/naval.h"
+#include "../weapon_targets/sea_purchase.h"
 #include "../weapon_targets/landing.h"
 #include "../weapon_targets/zubr.h"
 #include "../weapon_targets/water_speed.h"
@@ -1109,7 +1110,7 @@ void commit_action(const rd::salvo::Selection* selection,const rd::mp::Action& a
         case Op::Add:case Op::Undo:ok=rd::airdrop::edit_manifest(p.team,a);break;
         case Op::Board:ok=rd::landing::board(p,a.serial);break;
         case Op::Deck:
-            ok=rd::zubr::start(p)||decks.unload_single(p);
+            ok=rd::zubr::ships.count(p.entity)?rd::zubr::start(p):decks.unload_single(p);
             break;
         case Op::Release:{
             rd::landing::start(p);
@@ -1650,7 +1651,8 @@ void refresh(void* root) {
         if(deck_button){
             set_action_help(deck_button,"UNLOAD  ",zubr?"Unload amphibians here and take other passengers to shore.":"Stop and launch the helicopter on deck.");
             set_label(deck_button,"UNLOAD  ");
-            at<void (__thiscall*)(void*,unsigned)>(0x1169360)(static_cast<unsigned char*>(deck_button)+8,1);
+            const bool enabled=!zubr||rd::zubr::can_unload(selected_aircraft->second);
+            at<void (__thiscall*)(void*,unsigned)>(0x1169360)(static_cast<unsigned char*>(deck_button)+8,enabled?1u:0u);
         }
     }
     if(salvo_button && (std::find(buttons,buttons+count,salvo_button)==buttons+count ||
@@ -1856,7 +1858,12 @@ void __fastcall click(void* self, void*, void* button, unsigned action) {
 #ifdef RD_WEAPON_TARGETS
     if(action==kDeckLaunch){
         std::lock_guard<std::recursive_mutex> guard(state_lock);
-        enqueue(selected(static_cast<std::uint8_t*>(self)-0xb0),kDeckLaunch);return;
+        const auto ids=selected(static_cast<std::uint8_t*>(self)-0xb0);
+        if(ids.size()!=1)return;
+        const auto it=rd::airdrop::published.find(ids.front());
+        if(it==rd::airdrop::published.end())return;
+        if(rd::zubr::ships.count(it->second) && !rd::zubr::can_unload(it->second))return;
+        enqueue(ids,kDeckLaunch);return;
     }
     if(action==kRelease){
         std::lock_guard<std::recursive_mutex> guard(state_lock);
@@ -2035,6 +2042,7 @@ int install() {
         std::vector<std::uint8_t> actual(expected.size());
         return read(reinterpret_cast<void*>(address),actual.data(),actual.size()) && actual==expected;
     };
+    if(!rd::sea_purchase::collect(water_context,call)) return WRG_ERR_VERSION;
     if(!water_context(0xae528f,{0x8b,0xce,0xe8,0xfa,0xb3,0x01,0x00}) ||
        !water_context(0xae534d,{0x8b,0x45,0xe8,0x8b,0x4d,0xe0,0x8b,0x40,0x04,0xff,0x70,0x1c}) ||
        !water_context(0xae535e,{0xd9,0x5d,0xe0}) ||

@@ -4,12 +4,25 @@ import re
 
 ORDERS = {
     "US-CSG5": ("Washington", "红方首次控制台湾本岛任一区后前往东海。"),
-    "US-CVN79": ("Ford", "携全载荷追踪最近的中国航母或两栖攻击舰，无目标前往 STRAIT 1C。"),
+    "US-CVN79": ("Ford", "携舰载固定翼追踪最近的中国航母或两栖攻击舰，无目标前往 STRAIT 1C。"),
     "US-LHA6": ("America", "靠拢两格内最近的友军船团，否则前往 TAIWAN EAST。"),
     "US-LHD1": ("Wasp", "关岛方向出场前往 TAIWAN EAST，其余出场点前往 TAIWAN NORTH。"),
 }
 FREE = "争夺区友军优先，其次允许转场至蓝控且有友军的西表或巴丹机场，最后护航非争夺区友军。"
 RANK = "直飞可达的同档目标优先陆战一师、第一装甲师、其他。"
+ROTOR = "保留母舰编制和原有出场方式，直升机独立移动，不自动随舰。"
+
+
+def refresh_deck_notes(p):
+    """Upgrade generated notes on editor load, preserving player-written orders."""
+    for g in p["groups"]:
+        old = g.get("scriptOrder", "")
+        prior, sep, action = old.partition("【行动】")
+        if g.get("carrier") and g["category"] == "helicopter":
+            if not sep or action == "留驻母舰，随本体移动。":
+                g["scriptOrder"] = prior + "【行动】" + ROTOR
+        elif g.get("origin") == "US-CVN79" and action.startswith("携全载荷"):
+            g["scriptOrder"] = prior + sep + action.replace("携全载荷", "携舰载固定翼", 1)
 
 
 def traits(g):
@@ -21,6 +34,7 @@ def traits(g):
 
 
 def describe(p):
+    refresh_deck_notes(p)
     for g in p["groups"]:
         if g["side"] != "blue":
             continue
@@ -33,8 +47,6 @@ def describe(p):
                 note = "母舰遇敌优先回防，其次支援争夺中的冲绳。自由护航选距红军最近的友军，驻舰不转场。"
                 if traits(g)[0]:
                     note += RANK
-            else:
-                note = "留驻母舰，随本体移动。"
         elif g["category"] == "air":
             fighter, bomber, extra = traits(g)
             note = "先保卫本场，同档支援最远友军。"
@@ -91,14 +103,14 @@ def emit(plan, forms, sectors):
     lines += ["};","static constexpr Mission missions[]={"]
     for g,suffix,kind in forms:
         key = g["origin"]
-        mode = "Passive"
+        # HeloWing records the original deck for old-save recovery on both
+        # sides. Its movement is left to the player or the native AI.
+        mode = "HeloWing" if kind == "helicopter" and g.get("carrier") else "Passive"
         if g["side"] == "blue":
             if key in ORDERS:
                 mode = ORDERS[key][0]
             elif kind == "air":
                 mode = "DeckWing" if g.get("carrier") else "Wing"
-            elif g.get("carrier"):
-                mode = "HeloWing"
         rank = 2 if key.startswith("US-MD1-") else int(key.startswith("US-AD1-"))
         hull = bool(g.get("strategicHull")) and key.startswith(("CN-CV","CN-LHD"))
         convoy = suffix == "_Ship" or kind == "swim" or key in ("TW-LPD","JP-AM1")

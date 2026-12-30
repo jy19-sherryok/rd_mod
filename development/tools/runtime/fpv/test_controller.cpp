@@ -11,6 +11,14 @@
 using namespace rd::fpv;
 namespace {
 void test_contact() {
+    CollisionReservation r;
+    assert(!r.released(1,0,false) && !r.released(9,0,false));
+    assert(!r.released(10,1,false) && !r.released(11,0,false));
+    assert(!r.released(12,0,true) && !r.released(30,0,true));
+    assert(!r.released(31,0,false) && !r.released(33,0,false));
+    assert(r.released(34,0,false) && !r.released(45,0,false));
+    assert(!r.released(47,1,false) && !r.released(48,0,false));
+    assert(!r.released(49,1,false) && !r.released(53,1,false));
     struct P {float x,y,z;};
     std::array<std::uint8_t,0x68> shot{};
     shot[4]=91;

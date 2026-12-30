@@ -34,6 +34,9 @@ int main(){
     assert(shared.take_ready(true).size()==1 && shared.sold(20,2)==1);
     assert(!shared.add({20,~0u,2,0,55,Bay::Landing},1,200));
     static_assert(can_park(2,false)&&!can_park(3,false)&&can_park(3,true)&&!can_park(4,true));
+    static_assert(!unload_enabled(0,false,false) && unload_enabled(0,true,false));
+    static_assert(unload_enabled(3,true,false) && unload_enabled(1,false,false));
+    static_assert(!unload_enabled(1,false,true) && !unload_enabled(0,true,true));
     for(unsigned mask=0;mask<16;++mask){
         unsigned left=0,wet=0;
         for(unsigned n=0;n<4;++n){

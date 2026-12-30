@@ -42,6 +42,9 @@ inline float spread_angle(unsigned id,unsigned freed,unsigned attempt){
 // One native boarding slot and three temporarily parked riders. A nested
 // infantry squad remains on its IFV and has no slot of its own here.
 constexpr unsigned zubr_capacity=4;
+inline constexpr bool unload_enabled(unsigned parked,bool public_slot,bool approaching){
+    return !approaching && (parked!=0 || public_slot);
+}
 inline constexpr bool can_park(unsigned parked,bool opening){
     return parked<(opening?zubr_capacity:zubr_capacity-1);
 }

@@ -1,8 +1,26 @@
-// Single-player UB, 131545. Only act on a blue computer order queue with a red local player.
+// Single-player UB, 131545. Issue orders only on the blue computer queue.
 namespace orders {
 using namespace ub::ops;
 using swim::Ptr;
 using swim::Id;
+// The three Assignment readers (C31250/C31450/C31560) restore the previous
+// home even with AutoAssignmentOnSpawn disabled. Clear only the obsolete
+// link on the simulation thread. A new campaign starts with no such link.
+void releaseOldDeck(int i,Id id) {
+    if(!active || !unitySector[0] || missions[i].mode!=HeloWing || *id==~0u) return;
+    auto a=swim::controller(id,0x20);
+    if(!a || field<unsigned>(a,0)!=0x19b06c4 || field<unsigned>(a,8)!=*id) return;
+    unsigned home=field<unsigned>(a,0x14);
+    if(home==~0u) return;
+    auto module=field<Ptr>(a,4);
+    if(!module || module[0x18] || module[0x19] || field<unsigned>(module,0x24)) return;
+    int parent=pieceFor(&home);
+    if(!oldHelicopterHome(i,parent)) return;
+    // C27630 initializes these flags, C2EA81 processes the pending spawn.
+    a[0x10]=a[0x11]=a[0x12]=0;
+    reinterpret_cast<void(__thiscall*)(Ptr)>(0xafed90)(a+0x14);
+    api->log("UB released legacy helicopter %x form %d deck %x form %d",*id,i,home,parent);
+}
 // Old saves have nulls where anonymous TBattleGroupTargetDescriptors used
 // to be. Identify the owning controller by the address of the missing slot.
 // Never insert synthetic objects into the game's persistent reference lists.
@@ -180,7 +198,7 @@ struct State : SectorIndex {
             auto& m=missions[i];
             if(!t.blue) continue;
             rest[i].wait(m.rest,t.position,day);
-            if(m.mode==Passive || m.mode==HeloWing) continue;
+            if(!takesOrdersFromPlugin(m.mode)) continue;
             if(m.mode==Wasp && !waspSeen) {
                 guam=t.position==landmarks[GuamSea] || t.position==landmarks[Guam];
                 waspSeen=true;
@@ -320,7 +338,7 @@ void __fastcall execute(Ptr queue,void*,Id pawn,Id target,Ptr action) {
             auto type=field<unsigned>(action,8);
             bool move=type==field<unsigned>(types,0x90);
             bool assign=type==field<unsigned>(types,0xac);
-            if((move || assign) && missions[i].mode!=Passive) return;
+            if((move || assign) && takesOrdersFromPlugin(missions[i].mode)) return;
             if((move || type==field<unsigned>(types,0xb0)) && resting(i,pawn)) return;
         }
     }

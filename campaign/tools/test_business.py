@@ -333,6 +333,26 @@ class CampaignTests(unittest.TestCase):
             "ControllerName": "BattleGroupVisionController", "VisionRange": 2, "DefaultVisibilityLevel": 2,
         })
 
+    def assert_swim_base(self, group, script, mesh_imports, model):
+        import swim_trial
+        import taipei as tp
+
+        def read(link):
+            return script.read(link["ref"])[0]
+
+        base = read(read(model["Depiction"])["DepictionTemplate"])
+        self.assertEqual(script.cls(base["Selector"]["ref"]), "TDepictionStrategicPawnSelector")
+        choices = {read(d)["SelectorId"]: mesh_imports[read(d)["MeshDescriptor"]["import"]]
+                   for d in base["DepictionAlternatives"]}
+        self.assertEqual(choices["Otan"], "Pion_DynCamp_HQ_Otan")
+        self.assertEqual(choices["Pact"], "Pion_DynCamp_HQ_Pact")
+        _, *covers = base["SubDepictions"]
+        self.assertEqual(len(covers), int(group["side"] == "red"), group["id"])
+        for c in covers:
+            views = read(read(c)["Depiction"])["DepictionAlternatives"]
+            self.assertEqual({mesh_imports[read(v)["MeshDescriptor"]["import"]] for v in views},
+                             {tp.mesh_alias(swim_trial.HEX)})
+
     def test_counters(self):
         from campaign_catalog import inherited_rosters
         from formation_build import STATS, starts
@@ -367,6 +387,12 @@ class CampaignTests(unittest.TestCase):
             expected = {private_ids[day0_build.entry(g)]:g for g in self.plan["groups"] if g["arrival"]=="start"}
             day0_build.verify({tp.GFX:raw, key:arc.get(key),
                                r"\ndfscripting.ndfbin":entry(arc,r"campdyn_ub\ndfscripting.ndfbin")},self.plan,sectors)
+            for group in self.plan["groups"]:
+                if group["category"] == "swim" and group.get("appearance"):
+                    pawn = script.read(descriptors[day0_build.symbol(group)])[0]
+                    self.assertEqual(pawn["DescriptorId"], day0_build.pawn_guid(group).hex())
+                    model = dict(pawn["Modules"])["ApparenceModel"]
+                    self.assert_swim_base(group, script, mesh_imports, script.read(model["ref"])[0])
         else:
             expected = {i if i is not None else private_ids[swim_trial.key_for(g)]: g
                         for i, g in starts(self.plan)}
@@ -474,6 +500,8 @@ class CampaignTests(unittest.TestCase):
             key = key_for(g)
             self.assertEqual(starts.count(key), 1)
             pawn = modules(key)
+            if g["category"] == "swim":
+                self.assert_swim_base(g, script, imports(script), pawn["ApparenceModel"])
             self.assertEqual(pawn["BattleGroupMouvementHandler"]["MovementType"], movement[g["category"]])
             transform = "DynamicCampaignTransformableModule"
             if g in convoys:

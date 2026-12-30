@@ -19,11 +19,17 @@ struct Passenger {
 struct Craft {
     void* hull=nullptr;
     std::vector<Passenger> hold;
-    bool seen=false,approach=false;
+    bool seen=false,approach=false,public_slot=false;
     Float3 beach{};
     unsigned started=0;
 };
 inline std::map<unsigned,Craft> ships;
+// Read under state_lock from the HUD. Never resolve a simulation pointer here.
+inline bool can_unload(unsigned id){
+    auto it=ships.find(id);
+    return it!=ships.end() && landing::unload_enabled(
+        unsigned(it->second.hold.size()),it->second.public_slot,it->second.approach);
+}
 inline thread_local unsigned releasing=~0u;
 inline thread_local Float3 point{};
 inline unsigned last=~0u;
@@ -152,7 +158,9 @@ inline bool start(const UnitPose& p){
     auto i=ships.find(p.entity);
     if(i==ships.end()||i->second.hull!=p.unit)return false;
     auto& c=i->second;
+    if(c.approach)return false;
     park(p,c,true);
+    c.public_slot=rider(p.unit)!=~0u;
     if(c.hold.empty()||rider(p.unit)!=~0u)return false;
     discharge(p,c,true);
     c.approach=std::any_of(c.hold.begin(),c.hold.end(),[](auto x){return !x.swims;})&&shore(p,c);
@@ -183,6 +191,7 @@ inline void pump(unsigned tick){
         c.seen=true;
         c.hold.erase(std::remove_if(c.hold.begin(),c.hold.end(),[&](auto x){return !aboard(id,x);}),c.hold.end());
         park(p,c);
+        c.public_slot=rider(p.unit)!=~0u;
         if(!c.approach)continue;
         if(tick-c.started>1800u){c.approach=false;continue;}
         if(distance(p.position,c.beach)<=11440.f&&airdrop::surface_at(c.beach)!=2){

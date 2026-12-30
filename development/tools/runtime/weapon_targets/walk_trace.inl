@@ -67,12 +67,29 @@ void note(const rd::salvo::Selection& list,const rd::mp::Wire& wire,
     }
 }
 void observe(unsigned tick,unsigned id,void* unit,const void* desc,const void* damage,Float3 pos){
-    if(!sequence || (tick&1u))return;
+    if(tick&1u)return;
+    // VTOL ISR and CH-802 use the fixed-wing controller. Sample from the
+    // simulation census even when the current order has already been cleared.
+    const unsigned prefix=field<unsigned>(desc,0xc);
+    const bool scout=prefix==0xd0b0256f || prefix==0xee2297fe;
+    if(!sequence && !scout)return;
     const auto company=rd::fpv::native::company_id(unit);
     const Move* cmd=nullptr;
     for(const auto& m:orders){
         if(!m.serial || tick-m.tick>300 || (m.source!=id && (company==~0u || m.source!=company)))continue;
         if(!cmd || m.serial>cmd->serial)cmd=&m;
+    }
+    if(scout){
+        if((tick%10==0 || (cmd && tick-cmd->tick<2)) &&
+           is_local_team(at<const void* (__cdecl*)(void*)>(0xb9c670)(unit))){
+            void* state=rd::fpv::live::module(unit,0x19a26b4);
+            void* order=state?field<void*>(state,0x18):nullptr;
+            const Float3 goal=cmd && cmd->point?cmd->goal:Float3{};
+            api->log("scout-flight: tick=%u id=%08x company=%08x desc=%08x cmd=%x at=%u active=%08x goal=%.0f,%.0f xyz=%.0f,%.0f,%.0f",
+                tick,id,company,prefix,cmd?cmd->code:0,cmd?cmd->tick:0,order?field<unsigned>(order):0,
+                goal.x,goal.y,pos.x,pos.y,pos.z);
+        }
+        return;
     }
     // Track addressed companies even if a new custom unit's menu category
     // differs from retail infantry. Only the native link can confirm entry.

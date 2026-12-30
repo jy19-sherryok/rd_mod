@@ -93,6 +93,12 @@ def unit_deck(b, units, token, unit_ref):
     return deck
 
 
+def red_swim_cover(g):
+    # HEXBASE_CHI has a baked red rim. Leave the native, team-selected
+    # pedestal visible on blue pawns until a blue cover is available.
+    return g["category"] == "swim" and g["side"] == "red"
+
+
 def appearance(b, module, graph, model, external, hexagon=False, support_scale=1., body_scale=1.,
                existing_exports=None):
     """Reuse the installed mesh, keeping the campaign base, selectors and effects."""
@@ -238,7 +244,7 @@ def apply_groups(files, plan, sectors):
             model = g.get("appearance")
             if g["category"] == "swim" and not model:
                 model = dict(kind="unit", id=138835, name="ZBD-05")
-            platform = (appearance(b, 2023, graph, model, external, hexagon=g["category"] == "swim")
+            platform = (appearance(b, 2023, graph, model, external, hexagon=red_swim_cover(g))
                         if model else 2325 if g["category"] == "helicopter" else source["ApparenceModel"]["ref"])
             countries = {graph.read(u["unitId"])[0]["MotherCountry"] for u in g["units"]}
             country = countries.pop() if len(countries) == 1 else b.template.read(source["TypeUnit"]["ref"])[0]["MotherCountry"]
