@@ -57,7 +57,9 @@ def card_check():
     flags = Edat(archive)
     for directory, suffix in [('long', '.tgv'), ('normal', '_flag.tgv')]:
         base = 'pc\\texture\\assets\\2d\\interface\\common\\flags\\'+directory+'\\'
-        assert flags.get(base+'sa'+suffix) == flags.get(base+'roc'+suffix)
+        host = 'norvege' if directory == 'long' else 'nor'
+        assert flags.get(base+host+suffix) == flags.get(base+'roc'+suffix)
+        assert flags.get(base+'sa'+suffix) != flags.get(base+'roc'+suffix)
 
     db = APSEditor(Edat(STAGE/'NDF_Win.dat').get(MEMBER)).db
     cards = record(STAGE/'report.json')['strait']['cards']
@@ -118,7 +120,7 @@ def card_check():
         w.writerow(['武器', '游戏弹药说明', '剪影', '挂载次数', '兵牌'])
         for key, units in sorted(index.items()):
             w.writerow([*key, len(units), ' / '.join(units)])
-    print('PASS', checked, 'weapon entries, THAAD and SA normal/long flags',
+    print('PASS', checked, 'weapon entries, THAAD and NOR normal/long flags',
           len(index), 'labels', len(sprites), 'sprites')
 
 

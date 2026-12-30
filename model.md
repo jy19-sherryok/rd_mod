@@ -493,7 +493,7 @@ CN093 使用独立伤害配置，四面游戏护甲从 1 升至 2，生命仍为
 ### 美台兵牌和回归检查
 
 - `card_rows.py` 分国别和兵种处理。只让后勤同类指挥车、指挥直升机、补给车和补给直升机与原版合排。防空机炮按主武器，防空导弹按能否打直升机分排，排内红外在前，之后按价格。步兵购买选项保留各班指定载具。
-- 台军归属仍为 SA。立绘不画旗，统一包通过 `taipei.textures(replace_sa=True)` 替换 SA 的普通与长条旗。原版南非单位也会显示这两张新旗。单独构建战役资源时不默认改 SA。不要替换北约通用旗。原版对 Factory 12 在兵牌及详情里强制显示阵营旗。统一包在三个界面入口用 `showroom_purchases.h` 的美台海军单位标识表选择原有国别分支。未入表的原版军舰保留阵营旗，不改变国家归属与组卡规则。
+- RD0563 起台军自制兵牌归属 NOR。立绘不画旗，统一包通过 `taipei.textures(replace_nor=True)` 替换 NOR 的普通与长条旗，南非恢复原旗。原版挪威单位也会显示这两张新旗。单独构建战役资源时不默认改 NOR。不要替换北约通用旗。原版对 Factory 12 在兵牌及详情里强制显示阵营旗。统一包在三个界面入口用 `showroom_purchases.h` 的美台海军单位标识表选择原有国别分支。未入表的原版军舰保留阵营旗，不改变国家归属与组卡规则。
 - `strait_icons.py` 和 `weapon_art.py` 负责剪影，同一武器的弹种可共用图。新增武器名缺图应中断构建。资料包括 [T65K2、T91](https://www.mnd.gov.tw/en/File/20524#page=5)、[T75、T93](https://www.mnd.gov.tw/en/File/54781#page=32)、[Mk 45](https://www.navy.mil/Resources/Photo-Gallery/igphoto/2002445030/)、[M197](https://www.gd-ots.com/wp-content/uploads/2024/05/400003096-20mm-M-197-Gatling-Gun.pdf#page=1)。货车轮廓补充参照 [M1083](https://www.generalstaff.org/CDA/Veh/FMTV/FMTV_M1083.pdf#page=1)、[M1075A1](https://oshkoshdefense.com/wp-content/uploads/2018/12/17392_PLS-M1075A1_LowRes_4.29.2015.pdf#page=2)。
 - 回读四类目标的上下限和两种旗帜。萨德 US192 为临时游戏平衡设置，8 发、仅对固定翼 7000 米。此项没有增加战略反导机制。MIM-72 等红外导弹不再继承爱国者的雷达制导属性。检查 `Caliber` 时须同时检查 ECM 标签，原版的 SALH 和半主动雷达分类会读取该字段。按 Brainstorm 分开制导属性，不能靠只改本地化词条重命名供体。[雷霆 2000](https://www.ncsist.org.tw/csistdup/products/product.aspx?catalog=8&product_Id=282) 的 MK15、MK30、MK45 分别是 117、180、230 毫米火箭弹。[Mk 22](https://www.army.mil/article/244821/) 暂按 .338 Norma Magnum 配置，游戏显示 8.6 毫米。美台剪影和弹药说明回读结果位于 `development/build/ustw/armory`。
 - 原版音频输出停滞时，混音队列会阻塞退出。保留主线程清理顺序和原版等待逻辑，仅当输出缓冲已满且读指针连续 50 次不动时，沿用原版无输出时丢弃一帧的处理。复测需观察主菜单退出后进程、锁文件和崩溃转储，不能只看窗口消失。

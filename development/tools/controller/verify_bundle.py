@@ -72,12 +72,16 @@ def verify_metadata(package):
             assert (package/'Update-RD.ps1').is_file()
             assert info['ndf_sha256']==files['mods/ztz85iia_model_probe/131544/NDF_Win.dat'].get('sha256')
             assert '0.54.2-integrated-test' in info['old_versions']
-            if info['package_version'] in ('0.56.1-integrated-test','0.56.2-integrated-test'):
+            if info['package_version'] in ('0.56.1-integrated-test','0.56.2-integrated-test','0.56.3-integrated-test'):
                 assert (package/'LICENSE_rd_mod.txt').read_bytes()==(ROOT/'LICENSE').read_bytes()
                 assert {'0.55.7-integrated-test','0.55.8-integrated-test','0.55.9-integrated-test',
                         '0.56.0-integrated-test'} <= set(info['old_versions'])
-            if info['package_version']=='0.56.2-integrated-test':
+            if info['package_version'] in ('0.56.2-integrated-test','0.56.3-integrated-test'):
                 assert '0.56.1-integrated-test' in info['old_versions']
+            if info['package_version']=='0.56.3-integrated-test':
+                assert '0.56.2-integrated-test' in info['old_versions']
+                cards=[c for c in data['strait']['cards'] if c['code'].startswith('TW')]
+                assert len(cards)==94 and {c['nation'] for c in cards}=={'NOR'}
             assert 'mods/unfinished_business/Briefing/SC.dat' in files
         assert all(files[p].get('kind')=='delta' for p in maps)
         assert '0.50.0-integrated-test' in info['old_versions']

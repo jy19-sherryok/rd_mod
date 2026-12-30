@@ -289,6 +289,11 @@ class CampaignTests(unittest.TestCase):
         self.assertEqual(len(presets), 214)
         self.assertEqual(len(catalog["models"]), 7)
         self.assertTrue(any(c["country"] == "TW" and c["name"] == "M998 CV" for c in cards.values()))
+        self.assertEqual(cards[18735]["country"], "SA")
+        self.assertEqual(cards[18908]["country"], "NOR")
+        # Include the FOB (TUniteDescriptor, unlike the mobile cards) and ROC LCU.
+        for i in (156175, 156372, 170591):
+            self.assertEqual(cards[i]["country"], "TW")
         self.assertEqual(cards[18881]["name"], "LÙ ZHÀNDUÌ '90")
         self.assertIn(20160, cards[18881]["transports"])
         self.assertTrue(any(c["name"] == "TYPE 071" and any(
@@ -475,7 +480,11 @@ class CampaignTests(unittest.TestCase):
         files = {ub.rename(k): ub.branch(base.get(k)) for k in base.entries
                  if ub.OLD.lower() in k and k.endswith(suffixes)}
         files[tp.GFX] = tp.gameplay(base.get(tp.GFX))
-        original = next(g for g in template()["groups"] if g["template"] == "152")
+        slots = {g["template"]: g for g in template()["groups"]}
+        original = slots["152"]
+        taiwan = dict(slots["95"], zone=original["zone"],
+                      units=[dict(unitId=156224, count=1, level=2)])
+        dual = dict(taiwan, id="dual_TW", transport=dict(taiwan["transport"], mode="dual"))
         convoys = [g for g in read_designs() if g["category"] == "swim"]
         self.assertEqual(len(convoys), 6)
         self.assertEqual({g["nation"] for g in convoys}, {"CHI", "US"})
@@ -485,7 +494,7 @@ class CampaignTests(unittest.TestCase):
         for g in convoys:
             g.update(zone=original["zone"], arrival="start")
         # Exercise both local unit lists and an imported deck shared with the original slot.
-        apply_groups(files, {"groups": [original, *convoys, *variants]}, {original["zone"]: "Osaka"})
+        apply_groups(files, {"groups": [original, taiwan, dual, *convoys, *variants]}, {original["zone"]: "Osaka"})
         script, alt = [ub.editor(next(v for k, v in files.items() if k.endswith(s))).template for s in suffixes]
         descriptors = {script.read(i)[0]["_ShortDatabaseName"]: i for i in range(len(script.objects))
                        if script.cls(i) == "TModularUnitDescriptor" and "_ShortDatabaseName" in script.read(i)[0]}
@@ -495,6 +504,14 @@ class CampaignTests(unittest.TestCase):
 
         def modules(key):
             return {k: script.read(v["ref"])[0] for k, v in script.read(descriptors[key])[0]["Modules"]}
+
+        ordinary = names[alt.read(95)[0]["Descriptor"]["import"]]
+        for key in [ordinary, *(key_for(dual) + s for s in ("", "_air", "_sea"))]:
+            pawn = modules(key)
+            self.assertEqual(pawn["TypeUnit"]["MotherCountry"], "NOR")
+            self.assertEqual(pawn["BattleGroup"]["MotherCountry"], "ROC")
+            flag = pawn["BattleGroup"]["TextureEscutcheon"]["ref"]
+            self.assertEqual(script.read(flag)[0]["FileName"], tp.FLAGS["Normal"])
 
         for g in convoys + variants:
             key = key_for(g)
@@ -550,9 +567,29 @@ class CampaignTests(unittest.TestCase):
         self.assertEqual(imports["Deck_CN_JAP_INF_40"], 276)
         self.assertEqual(imports["Deck_CN_URSS_HELI_12"], 182)
 
+        def read(i):
+            return db.read(i)[0]
+
         if "Descriptor_Unit_RD_SPECIAL_TW001_1" in t.symbols(base.get(t.GFX), "EXPR"):
             # Permanent US/TW cards supersede the hidden Taipei trial units.
             import briefings
+
+            tw = {i for name, i in exports.items() if name.startswith("Descriptor_Unit_RD_SPECIAL_TW")
+                  or name == "Descriptor_Unit_RD_SPECIAL_Support_ROC_LCU"}
+            self.assertTrue({156175, 156372, 170591} <= tw)
+            for i in tw:
+                unit = read(i)
+                self.assertEqual(unit["MotherCountry"], "NOR", i)
+                self.assertEqual(t.editor_country(db, unit), "TW")
+                self.assertEqual(t.editor_country(db, dict(unit, MotherCountry="SA")), "TW")
+                selector = read(dict(unit["Modules"])["TypeUnit"]["ref"])
+                contexts = [selector["Default"]]
+                for link in selector["Selection"]:
+                    choice = read(link["ref"])
+                    if "Descriptor" in choice:
+                        contexts.append(choice["Descriptor"])
+                for link in contexts:
+                    self.assertEqual(read(link["ref"])["MotherCountry"], "NOR", i)
             expected = t.pawn_exports(base.get(t.GFX), campaign)
             textures = set()
             if briefings.enabled(data):
@@ -574,9 +611,6 @@ class CampaignTests(unittest.TestCase):
             for src in t.DONORS:
                 self.assertNotIn(f"Descriptor_Unit_UB_ROC_{src}", exports)
             return
-
-        def read(i):
-            return db.read(i)[0]
 
         catalog = {r["ref"] for r in read(18632)["PlayableUnits"]}
         serialized = {
@@ -604,7 +638,7 @@ class CampaignTests(unittest.TestCase):
                     contexts.append(item["Descriptor"])
             self.assertEqual(len(contexts), 2)
             for link in contexts:
-                self.assertEqual(read(link["ref"])["MotherCountry"], "SA")
+                self.assertEqual(read(link["ref"])["MotherCountry"], "NOR")
         for inf, veh in t.TRANSPORTS.items():
             m = dict(read(ids[inf])["Modules"])
             self.assertEqual(

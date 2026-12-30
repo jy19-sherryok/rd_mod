@@ -76,8 +76,8 @@ def plan(db, report):
 ALLIED_LOG = {
     'US': dict(command_vehicle=(19504, 19365, 19307, 19441, 19247, 18909, 19394),
                supply_vehicle=(19410, 19075), command_heli=(20521,), supply_heli=(20360, 20361)),
-    'SA': dict(command_vehicle=(19769, 18857, 18928, 19605, 19746),
-               supply_vehicle=(19787, 19785), command_heli=(20329,), supply_heli=(20501,))}
+    # Keep Taiwan's logistics chains independent of both retail countries.
+    'NOR': {}}
 ALLIED_RETAIL = {i for nation in ALLIED_LOG.values() for row in nation.values() for i in row}
 HULLS = {code: group for group, codes in {
     'Apache':'US033 US034 TW056', 'Blackhawk':'US037 US100 US165 US166 TW059',
@@ -157,7 +157,7 @@ def verify_allied(old, db, report):
         uid = item['ref']
         if uid not in records:
             assert db.read(uid).get('UpgradeRequire',{}).get('ref') not in records, uid
-    print('PASS: US/SA country, tab, row, price and logistics isolation',len(groups))
+    print('PASS: US/NOR country, tab, row, price and logistics isolation',len(groups))
     return changed
 
 
@@ -202,8 +202,15 @@ def purchase_header(db, report):
     own = {c['unit'] for c in report['china']['cards'] + report['airdrop']['cards'] + report.get('strait',{}).get('cards',[])}
     ids = [bytes.fromhex(db.read(i)['DescriptorId']) for i in vehicles if i in own]
     assert len(ids) == len(set(ids))
-    naval = sorted(bytes.fromhex(db.read(c['unit'])['DescriptorId'])
-                   for c in report.get('strait', {}).get('cards', []) if c['branch'] == 'NAV')
+    navy_units = [c['unit'] for c in report.get('strait', {}).get('cards', []) if c['branch'] == 'NAV']
+    # ROC LCU is added by campaign_cards after the strait roster. Without
+    # its own GUID the NAV renderers bypass its flag and show the NATO badge.
+    lcu = report.get('landing', {}).get('support', {}).get('ROC-LCU')
+    if lcu is not None:
+        craft = db.read(lcu)
+        assert craft['Factory'] == 12 and craft['AliasName'] == 'ROC LCU'
+        navy_units.append(lcu)
+    naval = sorted(bytes.fromhex(db.read(i)['DescriptorId']) for i in navy_units)
     assert len(set(naval)) == len(naval)
 
     def table(name, keys):

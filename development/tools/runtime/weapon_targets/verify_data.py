@@ -127,7 +127,7 @@ def verify():
     assert (STAGE/'showroom_ships.h').read_text()==apron.display_header(craft_db,ships,"shipUnits")
     assert len({craft_db.read(uid)["DescriptorId"] for uid in ships})==len(ships)
     if r.get('strait'):
-        assert {"CHI","US","SA"} <= {craft_db.read(uid)["MotherCountry"] for uid in ships}
+        assert {"CHI","US","NOR"} <= {craft_db.read(uid)["MotherCountry"] for uid in ships}
     print('PASS showroom large ship GUID and complete mesh bounds',len(ships))
     assert config['integrate_top_attack'] and r['missile']
     mechanics=STAGE/'missile'

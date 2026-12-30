@@ -306,8 +306,8 @@ def build(files, p, sectors):
             desc = {k:ub.integer(29)+token for k in ("BattleGroupName","BattleGroupShortName","TitleHint","TexteHint")}
             if side=="TW":
                 desc["TextureEscutcheon"] = tp.ref(b,tw)
-            m["BattleGroup"] = clone(m["BattleGroup"],MotherCountry=tp.string(b,"ROC" if side=="TW" else side),**desc)
-            type_fields = dict(MotherCountry=tp.string(b,"SA" if side=="TW" else side))
+            m["BattleGroup"] = clone(m["BattleGroup"],MotherCountry=tp.string(b,tp.display_country(side)),**desc)
+            type_fields = dict(MotherCountry=tp.string(b,tp.type_country(side)))
             if gid in carriers:
                 assert kind=="fleet" and not suffix
                 # Keep the normal naval and carrier roles. Only this wing can
@@ -449,6 +449,16 @@ def verify(files,p,sectors):
     assert len(set(ids))==len(ids)
     for g in groups.values():
         pawn = ex[entry(g)]
+        if g["nation"] == "TW":
+            for suffix in ("", "_Ship", "_Air", "_Rapid"):
+                current = ex.get(symbol(g) + suffix)
+                if current is None:
+                    continue
+                assert read(current)["DescriptorId"] == pawn_guid(g, suffix).hex()
+                assert mod(current, "TypeUnit")["MotherCountry"] == tp.TW_HOST
+                bg = mod(current, "BattleGroup")
+                assert bg["MotherCountry"] == "ROC"
+                assert read(bg["TextureEscutcheon"]["ref"])["FileName"] == tp.FLAGS["Normal"]
         if g.get("wave")=="mobilizeTW":
             assert "TransformToCadavre" not in dict(read(pawn)["Modules"])
         forms = ["","_Air"] if g.get("day0Airlift") else (["_Ship"] if g.get("embarked") else [""])

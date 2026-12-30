@@ -103,6 +103,14 @@ int main() {
     assert(purchase::useCountryFlag(unit.data()));
     unit[0xa8]=12;
     assert(!purchase::useCountryFlag(unit.data()));
+    // Check an independent serializer fixture. Merely iterating nationalNavy
+    // would pass even if the campaign-only support table was skipped.
+    constexpr purchase::Guid rocLcu{{0x58,0xaa,0xb6,0x28,0x7b,0xcf,0x00,0x3b,
+                                     0x88,0x38,0x6e,0xb0,0x48,0xb7,0xd8,0xe5}};
+    std::memcpy(unit.data()+12,rocLcu.data(),rocLcu.size()); // NATO 1813
+    assert(purchase::useCountryFlag(unit.data()));
+    unit[12]^=1;
+    assert(!purchase::useCountryFlag(unit.data()));
     for(const auto& id:purchase::nationalNavy) {
         std::memcpy(unit.data()+12,id.data(),id.size());
         assert(purchase::useCountryFlag(unit.data()));

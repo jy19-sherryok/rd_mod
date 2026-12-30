@@ -7,7 +7,7 @@ from pathlib import Path
 
 from business import BASE, MOD, ORDER, PC, TARGET, TIER, UNITS, Edat, editor
 from korea_guide import ROOT, entry, imports, strings
-from taipei import GFX, symbols
+from taipei import GFX, editor_country, symbols
 
 
 COUNTRIES = dict(
@@ -80,16 +80,7 @@ def cards(graph, labels):
         token = u.get("NameInMenuToken")
         raw = next((t[token].strip() for t in tables if t.get(token, "").strip()), "")
         name = re.sub(r"#(?:command|reco[123])\b", "", raw).strip()
-        country = u["MotherCountry"]
-        flag = u.get("TextureMotherCountryForInterface", {})
-        if country == "SA" and "ref" in flag:
-            if (
-                graph.read(flag["ref"])[0]
-                .get("FileName", "")
-                .upper()
-                .endswith("/ROC_FLAG.PNG")
-            ):
-                country = "TW"
+        country = editor_country(graph, u)
         carrier = dict(u["Modules"]).get("Transportable", {}).get("ref")
         options = (
             graph.read(carrier)[0].get("TransportListAvailableForSpawn", [])

@@ -71,8 +71,12 @@ def compile_swimmer(b, g, token, deck, model, country="CHI"):
                        BattleGroupMimeticMouvementHandler=132, StateEngine=2027, Halo=2028,
                        DynamicCampaignProducerModule=1892, DynamicCampaignRefitModule=58,
                        IAStratModule=17, Selection=59, DynamicCampaignAppointment=20, TransformToCadavre=2031)
-        modules['TypeUnit'] = tp.copy(b, 2030, MotherCountry=tp.string(b, country))
-        modules['BattleGroup'] = tp.copy(b, 2025, MotherCountry=tp.string(b, country),
+        modules['TypeUnit'] = tp.copy(b, 2030, MotherCountry=tp.string(b, tp.type_country(country)))
+        insignia = {}
+        if country == "TW":
+            flag = tp.copy(b, 25, FileName=tp.string(b, tp.FLAGS["Normal"], 28))
+            insignia["TextureEscutcheon"] = tp.ref(b, flag)
+        modules['BattleGroup'] = tp.copy(b, 2025, MotherCountry=tp.string(b, tp.display_country(country)), **insignia,
             **{k: integer(29) + token for k in ('BattleGroupName', 'BattleGroupShortName', 'TitleHint')})
         modules['BattleGroupUnitList'] = module('TBattleGroupUnitListWargameModuleDescriptor',
                                                'BattleGroupUnitListController', Deck=(9, deck) if isinstance(deck, dict) else ref(deck))

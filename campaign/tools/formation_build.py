@@ -170,6 +170,10 @@ def apply_groups(files, plan, sectors):
                    for i in range(len(b.objects)) if b.template.cls(i) == "TModularUnitDescriptor"}
     names = {}
     sides = {"blue": [], "red": []}
+
+    def nations(g):
+        return {tp.editor_country(graph, graph.read(u["unitId"])[0]) for u in g["units"]}
+
     def configure(pawn, g, token, deck):
         modules = {k: v["ref"] for k, v in b.template.read(pawn)[0]["Modules"]}
 
@@ -199,17 +203,14 @@ def apply_groups(files, plan, sectors):
         desc = {k: integer(29) + token for k in ("BattleGroupName", "BattleGroupShortName", "TitleHint")}
         if g["units"]:
             replace("BattleGroupUnitList", tp.copy(b, modules["BattleGroupUnitList"], Deck=tp.ref(b, deck)))
-            countries = {graph.read(u["unitId"])[0]["MotherCountry"] for u in g["units"]}
+            countries = nations(g)
             if len(countries) == 1:
                 country = countries.pop()
-                flags = [graph.read(u["unitId"])[0].get("TextureMotherCountryForInterface", {}) for u in g["units"]]
-                tw = country == "SA" and all("ref" in f and graph.read(f["ref"])[0]["FileName"].upper().endswith(
-                    "/ROC_FLAG.PNG") for f in flags)
-                desc["MotherCountry"] = tp.string(b, "ROC" if tw else country)
-                if tw:
+                desc["MotherCountry"] = tp.string(b, tp.display_country(country))
+                if country == "TW":
                     flag = tp.copy(b, 25, FileName=tp.string(b, tp.FLAGS["Normal"], 28))
                     desc["TextureEscutcheon"] = tp.ref(b, flag)
-                replace("TypeUnit", tp.copy(b, modules["TypeUnit"], MotherCountry=tp.string(b, country)))
+                replace("TypeUnit", tp.copy(b, modules["TypeUnit"], MotherCountry=tp.string(b, tp.type_country(country))))
         replace("BattleGroup", tp.copy(b, modules["BattleGroup"], **desc))
         if g.get("appearance") and pawn not in (1849, 4249):
             replace("ApparenceModel", appearance(b, modules["ApparenceModel"], graph, g["appearance"], external))
@@ -246,7 +247,7 @@ def apply_groups(files, plan, sectors):
                 model = dict(kind="unit", id=138835, name="ZBD-05")
             platform = (appearance(b, 2023, graph, model, external, hexagon=red_swim_cover(g))
                         if model else 2325 if g["category"] == "helicopter" else source["ApparenceModel"]["ref"])
-            countries = {graph.read(u["unitId"])[0]["MotherCountry"] for u in g["units"]}
+            countries = nations(g)
             country = countries.pop() if len(countries) == 1 else b.template.read(source["TypeUnit"]["ref"])[0]["MotherCountry"]
             extra_exports.update(swim_trial.compile_swimmer(b, g, token, deck, platform, country))
             slot = max(instances) + 1 + len(extra_imports)

@@ -326,7 +326,7 @@ def cards():
                 assert any(hi>0 for _,hi in ranges) and all(0<=lo<=hi for lo,hi in ranges),(code,label,ranges)
                 slots.append((s['magazine'],load['magazines'][s['magazine']],ammo,a,label,s['fire_on_move']))
             yield dict(code=code,index=index,source=f'{code}_{index+1}',name=title,
-                       donor=unit,role=u['class'],tab=BRANCH[u['branch']],branch=u['branch'],nation='SA' if code.startswith('TW') else 'US',
+                       donor=unit,role=u['class'],tab=BRANCH[u['branch']],branch=u['branch'],nation='NOR' if code.startswith('TW') else 'US',
                        fields=f,slots=slots,rides=rides,smoke=u['active_smoke_count'],id=load['id'],
                        price=price+(5 if variant in ('LINK','CAN','CAP+','CLUSTER') else 10 if variant in ('ATACMS','PRSM') or variant.endswith(' LINK') else 0))
 
@@ -438,7 +438,7 @@ def build(packed,report,labels,*,models=None):
         texture=clone(u['TextureForInterface']['ref'],'portrait',FileName=icon)
         changes=dict(TextureForInterface=ref(texture),NameInMenuToken=name,AliasName=s['name'],MotherCountry=country,Nationalite=0,
                      ClassNameForDebug='Unit_RD_'+s['source'],_ShortDatabaseName='Descriptor_Unit_RD_SPECIAL_'+s['source'],
-                     TextureMotherCountryForInterface=ref(flag) if country=='SA' else d.read(19391)['TextureMotherCountryForInterface'],
+                     TextureMotherCountryForInterface=ref(flag) if code.startswith('TW') else d.read(19391)['TextureMotherCountryForInterface'],
                      MaxPacks=max(1,f['packs']),MaxDeployableAmount=av,ShowInMenu=[True]*5,ProductionPrice=[s['price']]*5,
                      ProductionYear=int(f['year']),IsPrototype=bool(f['prototype']),Factory=s['tab'],
                      HitRollECMModifier=-float(f['ecm'] or 0)/100.)
@@ -768,7 +768,7 @@ def verify(d,r,stage):
     # Chinese project names are kept as keys in other recipes.
     for uid in choices:
         u=d.read(uid)
-        ending=" '10" if u['MotherCountry']=='SA' else " '20"
+        ending=" '10" if u['MotherCountry']=='NOR' else " '20"
         name=bytes.fromhex(u['NameInMenuToken'])
         for lang in languages:
             shown=lang[name].decode('utf-16le')
@@ -792,7 +792,8 @@ def verify(d,r,stage):
         assert all(u['ShowInMenu']) and serial[c['serializer_id']]=={'ref':uid}
         from weapon_targets.ew_balance import display
         assert all(lang[bytes.fromhex(c['name_token'])].decode('utf-16le')==display(r,c['name_token'],menu_name(c['name'], mods)) for lang in languages),c['code']
-        if c['nation']=='SA':
+        if c['code'].startswith('TW'):
+            assert c['nation']=='NOR'
             assert d.read(u['TextureMotherCountryForInterface']['ref'])['FileName'].endswith('ROC_FLAG.png')
         strait_stores.verify(d,c)
         if c['role']=='FPV':
@@ -804,7 +805,7 @@ def verify(d,r,stage):
             if uid in SOF:
                 extra.append(r['landing']['support']['MHX'])
             assert choices[uid]==[first[k] for k in c['rides']]+extra, uid
-            assert c['name'].endswith(" '10" if c['nation']=='SA' else " '20")
+            assert c['name'].endswith(" '10" if c['nation']=='NOR' else " '20")
         if c['visual'] and isinstance(c['visual'],str):
             tid=appearance(d,mods['ApparenceModel'])
             assert d.read(mesh(d,d.read(tid))['ref'])['FileName']==resource(c['visual']),c['code']
@@ -833,7 +834,7 @@ def flag_pack(original,root):
     target=root/'flags.dat'
     subprocess.run([sys.executable,'-B','-c',
                     'import taipei,sys;from pathlib import Path;'
-                    'taipei.textures(Path(sys.argv[1]),art=Path(sys.argv[2]),work=Path(sys.argv[3]),replace_sa=True)',
+                    'taipei.textures(Path(sys.argv[1]),art=Path(sys.argv[2]),work=Path(sys.argv[3]),replace_nor=True)',
                     str(target),str(original),str(root)],check=True,cwd=ROOT/'campaign/tools')
     path=r'pc\texture\pack\commoncomponents.ppk'
     return path,Edat(target).get(path)

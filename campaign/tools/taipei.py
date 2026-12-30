@@ -38,6 +38,29 @@ LABELS = {
 }
 TRANSPORTS = {20109: 19487, 20107: 19352}
 
+# The editor and story use TW. ROC is the strategic flag and NOR is an
+# existing country understood by the native simulation and name generator.
+TW_HOST = "NOR"
+
+
+def editor_country(graph, unit):
+    """Keep retail cards distinct from Taiwan's cards in either host slot."""
+    country = unit["MotherCountry"]
+    flag = unit.get("TextureMotherCountryForInterface", {})
+    if country in ("SA", TW_HOST, "ROC") and "ref" in flag:
+        path = graph.read(flag["ref"])[0].get("FileName", "")
+        if path.upper().endswith("/ROC_FLAG.PNG"):
+            return "TW"
+    return country
+
+
+def type_country(nation):
+    return TW_HOST if nation == "TW" else nation
+
+
+def display_country(nation):
+    return "ROC" if nation == "TW" else nation
+
 
 def token(s):
     return hashlib.sha256(("UB/taipei/" + str(s)).encode()).digest()[:7] + b"\x03"
@@ -94,7 +117,7 @@ def flag_tgv(raw):
     return header + payload + bytes(-len(payload) % 4)
 
 
-def textures(out, *, art=ART, work=WORK, replace_sa=False, shop=None, previews=None, menu_art=None):
+def textures(out, *, art=ART, work=WORK, replace_nor=False, shop=None, previews=None, menu_art=None):
     pack = work / "reserve-art.ppk"
     pack.write_bytes(Edat(art).get(PACK))
     arc = Edat(pack)
@@ -110,10 +133,11 @@ def textures(out, *, art=ART, work=WORK, replace_sa=False, shop=None, previews=N
         if key in entries:
             assert entries[key]==image
         entries[key] = image
-        if replace_sa:
-            # The tactical detail panel looks up MotherCountry directly.
-            # Use the two SA styles without changing deck membership.
-            entries[sample] = image
+        if replace_nor:
+            # Tactical detail panels use the host's normal and long flags.
+            host = directory + ("nor_flag.tgv" if kind == "Normal" else "norvege.tgv")
+            assert entries[host][8:16] == image[8:16]
+            entries[host] = image
     # Only replace the common components subarchive. Unit portraits stay in the base mod.
     from edat_create import create
 
@@ -274,8 +298,8 @@ def clone_unit(b, source, flag, units, exports):
         exports[name] = copy(b, i, **fields)
         return exports[name]
 
-    # Keep SA for simulation and name generation in every TypeUnit context.
-    country = string(b, "SA")
+    # The legacy four hidden copies use the same host in every TypeUnit context.
+    country = string(b, TW_HOST)
     label = integer(29) + token(source)
     for k in ("CompanyUnit", "TypeUnit"):
         selector = modules[k]["ref"]

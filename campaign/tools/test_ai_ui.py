@@ -230,8 +230,9 @@ def exercise_formations(page, origin, path):
     country.select_option("TW")
     loc("#picker-query").fill("M998 CV")
     assert loc(".choice").count() > 0
-    country.select_option("SA")
-    assert loc(".choice").count() == 0
+    for other in ("SA", "NOR"):
+        country.select_option(other)
+        assert loc(".choice").count() == 0
     country.select_option("CHI")
     loc("#picker-load").select_option("loaded")
     select("#18881 WZ-551", "LÙ ZHÀNDUÌ '90 ＋ WZ-551")
