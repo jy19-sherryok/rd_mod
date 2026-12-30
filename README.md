@@ -1,22 +1,31 @@
 # 战争游戏：红龙 Mod 控制器
 
-## 最新分发包 RD0560 直接下载
+## 最新分发包 RD0561 直接下载
 
-**已装 RD0558 或 RD0559** 的玩家请退出游戏，保留旧版解压目录和 `controller-data`，在控制器中点击“查找更新”。本地 RD0559 文件完整时，更新约需下载 1.06 GB，另有约 11 KiB 的索引。更新完成后重新启用 Mod。
+**已装 RD0557 至 RD0560** 的玩家请先退出游戏，保留旧版解压目录和 `controller-data`，在原控制器中点击“查找更新”。自动更新会先校验文件，恢复原版并备份旧包。更新完成后请重新启用 Mod。
 
-本版调整《未竟之事》的战区地图和增援入口，修复步兵驻防点漏读，更新 FPV 操控、TGS 目标重选和部分武器数据。建议先备份存档再新开战役，联机各方请使用相同版本。
+| 当前版本 | 预计下载量 | 更新方式 |
+| --- | ---: | --- |
+| RD0560 | 244 MB | 按需下载，复用 51 个文件 |
+| RD0559 | 1.30 GB | 按需下载，复用 38 个文件 |
+| RD0558 | 1.30 GB | 按需下载，复用 37 个文件 |
+| RD0557 | 2.35 GB | 自动下载完整包 |
 
-**首次安装请下载全部八个分卷**，保留原文件名，放在同一个空文件夹中。RD0556 或 RD0557 的“查找更新”也需要下载完整包。
+估算按已解压且文件完整的旧包计算，文件缺失或损坏时会补下对应内容。按需更新需要网络支持分段下载。
 
-[分卷 001](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0560/RD0560.zip.001) · [分卷 002](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0560/RD0560.zip.002) · [分卷 003](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0560/RD0560.zip.003) · [分卷 004](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0560/RD0560.zip.004)
+本版为《未竟之事》中缺少指挥军舰的中美港口转船部队和两栖部队补充护航，启用欧洲野牛前部两座 AK-630，调整专用反舰导弹对小型艇的选敌规则。建议保留旧档并新开战役，联机各方请使用同一版本。
 
-[分卷 005](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0560/RD0560.zip.005) · [分卷 006](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0560/RD0560.zip.006) · [分卷 007](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0560/RD0560.zip.007) · [分卷 008](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0560/RD0560.zip.008)
+**首次安装请下载全部八个分卷**，保留原文件名，放在同一个空文件夹中。
 
-[下载首装脚本 RD0560-Install.cmd](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0560/RD0560-Install.cmd) · [完整 ZIP 的 SHA-256](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0560/RD0560.zip.sha256) · [发布说明](https://github.com/jy19-sherryok/rd_mod/releases/tag/RD0560)
+[分卷 001](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0561/RD0561.zip.001) · [分卷 002](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0561/RD0561.zip.002) · [分卷 003](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0561/RD0561.zip.003) · [分卷 004](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0561/RD0561.zip.004)
 
-将首装脚本放在分卷旁双击运行，自动合并、校验并解压。也可以用 7-Zip 打开 `.001` 解压。进入 `RD0560` 文件夹，双击 `打开Mod控制器.cmd`。请勿混用不同版本的分卷。
+[分卷 005](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0561/RD0561.zip.005) · [分卷 006](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0561/RD0561.zip.006) · [分卷 007](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0561/RD0561.zip.007) · [分卷 008](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0561/RD0561.zip.008)
 
-请保留解压目录和 `controller-data`。无需保留旧 ZIP，也无需手动下载 `.index.json`。更新时先校验新版文件，再恢复原版、备份旧包并替换。参见[安装、玩家档案和更新说明](development/docs/FRIEND_TEST_PACKAGE.md)。
+[下载首装脚本 RD0561-Install.cmd](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0561/RD0561-Install.cmd) · [完整 ZIP 的 SHA-256](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0561/RD0561.zip.sha256) · [发布说明](https://github.com/jy19-sherryok/rd_mod/releases/tag/RD0561)
+
+将首装脚本放在分卷旁双击运行，自动合并、校验并解压。也可以用 7-Zip 打开 `.001` 解压。进入 `RD0561` 文件夹，双击 `打开Mod控制器.cmd`。请勿混用不同版本的分卷。
+
+无需保留旧 ZIP，也无需手动下载 `.index.json` 或 GitHub 的源码包。参见[安装、玩家档案和更新说明](development/docs/FRIEND_TEST_PACKAGE.md)。
 
 - [上一版独立编辑器 Brainstorm0542.zip](https://github.com/jy19-sherryok/rd_mod/releases/download/RD0542/Brainstorm0542.zip) 可独立运行，包含 397 个实装平台、570 套挂载及电磁环境和步兵防护预览。详见 [Brainstorm 操作说明](modern%20data/brainstorm/README.md)。
 
