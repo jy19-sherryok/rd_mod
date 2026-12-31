@@ -6,25 +6,26 @@
 
 - 核对 `development/tools/controller/build_bundle.py` 中的游戏目录、安装登记、版本号和输出目录。新版本使用新的包名。保留历史分发包及其文件清单。
 - 准备原版对象缓存、根目录 `release` 差分、运行时部署报告、战役构建及安装记录。主包和战役必须同时启用且与登记一致。缺少早期归档时，运行 `python development/tools/controller/historic_sources.py`，它依赖本机早期修改清单、原版缓存和 0.2.0 差分。
-- RD050 直接读取已部署且已核验的 0.50.0-chi。打包前执行 `python development/tools/runtime/weapon_targets/seal.py --check`。保留 RD049 发布清单作为升级参照，核对 0.50 的主表和战役覆盖均已更新，核对联机插件与安装登记相同。避免手动叠加旧插件。
+- RD0564 从已验证的安装读取最终文件。打包前按[立绘回读说明](SPECIAL_PORTRAITS.md)核对主包和战役图集，确保两套单位表、两套图集、战役文本和两个运行插件与本次实测一致。旧的基础构建目录不含后续全部覆盖。
+- 常规升级测试从 RD0560 起。更早的完整包与解压副本可以离线归档。保留历史文件身份、原版对象、恢复差分和 historic 目录。独立恢复工具仍使用 RD0558/release 的 bundle.xml、recovery.xml 和 recovery.xml 引用的反向差分。
 - 使用 Windows 64 位、Python 3.11 以上版本和 .NET Framework 编译器。保留 Python 断言。提交源码后从仓库根目录运行。
 
 ```powershell
 $env:TEMP = $env:TMP = (Resolve-Path development/build/friend-package).Path
-python development/tools/controller/build_bundle.py --name RD0564 --version 0.56.4-integrated-test
+python development/tools/controller/build_bundle.py --name RD0565 --version 0.56.5-integrated-test
 ```
 
 ## 验收
 
-从 RD0563 发布后，以 RD0563 为后续升级回归基准。示例使用下一个本地构建号 RD0564。保留 RD0563 目录和完整 ZIP，固定核对 bundle.xml、files.sha256.json、更新脚本、游戏版本和资源路径。沿用已有插件和兵牌表时核对实际文件哈希。更早的历史文件身份和原版恢复数据仍保留。超过 2 GiB 的 ZIP 按 300 MiB 分卷，发布所有分卷、完整 ZIP 的 SHA-256、首装脚本和 .zip.index.json 索引。本地保留完整 ZIP 用于回归。
+以 RD0564 为后续升级回归基准。示例使用下一个本地构建号 RD0565。保留 RD0564 目录和完整 ZIP，固定核对 bundle.xml、files.sha256.json、更新脚本、游戏版本和资源路径。沿用已有插件和兵牌表时核对实际文件哈希。更早的历史文件身份和原版恢复数据仍保留。超过 2 GiB 的 ZIP 按 300 MiB 分卷，发布所有分卷、完整 ZIP 的 SHA-256、首装脚本和 .zip.index.json 索引。本地保留完整 ZIP 用于回归。
 
-退出游戏。为每轮测试指定尚不存在的短路径，且位于 `development/build` 内。使用 RD0563 自带的更新脚本验证索引、分段下载、文件复用及全部文件哈希。正式控制器在独立副本中验证升级和恢复。测试新版本时省略 --upgrade-from 默认使用 RD0563，后续可再指定上一版。首装另行验证合卷和解压。
+退出游戏。为每轮测试指定尚不存在的短路径，且位于 `development/build` 内。使用 RD0564 自带的更新脚本验证索引、分段下载、文件复用及全部文件哈希。正式控制器在独立副本中验证升级和恢复。测试新版本时省略 --upgrade-from 默认使用 RD0564，后续可再指定上一版。首装另行验证合卷和解压。
 
 ```powershell
 python development/tools/controller/verify_bundle.py `
-  --fixture development/build/v564 `
-  --zip dist/RD0564.zip `
-  --upgrade-from development/build/friend-package/RD0563
+  --fixture development/build/v565 `
+  --zip dist/RD0565.zip `
+  --upgrade-from development/build/friend-package/RD0564
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File development/tools/controller/tests/UpdaterRegression.ps1
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File development/tools/controller/tests/CollectLogsRegression.ps1
 ```
@@ -35,4 +36,4 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File development/tools/contro
 
 ## 保留历史识别信息
 
-验收通过后，向 `development/mod/controller_compatibility.json` 追加本版版本号及 `release/bundle.xml` 中新增的路径与 SHA-256 组合。如根目录差分有变化，同时登记 `release/manifest.xml` 的新记录并在本地保留对应原版和修改版对象。相同路径可能有多个历史哈希，必须全部保留。常规验证以 RD0563 为基准。归档、游戏文件、测试目录及本机状态均不提交。
+验收通过后，向 `development/mod/controller_compatibility.json` 追加本版版本号及 `release/bundle.xml` 中新增的路径与 SHA-256 组合。如根目录差分有变化，同时登记 `release/manifest.xml` 的新记录并在本地保留对应原版和修改版对象。相同路径可能有多个历史哈希，必须全部保留。常规验证以 RD0564 为基准。归档、游戏文件、测试目录及本机状态均不提交。
