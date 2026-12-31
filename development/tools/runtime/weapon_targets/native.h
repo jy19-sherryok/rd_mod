@@ -2,6 +2,7 @@
 #include "../multiplayer/protocol.h"
 #include "tag_index.h"
 #include "vertical.h"
+#include "vls_maneuver.h"
 #include "heat_contact.h"
 #include "../fpv/native_factory.h"
 #include "../awacs/native.h"
@@ -540,6 +541,10 @@ class Manager {
         unsigned id,step;
         Float3 launch;
         float speed;
+#ifdef RD_LAND_VLS
+        unsigned land_target=~0u;
+        bool handed_off=false;
+#endif
     };
     std::map<void*,Rise> rises_;
     template<typename T> static void store_rise(void* m,unsigned offset,const T& value){
@@ -562,12 +567,30 @@ class Manager {
         auto* ammo=field<const unsigned char*>(g,0x14);
         if(!ammo || !clock())return;
         auto id=rd::spectrum::canonical(field<data::Guid>(ammo,12));
-        if(id!=data::chi_asm && id!=data::yj18a)return;
+        const bool naval=id==data::chi_asm || id==data::yj18a;
+#ifdef RD_LAND_VLS
+        const auto* land=land_vls::profile(id);
+        if(!naval && !land)return;
+#else
+        if(!naval)return;
+#endif
         void* source=resolve(field<unsigned>(g,0x18));
         if(!live(source))return;
         const auto* desc=field<const unsigned char*>(source,0x28);
         auto* pos=field<void*>(g,0xb0);
         if(!desc || !pos || field<unsigned>(pos)!=0x19a1184 || field<unsigned>(m)!=0x19b9da4)return;
+#ifdef RD_LAND_VLS
+        if(land){
+            const unsigned target=field<unsigned>(g,0x1c);
+            if(!data::matches(desc+12,land->unit) || target==~0u ||
+               (land->check_pitch && !land_vls::upright(field<Float3>(m,0x1a0))))return;
+            const unsigned uid=field<unsigned>(g,8);
+            rises_[m]={uid,0,field<Float3>(pos,0x30),field<float>(m,0x1d8),target};
+            if(log)log("mp-event: tick=%u vls land-launch id=%08x target=%08x ammo=%08x",
+                       tick_,uid,target,field<unsigned>(id.data()));
+            return;
+        }
+#endif
         for(const auto& key:data::chi_vertical)if(data::matches(desc+12,key)){
             const Float3 start=field<Float3>(pos,0x30);
             rises_[m]={field<unsigned>(g,8),0,start,field<float>(m,0x1d8)};
@@ -674,6 +697,16 @@ public:
         auto* pos=field<void*>(g,0xb0);
         if(!pos || field<unsigned>(pos)!=0x19a1184)return original(g);
         const unsigned step=it->second.step,id=it->second.id,target=field<unsigned>(g,0x1c);
+#ifdef RD_LAND_VLS
+        if(it->second.land_target!=~0u){
+            // Do not steer a lost or retargeted shot, or suppress a genuine
+            // passed-target check once the launch turn has completed.
+            if(it->second.handed_off || target!=it->second.land_target || field<unsigned char>(g,0x4c)){
+                it->second.handed_off=true;
+                return original(g);
+            }
+        }
+#endif
         const auto p=field<Float3>(pos,0x30),aim=field<Float3>(g,0x28),forward=field<Float3>(pos,0x70);
         Float3 heading{};
         // CEDACA..CEDB0D tests the dot product against the pose that was
@@ -703,6 +736,35 @@ public:
             if(log)log("mp-event: tick=%u vls stopped id=%08x step=%u mode=%u",tick_,r.id,r.step,field<unsigned>(m,0x160));
             rises_.erase(it);return false;
         }
+#ifdef RD_LAND_VLS
+        if(r.land_target!=~0u){
+            const double fraction=land_vls::active_fraction(r.step++);
+            if(r.handed_off || fraction==0.)return false;
+            // Run the normal movement once, retaining acceleration, guidance,
+            // aim error and range accounting. Only bend the initial departure.
+            const auto vector=[](Float3 p){return rd::missile::Vec3{p.x,p.y,p.z};};
+            const auto floats=[](rd::missile::Vec3 p){return Float3{float(p.x),float(p.y),float(p.z)};};
+            const auto start=vector(field<Float3>(m,0x1e8));
+            at<void (__thiscall*)(void*)>(0xCEE580)(m);
+            const auto end=vector(field<Float3>(m,0x1e8));
+            land_vls::Bend bend{};
+            if(field<unsigned>(m,0x160)>1 ||
+               !land_vls::bend(start,end,vector(field<Float3>(m,0x188)),fraction,bend)){
+                r.handed_off=true;
+                return true;
+            }
+            for(unsigned slot:{0x164u,0x170u,0x1e8u})
+                store_rise(m,slot,floats(vector(field<Float3>(m,slot))+bend.offset));
+            const auto before=vector(field<Float3>(m,0x1a0));
+            const auto change=(bend.direction-before)*field<float>(m,0x1d8);
+            store_rise(m,0x17c,floats(vector(field<Float3>(m,0x17c))+change));
+            store_rise(m,0x1a0,floats(bend.direction));
+            r.handed_off=bend.aligned;
+            if(log)log("mp-event: tick=%u vls land-turn id=%08x step=%u fraction=%.2f aligned=%u",
+                       tick_,r.id,r.step,fraction,unsigned(bend.aligned));
+            return true;
+        }
+#endif
         if(r.step>vertical::steps){++r.step;return false;}
         const auto p=field<Float3>(m,0x4c);
         if(r.step==vertical::steps){

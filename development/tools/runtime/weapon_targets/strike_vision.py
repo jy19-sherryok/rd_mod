@@ -266,9 +266,9 @@ def build(packed, meta, labels, factor):
     return result
 
 
-def verify_build(folder, archive, meta):
+def verify_build(folder, archive, meta, gameplay=None):
     before = (folder / "before-strike-vision.ndfbin").read_bytes()
-    after = APSEditor(archive.get(MEMBER)).db
+    after = APSEditor(archive.get(MEMBER) if gameplay is None else gameplay).db
     verify(APSEditor(before).db, after, meta, weapon_icons.names(folder), distance_factor(archive))
     text = (folder / "weapon_targets_data.h").read_text()
     assert text.endswith(header(after, meta))

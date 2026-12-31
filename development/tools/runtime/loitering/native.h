@@ -3,6 +3,7 @@
 #include "policy.h"
 #include "loitering_data.h"
 #include "../weapon_targets/native.h"
+#include "../missile/native_targeting.h"
 #include <map>
 namespace rd::loitering::native {
 using namespace rd::smoke::native;
@@ -49,6 +50,7 @@ struct Record {
     unsigned entity=none,source=none,sequence=0,seed=0,born=0,last_tick=0;void* identity=nullptr;void* engine=nullptr;
     const void* team=nullptr;Flight flight;bool registered=false,sensor_logged=false,infantry_payload=false,propulsion=false;
     std::map<unsigned,std::pair<unsigned,std::uintptr_t>> detections;
+    rd::missile::RetargetState order{};
     alignas(4) std::array<unsigned char,0x68> shot{};
 };
 class Manager {
@@ -78,14 +80,24 @@ class Manager {
     }
     void search(Record& r){
         auto& f=r.flight;if(!eye_ready(r)||!r.registered||f.lost)return;
+        auto& order=r.order;
+        if(order.designated && rd::missile::release_invalid(order,
+                rd::missile::targeting::bound_target(order,r.team,field<void*>(r.shot.data())))){
+            release_order(f);
+            if(log)log("loitering: designation invalid entity=%08x target=%08x",r.entity,order.target);
+        }
         if(f.locked){Target t;
-            if(observe(r,f.target,t,true)&&t.identity==f.identity)f.last=t.p;
-            else {if(log)log("loitering: lost entity=%08x target=%08x last_m=%.2f,%.2f,%.2f",r.entity,f.target,f.last.x,f.last.y,f.last.z);lose(f);}
+            const auto id=f.target;
+            update_track(f,order.designated,observe(r,id,t,true)?&t:nullptr);
+            if(f.lost&&log)log("loitering: lost entity=%08x target=%08x last_m=%.2f,%.2f,%.2f",r.entity,id,f.last.x,f.last.y,f.last.z);
             return;
         }
         std::vector<Target> options;
-        for(const auto& eye:r.detections){Target t;if(observe(r,eye.first,t,true))options.push_back(t);}
-        const unsigned best=choose(f,config(),options,age(r));
+        for(const auto& eye:r.detections){
+            if(!order.designated && eye.first==order.target && eye.second.second==order.identity)continue;
+            Target t;if(observe(r,eye.first,t,true))options.push_back(t);
+        }
+        const unsigned best=choose(f,config(),options,age(r),order.designated?order.target:none,order.identity);
         if(best!=none){const auto it=std::find_if(options.begin(),options.end(),[&](const auto& t){return t.id==best;});
             const auto before=f.phase;
             if(!acquire(f,config(),*it,age(r)))return;
@@ -125,7 +137,7 @@ class Manager {
         // retained across ticks. A new short segment avoids old mortar timing.
         auto* s=r.shot.data();const auto from=units(start),to=units(end),delta=units(end-start);
         unsigned target=none;
-        if(r.flight.locked&&!r.flight.lost){void* u=resolve(r.flight.target);if(reinterpret_cast<std::uintptr_t>(u)==r.flight.identity)target=r.flight.target;}
+        if(visible_lock(r.flight)){void* u=resolve(r.flight.target);if(reinterpret_cast<std::uintptr_t>(u)==r.flight.identity)target=r.flight.target;}
         const bool heat=r.flight.locked&&!r.infantry_payload;
         void* payload=rd::fpv::native::find_descriptor(heat?data::heat_ammo:data::ammo,0x19b00ac);
         if(!payload){if(log)log("loitering: missing payload entity=%08x; impact cancelled",r.entity);return;}
@@ -145,7 +157,7 @@ public:
         const auto it=flights_.find(field<unsigned>(unit,0x20));
         if(it==flights_.end() || it->second.identity!=unit)return none;
         const auto& f=it->second.flight;
-        return f.locked && !f.lost && reinterpret_cast<std::uintptr_t>(resolve(f.target))==f.identity?f.target:none;
+        return visible_lock(f) && reinterpret_cast<std::uintptr_t>(resolve(f.target))==f.identity?f.target:none;
     }
     void reset(){flights_.clear();world_=nullptr;tick_=0;pumped_=none;}
     bool suppress(void* shot){return shot&&ammunition(field<void*>(shot));}
@@ -158,7 +170,14 @@ public:
         const auto start=field<Float3>(shot,0x14),end=field<Float3>(shot,0x20);const double duration=field<float>(shot,0x60);
         Vec release;Vec goal=metres(end);
         // Freeze the originally designated point, before mortar dispersion.
-        if(void* target=resolve(field<unsigned>(shot,4)))if(void* position=module(target,0x19a1184))goal=metres(field<Float3>(position,0x30));
+        const unsigned requested=field<unsigned>(shot,4);
+        if(void* target=resolve(requested)){
+            if(void* position=module(target,0x19a1184))goal=metres(field<Float3>(position,0x30));
+            if(target_class(target) && rd::missile::targeting::designated_shot(resolve(r.source),target)){
+                r.order.target=requested;r.order.identity=reinterpret_cast<std::uintptr_t>(target);
+                r.order.designated=true;
+            }
+        }
         r.seed=mp::path(metres(start),goal);
         const double gravity=-data::native_gravity/scale;
         if(!native_release(start,end,release)||!launch(r.flight,metres(start),goal,release,gravity,data::native_friction,data::launch_speed_factor,data::native_elevation_factor)){

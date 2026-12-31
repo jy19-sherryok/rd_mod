@@ -172,6 +172,8 @@ public:
             && r.viewer && original_target && field<unsigned>(original_target)==0x199440c;
         r.seeker.identity=reinterpret_cast<std::uintptr_t>(original_target);
         r.seeker.last_seen=target;
+        if(r.seeker.enabled && !linked)
+            r.seeker.designated=targeting::designated_shot(targeting::resolve(field<unsigned>(guided,0x18)),original_target);
         TargetCandidate first;
         if(r.seeker.enabled && targeting::observe(r.seeker.target,r.viewer,first)) track_visible(r.seeker,first);
         if(log && r.autonomous && r.seeker.enabled)
@@ -216,7 +218,7 @@ public:
         if((mode!=0 && mode!=1 && mode!=5) || field<unsigned char>(r.guided,0x4c)) return;
         TargetCandidate current;
         const unsigned primary=field<unsigned>(r.guided,0x1c);
-        if(r.autonomous) {
+        if(r.autonomous || r.seeker.designated) {
             const auto unit=targeting::bound_target(r.seeker,r.viewer,field<void*>(r.guided,0x14));
             const auto* reason=binding_loss(r.seeker,unit);
             if(!reason) {
@@ -231,6 +233,7 @@ public:
                 // untouched. Only an actual replacement writes a binding.
                 return;
             }
+            release_invalid(r.seeker,unit);
             if(log)log("tgs: invalid tick=%u missile=%08x target=%08x reason=%s spent=%u",
                 last_tick_,r.entity,r.seeker.target,reason,unsigned(r.seeker.spent));
         } else if(primary==r.seeker.target

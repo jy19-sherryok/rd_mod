@@ -457,6 +457,12 @@ def main():
         with (STAGE/'weapon_targets_data.h').open('a') as generated:
             generated.write(strike_vision.header(after,result))
         result['components'].append('strike-vision')
+        from weapon_targets import combat_update
+        table = STAGE / combat_update.TABLE
+        (STAGE/'before-combat-update.ndfbin').write_bytes(payload)
+        (STAGE/'before-combat-update.h').write_bytes(table.read_bytes())
+        payload, text = combat_update.build(payload, result, table.read_text())
+        table.write_text(text)
         archive.write(STAGE/'NDF_Win.dat',{MEMBER:payload})
         result['ndf_sha256'] = digest(STAGE/'NDF_Win.dat')
         result['components'].append('type100-aps-z10-smoke')

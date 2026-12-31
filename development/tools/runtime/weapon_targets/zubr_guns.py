@@ -120,8 +120,21 @@ def verify(d):
     assert all(orders[k] for k in ("CanShoot","CanAttack","CanMoveAndAttack","CanLoadUnit"))
     assert orders["CanUnloadFromTransport"] is False  # custom four-slot unload
     mgr, art = d.read(MANAGER), d.read(TEMPLATE)
-    assert mgr["Salves"] == [STOCK,STOCK]+[-1]*27
-    assert len(mgr["TurretDescriptorList"])==len(art["Actions"])==len(art["Operators"])-1==2
+    smoke = mgr["Salves"][28] == 2
+    assert mgr["Salves"] == [STOCK, STOCK] + [-1]*26 + [2 if smoke else -1]
+    assert len(mgr["TurretDescriptorList"]) == 2 + smoke
+    if smoke:
+        reserve = d.read(mgr["TurretDescriptorList"][-1]["ref"])
+        mount, = reserve["MountedWeaponDescriptorList"]
+        hidden = d.read(mount["ref"])
+        assert hidden["SalvoStockIndex"] == 28 and hidden["SalvoStockIndex_ForInterface"] == -1
+        ammo = d.read(hidden["Ammunition"]["ref"])
+        assert ammo["InterdireTirReflexe"] and not ammo["AffichageMenu"]
+        assert not any(v for k, v in ammo.items() if k.startswith("PorteeMaximale"))
+    assert len(art["Actions"]) == len(art["Operators"])-1 in (2, 3)
+    if len(art["Actions"]) == 3:
+        from weapon_targets.naval_cycle import verify_dust
+        verify_dust(d, SEA)
     assert art["Operators"][0]=={"ref":58991}
     for slot, side in enumerate(SIDES):
         tag = slot+1

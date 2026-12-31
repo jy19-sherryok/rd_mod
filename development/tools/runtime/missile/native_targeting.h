@@ -42,6 +42,72 @@ inline bool embarked(void* u) {
     auto* rider=module(u,0x19be678);
     return rider && field<unsigned>(rider,0x10)!=no_target;
 }
+inline AttackOrders attack_orders;
+// B00690 only resolves units. B006D0 also resolves simulation companies.
+// Never feed it the packed replay stream's object numbers or an invalid world.
+inline OrderEntity order_entity(unsigned id){
+    if((id>>16)>=32)return {};
+    using Entity=void* (__thiscall*)(const unsigned*);
+    void* p=at<Entity>(0xb006d0)(&id);
+    if(!p || field<unsigned>(p,0x20)!=id)return {};
+    const auto vt=field<unsigned>(p);
+    if(vt!=0x199440c && vt!=0x199d9a8)return {};
+    return {id,reinterpret_cast<std::uintptr_t>(p)};
+}
+template<class Selection,class Log>
+inline void remember_order(unsigned mode,unsigned type,unsigned token,const Selection& sources,
+                           const Selection* targets,unsigned tick,Log log){
+    if(mode!=1 || !sources.ids || sources.size>1024 || !global(0x201d318) || !global(0x201d31c))return;
+    const bool direct=type==0x27 && token==1 && targets && targets->ids && targets->size==1;
+    const auto victim=direct?order_entity(targets->ids[0]):OrderEntity{};
+    for(unsigned i=0;i<sources.size;++i){
+        const auto issuer=order_entity(sources.ids[i]);
+        attack_orders.remember(mode,type,token,issuer,victim);
+        if(direct && log)log("tgs: order tick=%u source=%08x target=%08x resolved=%u",
+                            tick,sources.ids[i],targets->ids[0],issuer.valid()&&victim.valid()?1u:0u);
+    }
+}
+// At shot creation the target coordinator need not have a live selection
+// context. Its D7CD00 query dereferences that context at D7CD56. Only inspect
+// attack orders and forced turret state, never invoke the selection callback.
+inline bool designated_shot(void* source,void* victim) {
+    if(!source || !victim || field<unsigned>(source)!=0x199440c ||
+       field<unsigned>(victim)!=0x199440c)return false; // excludes Fire Pos
+    const auto id=field<unsigned>(victim,0x20);
+    auto company=[](void* u) {
+        void* member=module(u,0x19b2350);
+        return member?field<unsigned>(member,0x10):no_target;
+    };
+    const unsigned group=company(victim);
+    const auto card=order_entity(company(source));
+    if(!attack_orders.pending.empty()){
+        const auto target_card=order_entity(group);
+        const OrderEntity fired_at{id,reinterpret_cast<std::uintptr_t>(victim)};
+        if(attack_orders.matches(card,fired_at,target_card) ||
+           attack_orders.matches({field<unsigned>(source,0x20),reinterpret_cast<std::uintptr_t>(source)},
+                                 fired_at,target_card))return true;
+    }
+    auto attack=[](void* u){
+        void* state=u?module(u,0x19a26b4):nullptr;
+        void* order=state?field<void*>(state,0x18):nullptr;
+        // TAttackOrderParameters. TShootOrderParameters also occurs on auto fire.
+        return order && field<unsigned>(order)==0x19baba4 ? field<unsigned>(order,4):no_target;
+    };
+    if(directed_shot(id,group,attack(source),false,no_target))return true;
+    // B00690 rejects non-units. Company state belongs to the card, which
+    // carries aircraft orders even when the aircraft itself has no order.
+    if(card.valid() && directed_shot(id,group,attack(reinterpret_cast<void*>(card.identity)),false,no_target))return true;
+    void* wm=module(source,0x19bf3a8);
+    if(!wm || field<unsigned>(wm,0x24)>64)return false;
+    auto** list=field<void**>(wm,0x20);
+    for(unsigned i=0;list && i<field<unsigned>(wm,0x24);++i) {
+        void* turret=list[i];
+        if(!turret || field<unsigned>(turret)!=0x19bef94 || field<void*>(turret,0xb8)!=source)continue;
+        if(directed_shot(id,group,no_target,field<unsigned char>(turret,0xb4)!=0,
+                         field<unsigned>(turret,0x120)))return true;
+    }
+    return false;
+}
 // Read only the identity and combat state of the bound unit. Native CEF6B0
 // owns the trajectory. Do not feed hidden coordinates to the search cache.
 inline BoundTarget bound_target(const RetargetState& lock,const void* viewer,void* ammo) {
@@ -50,6 +116,9 @@ inline BoundTarget bound_target(const RetargetState& lock,const void* viewer,voi
     if(!u || field<unsigned>(u)!=0x199440c || reinterpret_cast<std::uintptr_t>(u)!=lock.identity)return result;
     result.identity=lock.identity;
     result.embarked=embarked(u);
+#ifdef RD_WEAPON_TARGETS
+    if(lock.designated && rd::airdrop::suspended(lock.target))result.embarked=true;
+#endif
     if(result.embarked)return result;
     result.active=field<unsigned char>(u,0x40) && module(u,0x19b5b08) && module(u,0x19a1184);
     if(!result.active)return result;

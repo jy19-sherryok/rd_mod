@@ -79,14 +79,18 @@ class Manager {
         for(unsigned w=0;w<32;++w){const auto table=reinterpret_cast<void*>(0x2037d34+w*0x50);
             auto** entries=field<void**>(table);const unsigned n=field<unsigned>(table,4);if(!entries||n>65536)continue;
             for(unsigned i=0;i<n;++i){void* u=entries[i];if(!u||field<unsigned>(u)!=0x199440c||field<unsigned>(u,0x20)!=(w<<16|i))continue;
-                Target target;if(!observe(w<<16|i,r.team,target))continue;target.reserved=reservations(target,r);options.push_back(target);}}
+                Target target;if(!observe(w<<16|i,r.team,target))continue;
+#ifdef RD_WEAPON_TARGETS
+                // A released order can still have a stale allied sighting.
+                if(!r.seeker.designated && target.id==r.seeker.target && target.identity==r.seeker.identity)continue;
+#endif
+                target.reserved=reservations(target,r);options.push_back(target);}}
         const unsigned id=choose(r.origin,r.config->search_radius,r.config->limits,options,r.forward,r.config->search_cosine);
         if(id!=none){const auto it=std::find_if(options.begin(),options.end(),[&](const auto& t){return t.id==id;});
             r.target=id;r.target_identity=it->identity;r.last=it->position;r.reserved=true;}
         else if(r.target!=none){
-            // An explicit right-click remains the fallback, but tracking it
-            // also consumes a reservation. Overflow bombs use its last known
-            // coordinate rather than silently exceeding the 8/4/2 registry.
+            // An automatically assigned native target remains a fallback.
+            // Explicit attacks have already bypassed this allocation pass.
             Target original;
             if(observe(r.target,r.team,original)&&original.identity==r.target_identity&&reservations(original,r)<r.config->limits[original.kind])r.reserved=true;
             else r.target=none;
@@ -123,11 +127,20 @@ class Manager {
 #endif
     void target(Record& r){
         const unsigned previous=r.target;
+        bool invalid=false,hold=false;
+#ifdef RD_WEAPON_TARGETS
+        if(r.seeker.designated){
+            const auto unit=rd::missile::targeting::bound_target(r.seeker,r.team,field<void*>(r.guided,0x14));
+            invalid=rd::missile::release_invalid(r.seeker,unit);
+            hold=!invalid;
+            if(invalid)r.acquisition.release_order(tick_,r.registered,r.seeker.enabled);
+        }
+#endif
         // Wait for the first native reverse scan, including the very first
         // bomb of a pass. Otherwise it can never use its own newly born eye.
         if(r.acquisition.due(r.registered,tick_))search(r);
         Target t;
-        if(r.target!=none&&observe(r.target,r.team,t)&&t.identity==r.target_identity){
+        if(!invalid&&r.target!=none&&observe(r.target,r.team,t)&&t.identity==r.target_identity){
             r.last=t.position;
 #ifdef RD_WEAPON_TARGETS
             if(r.reserved && r.seeker.enabled && !r.seeker.spent){
@@ -137,7 +150,7 @@ class Manager {
                 if(rd::missile::targeting::observe(t.id,r.team,current))rd::missile::track_visible(r.seeker,current);
             }
 #endif
-        }else if(r.target!=none){
+        }else if(r.target!=none && !hold){
             if(log)log("datalink: target lost munition=%08x target=%08x last=%.1f,%.1f,%.1f",r.entity,r.target,r.last.x,r.last.y,r.last.z);
             r.target=none;r.reserved=false;
 #ifdef RD_WEAPON_TARGETS
@@ -257,7 +270,26 @@ public:
         }
 #endif
         r.target=field<unsigned>(guided,0x1c);Target original;
-        if(observe(r.target,r.team,original)){r.target_identity=original.identity;r.last=original.position;}else r.target=none;
+#ifdef RD_WEAPON_TARGETS
+        // Capture the actual fired-at member once. Its continuing validity
+        // is independent of the source, selection, visibility and allied cap.
+        auto* victim=resolve(r.target);
+        if(rd::missile::targeting::designated_shot(source,victim)){
+            auto& lock=r.seeker;
+            lock.target=r.target;
+            lock.identity=reinterpret_cast<std::uintptr_t>(victim);
+            lock.last_seen=rd::missile::native::metres(floats(r.last));
+            lock.designated=true;
+            if(!rd::missile::release_invalid(lock,rd::missile::targeting::bound_target(lock,r.team,field<void*>(guided,0x14)))){
+                r.target_identity=lock.identity;
+                r.acquisition.sampled(tick_,true);
+                r.reserved=true; // visible to auto allocation, never capped itself
+                if(log)log("datalink: designated munition=%08x target=%08x",r.entity,r.target);
+            }else r.target=none;
+        }
+#endif
+        if(observe(r.target,r.team,original)){r.target_identity=original.identity;r.last=original.position;}
+        else if(!r.reserved)r.target=none;
         Float3 direction=field<Float3>(movement,0x1a0);const double length=std::hypot(direction.x,direction.y);
         if(length<.001||!finite(r.origin)||!finite(r.last))return;
         r.velocity=vector(field<Float3>(position,0x3c));

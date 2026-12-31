@@ -28,9 +28,12 @@ def verify():
     assert digest(STAGE/'ZZ_Win.dat')==r['loc_sha256']
     original=Edat(STAGE/'source-NDF_Win.dat');candidate=Edat(STAGE/'NDF_Win.dat')
     gameplay = candidate.get(MEMBER)
+    if 'combat-update' in r['components']:
+        from weapon_targets import combat_update
+        gameplay = combat_update.verify_build(STAGE,r,gameplay)
     if 'strike-vision' in r['components']:
         from weapon_targets import strike_vision
-        gameplay = strike_vision.verify_build(STAGE,candidate,r)
+        gameplay = strike_vision.verify_build(STAGE,candidate,r,gameplay)
     if 'zubr-motion' in r['components']:
         from weapon_targets import zubr_motion
         before = (STAGE/'before-zubr-motion.ndfbin').read_bytes()

@@ -73,6 +73,13 @@ inline const Binding kHeliBinding{{}, native::kSmokeGuid, make_heli_config()};
 inline const Binding kNavalBinding{{}, native::kNavalSmokeGuid, make_naval_config()};
 #ifdef RD_WEAPON_TARGETS
 inline const Binding kFleetBinding{{},native::kNavalSmokeGuid,make_naval_config(rd::weapon_targets::data::fleet_capacity)};
+#ifdef RD_LANDING_SMOKE
+inline const Binding kLandingBinding{{},native::kNavalSmokeGuid,[] {
+    auto c=make_naval_config(rd::weapon_targets::data::landing_smoke_capacity);
+    c.descriptor="landing";
+    return c;
+}()};
+#endif
 inline Binding zbl_binding(const char* name,int capacity) {
     Config c=make_land_config();
     c.descriptor=name;
@@ -93,6 +100,9 @@ inline const Binding kC625Binding{rd::weapon_targets::data::c625_unit, native::k
 inline const Binding* const kBindings[]{&kLandBinding, &kHeliBinding, &kNavalBinding,
 #ifdef RD_WEAPON_TARGETS
     &kFleetBinding, &kC625Binding, &kLandTwo, &kLandFour, &kZblCommand, &kZblTransport,
+#ifdef RD_LANDING_SMOKE
+    &kLandingBinding,
+#endif
 #endif
 };
 
@@ -100,6 +110,11 @@ inline const Binding* binding_for(const void* descriptor) {
     if (!descriptor) return nullptr;
     const auto* guid = static_cast<const std::uint8_t*>(descriptor) + 0xc;
 #ifdef RD_WEAPON_TARGETS
+#ifdef RD_LANDING_SMOKE
+    // LCAC/LCU copies may also appear in the legacy naval registry.
+    for(const auto& unit:rd::weapon_targets::data::landing_smoke)
+        if(rd::weapon_targets::data::matches(guid,unit))return &kLandingBinding;
+#endif
     for(const auto& unit:rd::weapon_targets::data::fleet_smoke)
         if(rd::weapon_targets::data::matches(guid,unit))return &kFleetBinding;
     for(const auto& unit:rd::weapon_targets::data::c625_units)

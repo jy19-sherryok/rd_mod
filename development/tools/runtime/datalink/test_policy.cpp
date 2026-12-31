@@ -4,6 +4,19 @@
 #include <limits>
 using namespace rd::datalink;
 int main(){
+    // An explicit order owns its exact victim even when all reservations
+    // are full. Registration must not trigger an automatic assignment.
+    Acquisition manual;
+    manual.sampled(3,true);
+    assert(!manual.due(false,3) && !manual.due(true,4) && !manual.due(true,500));
+    for(bool registered:{false,true})for(bool tgs:{false,true}){
+        auto lost=manual;
+        lost.release_order(6,registered,tgs);
+        assert(!lost.due(true,6));
+        assert(lost.due(true,7)==!(registered && tgs));
+        assert(lost.can_reselect(tgs,false)==(registered && tgs));
+        assert(!lost.can_reselect(tgs,true));
+    }
     assert(refresh_action(true,42,42,42)==Refresh::BombPoint);
     assert(refresh_action(false,42,42,42)==Refresh::Native);
     assert(refresh_action(false,42,43,42)==Refresh::Bind);

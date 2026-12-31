@@ -2,6 +2,30 @@
 #include <cassert>
 #include <iostream>
 using namespace rd::loitering;
+static void test_designation(){
+    Config c;Flight f;
+    f.goal={1000,0,0};
+    const Target ordered{1,101,{1000,0,0}},closer{2,102,{900,0,0}};
+    assert(choose(f,c,{ordered,closer},2)==2);
+    assert(choose(f,c,{ordered,closer},2,1,101)==1);
+    assert(choose(f,c,{closer},2,1,101)==none); // no eye on ordered target
+    assert(choose(f,c,{ordered,closer},2,1,999)==none); // UID reused
+    assert(choose(f,c,{ordered},0,1,101)==none);
+    assert(acquire(f,c,ordered,2));
+    update_track(f,true,nullptr);
+    assert(f.locked && !f.lost && !visible_lock(f) && f.last.x==1000 && f.target==1);
+    update_track(f,true,&closer);
+    assert(!visible_lock(f) && f.last.x==1000 && choose(f,c,{closer},3)==none);
+    const Target moved{1,101,{1210,0,0}};
+    update_track(f,true,&moved);
+    assert(visible_lock(f) && f.last.x==1210);
+    update_track(f,true,nullptr);
+    release_order(f);
+    assert(!f.locked && f.target==none && f.goal.x==1210);
+    assert(choose(f,c,{closer},3)==2);
+    assert(acquire(f,c,closer,3) && visible_lock(f));update_track(f,false,nullptr);release_order(f);
+    assert(f.lost && choose(f,c,{ordered},4)==none);
+}
 static void test_deflection(){
     Flight f;f.locked=true;f.target=9;f.last={300,50,95};
     auto ground=[](double x,double y,double& z){z=x+y;return true;};
@@ -20,6 +44,7 @@ static void test_deflection(){
     assert(misses>1850 && misses<2150);
 }
 int main(){
+    test_designation();
     test_deflection();
     Config c;Flight f;const Vec original{100,0,99.5};assert(launch(f,{0,0,10},{2000,0,0},original,10,0));
     assert(std::abs(length(f.v)/length(original)-.5)<1e-12);

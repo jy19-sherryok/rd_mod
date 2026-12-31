@@ -154,6 +154,8 @@ void __cdecl salvo_order(const rd::salvo::Selection* sources,const rd::salvo::Se
     }
     if(sources && sources->size){
         std::lock_guard<std::recursive_mutex> guard(state_lock);
+        if(order)rd::missile::targeting::remember_order(mode,field<unsigned>(order,0x10),field<unsigned>(order,0x14),
+                                                       *sources,targets,order_tick(),api->log);
 #ifdef RD_CRUISE
         cruise.interrupt(sources);
 #endif
@@ -969,6 +971,7 @@ void reset() {
 #ifdef RD_WEAPON_TARGETS
     if(walk_log::enabled)walk_log::clear();
     weapon_targets.reset();decks.reset();rd::salvo::bursts.clear();
+    rd::missile::targeting::attack_orders.pending.clear();
     rd::airdrop::reset();rd::landing::reset();release_button=deck_button=nullptr;
     rd::zubr::reset();
     published_salvo.clear();salvo_button=disabled_position_slot=nullptr;
@@ -1503,9 +1506,11 @@ void __fastcall fpv_card_row(void* self,void*,void** slot,const void* name,const
 void set_label(void* button, const char* label) {
     wchar_t wide[64]{};
     const auto length = MultiByteToWideChar(CP_UTF8, 0, label, -1, wide, 64) - 1;
-    if (length < 8) return;
+    if (length <= 0) return;
     struct BorrowedWide { const wchar_t* data; unsigned padding[3]; unsigned size, capacity; };
-    BorrowedWide source{wide, {}, static_cast<unsigned>(length), static_cast<unsigned>(length)};
+    // A borrowed buffer always uses external storage. Keep its logical length
+    // exact so centering a short caption doesn't include trailing spaces.
+    BorrowedWide source{wide, {}, static_cast<unsigned>(length), std::max(8u,static_cast<unsigned>(length))};
     unsigned shared = 0;
     using MakeString = void* (__thiscall*)(unsigned*, const void*);
     at<MakeString>(0x4D7C80)(&shared, &source);
@@ -1526,7 +1531,7 @@ void set_action_help(void* button,const char* title,const char* help) {
         wchar_t wide[256]{};
         const auto length=MultiByteToWideChar(CP_UTF8,0,captions[i],-1,wide,256)-1;
         struct BorrowedWide {const wchar_t* data;unsigned padding[3];unsigned size,capacity;};
-        BorrowedWide source{wide,{},static_cast<unsigned>(length),static_cast<unsigned>(length)};
+        BorrowedWide source{wide,{},static_cast<unsigned>(length),std::max(8u,static_cast<unsigned>(length))};
         unsigned shared=0;
         using MakeString=void* (__thiscall*)(unsigned*,const void*);
         at<MakeString>(0x4d7c80)(&shared,&source);
@@ -1674,8 +1679,8 @@ void refresh(void* root) {
             deck_button=b;
         }
         if(deck_button){
-            set_action_help(deck_button,"UNLOAD  ",zubr?"Unload on land. At sea, launch amphibians and take others to shore.":"Stop and launch the helicopter on deck.");
-            set_label(deck_button,"UNLOAD  ");
+            set_action_help(deck_button,"UNLOAD",zubr?"Unload on land. At sea, launch amphibians and take others to shore.":"Stop and launch the helicopter on deck.");
+            set_label(deck_button,"UNLOAD");
             const bool enabled=!zubr||rd::zubr::can_unload(selected_aircraft->second);
             at<void (__thiscall*)(void*,unsigned)>(0x1169360)(static_cast<unsigned char*>(deck_button)+8,enabled?1u:0u);
         }

@@ -12,6 +12,62 @@ static const SearchWindow window{{0,0,0},{1,0,0}};
 static RetargetChoice select(std::vector<TargetCandidate> options) {
     auto s=state(); return choose_replacement(s,options,window);
 }
+static void test_direct_order() {
+    AttackOrders orders;
+    const OrderEntity aircraft{88,1001},card{89,1002},tank{45,1003},platoon{46,1004},other_card{44,1005};
+    // Simulated right-click on a company, followed by an AI order and a
+    // two-round release. A selected member is fixed at each launch.
+    orders.remember(1,0x27,1,card,platoon);
+    orders.remember(2,6,1,card,{});
+    for(unsigned i=0;i<2;++i)assert(orders.matches(card,tank,platoon));
+    assert(!orders.matches(card,tank,other_card));
+    assert(!orders.matches(card,{},platoon));
+    assert(!orders.matches({89,1015},tank,platoon));
+    assert(!orders.matches(card,tank,{46,1009}));
+    assert(!orders.matches(aircraft,tank,platoon));
+    orders.remember(1,0x27,1,card,{});
+    assert(!orders.matches(card,tank,platoon)); // move to point
+    orders.remember(1,0x27,1,aircraft,tank);
+    assert(orders.matches(aircraft,tank,platoon));
+    assert(!orders.matches(aircraft,{45,1009},platoon));
+    orders.remember(1,0x13,9,aircraft,tank);
+    assert(!orders.matches(aircraft,tank,platoon)); // Fire Pos
+    orders.remember(1,0x27,30,aircraft,tank);
+    assert(!orders.matches(aircraft,tank,platoon));
+    orders.remember(2,0x27,1,card,platoon);
+    assert(orders.pending.empty());
+    // A player can command an individual target or the native company.
+    assert(directed_shot(3,20,20,false,no_target));
+    assert(directed_shot(3,20,3,false,no_target));
+    assert(directed_shot(3,20,no_target,true,20));
+    assert(directed_shot(3,20,no_target,true,3));
+    assert(!directed_shot(3,20,no_target,true,4)); // different turret
+    assert(!directed_shot(3,20,no_target,false,3)); // automatic fire
+    assert(!directed_shot(3,no_target,no_target,false,no_target));
+    assert(!directed_shot(3,no_target,no_target,true,no_target));
+    assert(!directed_shot(no_target,20,20,true,no_target)); // Fire Pos
+    auto s=state();
+    s.designated=true;
+    const BoundTarget valid{s.identity,true,true,false,true,true};
+    const auto other=candidate(2,{650,0,0});
+    for(int i=0;i<30;++i) {
+        assert(!release_invalid(s,valid));
+        assert(choose_replacement(s,{other},window).id==no_target && !s.spent);
+    }
+    for(unsigned loss=0;loss<6;++loss){
+        auto test=s;auto u=valid;
+        if(loss==0)u.active=false;
+        if(loss==1)u.enemy=false;
+        if(loss==2)u.embarked=true;
+        if(loss==3)u.targetable=false;
+        if(loss==4)u.channel=false;
+        if(loss==5)++u.identity;
+        assert(release_invalid(test,u) && !test.designated);
+        assert(!release_invalid(test,u));
+        assert(choose_replacement(test,{other},window).id==2 && test.spent);
+        assert(choose_replacement(test,{other},window).id==no_target);
+    }
+}
 static void test_autonomous_lock() {
     assert(autonomous_lock(true,false,true));
     assert(!autonomous_lock(true,true,true));   // LINK
@@ -57,6 +113,7 @@ static void test_autonomous_lock() {
     assert(choose_replacement(s,{hidden},window).id==no_target);
 }
 int main() {
+    test_direct_order();
     test_autonomous_lock();
     // Every restriction applies to both priority tiers, with inclusive limits.
     assert(inside_search_window({350,0,0},{1050,0,0},window));

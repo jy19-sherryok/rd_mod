@@ -27,6 +27,7 @@ struct Flight {
     Vec p{},v{},goal{},last{},forward{1,0,0};Phase phase=Phase::Launch;
     bool locked=false,lost=false;unsigned target=none;std::uintptr_t identity=0;
     double gravity=0,friction=0,strike_time=0,strike_speed=0;
+    bool hidden=false;
 };
 // Adjust speed magnitude and elevation independently, retaining the retail
 // solver's range-dependent bearing/angle, drag and gravity as the baseline.
@@ -48,10 +49,12 @@ inline bool sector(Vec p,Vec forward,Vec target,double half_angle){
 }
 struct Target {unsigned id=none;std::uintptr_t identity=0;Vec p{};};
 inline bool sensor_ready(double elapsed,const Config& c){return std::isfinite(elapsed)&&elapsed>=c.sensor_delay;}
-inline unsigned choose(const Flight& f,const Config& c,const std::vector<Target>& options,double elapsed){
+inline unsigned choose(const Flight& f,const Config& c,const std::vector<Target>& options,double elapsed,
+                       unsigned designated=none,std::uintptr_t identity=0){
     unsigned best=none;double best_distance=0;Vec winner{};bool tied=false;
     if(!sensor_ready(elapsed,c)||f.locked||f.lost)return best;
     for(const auto& t:options){const double d=horizontal(t.p-f.goal);
+        if(designated!=none && (t.id!=designated || t.identity!=identity))continue;
         if(t.id==none||!finite(t.p)||d>c.search_radius||!sector(f.p,f.forward,t.p,c.half_angle))continue;
         const double distance=length(t.p-f.p);
         if(best==none||distance<best_distance||(distance==best_distance&&mp::xyz(t.p)<mp::xyz(winner))){
@@ -60,12 +63,25 @@ inline unsigned choose(const Flight& f,const Config& c,const std::vector<Target>
     }
     return tied?none:best;
 }
+inline void release_order(Flight& f){
+    if(!f.locked || f.lost)return;
+    // A destroyed designated target can be replaced near its last sighting.
+    // Do not rewind flight time or cancel an ECM-induced miss.
+    f.goal=f.last;f.locked=false;f.hidden=false;f.target=none;f.identity=0;
+}
 inline bool acquire(Flight& f,const Config& c,const Target& target,double elapsed){
     if(!sensor_ready(elapsed,c)||f.locked||f.lost||target.id==none)return false;
-    f.locked=true;f.target=target.id;f.identity=target.identity;f.last=target.p;
+    f.locked=true;f.hidden=false;f.target=target.id;f.identity=target.identity;f.last=target.p;
     f.phase=Phase::Turn;return true;
 }
 inline void lose(Flight& f){f.lost=true;f.target=none;}
+inline void update_track(Flight& f,bool designated,const Target* seen){
+    if(!f.locked||f.lost)return;
+    if(seen&&seen->id==f.target&&seen->identity==f.identity){f.last=seen->p;f.hidden=false;}
+    else if(designated)f.hidden=true;
+    else lose(f);
+}
+inline bool visible_lock(const Flight& f){return f.locked&&!f.lost&&!f.hidden;}
 // Derive a replay-stable draw from the launch, without advancing the game's
 // RNG or depending on process addresses, render frames or container order.
 inline double sample(unsigned seed) {

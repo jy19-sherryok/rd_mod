@@ -23,6 +23,12 @@ struct Acquisition {
     unsigned last_tick=none;bool locked=false;
     bool due(bool registered,unsigned tick) const {return registered&&!locked&&last_tick!=tick;}
     void sampled(unsigned tick,bool acquired){last_tick=tick;locked=acquired;}
+    // A direct attack takes the initial slot before the first reverse scan.
+    // On invalidation, genuine TGS rounds keep their single replacement
+    // attempt. Search-only LINK rounds resume their normal first acquisition.
+    void release_order(unsigned tick,bool registered,bool tgs){
+        sampled(tick,registered && tgs);
+    }
     bool can_reselect(bool enabled,bool spent) const {return locked && enabled && !spent;}
 };
 inline bool in_sector(Vec origin,Vec forward,Vec position,double radius,double cosine=-1){

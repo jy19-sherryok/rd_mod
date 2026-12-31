@@ -39,6 +39,18 @@ if /i "%~1"=="catalog" (
     cl /nologo /W4 /WX /EHsc /std:c++17 /Od /RTC1 /I ".." "%~dp0test_tag_index.cpp" /Fe:test_tag_index.exe
     if errorlevel 1 (popd & exit /b 1)
     test_tag_index.exe || (popd & exit /b 1)
+    findstr /C:"#define RD_LAND_VLS 1" "..\weapon_targets_data.h" >nul
+    if not errorlevel 1 (
+        cl /nologo /W4 /WX /EHsc /std:c++17 /Od /RTC1 /I ".." "%~dp0test_vls_maneuver.cpp" /Fe:test_vls_maneuver.exe
+        if errorlevel 1 (popd & exit /b 1)
+        test_vls_maneuver.exe || (popd & exit /b 1)
+    )
+    findstr /C:"#define RD_LANDING_SMOKE 1" "..\weapon_targets_data.h" >nul
+    if not errorlevel 1 (
+        cl /nologo /W4 /WX /EHsc /std:c++17 /Od /RTC1 /I ".." "%~dp0test_landing_smoke.cpp" /Fe:test_landing_smoke.exe
+        if errorlevel 1 (popd & exit /b 1)
+        test_landing_smoke.exe || (popd & exit /b 1)
+    )
     cl /nologo /W4 /WX /EHsc /std:c++17 /Od /RTC1 /I ".." /I "%~dp0..\..\..\build\fpv\data" "%~dp0test_salvo.cpp" /Fe:test_salvo.exe
     if errorlevel 1 (popd & exit /b 1)
     test_salvo.exe
