@@ -24,7 +24,7 @@ PROFILE=ROOT/'controller-data/installs/870c605eb220e9160cd187b9/model-loader.xml
 CACHE=PROFILE.parent/'objects'
 RUNTIME='0.55.6-cn-lift'
 PLUGIN='mods/ztz85iia_model_probe/smoke_capture.wrgp.dll'
-MP_HASH='ec1cc72d0f9daa6484f9d75a554f5f8012bc8027957703bfce0b4066ed154555'
+MP_HASH='e67e50f7a7030dfe98a60dae750acf1ff72d62f81e3bf570281af1e41f760b35'
 
 def digest(path):
     with path.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
@@ -61,9 +61,18 @@ def verify_runtime_upgrade(bundle,metadata):
     # A campaign-only update can legitimately reuse the unit archive, plugin
     # and metadata. Verify their deployed/portable identities independently.
     assert current[metadata]==digest(WORK/'portable-weapon_targets.json')
-    for p in ('mods/ztz85iia_model_probe/131544/NDF_Win.dat',
-              'mods/unfinished_business/131547/NDF_Win.dat',
-              'mods/unfinished_business/131547/DataMap.dat'):
+    # The campaign shop overrides the tactical shop, even in skirmish.
+    # Both icon banks and both unit archives must come from the tested build.
+    tested={
+        'mods/ztz85iia_model_probe/116084/130278/ZZ_4.dat':'b1f4a0daf5fe96965aaec941f7323a65ec6d2bc15e76370ef6ea9cb6bfb78ca1',
+        'mods/unfinished_business/131547/ZZ_4.dat':'38bccc127663be7084c242e7ca753aa9e5f8eaf451e2ef509696574ba1c8a9e8',
+        'mods/unfinished_business/131547/NDF_Win.dat':'d0569af491b87bda111dc1a5f2c0f23c7bb2dd448f2b382497315cfc9931caf5',
+        'mods/unfinished_business/131547/ZZ_Win.dat':'54aeb70da78f5c6e25a6bdd04d325e82b90aad1825bfa1b7ed8d75e2d63cf547',
+        'mods/unfinished_business/ub_camera.wrgp.dll':'23588c523dd66b64e0714d98dd27d14c1815ae9845348261e4a5fc36eec2f788',
+    }
+    for p,expected in tested.items():
+        assert current[p]==digest(GAME/p)==expected,p
+    for p in ('mods/ztz85iia_model_probe/131544/NDF_Win.dat','mods/unfinished_business/131547/DataMap.dat'):
         assert current[p]==digest(GAME/p),p
     registered=json.loads((ROOT/'development/mod/controller_compatibility.json').read_bytes())
     assert BASE_VERSION in registered['versions']
@@ -251,10 +260,10 @@ def main():
     report=json.loads((ROOT/'development/build/weapon-targets/report.json').read_text())
     assert profile.get('runtimeFeature')=='weapon-targets'
     assert feature['version']==report['version']==profile.get('runtimeVersion')
-    # Balance overlay follows the command/smoke correction and the CN lift build.
+    # Verify the foundation and the final live overlay independently.
     assert digest(ROOT/'development/build/weapon-targets/NDF_Win.dat')==report['ndf_sha256']
     live_ndf=digest(GAME/'mods/ztz85iia_model_probe/131544/NDF_Win.dat')
-    assert live_ndf=='698aff07af40a9419d914ea3740a38212b1ff255f3dbca092c9e16275a4c374d'
+    assert live_ndf=='00850cc2931c10bf39fa00fe056a2366580825a6e3bf0f7b3d7d252fa4c3b424'
     assert all(c['nation']=='NOR' for c in feature['strait']['cards'] if c['code'].startswith('TW'))
     live_loc=digest(GAME/'mods/ztz85iia_model_probe/130278/131544/ZZ_Win.dat')
     assert live_loc=='622131fb4fcd145a9a5141cc244d79ad90936e2acf79a57cda8071c4985e3fc1'

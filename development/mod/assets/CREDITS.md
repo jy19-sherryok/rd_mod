@@ -106,3 +106,33 @@
 - 新增的装备、单兵、武器和机场场景使用项目提供的模型素材及自制部件进行转换、重绘、拆分和适配。单兵武器参考素材包括 Suffuse-GunSmoke-Pack 1.0.7。武器栏使用独立绘制的扁平剪影。
 - 战役预览基于玩家本机游戏资源重建，包含项目制作的区域、地图和预览内容。原作及工具的权利归各自权利人。
 - 早期条目保留用于记录素材沿革。部分后续模型和兵牌照片的原始作者或再分发授权仍待确认，限私人测试，请勿公开转载、另行发布或用于商业用途。
+
+## RD0564 单位立绘
+
+立绘经取景裁切、缩放至 164 × 84 和 BC1 编码，用于购买栏和战术界面。以下署名与来源对应各自图片。CC BY-SA 图片的改编版本沿用下列相同许可，CC BY 图片按原许可署名。其他图片的权利归原权利人，部分作者和再分发许可未核实。包内不含独立原图。
+
+- [欧洲野牛](https://www.goodfon.ru/weapon/wallpaper-vms-knr-proekt-958-bizon-mdkvp-zubr-sudno-na-vozdushnoi-podu.html) · GoodFon 图库（中国海军 3327 艇，摄影者未核实）
+- [726 型](https://k.sina.com.cn/article_6381332882_p17c5b6992001007hj9.html) · 新浪网图集，发布者冯布劳恩看天下（摄影者未核实）
+- [071 型](https://eng.chinamil.com.cn/BILINGUAL/Photos_209204/16369003.html) · 中国军网英文版，Qiao Chenxi 摄（井冈山舰 999）
+- [直-9](https://www.helicopterspecs.com/2019/12/harbin-z-9w.html) · Helicopter Specs（直-9W，摄影者和授权未核实）
+- [815A 型](https://australiandefender.com.au/sitrep/21%20b/210803ts%20orion%20ew/2108ts%20orion%20ew.html) · Australian Defence Force，Australian Defender 转载（实照舷号 797，转载图说的舰名及子型与舷号不符）
+- [虎鲸](https://www.thepaper.cn/newsDetail_forward_29317245) · 澎湃新闻·澎湃号媒体（珠海航展虎鲸实艇，同图见珠海市政府转载《珠海特区报》）
+- [虎鲸舰载无人机](https://thanhnien.vn/trung-quoc-thu-nghiem-truc-thang-khong-nguoi-lai-tren-tau-1851481291.htm) · Thanh Niên（AR-500BJ，同类舰载无人直升机示意）
+- [072 型](http://eng.chinamil.com.cn/HOME_209227/Focus_209228/16221007.html) · 中国军网英文版，Zhang Leiyun 摄（武夷山舰 974）
+- [MH-X](https://theaviationist.com/2021/05/02/stealth-black-hawk-rendering-new/) · Ugo Crisponi / AviationGraphic.com, David Cenciotti / The Aviationist, unofficial 2021 reconstruction, all rights reserved
+- [C-5M](https://www.dvidshub.net/image/5508445/c-5m-super-galaxy-performs-fly-above-naval-air-station-corpus-christi) · U.S. Air Force / DVIDS
+- [运-9](https://commons.wikimedia.org/wiki/File:Chinese_Air_Force,_10151,_Shaanxi_Y-9_(51271965386).jpg) · Anna Zvereva, [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/)
+- [伊尔-76MD](https://commons.wikimedia.org/wiki/File:Ilyushin_Il-76MD_20541.jpg) · Danny Yu, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+- [防化车](https://weibo.com/ttarticle/p/show?id=2309405089320166883783) · Apollo0502（微博，图注为“防化部队4X4长轴检测车”，具体军用型号未获官方资料确认，授权未核实）
+- [903 型](http://eng.chinamil.com.cn/ARMEDFORCES/Navy/Photos_209161/16045790_3.html) · 中国军网英文版，Zhao Yang 摄（太湖舰 889）
+- [运油-20](https://commons.wikimedia.org/wiki/File:Y-20U_at_Changchun_Airshow_20250921.jpg) · 颐园居, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+- [日本 LCAC](https://commons.wikimedia.org/wiki/File:LCAC_JMSDF_1.jpg) · U.S. Navy, public domain
+- [12 式](https://commons.wikimedia.org/wiki/File:JGSDF_Type_12_SSM_launcher_unit_(04-0602)_left_front_view_at_Camp_Tsuchiura_September_28,_2025_04.jpg) · Hunini, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+- [日本 AAV7](https://commons.wikimedia.org/wiki/File:JGSDF_AAV7.jpg) · Toshinori baba, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+- [台湾 LCU](https://www.flickr.com/photos/presidentialoffice/54653589054/) · 中華民國總統府, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- [M777](https://www.dvidshub.net/image/4780836/160th-field-artillery-live-fire-new-artillery-systems) · U.S. Army National Guard / Maj. Geoff Legler, public domain
+- [F-15SE](https://boeing.mediaroom.com/2010-07-09-Boeing-F-15-Silent-Eagle-Demonstrator-Makes-1st-Flight) · The Boeing Company, Silent Eagle flight demonstrator, MSF10-0135-001, July 2010
+- [F-47](https://www.dvidshub.net/image/8928856/air-force-awards-contract-next-generation-air-dominance-ngad-platform-f-47) · U.S. Air Force / DVIDS, concept art, public domain
+- [E-7A](https://www.dvidshub.net/image/6164713/deployed-kc-135-refueling-mission) · U.S. Air Force, Staff Sgt. Daniel Snider, public domain
+- [B-21](https://commons.wikimedia.org/wiki/File:B-21-in-flight.jpg) · U.S. Air Force / DVIDS, public domain
+- [T-AO](https://commons.wikimedia.org/wiki/File:USNS_John_Lewis_(T-AO-205)_underway_on_1_February_2022_(220201-N-CX372-0001G).JPG) · General Dynamics NASSCO / U.S. Navy, 220201-N-CX372-0001G

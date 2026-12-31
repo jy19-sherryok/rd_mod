@@ -72,16 +72,29 @@ def verify_metadata(package):
             assert (package/'Update-RD.ps1').is_file()
             assert info['ndf_sha256']==files['mods/ztz85iia_model_probe/131544/NDF_Win.dat'].get('sha256')
             assert '0.54.2-integrated-test' in info['old_versions']
-            if info['package_version'] in ('0.56.1-integrated-test','0.56.2-integrated-test','0.56.3-integrated-test'):
+            if info['package_version'] in ('0.56.1-integrated-test','0.56.2-integrated-test','0.56.3-integrated-test','0.56.4-integrated-test'):
                 assert (package/'LICENSE_rd_mod.txt').read_bytes()==(ROOT/'LICENSE').read_bytes()
                 assert {'0.55.7-integrated-test','0.55.8-integrated-test','0.55.9-integrated-test',
                         '0.56.0-integrated-test'} <= set(info['old_versions'])
-            if info['package_version'] in ('0.56.2-integrated-test','0.56.3-integrated-test'):
+            if info['package_version'] in ('0.56.2-integrated-test','0.56.3-integrated-test','0.56.4-integrated-test'):
                 assert '0.56.1-integrated-test' in info['old_versions']
-            if info['package_version']=='0.56.3-integrated-test':
+            if info['package_version'] in ('0.56.3-integrated-test','0.56.4-integrated-test'):
                 assert '0.56.2-integrated-test' in info['old_versions']
                 cards=[c for c in data['strait']['cards'] if c['code'].startswith('TW')]
                 assert len(cards)==94 and {c['nation'] for c in cards}=={'NOR'}
+            if info['package_version']=='0.56.4-integrated-test':
+                assert '0.56.3-integrated-test' in info['old_versions']
+                smoke=data['landing_smoke']
+                assert (smoke['capacity'],smoke['slot'],len(smoke['units']))==(2,28,7)
+                motion=data['zubr_motion']
+                assert (motion['land_kmh'],motion['road_kmh'],motion['water_kmh'])==(70,110,112.5)
+                assert (data['vls_maneuver']['delay_s'],data['vls_maneuver']['radius_m'])==(.5,50)
+                assert data['air_salvo_update']['total_yaw_deg']==120
+                assert len(data['air_salvo_update']['full_salvo'])==11
+                assert len(data['strike_vision']['cards'])==105 and len(data['naval_cycle']['units'])==73
+                art=data['special_portraits']
+                assert len(art)==25 and sum(len(row['units']) for row in art.values())==31
+                assert len({row['texture'] for row in art.values()})==25
             assert 'mods/unfinished_business/Briefing/SC.dat' in files
         assert all(files[p].get('kind')=='delta' for p in maps)
         assert '0.50.0-integrated-test' in info['old_versions']
