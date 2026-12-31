@@ -79,6 +79,12 @@ def verify(before,after,final,r,spec):
         assert dict(row['Modules'])['MouvementHandler']==dict(source['Modules'])['MouvementHandler']
         totals[MOVEMENT[row['UnitMovingType']]]+=1
     result=plan(final,r,spec)
-    assert result==dict(meta,totals=dict(totals),edits=[]),result['edits'][:5]
+    modules=meta['modules']
+    if 'zubr_motion' in r:
+        # The naval purchase card keeps type 9. Only its deployed hull gets
+        # a private amphibious controller after the regular road-speed pass.
+        totals['tracked']+=1
+        modules+=1
+    assert result==dict(meta,totals=dict(totals),modules=modules,edits=[]),result['edits'][:5]
     print('PASS road speeds',meta['totals'],len(meta['edits']),'vehicle changes',len(changed),'modules')
     return changed

@@ -31,6 +31,11 @@ def verify():
     if 'strike-vision' in r['components']:
         from weapon_targets import strike_vision
         gameplay = strike_vision.verify_build(STAGE,candidate,r)
+    if 'zubr-motion' in r['components']:
+        from weapon_targets import zubr_motion
+        before = (STAGE/'before-zubr-motion.ndfbin').read_bytes()
+        zubr_motion.verify(before,gameplay,r['zubr_motion'],config['zubr_motion'])
+        gameplay = before
     if 'type100-aps-z10-smoke' in r['components']:
         from weapon_targets import defence
         before = (STAGE/'before-defence.ndfbin').read_bytes()

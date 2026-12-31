@@ -54,7 +54,10 @@ def _plan(db):
         key = unit.get("ClassNameForDebug")
         if key != YUQING and key not in CRAFT:
             continue
-        assert key not in found and unit["UnitMovingType"] == 9, (key, uid)
+        # The spawned hovercraft may use amphibious movement while retaining
+        # the same naval flags, targeting rules and boat purchase descriptor.
+        allowed = (8, 9) if key == "Unit_RD_SPECIAL_ZUBR_Sea" else (9,)
+        assert key not in found and unit["UnitMovingType"] in allowed, (key, uid)
         assert db.cls(damage) == "TModernWarfareDamageModuleDescriptor"
         flags = db.read(body(db, modules["Flags"]))["InitialFlagSet"]
         assert {57, 110}.issubset(flags) and not {98, 99, 101, 109}.intersection(flags)

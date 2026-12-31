@@ -82,6 +82,31 @@ class SmallCraft(unittest.TestCase):
         self.assertIs(again, self.packed)
         self.assertEqual(report["changed"], [])
 
+    def test_zubr_only_changes_the_spawned_hull(self):
+        from weapon_targets import zubr_motion as z
+
+        db = self.db
+        hull, ticket = z.craft(db)
+        if db.read(hull)["UnitMovingType"] == 9:
+            # Historical pre-migration snapshots are also valid test inputs.
+            spec = dict(land_kmh=70, road_kmh=110, water_kmh=112.5)
+            db = APSEditor(z.build(self.packed, {"components": []}, spec)).db
+        movement = z.controller(db, hull, z.MOVE)
+        self.assertEqual(movement["VehicleSubType"], 3)
+        self.assertAlmostEqual(movement["Maxspeed"] / 52, 70)
+        self.assertAlmostEqual(70 * (1 + movement["SpeedBonusOnRoad"]), 110, places=4)
+        self.assertEqual(z.controller(db, hull, "Transporter")["Categories"], ["barge"])
+        self.assertEqual(db.read(ticket)["ProductionPrice"], [305] * 5)
+        for uid in [hull, ticket, 170345, z.YUQING]:
+            company = z.controller(db, uid, "CompanyUnit")["CompanyDescriptor"]["ref"]
+            motion = z.controller(db, uid, z.MOVE)
+            self.assertEqual(db.read(uid)["Factory"], 12)
+            for row in (db.read(uid), db.read(company), motion):
+                self.assertEqual(row["UnitMovingType"], 8 if uid == hull else 9)
+            if uid != hull:
+                self.assertEqual(motion["Maxspeed"], 19500)
+                self.assertNotEqual(z.modules(db, uid)[z.MOVE], z.modules(db, hull)[z.MOVE])
+
 
 if __name__ == "__main__":
     unittest.main()

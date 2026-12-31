@@ -20,6 +20,11 @@
       "170656":{"ship":"San Antonio (sea)","cells":0,"external":{"1":42}}
     }
   },
+  "zubr_motion": {
+    "land_kmh": 70,
+    "road_kmh": 110,
+    "water_kmh": 112.5
+  },
   "road_speed": {
     "tracked": 110,
     "wheeled": 150,

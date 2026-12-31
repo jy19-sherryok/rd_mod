@@ -84,6 +84,7 @@ if /i "%~1:%~2"=="weapon-targets:ordnance60" (
 set "RD_STAGED_HEADERS="
 if /i "%~1:%~2"=="weapon-targets:artillery" set "RD_STAGED_HEADERS=1"
 if /i "%~1:%~2"=="weapon-targets:strike-vision" set "RD_STAGED_HEADERS=1"
+if /i "%~1:%~2"=="weapon-targets:zubr-motion" set "RD_STAGED_HEADERS=1"
 if defined RD_STAGED_HEADERS (
     if not exist "%~f3\weapon_targets_data.h" exit /b 1
     if not exist "%~f3\datalink_data.h" exit /b 1

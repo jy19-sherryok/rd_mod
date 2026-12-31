@@ -1674,7 +1674,7 @@ void refresh(void* root) {
             deck_button=b;
         }
         if(deck_button){
-            set_action_help(deck_button,"UNLOAD  ",zubr?"Unload amphibians here and take other passengers to shore.":"Stop and launch the helicopter on deck.");
+            set_action_help(deck_button,"UNLOAD  ",zubr?"Unload on land. At sea, launch amphibians and take others to shore.":"Stop and launch the helicopter on deck.");
             set_label(deck_button,"UNLOAD  ");
             const bool enabled=!zubr||rd::zubr::can_unload(selected_aircraft->second);
             at<void (__thiscall*)(void*,unsigned)>(0x1169360)(static_cast<unsigned char*>(deck_button)+8,enabled?1u:0u);

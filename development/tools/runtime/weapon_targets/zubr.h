@@ -107,10 +107,55 @@ inline bool unload_one(const UnitPose& p,const Passenger& x,Float3 pos){
     releasing=~0u;
     if(rider(p.unit)!=~0u){naval::slot_link(slot(p.unit),~0u);return false;}
     at<void (__cdecl*)(const unsigned*,unsigned,unsigned)>(0xafe7f0)(&co,1,0);
-    if(log_event)log_event("zubr: unloaded ship=%08x rider=%08x water=%u tick=%u",p.entity,x.id,x.swims?1u:0u,last);
+    if(log_event)log_event("zubr: unloaded ship=%08x rider=%08x water=%u tick=%u",p.entity,x.id,airdrop::surface_at(pos)==2?1u:0u,last);
     return true;
 }
 inline float distance(Float3 a,Float3 b){return std::hypot(a.x-b.x,a.y-b.y);}
+inline bool dry_ground(Float3& q){
+    if(!project_ground(q))return false;
+    const unsigned layer=airdrop::surface_at(q);
+    if(layer!=1)return false;
+    // Query the same spatial terrain table used by AE522F and D88530.
+    // The all-layers query returns the dominant terrain bit at this XY.
+    void* table=global(0x2026e74);
+    if(!table || field<unsigned>(table)!=0x19dec00)return false;
+    using Query=unsigned* (__thiscall*)(void*,unsigned*,const Float3*,unsigned);
+    unsigned terrain=0;
+    at<Query>(0xf6eb50)(table,&terrain,&q,~0u);
+    return landing::dry_terrain(layer,terrain);
+}
+inline bool discharge_land(const UnitPose& p,Craft& c){
+    // Snapshot nearby active units before native release can change the
+    // world registry. Include prior releases when the order is repeated.
+    std::vector<Float3> occupied;
+    const void* table=reinterpret_cast<const void*>(0x2037d34);
+    auto** units=field<void**>(table);
+    const auto count=field<unsigned>(table,4);
+    if(!units || count>65536)return false;
+    for(unsigned j=0;j<count;++j){
+        void* u=units[j];
+        if(u==p.unit || !rd::weapon_targets::native::live(u))continue;
+        auto* loc=module_by_vtable(u,0x19a1184);
+        if(!loc)continue;
+        const auto q=field<Float3>(loc,0x30);
+        if(distance(q,p.position)<11440.f+landing::dry_gap)occupied.push_back(q);
+    }
+    unsigned released=0;
+    for(auto it=c.hold.begin();it!=c.hold.end();){
+        Float3 dest{};
+        const bool found=landing::dry_exit(p.position,released,dest,[&](Float3& q){
+            return landing::dry_site(p.position,q,occupied,dry_ground,airdrop::surface_at);
+        });
+        if(!found)break; // Same remaining space for every outer passenger.
+        if(!unload_one(p,*it,dest)){++it;continue;}
+        occupied.push_back(dest);
+        it=c.hold.erase(it);
+        ++released;
+    }
+    if(log_event)log_event("zubr: ashore ship=%08x released=%u retained=%u tick=%u",
+                           p.entity,released,unsigned(c.hold.size()),last);
+    return released!=0;
+}
 inline bool shore(const UnitPose& p,Craft& c){
     // Search outwards from this craft. Never use an inland spawn or a
     // non-water movement target. Revalidate at arrival before activating.
@@ -162,6 +207,9 @@ inline bool start(const UnitPose& p){
     park(p,c,true);
     c.public_slot=rider(p.unit)!=~0u;
     if(c.hold.empty()||rider(p.unit)!=~0u)return false;
+    const auto layer=airdrop::surface_at(p.position);
+    if(landing::on_land(layer))return discharge_land(p,c);
+    if(layer!=2)return false;
     discharge(p,c,true);
     c.approach=std::any_of(c.hold.begin(),c.hold.end(),[](auto x){return !x.swims;})&&shore(p,c);
     return true;
@@ -194,6 +242,11 @@ inline void pump(unsigned tick){
         c.public_slot=rider(p.unit)!=~0u;
         if(!c.approach)continue;
         if(tick-c.started>1800u){c.approach=false;continue;}
+        if(landing::on_land(airdrop::surface_at(p.position))){
+            c.approach=false;
+            discharge_land(p,c);
+            continue;
+        }
         if(distance(p.position,c.beach)<=11440.f&&airdrop::surface_at(c.beach)!=2){
             discharge(p,c,false);
             c.approach=false;

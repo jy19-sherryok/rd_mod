@@ -51,6 +51,61 @@ inline constexpr bool can_park(unsigned parked,bool opening){
 inline constexpr bool unload_here(bool swims,bool water,bool in_range){
     return swims?water:(!water&&in_range);
 }
+// B55CB0 reports a floor layer, not a movement terrain. 1 is ground,
+// 2 is water, 4 is an object (including bridges), ~0u is out of bounds.
+inline constexpr bool on_land(unsigned layer){return layer==1 || layer==4;}
+inline constexpr bool dry_terrain(unsigned layer,unsigned terrain){
+    // Use the terrain query identifiers (A72AF0), not raw SDBMask values.
+    // Insist on a ground floor. Do not drop on water, roofs, rocks, the
+    // map border, a blocker, or an unknown terrain.
+    if(layer!=1)return false;
+    switch(terrain){
+        case 1: // DefaultTerrain
+        case 0x200: case 0x400: // woods
+        case 0x2000: case 0x4000: case 0x8000: // hedgerows
+        case 0x10000: case 0x20000: case 0x40000: // fields
+            return true;
+        default:return false;
+    }
+}
+// The 57.3 x 25.6 m hull spans about 6,553 world units from centre to
+// corner. Leave room for a vehicle and stay inside the 11,440 transfer limit.
+constexpr float dry_gap=4200.f;
+template<class Point,class Locations,class Ground,class Floor>
+bool dry_site(Point origin,Point& q,const Locations& occupied,Ground ground,Floor floor_at){
+    if(!ground(q))return false;
+    for(const auto& other:occupied)
+        if(std::abs(q.z-other.z)<2600.f && std::hypot(q.x-other.x,q.y-other.y)<dry_gap)return false;
+    // Keep the vehicle footprint on dry, reasonably level ground.
+    for(unsigned j=0;j<4;++j){
+        auto edge=q;
+        (j<2?edge.x:edge.y)+=(j%2?1040.f:-1040.f);
+        if(!ground(edge)||std::abs(edge.z-q.z)>520.f)return false;
+    }
+    // Do not jump across a river or inlet to a disconnected shore.
+    for(unsigned j=1;j<8;++j){
+        auto sample=origin;
+        sample.x+=(q.x-origin.x)*(j/8.f);
+        sample.y+=(q.y-origin.y)*(j/8.f);
+        if(!on_land(floor_at(sample)))return false;
+    }
+    return true;
+}
+template<class Point,class Check>
+bool dry_exit(Point origin,unsigned index,Point& dest,Check check){
+    for(const float r:{9000.f,11000.f}){
+        for(unsigned n=0;n<16;++n){
+            // Try four different quadrants before filling smaller gaps.
+            const unsigned sector=((index+n)*4+n/4)%16;
+            const float a=sector*.3926990817f;
+            auto p=origin;
+            p.x+=r*std::cos(a);
+            p.y+=r*std::sin(a);
+            if(check(p)){dest=p;return true;}
+        }
+    }
+    return false;
+}
 struct Ramp {
     bool requested=false,opened=false;
     unsigned step=0;

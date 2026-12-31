@@ -144,6 +144,7 @@ def deploy(action):
     if 'chi46' in report:metadata['chi46']=report['chi46']
     if 'strait' in report:metadata['strait']=report['strait']
     if 'strike_vision' in report:metadata['strike_vision']=report['strike_vision']
+    if 'zubr_motion' in report:metadata['zubr_motion']=report['zubr_motion']
     (STAGE/'feature.json').write_text(json.dumps(metadata,indent=2))
     tree=ET.parse(fpv.PROFILE);mapping={}
     work=ROOT/'campaign/build/unfinished-business'

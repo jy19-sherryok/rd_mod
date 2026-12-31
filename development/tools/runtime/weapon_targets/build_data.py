@@ -437,7 +437,6 @@ def main():
     result['components'].append('infantry-armor')
     (STAGE/'infantry_armor_data.h').write_text(armor_header)
     from weapon_targets import water_speed
-    water_speed.build(after,result,STAGE)
     if c625.ROSTER=='wz8':
         from weapon_targets import role_badges
         role_badges.build(STAGE,result)
@@ -448,6 +447,10 @@ def main():
         payload, _ = defence.apply(before,result)
         payload, _ = smoke_stock.isolate(payload,result)
         result['components'].append('isolated-smoke-stock')
+        from weapon_targets import zubr_motion
+        (STAGE/'before-zubr-motion.ndfbin').write_bytes(payload)
+        payload = zubr_motion.build(payload,result,config['zubr_motion'])
+        water_speed.build(APSEditor(payload).db,result,STAGE)
         from weapon_targets import strike_vision
         (STAGE/'before-strike-vision.ndfbin').write_bytes(payload)
         payload = strike_vision.build(payload,result,weapon_icons.names(STAGE),strike_vision.distance_factor(archive))
@@ -457,6 +460,8 @@ def main():
         archive.write(STAGE/'NDF_Win.dat',{MEMBER:payload})
         result['ndf_sha256'] = digest(STAGE/'NDF_Win.dat')
         result['components'].append('type100-aps-z10-smoke')
+    else:
+        water_speed.build(after,result,STAGE)
     (STAGE/'report.json').write_text(json.dumps(result,indent=2))
     print(json.dumps({k:result[k] for k in ('version','categories','original_objects','fpv_units')}))
 

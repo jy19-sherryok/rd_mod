@@ -25,6 +25,11 @@ def profiles(db,report):
         assert land==spec['speed']>0 and water>0 and isfinite(water),name
         assert len(bytes.fromhex(guid))==16 and not any(row['guid']==guid for row in rows)
         rows.append(dict(unit=uid,name=name,guid=guid,moving=moving,land=land,water=water))
+    if 'zubr_motion' in report:
+        from weapon_targets.zubr_motion import profile
+        boat=profile(db,report['zubr_motion'])
+        assert all(row['guid']!=boat['guid'] for row in rows)
+        rows.append(boat)
     return rows
 
 

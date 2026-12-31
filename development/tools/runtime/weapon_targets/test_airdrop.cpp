@@ -4,8 +4,50 @@
 #include <cstdio>
 using namespace rd::airdrop;
 
+static void test_dry_unload(){
+    using namespace rd::landing;
+    static_assert(on_land(1)&&on_land(4)&&!on_land(2)&&!on_land(0)&&!on_land(~0u));
+    static_assert(dry_terrain(1,1)&&dry_terrain(1,0x10000));
+    for(auto layer:{0u,2u,4u,~0u})assert(!dry_terrain(layer,1));
+    for(auto terrain:{0u,2u,4u,32u,64u,128u,0x100u,0x800u,0x1000u,0x400000u,0x1000000u,~0u})
+        assert(!dry_terrain(1,terrain));
+    struct Point{float x,y,z;};
+    Point origin{},point{9000.f,0,0};
+    std::vector<Point> occupied;
+    auto dry=[](Point& p){p.z=150.f;return true;};
+    auto land=[](Point){return 1u;};
+    assert(dry_site(origin,point,occupied,dry,land)&&point.z==150.f);
+    assert(!dry_site(origin,point,occupied,dry,[](Point p){return p.x==4500.f?2u:1u;}));
+    assert(!dry_site(origin,point,occupied,[](Point& p){return p.x>=8000.f;},land));
+    assert(!dry_site(origin,point,occupied,[](Point& p){p.z=p.y;return true;},land));
+    auto free_point=[&](Point& p){return dry_site(origin,p,occupied,dry,land);};
+    for(unsigned i=0;i<zubr_capacity;++i){
+        Point dest{};
+        assert(dry_exit(origin,i,dest,free_point));
+        const auto radius=std::hypot(dest.x,dest.y);
+        assert(radius>=8999.f&&radius<=11440.f&&dest.z==150.f);
+        for(const auto& prev:occupied)
+            assert(std::hypot(dest.x-prev.x,dest.y-prev.y)>=dry_gap);
+        occupied.push_back(dest);
+    }
+    // Repeating the order cannot reuse a still-occupied location.
+    auto first=occupied.front();
+    assert(!free_point(first));
+    Point retry{};
+    assert(dry_exit(origin,0,retry,free_point));
+    assert(std::hypot(retry.x-first.x,retry.y-first.y)>=dry_gap);
+    // The outer search ring is usable if the inner one is blocked.
+    assert(dry_exit(origin,0,retry,[](Point p){return p.x>10500.f;}));
+    assert(retry.x==11000.f);
+    // No fallback to the hull centre or to an unprojected point.
+    assert(!dry_exit(origin,0,retry,[](Point){return false;}));
+    assert(retry.x==11000.f);
+    puts("PASS: Zubr land unload, floor/terrain, footprint, banks, occupancy, four exits and retry");
+}
+
 int main(){
     using namespace rd::landing;
+    test_dry_unload();
     for(unsigned i=0;i<8;++i){
         Basket b;
         for(unsigned n=0;n<12;++n)assert(b.add({7,~0u,2,0,10,Bay::Vehicle},12,500));
