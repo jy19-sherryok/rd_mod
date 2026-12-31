@@ -1,0 +1,331 @@
+{
+  "ZUBR": {
+    "units": [
+      "Unit_RD_SPECIAL_ZUBR_Sea",
+      "Unit_RD_SPECIAL_ZUBR"
+    ],
+    "page": "https://www.goodfon.ru/weapon/wallpaper-vms-knr-proekt-958-bizon-mdkvp-zubr-sudno-na-vozdushnoi-podu.html",
+    "url": "https://img.goodfon.ru/wallpaper/nbig/5/74/vms-knr-proekt-958-bizon-mdkvp-zubr-sudno-na-vozdushnoi-podu.webp",
+    "credit": "GoodFon 图库（中国海军 3327 艇，摄影者未核实）",
+    "file": "ZUBR.webp",
+    "sha256": "83a0c4c1b32dbbc688834d914372db9eaf440caaa2c504976100b272cf2166fb",
+    "crop": [
+      100,
+      154,
+      994,
+      612
+    ]
+  },
+  "YEMA726": {
+    "units": [
+      "Unit_RD_SPECIAL_YEMA726"
+    ],
+    "page": "https://k.sina.com.cn/article_6381332882_p17c5b6992001007hj9.html",
+    "url": "https://n.sinaimg.cn/sinacn23/266/w1600h1066/20180428/be91-fzvpatq7793942.jpg",
+    "credit": "新浪网图集，发布者冯布劳恩看天下（摄影者未核实）",
+    "file": "YEMA726.jpg",
+    "sha256": "ada93765fa646380ee31024b42ad758398d46da8661d6c7275c3d894ade76348",
+    "crop": [
+      425,
+      632,
+      995,
+      924
+    ]
+  },
+  "LPD071": {
+    "units": [
+      "Unit_RD_SPECIAL_LPD071_Sea",
+      "Unit_RD_SPECIAL_LPD071"
+    ],
+    "page": "https://eng.chinamil.com.cn/BILINGUAL/Photos_209204/16369003.html",
+    "url": "http://eng.chinamil.com.cn/BILINGUAL/Photos_209204/_attachment/2025/02/11/16369003_b9a507ae602f200f2a4504073cd4d91c.jpg",
+    "credit": "中国军网英文版，Qiao Chenxi 摄（井冈山舰 999）",
+    "file": "LPD071.jpg",
+    "sha256": "bb8817dde5ffdad9e5e5e6f46554450f01c50b2d1bf5339d99f93756692e8373",
+    "crop": [
+      205,
+      133,
+      1361,
+      725
+    ]
+  },
+  "Z9": {
+    "units": [
+      "Unit_RD_SPECIAL_Z9_071",
+      "Unit_RD_SPECIAL_Z9_071_Option"
+    ],
+    "page": "https://www.helicopterspecs.com/2019/12/harbin-z-9w.html",
+    "url": "https://1.bp.blogspot.com/-PGaT_Nrafd8/XfIvEdgLe6I/AAAAAAAADGE/mL-Vtz4sbXQTWLunveSA6tqHvffPAO9SQCEwYBhgL/s640/Harbin-Z-9W-specs.JPG",
+    "file": "Z91.jpeg",
+    "credit": "Helicopter Specs（直-9W，摄影者和授权未核实）",
+    "sha256": "7ee3ce9166292cde4bd382daafd775ecfaed48e44363d5d17459e54f478149d5"
+  },
+  "AGI815A": {
+    "units": [
+      "Unit_RD_SPECIAL_AGI815A"
+    ],
+    "page": "https://australiandefender.com.au/sitrep/21%20b/210803ts%20orion%20ew/2108ts%20orion%20ew.html",
+    "url": "https://australiandefender.com.au/sitrep/21%20b/210803ts%20orion%20ew/2108orion%20ew2.jpg",
+    "credit": "Australian Defence Force，Australian Defender 转载（实照舷号 797，转载图说的舰名及子型与舷号不符）",
+    "file": "AGI797opt2.jpg",
+    "sha256": "d37bfef19c3ff324fb08d34834915bd0f9938ed1ff0d15fedc647b2b1753a9ee",
+    "crop": [
+      27,
+      8,
+      1175,
+      596
+    ]
+  },
+  "ORCA": {
+    "units": [
+      "Unit_RD_SPECIAL_ORCA_Sea",
+      "Unit_RD_SPECIAL_ORCA"
+    ],
+    "page": "https://www.thepaper.cn/newsDetail_forward_29317245",
+    "url": "https://imagepphcloud.thepaper.cn/pph/image/329/477/62.jpg",
+    "credit": "澎湃新闻·澎湃号媒体（珠海航展虎鲸实艇，同图见珠海市政府转载《珠海特区报》）",
+    "file": "ORCA.jpg",
+    "sha256": "1f431d1930076cabc0675119b9ba8e6dfacbd6cdc7661fd258a8b53fe56c6dea",
+    "crop": [
+      212,
+      204,
+      836,
+      524
+    ]
+  },
+  "ORCAVT": {
+    "units": [
+      "Unit_RD_SPECIAL_ORCAVT",
+      "Unit_RD_SPECIAL_ORCAVT_Option"
+    ],
+    "page": "https://thanhnien.vn/trung-quoc-thu-nghiem-truc-thang-khong-nguoi-lai-tren-tau-1851481291.htm",
+    "url": "https://thanhnien.mediacdn.vn/Uploaded/minhhung/2022_07_24/tt-4112.jpg",
+    "file": "vt0.jpeg",
+    "credit": "Thanh Niên（AR-500BJ，同类舰载无人直升机示意）",
+    "sha256": "1ec12da8d95fa3ae0eeb9e10622b24866503989a3a9cce5ea53038829b407125"
+  },
+  "LST072": {
+    "units": [
+      "Unit_RD_SPECIAL_LST072_Sea",
+      "Unit_RD_SPECIAL_LST072"
+    ],
+    "page": "http://eng.chinamil.com.cn/HOME_209227/Focus_209228/16221007.html",
+    "url": "http://eng.chinamil.com.cn/HOME_209227/Focus_209228/_attachment/2023/04/29/16221007_715b9c859820d2e0fe7f7b2e8828e7cd.jpg",
+    "credit": "中国军网英文版，Zhang Leiyun 摄（武夷山舰 974）",
+    "file": "LST072.jpg",
+    "sha256": "82b3bedd81c144a9c428f7983679e23cb1a4888d5a6fd95e6c4b596640d83f20",
+    "crop": [
+      675,
+      673,
+      1987,
+      1345
+    ]
+  },
+  "MHX": {
+    "units": [
+      "Unit_RD_SPECIAL_MHX"
+    ],
+    "page": "https://theaviationist.com/2021/05/02/stealth-black-hawk-rendering-new/",
+    "url": "https://theaviationist.com/wp-content/uploads/2021/05/MH-X-updade-2021-1.png",
+    "credit": "Ugo Crisponi / AviationGraphic.com, David Cenciotti / The Aviationist, unofficial 2021 reconstruction, all rights reserved",
+    "file": "MHX.png",
+    "sha256": "5c82afd7949963bde2c3e7a747f0cadcbec59f3b590c5b1ee03fa336bac8548c",
+    "preserve_credit": true
+  },
+  "C5M": {
+    "units": [
+      "Unit_RD_SPECIAL_Lift82_1"
+    ],
+    "page": "https://www.dvidshub.net/image/5508445/c-5m-super-galaxy-performs-fly-above-naval-air-station-corpus-christi",
+    "url": "https://d1ldvf68ux039x.cloudfront.net/thumbs/photos/1906/5508445/2000w_q95.jpg",
+    "file": "C5m1.jpeg",
+    "credit": "U.S. Air Force / DVIDS",
+    "sha256": "6033206623170b4d6626e22715a4f4bea8cf50c224dd37afa9272b30e8178f12"
+  },
+  "Y9": {
+    "units": [
+      "Unit_RD_SPECIAL_LiftCN_0"
+    ],
+    "page": "https://commons.wikimedia.org/wiki/File:Chinese_Air_Force,_10151,_Shaanxi_Y-9_(51271965386).jpg",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/3/35/Chinese_Air_Force%2C_10151%2C_Shaanxi_Y-9_%2851271965386%29.jpg",
+    "credit": "Anna Zvereva, CC BY-SA 2.0",
+    "file": "Y9.jpg",
+    "sha256": "f4e6ecec82935d29a3d9c5836fac96648e242c55d3e8b5012a00a60e53842362"
+  },
+  "IL76MD": {
+    "units": [
+      "Unit_RD_SPECIAL_LiftCN_1"
+    ],
+    "page": "https://commons.wikimedia.org/wiki/File:Ilyushin_Il-76MD_20541.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c4/Ilyushin_Il-76MD_20541.jpg/960px-Ilyushin_Il-76MD_20541.jpg",
+    "credit": "Danny Yu, CC BY-SA 4.0",
+    "file": "IL76MD.jpg",
+    "sha256": "185c5640d0f18cc26c3784aa478ed4b640415fc9fb4235ebf162e8a8b2b96bc7"
+  },
+  "CBRN": {
+    "units": [
+      "Unit_RD_SPECIAL_Support_CBRN"
+    ],
+    "page": "https://weibo.com/ttarticle/p/show?id=2309405089320166883783",
+    "url": "https://wx1.sinaimg.cn/large/008nGJ3Kly1hukmwoecrzj30yi0nnn1p.jpg",
+    "credit": "Apollo0502（微博，图注为“防化部队4X4长轴检测车”，具体军用型号未获官方资料确认，授权未核实）",
+    "file": "CBRN.jpg",
+    "sha256": "776bed3fed410375544d2f47ec5117eabdb28f198d4fb9e70e1a04da3aaf89a6"
+  },
+  "AOR903": {
+    "units": [
+      "Unit_RD_SPECIAL_Support_AOR903"
+    ],
+    "page": "http://eng.chinamil.com.cn/ARMEDFORCES/Navy/Photos_209161/16045790_3.html",
+    "url": "http://eng.chinamil.com.cn/ARMEDFORCES/Navy/Photos_209161/_attachment/2021/10/15/16045790_17c8366796010099584280.jpg",
+    "credit": "中国军网英文版，Zhao Yang 摄（太湖舰 889）",
+    "file": "AOR903.jpg",
+    "sha256": "1f67388a196e93b4df16537b98713cbe98756e60b87bd28448c9c5ef2f31f9bb",
+    "crop": [
+      536,
+      661,
+      4240,
+      2558
+    ]
+  },
+  "YY20": {
+    "units": [
+      "Unit_RD_SPECIAL_Support_YY20"
+    ],
+    "page": "https://commons.wikimedia.org/wiki/File:Y-20U_at_Changchun_Airshow_20250921.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/87/Y-20U_at_Changchun_Airshow_20250921.jpg/1280px-Y-20U_at_Changchun_Airshow_20250921.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail",
+    "credit": "颐园居, CC BY-SA 4.0",
+    "file": "YY20.jpg",
+    "sha256": "9bc22fae7a3e133f94bf5900ad32b470cc008d74acd0a329e55be80795f43df2",
+    "crop": [
+      250,
+      245,
+      958,
+      608
+    ]
+  },
+  "JP_LCAC": {
+    "units": [
+      "Unit_RD_SPECIAL_Support_JP_LCAC"
+    ],
+    "page": "https://commons.wikimedia.org/wiki/File:LCAC_JMSDF_1.jpg",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/8/81/LCAC_JMSDF_1.jpg",
+    "credit": "U.S. Navy, public domain",
+    "file": "JP_LCAC.jpg",
+    "sha256": "f779228db41038def9ccf175bba18ead928a686b6cebc0d6a7d3f0f4edc7a234"
+  },
+  "TYPE12": {
+    "units": [
+      "Unit_RD_SPECIAL_Support_TYPE12"
+    ],
+    "page": "https://commons.wikimedia.org/wiki/File:JGSDF_Type_12_SSM_launcher_unit_(04-0602)_left_front_view_at_Camp_Tsuchiura_September_28,_2025_04.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b0/JGSDF_Type_12_SSM_launcher_unit_%2804-0602%29_left_front_view_at_Camp_Tsuchiura_September_28%2C_2025_04.jpg/1280px-JGSDF_Type_12_SSM_launcher_unit_%2804-0602%29_left_front_view_at_Camp_Tsuchiura_September_28%2C_2025_04.jpg",
+    "credit": "Hunini, CC BY-SA 4.0",
+    "file": "TYPE12.jpg",
+    "sha256": "17bb150614864b3279eb6d55eece9eed3a160bd69edfdd75138e3a390e9419c4"
+  },
+  "JP_AAV7": {
+    "units": [
+      "Unit_RD_SPECIAL_Support_JP_AAV7"
+    ],
+    "page": "https://commons.wikimedia.org/wiki/File:JGSDF_AAV7.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d9/JGSDF_AAV7.jpg/1280px-JGSDF_AAV7.jpg",
+    "credit": "Toshinori baba, CC BY-SA 4.0",
+    "file": "JP_AAV7.jpg",
+    "sha256": "4e262cffb44997f3ae270e3d2e799388dcd5f6985cb7b46b90f7ed62eaed1d01"
+  },
+  "ROC_LCU": {
+    "units": [
+      "Unit_RD_SPECIAL_Support_ROC_LCU"
+    ],
+    "page": "https://www.flickr.com/photos/presidentialoffice/54653589054/",
+    "url": "https://live.staticflickr.com/65535/54653589054_86b5753c49_b.jpg",
+    "credit": "中華民國總統府, CC BY 4.0",
+    "file": "ROC_LCU.jpg",
+    "sha256": "d652e419da771fe3ace06454e130c89f602860e1a91079cdd668c90eea231cb1"
+  },
+  "M777": {
+    "units": [
+      "Unit_RD_SPECIAL_Support_M777"
+    ],
+    "page": "https://www.dvidshub.net/image/4780836/160th-field-artillery-live-fire-new-artillery-systems",
+    "url": "https://d1ldvf68ux039x.cloudfront.net/thumbs/photos/1809/4780836/2000w_q95.jpg",
+    "credit": "U.S. Army National Guard / Maj. Geoff Legler, public domain",
+    "file": "M777.jpg",
+    "sha256": "7591fda1b1038d43f5a853de25915961273658b380dd7207edf9abda999dc5d3",
+    "crop": [
+      0,
+      285,
+      2000,
+      1309
+    ]
+  },
+  "F15SE": {
+    "units": [
+      "Unit_RD_SPECIAL_Support_F15SE"
+    ],
+    "page": "https://boeing.mediaroom.com/2010-07-09-Boeing-F-15-Silent-Eagle-Demonstrator-Makes-1st-Flight",
+    "url": "https://boeing.mediaroom.com/download/MSF10-0135-001.jpg",
+    "credit": "The Boeing Company, Silent Eagle flight demonstrator, MSF10-0135-001, July 2010",
+    "file": "F15SE.jpg",
+    "sha256": "3af3aab049c9e10e81b0a4a26eae9bb32679d0097123edbff0cee6f85313c17b"
+  },
+  "F47CAP": {
+    "units": [
+      "Unit_RD_SPECIAL_Support_F47CAP"
+    ],
+    "page": "https://www.dvidshub.net/image/8928856/air-force-awards-contract-next-generation-air-dominance-ngad-platform-f-47",
+    "url": "https://d1ldvf68ux039x.cloudfront.net/thumbs/photos/2503/8928856/1000w_q95.jpg",
+    "credit": "U.S. Air Force / DVIDS, concept art, public domain",
+    "file": "F47CAP.jpg",
+    "sha256": "4a964fadc52283a67568c4ba2bef3f1d24b63795597376770fec4ee7e024405a",
+    "crop": [
+      305,
+      254,
+      777,
+      496
+    ]
+  },
+  "E7A": {
+    "units": [
+      "Unit_RD_SPECIAL_Support_E7A"
+    ],
+    "page": "https://www.dvidshub.net/image/6164713/deployed-kc-135-refueling-mission",
+    "url": "https://d1ldvf68ux039x.cloudfront.net/thumbs/photos/2004/6164713/1000w_q95.jpg",
+    "credit": "U.S. Air Force, Staff Sgt. Daniel Snider, public domain",
+    "file": "E7A.jpg",
+    "sha256": "5bbf3d0ec5e506f539b4e9acf4dca329ea7b3e98c82948692127a416794efc08",
+    "crop": [
+      20,
+      30,
+      720,
+      389
+    ]
+  },
+  "B21": {
+    "units": [
+      "Unit_RD_SPECIAL_Support_B21"
+    ],
+    "page": "https://commons.wikimedia.org/wiki/File:B-21-in-flight.jpg",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/4/4a/B-21-in-flight.jpg",
+    "credit": "U.S. Air Force / DVIDS, public domain",
+    "file": "B21.jpg",
+    "sha256": "bf3a664333af6317aa6cbac9facaa39b79ca5838fb88c0e41bf08e00bde7547a"
+  },
+  "T_AO": {
+    "units": [
+      "Unit_RD_SPECIAL_Support_T_AO"
+    ],
+    "page": "https://commons.wikimedia.org/wiki/File:USNS_John_Lewis_(T-AO-205)_underway_on_1_February_2022_(220201-N-CX372-0001G).JPG",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f5/USNS_John_Lewis_(T-AO-205)_underway_on_1_February_2022_(220201-N-CX372-0001G).JPG/1280px-USNS_John_Lewis_(T-AO-205)_underway_on_1_February_2022_(220201-N-CX372-0001G).JPG",
+    "credit": "General Dynamics NASSCO / U.S. Navy, 220201-N-CX372-0001G",
+    "file": "T_AO.jpg",
+    "sha256": "03f67238cdce9721aa87c16ce24fcc830ffa6c66c049d56d926f5df866119c99",
+    "crop": [
+      117,
+      58,
+      1151,
+      588
+    ]
+  }
+}
