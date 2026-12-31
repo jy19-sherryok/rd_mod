@@ -82,6 +82,7 @@ int pieceIndex(swim::Ptr handler) {
 #include "loss_adapter.inl"
 #ifdef UB_FLEET
 #include "command_adapter.inl"
+#include "rebase_adapter.inl"
 #include "fleet_adapter.inl"
 #include "air_contact.inl"
 #endif
@@ -371,6 +372,7 @@ void event(WrgEvent ev,const void*,void*) {
     casualties::install();
 #ifdef UB_FLEET
     initial_cv::install();
+    rebase::install();
 #endif
     installCounterPose();
     ai_deploy::install();

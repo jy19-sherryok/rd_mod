@@ -6,6 +6,65 @@
 #include "fleet_policy.h"
 #include "spatial_nodes.h"
 #include "loss_policy.h"
+static void testCarrierAssignment() {
+    using namespace ub::rebase;
+    using R=Role;
+    constexpr R ships[]={R::Liaoning,R::Shandong,R::Fujian,R::Type004,R::Type075,R::Type076};
+    struct Scenario {Role wing;unsigned allowed;};
+    constexpr Scenario cases[]={{R::Fifteen,15},{R::Catapult,12},{R::Drone,60},{R::Fifty,8}};
+    for(auto row:cases) {
+        assert(decks(row.wing)==row.allowed);
+        for(unsigned present=0;present<64;++present) {
+            for(unsigned ref=0;ref<=7;++ref) {
+                unsigned home=ref==7 ? invalid : ref;
+                if(ref<6 && !(row.allowed & (1u<<ref))) continue;
+                unsigned want=home;
+                for(unsigned j=0;j<6;++j)
+                    if(present & row.allowed & (1u<<j)) want=j;
+                for(unsigned order=0;order<2;++order) {
+                    Choice choice{row.wing,home,true};
+                    choice.offer(7,R::None,true,true); // Sea airfield
+                    choice.offer(8,R::Type076,false,false);
+                    choice.offer(9,R::Type004,false,false);
+                    for(unsigned k=0;k<6;++k) {
+                        const unsigned j=order?5-k:k;
+                        if(present & (1u<<j)) choice.offer(j,ships[j],false,true);
+                    }
+                    assert(choice.result()==want);
+                }
+            }
+        }
+        Choice coast{row.wing,3,false};
+        coast.offer(5,R::Type076,false,true);
+        coast.offer(6,R::None,true,false);
+        assert(coast.result()==3);
+        coast.offer(0,R::None,true,true);
+        assert(coast.result()==0); // a valid zero entity ID
+        Choice shore{row.wing,0,false};
+        shore.offer(6,R::None,true,true);
+        shore.offer(0,R::None,true,true);
+        assert(shore.result()==0);
+    }
+    assert(!decks(R::None) && !decks(R::Fujian));
+#ifdef UB_FLEET
+    using namespace ub::grid;
+    unsigned hulls=0, wings=0;
+    for(int i=0;i<count;++i) {
+        Role role=rebaseRoles[i];
+        if(role==R::None) continue;
+        if(!decks(role)) {
+            assert(pieces[i].kind==Deck && !(hulls&unsigned(role)));
+            hulls|=unsigned(role);
+            continue;
+        }
+        ++wings;
+        int home=missions[i].leader;
+        assert(pieces[i].kind==Plane && home>=0 && home<count);
+        assert(decks(role)&unsigned(rebaseRoles[home]));
+    }
+    assert(hulls==63 && wings>0);
+#endif
+}
 static void testInitialCommand() {
     using namespace ub::command;
     constexpr Group sample[]={{10,Zsl10,0},{20,Cm32,0},{30,M1286,1},{40,M1286,2}};
@@ -454,6 +513,7 @@ static void testGrid() {
 }
 
 int main() {
+    testCarrierAssignment();
     testInitialCommand();
     testIslandDeployment();
     testSpatialNodes();
