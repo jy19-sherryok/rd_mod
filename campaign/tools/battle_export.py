@@ -690,8 +690,10 @@ def simulate(plan, tier, events=False):
 
 
 def verify(plan, tier):
+    import battle_command
     import battle_roster
     import korea_events as ke
+    import taipei
     from collections import Counter
 
     data = ub.Edat(tier / "DataMap.dat")
@@ -700,6 +702,8 @@ def verify(plan, tier):
             verify_scenario(data.get(key))
     ndf = ub.Edat(tier / "NDF_Win.dat")
     battle_roster.check(ndf, ub.Edat(ub.BASE / "131544/NDF_Win.dat"))
+    if plan.get("fixedNodes") == 2:
+        battle_command.verify(ub.editor(ndf.get(taipei.GFX)).template)
     battle_preview.verify(tier, plan, data)
     verify_battles(ndf.get(ub.MENU), plan["zones"])
     labels = ub.Edat(tier / "ZZ_Win.dat")

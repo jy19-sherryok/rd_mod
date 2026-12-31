@@ -6,6 +6,31 @@
 #include "fleet_policy.h"
 #include "spatial_nodes.h"
 #include "loss_policy.h"
+static void testInitialCommand() {
+    using namespace ub::command;
+    constexpr Group sample[]={{10,Zsl10,0},{20,Cm32,0},{30,M1286,1},{40,M1286,2}};
+    const std::uint64_t mixed[]={40,30,20,10,11};
+    assert(ub::command::select(sample,mixed,1)==M1286);
+    assert(ub::command::select(sample,mixed,3)==Cm32);
+    assert(ub::command::select(sample,mixed,4)==Cm32);
+    assert(ub::command::select(sample,mixed+3,1)==Zsl10);
+    assert(ub::command::select(sample,mixed+3,2)==Native);
+    assert(ub::command::select(sample,nullptr,0)==Native);
+    assert(!waterCommand(true,3,3) && !waterCommand(false,9,12));
+    assert(waterCommand(true,7,3) && waterCommand(true,8,3) && waterCommand(true,9,12));
+    for(auto cv:{Zsl10,Cm32,M1286}) {
+        assert(replacement(cv,Roads::None,false)==cv);
+        assert(replacement(cv,Roads::Owned,false)==Native);
+        assert(replacement(cv,Roads::Unknown,false)==Native);
+        assert(replacement(cv,Roads::None,true)==Native);
+    }
+#ifdef UB_FLEET
+    for(const auto& g:ub::grid::commandGroups) {
+        assert(ub::command::select(ub::grid::commandGroups,&g.token,1)==g.vehicle);
+        assert(g.vehicle>=Zsl10 && g.vehicle<=M1286);
+    }
+#endif
+}
 static void testCasualtySlots() {
     using namespace ub::loss;
     Record r[]={{2994,3,100,0,{0,none},200,{0,none},0,{0,none}},
@@ -429,6 +454,7 @@ static void testGrid() {
 }
 
 int main() {
+    testInitialCommand();
     testIslandDeployment();
     testSpatialNodes();
     testCasualtySlots();

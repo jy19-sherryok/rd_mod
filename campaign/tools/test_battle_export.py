@@ -202,7 +202,7 @@ class TacticalTests(unittest.TestCase):
             self.assertEqual(payload[offset:], cp.tree(np.array(rows[:cut-1])[:,:3]))
         self.assertEqual(total["sea-command"], 11)
         self.assertEqual(total["sea-sea"], 19)
-        self.assertEqual(total["land-ground"], 12)
+        self.assertEqual(total["land-ground"], 14)
 
     def test_transport_models(self):
         import day0_build
@@ -412,6 +412,7 @@ class TacticalTests(unittest.TestCase):
         )
 
     def test_regional_layouts(self):
+        import island_entries
         import regional_layouts as regions
 
         zones = {z["id"]: z for z in self.p["zones"]}
@@ -430,8 +431,11 @@ class TacticalTests(unittest.TestCase):
             scale = np.array(t.dimensions(roots[k])) / 10000
             routes = project.battle_links(self.p, k)
             spawns = ex.entry_roads.exported(battle)
-            cores = [s["xy"] for s in spawns if s["kind"] == "alamo"]
+            cores = [s for s in spawns if s["kind"] == "alamo"]
             self.assertIn(len(cores), (1, 2, 3))
+            # The strategic bearings were authored around the original
+            # cores. The new local road has no strategic counterpart.
+            anchor = np.mean([s["xy"] for s in cores if s["area"] != island_entries.AREA], axis=0)
             for s in spawns:
                 if s["kind"] == "ground":
                     road = ex.entry_roads.network(roots[k], t.maps()[battle["map"]].get("english"))[0]
@@ -447,7 +451,7 @@ class TacticalTests(unittest.TestCase):
                     self.assertEqual(zones[other]["terrain"], "land")
                     self.assertEqual(self.p["links"][n - 1]["kind"], "land")
                 origin = np.subtract(self.p["links"][n - 1]["xy"], z["center"])
-                actual = (markers["start"]["xy"] - np.mean(cores, axis=0)) * scale
+                actual = (markers["start"]["xy"] - anchor) * scale
                 angles.append(regions.difference(regions.bearing(actual), regions.bearing(origin)))
         self.assertEqual(ports, set(regions.PORTS) | regions.DEDICATED)
         self.assertLess(max(angles), 50)

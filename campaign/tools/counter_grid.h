@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <cstring>
 #include "counter_layout.h"
+#include "command_policy.h"
 
 namespace ub::grid {
 constexpr int half=32, width=2*half+1, step=8500;

@@ -78,12 +78,15 @@ def layout(plan, z, scene):
     drawing = []
     # Keep a recognisable length of each explicit approach visible beside
     # the dynamic flags. Reserve the tail, never move the actual spawn.
+    paired = {s["area"] for s in spawns if len(cores) > 1 and s["area"] in cores
+              and s["kind"] == "ground"}
     leads = []
     for s in spawns:
         if s["kind"] in CORRIDORS and "tail" in s:
             start, end = [pixel([v*d/10000 for v,d in zip(s[k],size)]) for k in ("tail","xy")]
             line = project.sh.LineString([start,end])
-            leads.append(project.sh.LineString([start,line.interpolate(33)]))
+            length = 50 if s["area"] in paired else 33
+            leads.append(project.sh.LineString([start, line.interpolate(length)]))
     approaches = project.sh.union_all(leads).buffer(5)
     for area, spec in zip(read_areas(scene.parts[0])[1], battle["areas"], strict=True):
         i = area["id"]
@@ -142,10 +145,17 @@ def layout(plan, z, scene):
             0,
         )
         outline = [pixel(v) for v in ring]
+        drawing.append((outline, center, title, spec["points"], arrows, angle))
+
+    # A second island Alamo can be very close to the first. Fit the one
+    # with short road and air arrows first without reordering zone IDs.
+    order = sorted(range(len(zones)), key=lambda i: battle["areas"][i]["id"] not in paired)
+    for i in order:
+        outline, center, title, points, arrows, angle = drawing[i]
         center, box = label_position(outline, center, title, reserved, approaches, leads)
         reserved.append(box)
-        row["PosOnScreenshot"] = list(center)
-        drawing.append((outline, center, title, spec["points"], arrows, angle))
+        zones[i]["PosOnScreenshot"] = list(center)
+        drawing[i] = (outline, center, title, points, arrows, angle)
 
     # Independently match the actual addons to command polygons by position.
     db = scene.ndf
@@ -322,7 +332,7 @@ def corridors(pen, ring, center, kinds, angle, excluded):
                 break
 
 
-def drawn_corridor(pen, kind, tail, tip, reserved):
+def drawn_corridor(pen, kind, tail, tip, reserved, offsets=(-15, 15)):
     """Keep the edited line of approach. Clip only the visual, never the spawn."""
     path = project.sh.LineString([tail, tip])
     if path.length < 1:
@@ -348,7 +358,7 @@ def drawn_corridor(pen, kind, tail, tip, reserved):
         if b-a >= 45:
             word = dict(air="Air", sea="Sea", ground="Land")[kind]
             face = font("bombard", 16)
-            for offset in (-15, 15):
+            for offset in offsets:
                 pos = at((a+b)/2, offset)
                 box = project.sh.box(*pen.textbbox(pos, word, font=face, anchor="mm"))
                 if reserved.disjoint(box) and project.sh.box(0, 0, SIZE, SIZE).covers(box):
@@ -368,10 +378,17 @@ def render(uid, layout):
     for ring, *_ in drawing:
         pen.polygon(ring, fill=(216, 202, 196, 80))
         pen.line(ring + ring[:1], fill=(250, 238, 230, 186), width=3, joint="curve")
-    for ring, center, _, _, kinds, angle in drawing:
+    for ring, center, title, _, kinds, angle in drawing:
         if kinds and isinstance(kinds[0], tuple):
             for kind, start, end in kinds:
-                drawn_corridor(pen, kind, start, end, reserved)
+                offsets = (-15, 15)
+                if title.startswith("岛内增援 ") and len(kinds) == 2:
+                    # Write labels outside the parallel pair of arrows.
+                    other = kinds[1 if kinds[0][0] == kind else 0][1]
+                    cross = ((end[0] - start[0]) * (other[1] - start[1])
+                             - (end[1] - start[1]) * (other[0] - start[0]))
+                    offsets = (-22, 22) if cross > 0 else (22, -22)
+                drawn_corridor(pen, kind, start, end, reserved, offsets)
         elif kinds:
             corridors(pen, ring, center, kinds, angle, reserved)
     for (_, (x, y), title, points, _, _), (face, box) in zip(drawing, labels):

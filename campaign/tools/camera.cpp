@@ -81,6 +81,7 @@ int pieceIndex(swim::Ptr handler) {
 #include "unity_adapter.inl"
 #include "loss_adapter.inl"
 #ifdef UB_FLEET
+#include "command_adapter.inl"
 #include "fleet_adapter.inl"
 #include "air_contact.inl"
 #endif
@@ -368,6 +369,9 @@ void event(WrgEvent ev,const void*,void*) {
     installSwim();
     installRoster();
     casualties::install();
+#ifdef UB_FLEET
+    initial_cv::install();
+#endif
     installCounterPose();
     ai_deploy::install();
     api->log("UB camera adapter loaded");

@@ -155,6 +155,7 @@ def emit(plan, forms, sectors):
         flags = (*traits(g),hull,convoy,kind in ("air","transportPlane"))
         lines.append("{%s,%d,%d,%d,%d,%s}," % (mode,leader,rest,rank,g["moveCost"],",".join(str(int(x)) for x in flags)))
     from air_contact import metadata
+    import battle_command
     lines += ["};", "static constexpr SavedOrder savedOrders[]={"]
     lines.extend("{%d,%d,%d,%d,%d}," % row for row in saved_orders(forms,idx))
-    return "\n".join(lines+["{-1,0,0,-1,-1}};",*metadata(plan, forms),""])
+    return "\n".join(lines+["{-1,0,0,-1,-1}};",*metadata(plan, forms),*battle_command.metadata(plan),""])
