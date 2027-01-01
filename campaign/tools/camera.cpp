@@ -212,6 +212,43 @@ void __cdecl updateCounters() {
         api->log("UB layout pass %u stationary %d placed %d",layout.pass,seen,placed);
     }
 }
+// Only the strategic arrow colour pass. Keep HasTacticalZone, the link
+// registrations and the tactical start lists intact for amphibious assaults.
+namespace arrows {
+constexpr unsigned native=0xd6a690;
+using Tint=void (__thiscall*)(unsigned char*,unsigned,unsigned,const unsigned*);
+void __fastcall tint(unsigned char* manager,unsigned char* link,unsigned from,unsigned to,
+                     const unsigned* color) {
+    static constexpr unsigned transparent=0; // same as the stock no-entrance branch
+    if(ub::hideStrategicArrow(field<float>(manager,0x20),field<float>(manager,0x24),
+                              field<const unsigned*>(link,0x24),field<unsigned>(link,0x28)))
+        color=&transparent;
+    reinterpret_cast<Tint>(native)(manager,from,to,color);
+}
+// ESI is the current 0x2c-byte adjacency record. Pass it as the spare
+// fastcall argument, leaving ECX and the three original stack arguments in place.
+__declspec(naked) void entry() {
+    __asm {
+        mov edx, esi
+        jmp tint
+    }
+}
+void install() {
+    constexpr unsigned site=0x116c3c1;
+    const unsigned char expected[]={0x8d,0x44,0x24,0x10,0x8b,0xcd,0x50,0xff,0x76,0x14,0x53,
+                                    0xe8,0xca,0xe2,0xbf,0xff,0x8b,0x44,0x24,0x14,0x83,0xc6,0x2c};
+    unsigned char actual[sizeof expected];
+    if(api->read_mem(site-11,actual,sizeof actual)!=WRG_OK ||
+       std::memcmp(actual,expected,sizeof expected)) {
+        api->log("UB strategic arrows: incompatible layout");
+        return;
+    }
+    unsigned char call[5]={0xe8};
+    field<unsigned>(call,1)=reinterpret_cast<unsigned>(entry)-site-5;
+    if(api->write_mem(site,call,sizeof call)==WRG_OK)
+        api->log("UB air-only strategic arrows filtered");
+}
+}
 // The strategic roster groups cards by purchase key, not by factory id.
 // Retail iterates keys 0..9 in a sparse map. special_category supplies
 // ANTIAIR and AIRBORNE as keys 11 and 12. Keep unused key 10 empty.
@@ -368,6 +405,7 @@ void event(WrgEvent ev,const void*,void*) {
         return;
     }
     installSwim();
+    arrows::install();
     installRoster();
     casualties::install();
 #ifdef UB_FLEET

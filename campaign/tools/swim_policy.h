@@ -10,6 +10,11 @@ enum class Ride : unsigned { none, ship, plane };
 constexpr bool landOnly(const unsigned* modes, unsigned count) {
     return count==1 && modes && modes[0]==1;
 }
+// UB's private arrow manager is available even before the camera attaches.
+// The stock campaigns use 16000 x 6000. Ignore the tactical entrance flag.
+constexpr bool hideStrategicArrow(float length, float breadth, const unsigned* modes, unsigned count) {
+    return length==32000.f && breadth==12000.f && count==1 && modes && modes[0]==3;
+}
 template<class Terrain>
 bool crossesWater(unsigned to,const unsigned* via,unsigned count,Terrain get) {
     if (get(to)==2 || count>128 || (count && !via)) return true;

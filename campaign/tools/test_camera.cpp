@@ -537,6 +537,16 @@ int main() {
 #endif
     using namespace ub;
     const unsigned unitModes[]={1,2,3};
+    const unsigned roadModes[]={1,3}, seaModes[]={3,2};
+    assert(hideStrategicArrow(32000,12000,unitModes+2,1));
+    assert(!hideStrategicArrow(16000,6000,unitModes+2,1));
+    assert(!hideStrategicArrow(32000,12000,nullptr,0));
+    assert(!hideStrategicArrow(32000,12000,nullptr,1));
+    assert(!hideStrategicArrow(32000,12000,unitModes,1));
+    assert(!hideStrategicArrow(32000,12000,unitModes+1,1));
+    assert(!hideStrategicArrow(32000,12000,roadModes,2));
+    assert(!hideStrategicArrow(32000,12000,seaModes,2));
+    assert(!hideStrategicArrow(32000,12000,unitModes,3));
     assert(landOnly(unitModes,1) && !landOnly(unitModes,2));
     assert(!landOnly(unitModes+1,1) && !landOnly(unitModes+2,1));
     auto zoneType=[](unsigned z){return z==2 ? 2u : 1u;};
