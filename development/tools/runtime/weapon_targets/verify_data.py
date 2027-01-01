@@ -28,6 +28,13 @@ def verify():
     assert digest(STAGE/'ZZ_Win.dat')==r['loc_sha256']
     original=Edat(STAGE/'source-NDF_Win.dat');candidate=Edat(STAGE/'NDF_Win.dat')
     gameplay = candidate.get(MEMBER)
+    if 'zsl-motion-fx' in r['components']:
+        from weapon_targets import zsl_motion_fx
+        before = (STAGE/'before-zsl-motion-fx.ndfbin').read_bytes()
+        assert zsl_motion_fx.build(before) == gameplay
+        rigs = Edat(STAGE/'c625/130278/131544/ZZ_1.dat').get(zsl_motion_fx.SKELETONS)
+        zsl_motion_fx.verify_sockets(AircraftEditor(gameplay).db, rigs)
+        gameplay = before
     if 'combat-update' in r['components']:
         from weapon_targets import combat_update
         gameplay = combat_update.verify_build(STAGE,r,gameplay)
@@ -167,6 +174,10 @@ def verify():
     from weapon_targets import strait
     from weapon_targets import infantry_armor
     final_db=AircraftEditor(candidate.get(MEMBER)).db
+    if 'ship-movement' in r['components']:
+        from weapon_targets import ship_movement
+        assert (STAGE/ship_movement.HEADER).read_text()==ship_movement.header(
+            final_db, STAGE/'c625/130278/131544/ZZ_1.dat')
     from weapon_targets import water_speed,road_speed
     road_objects=road_speed.verify(before_road,before_air,final_db,r,config['road_speed'])
     water_speed.verify(final_db,r,STAGE)
@@ -383,7 +394,7 @@ def verify():
                          (0xab2990,(0xb559b3,)),(0xab4f70,(0xab2a92,)),(0xb99710,(0xba70de,)),(0xab0020,(0xc66f68,)),
                          (0xb996e0,(0xc66faa,)),(0xb006d0,(0xb99808,)),(0x11c9ee0,(0x11cee9b,0x11cecf6)),(0xb31620,(0xb3157e,)),
                          (0xb9c0d0,(0xc8f861,)),(0xc83900,(0xcf8672,)),(0xcfa120,(0xcf96d0,)),(0xcf7fe0,(0xcdf2e3,0xce1b50)),(0xcf81f0,(0xc71ad5,0xc821d8)),
-                         (0xcbe370,(0x11f0670,)),(0x731110,(0x11f0790,0x11f093f,0x11f0976)),
+                         (0xb50460,(0xb1d4c2,)),(0xcbe370,(0x11f0670,)),(0x731110,(0x11f0790,0x11f093f,0x11f0976)),
                          (0xda2c70,(0xc44143,0xd87e24,0xd8bb6d,0xd8d8e4,0xdaee0b))):
         for site in sites:
             expected_bytes=b'\xe8'+struct.pack('<i',target-site-5)

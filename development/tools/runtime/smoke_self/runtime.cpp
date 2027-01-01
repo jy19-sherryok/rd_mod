@@ -50,6 +50,9 @@
 #include "../weapon_targets/panel.h"
 #include "../weapon_targets/naval.h"
 #include "../weapon_targets/sea_purchase.h"
+#if __has_include("ship_movement_data.h")
+#include "../weapon_targets/ship_movement.h"
+#endif
 #include "../weapon_targets/landing.h"
 #include "../weapon_targets/zubr.h"
 #include "../weapon_targets/water_speed.h"
@@ -2073,6 +2076,10 @@ int install() {
         return read(reinterpret_cast<void*>(address),actual.data(),actual.size()) && actual==expected;
     };
     if(!rd::sea_purchase::collect(water_context,call)) return WRG_ERR_VERSION;
+#if __has_include("ship_movement_data.h")
+    rd::ship_movement::log_event=api->log;
+    if(!rd::ship_movement::collect(water_context,call)) return WRG_ERR_VERSION;
+#endif
     if(!water_context(0xae528f,{0x8b,0xce,0xe8,0xfa,0xb3,0x01,0x00}) ||
        !water_context(0xae534d,{0x8b,0x45,0xe8,0x8b,0x4d,0xe0,0x8b,0x40,0x04,0xff,0x70,0x1c}) ||
        !water_context(0xae535e,{0xd9,0x5d,0xe0}) ||
@@ -2086,7 +2093,6 @@ int install() {
     for(unsigned site:{0xb50f3cu,0xb54487u,0xb54566u,0xb54632u})
         call(site,0x9782e0,&ground_motion);
     call(0x11db751,0xbc3030,&rd::airdrop::list_packs);
-    call(0x11db792,0xbccd60,&rd::airdrop::pack_tab);
     call(0x11db5a9,0x11dbff0,&rd::airdrop::choose);
     call(0x11db65d,0x11dda40,&rd::airdrop::undo);
     pointer(0x1a008d8,0x11dfc50,&rd::airdrop::refresh_wallet);

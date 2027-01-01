@@ -88,9 +88,6 @@ inline void* __cdecl list_packs(void* out,void* pool){
     }
     return result;
 }
-inline unsigned __fastcall pack_tab(void* pack,void*){
-    return mirrored(pack)?12u:at<unsigned (__thiscall*)(void*)>(0xbccd60)(pack);
-}
 inline unsigned choice(void* menu,void* pack){
     return field<unsigned>(menu,0x12c)==12 && shared_item(pack)!=~0u ?
         shared_item(pack):cargo(field<void*>(pack));

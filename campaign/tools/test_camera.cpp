@@ -77,11 +77,24 @@ static void testInitialCommand() {
     assert(ub::command::select(sample,nullptr,0)==Native);
     assert(!waterCommand(true,3,3) && !waterCommand(false,9,12));
     assert(waterCommand(true,7,3) && waterCommand(true,8,3) && waterCommand(true,9,12));
+    Entrances coast;
+    coast.add(false,1,1,0);
+    assert(coast.roads()==Roads::Unknown);
+    coast.add(true,0,1,1);
+    assert(coast.roads()==Roads::None);
+    coast.add(true,1,1,0);
+    assert(coast.roads()==Roads::Owned && coast.land==1 && coast.air==2 && coast.sea==1);
     for(auto cv:{Zsl10,Cm32,M1286}) {
-        assert(replacement(cv,Roads::None,false)==cv);
-        assert(replacement(cv,Roads::Owned,false)==Native);
-        assert(replacement(cv,Roads::Unknown,false)==Native);
-        assert(replacement(cv,Roads::None,true)==Native);
+        for(auto roads:{Roads::None,Roads::Owned,Roads::Unknown}) {
+            for(bool water:{false,true}) {
+                assert(replacement(cv,roads,water,0,true)==Native);
+                assert(replacement(cv,roads,water,0,false)==Native);
+                assert(replacement(cv,roads,water,1,false)==Native);
+                assert(replacement(cv,roads,water,2,true)==Native);
+                assert(replacement(cv,roads,water,1,true)==
+                       (roads==Roads::None && !water ? cv : Native));
+            }
+        }
     }
 #ifdef UB_FLEET
     for(const auto& g:ub::grid::commandGroups) {

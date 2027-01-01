@@ -26,32 +26,31 @@ Vehicle country(Ptr data,unsigned team) {
     return Native;
 }
 
-Roads roads(unsigned team) {
-    // BCD568/E42850 enumerate the live scenario. BC4CDC and BCCF85 use
-    // the item position (arrow tip), not the projected spawn on the road.
+Entrances entrances(Ptr player) {
+    // Read the zones and registered entrance counts used by BC3560 and
+    // 1344A61. An allied island can supply a road to an offshore start.
     auto local=*reinterpret_cast<Ptr*>(0x201d318);
-    if(!local) return Roads::Unknown;
+    if(!local) return {};
     using Get=Ptr(__thiscall*)(Ptr);
-    auto scene=reinterpret_cast<Get>(0xab0250)(local);
     auto zones=reinterpret_cast<Get>(0xab0120)(local);
-    Ptr list=scene ? field<Ptr>(scene,12) : nullptr;
-    if(!zones || !list) return Roads::Unknown;
-    auto items=field<Ptr*>(list,0x14);
-    unsigned n=field<unsigned>(list,0x18);
-    if(!items || !n || n>65536) return Roads::Unknown;
+    if(!zones) return {};
+    auto entries=field<Ptr>(zones,0x10);
+    unsigned n=field<unsigned>(zones,0xc)&0x7ffffff;
+    if(!entries || !n || n>4096) return {};
+    using Allied=bool(__thiscall*)(Ptr,Ptr);
+    Entrances result{};
     for(unsigned i=0;i<n;++i) {
-        Ptr item=items[i];
-        Ptr addon=item ? field<Ptr>(item,0x28) : nullptr;
-        if(!addon || field<unsigned>(addon,0)!=0x19cd270) continue; // ReinforcementLocation
-        auto zone=reinterpret_cast<Ptr(__thiscall*)(Ptr,Ptr)>(0xc17390)(zones,item+12);
-        if(!zone) return Roads::Unknown;
-        Ptr owner=field<Ptr>(zone,0xd0);
+        auto zone=field<Ptr>(entries,8*i+4);
+        if(!zone) return {};
+        auto owner=field<Ptr>(zone,0xd0);
         if(!owner) continue;
-        auto who=alliance(owner);
-        if(who==~0u) return Roads::Unknown;
-        if(team==who) return Roads::Owned;
+        unsigned land=field<unsigned>(zone,0x50),air=field<unsigned>(zone,0x78),
+                 sea=field<unsigned>(zone,0xa0);
+        if(land>4096 || air>4096 || sea>4096) return {};
+        result.add(owner==player || reinterpret_cast<Allied>(0xb7aba0)(player,owner),
+                   land,air,sea);
     }
-    return Roads::None;
+    return result;
 }
 
 bool hasWaterCV(const Key* stock,unsigned size) {
@@ -71,7 +70,7 @@ bool hasWaterCV(const Key* stock,unsigned size) {
     return false;
 }
 
-void __fastcall choose(Ptr player,Key* order,const Key* stock,unsigned size,unsigned reserve) {
+void __fastcall choose(Ptr player,Key* order,const Key* stock,unsigned size,unsigned reserve,unsigned waterMask) {
     auto holder=*reinterpret_cast<Ptr*>(0x20237d8);
     if(!player || !holder || field<unsigned>(holder,0)!=0x19bcee4) return;
     auto data=field<Ptr>(holder,0x10);
@@ -79,11 +78,13 @@ void __fastcall choose(Ptr player,Key* order,const Key* stock,unsigned size,unsi
     unsigned team=alliance(player);
     Vehicle nation=country(data,team);
     if(nation==Native) return;
-    Roads road=roads(team);
+    auto routes=entrances(player);
+    Roads road=routes.roads();
     bool water=hasWaterCV(stock,size);
-    Vehicle cv=replacement(nation,road,water);
-    api->log("UB starting CV team %u country %u roads %u waterCV %u reserve %u stock %u",
-             team,unsigned(nation),unsigned(road),unsigned(water),reserve,size);
+    Vehicle cv=replacement(nation,road,water,reserve,waterMask!=0);
+    api->log("UB starting CV team %u country %u roads %u waterCV %u reserve %u stock %u land %u air %u sea %u waterStart %u",
+             team,unsigned(nation),unsigned(road),unsigned(water),reserve,size,
+             routes.land,routes.air,routes.sea,unsigned(waterMask!=0));
     if(cv==Native || !*reinterpret_cast<Ptr*>(0x203a8d0)) return;
     alignas(4) unsigned char guid[16];
     std::memcpy(guid,grid::commandUnits[cv],sizeof guid);
@@ -98,13 +99,15 @@ void __fastcall choose(Ptr player,Key* order,const Key* stock,unsigned size,unsi
     api->log("UB temporary CV team %u %s",team,cv==Zsl10?"ZSL-10 CMD":cv==Cm32?"CM-32 CV":"M1286 AMPV");
 }
 
-// Both a dry start without roads and an over-water fallback converge here.
+// Both a roster order and the fallback converge here. Only pass two can
+// substitute the defaults. Pass one still records the diagnostic above.
 // ESI is the player. EBP-40 is the order copy; EBP-9C points at the stock.
 __declspec(naked) void entry() {
     __asm {
         mov ecx,esi
         lea edx,[ebp-40h]
         movzx eax,byte ptr [ebp+18h]
+        push dword ptr [ebp-2ch]
         push eax
         push dword ptr [ebp-98h]
         push dword ptr [ebp-9ch]
@@ -118,15 +121,20 @@ __declspec(naked) void entry() {
 void install() {
     using ai_deploy::matches;
     constexpr unsigned site=0xbcfaad;
-    if(!matches(0xbcf849,"\x8b\xb5\x68\xff\xff\xff\x8b\x85\x64\xff\xff\xff") ||
+    if(!matches(0xbcf80c,"\x81\xe7\x06\x00\x40\x01\x89\x7d\xd4") ||
+       !matches(0xbcf849,"\x8b\xb5\x68\xff\xff\xff\x8b\x85\x64\xff\xff\xff") ||
        !matches(0xbcf994,"\xa1\x70\x61\x02\x02\x8b\x80\x34\x01\x00\x00") ||
+       !matches(0xbcf870,"\x80\x7d\x18\x00\x8b\x47\xf8\x89\x45\xdc\x0f\x85") ||
+       !matches(0xbcfa96,"\x80\x7d\x18\x00\x0f\x85\xa7\x00\x00\x00") ||
        !matches(0xbcfaaa,"\x8b\x75\xbc\x8b\x7d\xb4\x8d\x45\xb8\x50\x6a\x01\xff\x75\xc0\x57") ||
        !matches(0xbcfb5d,"\xa1\x88\xc9\x03\x02\x85\xff\x75\x05\xa1\x98\xc9\x03\x02\x8b\x04\x88") ||
        !matches(0xd7b0d3,"\x8b\x56\x1c\x8b\x4e\x20\x81\xe2\xff\xff\xff\x07\x6b\xd2\x6c") ||
        !matches(0xc3c172,"\x8b\x42\x18\x89\x01\x8b\x42\x1c\x89\x41\x04") ||
-       !matches(0xe42862,"\x8b\x4a\x14\x8b\xc6\x8b\x52\x18") ||
-       !matches(0x19cd2ac,"\xe0\x28\x53\x00") ||
-       !matches(0x744090,"\x8b\x81\xd0\x00\x00\x00\xc3")) {
+       !matches(0xbc3567,"\x8b\x51\x0c") ||
+       !matches(0xbc3580,"\x8b\x41\x10") ||
+       !matches(0xbc35a0,"\x8b\x5e\x04\x83\x7b\x50\x00\x77\x0f\x83\x7b\x78\x00\x75\x09\x83\xbb\xa0\x00\x00\x00\x00") ||
+       !matches(0xbc35b8,"\x8b\x83\xd0\x00\x00\x00") ||
+       !matches(0xbc35c7,"\xe8\xd4\x75\xfb\xff")) {
         api->log("UB starting CV incompatible retail layout");
         return;
     }

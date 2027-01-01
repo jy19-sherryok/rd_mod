@@ -463,6 +463,14 @@ def main():
         (STAGE/'before-combat-update.h').write_bytes(table.read_bytes())
         payload, text = combat_update.build(payload, result, table.read_text())
         table.write_text(text)
+        from weapon_targets import zsl_motion_fx
+        (STAGE/'before-zsl-motion-fx.ndfbin').write_bytes(payload)
+        payload = zsl_motion_fx.build(payload)
+        result['components'].append('zsl-motion-fx')
+        from weapon_targets import ship_movement
+        (STAGE/ship_movement.HEADER).write_text(ship_movement.header(
+            APSEditor(payload).db, STAGE/'c625/130278/131544/ZZ_1.dat'))
+        result['components'].append('ship-movement')
         archive.write(STAGE/'NDF_Win.dat',{MEMBER:payload})
         result['ndf_sha256'] = digest(STAGE/'NDF_Win.dat')
         result['components'].append('type100-aps-z10-smoke')

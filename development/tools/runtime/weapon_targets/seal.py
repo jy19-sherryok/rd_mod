@@ -29,6 +29,7 @@ def sources():
     files += [ROOT/'development/tools/model_probe'/name for name in ('prepare_071.py','export_071.py')]
     files += china_sources()
     files.append(ROOT/'development/mod/ground_055.json')
+    files.append(ROOT/'development/mod/ship_movement.json')
     return {p.relative_to(ROOT).as_posix():digest(p) for p in sorted(files)}
 
 

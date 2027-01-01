@@ -8,6 +8,12 @@
 
 [舰炮和弹药](../tools/runtime/weapon_targets/naval_cycle.py)按实际挂载归类。73 个舰艇描述符使用的 134 个舰艇专用弹药条目及其 8,375 个电战变体，长装填改为各自短装填。保留 9 个与其他单位共用的条目、隐藏烟幕库存及原本长短一致的条目。
 
+## ZSL-10 涉水特效
+
+ZSL-10 和 ZSL-10 CMD 原有陆地与水面判定，但两个型号的高、中、低三档骨架均缺少原事件指定的 `Fx_Eau`、`FX_Fumee_Roue_G1` 和 `FX_Fumee_Roue_D1` 挂点。[移动特效配方](../tools/runtime/weapon_targets/zsl_motion_fx.py)将入水浪花和航行水纹分别挂在 `Chassis`，陆地轮尘挂在后轴两侧已有的 `FX_Fumee_Chenille_G/D`。保留轮式车辆原粒子、车长车宽参数及 `OnWater` 条件。只改两个外观模板的事件引用，模型、移动参数和原版共享事件均保持原值。
+
+在 `development/tools/runtime` 运行 `python -B -m unittest weapon_targets.test_zsl_motion_fx`，离线检查六套骨架、三种事件、其他对象隔离及重复构建。水陆切换画面仍待实战观察。
+
 ## 飞机和防空
 
 [飞机挂载](../tools/runtime/weapon_targets/air_salvo_update.py)按实际挂载库存检查 36 个有空射反坦克导弹的现代固定翼单位。其中 28 个需要修正，主弹药耗尽条件只统计对地反坦克导弹，不等待机炮与空空导弹。继续遵循玩家的自动撤离选项。129 个现代固定翼单位使用的 134 个空空导弹挂架水平总角为 120°，左右各 60°。11 个现代 Full Salvo 单位的隐藏命令与对应实弹共用挂架及库存。保留原版战机以及弹上导引头的原有角度。

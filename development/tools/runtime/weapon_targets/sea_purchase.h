@@ -1,5 +1,8 @@
 #pragma once
 #include "../smoke_self/native_spawn.h"
+#ifndef RD_TEST_SEA_PURCHASE
+#include "airdrop.h"
+#endif
 
 // The retail HUD uses Factory counts to gate the entire purchase panel.
 // A passenger's factory, however, says nothing about the vehicle it rides.
@@ -59,15 +62,35 @@ inline bool deploy_only(const void* main) {
     const auto* flags=at<const unsigned char* (__thiscall*)(const void*)>(0xb9d370)(main);
     return !flags || (*flags & 0x10)!=0; // 1330A29
 }
-inline bool crosses_sea(const void* unit) {
-    // 13449D1..1344ADE checks the OUTERMOST descriptor. Use the engine's
-    // amphibious and helicopter tests, including helicopters in REC/INF.
+inline bool can_enter(const void* unit,const Routes& r) {
+    // 13449D1..1344ADE uses the outermost descriptor. A fixed wing in
+    // REC/SUP still needs the air corridor, even in a coastal sector.
     using Is=bool (__cdecl*)(const void*);
-    return unit && factory(unit)!=12 &&
-        (at<Is>(0xcbf9c0)(unit) || at<Is>(0xcbf370)(unit));
+    if (!unit || factory(unit)==12) return false;
+    if (at<Is>(0xcbf980)(unit)) return r.air!=0;
+    return r.sea && (at<Is>(0xcbf9c0)(unit) || at<Is>(0xcbf370)(unit));
 }
-template<class Excluded,class Eligible>
-bool available(const Deck* deck,unsigned wanted,Excluded excluded,Eligible eligible) {
+
+// During reinforcement the ghost cursor only asks for a naval arrow for
+// NAV. Carry a third value between the two adjacent HUD calls. The native
+// zone lookup still receives only 0 or 1, and keeps its own access rules.
+inline unsigned __cdecl cursor_route(const void* outer) {
+    using Is=bool (__cdecl*)(const void*);
+    if (at<Is>(0xcbfa80)(outer)) return 1;
+    return outer && (at<Is>(0xcbf9c0)(outer) || at<Is>(0xcbf370)(outer)) ? 2u : 0u;
+}
+inline unsigned __fastcall highlight(void* zones,void*,const void* point,const void* player,
+                                     unsigned air,unsigned route) {
+    using Select=unsigned (__thiscall*)(void*,const void*,const void*,unsigned,unsigned);
+    const auto select=at<Select>(0xbc3560);
+    // Only AL/BL are defined by the caller.
+    air&=255;
+    route&=255;
+    const auto initial=select(zones,point,player,air,route==1);
+    if (initial!=~0u || air || route!=2) return initial;
+    return select(zones,point,player,0,1);
+}
+inline bool available(const Deck* deck,unsigned wanted,const Routes& r,bool deploying) {
     if (!deck || !deck->rows) return false;
     const unsigned n=deck->count & 0x7ffffffu;
     if (n>65536) return false;
@@ -75,13 +98,13 @@ bool available(const Deck* deck,unsigned wanted,Excluded excluded,Eligible eligi
         const Row& row=deck->rows[i];
         const auto* main=row.direct.unit;
         const unsigned f=factory(main);
-        if ((wanted && f!=wanted) || !ground(f) || excluded(main)) continue;
-        if (row.direct.stocked() && eligible(main)) return true;
+        if ((wanted && f!=wanted) || !ground(f) || (!deploying && deploy_only(main))) continue;
+        if (row.direct.stocked() && can_enter(main,r)) return true;
         const unsigned choices=row.count & 0x7ffffffu;
         if (!row.transports || choices>4096) continue;
         for (unsigned j=0;j<choices;++j) {
             const auto& v=row.transports[j];
-            if (v.stocked() && eligible(v.unit)) return true;
+            if (v.stocked() && can_enter(v.unit,r)) return true;
         }
         // Three-part landing packs are already counted by NAV (1330C44).
     }
@@ -98,12 +121,14 @@ inline bool campaign(void* menu) {
     auto* session=field<Get>(field<void*>(owner),4)(owner);
     return session && at<Campaign>(0x1334c80)(session);
 }
-inline bool after_deployment(void* menu) {
+inline bool phase_of(void* menu,bool& deploying) {
     auto* source=field<void*>(menu,0x138);
     if (!source || !field<void*>(source,0xc)) return false;
     auto* state=at<Get>(0x93db30)(source);
     auto* phase=state ? at<Get>(0x56ba30)(state) : nullptr;
-    return phase && field<unsigned>(phase,4)!=1;
+    if (!phase) return false;
+    deploying=field<unsigned>(phase,4)==1;
+    return true;
 }
 
 // 11E1CE4 is the single campaign-only post-deployment sum term evaluated
@@ -114,7 +139,7 @@ __declspec(noinline) unsigned __fastcall count_ready(const Deck* deck,const Rout
     using Count=unsigned (__thiscall*)(const Deck*,unsigned,unsigned,unsigned);
     const auto n=at<Count>(0x13309e0)(deck,category,exclude_setup,exclude_pairs);
     if (n || category!=7 || !(exclude_setup&255) || (exclude_pairs&255) || !offshore(r)) return n;
-    return available(deck,0,deploy_only,crosses_sea) ? 1u : 0u;
+    return available(deck,0,*r,false) ? 1u : 0u;
 }
 
 // 11DA7A0 reads only +4C..+51 of this argument. Supply a temporary view to
@@ -122,8 +147,9 @@ __declspec(noinline) unsigned __fastcall count_ready(const Deck* deck,const Rout
 __declspec(noinline) void __fastcall make_tab(void* menu,const Deck* deck,unsigned f,const Routes* r) {
     using Create=void (__thiscall*)(void*,unsigned,const Routes*);
     const auto create=at<Create>(0x11da7a0);
-    if (offshore(r) && ground(f) && campaign(menu) && after_deployment(menu) &&
-            available(deck,f,deploy_only,crosses_sea)) {
+    bool deploying=false;
+    if (offshore(r) && ground(f) && campaign(menu) && phase_of(menu,deploying) &&
+            available(deck,f,*r,deploying)) {
         Routes view=*r;
         view.land_tab=view.land=1;
         create(menu,f,&view);
@@ -138,8 +164,12 @@ __declspec(noinline) bool __fastcall tab_campaign(void* menu,const Routes* r,
     const bool native=at<Campaign>(0x1334c80)(session);
     if (!native || !offshore(r) || !button || !deck || deck->pending) return native;
     const unsigned f=field<unsigned>(button,0xc4);
-    if (!ground(f) || !after_deployment(menu)) return native;
-    return available(deck,f,deploy_only,crosses_sea);
+    bool deploying=false;
+    if (!ground(f) || !phase_of(menu,deploying)) return native;
+    // On a mixed map a dry starting zone may support setup even before
+    // this player owns a road. Preserve the original setup tabs there.
+    if (deploying && r->land_tab) return native;
+    return available(deck,f,*r,deploying);
 }
 
 // Filter the native menu's temporary list only. Do not let a valid APC
@@ -147,10 +177,13 @@ __declspec(noinline) bool __fastcall tab_campaign(void* menu,const Routes* r,
 // list (11DB843). Native order validation and inventory debit are untouched.
 __declspec(noinline) unsigned __fastcall card_factory(const Pack* pack,const Routes* r,
         void* menu,unsigned phase) {
+    // 11DB792 is shared with the well-deck menu. Keep a single owner of
+    // the call, giving a mirrored cargo card precedence on the NAV tab.
+    if (rd::airdrop::mirrored(pack)) return 12u;
     const unsigned f=at<unsigned (__thiscall*)(const Pack*)>(0xbccd60)(pack);
-    if (phase==1 || !offshore(r) || !ground(f) || !campaign(menu)) return f;
+    if (!offshore(r) || (phase==1 && r->land_tab) || !ground(f) || !campaign(menu)) return f;
     const auto* outer=at<const void* (__thiscall*)(const Pack*)>(0xbcead0)(pack);
-    return crosses_sea(outer) ? f : ~0u;
+    return can_enter(outer,*r) ? f : ~0u;
 }
 
 // The adapters consume exactly the retail stack arguments. All references
@@ -214,12 +247,19 @@ bool collect(const Check& check,const Call& call) {
         !check(0x13309f1,{0x8b,0x79,0x34,0x8b,0x49,0x30,0x81,0xe1,0xff,0xff,0xff,7}) ||
         !check(0x1330a24,{0xe8,0x47,0xc9,0x86,0xff,0xf6,0,0x10}) ||
         !check(0x1331087,{0x83,0xc7,0x44}) ||
+        !check(0xcbf9a9,{0x83,0xf8,4,0x75,4}) ||
+        !check(0xc02a0d,{0x83,0x7f,4,2,0x75,0x6f,0x8d,0x4b,0x34,0xe8,0xb5,0xc0,0xfc,0xff,0x50}) ||
+        !check(0xc02a21,{0xff,0x73,0x34,0x88,0x45,0xdc,0xe8,0x54,0xcf,0x0b,0}) ||
+        !check(0xc02a3c,{0xff,0x75,0xdc,0x8b,0xcf,0x53,0x50,0xff,0x75,0xe0}) ||
+        !check(0xbc376b,{0xc2,0x10,0}) ||
         !check(0xcbf9cb,{0x8b,0x80,0xf8,0,0,0,0x83,0xf8,7,0x74,5,0x83,0xf8,8}) ||
         !check(0xcbf370,{0x51,0x83,0x7c,0x24,8,0,0x74,0x2a})) return false;
     call(0x11e1ce4,0x13309e0,&count_entry);
     call(0x11dbce6,0x11da7a0,&make_entry);
     call(0x11e1f24,0x1334c80,&tab_entry);
     call(0x11db792,0xbccd60,&card_entry);
+    call(0xc02a1c,0xcbfa80,&cursor_route);
+    call(0xc02a46,0xbc3560,&highlight);
     return true;
 }
 }

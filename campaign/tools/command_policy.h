@@ -32,7 +32,20 @@ inline bool waterCommand(bool command,unsigned movement,unsigned factory) {
     return command && (movement==7 || movement==8 || movement==9 || factory==12);
 }
 enum class Roads { Unknown, None, Owned };
-inline Vehicle replacement(Vehicle country,Roads roads,bool waterCV) {
-    return roads==Roads::None && !waterCV ? country : Native;
+struct Entrances {
+    unsigned land=0,air=0,sea=0;
+    void add(bool friendly,unsigned ground,unsigned planes,unsigned ships) {
+        if(!friendly) return;
+        land+=ground;
+        air+=planes;
+        sea+=ships;
+    }
+    Roads roads() const {
+        if(land) return Roads::Owned;
+        return air || sea ? Roads::None : Roads::Unknown;
+    }
+};
+inline Vehicle replacement(Vehicle country,Roads roads,bool waterCV,unsigned reserve,bool overWater) {
+    return reserve==1 && overWater && roads==Roads::None && !waterCV ? country : Native;
 }
 }

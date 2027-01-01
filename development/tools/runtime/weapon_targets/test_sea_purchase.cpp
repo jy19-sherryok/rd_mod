@@ -2,6 +2,10 @@
 #include <cassert>
 #include <cstdio>
 #include <cstdint>
+namespace rd::airdrop {
+static const void* cargo=nullptr;
+static bool mirrored(const void* pack) {return pack==cargo;}
+}
 namespace rd::sea_purchase {
 static std::uintptr_t stub(unsigned target);
 template<class T> T at(unsigned target) {return reinterpret_cast<T>(stub(target));}
@@ -15,7 +19,7 @@ struct Unit {
     unsigned setup=0;
     unsigned char more[0x24]{};
     unsigned type;
-    bool amphibious,rotary;
+    bool amphibious,rotary,fixed;
     unsigned char flags=0;
 };
 struct Widget {unsigned char pad[0xc4]{};unsigned type;};
@@ -45,6 +49,13 @@ static const void* __fastcall outer_stub(const Pack* p,void*) {
 }
 static bool __cdecl amphib_stub(const Unit* u) {return u->amphibious;}
 static bool __cdecl helo_stub(const Unit* u) {return u->rotary;}
+static bool __cdecl plane_stub(const Unit* u) {return u->fixed;}
+static bool __cdecl ship_stub(const Unit* u) {return factory(u)==12;}
+static unsigned road=~0u;
+static unsigned __fastcall select_stub(void*,void*,const void*,const void*,unsigned air,unsigned sea) {
+    assert(air<=1 && sea<=1);
+    return air ? 3 : sea ? 2 : road;
+}
 static std::uintptr_t stub(unsigned address) {
     // Fastcall stubs for thiscall reserve a dummy EDX.
     switch(address) {
@@ -55,6 +66,9 @@ static std::uintptr_t stub(unsigned address) {
     case 0xb9d370: return reinterpret_cast<std::uintptr_t>(&flags_stub);
     case 0xcbf9c0: return reinterpret_cast<std::uintptr_t>(&amphib_stub);
     case 0xcbf370: return reinterpret_cast<std::uintptr_t>(&helo_stub);
+    case 0xcbf980: return reinterpret_cast<std::uintptr_t>(&plane_stub);
+    case 0xcbfa80: return reinterpret_cast<std::uintptr_t>(&ship_stub);
+    case 0xbc3560: return reinterpret_cast<std::uintptr_t>(&select_stub);
     case 0x11da7a0: return reinterpret_cast<std::uintptr_t>(&create_stub);
     case 0xbccd60: return reinterpret_cast<std::uintptr_t>(&factory_stub);
     case 0xbcead0: return reinterpret_cast<std::uintptr_t>(&outer_stub);
@@ -146,6 +160,9 @@ int main() {
         assert(tab(&menu,&r,&stock,&rec,phase) && !tab(&menu,&r,&stock,&log,phase));
         assert(card(&mounted_card,&r,&menu,2)==10 && card(&wheeled,&r,&menu,2)==~0u);
         assert(card(&landing,&r,&menu,2)==12);
+        rd::airdrop::cargo=&wheeled;
+        assert(card(&wheeled,&r,&menu,2)==12 && card(&wheeled,&r,&menu,1)==12);
+        rd::airdrop::cargo=nullptr;
         build(&menu,&stock,&r);
         assert(constructed.land_tab && constructed.land && !r.land && r.land_tab==i%2);
         mounted[2]=0;
@@ -162,13 +179,50 @@ int main() {
         r.land=1;assert(!total(&stock,&r) && card(&wheeled,&r,&menu,2)==10);
         r.land=r.sea=0;r.air=1;assert(!total(&stock,&r));
         r.sea=1;r.sea_tab=0;assert(!total(&stock,&r));r.sea_tab=1;
-        phase[1]=1;build(&menu,&stock,&r);assert(!constructed.land);
-        assert(card(&wheeled,&r,&menu,1)==10 && tab(&menu,&r,&stock,&log,phase));phase[1]=2;
+        phase[1]=1;build(&menu,&stock,&r);assert(constructed.land && constructed.land_tab);
+        assert(card(&mounted_card,&r,&menu,1)==10);
+        assert(card(&wheeled,&r,&menu,1)==(r.land_tab?10:~0u));
+        assert(tab(&menu,&r,&stock,&log,phase)==bool(r.land_tab));
+        assert(tab(&menu,&r,&stock,&rec,phase));
+        phase[1]=2;
         in_campaign=false;
         build(&menu,&stock,&r);assert(!constructed.land);
         assert(card(&wheeled,&r,&menu,2)==10 && !tab(&menu,&r,&stock,&rec,phase));
         in_campaign=true;
         assert(mounted[2]==6 && rows[1].count==0x80000003 && stock.count==0x80000003);
     }
-    std::puts("PASS sea purchase: 4 x86 adapters, corridor ownership, real grade stock, mixed APC/helo/truck, NAV and deployment");
+    Unit drone{};drone.type=10;drone.fixed=true;
+    Pack air{&drone,nullptr,nullptr,0};
+    Row plane{};plane.direct={&drone,{},full,1};
+    Deck wing{{},0,1,&plane};
+    Routes offshore_air{};offshore_air.sea=offshore_air.sea_tab=1;
+    for (unsigned stage:{1u,2u}) {
+        phase[1]=stage;
+        for (unsigned route=0;route<=1;++route) {
+            offshore_air.air=static_cast<unsigned char>(route);
+            build(&menu,&wing,&offshore_air);
+            assert(constructed.land==route && constructed.land_tab==route);
+            assert(tab(&menu,&offshore_air,&wing,&rec,phase)==bool(route));
+            assert(card(&air,&offshore_air,&menu,stage)==(route?10:~0u));
+            assert(total(&wing,&offshore_air)==route);
+            assert(card(&mounted_card,&offshore_air,&menu,stage)==10);
+        }
+        drone.setup=3;drone.flags=16;
+        build(&menu,&wing,&offshore_air);
+        assert(constructed.land==(stage==1));
+        assert(tab(&menu,&offshore_air,&wing,&rec,phase)==(stage==1));
+        assert(!total(&wing,&offshore_air));
+        drone.setup=drone.flags=0;
+        plane.direct.grades=empty;
+        build(&menu,&wing,&offshore_air);assert(!constructed.land);
+        plane.direct.grades=full;
+    }
+    const auto arrow=[](const Unit& u) {
+        return highlight(nullptr,nullptr,nullptr,nullptr,0xabc000u|unsigned(u.fixed),
+                         0x76a800u|cursor_route(&u));
+    };
+    assert(arrow(truck)==~0u && arrow(apc)==2 && arrow(ship)==2 && arrow(helo)==2 && arrow(drone)==3);
+    road=1;
+    assert(arrow(truck)==1 && arrow(apc)==1 && arrow(ship)==2 && arrow(helo)==1 && arrow(drone)==3);
+    std::puts("PASS sea purchase: setup and reinforcements, amphibious APC, REC fixed wing, air corridor, stock, NAV, dry deployment, cursor");
 }
