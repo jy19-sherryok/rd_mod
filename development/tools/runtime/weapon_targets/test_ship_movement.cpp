@@ -2,6 +2,7 @@
 #include <cassert>
 #include <cstdint>
 #include <cstdio>
+#include <vector>
 namespace rd::ship_movement {
 static std::uintptr_t stub(unsigned target);
 template<class T> T at(unsigned target) {return reinterpret_cast<T>(stub(target));}
@@ -38,6 +39,37 @@ __declspec(naked) static const float* __fastcall invoke(const void*,const Motion
 
 int main() {
     using namespace rd::ship_movement;
+    // Retail and the observed BlackTeaRemos 1.4.0 layout must register the
+    // same single movement call. No code path patches the shared getter.
+    unsigned calls=0;
+    const auto check=[](unsigned site,const std::vector<std::uint8_t>&){
+        assert(site!=bounds_address);
+        return true;
+    };
+    const auto call=[&](unsigned site,unsigned target,auto callback){
+        assert(site==0xb1d4c2 && target==bounds_address && callback==&entry);
+        ++calls;
+    };
+    const BoundsBytes stock{0x8d,0x81,0x88,0,0,0,0xc3};
+    assert(bounds_owner(stock,0)==BoundsOwner::retail);
+    assert(collect(check,call,bounds_owner(stock,0)));
+    BoundsBytes observed{0xe9,0x2b,0x21,0xae,0x7a,0,0xc3};
+    assert(bounds_owner(observed,0x7b620000)==BoundsOwner::blacktea);
+    assert(collect(check,call,bounds_owner(observed,0x7b620000)));
+    assert(!collect(check,call,bounds_owner(observed,0)));
+    assert(!collect(check,call,bounds_owner(observed,0x7b610000)));
+    observed[4]=0x6a;
+    assert(collect(check,call,bounds_owner(observed,0x6b620000)));
+    for (auto& byte:observed) {
+        byte^=1;
+        assert(!collect(check,call,bounds_owner(observed,0x6b620000)));
+        byte^=1;
+    }
+    const auto wrong_context=[](unsigned site,const std::vector<std::uint8_t>&){
+        return site!=0xb1d525;
+    };
+    assert(!collect(wrong_context,call,BoundsOwner::blacktea) && calls==3);
+    std::puts("PASS retail and relocated extension bounds, reject unknown owners and changed caller");
     Motion mover{};
     mover.type=4;
     mover.id=unit.id=42;

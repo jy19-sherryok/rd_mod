@@ -2073,12 +2073,27 @@ int install() {
     // Also check caller context, not just the shared terrain lookup target.
     const auto water_context=[](unsigned address,const std::vector<std::uint8_t>& expected){
         std::vector<std::uint8_t> actual(expected.size());
-        return read(reinterpret_cast<void*>(address),actual.data(),actual.size()) && actual==expected;
+        if(read(reinterpret_cast<void*>(address),actual.data(),actual.size()) && actual==expected) return true;
+        api->log("runtime: water context mismatch site=%08x",address);
+        return false;
     };
     if(!rd::sea_purchase::collect(water_context,call)) return WRG_ERR_VERSION;
 #if __has_include("ship_movement_data.h")
     rd::ship_movement::log_event=api->log;
-    if(!rd::ship_movement::collect(water_context,call)) return WRG_ERR_VERSION;
+    {
+        namespace movement=rd::ship_movement;
+        movement::BoundsBytes bytes{};
+        const auto ext=reinterpret_cast<unsigned>(GetModuleHandleW(L"blacktearemos_extensions.dll"));
+        const auto owner=read(reinterpret_cast<void*>(movement::bounds_address),bytes.data(),bytes.size())
+            ? movement::bounds_owner(bytes,ext) : movement::BoundsOwner::unsupported;
+        if(owner==movement::BoundsOwner::unsupported) {
+            api->log("ship-movement: unsupported position bounds owner");
+            return WRG_ERR_VERSION;
+        }
+        api->log("ship-movement: position bounds owner=%s",
+                 owner==movement::BoundsOwner::blacktea ? "BlackTeaRemos" : "retail");
+        if(!movement::collect(water_context,call,owner)) return WRG_ERR_VERSION;
+    }
 #endif
     if(!water_context(0xae528f,{0x8b,0xce,0xe8,0xfa,0xb3,0x01,0x00}) ||
        !water_context(0xae534d,{0x8b,0x45,0xe8,0x8b,0x4d,0xe0,0x8b,0x40,0x04,0xff,0x70,0x1c}) ||

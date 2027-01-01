@@ -395,6 +395,8 @@ def verify():
     assert struct.unpack_from('<I',im,0xc2baa8+5*4-base)[0]==0xc2ba8d
     assert im[0x11db74a-base:0x11db751-base]==bytes.fromhex('8d8560ffffff50')
     assert im[0x11db797-base:0x11db7a0-base]==bytes.fromhex('8b4de03b812c010000')
+    # Validate the retail image before the signed extension takes ownership.
+    assert im[0xb50460-base:0xb50467-base]==bytes.fromhex('8d8188000000c3')
     for target,sites in ((0xbc3030,(0x11db751,)),(0xbccd60,(0x11db792,)),(0xd7baf0,(0xd89b60,)),(0xda5b90,(0xb54c13,0xc2bacb,0xd87d05,0xd8cfc9)),(0xce1830,(0xcdf11c,)),(0xcd7580,(0xcdf148,)),(0xce3440,(0xd8df86,)),
                          (0xb9ce00,(0x12bee41,0x12bfda3)),(0x12cdd60,(0x12bef1e,0x12bfec3)),
                          (0xab2990,(0xb559b3,)),(0xab4f70,(0xab2a92,)),(0xb99710,(0xba70de,)),(0xab0020,(0xc66f68,)),
