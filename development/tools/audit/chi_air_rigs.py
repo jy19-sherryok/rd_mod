@@ -4,6 +4,9 @@ import bpy
 import bmesh
 import sys
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "model_probe"))
+from model_sources import CHI
+
 WORK = Path(__file__).resolve().parents[2]/'build/modeling/toolkit-workspace'
 ART = WORK/'imports/chi-jets'
 FIGHTERS = ('J36','JXDS','J11B','J16','J16D','J15D','J15T','J35A')
@@ -45,7 +48,7 @@ def inspect(key, source_only, cn135=False):
     folder = WORK/'imports/wz8' if cn135 else ART
     gj = cn135 and 'GJ11' in key
     y20 = cn135 and key in ('Y20','LGY20')
-    atlas = (Path(__file__).resolve().parents[3]/'model resources/CHI/WZ-8/CN135_WZ-8wz-8_tex.png'
+    atlas = (CHI / "WZ-8/CN135_WZ-8wz-8_tex.png"
              if cn135 and key=='WZ8' else folder/(key+'_paint.png'))
     master = (folder/(key+'.fbx')).read_bytes()
     assert atlas.name.encode() in master and b'\x89PNG' not in master and b'coastal.png' not in master

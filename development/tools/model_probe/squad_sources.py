@@ -1,11 +1,15 @@
 """Extract local reference meshes without executing any embedded scripts."""
 
 from pathlib import Path
+import sys
 import bpy, numpy as np
 from zipfile import ZipFile
 from io import BytesIO
 
-d = Path("model resources/CHI/soldier")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from model_sources import SOLDIER
+
+d = SOLDIER
 tmp = Path("development/build/modeling/people/local").resolve()
 tmp.mkdir(exist_ok=True, parents=True)
 

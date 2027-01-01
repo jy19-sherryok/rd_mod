@@ -12,6 +12,7 @@ from scipy.sparse.csgraph import connected_components
 from scipy.spatial import ConvexHull
 from scipy.ndimage import distance_transform_edt
 from squad_views import out, render, angles
+from model_sources import SOLDIER
 
 art = out.parents[1] / "toolkit-workspace/imports/wz8"
 dest = Path("development/build/riot")
@@ -19,7 +20,7 @@ key = "SRIOT"
 
 
 def source():
-    b = Path("model resources/CHI/soldier/riot shield 3d model.glb").read_bytes()
+    b = (SOLDIER / "riot shield 3d model.glb").read_bytes()
     n = struct.unpack_from("<I", b, 12)[0]
     doc = json.loads(b[20:20+n])
 

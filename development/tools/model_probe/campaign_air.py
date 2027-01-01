@@ -13,9 +13,10 @@ from PIL import Image, ImageEnhance
 os.environ["RD_CHI_BATCH"] = "landing26"
 from landing_prepare import ART, R, unique, normals, inspect
 from landing_views import show
+from model_sources import US
 import trimesh
 
-SRC = Path(__file__).resolve().parents[3] / "model resources/US"
+SRC = US
 KEYS = ["B21", "LGB21", "F47", "LGF47", "MHX"]
 
 

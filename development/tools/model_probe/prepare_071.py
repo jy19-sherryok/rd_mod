@@ -5,9 +5,10 @@ from PIL import Image, ImageOps
 from pathlib import Path
 from lxml import etree as e
 import zipfile,io,numpy as np
+from model_sources import CHI
 root=Path(__file__).resolve().parents[3]
 art=root/'development/build/modeling/toolkit-workspace/imports/wz8'
-archive=zipfile.ZipFile(root/'model resources/CHI/071.zip')
+archive=zipfile.ZipFile(CHI / "071.zip")
 z=zipfile.ZipFile(io.BytesIO(archive.read('source/china+ddd+s.zip')))
 x=e.fromstring(z.read('model.dae'))
 for n in x.iter():n.tag=e.QName(n).localname

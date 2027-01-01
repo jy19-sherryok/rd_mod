@@ -13,6 +13,7 @@ from mathutils import Vector
 
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import prepare_showroom as scene
+from model_sources import CHI
 
 ROOT=Path(__file__).resolve().parents[3]
 scene.OUT=ROOT/'development/build/modeling/toolkit-workspace/imports/wz8'
@@ -23,7 +24,7 @@ SCALE=1.20
 
 
 def components():
-    with ZipFile(ROOT/'model resources/CHI/运20.3mf') as z:
+    with ZipFile(CHI / "运20.3mf") as z:
         settings=ET.fromstring(z.read('Metadata/model_settings.config'))
         offset={o.get('object_id'):np.fromstring(o.get('offset'),sep=' ') for o in settings.find('assemble')}
         root=ET.fromstring(z.read('3D/3dmodel.model'))

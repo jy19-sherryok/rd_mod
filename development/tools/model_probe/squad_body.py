@@ -6,8 +6,9 @@ from pathlib import Path
 import numpy as np, json, struct, io
 from PIL import Image
 from scipy.sparse import coo_matrix, csgraph
+from model_sources import SOLDIER
 
-dr = Path("model resources/CHI/soldier")
+dr = SOLDIER
 out = Path("development/build/modeling/people/local")
 
 

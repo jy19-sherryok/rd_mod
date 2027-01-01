@@ -6,12 +6,13 @@ from mathutils import Vector
 
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import prepare_showroom as art
+from model_sources import SCV_FPV
 
 art.OUT=art.OUT.parent/'wz8'
 key='ZFPV100'
 atlas=art.OUT/(key+'_paint.png')
 bpy.ops.wm.read_factory_settings(use_empty=True)
-bpy.ops.import_scene.gltf(filepath=str(next((Path(__file__).resolve().parents[3]/'model resources/CHI').glob('CN093*glb'))))
+bpy.ops.import_scene.gltf(filepath=str(SCV_FPV))
 obj,=[o for o in bpy.context.scene.objects if o.type=='MESH']
 atlas.write_bytes((art.OUT.parents[2]/'type100/Z100FS.png').read_bytes())
 center=obj.matrix_world @ (sum(map(Vector,obj.bound_box),Vector())/8)

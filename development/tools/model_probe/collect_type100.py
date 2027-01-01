@@ -9,6 +9,7 @@ import xml.etree.ElementTree as ET
 
 import numpy as np
 import fast_simplification as reduce
+from model_sources import CHI
 
 ROOT = Path(__file__).resolve().parents[3]
 OUT = ROOT/'development/build/modeling/type100'
@@ -16,7 +17,7 @@ OUT.mkdir(parents=True, exist_ok=True)
 
 
 def collect(key, file):
-    z = zipfile.ZipFile(ROOT/'model resources/CHI'/file)
+    z = zipfile.ZipFile(CHI / file)
     doc = ET.fromstring(z.read('3D/3dmodel.model'))
     config = ET.fromstring(z.read('Metadata/model_settings.config'))
     info = {o.get('id'):o for o in config.findall('object')}

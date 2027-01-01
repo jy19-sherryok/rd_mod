@@ -10,7 +10,7 @@
 | ZTL-11 | [Military Factory](https://www.militaryfactory.com/armor/detail.php?armor_id=1190) 列长 8 m、宽 3 m。结合侧视图，把 8 m 作为车体参考，炮口前伸后约 9.72 m，带附件宽约 3.02 m。 | `chinese-zlt-11.zip`。保留源林地迷彩、星徽和 TJ717。分离内层车体、炮塔壳体，内收底层，保留外部装甲与原 UV。四轴轮胎减面后按实际最低点重新接地。 |
 | ZTD-05 | 按 [Army Recognition](https://www.armyrecognition.com/military-products/army/main-battle-tanks/amphibious-tanks/ztd-05-china-uk) 的 9.50 × 3.37 m 校准带挡浪板状态，保留所给 AG 模型顶部布局。 | `odztd-05ag-aav-05.zip`。源文件以材质区分部件，重新投射海洋数码迷彩，区分车窗、灯、钢件、履带和橡胶。校正炮塔侧面零件绕序，清理车顶机枪退化面，按轮毂和轮胎拆出十二个轮组。 |
 
-三份 ZIP 及原图均由用户提供，保存在本地 `model resources/CHI`。下载的多角度实车和示意图仅供比对，网址与图片同名，保存在 `development/build/modeling/armor/three`。核对车首、履带和轮距、侧板坡度、炮塔、天线及挡浪板。底部缺少完整实车正投影依据，主要检查源几何和接地。
+三份 ZIP 及原图均由用户提供，保存在本地 `development/build/model-sources/CHI`。下载的多角度实车和示意图仅供比对，网址与图片同名，保存在 `development/build/modeling/armor/three`。核对车首、履带和轮距、侧板坡度、炮塔、天线及挡浪板。底部缺少完整实车正投影依据，主要检查源几何和接地。
 
 ### 复现与离线检查
 
@@ -59,7 +59,7 @@ python "$audit/armor_depth.py" @vehicles ZBL09 Z09CMD
 
 ## 0.42.3 的整车替换
 
-用户提供 `model resources/CHI/chinese-ztz-99a.zip`。源文件位于两层内包 `source/ztz99a-war-thunder.zip` 和 `source/ZTZ99A.zip` 的 `ZTZ99A.obj`，按相邻 MTL 读取。工作区仅保留本地源包和导出结果。没有核实再分发授权。历史 3MF 拆件脚本不再进入生产配方。
+用户提供 `development/build/model-sources/CHI/chinese-ztz-99a.zip`。源文件位于两层内包 `source/ztz99a-war-thunder.zip` 和 `source/ZTZ99A.zip` 的 `ZTZ99A.obj`，按相邻 MTL 读取。工作区仅保留本地源包和导出结果。没有核实再分发授权。历史 3MF 拆件脚本不再进入生产配方。
 
 * 先生成 Z100FS 的独立贴图和校准后的 Blender 文件。单独重建两辆 99 可运行 `python development/tools/model_probe/ztz99_art.py`，再对 `Z99A Z99B` 运行上述准备、导出三角形和验收步骤。整批重建时先生成 Z100FS。每次从 ZIP 解出相同的 199 个对象，保持同一坐标原点，按材质及活动件分组。保留车尾两只油桶、翼子板、侧裙和两侧轮组的相对位置，主炮回到水平零位。
 * 车体跨三段同向重面 29,755 个，机枪座 863 个。按相同绕序查重，保留反向薄片。前翼子板外边缘的窄缝从内侧补衬。由车体中段到前方 2.8 m，五个截面的外侧上沿逐段降低，左侧约 15.1 cm、右侧约 12.3 cm。两侧附件不同，这里测量的是模型外轮廓。

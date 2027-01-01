@@ -8,9 +8,10 @@ from scipy.spatial.transform import Rotation
 import fast_simplification
 from PIL import Image
 from math import pi
+from model_sources import SOLDIER
 
 OUT = Path("development/build/modeling/people/local")
-SOURCE = Path("model resources/CHI/soldier/out source weapons")
+SOURCE = SOLDIER / "out source weapons"
 # Raw long axis, muzzle sign, displayed length and grip position from butt.
 RAW = {
     "191": (1, -1, 0.90, 0.345),

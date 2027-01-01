@@ -12,6 +12,7 @@ from mathutils import Matrix
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import prepare_showroom as sc
 from prepare_rotary import node
+from model_sources import CHI
 
 DEV = Path(__file__).resolve().parents[2]
 sc.OUT = DEV/'build/modeling/toolkit-workspace/imports/wz8'
@@ -136,7 +137,7 @@ def make(key):
     airframe=scale(large)
     index='2' if large else '1'
     prefix='CN00'+index
-    source=next((DEV.parent/'model resources/CHI').glob(prefix+'_*.glb'))
+    source=next(CHI.glob(prefix+'_*.glb'))
     expected=json.loads((DEV/'mod/chi_models.json').read_bytes())[index]['hash']
     assert hashlib.sha256(source.read_bytes()).hexdigest()==expected
     parts=np.load(DEV/f'build/modeling/chi-parts/{index}.npz')

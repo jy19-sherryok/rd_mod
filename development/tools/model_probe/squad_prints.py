@@ -1,9 +1,10 @@
 from zipfile import ZipFile
 from pathlib import Path
 import numpy as np, re, fast_simplification
+from model_sources import SOLDIER
 
 out = Path("development/build/modeling/people/local")
-for p in Path("model resources/CHI/soldier/out source weapons").glob("*.3mf"):
+for p in (SOLDIER / "out source weapons").glob("*.3mf"):
     k = "95" if "95" in p.name else "201B"
     content = ZipFile(p).read("3D/Objects/object_1.model")
     v = np.array(re.findall(rb'<vertex x="(.*?)" y="(.*?)" z="(.*?)"', content), float)

@@ -47,7 +47,7 @@
   只匹配已生效的空降干扰源，输出时恢复原版 104000 半径并应用当前干扰缩放。
   普通版 SX250 继续使用原有外观。
 - 用 Blender 4.5 执行 `development/tools/model_probe/prepare_parachute.py`，
-  读取用户提供的 `model resources/parachute.zip` 内的 Parachute.rar、FBX 及贴图。
+  读取用户提供的 `development/build/model-sources/parachute.zip` 内的 Parachute.rar、FBX 及贴图。
   使用本地 Toolkit 的 XJU9_ZCHUTE_CHI 外观，执行 strip_pilots、重载、Repack。
   伞使用独立的无碰撞外观实体。模型和贴图保留在本机。
 
@@ -66,7 +66,7 @@
 
 ## 本地模型与重建
 
-1. 使用用户提供的 `model resources/CHI/运20.3mf` 与参考照片。
+1. 使用用户提供的 `development/build/model-sources/CHI/运20.3mf` 与参考照片。
    兵牌原图保存在本地 `development/build/chi-source/y20.png`。这些文件不纳入 Git。
 2. 在 `development/tools/model_probe` 运行 `y20_livery.py`，再用 Blender 4.5
    运行 `prepare_y20.py`，可追加 `-- --preview` 渲染预览。依照装配偏移还原打印件，

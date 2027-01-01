@@ -8,8 +8,9 @@ from mathutils import Vector
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import prepare_wings as wings
 import prepare_showroom as scene
+from model_sources import CHI
 
-SOURCE = Path(__file__).resolve().parents[3]/'model resources/CHI/WZ-8/CN135_WZ-8.obj'
+SOURCE = CHI / "WZ-8/CN135_WZ-8.obj"
 scene.OUT = scene.OUT.parent/'wz8'
 (scene.OUT/'bridge').mkdir(parents=True, exist_ok=True)
 DIFFUSE = SOURCE.with_name('CN135_WZ-8wz-8_tex.png')

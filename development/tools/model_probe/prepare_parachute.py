@@ -10,11 +10,12 @@ import bmesh
 
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import prepare_showroom as scene
+from model_sources import PARACHUTE
 
 root=Path(__file__).resolve().parents[3]
 scene.OUT=root/'development/build/modeling/toolkit-workspace/imports/wz8'
 source=root/'development/build/airdrop-036/source'
-with ZipFile(root/'model resources/parachute.zip') as archive:
+with ZipFile(PARACHUTE) as archive:
     archive.extract('source/Parachute.rar',source.parent)
 subprocess.run(['tar','-xf','Parachute.rar','parachute.fbx','paracaidas4.PNG'],cwd=source,check=True)
 atlas=scene.OUT/'ZCHUTE_paint.png'

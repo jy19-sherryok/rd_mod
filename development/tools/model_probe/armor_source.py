@@ -4,10 +4,11 @@ import xml.etree.ElementTree as ET
 import zipfile
 import numpy as np
 import fast_simplification as reduce
+from model_sources import CHI
 
 ROOT=Path(__file__).resolve().parents[3]
 OUT=ROOT/'development/build/modeling/armor'
-SRC=ROOT/'model resources/CHI'
+SRC=CHI
 
 def read99():
     z=zipfile.ZipFile(SRC/'ZTZ99A+Added+Detail.3mf')

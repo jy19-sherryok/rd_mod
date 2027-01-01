@@ -11,7 +11,7 @@
 
 ## 模型与本地核查
 
-原件由用户提供，见 `model resources/US`。台军重、轻步兵取本机原版美军两款 90 步兵，另制白盔、短檐帽。美军使用陆战队、重装、轻装、特战四套，每套含普通和武器手外观。人物均转接原版 41 骨动作，手持武器沿用供体。NASAMS 取挪威 19548。外观代码对应关系见 `strait.ART`、`UNIFORMS`、`US_VISUAL`。F-35B 暂共用 A 型，C 型调整翼展。若干侦察、巡飞、两栖和支援型号仍借用近似主体。
+原件由用户提供，见 `development/build/model-sources/US`。台军重、轻步兵取本机原版美军两款 90 步兵，另制白盔、短檐帽。美军使用陆战队、重装、轻装、特战四套，每套含普通和武器手外观。人物均转接原版 41 骨动作，手持武器沿用供体。NASAMS 取挪威 19548。外观代码对应关系见 `strait.ART`、`UNIFORMS`、`US_VISUAL`。F-35B 暂共用 A 型，C 型调整翼展。若干侦察、巡飞、两栖和支援型号仍借用近似主体。
 
 只在开发机上保留以下内容。使用 D 盘临时目录，设置 `RD_CHI_BATCH=ustw`，Python 路径包括 model_probe、audit、runtime、tools 和 chi-remesh/lib。
 

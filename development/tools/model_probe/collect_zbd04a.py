@@ -10,6 +10,7 @@ import zlib
 import fast_simplification
 import numpy as np
 import olefile
+from model_sources import CHI
 
 ROOT = Path(__file__).resolve().parents[3]
 OUT = ROOT/'development/build/zbd04a'
@@ -52,7 +53,7 @@ def triangles(data):
 
 def collect():
     OUT.mkdir(exist_ok=True, parents=True)
-    with olefile.OleFileIO(str(ROOT/'model resources/CHI/ZBD-04A.SLDASM')) as source:
+    with olefile.OleFileIO(str(CHI / "ZBD-04A.SLDASM")) as source:
         def stream(name):
             return b''.join(inflate(source.openstream(name+'__ZLB').read()))
         data = stream('Contents/DisplayLists')

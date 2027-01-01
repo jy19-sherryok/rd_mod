@@ -1,9 +1,10 @@
 """Local US/TW intake. Read only geometry, materials and images. No user archive is modified."""
 from pathlib import Path
 import hashlib, json, subprocess, zipfile, io, re
+from model_sources import US
 
 ROOT=Path(__file__).resolve().parents[3]
-SRC=ROOT/'model resources/US'
+SRC=US
 OUT=ROOT/'development/build/ustw'
 WS=ROOT/'development/build/modeling/toolkit-workspace'
 ART=WS/'imports/wz8'

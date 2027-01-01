@@ -1,5 +1,13 @@
 # 红龙模型修改与注入工作流程
 
+## 模型原件的收集与归档
+
+每轮新素材先放在仓库根目录的 `model resources/`，可在这里整理和比较候选版本。构建前按脚本的文件名和目录规则选定原件，连同配套贴图放入本机 `development/build/model-sources/`。保留 `CHI/`、`US/` 下的相对路径和原文件名，机场与降落伞两个 ZIP 仍放在归档根目录。
+
+归档时不要覆盖已有原件。对使用通配符选取单个文件的脚本，确认每个匹配规则只命中预期版本。清空收件目录前，核对归档文件的 SHA-256，另存仍需保留的候选版本。两个目录都不加入 Git。**清理 `development/build/` 时保留 `model-sources/`，并单独备份原件。**
+
+导入脚本和构建校验共用 [model_sources.py](development/tools/model_probe/model_sources.py) 的路径。新增脚本也从这里取原件。运行 `python development/tools/model_probe/test_model_sources.py` 可用临时文件检查同名新素材不会替换归档输入。
+
 ## 所有模型的注入必检项
 
 适用于全部模型、各个改型、部件换装和重新注入。逐个型号记录，沿用供体、复用骨架或只换贴图时同样执行。
@@ -442,7 +450,7 @@ Toolkit 将候选版保存到独立工作区 Mod `ztz85iia_axis_probe`。保存�
 
 ### 美术构建
 
-- 本机输入为用户提供的 `model resources/CHI` 下两份 3MF、CN093 GLB、阅兵涂装照片与展台参考图。3MF 使用打印色分区，配色和块形按照片重绘，车体和炮塔用各自的沙漠数码图集，履带保留深色。CN093 整机和桨叶使用 SCV 图集。项目标记库提供星徽和字符。参考了[模型说明](https://3dgo.app/models/makerworld/1775345)和[阅兵图片](https://img1.xinmin.cn/xmwb/2025-09-03/6-70903.pdf)。外部素材与生成文件都留在本机。
+- 本机输入为用户提供的 `development/build/model-sources/CHI` 下两份 3MF、CN093 GLB、阅兵涂装照片与展台参考图。3MF 使用打印色分区，配色和块形按照片重绘，车体和炮塔用各自的沙漠数码图集，履带保留深色。CN093 整机和桨叶使用 SCV 图集。项目标记库提供星徽和字符。参考了[模型说明](https://3dgo.app/models/makerworld/1775345)和[阅兵图片](https://img1.xinmin.cn/xmwb/2025-09-03/6-70903.pdf)。外部素材与生成文件都留在本机。
 - 先在 Python 运行 `collect_type100.py`，再用 Blender 的 `prepare_type100.py` 分别导出 Z100、Z100FS。用 `prepare_hj10_art.py` 和 `prepare_scv_fpv.py` 生成独立游戏模型，最后用 `preview_type100.py` 检查三个场景。源文件保留外链，Toolkit 导入副本可嵌入贴图。GLB 导入时要防止继承的旧图片覆盖新图集。
 - 在 `wz8_chi` 的四份独立单位定义里替换供体资源和旧的网格引用，重新导入整个单位。保存后逐一执行 `strip_pilots.py`，重新载入 Mod，再 Repack。最终导入器对两车分别提示 7/58807、1/42580 个可能内翻的三角面。已重算法线，保留局部几何，未整体翻面。
 - ZTZ-100 顶部模型使用独立的 `Tourelle_02`，跟随 HMG 的 `tourelle2` 属性。SCV 两侧各两个外观挂点由同一个游戏库存控制，预览脚本单独放置四个展示模型，车体网格不包含这些模型。

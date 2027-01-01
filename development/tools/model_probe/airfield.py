@@ -4,9 +4,10 @@ from io import BytesIO
 import zipfile, json, struct
 from PIL import Image, ImageDraw, ImageFilter
 import numpy as np
-from flight_sources import art, out, ROOT
+from flight_sources import art, out
+from model_sources import AIRPORT
 
-archive = ROOT / "model resources/international-airport-fictional-civil-airport.zip"
+archive = AIRPORT
 
 
 def read():

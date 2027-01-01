@@ -30,11 +30,15 @@ python development/tools/bootstrap.py --check
 
 游戏版本不匹配或原版备份缺失时会停止，避免把已修改数据当作原版。
 
-## 3. 当前 Mod 的自定义图片
+## 3. 当前 Mod 的自定义图片与模型原件
 
 两张图片文件未加入 Git。完整构建现有 Mod 时，需要在 `development/mod/assets/` 准备 `df17.jpg` 和 `ztz100.jpg`；来源与处理记录见该目录中的 [CREDITS.md](../mod/assets/CREDITS.md)。
 
 图片缺失时，编辑器使用解码的原版单位立绘；完整 Mod 构建仍要求配方引用的原始图片存在。无需在 Git 中提交游戏贴图或原始图片。
+
+### 本机模型原件
+
+新建工作区时，从本机备份恢复 `development/build/model-sources/`，保留原目录结构，供模型重建与构建校验使用。清理构建缓存时请保留该目录。新一轮素材放到仓库根目录的 `model resources/`，整理流程见[模型原件的收集与归档](../../model.md#模型原件的收集与归档)。
 
 ## 4. 启动、验证与构建
 

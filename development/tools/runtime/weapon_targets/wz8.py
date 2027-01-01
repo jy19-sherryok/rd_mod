@@ -5,6 +5,7 @@ import json
 import math
 import shutil
 import struct
+import sys
 
 from airborne_ew.build_data import digest
 from awacs.build_data import body
@@ -18,9 +19,14 @@ from weapon_targets import link_atgm_fx, z20, road, armor, riflemen, chi46
 from weapon_targets import flight as aviation
 from weapon_targets import wujing
 
+PROBE = ROOT/'development/tools/model_probe'
+if str(PROBE) not in sys.path:
+    sys.path.insert(0, str(PROBE))
+from model_sources import AIRPORT, CHI, PARACHUTE, SCV_FPV, SOLDIER
+
 CONFIG = ROOT/'development/mod/weapon_targets.json'
 ART = WORK/'imports/wz8'
-SOURCE = ROOT/'model resources/CHI/WZ-8'
+SOURCE = CHI/'WZ-8'
 SKINS = {'WZ8':ART/'WZ8_paint.png','LGWZ8':ART/'LGWZ8_paint.png'}
 SKINS.update({key:ART/(key+'_paint.png') for key in ('GJ11AT','GJ11LB','LGGJ11AT','LGGJ11LB','ZCM502','Y20','LGY20','LPD071','GATE071')})
 CM_MESH = 'GameData:/Assets/3D/Units/ZZ_XJU9_ZCM502_CHI/ZZ_XJU9_ZCM502_CHI.Ase2NdfBin'
@@ -93,49 +99,47 @@ def plan():
 
 
 def sources():
-    files = [ROOT/'development/tools/model_probe/airfield.py',
-             ROOT/'model resources/international-airport-fictional-civil-airport.zip']
+    files = [PROBE/'airfield.py', PROBE/'model_sources.py', AIRPORT]
     files.extend([chi46.MANIFEST,chi46.NEXT])
     from weapon_targets import strait
     files.append(strait.DRAFT)
     files.extend(ROOT/'development/build/ustw/cards'/(c['source']+'.png') for c in strait.cards())
-    files.extend((ROOT/'development/tools/model_probe').glob('strait_*.py'))
-    files.extend((ROOT/'development/tools/model_probe').glob('batch47_*.py'))
-    files.extend((ROOT/'development/tools/model_probe').glob('batch48_*.py'))
-    files.extend((ROOT/'development/tools/model_probe').glob('landing_*.py'))
-    files.extend(next(SOURCE.parent.glob(pattern)) for pattern in
+    files.extend(PROBE.glob('strait_*.py'))
+    files.extend(PROBE.glob('batch47_*.py'))
+    files.extend(PROBE.glob('batch48_*.py'))
+    files.extend(PROBE.glob('landing_*.py'))
+    files.extend(next(CHI.glob(pattern)) for pattern in
                  ('野马*stls.zip','*Shan.skp','zubr-class-hovercraft.zip'))
+    # batch47_sources replaces batch46_source.source in place. Read the original here.
     import runpy
-    art_sources = runpy.run_path(str(ROOT/'development/tools/model_probe/batch46_source.py'))
+    art_sources = runpy.run_path(str(PROBE/'batch46_source.py'))
     files.extend(art_sources['source'](key) for key in art_sources['FILES'] if key!='Z19')
     files.extend(art_sources['source']('CJ100').parent.glob('*_baking.png'))
-    files.extend((ROOT/'development/tools/model_probe').glob('batch46_*.py'))
-    files += aviation.sources()+[DRAFT, SOURCE/'CN135_WZ-8.obj', SOURCE.parent/'GJ-11.3mf']
-    files.append(SOURCE.parent/'运20.3mf')
-    files.extend([SOURCE/'CN135_WZ-8wz-8_tex.png',SOURCE.parent/'ztq-15-armored-warfare.zip',
-                  SOURCE.parent/'chinese-ztz-99a.zip',SOURCE.parent/'ztz96b.zip',
-                  SOURCE.parent/'chinese-zlt-11.zip',SOURCE.parent/'odztd-05ag-aav-05.zip'])
-    files.extend(ROOT/'development/tools/model_probe'/p for p in
+    files.extend(PROBE.glob('batch46_*.py'))
+    files += aviation.sources()+[DRAFT, SOURCE/'CN135_WZ-8.obj', CHI/'GJ-11.3mf']
+    files.append(CHI/'运20.3mf')
+    files.extend([SOURCE/'CN135_WZ-8wz-8_tex.png',CHI/'ztq-15-armored-warfare.zip',
+                  CHI/'chinese-ztz-99a.zip',CHI/'ztz96b.zip',
+                  CHI/'chinese-zlt-11.zip',CHI/'odztd-05ag-aav-05.zip'])
+    files.extend(PROBE/p for p in
                  ('assault_art.py','assault_rigs.py','ztz99.py','ztz99_art.py','armor_paint.py','prepare_armor_refresh.py','prepare_ztq15.py',
                   'ztq15_verified_pivots.json','armor_fit.py','armor_triangles.py','ztq_panels.py'))
     files.extend(ROOT/'development/tools/audit'/p for p in ('armor_rigs.py','armor_depth.py'))
-    files.extend(next(SOURCE.parent.glob(f'CN{i:03}_*.glb')) for i in (3,8,13,34))
-    files.extend((ROOT/'development/tools/model_probe').glob('squad_*.py'))
-    infantry=SOURCE.parent/'soldier'
-    files.extend([infantry/'riot shield 3d model.glb', wujing.ART/'shield.png'])
-    files.extend(next((infantry/'Open3D').glob(f'01*/S{n:02}*.glb')) for n in {m[0] for m in riflemen.ROWS.values()})
-    files.append(next((infantry/'Open3D').glob('02*/W08*.glb')))
-    files.extend(next((infantry/'out source weapons').glob(pattern)) for pattern in
+    files.extend(next(CHI.glob(f'CN{i:03}_*.glb')) for i in (3,8,13,34))
+    files.extend(PROBE.glob('squad_*.py'))
+    files.extend([SOLDIER/'riot shield 3d model.glb', wujing.ART/'shield.png'])
+    files.extend(next((SOLDIER/'Open3D').glob(f'01*/S{n:02}*.glb')) for n in {m[0] for m in riflemen.ROWS.values()})
+    files.append(next((SOLDIER/'Open3D').glob('02*/W08*.glb')))
+    files.extend(next((SOLDIER/'out source weapons').glob(pattern)) for pattern in
                  ('Suffuse*.zip','pf-89*.zip','qbu191*.zip','qbu202*.zip','qbz-191*.zip','qbz-192*.zip',
                   'qcq-171*.zip','qjz-89*.zip','qlz-87*.zip','QBZ95*.3mf','QJB201*.3mf'))
-    files += [next(SOURCE.parent.glob('CN001_*.glb')), next(SOURCE.parent.glob('CN002_*.glb')), ROOT/'development/mod/chi_models.json']
-    files += [ROOT/'development/tools/model_probe'/p for p in
+    files += [next(CHI.glob('CN001_*.glb')), next(CHI.glob('CN002_*.glb')), ROOT/'development/mod/chi_models.json']
+    files += [PROBE/p for p in
               ('prepare_z20.py','z20_paint.py','road_art.py','prepare_road.py','segment_chi.py','prepare_rotary.py')]
-    files.extend([SOURCE.parent/'071.zip',ROOT/'development/tools/model_probe/prepare_071.py',
-                  ROOT/'development/tools/model_probe/export_071.py'])
-    files.extend([SOURCE.parent.parent/'parachute.zip',ROOT/'development/tools/model_probe/prepare_parachute.py'])
+    files.extend([CHI/'071.zip',PROBE/'prepare_071.py',PROBE/'export_071.py'])
+    files.extend([PARACHUTE,PROBE/'prepare_parachute.py'])
     files.extend(photo_path(c['photo']) for c in plan()[1])
-    files += [ROOT/'development/tools/model_probe'/p for p in
+    files += [PROBE/p for p in
               ('campaign_air.py','prepare_wz8.py','prepare_showroom.py','prepare_wings.py','prepare_gj11.py','gj11_finish.py',
                'prepare_cm502_art.py','prepare_y20.py','y20_livery.py')]
     for key,texture in SKINS.items():
@@ -143,18 +147,18 @@ def sources():
                       DIST.parent/f'source/units/XJU9_{key}_CHI.unit.wsd'])
     from weapon_targets.type100 import STOCK, VEHICLES
     files += [STOCK/'131544/NDF_Win.dat',STOCK/INTERFACE,ROOT/'development/mod/china_cards.json',
-              SOURCE.parent/'ztz-100.3mf',SOURCE.parent/'Type-100 SCV.3mf',next(SOURCE.parent.glob('CN093*glb'))]
+              CHI/'ztz-100.3mf',CHI/'Type-100 SCV.3mf',SCV_FPV]
     files.extend([ART/'ZFPV100_paint.png',ART/'ZFPV100.fbx',ART/'ZHJ10.fbx'])
     for key in VEHICLES:
         files.extend([WORK.parent/'type100'/(key+'.png'),WORK/'imports/chi-ground'/key/'cargo.fbx'])
-    files.extend([SOURCE.parent/'ZBD-04A.SLDASM',WORK/'imports/chi-ground/ZBD04A/cargo.fbx',
+    files.extend([CHI/'ZBD-04A.SLDASM',WORK/'imports/chi-ground/ZBD04A/cargo.fbx',
                   WORK/'imports/shared/CHI/woodland_hd.png',ROOT/'development/mod/shared_liveries.json'])
-    files.extend(ROOT/'development/tools/model_probe'/p for p in
+    files.extend(PROBE/p for p in
                  ('collect_zbd04a.py','prepare_zbd04a.py','woodland_hd.py','shared_liveries.py'))
     for key in (*VEHICLES,'ZHJ10','ZFPV100','ZBD04A'):
         files.extend([DIST.parent/f'assets/meshes/xju9_{key.lower()}_chi.fbx',
                       DIST.parent/f'source/units/XJU9_{key}_CHI.unit.wsd'])
-    files += [ROOT/'development/tools/model_probe'/p for p in
+    files += [PROBE/p for p in
               ('collect_type100.py','prepare_type100.py','prepare_hj10_art.py','prepare_scv_fpv.py','vehicle_art.py','prepare_carriers.py')]
     return files+[DIST/p for p in json.loads((DIST/'mod.json').read_bytes())['packs']]
 

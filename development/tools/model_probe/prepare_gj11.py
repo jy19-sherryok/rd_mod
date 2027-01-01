@@ -1,5 +1,6 @@
 """Assemble the closed 3MF airframe in Chassis coordinates, excluding print supports."""
 from pathlib import Path
+import sys
 import hashlib
 import re
 import xml.etree.ElementTree as ET
@@ -10,8 +11,11 @@ import bpy
 import numpy as np
 from mathutils import Vector
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from model_sources import CHI
+
 ROOT = Path(__file__).resolve().parents[3]
-SOURCE = ROOT/'model resources/CHI/GJ-11.3mf'
+SOURCE = CHI / "GJ-11.3mf"
 OUT = ROOT/'development/build/gj11'
 OUT.mkdir(exist_ok=True, parents=True)
 SCALE = .158

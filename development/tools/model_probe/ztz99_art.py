@@ -3,6 +3,7 @@
 from pathlib import Path
 from io import BytesIO
 from zipfile import ZipFile
+from model_sources import CHI
 
 ROOT = Path(__file__).resolve().parents[3]
 ART = ROOT / "development/build/modeling/toolkit-workspace/imports/wz8"
@@ -27,7 +28,7 @@ PAD = 8
 
 
 def archive():
-    outer = ZipFile(ROOT / "model resources/CHI/chinese-ztz-99a.zip")
+    outer = ZipFile(CHI / "chinese-ztz-99a.zip")
     inner = ZipFile(BytesIO(outer.read("source/ztz99a-war-thunder.zip")))
     return outer, ZipFile(BytesIO(inner.read("source/ZTZ99A.zip")))
 

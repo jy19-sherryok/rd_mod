@@ -5,12 +5,13 @@ import re
 import cv2
 import numpy as np
 from PIL import Image, ImageDraw
+from model_sources import CHI
 
 ROOT=Path(__file__).resolve().parents[3]
 BUILD=ROOT/'development/build/modeling'
 BASE=BUILD/'armor'
 ART=BUILD/'toolkit-workspace/imports/wz8'
-SOURCES=ROOT/'model resources/CHI'
+SOURCES=CHI
 TANKS=('ZBD04A','Z100FS','Z100')
 PALETTES=[
     ['#65714a','#454e37','#313d31','#948a62','#828758'],

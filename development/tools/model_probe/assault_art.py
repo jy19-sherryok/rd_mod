@@ -6,10 +6,11 @@ from zipfile import ZipFile
 from collections import defaultdict
 import re
 import numpy as np
+from model_sources import CHI
 
 ROOT = Path(__file__).resolve().parents[3]
 ART = ROOT / "development/build/modeling/toolkit-workspace/imports/wz8"
-root = ROOT / "model resources/CHI"
+root = CHI
 out = ROOT / "development/build/modeling/armor/three"
 out.mkdir(exist_ok=True)
 files = {

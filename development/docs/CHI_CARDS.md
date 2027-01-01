@@ -16,7 +16,7 @@
 
 ### 美术输入与复现
 
-- ZTQ-15 使用本机 `model resources/CHI/ztq-15-armored-warfare.zip` 的 `source/ZTQ-15.zip`。来源为 KojfDiscord 的 Sketchfab “ZTQ-15 (Armored Warfare)”，原脚本注明 CC BY 4.0。本轮调整网格精度，以原 UV、法线和遮蔽制作 4096² 林地涂装，沿用已验证轮轴。
+- ZTQ-15 使用本机 `development/build/model-sources/CHI/ztq-15-armored-warfare.zip` 的 `source/ZTQ-15.zip`。来源为 KojfDiscord 的 Sketchfab “ZTQ-15 (Armored Warfare)”，原脚本注明 CC BY 4.0。本轮调整网格精度，以原 UV、法线和遮蔽制作 4096² 林地涂装，沿用已验证轮轴。
 - 0.42.3 起 99A、99B 使用用户提供的 `chinese-ztz-99a.zip` 中已装配的 OBJ 和原图，各自输出 4096² 贴图。99B 保留 Type-100 SCV 的遥控站。详见[装甲车辆比例尺和装配](armor-scale.md)。04A、ZTZ-100 和 Type-100 SCV 也各自输出 2048² 贴图，保留原有标记。后两车保留沙色。
 - WZ-8 沿用原始 UV 与源图，输出 2048 × 1024。GJ-11 两套机身由 `gj11_finish.py` 初稿分别加绘接缝、铆钉、检修口和尾部旧化，输出 2048 × 4096。固定翼仍为静态机身、独立起落架和外置挂载。源资产、贴图及生成包留在本机。
 - Blender 运行 `prepare_ztq15.py -- <解压后的ZTQ-15.obj> development/build/modeling/armor --armor`。在首次绘制前准备原版 GJ-11 初稿，脚本会在工作目录缓存两张 primer。执行 `armor_paint.py`，再用 Blender 执行 `prepare_armor_refresh.py -- --preview` 和 `development/tools/audit/armor_rigs.py`。旧批次入口 `prepare_armor.py` 保留。
@@ -84,7 +84,7 @@ Toolkit 导入后逐个运行 `strip_pilots.py`，重载 Mod 再 Repack。用 Bl
 
 ### 美术和绑定
 
-- 输入为本机提供的 `model resources/CHI/CN002_Z-8L补给型__variant03.glb`。只读取几何与材质编号，
+- 输入为本机提供的 `development/build/model-sources/CHI/CN002_Z-8L补给型__variant03.glb`。只读取几何与材质编号，
   参考[珠海航展照片](https://commons.wikimedia.org/wiki/File:Z-8l_cns_2024.png)和
   [Janes 陆航涂装与机体照片](https://www.janes.com/defence-intelligence-insights/defence-news/update-images-show-wide-body-variant-of-z-8g-helicopter-undergoing-load-carrying-trials)。
   原版 AH-64 和 UH-60JA 的贴图用于研究明暗、分缝、磨损与标记密度。六款独立绘制，图像不取自照片或游戏贴图。
@@ -137,7 +137,7 @@ Toolkit 导入后逐个运行 `strip_pilots.py`，重载 Mod 再 Repack。用 Bl
 
 ### 建模与复现
 
-1. 输入为本机提供的 `model resources/CHI/CN001_Z-20补给型__variant01.glb`，摘要由
+1. 输入为本机提供的 `development/build/model-sources/CHI/CN001_Z-20补给型__variant01.glb`，摘要由
    `development/mod/chi_models.json` 校验。源文件无图像贴图。使用项目建模环境运行
    `python development/tools/model_probe/segment_chi.py 1` 和 `python development/tools/model_probe/z20_paint.py`。
    各型号独立生成 4096 × 2048 贴图，机号 61021–61024。舷窗保留源网格边界，
@@ -241,7 +241,7 @@ NDF、词典、兵牌、材质、骨架、起落架及独立地面陈列不变�
 `FlyingAltitude`、`PorteeVision` 与 `SpecializedDetections` 的 4 和 6，保留低空配置。
 本版 WZ-8 对地 7,000 米，对空 31,500 米，对海 7,000 米。
 
-本地资产来自用户的 `model resources/CHI/GJ-11.3mf` 和两张参考图。用 Blender 4.5
+本地资产来自用户的 `development/build/model-sources/CHI/GJ-11.3mf` 和两张参考图。用 Blender 4.5
 后台执行 `prepare_gj11.py` 装配 59 号闭舱组合体中的 49–58，排除打印辅助件，
 修补机翼、封闭支架孔，重建单一外壳并减至 18,000 面。运行 `gj11_finish.py`
 渲染预览，追加 `-- --export` 导出两套独立材质、机体及军械库起落架。
@@ -286,7 +286,7 @@ Toolkit 的 `wz8_chi` 沿用下文流程，把 WZ8、LGWZ8 模板复制为 GJ11A
 
 ### 本机重建
 
-1. 用户提供 `model resources/CHI/WZ-8/CN135_WZ-8.obj` 和同目录 `CN135_WZ-8wz-8_tex.png`。
+1. 用户提供 `development/build/model-sources/CHI/WZ-8/CN135_WZ-8.obj` 和同目录 `CN135_WZ-8wz-8_tex.png`。
    Blender 4.5 后台执行 `development/tools/model_probe/prepare_wz8.py`。
    保留机体、舱盖和原 UV，排除重复整机与静态尾焰。沿用项目独立起落架几何，
    为它生成专用材质。Toolkit 导入副本在 `imports/wz8/bridge`。模型、贴图、照片和生成包仅留本机。
@@ -325,7 +325,7 @@ Toolkit 的 `wz8_chi` 沿用下文流程，把 WZ8、LGWZ8 模板复制为 GJ11A
 
 ## 0.29.9-chi-models-dev
 
-本机 `model resources/CHI` 中的 14 份模型覆盖 20 张兵牌，另有一个独立的 DF-17 外观子件。按约定保留 CN006 对应的 MV3、CN037 对应的 PCP-001 和 CN043 对应的 PLL-09 原模型。没有改动同底盘的其他兵牌。
+本机 `development/build/model-sources/CHI` 中的 14 份模型覆盖 20 张兵牌，另有一个独立的 DF-17 外观子件。按约定保留 CN006 对应的 MV3、CN037 对应的 PCP-001 和 CN043 对应的 PLL-09 原模型。没有改动同底盘的其他兵牌。
 
 | 来源 | 兵牌编号与名称 | 共享迷彩，按兵牌顺序 |
 | --- | --- | --- |

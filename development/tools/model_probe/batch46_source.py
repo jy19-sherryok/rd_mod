@@ -4,11 +4,12 @@ import hashlib, re, sys, os
 from pathlib import Path
 from zipfile import ZipFile
 from io import BytesIO
+from model_sources import CHI
 
 ROOT = Path(__file__).resolve().parents[3]
 OUT = ROOT / "development/build" / os.getenv("RD_CHI_BATCH", "china-next")
 ART = ROOT / "development/build/modeling/toolkit-workspace/imports/wz8"
-SRC = ROOT / "model resources/CHI"
+SRC = CHI
 FILES = dict(
     AFT09="aft09.zip",
     AFT10="aft-10*.zip",

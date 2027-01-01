@@ -14,9 +14,10 @@ import fast_simplification
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
+from model_sources import CHI
 
 DEV = Path(__file__).resolve().parents[2]
-SRC = DEV.parent/'model resources/CHI'
+SRC = CHI
 OUT = DEV/'build/modeling/chi-parts'
 SPEC = DEV/'mod/chi_models.json'
 CH, YAW, PITCH = 'Chassis','Tourelle_01','Canon_01'

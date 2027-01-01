@@ -4,7 +4,7 @@
 
 ## 模型和贴图
 
-- 用户提供的 `model resources/CHI/ZBD-04A.SLDASM` 内有 7 种零件的显示网格及 21 个装配实例。安装 olefile、numpy、fast-simplification，运行 `development/tools/model_probe/collect_zbd04a.py`。读取显示列表及 XML 中的装配变换，展开三角带、焊接、简化。炮塔、炮管恢复到游戏静止方向。
+- 用户提供的 `development/build/model-sources/CHI/ZBD-04A.SLDASM` 内有 7 种零件的显示网格及 21 个装配实例。安装 olefile、numpy、fast-simplification，运行 `development/tools/model_probe/collect_zbd04a.py`。读取显示列表及 XML 中的装配变换，展开三角带、焊接、简化。炮塔、炮管恢复到游戏静止方向。
 - 先准备共享字母和军徽库，再运行 `woodland_hd.py`。4096×4096 林地数码图集沿用中国共用字库与标志坐标。八一军徽和 TJ304 的字符逐个取样。主文件外链材质，只有导入桥接文件内嵌 PNG。
 - Blender 4.5 后台运行 `-P development/tools/model_probe/prepare_zbd04a.py -- ZBD04A --bridge`。保留六对负重轮的独立悬挂和旋转节点。补充观瞄、舱盖、烟幕发射器、天线、护灯、裙板、尾门附件和储物篮。炮管随主炮俯仰，导弹从炮内发射。成品 29,880 个三角面。外观参考 [ZBD-04A 展示照片](https://commons.wikimedia.org/wiki/File:ZBD-04A_IFV_20170716.jpg) 和 [Weaponsystems 图集](https://weaponsystems.net/system/398-CC04%20-%20ZBD04A)。参考照片只用于观察，不入包。
 - 在 Toolkit 的 wz8_chi 内使用 XJU9_ZBD04A_CHI 模板，整车导入桥接 FBX。对当前 Mod 的单位定义执行 `strip_pilots.py`。移除这次导入单独生成的特效绑定，重载 Mod 后 Repack。中间包留在本机，原有加载顺序不变。

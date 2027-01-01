@@ -5,9 +5,10 @@ from zipfile import ZipFile
 from io import BytesIO
 import re
 import numpy as np
+from model_sources import CHI
 
 ROOT = Path(__file__).resolve().parents[3]
-root = ROOT / "model resources/CHI"
+root = CHI
 out = ROOT / "development/build/modeling/flight"
 out.mkdir(parents=True, exist_ok=True)
 art = out.parent / "toolkit-workspace/imports/wz8"

@@ -2,7 +2,7 @@
 
 ## 0.43.0-flight
 
-用户提供的 12 个文件来自本机 `model resources/CHI`。原文件、162 张对照图及原始地址、重建纹理、FBX、Toolkit 工作区和游戏包保留在本机。参考图与来源记录在 `development/build/modeling/flight/refs`。代码中 `flight_sources.files` 列出源文件匹配规则。保留原有 UV 和可用的机身图案，对缺色或打印件使用逐机投影、面板细节和机号。每个机身和起落架都有独立外链贴图。只有供 Toolkit 使用的 bridge 文件嵌入贴图。
+用户提供的 12 个文件来自本机 `development/build/model-sources/CHI`。原文件、162 张对照图及原始地址、重建纹理、FBX、Toolkit 工作区和游戏包保留在本机。参考图与来源记录在 `development/build/modeling/flight/refs`。代码中 `flight_sources.files` 列出源文件匹配规则。保留原有 UV 和可用的机身图案，对缺色或打印件使用逐机投影、面板细节和机号。每个机身和起落架都有独立外链贴图。只有供 Toolkit 使用的 bridge 文件嵌入贴图。
 
 | 分类 | 本轮新增卡 | 机型 |
 |---|---:|---|
