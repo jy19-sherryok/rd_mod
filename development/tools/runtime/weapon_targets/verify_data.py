@@ -28,6 +28,12 @@ def verify():
     assert digest(STAGE/'ZZ_Win.dat')==r['loc_sha256']
     original=Edat(STAGE/'source-NDF_Win.dat');candidate=Edat(STAGE/'NDF_Win.dat')
     gameplay = candidate.get(MEMBER)
+    if 'amphibious-fx' in r['components']:
+        from weapon_targets import amphibious_fx
+        before = (STAGE/'before-amphibious-fx.ndfbin').read_bytes()
+        assert amphibious_fx.gameplay(before, config['road_speed']) == gameplay
+        amphibious_fx.verify(gameplay, config['road_speed'], STAGE/'c625')
+        gameplay = before
     if 'zsl-motion-fx' in r['components']:
         from weapon_targets import zsl_motion_fx
         before = (STAGE/'before-zsl-motion-fx.ndfbin').read_bytes()

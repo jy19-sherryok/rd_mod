@@ -77,6 +77,7 @@ def events(db, tid):
 
 
 def verify(db):
+    native_water = set()
     for tid in targets(db).values():
         for key, event in events(db, tid).items():
             action = db.read(event)["ActionDescriptor"]["ref"]
@@ -87,7 +88,12 @@ def verify(db):
                                             REAR, strict=True):
                     assert db.read(ref["ref"]) == dict(db.read(src["ref"]), SousMobile=socket)
             else:
-                assert db.read(action) == dict(db.read(donor), SousMobile="Chassis")
+                # The subsequent amphibious pass restores both stock events
+                # once the rigs have their own waterline locator.
+                native_water.add(event == ORIGINAL[key])
+                if event != ORIGINAL[key]:
+                    assert db.read(action) == dict(db.read(donor), SousMobile="Chassis")
+    assert len(native_water) == 1
 
 
 def build(raw):

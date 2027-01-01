@@ -75,7 +75,7 @@ def _bones():
 
 def _rig(block):
     _, n, mat, parents, order, names = struct.unpack_from("<6I", block)
-    assert n in (2, 12) and struct.unpack_from("<2H", block, 36) == (7, 5)
+    assert n in (2, 12, 13) and struct.unpack_from("<2H", block, 36) == (7, 5)
     assert block[names:names+12] == b"chassisframe"
     assert struct.unpack_from("<ii", block, parents) == (-1, 0)
     assert struct.unpack_from("<2I", block, order) == (0, 1)
@@ -106,6 +106,14 @@ def _rig(block):
     data.extend(struct.pack(f"<{2*num}i", *tree, *range(num)))
     data.extend(b"".join(labels))
     data.extend(bytes(-len(data) % 4))
+    if n == 13:
+        # The later amphibious stage adds one unweighted bow locator. Keep
+        # checking both original mounts and all 12 old bones byte for byte.
+        from weapon_targets.amphibious_fx import point
+        from weapon_targets.apron import append_roots
+        x, y, z = transforms[2, 12, :, 3]
+        assert x > 0 and y == 0 and z > 0
+        data = append_roots(bytes(data), {b"fx_eau": point(x, 0, z)})
     return bytes(data)
 
 
@@ -120,7 +128,7 @@ def skeletons(spk, verify=False):
         block = spk[base + offset:base + offset + length]
         if i in ids:
             updated = _rig(block)
-            if verify or struct.unpack_from("<I", block, 4)[0] == 12:
+            if verify or struct.unpack_from("<I", block, 4)[0] >= 12:
                 assert updated == block
             block = updated
         struct.pack_into("<II", out, table + i * 8, len(out) - base, len(block))

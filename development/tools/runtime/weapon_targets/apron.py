@@ -43,41 +43,102 @@ def stands(d):
     return {t: sockets[gear] for t, gear in pairs.items()}
 
 
-def skeletons(spk, d, verify=False):
-    """Fit the runway to the wheel contact line. Only add unweighted root locators."""
-    from collections import defaultdict
-
+def skeleton_index(spk):
+    """Return path-to-rig indices and the original per-rig block reader."""
     table, size, count, base, total = struct.unpack_from("<5I", spk, 176)
     assert size == 8 * count and 0 <= len(spk) - base - total < 4
     start, length, items = struct.unpack_from("<III", spk, 52)
     files = dict(directory(spk, start, start + length))
     assert len(files) == items
 
-    def index(k):
-        return struct.unpack_from("<H", spk, files[k] + 38)[0]
+    indices = {k: struct.unpack_from("<H", spk, p + 38)[0] for k, p in files.items()}
 
     def block(i):
         off, l = struct.unpack_from("<II", spk, table + 8 * i)
         assert i < count and off + l <= total
         return spk[base + off : base + off + l]
 
-    def matrices(b):
-        _, n, m, p, o, s = struct.unpack_from("<6I", b)
-        sizes = struct.unpack_from(f"<{n}H", b, 36)
-        labels = [b[s + sum(sizes[:i]) : s + sum(sizes[: i + 1])] for i in range(n)]
-        order = struct.unpack_from(f"<{n}I", b, o)
-        assert sorted(order) == list(range(n))
-        return {
-            label: struct.unpack_from("<12f", b, m + 48 * (2 * n + i))
-            for label, i in zip(labels, order)
-        }
+    return indices, block
 
+
+def matrices(b):
+    _, n, m, p, o, s = struct.unpack_from("<6I", b)
+    sizes = struct.unpack_from(f"<{n}H", b, 36)
+    labels = [b[s + sum(sizes[:i]) : s + sum(sizes[: i + 1])] for i in range(n)]
+    order = struct.unpack_from(f"<{n}I", b, o)
+    assert sorted(order) == list(range(n))
+    return {
+        label: struct.unpack_from("<12f", b, m + 48 * (2 * n + i))
+        for label, i in zip(labels, order)
+    }
+
+
+def append_roots(b, add, verify=False):
+    version, n, m, p, o, s, ms, ps, os = struct.unpack_from("<9I", b)
+    assert version == 1 and (ms, ps, os) == (144 * n, 4 * n, 4 * n)
+    names = sorted(add)
+    old = matrices(b)
+    if verify:
+        for name in names:
+            assert math.dist(old[name], add[name][2]) < 0.001
+        return b
+    assert not old.keys() & add.keys()
+    sizes = struct.unpack_from(f"<{n}H", b, 36)
+    k = len(names)
+    N = n + k
+    M = (36 + 2 * N + 3) & ~3
+    P = M + 144 * N
+    O = P + 4 * N
+    S = O + 4 * N
+    data = bytearray(struct.pack("<9I", 1, N, M, P, O, S, 144 * N, 4 * N, 4 * N))
+    data.extend(struct.pack(f"<{N}H", *sizes, *map(len, names)))
+    data.extend(bytes(M - len(data)))
+    for j in range(3):
+        data.extend(b[m + 48 * n * j : m + 48 * n * (j + 1)])
+        for name in names:
+            data.extend(struct.pack("<12f", *add[name][j]))
+    data.extend(b[p:o] + struct.pack("<i", -1) * k)
+    data.extend(b[o:s] + struct.pack(f"<{k}I", *range(n, N)))
+    data.extend(b[s : s + sum(sizes)] + b"".join(names))
+    data.extend(bytes((-len(data)) % 4))
+    assert matrices(bytes(data)).items() >= old.items()
+    return data
+
+
+def append_locators(spk, edits, verify=False):
+    """Append unweighted roots without renumbering existing animation or mesh bones."""
+    table, size, count, base, total = struct.unpack_from("<5I", spk, 176)
+    _, block = skeleton_index(spk)
+    assert set(edits) <= set(range(count))
+
+    out = bytearray(spk[:base])
+    for i in range(count):
+        b = block(i)
+        if i in edits:
+            b = append_roots(b, edits[i], verify)
+        struct.pack_into("<2I", out, table + i * 8, len(out) - base, len(b))
+        out.extend(b)
+    struct.pack_into("<I", out, 192, len(out) - base)
+    out.extend(bytes((-len(out)) % 4))
+    for pos in (12, 36, 40, 148, 168):
+        assert struct.unpack_from("<I", spk, pos)[0] == len(spk)
+        struct.pack_into("<I", out, pos, len(out))
+    if verify:
+        assert out == spk
+    return bytes(out)
+
+
+def skeletons(spk, d, verify=False):
+    """Fit the runway to the wheel contact line. Only add unweighted root locators."""
+    from collections import defaultdict
+
+    files, block = skeleton_index(spk)
     edits = defaultdict(dict)
     for t, socket in stands(d).items():
         gear = gear_file(d, t)
         if gear not in files:
             continue
-        g = matrices(block(index(gear)))
+        g = matrices(block(files[gear]))
         x, _, z = g[b"train_arriere"][3::4]
         u, _, w = g[b"train_avant"][3::4]
         slope = (w - z) / (u - x)
@@ -94,63 +155,22 @@ def skeletons(spk, d, verify=False):
                 continue
             path = d.read(resource["ref"])["FileName"].lower()
             if path not in files:
-                assert items < 6000
+                assert len(files) < 6000
                 continue
-            edits[index(path)][socket.lower().encode()] = (inv, mat, mat)
+            edits[files[path]][socket.lower().encode()] = (inv, mat, mat)
     assert edits
 
-    def extend(b, add):
-        version, n, m, p, o, s, ms, ps, os = struct.unpack_from("<9I", b)
-        assert version == 1 and (ms, ps, os) == (144 * n, 4 * n, 4 * n)
-        names = sorted(add)
-        old = matrices(b)
-        if verify:
-            for name in names:
-                assert math.dist(old[name], add[name][2]) < 0.001
-            return b
-        assert not old.keys() & add.keys()
-        sizes = struct.unpack_from(f"<{n}H", b, 36)
-        k = len(names)
-        N = n + k
-        M = (36 + 2 * N + 3) & ~3
-        P = M + 144 * N
-        O = P + 4 * N
-        S = O + 4 * N
-        data = bytearray(struct.pack("<9I", 1, N, M, P, O, S, 144 * N, 4 * N, 4 * N))
-        data.extend(struct.pack(f"<{N}H", *sizes, *map(len, names)))
-        data.extend(bytes(M - len(data)))
-        for j in range(3):
-            data.extend(b[m + 48 * n * j : m + 48 * n * (j + 1)])
-            for name in names:
-                data.extend(struct.pack("<12f", *add[name][j]))
-        data.extend(b[p:o] + struct.pack("<i", -1) * k)
-        data.extend(b[o:s] + struct.pack(f"<{k}I", *range(n, N)))
-        data.extend(b[s : s + sum(sizes)] + b"".join(names))
-        data.extend(bytes((-len(data)) % 4))
-        assert matrices(bytes(data)).items() >= old.items()
-        return data
-
-    out = bytearray(spk[:base])
-    for i in range(count):
-        b = block(i)
-        if i in edits:
-            b = extend(b, edits[i])
-        struct.pack_into("<2I", out, table + i * 8, len(out) - base, len(b))
-        out.extend(b)
-    struct.pack_into("<I", out, 192, len(out) - base)
-    out.extend(bytes((-len(out)) % 4))
-    for pos in (12, 36, 40, 148, 168):
-        assert struct.unpack_from("<I", spk, pos)[0] == len(spk)
-        struct.pack_into("<I", out, pos, len(out))
-    if verify:
-        assert out == spk
-    return bytes(out)
+    return append_locators(spk, edits, verify)
 
 
 def bounds(stage):
     spk = Edat(stage / "c625/130278/131544/ZZ_1.dat").get(
         r"pc\mesh\pack\gfxdescriptor\mesh_all.spk"
     )
+    return mesh_bounds(spk)
+
+
+def mesh_bounds(spk):
     assert spk[:8] == b"MESHPCPC"
 
     start, size, count = struct.unpack_from("<III", spk, 52)

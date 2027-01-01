@@ -467,6 +467,10 @@ def main():
         (STAGE/'before-zsl-motion-fx.ndfbin').write_bytes(payload)
         payload = zsl_motion_fx.build(payload)
         result['components'].append('zsl-motion-fx')
+        from weapon_targets import amphibious_fx
+        (STAGE/'before-amphibious-fx.ndfbin').write_bytes(payload)
+        payload = amphibious_fx.build(payload, config['road_speed'], result, STAGE/'c625', STAGE/'c625')
+        result['components'].append('amphibious-fx')
         from weapon_targets import ship_movement
         (STAGE/ship_movement.HEADER).write_text(ship_movement.header(
             APSEditor(payload).db, STAGE/'c625/130278/131544/ZZ_1.dat'))
