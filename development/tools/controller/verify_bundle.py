@@ -72,17 +72,19 @@ def verify_metadata(package):
             assert (package/'Update-RD.ps1').is_file()
             assert info['ndf_sha256']==files['mods/ztz85iia_model_probe/131544/NDF_Win.dat'].get('sha256')
             assert '0.54.2-integrated-test' in info['old_versions']
-            if info['package_version'] in ('0.56.1-integrated-test','0.56.2-integrated-test','0.56.3-integrated-test','0.56.4-integrated-test'):
+            series=[f'0.56.{n}-integrated-test' for n in range(6)]
+            version=info['package_version']
+            if version in series[1:]:
                 assert (package/'LICENSE_rd_mod.txt').read_bytes()==(ROOT/'LICENSE').read_bytes()
                 assert {'0.55.7-integrated-test','0.55.8-integrated-test','0.55.9-integrated-test',
                         '0.56.0-integrated-test'} <= set(info['old_versions'])
-            if info['package_version'] in ('0.56.2-integrated-test','0.56.3-integrated-test','0.56.4-integrated-test'):
+            if version in series[2:]:
                 assert '0.56.1-integrated-test' in info['old_versions']
-            if info['package_version'] in ('0.56.3-integrated-test','0.56.4-integrated-test'):
+            if version in series[3:]:
                 assert '0.56.2-integrated-test' in info['old_versions']
                 cards=[c for c in data['strait']['cards'] if c['code'].startswith('TW')]
                 assert len(cards)==94 and {c['nation'] for c in cards}=={'NOR'}
-            if info['package_version']=='0.56.4-integrated-test':
+            if version in series[4:]:
                 assert '0.56.3-integrated-test' in info['old_versions']
                 smoke=data['landing_smoke']
                 assert (smoke['capacity'],smoke['slot'],len(smoke['units']))==(2,28,7)
@@ -95,6 +97,17 @@ def verify_metadata(package):
                 art=data['special_portraits']
                 assert len(art)==25 and sum(len(row['units']) for row in art.values())==31
                 assert len({row['texture'] for row in art.values()})==25
+            if version in series[5:]:
+                assert '0.56.4-integrated-test' in info['old_versions']
+                assert {'sea-entry','ship-movement','amphibious-fx'} <= set(data['components'])
+                assert data['ndf_sha256']==info['ndf_sha256']
+                for rel,record in data['c625']['resources'].items():
+                    assert files['mods/ztz85iia_model_probe/'+rel].get('sha256')==record['sha256']
+                assert all(token in code for token in (b'ship-movement: position bounds owner=',
+                    b'fpv: advanced orders expanded to 2x3',b'mp-hull:'))
+                campaign=files['mods/unfinished_business/ub_camera.wrgp.dll']
+                adapter=(release/campaign.get('payload')).read_bytes()
+                assert all(token in adapter for token in (b'UB carrier reassign installed',b'UB starting CV installed'))
             assert 'mods/unfinished_business/Briefing/SC.dat' in files
         assert all(files[p].get('kind')=='delta' for p in maps)
         assert '0.50.0-integrated-test' in info['old_versions']

@@ -24,7 +24,7 @@ PROFILE=ROOT/'controller-data/installs/870c605eb220e9160cd187b9/model-loader.xml
 CACHE=PROFILE.parent/'objects'
 RUNTIME='0.55.6-cn-lift'
 PLUGIN='mods/ztz85iia_model_probe/smoke_capture.wrgp.dll'
-MP_HASH='e67e50f7a7030dfe98a60dae750acf1ff72d62f81e3bf570281af1e41f760b35'
+MP_HASH='3b6057c81e5bfa70a5c52db88472f5030a9763fe302fec8dfba249c84358856d'
 
 def digest(path):
     with path.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
@@ -35,7 +35,9 @@ def verify_deployment(state,profile):
     registered={Path(p):r['installed'] for p,r in state['files'].items()}
     checks={GAME/item.get('path'):item.get('sha256') for item in profile}
     assert registered[live]==checks[live]==MP_HASH
-    assert all(token in live.read_bytes() for token in (b'mp: MP045 wire=1',b'mp-geo:',b'mp-heat:',b'mp-cruise:'))
+    code=live.read_bytes()
+    assert all(token in code for token in (b'mp: MP045 wire=1',b'mp-geo:',b'mp-heat:',b'mp-cruise:',
+        b'ship-movement: position bounds owner=',b'fpv: advanced orders expanded to 2x3',b'mp-hull:'))
     for entries in (registered,checks):
         for path,expected in entries.items():
             assert digest(path)==expected,path
@@ -64,16 +66,18 @@ def verify_runtime_upgrade(bundle,metadata):
     # The campaign shop overrides the tactical shop, even in skirmish.
     # Both icon banks and both unit archives must come from the tested build.
     tested={
+        'mods/ztz85iia_model_probe/116084/130278/ZZ_1.dat':'585ebd8b9fe7d8ae788412b615dca326bd67486d74672c199755da5096a06a6d',
+        'mods/ztz85iia_model_probe/130278/131544/ZZ_1.dat':'a8cc27d7cf93f945f76acc4397f552d19646590adc59d9cb4fee2ae0a713caa1',
+        'mods/unfinished_business/131547/DataMap.dat':'692d12b7cbc50cf4a1d1f31a2229d16bfe2eac764dd752253ad8cb2afd8eb725',
         'mods/ztz85iia_model_probe/116084/130278/ZZ_4.dat':'b1f4a0daf5fe96965aaec941f7323a65ec6d2bc15e76370ef6ea9cb6bfb78ca1',
-        'mods/unfinished_business/131547/ZZ_4.dat':'38bccc127663be7084c242e7ca753aa9e5f8eaf451e2ef509696574ba1c8a9e8',
-        'mods/unfinished_business/131547/NDF_Win.dat':'d0569af491b87bda111dc1a5f2c0f23c7bb2dd448f2b382497315cfc9931caf5',
+        'mods/unfinished_business/131547/ZZ_4.dat':'ebeb791b1a72b14f6e5fb014479f82157e8967e624714e06f6ed44aabc94681c',
+        'mods/unfinished_business/131547/NDF_Win.dat':'04d51b083fc303c7e764444c1f5f8d533965554db3f5c75f34431293bbe65730',
         'mods/unfinished_business/131547/ZZ_Win.dat':'54aeb70da78f5c6e25a6bdd04d325e82b90aad1825bfa1b7ed8d75e2d63cf547',
-        'mods/unfinished_business/ub_camera.wrgp.dll':'23588c523dd66b64e0714d98dd27d14c1815ae9845348261e4a5fc36eec2f788',
+        'mods/unfinished_business/ub_camera.wrgp.dll':'fb60e04f138eaa5904a1ab82214d679531910e9c1a6b934b177d14b871757856',
     }
     for p,expected in tested.items():
         assert current[p]==digest(GAME/p)==expected,p
-    for p in ('mods/ztz85iia_model_probe/131544/NDF_Win.dat','mods/unfinished_business/131547/DataMap.dat'):
-        assert current[p]==digest(GAME/p),p
+    assert current['mods/ztz85iia_model_probe/131544/NDF_Win.dat']==digest(GAME/'mods/ztz85iia_model_probe/131544/NDF_Win.dat')
     registered=json.loads((ROOT/'development/mod/controller_compatibility.json').read_bytes())
     assert BASE_VERSION in registered['versions']
     assert set(previous.items())<={(e['path'],e['sha256']) for e in registered['files']}
@@ -263,7 +267,7 @@ def main():
     # Verify the foundation and the final live overlay independently.
     assert digest(ROOT/'development/build/weapon-targets/NDF_Win.dat')==report['ndf_sha256']
     live_ndf=digest(GAME/'mods/ztz85iia_model_probe/131544/NDF_Win.dat')
-    assert live_ndf=='00850cc2931c10bf39fa00fe056a2366580825a6e3bf0f7b3d7d252fa4c3b424'
+    assert live_ndf=='791ecf4d18fa4c85c9cb9dec9616b2678be19e0e7096f550603e033a0df8fa25'
     assert all(c['nation']=='NOR' for c in feature['strait']['cards'] if c['code'].startswith('TW'))
     live_loc=digest(GAME/'mods/ztz85iia_model_probe/130278/131544/ZZ_Win.dat')
     assert live_loc=='622131fb4fcd145a9a5141cc244d79ad90936e2acf79a57cda8071c4985e3fc1'
