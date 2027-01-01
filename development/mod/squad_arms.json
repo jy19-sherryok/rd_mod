@@ -1,0 +1,78 @@
+{
+  "base": "RD0566",
+  "primary": {
+    "range_factor": 1.05,
+    "accuracy_points": 2,
+    "types": {
+      "smg": "d1d5010000000000",
+      "assault": "5c99c7ba89e30b00",
+      "battle": "6abcba1c00000000"
+    },
+    "profiles": {
+      "smg": {
+        "regular": [81331, 81332],
+        "shock": [83457, 83458],
+        "elite": [82699, 82700]
+      },
+      "assault": {
+        "militia": [82747, 82748],
+        "regular": [81359, 81360],
+        "shock": [82521, 82522],
+        "elite": [83300, 83301]
+      },
+      "compact": {
+        "regular": [81343, 81344],
+        "shock": [83311, 83312],
+        "elite": [86709, 86710]
+      },
+      "battle": {
+        "militia": [82547, 82548],
+        "regular": [81351, 81352],
+        "shock": [81621, 81622],
+        "elite": [84482, 84483]
+      }
+    },
+    "models": {
+      "QCQ-171": "smg",
+      "QBZ-191": "assault",
+      "QBZ-192": "compact",
+      "QBZ-95": "assault",
+      "M4A1": "assault",
+      "M27 IAR": "assault",
+      "Mk 18": "compact",
+      "T91": "assault",
+      "T65K2": "assault"
+    },
+    "compact_roles": [138318, 153016, 153530, 153579, 153775, 153824, 156692, 156839, 156937, 157038],
+    "overrides": {
+      "138359": {"model": "QBZ-192", "pair": [86709, 86710], "aim": 0.6},
+      "138441": {"model": "QBZ-191", "pair": [81359, 81360]},
+      "138482": {"model": "QBZ-191", "pair": [81359, 81360]},
+      "141344": {"model": "QCQ-171", "pair": [82699, 82700], "aim": 0.5, "reload": 4, "accuracy": [[32,22],[62,52]]},
+      "153328": {"model": "Mk 18", "pair": [86607, 86608], "accuracy": [[47,47],[82,82]]},
+      "157087": {"model": "T91", "pair": [83872, 83873]},
+      "157139": {"model": "T91", "pair": [83872, 83873]}
+    }
+  },
+  "machine_guns": {
+    "low_m": 595,
+    "suppression_radius_m": 35,
+    "long_belt": ["M249", "QJB-201"],
+    "long_belt_if_mobile": ["T75 5.56mm"],
+    "support": ["QJY-201", "M240L"],
+    "heavy": ["QJZ-89", "M2HB"],
+    "long": {"shots": 20, "interval": 0.8, "reload": 5},
+    "short": {"shots": 10},
+    "rounds": {"153322": 600, "157185": 600}
+  },
+  "precision": {
+    "marksman": [141436, 153270, 153423, 157081, 157133],
+    "sniper": [142176, 154167, 157286],
+    "donor": 82469
+  },
+  "grenades": {
+    "assault": [141629, 153319, 153374, 153968, 157182],
+    "support": [141553, 142198, 154017, 154118, 157029],
+    "donor": 88893
+  }
+}

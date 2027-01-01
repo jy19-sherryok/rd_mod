@@ -1,0 +1,132 @@
+"""Regression against the unpacked RD0566 install and the separate candidate."""
+from collections import Counter
+import json
+import unittest
+
+from small_arms_stage import (
+    AircraftEditor, Edat, LOC, MEMBER, META, NDF, OUT, TABLE, digest, elite_fire, sections, sources, ub,
+)
+from weapon_targets import squad_arms as sa
+from weapon_targets.naval_salvos import game
+
+
+class SquadArms(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        sources()
+        cls.meta = json.loads((OUT / META.name).read_bytes())
+        cls.live = json.loads(META.read_bytes())
+        cls.src = AircraftEditor(Edat(NDF).get(MEMBER)).db
+        cls.db = AircraftEditor(Edat(OUT / NDF.name).get(MEMBER)).db
+        cls.report = cls.meta["small_arms"]
+        cls.cards = {p["unit"]: p for p in cls.report["primary"]}
+
+    def test_three_families_and_compact_rifles(self):
+        cfg = json.loads(sa.CONFIG.read_bytes())["primary"]
+        for family, levels in cfg["profiles"].items():
+            for grade, pair in levels.items():
+                with self.subTest(family=family, grade=grade):
+                    reach, fields, hit = sa.profile(self.db, cfg, family, pair, {})
+                    self.assertEqual(reach, game({"smg": 477.75, "battle": 624.75}.get(family, 551.25)))
+                    if family == "battle":
+                        self.assertGreater(hit[0][0], hit[1][0])
+                        self.assertEqual(fields["SuppressDamages"], 50)
+                    elif family == "assault":
+                        self.assertEqual(hit[0], hit[1])
+                    else:
+                        self.assertLess(hit[0][0], hit[1][0])
+        # No modern squad in this roster has a full-power battle rifle as its main arm.
+        self.assertEqual(Counter(p["profile"] for p in self.cards.values()),
+                         {"smg": 2, "assault": 43, "compact": 25})
+
+    def test_ranges_aim_and_cqb(self):
+        sa.verify(self.db, self.meta)
+        for row in self.cards.values():
+            gun = self.db.read(row["primary"])
+            self.assertEqual(gun[sa.LAND], game(477.75 if row["weapon"] == "QCQ-171" else 551.25))
+            if row["training"] in ("elite", "shock"):
+                self.assertAlmostEqual(gun[sa.AIM], .2 if row["training"] == "elite" else .6)
+            self.assertEqual(gun[sa.INTERVAL], gun["TempsEntreDeuxFx"])
+            self.assertEqual(bool(gun.get(sa.SEA)), row["unit"] == 141344)
+            self.assertEqual(self.db.read(row["close"]).get(sa.SEA, 0), 130 if gun.get(sa.SEA) else 0)
+            self.assertLessEqual(abs(row["rounds"] - row["previous_rounds"]), 20)
+        for uid, expected in {
+            135898: [[47, 47], [82, 82]], 141344: [[32, 22], [62, 52]],
+            153328: [[47, 47], [82, 82]], 153276: [[62, 42], [82, 82]],
+            135268: [[47, 25], [47, 25]], 135585: [[47, 32], [62, 62]],
+        }.items():
+            self.assertEqual(self.cards[uid]["accuracy"], expected)
+        self.assertEqual(self.cards[138524]["stock"], 1)
+        self.assertIn(173048, self.cards[135898]["units"])
+        self.assertEqual(self.cards[135898]["rounds"], 1600)
+        self.assertEqual(self.db.read(141622)[sa.INTERVAL], 1)
+        self.assertEqual(self.db.read(141622)[sa.RELOAD], 2)
+        self.assertEqual(self.db.read(141632)[sa.BURST], 20)
+        self.assertEqual(self.db.read(141632)[sa.DISPLAY], 200)
+        self.assertEqual(self.db.read(141632)[sa.RELOAD], 5)
+
+    def test_specialists_and_interception(self):
+        allowed = {r["ammo"] for r in self.meta["interceptors"]}
+        old = {r["ammo"] for r in self.live["interceptors"]}
+        self.assertEqual(allowed - old, {141450, 141542, 141618, 141632})
+        grenades = self.report["grenades"]
+        self.assertEqual(old - allowed, set(grenades["support"] + grenades["assault"]))
+        for aid in old - allowed:
+            a = self.db.read(aid)
+            self.assertEqual(a["TypeArme"], self.db.read(88893)["TypeArme"])
+            self.assertFalse(a.get(sa.PROJECTILE) or a.get(sa.LOW))
+            self.assertEqual(a["PhysicalDamages"], self.src.read(aid)["PhysicalDamages"])
+            self.assertEqual(a["RadiusSplashSuppressDamages"],
+                             game(63 if aid in grenades["assault"] else 26.25))
+        rifles = self.report["precision"]
+        for aid in rifles["marksman"] + rifles["sniper"]:
+            a = self.db.read(aid)
+            self.assertEqual(a["TypeArme"], self.db.read(82469)["TypeArme"])
+            self.assertFalse(a["AffecteParNombre"])
+            self.assertEqual(a[sa.MIN], game(87.5))
+            if aid in rifles["marksman"]:
+                self.assertEqual((a[sa.LAND], a[sa.LOW]), (game(1050), game(595)))
+            else:
+                self.assertEqual(a[sa.LAND], self.src.read(aid)[sa.LAND])
+                self.assertFalse(a.get(sa.LOW))
+
+    def test_only_private_objects_and_slots(self):
+        old, db = self.src, self.db
+        changed = {i for i, obj in enumerate(old.o) if db.o[i] != obj}
+        self.assertGreaterEqual(min(changed), 126019)
+        self.assertEqual(Counter(db.cls(i) for i in changed),
+                         {"TAmmunition": 140, "TTurretInfanterieDescriptor": 48,
+                          "TWeaponManagerModuleDescriptor": 30})
+        self.assertEqual(Counter(db.cls(i) for i in range(len(old.o), len(db.o))),
+                         {"TModernWarfareHitRollRule": 140, "TAmmunition": 48, "TMountedWeaponDescriptor": 48})
+        tags = {r["id"]: r["kind"] for r in self.live["ammo_tags"]["ammo"]}
+        original = set(self.live["modern_guns"]["ammo"])
+        affected = {a for a in original if tags[a] != "RPG"} - set(self.report["mg"]["heavy"])
+        self.assertEqual(affected, {a for a in changed if db.cls(a) == "TAmmunition"})
+        units = {u for row in self.cards.values() for u in row["units"]}
+        for uid, _, wm, turret, _, aid, stock in sa.installed_racks(old):
+            if uid not in units:
+                self.assertTrue(changed.isdisjoint((wm, turret, aid)))
+            if aid not in affected:
+                self.assertEqual(old.read(wm)["Salves"][stock], db.read(wm)["Salves"][stock])
+        for key in ("infantry_fire", "infantry_armor", "fpv_control", "fpv_profiles", "ew_balance"):
+            self.assertEqual(self.meta[key], self.live[key])
+        ops = elite_fire.operators(OUT)
+        pairs = list(elite_fire.candidates(db, ops))
+        self.assertEqual(pairs, list(elite_fire.candidates(old, ops)))
+        self.assertEqual((len(ops), len(pairs)), (14, 61))
+        self.assertTrue(all(not row["split"] for row in pairs))
+
+    def test_archives_and_runtime_tables(self):
+        self.assertEqual(digest(OUT / NDF.name), self.meta["ndf_sha256"])
+        self.assertEqual(digest(OUT / LOC.name), digest(LOC))
+        self.assertFalse(self.meta["combat_tested"])
+        for part in sections(self.db, self.meta):
+            self.assertEqual((OUT / TABLE).read_text().count(part), 1)
+        ub.check_unit_overlay(OUT / "campaign", OUT / NDF.name, OUT / LOC.name)
+        with self.assertRaises(ValueError):
+            sa.build(b"", self.meta, {})
+
+
+if __name__ == "__main__":
+    unittest.main()

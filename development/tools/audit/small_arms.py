@@ -1,4 +1,4 @@
-"""Read installed and retail infantry mounts into a local, offline small-arms report."""
+"""Compare installed, retail and optionally staged infantry mounts offline."""
 import argparse
 from collections import Counter
 import hashlib
@@ -10,6 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "runtime"))
 from fpv.build_data import Edat, Editor, MEMBER, dictionary
 from fpv.deploy import ACTIVE
 from awacs.build_data import body
+from weapon_targets.build_data import STAGE
 from weapon_targets.elite_fire import slot
 from weapon_targets.naval_salvos import installed_racks
 
@@ -140,7 +141,8 @@ def squad(db, words, uid, source, side, parent, interceptors, armor):
             blast_radius=metres(a, "RadiusSplashPhysicalDamages"),
             **timing(nr, interval, reload, qty, hit)))
     classify(rows)
-    helo = max((r["helo"] for r in rows if r["salvos"] > 0 and r["damage"]), default=0)
+    helo = max((r["helo"] for r in rows
+                if r["kind"] != ALT and r["salvos"] > 0 and r["damage"]), default=0)
     for row in rows:
         row["squad_helo"] = helo
     return rows
@@ -165,21 +167,8 @@ def vehicle_guns(db, words, cards, modern, tags):
                    land=metres(a, "PorteeMaximale"), helo=metres(a, "PorteeMaximaleTBA"))
 
 
-def scan(package):
-    base = BUILD / "source-game"
-    retail = {Path(f["path"]).name: (base / f["path"], f["sha256"])
-              for f in read_json(ROOT / "development/config/game_sources.json")["files"]}
-    ndf, loc = ACTIVE / "131544/NDF_Win.dat", ACTIVE / "130278/131544/ZZ_Win.dat"
-    meta = read_json(ACTIVE / "weapon_targets.json")
-    build = read_json(BUILD / "friend-package" / package / "build-info.json")
-    if build["ndf_sha256"] != meta["ndf_sha256"]:
-        raise ValueError("Installed runtime metadata and package disagree")
-    for path, expected in [retail[ndf.name], retail[loc.name], (ndf, build["ndf_sha256"]),
-                           (loc, build["localisation_sha256"])]:
-        if digest(path) != expected:
-            raise ValueError(f"Unexpected source for {package}: {path}")
+def collect(ndf, loc, meta, original, names):
     db, words = database(ndf, loc)
-    original, names = database(retail[ndf.name][0], retail[loc.name][0])
     cards = {c["unit"]: c for key in ("china", "strait") for c in meta[key]["cards"]}
     modern = set(meta["modern_guns"]["infantry"])
     direct = set(meta["modern_guns"]["ammo"])
@@ -224,18 +213,84 @@ def scan(package):
                 assert aid in active and all(old.get(k) == new.get(k) for k in keys)
                 hid = old["HitRollRule"]["ref"]
                 assert original.read(hid) == db.read(hid)
-    return dict(version=build["package_version"], sha256=build["ndf_sha256"],
-                localisation=build["localisation_sha256"], retail=retail[ndf.name][1],
-                rows=rows, direct=sorted(direct), armor_factors=meta["infantry_armor"]["factors"],
+    return dict(sha256=meta["ndf_sha256"], rows=rows, direct=sorted(direct),
+                armor_factors=meta["infantry_armor"]["factors"],
                 vehicles=list(vehicle_guns(db, words, cards, modern, tags)))
+
+
+def check_comparison(installed, staged):
+    # Only the close branch can be new. Never pair by ammunition ID, since
+    # candidate builds can clone private ammunition and hit rules.
+    def slots(rows, alt):
+        result = {}
+        for r in rows:
+            if r["source"] == "原版" or (r["kind"] == ALT) != alt:
+                continue
+            key = (r["unit"], r["group"], r["slot"])
+            if key in result:
+                raise ValueError(f"Ambiguous comparison slot {key}")
+            result[key] = r
+        return result
+
+    before, after = slots(installed, False), slots(staged, False)
+    if before.keys() != after.keys():
+        raise ValueError(f"Unmatched comparison slots: {before.keys() ^ after.keys()}")
+    primaries = {k: v for k, v in after.items() if v["kind"] == MAIN}
+    close = slots(staged, True)
+    if close.keys() != primaries.keys():
+        raise ValueError("Missing or extra candidate close branches")
+    for key, gun in primaries.items():
+        alt = close[key]
+        if (gun["mode"] != "分档" or gun["minimum"] != 1.75 or alt["minimum"] != 0
+                or alt["land"] != gun["minimum"] or alt["helo"]
+                or any(alt[k] != gun[k] for k in ("stock", "rounds", "type"))):
+            raise ValueError(f"Inconsistent candidate primary modes on {key}")
+
+
+def scan(package, candidate=False):
+    base = BUILD / "source-game"
+    retail = {Path(f["path"]).name: (base / f["path"], f["sha256"])
+              for f in read_json(ROOT / "development/config/game_sources.json")["files"]}
+    ndf, loc = ACTIVE / "131544/NDF_Win.dat", ACTIVE / "130278/131544/ZZ_Win.dat"
+    meta = read_json(ACTIVE / "weapon_targets.json")
+    build = read_json(BUILD / "friend-package" / package / "build-info.json")
+    if build["ndf_sha256"] != meta["ndf_sha256"]:
+        raise ValueError("Installed runtime metadata and package disagree")
+    for path, expected in [retail[ndf.name], retail[loc.name], (ndf, build["ndf_sha256"]),
+                           (loc, build["localisation_sha256"])]:
+        if digest(path) != expected:
+            raise ValueError(f"Unexpected source for {package}: {path}")
+    original, names = database(retail[ndf.name][0], retail[loc.name][0])
+    installed = collect(ndf, loc, meta, original, names)
+    installed.update(version=build["package_version"], localisation=build["localisation_sha256"],
+                     retail=retail[ndf.name][1])
+    if not candidate:
+        return installed
+
+    stage = STAGE / "small-arms"
+    ndf, loc = stage / "NDF_Win.dat", stage / "ZZ_Win.dat"
+    meta = read_json(stage / "weapon_targets.json")
+    if digest(ndf) != meta["ndf_sha256"]:
+        raise ValueError(f"Candidate NDF and metadata disagree: {ndf}")
+    localisation = digest(loc)
+    if localisation != installed["localisation"]:
+        raise ValueError(f"Unexpected change to RD0566 localisation: {loc}")
+    candidate_data = collect(ndf, loc, meta, original, names)
+    check_comparison(installed["rows"], candidate_data["rows"])
+    installed["rows"] = [r for r in installed["rows"] if r["source"] != "原版"]
+    installed["package"] = package
+    candidate_data.update(version="本地候选", localisation=localisation,
+                          retail=installed["retail"], installed=installed)
+    return candidate_data
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--package", default="RD0566", help="Installed friend-package build to check")
+    parser.add_argument("--candidate", action="store_true", help="Compare staged small-arms data with the installed build")
     args = parser.parse_args()
-    report = scan(args.package)
-    dest = BUILD / "small-arms-review"
+    report = scan(args.package, candidate=args.candidate)
+    dest = BUILD / ("small-arms-candidate" if args.candidate else "small-arms-review")
     dest.mkdir(parents=True, exist_ok=True)
     data = json.dumps(report, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
     (dest / "audit.json").write_text(data, encoding="utf-8")

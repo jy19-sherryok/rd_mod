@@ -21,6 +21,7 @@
   header .wrap { padding-block:18px }
   h1 { margin:0; font-size:clamp(23px,2vw,31px); font-weight:650; letter-spacing:.05em }
   .stamp { color:#bfdbd0; font-size:12px; overflow-wrap:anywhere }
+  #edition { color:var(--ink); font-weight:600; max-width:100% }
   .summary { gap:0 }
   .summary span { padding-inline:clamp(12px,2vw,34px); border-left:1px solid #487069; color:#cde4de; font-size:12px }
   .summary b { display:block; color:#fff; font:600 27px/1.2 "Segoe UI",sans-serif }
@@ -63,6 +64,12 @@
   td small,th small { display:block }
   .unitinfo { padding-left:18px; font-size:11px }
   .weapon { font-weight:600 }
+  .prior { color:#785229; font-size:11px; font-weight:400 }
+  .prior small,.prior .no { color:inherit }
+  .prior .weapon { font-weight:400 }
+  .prior .meter { display:inline; color:inherit; font-weight:400 }
+  .prior .meter:after { display:none }
+  .prior:before { content:"旧 "; opacity:.8 }
   .muted { color:#657971 }
   .no { color:var(--amber) }
   .meter { display:inline-block; min-width:45px; font-weight:650; color:var(--accent) }
@@ -105,6 +112,11 @@
 <header>
   <div class="wrap">
     <div><h1>步兵轻武器核对</h1><div id="stamp" class="stamp"></div></div>
+    <select id="edition" aria-label="版本对照" hidden>
+      <option value="both">候选与实装对照</option>
+      <option value="candidate">仅看候选</option>
+      <option value="installed">仅看实装</option>
+    </select>
     <div class="summary" id="stats"></div>
   </div>
 </header>
@@ -113,6 +125,15 @@
   <div class="controls">
     <div class="row">
       <div id="switch" class="switch" role="group" aria-label="重点武器"></div>
+      <select id="source" aria-label="兵牌来源" hidden>
+        <option value="">全部兵牌</option><option>原版</option><option>现代</option><option>副卡</option>
+      </select>
+      <select id="family" aria-label="主枪类别" hidden>
+        <option value="">全部主枪</option><option>冲锋枪</option><option>突击步枪</option><option>战斗步枪</option>
+      </select>
+      <select id="branch" aria-label="主枪档位" hidden>
+        <option value="">全部档位</option><option>互补双档</option><option>单档</option><option>异常双档</option>
+      </select>
       <span id="total" aria-live="polite"></span>
       <span id="hint"></span>
     </div>
@@ -126,6 +147,7 @@
     <table><thead><tr id="head"></tr></thead><tbody id="body"></tbody></table>
   </div>
   <div class="notes">
+    <span id="comparison" hidden></span>
     <span>点兵牌展开挂载详情。主枪和同槽副档共用库存，按一件武器列出。</span>
     <span>直升机列显示该武器射程，下行为全班最大值。横条表示每分钟射击事件数。</span>
   </div>
@@ -133,9 +155,11 @@
     <summary>读数方法与数据来源</summary>
     <p>循环秒数 =（每轮事件数 − 1）× 轮内间隔 + 轮间间隔。显示射速与每分钟事件数分别用显示弹数和事件数乘 60，再除以循环秒数。瞄准时间单列。库存为显示弹数 × 库存组。</p>
     <p>静止名义命中事件 = 每分钟事件数 × 静止精度。该值仅用于同条件对照，未模拟经验、距离、压制、减员、掩体、目标装甲或实战伤亡。</p>
+    <p>主枪类别取自归档的 TypeArme。常规档和副档分别读取命中规则，贴身名义命中只在两个区间互补时列出。未拟合区间内的伤害或命中倍率。副档不参与全班直升机射程计算。</p>
     <p>贴身档的原始界值 130 换算为 1.75 米，是分档标记。区间重叠或缺失是数据现象，实际贴身射击需另行验证。直升机射程与 FPV 拦截登记独立，射程为正仍需满足视野、目标资格、库存和射击状态等条件。</p>
     <p>顶部按现代主卡计数，副卡和原版单列。原版使用 PC 131544 基线，包括隐藏模板。副卡按共用弹药追溯主卡。表内为游戏归档离线回读，精度按百分数表示，数值经四舍五入。</p>
     <p>NDF_Win.dat SHA-256　<code id="sha"></code></p>
+    <p id="baseHash" hidden></p>
   </details>
   <details>
     <summary id="vehicle-title"></summary>
@@ -165,27 +189,53 @@ const normal = s => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f\s.�
 const modern = r => r.source === "现代";
 const main = r => r.kind === "主枪";
 const mg = r => ["轻中机枪","重机枪"].includes(r.kind);
+const family = r => main(r) ? ({"SMG":"冲锋枪","Assault Rifles":"突击步枪","Battle Rifle":"战斗步枪"}[r.type] || r.type) : "";
+const branch = r => r.mode==="分档"?"互补双档":r.mode.startsWith("单档")?"单档":"异常双档";
 const key = r => [r.unit,r.group,r.slot].join("/");
-const reserve = new Map(data.rows.filter(r=>r.kind === "主枪副档").map(r=>[key(r),r]));
-const rows = data.rows.filter(r => r.kind !== "主枪副档");
-const cards = new Map(rows.map(r=>[r.unit,r]));
-const second = r => main(r) ? reserve.get(key(r)) : null;
-const modernMain = rows.filter(r=>modern(r) && main(r));
+const reserve = new Map();
+function weapons(list) {
+  const alt = new Map(list.filter(r=>r.kind==="主枪副档").map(r=>[key(r),r]));
+  for(const gun of list.filter(main)) reserve.set(gun,alt.get(key(gun)));
+  return list.filter(r=>r.kind!=="主枪副档");
+}
+const latest = weapons(data.rows);
+const old = weapons(data.installed?.rows || []);
+const previous = new Map(old.map(r=>[key(r),r]));
+const cards = new Map(latest.map(r=>[r.unit,r]));
+const second = r => reserve.get(r);
+let rows=latest, comparing=false;
+const before = r => comparing && r.source!=="原版" ? previous.get(key(r)) : null;
 const count = list => new Set(list.map(r=>r.unit)).size;
-$("vehicle-title").textContent="另查载具机枪 · "+count(data.vehicles)+" 张兵牌 · "+data.vehicles.length+" 个挂载";
-$("vehicles").innerHTML=data.vehicles.map(r=>"<tr>"+
-  [r.platform,r.name,r.unit,r.weapon,r.ammo,r.land,r.helo].map(v=>"<td>"+esc(v)+"</td>").join("")+"</tr>").join("");
 const tags = r => [r.name,aliases.get(r.unit),searchNames.get(r.unit),searchNames.get(r.parent),
-  r.unit,r.weapon,r.ammo,r.kind,r.side,r.training,
+  r.unit,r.weapon,r.ammo,r.kind,r.side,r.training,r.type,family(r),main(r)&&branch(r),
   r.source,r.mode,r.parent,aliases.get(r.parent),cards.get(r.parent)?.name,second(r)?.weapon,second(r)?.ammo];
-const index = new Map(rows.map(r=>[r,tags(r).filter(Boolean).map(normal)]));
-$("stamp").textContent = "红龙  /  离线回读  ·  " + data.version;
-$("sha").textContent = data.sha256;
-$("stats").innerHTML = [
-  [count(rows.filter(modern)),"现代步兵主卡"],
-  [count(modernMain.filter(r=>!r.helo)),"主枪无直升机射程"],
-  [count(rows.filter(r=>modern(r) && !r.squad_helo)),"全班无直升机射程"]
-].map(([n,t])=>"<span><b>"+n+"</b>"+t+"</span>").join("");
+const index = new Map([...latest,...old].map(r=>[r,tags(r).filter(Boolean).map(normal)]));
+function summary(list){
+  const guns=list.filter(r=>modern(r)&&main(r));
+  return [count(guns),count(guns.filter(r=>!r.helo)),count(guns.filter(r=>!r.squad_helo))];
+}
+function chooseEdition(){
+  const installed=$("edition").value==="installed";
+  const report=installed?data.installed:data;
+  comparing=!!data.installed && $("edition").value==="both";
+  rows=installed?[...old,...latest.filter(r=>r.source==="原版")]:latest;
+  $("edition").hidden=!data.installed;
+  $("stamp").textContent="红龙  /  离线回读  ·  "+(comparing ? data.installed.package+" 实装 → 本地候选"
+    : (installed ? data.installed.package+" 实装  ·  " : "")+report.version);
+  $("sha").textContent=report.sha256;
+  $("baseHash").hidden=!comparing;
+  $("comparison").hidden=!comparing;
+  if(comparing){
+    $("baseHash").textContent=data.installed.package+" 实装 NDF_Win.dat SHA-256　"+data.installed.sha256;
+    $("comparison").textContent="上行显示候选值，有改动的下行标注旧值。筛选与排序按候选值，原版保持独立。";
+  }
+  const current=summary(rows), prior=summary(old);
+  $("stats").innerHTML=["现代步兵主卡","主枪无直升机射程","全班无直升机射程"].map((t,i)=>
+    "<span><b>"+(comparing&&current[i]!==prior[i]?prior[i]+" → ":"")+current[i]+"</b>"+t+"</span>").join("");
+  $("vehicle-title").textContent="另查载具机枪 · "+count(report.vehicles)+" 张兵牌 · "+report.vehicles.length+" 个挂载";
+  $("vehicles").innerHTML=report.vehicles.map(r=>"<tr>"+
+    [r.platform,r.name,r.unit,r.weapon,r.ammo,r.land,r.helo].map(v=>"<td>"+esc(v)+"</td>").join("")+"</tr>").join("");
+}
 const views = [
   ["重点对照", r => aliases.has(r.unit) && (section === 0 ? main(r) : section === 1 ? mg(r) : true)],
   ["现代主枪", r => modern(r) && main(r)],
@@ -217,8 +267,10 @@ const columns=[
   ["rounds","总库存","显示弹数"]
 ];
 const closeCols=[["mode","主枪档位","状态"],["minimum","常规区间","米"],["near","副档区间","米"],
-  ["closeHit","副档精度","静 / 动 %"]];
-const value=(r,k)=>k==="near" ? second(r)?.land : k==="closeHit" ? second(r)?.hit : r[k];
+  ["hit","常规精度","静 / 动 %"],["closeHit","副档精度","静 / 动 %"],
+  ["hits","常规命中","名义次 / 分"],["closeHits","贴身命中","名义次 / 分"]];
+const value=(r,k)=>k==="near" ? second(r)?.land : k==="closeHit" ? second(r)?.hit :
+  k==="closeHits" ? (r.mode==="分档"?second(r)?.hits:null) : r[k];
 const range=r=>r ? fmt(r.minimum,4)+" – "+fmt(r.land,4) : "—";
 const accuracy=r=>r ? fmt(r.hit)+" / "+(r.move?fmt(r.moving):"停射") : "—";
 const alias=r=>aliases.get(r.unit) || r.name;
@@ -229,19 +281,26 @@ function cell(r,k) {
       return '<button class="card" aria-expanded="false">'+esc(alias(r))+'</button><small class="unitinfo">'+
         esc([r.source,r.side,fmt(r.size)+"人","#"+r.unit].join(" · "))+"</small>";
     case "weapon":
-      return '<span class="weapon">'+esc(r.weapon)+'</span><small>'+fmt(r.slot)+" 槽 · "+fmt(r.group)+" 组 · #"+fmt(r.ammo)+"</small>";
+      return '<span class="weapon">'+esc(r.weapon)+'</span> '+esc(family(r))+
+        '<small>'+fmt(r.slot)+" 槽 · "+fmt(r.group)+" 组 · #"+fmt(r.ammo)+"</small>";
     case "helo":
       return '<span class="'+(r.helo?"":"no")+'">'+fmt(r.helo)+'</span><small>班 '+fmt(r.squad_helo)+"</small>";
     case "hit": return accuracy(r);
     case "shots": return "<b>"+fmt(r.shots)+"</b> / "+fmt(r.display);
     case "interval": return fmt(r.interval)+" / "+fmt(r.reload);
     case "events": return '<span class="meter" style="--p:'+Math.min(100,100*(r.events||0)/maxEvents)+'%">'+fmt(r.events)+"</span>";
-    case "mode": return esc(r.mode);
+    case "mode": return esc(r.mode==="分档"?branch(r):r.mode);
     case "minimum": return range(r);
     case "near": return range(alt);
     case "closeHit": return accuracy(alt);
-    default: return fmt(r[k]);
+    default: return fmt(value(r,k));
   }
+}
+function compareCell(r,k){
+  const current=cell(r,k), prior=before(r);
+  if(!prior || k==="name") return current;
+  const older=cell(prior,k);
+  return current===older ? current : current+'<div class="prior">'+older+'</div>';
 }
 function extra(r){
   const alt=second(r);
@@ -254,15 +313,17 @@ function extra(r){
     ["弹丸拦截登记",r.fpv==null?"未核对":r.fpv?"已登记":"未登记"],
     ["管理器 · 挂载 ID",fmt(r.manager)+" · "+fmt(r.mount)]
   ];
-  if(main(r)) facts.push(["主枪档位",r.mode]);
+  if(main(r)) facts.push(["主枪档位",r.mode==="分档"?branch(r):r.mode]);
   if(r.source!=="原版") facts.push(["步兵防护登记",r.protected?"0.5 档":"无"]);
   if(alt) facts.push(["同槽副档",alt.weapon+" #"+alt.ammo+" · "+range(alt)+" 米 · 静 / 动 "+accuracy(alt)+" %"]);
+  if(r.mode==="分档"&&alt) facts.push(["常规 / 贴身名义静止命中",fmt(r.hits)+" / "+fmt(alt.hits)+" 次/分"]);
   if(r.parent) facts.push(["沿用主卡",(cards.get(r.parent)?.name || "")+" #"+r.parent]);
   return '<div class="facts">'+facts.map(([k,v])=>"<span><b>"+esc(k)+"</b>"+esc(v)+"</span>").join("")+"</div>";
 }
 let visible=[], maxEvents=1;
 function resetFilters(){
   $("query").value="";
+  for(const id of ["source","family","branch"]) $(id).value="";
   $("side").replaceChildren(new Option("所有阵营",""));
   const sides=[...new Set(rows.filter(views[view][1]).map(r=>r.side))];
   sides.sort((a,b)=>a.localeCompare(b,"zh-CN")).forEach(s=>$("side").add(new Option(s,s)));
@@ -272,7 +333,14 @@ function resetFilters(){
 function render(){
   const query=$("query").value.trim().split(/\s+/).map(normal).filter(Boolean);
   const side=$("side").value;
+  const mode=views[view][0], close=mode==="贴身档";
+  const primary=close || mode==="现代主枪" || (!view && section===0);
+  $("source").hidden=!close;
+  $("family").hidden=$("branch").hidden=!primary;
   visible=rows.filter(r=>views[view][1](r) && (!side||r.side===side) &&
+    (!close||!$("source").value||r.source===$("source").value) &&
+    (!primary||!$("family").value||family(r)===$("family").value) &&
+    (!primary||!$("branch").value||branch(r)===$("branch").value) &&
     query.every(q=>index.get(r).some(t=>t.includes(q))));
   if(!view) visible.sort((a,b)=>rank.indexOf(a.unit)-rank.indexOf(b.unit)||a.slot-b.slot);
   if(sortKey) visible.sort((a,b)=>{
@@ -285,16 +353,16 @@ function render(){
   }
   $("switch").hidden=!!view;
   $("total").textContent=count(visible)+" 班  /  "+visible.length+" 件";
-  const mode=views[view][0];
-  $("hint").textContent=mode==="贴身档"?"原始界值 130 为分档标记，需实战核实贴身射击。":mode==="整班无低空射程"?"按整班判定，列出各班主枪。":"点列头排序";
-  const cols=[...columns];
-  if(mode==="贴身档") cols.splice(2,1,...closeCols);
+  $("hint").textContent=close?"130 为分档标记，实际贴身射击待验证。":mode==="整班无低空射程"?"按整班判定，列出各班主枪。":"点列头排序";
+  const cols=close ? [...columns.slice(0,2),...closeCols,...columns.filter(([k])=>
+    !["name","weapon","land","hit","hits"].includes(k))] : [...columns];
+  if(primary&&!close) cols.splice(5,0,["closeHit","副档精度","静 / 动 %"]);
   if(mode.endsWith("机枪") || (!view && section===1)) cols.splice(8,0,["suppression_radius","压制半径","米"]);
-  maxEvents=Math.max(1,...visible.map(r=>r.events||0));
+  maxEvents=Math.max(1,...visible.map(r=>Math.max(r.events||0,before(r)?.events||0)));
   $("head").innerHTML=cols.map(([k,t,s])=>'<th scope="col"'+(sortKey===k?' aria-sort="'+(direction===1?"ascending":"descending")+'"':"")+
     '><button data-key="'+k+'">'+t+"<small>"+s+"</small></button></th>").join("");
   $("body").innerHTML=visible.map((r,i)=>'<tr data-row="'+i+'" class="entry'+(r.unit===135898?" focus":"")+'">'+
-    cols.map(([k])=>"<td>"+cell(r,k)+"</td>").join("")+"</tr>").join("") ||
+    cols.map(([k])=>"<td>"+compareCell(r,k)+"</td>").join("")+"</tr>").join("") ||
     '<tr><td class="empty" colspan="'+cols.length+'">当前范围没有匹配项。<button id="everywhere" class="clear">在全部武器中搜索</button></td></tr>';
   document.querySelector(".sheet").scrollTop=0;
 }
@@ -318,12 +386,16 @@ $("body").onclick=e=>{
   const detail=document.createElement("tr");
   detail.className="detail";
   const td=detail.insertCell();
-  td.colSpan=tr.cells.length;td.innerHTML=extra(visible[+tr.dataset.row]);
+  const row=visible[+tr.dataset.row], prior=before(row);
+  td.colSpan=tr.cells.length;
+  td.innerHTML=prior?"<b>本地候选</b>"+extra(row)+"<b>"+esc(data.installed.package)+" 实装</b>"+extra(prior):extra(row);
   tr.after(detail);
 };
 $("reset").onclick=resetFilters;
 $("query").oninput=render;
-$("side").onchange=render;
+for(const id of ["side","source","family","branch"]) $(id).onchange=render;
+$("edition").onchange=()=>{chooseEdition();render()};
+chooseEdition();
 resetFilters();
 </script>
 </html>

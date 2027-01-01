@@ -3,7 +3,7 @@ from collections import Counter
 from statistics import median
 import unittest
 
-from small_arms import scan, timing
+from small_arms import check_comparison, scan, timing
 
 
 class SmallArms(unittest.TestCase):
@@ -49,6 +49,36 @@ class SmallArms(unittest.TestCase):
         self.assertEqual({r["parent"] for r in self.rows if r["unit"] == 173048}, {135898})
         self.assertEqual({r["hit"] for r in self.rows if r["unit"] == 18882 and r["slot"] == 1},
                          {45, 80})
+
+    def test_retail_primary_families(self):
+        stock = [r for r in self.rows if r["source"] == "原版"]
+        main = [r for r in stock if r["kind"] == "主枪"]
+        close = {r["unit"]: r for r in stock if r["kind"] == "主枪副档"}
+        self.assertEqual(Counter(r["type"] for r in main),
+                         {"SMG": 55, "Assault Rifles": 220, "Battle Rifle": 97})
+        paired = [r for r in main if r["mode"] == "分档"]
+        self.assertEqual(Counter((r["type"], r["land"]) for r in paired),
+                         {("SMG", 455): 55, ("Battle Rifle", 595): 97,
+                          ("Assault Rifles", 525): 209, ("Assault Rifles", 455): 1, ("Assault Rifles", 595): 1})
+        self.assertEqual(Counter((r["type"], (close[r["unit"]]["hit"] > r["hit"]) -
+                                  (close[r["unit"]]["hit"] < r["hit"])) for r in paired),
+                         {("SMG", 1): 55, ("Battle Rifle", -1): 97, ("Assault Rifles", 0): 146,
+                          ("Assault Rifles", 1): 64, ("Assault Rifles", -1): 1})
+        self.assertTrue(all(close[r["unit"]]["helo"] == 0 for r in paired))
+
+    def test_candidate_slot_checks(self):
+        # Use stock paired data as an in-memory fixture. No staging or deployment.
+        pair = [dict(r, source="现代") for r in self.rows if r["unit"] == 18882 and r["slot"] == 1]
+        gun, = [r for r in pair if r["kind"] == "主枪"]
+        close, = [r for r in pair if r["kind"] == "主枪副档"]
+        check_comparison([gun], pair)
+        for changes in ({"helo": 455}, {"stock": 1}, {"slot": 2}, {"land": 455}, {"type": "Battle Rifle"}):
+            with self.subTest(changes=changes), self.assertRaises(ValueError):
+                check_comparison([gun], [gun, dict(close, **changes)])
+        with self.assertRaises(ValueError):
+            check_comparison([gun], [gun])
+        with self.assertRaises(ValueError):
+            check_comparison([gun], [gun, close, close])
 
     def test_belt_display_and_coverage(self):
         modern = [r for r in self.modern if r["kind"] == "轻中机枪"]
