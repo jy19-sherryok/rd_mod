@@ -72,7 +72,7 @@ def verify_metadata(package):
             assert (package/'Update-RD.ps1').is_file()
             assert info['ndf_sha256']==files['mods/ztz85iia_model_probe/131544/NDF_Win.dat'].get('sha256')
             assert '0.54.2-integrated-test' in info['old_versions']
-            series=[f'0.56.{n}-integrated-test' for n in range(6)]
+            series=[f'0.56.{n}-integrated-test' for n in range(7)]
             version=info['package_version']
             if version in series[1:]:
                 assert (package/'LICENSE_rd_mod.txt').read_bytes()==(ROOT/'LICENSE').read_bytes()
@@ -108,6 +108,10 @@ def verify_metadata(package):
                 campaign=files['mods/unfinished_business/ub_camera.wrgp.dll']
                 adapter=(release/campaign.get('payload')).read_bytes()
                 assert all(token in adapter for token in (b'UB carrier reassign installed',b'UB starting CV installed'))
+            if version in series[6:]:
+                assert '0.56.5-integrated-test' in info['old_versions']
+                assert b'UB air-only strategic arrows filtered' in adapter
+                assert hashlib.sha256(adapter).hexdigest()==campaign.get('sha256')==campaign.get('payloadHash')
             assert 'mods/unfinished_business/Briefing/SC.dat' in files
         assert all(files[p].get('kind')=='delta' for p in maps)
         assert '0.50.0-integrated-test' in info['old_versions']

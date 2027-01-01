@@ -73,7 +73,7 @@ def verify_runtime_upgrade(bundle,metadata):
         'mods/unfinished_business/131547/ZZ_4.dat':'ebeb791b1a72b14f6e5fb014479f82157e8967e624714e06f6ed44aabc94681c',
         'mods/unfinished_business/131547/NDF_Win.dat':'04d51b083fc303c7e764444c1f5f8d533965554db3f5c75f34431293bbe65730',
         'mods/unfinished_business/131547/ZZ_Win.dat':'54aeb70da78f5c6e25a6bdd04d325e82b90aad1825bfa1b7ed8d75e2d63cf547',
-        'mods/unfinished_business/ub_camera.wrgp.dll':'fb60e04f138eaa5904a1ab82214d679531910e9c1a6b934b177d14b871757856',
+        'mods/unfinished_business/ub_camera.wrgp.dll':'5630377322f473920b44df4f7516c572ac1143c01565499334c7b7387d29233c',
     }
     for p,expected in tested.items():
         assert current[p]==digest(GAME/p)==expected,p
