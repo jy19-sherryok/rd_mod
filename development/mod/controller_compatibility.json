@@ -27,7 +27,8 @@
     "0.56.2-integrated-test",
     "0.56.3-integrated-test",
     "0.56.4-integrated-test",
-    "0.56.5-integrated-test"
+    "0.56.5-integrated-test",
+    "0.56.6-integrated-test"
   ],
   "originals": [
     {
@@ -393,6 +394,10 @@
     {
       "path": "mods/unfinished_business/ub_camera.wrgp.dll",
       "sha256": "541dc53a7d8e3183c704e2b0eeece2c8fc7a835a50d18b6981fdb172509eaf52"
+    },
+    {
+      "path": "mods/unfinished_business/ub_camera.wrgp.dll",
+      "sha256": "5630377322f473920b44df4f7516c572ac1143c01565499334c7b7387d29233c"
     },
     {
       "path": "mods/unfinished_business/ub_camera.wrgp.dll",
