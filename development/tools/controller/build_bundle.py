@@ -1,4 +1,4 @@
-"""Create a Windows-only friend-test ZIP from the verified installed integration.
+"""Create a Windows-only friend-test ZIP from a verified install and pinned staging files.
 
 Ships patches against retail archives, never build tools or Windows system DLLs.
 Does not install, start the game, or send the ZIP anywhere.
@@ -24,20 +24,40 @@ PROFILE=ROOT/'controller-data/installs/870c605eb220e9160cd187b9/model-loader.xml
 CACHE=PROFILE.parent/'objects'
 RUNTIME='0.55.6-cn-lift'
 PLUGIN='mods/ztz85iia_model_probe/smoke_capture.wrgp.dll'
-MP_HASH='3b6057c81e5bfa70a5c52db88472f5030a9763fe302fec8dfba249c84358856d'
+INSTALLED_MP_HASH='3b6057c81e5bfa70a5c52db88472f5030a9763fe302fec8dfba249c84358856d'
+MP_HASH='9002807453b32e9152cbd8d6261931e0101ec058db580cbff07038ed4e929661'
+MOD='mods/ztz85iia_model_probe/'
+META=MOD+'weapon_targets.json'
+STAGE=ROOT/'development/build/weapon-targets/small-arms'
+# Only the exact ten files verified together in the post-RD0566 stage.
+# Never glob the compiler output, local metadata paths or development headers.
+OVERLAY={
+    MOD+'131544/NDF_Win.dat': ('NDF_Win.dat','148acf26905a843dc69f0910a8e732b55b8d1e66c2a7f8600bde966a7024f752'),
+    MOD+'130278/131544/ZZ_Win.dat': ('ZZ_Win.dat','6ffea57311b72691529afbc9f2d6532c9e0855b474c0cac222154b5818be260d'),
+    MOD+'116084/130278/ZZ_1.dat': ('116084/130278/ZZ_1.dat','75f80bebaf492d9151604f392a08ed26a7812a101686ac75934d8d14ff92250a'),
+    MOD+'130278/131544/ZZ_1.dat': ('130278/131544/ZZ_1.dat','1c799923bd3de0b054b6b21bf34ebd770247483946bfab243e469722b9e1d1fd'),
+    MOD+'116084/130278/ZZ_4.dat': ('116084/130278/ZZ_4.dat','f4ba8319f195b3c113a7c4f48f57083ef869d31dd3e76278f9a16feb0ada230d'),
+    'mods/unfinished_business/131547/ZZ_4.dat': ('campaign/131547/ZZ_4.dat','1c95f908ab98f932811e593ada6cbd5bd091d4764c5ec3fee5c73a4e3ca5f445'),
+    'mods/unfinished_business/131547/NDF_Win.dat': ('campaign/131547/NDF_Win.dat','842dd4c27b1513b82d6a390a33347326399cc2b2dc943c84aa6a18987480f1f1'),
+    'mods/unfinished_business/131547/ZZ_Win.dat': ('campaign/131547/ZZ_Win.dat','32f15f73497b7d817b41ac906962d984484a4bab569f27b32a8f4f2ab7d7b400'),
+    PLUGIN: ('runtime/smoke_capture.wrgp.dll', MP_HASH),
+    META: ('weapon_targets.json','75f4710a16e4c3f6b1a904c4acf8abb05224d9407070b9819e7a10981d2ed2b0'),
+}
 
 def digest(path):
     with path.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
 
+def verify_plugin(path):
+    code=path.read_bytes()
+    assert all(token in code for token in (b'mp: MP045 wire=1',b'mp-geo:',b'mp-heat:',b'mp-cruise:',
+        b'ship-movement: position bounds owner=',b'fpv: advanced orders expanded to 2x3',b'mp-hull:'))
+
 def verify_deployment(state,profile):
-    # The multiplayer adapter is in the verified deployment itself.
     live=GAME/PLUGIN
     registered={Path(p):r['installed'] for p,r in state['files'].items()}
     checks={GAME/item.get('path'):item.get('sha256') for item in profile}
-    assert registered[live]==checks[live]==MP_HASH
-    code=live.read_bytes()
-    assert all(token in code for token in (b'mp: MP045 wire=1',b'mp-geo:',b'mp-heat:',b'mp-cruise:',
-        b'ship-movement: position bounds owner=',b'fpv: advanced orders expanded to 2x3',b'mp-hull:'))
+    assert registered[live]==checks[live]==INSTALLED_MP_HASH
+    verify_plugin(live)
     for entries in (registered,checks):
         for path,expected in entries.items():
             assert digest(path)==expected,path
@@ -53,31 +73,32 @@ def upgrade_baseline():
     assert base.get('version')==BASE_VERSION
     return base
 
-def verify_runtime_upgrade(bundle,metadata):
+def staged_sources():
+    sources={}
+    for rel,(name,expected) in OVERLAY.items():
+        source=STAGE/name
+        assert source.resolve().is_relative_to(STAGE.resolve()) and digest(source)==expected,rel
+        sources[rel]=source
+    verify_plugin(sources[PLUGIN])
+    sources[META]=portable_metadata(sources[META])
+    data=json.loads(sources[META].read_bytes())
+    assert data['ndf_sha256']==OVERLAY[MOD+'131544/NDF_Win.dat'][1]
+    assert {'small-arms','projectile-visuals','ship-armament','link-targets'}<=set(data['components'])
+    for rel,record in data['c625']['resources'].items():
+        assert record['sha256']==digest(sources.get(MOD+rel,GAME/MOD/rel)),rel
+    return sources
+
+def verify_runtime_upgrade(bundle,overrides):
     base=upgrade_baseline()
     assert base.get('executable')==bundle.get('executable')
     previous={e.get('path'):e.get('sha256') for e in base}
     current={e.get('path'):e.get('sha256') for e in bundle}
     assert previous.keys()==current.keys() and len(current)==len(bundle)
     assert current[PLUGIN]==MP_HASH
-    # A campaign-only update can legitimately reuse the unit archive, plugin
-    # and metadata. Verify their deployed/portable identities independently.
-    assert current[metadata]==digest(WORK/'portable-weapon_targets.json')
-    # The campaign shop overrides the tactical shop, even in skirmish.
-    # Both icon banks and both unit archives must come from the tested build.
-    tested={
-        'mods/ztz85iia_model_probe/116084/130278/ZZ_1.dat':'585ebd8b9fe7d8ae788412b615dca326bd67486d74672c199755da5096a06a6d',
-        'mods/ztz85iia_model_probe/130278/131544/ZZ_1.dat':'a8cc27d7cf93f945f76acc4397f552d19646590adc59d9cb4fee2ae0a713caa1',
-        'mods/unfinished_business/131547/DataMap.dat':'692d12b7cbc50cf4a1d1f31a2229d16bfe2eac764dd752253ad8cb2afd8eb725',
-        'mods/ztz85iia_model_probe/116084/130278/ZZ_4.dat':'b1f4a0daf5fe96965aaec941f7323a65ec6d2bc15e76370ef6ea9cb6bfb78ca1',
-        'mods/unfinished_business/131547/ZZ_4.dat':'ebeb791b1a72b14f6e5fb014479f82157e8967e624714e06f6ed44aabc94681c',
-        'mods/unfinished_business/131547/NDF_Win.dat':'04d51b083fc303c7e764444c1f5f8d533965554db3f5c75f34431293bbe65730',
-        'mods/unfinished_business/131547/ZZ_Win.dat':'54aeb70da78f5c6e25a6bdd04d325e82b90aad1825bfa1b7ed8d75e2d63cf547',
-        'mods/unfinished_business/ub_camera.wrgp.dll':'5630377322f473920b44df4f7516c572ac1143c01565499334c7b7387d29233c',
-    }
-    for p,expected in tested.items():
-        assert current[p]==digest(GAME/p)==expected,p
-    assert current['mods/ztz85iia_model_probe/131544/NDF_Win.dat']==digest(GAME/'mods/ztz85iia_model_probe/131544/NDF_Win.dat')
+    assert overrides.keys()==OVERLAY.keys()
+    for path,actual in current.items():
+        expected=digest(overrides[path]) if path in overrides else previous[path]
+        assert actual==expected,path
     registered=json.loads((ROOT/'development/mod/controller_compatibility.json').read_bytes())
     assert BASE_VERSION in registered['versions']
     assert set(previous.items())<={(e['path'],e['sha256']) for e in registered['files']}
@@ -293,11 +314,11 @@ def main():
     files.update(p.relative_to(GAME).as_posix() for p in mod.glob('*.dll'))
     assert {p.relative_to(GAME).as_posix() for p in mod.rglob('*') if p.is_file()}=={p for p in files if p.startswith('mods/ztz85iia_model_probe/')},'Unregistered installed mod contents'
     files.update(campaign_files())
-    metadata="mods/ztz85iia_model_probe/weapon_targets.json"
-    portable=portable_metadata(GAME/metadata)
-    overrides={metadata:portable}
+    overrides=staged_sources()
     assert overrides.keys()<=files
-    feature=json.loads(portable.read_bytes())
+    feature=json.loads(overrides[META].read_bytes())
+    live_ndf=feature['ndf_sha256']
+    live_loc=digest(overrides[MOD+'130278/131544/ZZ_Win.dat'])
     bundle=ET.Element('modelBundle',schema='1',version=VERSION,executable=digest(GAME/'WarGame3.exe'),
                       runtimeFeature=profile.get('runtimeFeature'),runtimeVersion=RUNTIME)
     baselines={e.get('path'):e.get('original') for e in legacy}
@@ -335,7 +356,7 @@ def main():
         if base_rel:values.update(base=base_rel,original=original)
         ET.SubElement(bundle,'file',values)
         print(json.dumps({'path':rel,'payload_bytes':payload.stat().st_size,'kind':kind}),flush=True)
-    verify_runtime_upgrade(bundle,metadata)
+    verify_runtime_upgrade(bundle,overrides)
     ET.indent(bundle);ET.ElementTree(bundle).write(RELEASE/'bundle.xml',encoding='utf-8',xml_declaration=True)
     # Ship identities and reverse deltas, not original archives or old packages.
     # A fresh portable controller can undo our released root edits without the
@@ -419,7 +440,7 @@ def main():
     write_index(out,manifest)
     (WORK/'package.json').write_text(json.dumps({'zip':str(out),'sha256':digest(out),'bytes':out.stat().st_size,
         'package':str(PACKAGE),'version':VERSION,'runtime_version':RUNTIME,
-        'runtime_files':len(files),'gameplay_ndf_sha256':digest(mod/'131544/NDF_Win.dat')},indent=2))
+        'runtime_files':len(files),'gameplay_ndf_sha256':live_ndf},indent=2))
     print('ZIP',out,'bytes',out.stat().st_size,flush=True)
 
 if __name__=='__main__':main()

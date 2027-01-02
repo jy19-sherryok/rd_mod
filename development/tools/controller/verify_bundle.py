@@ -72,7 +72,7 @@ def verify_metadata(package):
             assert (package/'Update-RD.ps1').is_file()
             assert info['ndf_sha256']==files['mods/ztz85iia_model_probe/131544/NDF_Win.dat'].get('sha256')
             assert '0.54.2-integrated-test' in info['old_versions']
-            series=[f'0.56.{n}-integrated-test' for n in range(7)]
+            series=[f'0.56.{n}-integrated-test' for n in range(8)]
             version=info['package_version']
             if version in series[1:]:
                 assert (package/'LICENSE_rd_mod.txt').read_bytes()==(ROOT/'LICENSE').read_bytes()
@@ -112,6 +112,17 @@ def verify_metadata(package):
                 assert '0.56.5-integrated-test' in info['old_versions']
                 assert b'UB air-only strategic arrows filtered' in adapter
                 assert hashlib.sha256(adapter).hexdigest()==campaign.get('sha256')==campaign.get('payloadHash')
+            if version in series[7:]:
+                assert '0.56.6-integrated-test' in info['old_versions']
+                assert {'small-arms','projectile-visuals','ship-armament','link-targets'}<=set(data['components'])
+                assert info['localisation_sha256']==files['mods/ztz85iia_model_probe/130278/131544/ZZ_Win.dat'].get('sha256')
+                rows=data['ship_armament']['ciws']
+                assert len({row['uid'] for row in rows})==42
+                assert sum(row['kind']=='gun' for row in rows)==88
+                assert sum(row['kind']=='launcher' for row in rows)==4
+                assert data['combat_tested'] is False
+                assert all(s not in (release/meta.get('payload')).read_bytes().lower()
+                           for s in (b'd:\\',b'c:\\',b'source_path',b'xnovo'))
             assert 'mods/unfinished_business/Briefing/SC.dat' in files
         assert all(files[p].get('kind')=='delta' for p in maps)
         assert '0.50.0-integrated-test' in info['old_versions']
