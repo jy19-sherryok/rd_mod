@@ -49,6 +49,7 @@
 #include "../weapon_targets/spatial_native.h"
 #include "../weapon_targets/panel.h"
 #include "../weapon_targets/naval.h"
+#include "../weapon_targets/salvo_approach.h"
 #include "../weapon_targets/sea_purchase.h"
 #if __has_include("ship_movement_data.h")
 #include "../weapon_targets/ship_movement.h"
@@ -127,6 +128,33 @@ unsigned selection_digest(const rd::salvo::Selection* list){
     return hash;
 }
 void commit_action(const rd::salvo::Selection*,const rd::mp::Action&);
+rd::salvo::Approaches approaches;
+rd::salvo::Carrier salvo_carrier(unsigned source){
+    if((source>>16)>=32 || !global(0x201d318) || !global(0x201d31c))return {};
+    auto* member=rd::naval::single_member(source);
+    UnitPose p{};
+    if(!resolve_entity(member?field<unsigned>(member,0x20):source,p,false))return {};
+    const auto* spec=rd::salvo::profile(p.descriptor);
+    if(!spec)return {};
+    const unsigned company=rd::fpv::native::company_id(p.unit);
+    if(company==~0u || (member && company!=source))return {};
+    const auto state=rd::salvo::current(p.unit);
+    if(!state.state)return {};
+    void* turret=nullptr;
+    void* round=rd::salvo::find_round(p.unit,&turret);
+    const unsigned stock=rd::fpv::live::stock(p.unit,spec->stock);
+    const bool armed=round && stock && stock<=spec->capacity && rd::salvo::enabled(turret);
+    return {p.entity,company,state,field<unsigned>(state.state,0x10),p.position,spec->minimum,
+            armed?field<float>(round,0x7c):0.f};
+}
+void send_salvo(const rd::salvo::Selection& sources,rd::salvo::PointOrder order){
+    using Selection=rd::salvo::Selection;
+    using Dispatch=void (__cdecl*)(const Selection*,const Selection*,void*,void*,void*,unsigned,unsigned,unsigned,unsigned);
+    const Selection empty{};
+    // Call the original simulation dispatcher, never enqueue another UI/network event.
+    at<Dispatch>(0xb31620)(&sources,&empty,&order.point,order.facing.data(),order.wire.data(),
+                           1,order.owner,order.flags,order.extra);
+}
 void __cdecl salvo_order(const rd::salvo::Selection* sources,const rd::salvo::Selection* targets,
                          void* position,void* direction,void* order,unsigned mode,
                          unsigned owner,unsigned flags,unsigned extra){
@@ -164,8 +192,14 @@ void __cdecl salvo_order(const rd::salvo::Selection* sources,const rd::salvo::Se
 #endif
         rd::landing::order(*sources);
         rd::zubr::order(*sources);
+        approaches.cancel(*sources);
         if(rd::airdrop::order(*sources,position,order,mode,owner,flags))return;
         rd::salvo::interrupt(*sources,rd::engineer::native::stop_state,api->log);
+        rd::salvo::PointOrder fire{};
+        if(fire.capture(targets,position,direction,order,mode)){
+            fire.owner=owner;fire.flags=flags;fire.extra=extra;
+            if(approaches.start(*sources,fire,order_tick(),salvo_carrier,send_salvo,api->log))return;
+        }
     }
     at<decltype(&salvo_order)>(0xb31620)(sources,targets,position,direction,order,mode,owner,flags,extra);
 }
@@ -204,7 +238,9 @@ void __cdecl salvo_emit(const unsigned* id,void* snapshot,void* cursor,void* amm
         api->log("mp-event: tick=%u emit hj8",order_tick());
 #endif
 #endif
+    const bool salvo=id && cursor && rd::salvo::matches(ammo,rd::salvo::wt::salvo_command);
     rd::salvo::emit(api->log,id,snapshot,cursor,ammo,pose,vector,point,velocity,angle,rule,tracked,flags);
+    if(salvo && !rd::salvo::rejected.cursor)approaches.cancel({id,1});
 }
 rd::naval::Manager decks;
 void __fastcall deck_release(void* position,void*,const Float3* shore){
@@ -973,7 +1009,7 @@ void reset() {
 #endif
 #ifdef RD_WEAPON_TARGETS
     if(walk_log::enabled)walk_log::clear();
-    weapon_targets.reset();decks.reset();rd::salvo::bursts.clear();
+    weapon_targets.reset();decks.reset();rd::salvo::bursts.clear();approaches.clear();
     rd::missile::targeting::attack_orders.pending.clear();
     rd::airdrop::reset();rd::landing::reset();release_button=deck_button=nullptr;
     rd::zubr::reset();
@@ -1053,6 +1089,9 @@ bool clock(std::uint64_t& ms,bool advance=false) {
 #endif
 #ifdef RD_AWACS
     awacs.pump(tick,api->log);
+#endif
+#ifdef RD_WEAPON_TARGETS
+    approaches.pump(tick,salvo_carrier,send_salvo,rd::engineer::native::stop_state,api->log);
 #endif
     ms = static_cast<std::uint64_t>(tick) * 200;
     return true;
@@ -1713,7 +1752,7 @@ void refresh(void* root) {
             if(field<unsigned>(salvo_button,0xc0)!=kFullSalvo){
                 using Callback=void (__thiscall*)(void*,void*,unsigned);
                 at<Callback>(0x1169460)(control,static_cast<std::uint8_t*>(root)+0xb0,kFullSalvo);
-                set_action_help(salvo_button,"Full Salvo","Launch remaining radar missiles toward a point beyond twice the turn radius, up to 1.5x current air range.");
+                set_action_help(salvo_button,"Full Salvo","Pick a point beyond twice the turn radius. Fly closer if needed, then fire remaining radar missiles within 1.5x current air range.");
             }
             set_label(salvo_button,"Full Salvo");
             const bool loaded=std::any_of(ids.begin(),ids.end(),[](unsigned id){return published_salvo.at(id)>0;});

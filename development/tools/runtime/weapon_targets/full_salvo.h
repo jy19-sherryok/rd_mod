@@ -52,12 +52,15 @@ inline void* live_round(void* turret) {
     void* ammo=field<void*>(normal,0xc);
     return linked(ammo)?ammo:nullptr;
 }
-inline void* find_round(void* unit){
+inline void* find_round(void* unit,void** turret=nullptr){
     auto* wm=targeting::module(unit,0x19bf3a8);
     if(!wm)return nullptr;
     auto** turrets=field<void**>(wm,0x20);
     auto n=field<unsigned>(wm,0x24);
-    if(turrets && n<=64)for(unsigned i=0;i<n;++i)if(auto* a=live_round(turrets[i]))return a;
+    if(turrets && n<=64)for(unsigned i=0;i<n;++i)if(auto* a=live_round(turrets[i])){
+        if(turret)*turret=turrets[i];
+        return a;
+    }
     return nullptr;
 }
 // C9FFF0 rolls before CE1830 creates the missile. The picker shares a
