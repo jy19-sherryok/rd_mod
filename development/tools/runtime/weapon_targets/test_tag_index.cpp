@@ -4,6 +4,7 @@
 #include "naval_policy.h"
 #include "naval_pairs.h"
 #include "hull_contact.h"
+#include "guided_damage.h"
 #include "../special_category/showroom_fit.h"
 namespace rd::hull {
 using showroom::DisplayUnit;
@@ -266,7 +267,66 @@ static void test_infantry_armor(){
     assert(record.damage==1.f);
     std::cout<<"PASS infantry armor physical hits, suppression and exclusions\n";
 }
+static void test_atgm_damage(){
+    struct Round {unsigned vtable,pad[2];data::Guid guid;unsigned unused[22];float tba;};
+    struct Shot {unsigned ammo,aim,pad[23],kind;};
+    struct Damage {float xyz[3],amount;unsigned side,weapon,armor;};
+    static_assert(offsetof(Round,guid)==0xc && offsetof(Round,tba)==0x74);
+    static_assert(offsetof(Shot,aim)==4 && offsetof(Shot,kind)==0x64 && offsetof(Damage,amount)==0xc);
+    Round round{0x19b00ac,{},{},{},0.f};
+    Shot shot{0,42,{},7};
+    const Damage original{{15,30,45},16.f,4,64,5};
+    auto check=[&](unsigned channel,bool blocked,unsigned victim=42,unsigned type=2){
+        auto record=original;
+        unsigned queries=0;
+        auto current=[&](unsigned id){++queries;assert(id==42);return channel;};
+        auto result=native::filter_atgm_damage(&record,&round,&shot,type,victim,current);
+        auto expected=original;
+        if(blocked)expected.amount=0.f;
+        assert(result==(blocked ? channel : 0u));
+        assert(std::memcmp(&record,&expected,sizeof(record))==0);
+        assert(queries<=1);
+        if(victim!=shot.aim || type!=2 || shot.kind!=7 || round.tba>0)assert(!queries);
+    };
+#ifdef RD_CHI46
+    // GJ-2 AT and AT LINK both use CM-502KG. A hit was queued before
+    // takeoff. Only the channel at settlement determines this guard.
+    constexpr data::Guid plain{91,175,105,137,87,97,37,128,16,215,14,211,95,24,212,52};
+    constexpr data::Guid link{241,62,219,153,128,17,52,15,78,187,154,87,42,62,168,93};
+    for(auto guid:{plain,link}){
+        round.guid=guid;
+        auto* a=native::ammunition(&round);
+        assert(a && a->kind==unsigned(Kind::ATGM));
+        assert(tags::has(a->tags,Tag::T_DATALINK)==(guid==link));
+        for(unsigned channel:{2u,3u,4u,2u,1u,5u,6u}){
+            check(channel,channel==3 || channel==4);
+            check(channel,false,43);   // collateral
+            check(channel,false,42,1); // suppression
+        }
+        shot.aim=~0u;check(4,false);shot.aim=42; // terrain
+        shot.kind=6;check(3,false);shot.kind=7;
+    }
+    round.guid=data::scv_hj10_primary;round.tba=208000.f;
+    check(3,false);check(4,false);
+    round.guid=data::scv_hj10_top;
+    check(3,false);check(4,false);
+    round.tba=0.f;
+#endif
+    for(const auto& pair:data::air_atgm){
+        for(auto key:{pair.direct,pair.roof}){
+            round.guid=key;
+            check(3,true);check(4,true);check(2,false);
+        }
+    }
+    for(const auto& row:data::ammo){
+        if(row.kind==unsigned(Kind::ATGM) || tags::has(row.tags,Tag::T_TOP_VARIANT))continue;
+        round.guid=row.guid;
+        check(3,false);check(4,false);
+    }
+    std::cout<<"PASS: ATGM takeoff, landed targets, legitimate TBA, roof records, splash and suppression\n";
+}
 int main(){
+    test_atgm_damage();
 #ifdef RD_STRIKE_VISION
     const auto& sensors=data::strike_aircraft;
     assert(sensors.size()==105 && std::is_sorted(sensors.begin(),sensors.end()));

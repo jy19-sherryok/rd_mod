@@ -1,6 +1,6 @@
 #pragma once
 #include "../multiplayer/protocol.h"
-#include "tag_index.h"
+#include "guided_damage.h"
 #include "vertical.h"
 #include "vls_maneuver.h"
 #include "heat_contact.h"
@@ -10,11 +10,6 @@
 #include <set>
 namespace rd::weapon_targets::native {
 using namespace rd::smoke::native;
-inline const data::Ammo* ammunition(const void* ammo) {
-    if(!ammo||field<unsigned>(ammo)!=0x19b00ac)return nullptr;
-    data::Guid guid{};std::memcpy(guid.data(),static_cast<const unsigned char*>(ammo)+0xc,16);
-    return tags::find(data::ammo,guid);
-}
 inline const data::Target* target_profile(void* unit) {
     if(!unit||field<unsigned>(unit)!=0x199440c)return nullptr;
     const void* d=field<void*>(unit,0x28);if(!d)return nullptr;
@@ -817,6 +812,18 @@ public:
     }
     void damage(void* result,void* victim,const void* ammo,const void* shot,unsigned type) {
         if(!result || !live(victim) || !(field<float>(result,0xc)>0))return;
+        // Ordinary helicopters have no projectile profile. Recheck before
+        // the profile early return, even when the launcher has since left.
+        const auto blocked=filter_atgm_damage(result,ammo,shot,type,field<unsigned>(victim,0x20),
+            [victim](unsigned id){
+                using Channel=unsigned (__cdecl*)(const unsigned*);
+                return resolve(id)==victim ? at<Channel>(0xda5b90)(&id) : 0u;
+            });
+        if(blocked){
+            if(log)log("weapon-targets: blocked ATGM direct damage tick=%u shot=%u ammo=%08x target=%08x channel=%u",
+                       tick_,field<unsigned>(shot,0x5c),field<unsigned>(ammo,0xc),field<unsigned>(shot,4),blocked);
+            return;
+        }
         const auto* t=target_profile(victim);
         if(!t)return;
         const auto kind=tags::target_kind(t);

@@ -208,11 +208,14 @@ class Manager {
         // bomb of a pass. Otherwise it can never use its own newly born eye.
         if(r.acquisition.due(r.registered,tick_))search(r);
         Target t;
+#ifdef RD_WEAPON_TARGETS
+        // A helicopter may take off between launch and the first scan. Check
+        // the inherited UID before reading even a visible unit's position.
+        const bool provisional=provisional_lock(r.registered,r.reserved,r.config->ballistic,r.target);
+        if(provisional)valid=native_lock(r,t);
+#endif
         const bool visible=valid && r.target!=none && observe(r.target,r.team,t) && t.identity==r.target_identity;
 #ifdef RD_WEAPON_TARGETS
-        // Before registration a valid native shot is provisional. It holds
-        // no reservation and never blocks the first allocation.
-        const bool provisional=!r.registered && !r.reserved && !visible && native_lock(r,t);
         const auto status=contact(r.reserved || provisional,valid,visible);
         if(r.reserved && valid && r.hidden==visible && log)
             log("datalink: retained tick=%u munition=%08x target=%08x visible=%u manual=%u",
@@ -235,7 +238,9 @@ class Manager {
             if(log)log("datalink: target lost munition=%08x target=%08x last=%.1f,%.1f,%.1f",r.entity,r.target,r.last.x,r.last.y,r.last.z);
             r.target=none;r.reserved=false;
 #ifdef RD_WEAPON_TARGETS
-            try_tgs(r);
+            // A provisional lock has never occupied a LINK slot. Leave
+            // the first allocation and its later TGS attempt available.
+            if(!provisional)try_tgs(r);
 #endif
         }
 #ifdef RD_WEAPON_TARGETS
@@ -371,6 +376,7 @@ public:
         }
 #endif
         r.target=field<unsigned>(guided,0x1c);Target original;
+        bool keep_native=false;
 #ifdef RD_WEAPON_TARGETS
         // Capture the actual fired-at member once. Its continuing validity
         // is independent of the source, selection, visibility and allied cap.
@@ -389,8 +395,12 @@ public:
                 if(log)log("datalink: designated munition=%08x target=%08x",r.entity,r.target);
             }else r.target=none;
         }
+        if(provisional_lock(r.registered,r.reserved,r.config->ballistic,r.target)){
+            keep_native=native_lock(r,original);
+            if(!keep_native)r.target=none;
+        }
 #endif
-        if(observe(r.target,r.team,original)){
+        if(r.target!=none && observe(r.target,r.team,original)){
             r.target_identity=original.identity;r.last=original.position;
 #ifdef RD_WEAPON_TARGETS
             rd::missile::TargetCandidate current;
@@ -398,12 +408,7 @@ public:
                 rd::missile::track_visible(r.seeker,current);
 #endif
         }
-        else if(!r.reserved){
-#ifdef RD_WEAPON_TARGETS
-            if(!native_lock(r,original))
-#endif
-                r.target=none;
-        }
+        else if(!r.reserved && !keep_native)r.target=none;
         Float3 direction=field<Float3>(movement,0x1a0);const double length=std::hypot(direction.x,direction.y);
         if(length<.001||!finite(r.origin)||!finite(r.last))return;
         r.velocity=vector(field<Float3>(position,0x3c));

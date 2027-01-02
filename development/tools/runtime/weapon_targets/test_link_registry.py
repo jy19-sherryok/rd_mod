@@ -5,6 +5,7 @@ import unittest
 
 from small_arms_stage import AircraftEditor, DLL, Edat, HEADERS, MEMBER, META, NDF, OUT, ub
 from weapon_targets import link_registry
+from weapon_targets.naval_salvos import installed_racks
 from weapon_targets.test_lift_link import table
 
 
@@ -65,6 +66,26 @@ class LinkRegistry(unittest.TestCase):
         archive = Edat(OUT / "campaign" / ub.TIER / NDF.name)
         campaign = AircraftEditor(archive.get(MEMBER)).db
         link_registry.verify((OUT / "datalink_data.h").read_text(), campaign, self.meta)
+
+    def test_gj2_and_low_air_permissions(self):
+        rows = {r["id"]: r for r in self.meta["ammo_tags"]["ammo"]}
+        archive = Edat(OUT / "campaign" / ub.TIER / NDF.name)
+        for db in (self.db, AircraftEditor(archive.get(MEMBER)).db):
+            mounts = {(u, a) for u, _, _, _, _, a, _ in installed_racks(db) if u in (140858, 140902)}
+            self.assertEqual(mounts, {(140858, 142663), (140902, 142669)})
+            for _, a in mounts:
+                ammo = db.read(a)
+                self.assertEqual(ammo["DescriptorId"], rows[a]["guid"])
+                self.assertEqual(rows[a]["kind"], "ATGM")
+                self.assertEqual("DATALINK" in rows[a]["tags"], a == 142669)
+                self.assertEqual(ammo["PorteeMaximale"], 286000)
+                self.assertEqual(ammo.get("PorteeMaximaleTBA", 0), 0)
+            # Direct and top-attack HJ-10 records retain the low-air channel.
+            for a in (141386, 141388, 142255, 163091):
+                self.assertGreater(db.read(a)["PorteeMaximaleTBA"], 0)
+        # A transport or attack helicopter remains a potential LINK target.
+        for uid in (135407, 140669):
+            self.assertEqual(self.kind(uid), 1)
 
     def test_compiled_table(self):
         link_registry.verify_plugin((OUT / "runtime" / DLL).read_bytes(), self.db, self.meta)

@@ -13,6 +13,34 @@ int main(){
     assert(contact(true,true,false)==Contact::Hold);
     assert(contact(true,false,true)==Contact::Release);
     assert(contact(true,false,false)==Contact::Release);
+    // A visible helicopter taking off before registration loses its
+    // provisional ATGM lock. Neither visibility nor a stale sighting can
+    // make the wrong channel eligible. An unseen legal lock is retained.
+    {
+        Acquisition pending;
+        rd::missile::RetargetState lock;
+        lock.enabled=true;lock.target=42;lock.identity=123;
+        rd::missile::BoundTarget unit;
+        unit.identity=lock.identity;unit.active=unit.enemy=unit.targetable=true;
+        const bool provisional=provisional_lock(false,false,false,lock.target);
+        assert(provisional);
+        assert(!provisional_lock(false,false,false,none)); // ground point
+        assert(!provisional_lock(false,false,true,42));    // ballistic bomb
+        assert(!provisional_lock(false,true,false,42));    // explicit order
+        assert(!provisional_lock(true,false,false,42));    // first scan
+        for(bool visible:{true,false}){
+            unit.channel=true;
+            assert(contact(provisional,!rd::missile::binding_loss(lock,unit),visible)==
+                   (visible?Contact::Sample:Contact::Hold));
+            unit.channel=false;
+            assert(contact(provisional,!rd::missile::binding_loss(lock,unit),visible)==Contact::Release);
+            assert(refresh_action(false,lock.target,none,lock.target)==Refresh::Release);
+            assert(refresh_action(false,none,none,none)==Refresh::Native);
+        }
+        assert(!pending.can_reselect(lock.enabled,lock.spent) && pending.due(true,3));
+        pending.sampled(3,true);
+        assert(pending.can_reselect(lock.enabled,lock.spent));
+    }
     assert(reachable({10,20,40},{10,23,44},75,80));
     assert(!reachable({10,20,40},{10,23,44},75.1,80));
     assert(!reachable({},{},80,80));

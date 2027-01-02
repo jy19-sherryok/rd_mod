@@ -10,13 +10,18 @@ constexpr unsigned none=~0u;
 struct Vec {double x=0,y=0,z=0;};
 inline bool finite(Vec p){return std::isfinite(p.x)&&std::isfinite(p.y)&&std::isfinite(p.z);}
 struct Target {unsigned id=none,kind=2;std::uintptr_t identity=0;Vec position{};unsigned reserved=0;};
+// An automatic ATGM may inherit a native UID before its first reverse
+// scan. It must pass the same channel check even while visible.
+inline bool provisional_lock(bool registered,bool reserved,bool ballistic,unsigned target){
+    return !registered && !reserved && !ballistic && target!=none;
+}
 // A reservation survives temporary loss of team visibility. Only a visible
 // observation can update the guidance point or the saved company identity.
 enum class Contact { Sample, Hold, Release };
-inline Contact contact(bool reserved,bool valid,bool visible){
-    if(reserved && !valid)return Contact::Release;
+inline Contact contact(bool retained,bool valid,bool visible){
+    if(!valid)return Contact::Release;
     if(visible)return Contact::Sample;
-    return reserved?Contact::Hold:Contact::Release;
+    return retained?Contact::Hold:Contact::Release;
 }
 // The initial LINK sector is a search area, not a range extension. Use
 // native world units and the remaining flight budget of the actual missile.
