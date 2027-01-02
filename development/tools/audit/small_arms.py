@@ -267,6 +267,7 @@ def scan(package, candidate=False):
     if not candidate:
         return installed
 
+    installed_loc = loc
     stage = STAGE / "small-arms"
     ndf, loc = stage / "NDF_Win.dat", stage / "ZZ_Win.dat"
     meta = read_json(stage / "weapon_targets.json")
@@ -274,7 +275,18 @@ def scan(package, candidate=False):
         raise ValueError(f"Candidate NDF and metadata disagree: {ndf}")
     localisation = digest(loc)
     if localisation != installed["localisation"]:
-        raise ValueError(f"Unexpected change to RD0566 localisation: {loc}")
+        # The integrated fleet revision adds one naval label. Check each
+        # member against the anchored install, including non-unit text.
+        from weapon_targets.ship_armament import labels
+        before, after = Edat(installed_loc), Edat(loc)
+        if "ship_armament" not in meta or before.entries.keys() != after.entries.keys():
+            raise ValueError(f"Unexpected change to RD0566 localisation: {loc}")
+        for key in before.entries:
+            expected = before.get(key)
+            if key.endswith(r"\unites.dic") and "deprecated" not in key:
+                expected = labels(expected)
+            if after.get(key) != expected:
+                raise ValueError(f"Unexpected localisation change in {key}")
     candidate_data = collect(ndf, loc, meta, original, names)
     check_comparison(installed["rows"], candidate_data["rows"])
     installed["rows"] = [r for r in installed["rows"] if r["source"] != "原版"]

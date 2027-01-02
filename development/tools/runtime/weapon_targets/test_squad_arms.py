@@ -7,7 +7,8 @@ import unittest
 from small_arms_stage import (
     AircraftEditor, Edat, LOC, MEMBER, META, NDF, OUT, TABLE, digest, elite_fire, sections, sources, ub,
 )
-from weapon_targets import loiter_trails, projectile_visuals, squad_arms as sa
+from weapon_targets import loiter_trails, projectile_visuals, ship_armament as ships, squad_arms as sa
+from weapon_targets.balance_overlay import dictionary
 from weapon_targets.naval_salvos import game
 
 
@@ -69,7 +70,7 @@ class SquadArms(unittest.TestCase):
     def test_specialists_and_interception(self):
         allowed = {r["ammo"] for r in self.meta["interceptors"]}
         old = {r["ammo"] for r in self.live["interceptors"]}
-        self.assertEqual(allowed - old, {141450, 141542, 141618, 141632})
+        self.assertEqual(allowed - old, {141450, 141542, 141618, 141632, self.meta["ship_armament"]["ammo"]})
         grenades = self.report["grenades"]
         self.assertEqual(old - allowed, set(grenades["support"] + grenades["assault"]))
         for aid in old - allowed:
@@ -95,13 +96,21 @@ class SquadArms(unittest.TestCase):
         old, db = self.src, self.db
         changed = {i for i, obj in enumerate(old.o) if db.o[i] != obj}
         self.assertGreaterEqual(min(changed), 126019)
+        # Account separately for the five naval rounds, their EW copies
+        # and the corvette's own manager, appearance and four CIWS mounts.
+        ship_guns = {i for i, _, _ in ships._guns(old, self.live)}
+        self.assertEqual(len(ship_guns), 130)
+        fleet = ship_guns | {ships.WM, ships.ART, *ships.CIWS}
+        self.assertTrue(fleet <= changed)
+        changed -= fleet
         self.assertEqual(Counter(db.cls(i) for i in changed),
                          {"TAmmunition": 140, "TTurretInfanterieDescriptor": 48,
                           "TWeaponManagerModuleDescriptor": 30, "TDepictionDescriptor": 1,
                           "TDepictionTemplate": 4, "TApparenceModelModuleDescriptor": 2})
         self.assertEqual(Counter(db.cls(i) for i in range(len(old.o), len(db.o))),
-                         {"TModernWarfareHitRollRule": 140, "TAmmunition": 48, "TMountedWeaponDescriptor": 48,
-                          "TActionDescriptorLaunchEffetOnSousMobile": 2, "TSequencingActionHappening": 2})
+                         {"TModernWarfareHitRollRule": 140, "TAmmunition": 49, "TMountedWeaponDescriptor": 49,
+                          "TActionDescriptorLaunchEffetOnSousMobile": 2, "TSequencingActionHappening": 2,
+                          "TTurretTwoAxisDescriptor": 1, "TCosmeticTurretOperatorDesc": 1, "TUIResourceTexture": 5})
         tags = {r["id"]: r["kind"] for r in self.live["ammo_tags"]["ammo"]}
         original = set(self.live["modern_guns"]["ammo"])
         affected = {a for a in original if tags[a] != "RPG"} - set(self.report["mg"]["heavy"])
@@ -119,6 +128,30 @@ class SquadArms(unittest.TestCase):
         self.assertEqual(pairs, list(elite_fire.candidates(old, ops)))
         self.assertEqual((len(ops), len(pairs)), (14, 61))
         self.assertTrue(all(not row["split"] for row in pairs))
+
+    def test_fleet(self):
+        old, db = self.src, self.db
+        ships.verify(db, self.meta)
+        campaign = Edat(OUT / "campaign" / ub.TIER / NDF.name)
+        ships.verify(AircraftEditor(campaign.get(MEMBER)).db, self.meta)
+        for i, key, calibre in ships._guns(old, self.live):
+            texture = self.meta["ship_armament"]["textures"][key]
+            self.assertEqual(db.read(i), dict(old.read(i), NbrProjectilesSimultanes=1, Caliber=calibre,
+                                              InterfaceWeaponTexture={"ref": texture}))
+        for i in (89777, 89751):
+            self.assertEqual(old.o[i], db.o[i])
+            self.assertEqual(db.read(i)["NbrProjectilesSimultanes"], 2)
+        for i in ships.CIWS:
+            self.assertEqual(db.read(i), dict(old.read(i), SalvoStockIndex_ForInterface=-1))
+        for i in (172333, 215969, 215972, 172378, 172317, 215982, 215979, 215981, 89764):
+            self.assertEqual(old.o[i], db.o[i])
+        for loc, revised in ((LOC, OUT / LOC.name),
+                             (ub.TARGET / ub.TIER / LOC.name, OUT / "campaign" / ub.TIER / LOC.name)):
+            source, result = Edat(loc), Edat(revised)
+            for name in source.entries:
+                if name.endswith(r"\unites.dic") and "deprecated" not in name:
+                    self.assertEqual(dictionary(result.get(name)), dictionary(source.get(name)) |
+                                     {ships.LABEL: ships.NAME.encode("utf-16le")})
 
     def test_projectile_bodies_and_trails(self):
         old, db = self.src, self.db
@@ -157,7 +190,7 @@ class SquadArms(unittest.TestCase):
 
     def test_archives_and_runtime_tables(self):
         self.assertEqual(digest(OUT / NDF.name), self.meta["ndf_sha256"])
-        self.assertEqual(digest(OUT / LOC.name), digest(LOC))
+        self.assertNotEqual(digest(OUT / LOC.name), digest(LOC))
         self.assertFalse(self.meta["combat_tested"])
         for part in sections(self.db, self.meta):
             self.assertEqual((OUT / TABLE).read_text().count(part), 1)

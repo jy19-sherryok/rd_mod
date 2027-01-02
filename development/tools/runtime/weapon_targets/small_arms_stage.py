@@ -1,4 +1,4 @@
-"""Stage the RD0566 squad, Full Salvo and projectile revisions offline.
+"""Stage the integrated post-RD0566 gameplay and tactical plugin offline.
 
 From the repository root:
 python -B development/tools/runtime/weapon_targets/small_arms_stage.py --compile
@@ -15,7 +15,7 @@ import sys
 from tempfile import TemporaryDirectory
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from weapon_targets import ammo_tags, elite_fire, weapon_icons
+from weapon_targets import ammo_tags, elite_fire, ship_armament, ship_armament_icons, weapon_icons
 from weapon_targets.balance_overlay import (
     AircraftEditor, Edat, LOC, MEMBER, META, NDF, STAGE, briefings, digest, permissions, taipei, ub,
 )
@@ -108,9 +108,16 @@ def archives(out, archive, packed):
     if briefings.enabled(campaign.get(MEMBER)):
         gfx = briefings.register(gfx)
     write_checked(campaign, target / NDF.name, {MEMBER: gfx})
-    for src, folder in ((LOC, out), (CAMPAIGN / LOC.name, target)):
-        shutil.copyfile(src, folder / LOC.name)
-        assert digest(folder / LOC.name) == BASE[src]
+    units = Edat(LOC)
+    updates = {k: ship_armament.labels(units.get(k)) for k in units.entries
+               if k.endswith(r"\unites.dic") and "deprecated" not in k}
+    write_checked(units, out / LOC.name, updates)
+    local = Edat(CAMPAIGN / LOC.name)
+    updates = {}
+    taipei.add_labels(updates, Edat(out / LOC.name))
+    sc = r"pc\localisation\sc\localisation\unites.dic"
+    updates[sc] = ship_armament.labels(local.get(sc))
+    write_checked(local, target / LOC.name, updates)
     ub.check_unit_overlay(out / "campaign", out / NDF.name, out / LOC.name)
 
 
@@ -132,6 +139,7 @@ def stage(compile_plugin=False):
     after = deepcopy(before)
     packed = squad_arms.build(raw, after, weapon_icons.names(LOC.parent))
     packed = projectile_visuals.build(packed, after)
+    packed = ship_armament.build(packed, after)
     assert packed != raw
     OUT.mkdir(exist_ok=True)
     # Retry only within this stage. A rejected candidate never replaces the last
@@ -139,13 +147,15 @@ def stage(compile_plugin=False):
     with TemporaryDirectory(dir=OUT) as temp:
         out = Path(temp)
         archives(out, archive, packed)
+        ship_armament_icons.archives(out, after)
         after.update(ndf_sha256=digest(out / NDF.name), combat_tested=False)
-        after["components"].extend(["small-arms", "projectile-visuals"])
+        after["components"].extend(["small-arms", "projectile-visuals", "ship-armament"])
         (out / META.name).write_text(json.dumps(after, indent=2), encoding="utf-8")
         check = json.loads((out / META.name).read_bytes())
         assert check == after
         revised = AircraftEditor(Edat(out / NDF.name).get(MEMBER)).db
         projectile_visuals.verify(revised, check)
+        ship_armament.verify(revised, check)
         headers(out, files, original, revised, before, check)
         if compile_plugin:
             # combat-update selects the compiler's staged-header mode. All generated
