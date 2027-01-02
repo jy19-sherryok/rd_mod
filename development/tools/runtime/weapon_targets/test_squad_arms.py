@@ -8,7 +8,7 @@ import unittest
 from small_arms_stage import (
     AircraftEditor, Edat, LOC, MEMBER, META, NDF, OUT, TABLE, digest, elite_fire, sections, sources, ub,
 )
-from weapon_targets import loiter_trails, phalanx, projectile_visuals, ship_armament as ships, squad_arms as sa
+from weapon_targets import ciws, loiter_trails, phalanx, projectile_visuals, ship_armament as ships, squad_arms as sa
 from weapon_targets.balance_overlay import dictionary
 from weapon_targets.naval_salvos import game
 
@@ -104,6 +104,12 @@ class SquadArms(unittest.TestCase):
         fleet = ship_guns | {ships.WM, ships.ART, *ships.CIWS}
         for wm, _, _, _, art, _ in phalanx.HULLS.values():
             fleet.update((wm, art))
+        for uid, hull, wm, art in ciws.ships(old):
+            if hull in ciws.PROFILES:
+                fleet.add(uid if art in ciws.RETAIL_ART else art)
+        fleet.update(ciws.ciws_ram.HULLS)
+        fleet.update({169193, 169196, 169199, 169594, 169597, 172351, 172361, 172374,
+                      172381, 172389, 172406, 172417, 172434, 172438, 172510, 172515, 172521})
         self.assertTrue(fleet <= changed)
         changed -= fleet
         self.assertEqual(Counter(db.cls(i) for i in changed),
@@ -111,10 +117,12 @@ class SquadArms(unittest.TestCase):
                           "TWeaponManagerModuleDescriptor": 30, "TDepictionDescriptor": 1,
                           "TDepictionTemplate": 4, "TApparenceModelModuleDescriptor": 2})
         self.assertEqual(Counter(db.cls(i) for i in range(len(old.o), len(db.o))),
-                         {"TModernWarfareHitRollRule": 140, "TAmmunition": 49, "TMountedWeaponDescriptor": 52,
-                          "TActionDescriptorLaunchEffetOnSousMobile": 2, "TSequencingActionHappening": 2,
-                          "TTurretTwoAxisDescriptor": 4, "TCosmeticTurretOperatorDesc": 1, "TUIResourceTexture": 5,
-                          "TFiringHappening": 1, "TCompositeHappening": 1})
+                         {"TModernWarfareHitRollRule": 140, "TAmmunition": 49, "TMountedWeaponDescriptor": 71,
+                          "TActionDescriptorLaunchEffetOnSousMobile": 23, "TSequencingActionHappening": 2,
+                          "TTurretTwoAxisDescriptor": 22, "TCosmeticTurretOperatorDesc": 3, "TUIResourceTexture": 5,
+                          "TFiringHappening": 22, "TCompositeHappening": 22, "TTurretSkeletonModuleDescriptor": 3,
+                          "TApparenceModelModuleDescriptor": 2, "TTimelyReceiverFactoryCarrier": 2,
+                          "TDepictionTemplate": 2})
         tags = {r["id"]: r["kind"] for r in self.live["ammo_tags"]["ammo"]}
         original = set(self.live["modern_guns"]["ammo"])
         affected = {a for a in original if tags[a] != "RPG"} - set(self.report["mg"]["heavy"])
@@ -167,6 +175,7 @@ class SquadArms(unittest.TestCase):
             for bank in banks:
                 key = fx.SKELETONS.replace("_all", "_" + bank)
                 files, block = phalanx.apron.skeleton_index(out.get(key))
+                ciws.verify_bank(out.get(key), self.meta["ship_armament"]["ciws"], bank)
                 for path, addition in sockets.items():
                     phalanx.apron.append_roots(block(files[path]), addition, verify=True)
             # All regional skeletons share mesh_all.spk. Preserve the whole
@@ -175,6 +184,62 @@ class SquadArms(unittest.TestCase):
             self.assertEqual(src.entries.keys(), out.entries.keys())
             self.assertIn(fx.SKELETONS.replace("skeleton", "mesh"), src.entries)
             self.assertEqual({k for k in src.entries if src.get(k) != out.get(k)}, touched)
+
+    def test_close_in_channels(self):
+        old, db = self.src, self.db
+        rows = ciws.audit(db, self.meta)
+        self.assertEqual(Counter(r["kind"] for r in rows), {"gun": 88, "launcher": 4})
+        def mounts(source, wm):
+            for tr in source.read(wm)["TurretDescriptorList"]:
+                turret = source.read(tr["ref"])
+                for mr in turret["MountedWeaponDescriptorList"]:
+                    yield turret, source.read(mr["ref"])
+        def without(row, fields):
+            return {k: v for k, v in row.items() if k not in fields}
+        # Compare even the guns and missiles sharing one physical turret.
+        # The only new stock on these cards is the existing 056A HHQ-10 fix.
+        for uid, hull, wm, art in ciws.ships(old):
+            if hull not in ciws.PROFILES:
+                continue
+            with self.subTest(uid=uid):
+                mods = dict(db.read(uid)["Modules"])
+                expected = dict(old.read(uid)["Modules"])
+                if uid in ciws.ciws_ram.HULLS:
+                    expected["TurretSkeleton"] = mods["TurretSkeleton"]
+                if art in ciws.RETAIL_ART:
+                    self.assertGreaterEqual(mods["ApparenceModel"]["ref"], len(old.o))
+                    expected["ApparenceModel"] = mods["ApparenceModel"]
+                self.assertEqual(db.read(uid), dict(old.read(uid), Modules=[[k, v] for k, v in expected.items()]))
+                orig, new = old.read(wm), db.read(wm)
+                if uid == ships.CORVETTE:
+                    orig = dict(orig, Salves=new["Salves"])
+                self.assertEqual(new, dict(orig, TurretDescriptorList=new["TurretDescriptorList"]))
+                before, after = list(mounts(old, wm)), list(mounts(db, wm))
+                if uid == ships.CORVETTE:
+                    before, after = before[:-1], after[:-2]
+                for (ot, om), (nt, nm) in zip(before, after, strict=True):
+                    allowed = {"MountedWeaponDescriptorList", *ciws.track(1)}
+                    self.assertEqual(without(ot, allowed), without(nt, allowed))
+                    allowed = {"EffectTag", "TirContinu"}
+                    if uid == ships.CORVETTE and om["Ammunition"]["ref"] == 172333:
+                        allowed.add("SalvoStockIndex_ForInterface")
+                    self.assertEqual(without(om, allowed), without(nm, allowed))
+        for i in (20262, 20270, 55306, 55390, 30638, 30598, 59045, 74154, 74314, 74378):
+            self.assertEqual(db.o[i], old.o[i])
+        cb = next(art for uid, _, _, art in ciws.ships(db) if uid == 152706)
+        ops = [db.read(r["ref"]) for r in db.read(cb)["Operators"]]
+        self.assertEqual({op["ZAxisPhysicalPropertyName"]: op["ZAxisNode"] for op in ops if "ZAxisNode" in op},
+                         {"tourelle1": "Tourelle_02", "tourelle2": "Tourelle_05"})
+
+    def test_close_in_regressions_rejected(self):
+        # Reintroduce one shared 056A trigger, the Yema target mix-up,
+        # Burke's sound-only event or a stale Perry launcher, one at a time.
+        for oid in (172337, 170324, 151746, 151871):
+            with self.subTest(oid=oid), self.assertRaises(AssertionError):
+                bad = copy(self.db)
+                bad.o = list(self.db.o)
+                bad.o[oid] = self.src.o[oid]
+                ciws.audit(bad, self.meta)
 
     def test_fleet(self):
         old, db = self.src, self.db
@@ -188,8 +253,9 @@ class SquadArms(unittest.TestCase):
         for i in (89777, 89751):
             self.assertEqual(old.o[i], db.o[i])
             self.assertEqual(db.read(i)["NbrProjectilesSimultanes"], 2)
-        for i in ships.CIWS:
-            self.assertEqual(db.read(i), dict(old.read(i), SalvoStockIndex_ForInterface=-1))
+        for n, i in enumerate(ships.CIWS, 4):
+            self.assertEqual(db.read(i), dict(old.read(i), SalvoStockIndex_ForInterface=-1,
+                                               EffectTag=f"weapon_effet_tag{n}"))
         for i in (172333, 215969, 215972, 172378, 172317, 215982, 215979, 215981, 89764):
             self.assertEqual(old.o[i], db.o[i])
         for loc, revised in ((LOC, OUT / LOC.name),

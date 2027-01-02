@@ -3,7 +3,7 @@ import math
 import struct
 
 from awacs.build_data import body
-from weapon_targets import amphibious_fx as fx, apron, fleet, naval_salvos
+from weapon_targets import amphibious_fx as fx, apron, ciws, fleet, naval_salvos
 from weapon_targets.balance_overlay import Edat, META, STAGE, digest
 from weapon_targets.c625 import appearance
 from weapon_targets.kinmen_repair import write_checked
@@ -95,7 +95,7 @@ def verify(db, report):
 
 
 def sockets(archive):
-    """Match the aft deck housing in model_probe/strait_shapes.py across LODs."""
+    """Match the unobstructed housing in model_probe/strait_shapes.py across LODs."""
     files, block = apron.skeleton_index(archive.get(fx.SKELETONS))
     boxes = apron.mesh_bounds(archive.get(fx.SKELETONS.replace("skeleton", "mesh")))
     result = {}
@@ -110,12 +110,15 @@ def sockets(archive):
         scale = markers["axe_tourelle_01"][0] / (.332 * length)
         # A static effect origin just above the housing. No geometry, skin
         # weights, moving axes or existing marker indices are replaced.
-        x = -.219 * length * scale
-        z = (.043 * length + 1.64 * min(.21 * beam, 3.35) + 3.50) * scale
+        # On Kee Lung the second stack overlaps the aft housing. Use the
+        # exposed forward pedestal above the two-storey bridge instead.
+        offset, height = (.168, 2.86) if design == "KIDD" else (-.219, 1.64)
+        x = offset * length * scale
+        z = (.043 * length + height * min(.21 * beam, 3.35) + 3.50) * scale
         for p in paths:
             box = boxes[p]
             assert math.isclose(box[3] - box[0], length * scale, rel_tol=.005)
-            assert box[0] < x < 0 and 0 < z < box[5]
+            assert box[0] < x < box[3] and 0 < z < box[5]
             result[p] = {PORT.lower().encode(): fx.point(x, 0, z)}
     return result
 
@@ -123,7 +126,12 @@ def sockets(archive):
 def archives(out, report):
     if not __debug__ or not out.resolve().is_relative_to(STAGE.resolve()):
         raise ValueError("Build Phalanx effects only inside the candidate stage")
-    additions = sockets(Edat(META.parent / fx.BANK))
+    archive = Edat(META.parent / fx.BANK)
+    additions = sockets(archive)
+    more = ciws.ports.additions(archive)
+    assert additions.keys().isdisjoint(more)
+    additions.update(more)
+    checked = {}
     for rel, banks in fx.BANKS.items():
         resource = report["c625"]["resources"][rel]
         assert digest(META.parent / rel) == resource["sha256"]
@@ -133,10 +141,16 @@ def archives(out, report):
             key = fx.SKELETONS.replace("_all", "_" + bank)
             spk = source.get(key)
             files, _ = apron.skeleton_index(spk)
-            assert additions.keys() <= files.keys()
-            updates[key] = fx.update_bank(spk, additions)
+            missing = additions.keys() - files.keys()
+            assert len(missing) == (3 if bank in ("common", "us") else 0)
+            assert all(ciws.ports.design(p) == "lcu_1610" for p in missing)
+            revised = ciws.ports.hhq10(fx.update_bank(spk, additions))
+            updates[key] = ciws.ciws_ram.update_bank(revised)
+            positions = ciws.verify_bank(updates[key], report["ship_armament"]["ciws"], bank)
+            for k, v in positions.items():
+                assert math.dist(checked.setdefault(k, v), v) < .002
         target = out / rel
         target.parent.mkdir(parents=True, exist_ok=True)
         write_checked(source, target, updates)
         resource["sha256"] = digest(target)
-    print("PASS Phalanx effects on two hulls, four skeleton banks, three LODs")
+    print("PASS 43 ship cards, 88 gun channels, four point-defence launchers, four banks, three LODs")

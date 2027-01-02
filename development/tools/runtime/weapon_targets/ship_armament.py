@@ -5,7 +5,7 @@ import struct
 
 from airborne_ew.build_data import token
 from awacs.build_data import body
-from weapon_targets import fleet, gun_balance, naval_salvos as naval, phalanx, ship_armament_icons as icons
+from weapon_targets import ciws, fleet, gun_balance, naval_salvos as naval, phalanx, ship_armament_icons as icons
 from weapon_targets.aps import APSEditor
 from weapon_targets.balance_overlay import dictionary, extend_dictionary
 from weapon_targets.c625 import appearance
@@ -112,6 +112,7 @@ def _add_rack(e, report, textures):
 def verify(db, report):
     plan = report["ship_armament"]
     phalanx.verify(db, report)
+    assert ciws.audit(db, report) == plan["ciws"]
     icons.verify(db, plan["textures"])
     for i, name, calibre in _guns(db, report):
         a = db.read(i)
@@ -165,7 +166,9 @@ def build(packed, report):
         e.patch(i, NbrProjectilesSimultanes=1, Caliber=calibre, InterfaceWeaponTexture=e.ref(textures[name]))
     report["ship_armament"] = _add_rack(e, report, textures)
     phalanx.apply(e)
+    ciws.apply(e)
     result, db = e.finish()
+    report["ship_armament"]["ciws"] = ciws.audit(db, report)
     verify(db, report)
     print("PASS seven single-barrel batteries, 056A HHQ-10, CIWS and smoke, 054A/B SAM stocks, three Phalanx mounts")
     return result
