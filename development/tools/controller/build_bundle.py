@@ -14,10 +14,10 @@ ROOT=Path(__file__).resolve().parents[3]
 GAME=Path('D:/SteamLibrary/steamapps/common/Wargame Red Dragon')
 WORK=ROOT/'development/build/friend-package'
 # Defaults for the next local build. Never write into the published baseline.
-VERSION='0.56.7-integrated-test'
-PACKAGE=WORK/'RD0567'
-BASE_PACKAGE=WORK/'RD0566'
-BASE_VERSION='0.56.6-integrated-test'
+VERSION='0.56.8-integrated-test'
+PACKAGE=WORK/'RD0568'
+BASE_PACKAGE=WORK/'RD0567'
+BASE_VERSION='0.56.7-integrated-test'
 UPGRADE_BASELINE=BASE_PACKAGE/'release/bundle.xml'
 RELEASE=PACKAGE/'release'
 PROFILE=ROOT/'controller-data/installs/870c605eb220e9160cd187b9/model-loader.xml'
@@ -63,9 +63,9 @@ def verify_deployment(state,profile):
             assert digest(path)==expected,path
 
 def upgrade_baseline():
-    assert digest(UPGRADE_BASELINE)=='ef27d6887bc0fd6cc7a644a9e0651b21c257e115bad6462dfb79f3e76fc113c8'
+    assert digest(UPGRADE_BASELINE)=='027af8bdda522a86314a36b585baac5ffb3d43602d8dc22d332086680ceec2b3'
     inventory=BASE_PACKAGE/'files.sha256.json'
-    assert digest(inventory)=='c613fe4761f0a432a5846fb280b79b371e6e2109ab6da0f4651b8bce9cddfd86'
+    assert digest(inventory)=='acc95dc738764bd1429abf4f558be66ee594eaaca21a02fe23e31ea41a98ea24'
     records=json.loads(inventory.read_bytes())
     assert digest(BASE_PACKAGE/'Update-RD.ps1')==records['Update-RD.ps1']
     assert digest(UPGRADE_BASELINE)==records['release/bundle.xml']
@@ -272,7 +272,7 @@ def main():
     assert args.name and Path(args.name).name==args.name and '/' not in args.name and '\\' not in args.name
     VERSION=args.version;PACKAGE=WORK/args.name;RELEASE=PACKAGE/'release'
     if PACKAGE.resolve()==BASE_PACKAGE.resolve() or VERSION==BASE_VERSION:
-        parser.error('RD0566 is the published upgrade baseline. Use a new --name and --version.')
+        parser.error('RD0567 is the published upgrade baseline. Use a new --name and --version.')
     upgrade_baseline()
     RELEASE.mkdir(parents=True,exist_ok=True);(RELEASE/'payload').mkdir(exist_ok=True)
     assert (GAME/'mods/load_order.txt').read_text().splitlines()==['ztz85iia_model_probe','unfinished_business'],'Expected the verified integration and campaign'

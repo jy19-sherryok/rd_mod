@@ -1,6 +1,6 @@
-# RD0566 之后的步兵轻武器整理
+# RD0567 步兵轻武器整理
 
-**本地候选已完成离线构建，当前游戏安装仍为 RD0566。** [原始核对](SMALL_ARMS_0566.md)记录调整前的状态。[数值配方](../mod/squad_arms.json)与[主枪处理](../tools/runtime/weapon_targets/squad_arms.py)、[机枪处理](../tools/runtime/weapon_targets/modern_mg.py)在 RD0566 上应用一次。新主包、战役单位表、拦截权限和运行插件配套使用。
+**已随 RD0567 发布。本页核对表中的“实装”指 RD0566，“候选”指 RD0567 的离线构建。** [原始核对](SMALL_ARMS_0566.md)记录调整前的状态。[数值配方](../mod/squad_arms.json)与[主枪处理](../tools/runtime/weapon_targets/squad_arms.py)、[机枪处理](../tools/runtime/weapon_targets/modern_mg.py)在 RD0566 上应用一次。新主包、战役单位表、拦截权限和运行插件配套使用。
 
 ## 三类主枪在不同距离的表现
 
@@ -28,7 +28,7 @@
 
 ## 利剑 ’20 与支援火力
 
-| 字段 | RD0566 | 本地候选 |
+| 字段 | RD0566 | RD0567 |
 |---|---:|---:|
 | QCQ-171 瞄准 | 1 秒 | 0.2 秒 |
 | 常规静止 / 移动 | 47 / 47% | 47 / 47% |

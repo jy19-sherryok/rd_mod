@@ -28,7 +28,8 @@
     "0.56.3-integrated-test",
     "0.56.4-integrated-test",
     "0.56.5-integrated-test",
-    "0.56.6-integrated-test"
+    "0.56.6-integrated-test",
+    "0.56.7-integrated-test"
   ],
   "originals": [
     {
@@ -169,6 +170,10 @@
     },
     {
       "path": "mods/unfinished_business/131547/NDF_Win.dat",
+      "sha256": "842dd4c27b1513b82d6a390a33347326399cc2b2dc943c84aa6a18987480f1f1"
+    },
+    {
+      "path": "mods/unfinished_business/131547/NDF_Win.dat",
       "sha256": "8707e86e944bf4a1323347edbb358b523a306dd71e5c2773cd6ba0c2c4b2faf0"
     },
     {
@@ -233,6 +238,10 @@
     },
     {
       "path": "mods/unfinished_business/131547/ZZ_4.dat",
+      "sha256": "1c95f908ab98f932811e593ada6cbd5bd091d4764c5ec3fee5c73a4e3ca5f445"
+    },
+    {
+      "path": "mods/unfinished_business/131547/ZZ_4.dat",
       "sha256": "283ca62746a94651fdcaafa18824a7f71ac2c9071a4e9f7956103c2c6f56cc3d"
     },
     {
@@ -262,6 +271,10 @@
     {
       "path": "mods/unfinished_business/131547/ZZ_Win.dat",
       "sha256": "3145e83f156a9fd1ff25e5cd8b3f96165b16584b17e77e3b8c5f5f38b360b28c"
+    },
+    {
+      "path": "mods/unfinished_business/131547/ZZ_Win.dat",
+      "sha256": "32f15f73497b7d817b41ac906962d984484a4bab569f27b32a8f4f2ab7d7b400"
     },
     {
       "path": "mods/unfinished_business/131547/ZZ_Win.dat",
@@ -429,6 +442,10 @@
     },
     {
       "path": "mods/ztz85iia_model_probe/116084/130278/ZZ_1.dat",
+      "sha256": "75f80bebaf492d9151604f392a08ed26a7812a101686ac75934d8d14ff92250a"
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/116084/130278/ZZ_1.dat",
       "sha256": "98cee3b09a6607b51f5c5ee18cccc1cec967e578d8af6a17917e6e9f08e15ec2"
     },
     {
@@ -476,8 +493,16 @@
       "sha256": "bf1cfd6bf60a5ee0f8d2e3dfecdc4413ecc894b3eeee1eccf1c9fc0cfab76691"
     },
     {
+      "path": "mods/ztz85iia_model_probe/116084/130278/ZZ_4.dat",
+      "sha256": "f4ba8319f195b3c113a7c4f48f57083ef869d31dd3e76278f9a16feb0ada230d"
+    },
+    {
       "path": "mods/ztz85iia_model_probe/116084/130278/ZZ_Win.dat",
       "sha256": "3efc75212b6b374f5aefd520d4f027dc716182d3b1954247717a9444a75ff2ee"
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/130278/131544/ZZ_1.dat",
+      "sha256": "1c799923bd3de0b054b6b21bf34ebd770247483946bfab243e469722b9e1d1fd"
     },
     {
       "path": "mods/ztz85iia_model_probe/130278/131544/ZZ_1.dat",
@@ -565,6 +590,10 @@
     },
     {
       "path": "mods/ztz85iia_model_probe/130278/131544/ZZ_Win.dat",
+      "sha256": "6ffea57311b72691529afbc9f2d6532c9e0855b474c0cac222154b5818be260d"
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/130278/131544/ZZ_Win.dat",
       "sha256": "a89394d58a40912b0defc79679c900c16187294b330a08636be802a2d15726fc"
     },
     {
@@ -574,6 +603,10 @@
     {
       "path": "mods/ztz85iia_model_probe/131544/NDF_Win.dat",
       "sha256": "07ad9ffffeadc9e1851bffe9eb018f085eabf9c3ba1abae18dc4d369b9a11343"
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/131544/NDF_Win.dat",
+      "sha256": "148acf26905a843dc69f0910a8e732b55b8d1e66c2a7f8600bde966a7024f752"
     },
     {
       "path": "mods/ztz85iia_model_probe/131544/NDF_Win.dat",
@@ -689,6 +722,10 @@
     },
     {
       "path": "mods/ztz85iia_model_probe/smoke_capture.wrgp.dll",
+      "sha256": "9002807453b32e9152cbd8d6261931e0101ec058db580cbff07038ed4e929661"
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/smoke_capture.wrgp.dll",
       "sha256": "bbf5fea375ebc751d4f81792e93c14f922eaa436e1c26a4223d63f9353c2e5ff"
     },
     {
@@ -758,6 +795,10 @@
     {
       "path": "mods/ztz85iia_model_probe/weapon_targets.json",
       "sha256": "06d3cd420ae7971df7ce157de658538f95f82af5623dae08d31ba44c98784762"
+    },
+    {
+      "path": "mods/ztz85iia_model_probe/weapon_targets.json",
+      "sha256": "3bfb924a0982f2862fc1285f146918dcc1d568876b8d9bde252e280ec55e69ea"
     },
     {
       "path": "mods/ztz85iia_model_probe/weapon_targets.json",
