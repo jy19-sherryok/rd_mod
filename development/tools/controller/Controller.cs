@@ -81,25 +81,36 @@ internal static class App {
     }
     static bool UpdateRestore(string action) {
         int pid;
-        if(action!="--restore" || !int.TryParse(Environment.GetEnvironmentVariable("RD_UPDATE_PID"),out pid))return false;
+        if((action!="--restore" && action!="--update-restore") ||
+           !int.TryParse(Environment.GetEnvironmentVariable("RD_UPDATE_PID"),out pid))return false;
         using(var parent=Process.GetProcessById(pid))
         using(var current=Process.GetCurrentProcess())
             return parent.Id!=current.Id && parent.SessionId==current.SessionId &&
                 String.Equals(parent.MainModule.FileName,current.MainModule.FileName,StringComparison.OrdinalIgnoreCase);
     }
+    static readonly string[] Actions={"--status","--runtime-status","--enable","--restore","--prepare","--diagnose",
+        "--update-check","--update-restore"};
+    // WinExe children launched without a console can have an arbitrary OEM
+    // code page. Write the updater protocol directly to the redirected pipes.
+    static void UpdateLine(Stream stream,string text) {
+        byte[] bytes=Encoding.UTF8.GetBytes(text+Environment.NewLine);
+        stream.Write(bytes,0,bytes.Length);
+        stream.Flush();
+    }
     [STAThread]
     static int Main(string[] args) {
-        bool cli = args.Any(a=>new[]{"--status","--runtime-status","--enable","--restore","--prepare","--diagnose"}.Contains(a));
+        bool cli=args.Any(a=>Actions.Contains(a));
+        bool updating=args.Any(a=>a=="--update-check" || a=="--update-restore");
         System.Threading.Mutex instance=null;
         try {
             string game=null, store=DefaultState, action=null;
             for (int i=0;i<args.Length;i++) {
                 if (args[i]=="--game" && i+1<args.Length) game=args[++i];
                 else if (args[i]=="--state" && i+1<args.Length) store=Path.GetFullPath(args[++i]);
-                else if (action==null && new[]{"--status","--runtime-status","--enable","--restore","--prepare","--diagnose"}.Contains(args[i])) action=args[i];
+                else if (action==null && Actions.Contains(args[i])) action=args[i];
                 else throw new ArgumentException("参数无效：" + args[i]);
             }
-            if(action==null || action=="--enable" || action=="--prepare" || action=="--restore") {
+            if(action==null || action=="--enable" || action=="--prepare" || action=="--restore" || action=="--update-restore") {
                 bool created, idle;
                 instance=new System.Threading.Mutex(false,InstanceName,out created);
                 using(var update=new System.Threading.Mutex(false,UpdatingName,out idle)) {
@@ -113,6 +124,11 @@ internal static class App {
             if (cli) {
                 if (game==null) throw new IOException("未找到游戏，请使用 --game 指定目录。");
                 var engine=new Controller(game,store);
+                if(updating) {
+                    string mode=action=="--update-check"?engine.UpdateCheck():engine.UpdateRestore();
+                    UpdateLine(Console.OpenStandardOutput(),mode);
+                    return 0;
+                }
                 string result=action=="--diagnose"?engine.Diagnose():action=="--prepare"?engine.Prepare():action=="--runtime-status"?engine.RuntimeStatus():action=="--status"?engine.Status():engine.Switch(action=="--enable");
                 Console.WriteLine(result); return 0;
             }
@@ -120,7 +136,8 @@ internal static class App {
             Application.SetCompatibleTextRenderingDefault(false);
             Application.Run(new PanelWindow(game,store)); return 0;
         } catch (Exception e) {
-            if (cli) Console.Error.WriteLine(e.Message);
+            if (updating) UpdateLine(Console.OpenStandardError(),Controller.Redact(e.Message));
+            else if (cli) Console.Error.WriteLine(e.Message);
             else MessageBox.Show(e.Message,"红龙 Mod 控制器",MessageBoxButtons.OK,MessageBoxIcon.Error);
             return 1;
         } finally {
@@ -282,12 +299,16 @@ internal sealed class PanelWindow : Form {
             var info=new ProcessStartInfo(Path.Combine(Environment.SystemDirectory,@"WindowsPowerShell\v1.0\powershell.exe"),
                 "-NoProfile -NonInteractive -STA -ExecutionPolicy Bypass -File \""+Path.Combine(root,"Update-RD.ps1")+"\"") {
                 WorkingDirectory=root,UseShellExecute=false,RedirectStandardOutput=true,
-                StandardOutputEncoding=Encoding.UTF8,CreateNoWindow=true
+                RedirectStandardError=true,StandardOutputEncoding=Encoding.UTF8,
+                StandardErrorEncoding=Encoding.UTF8,CreateNoWindow=true
             };
             info.EnvironmentVariables["RD_UPDATE_PID"]=Process.GetCurrentProcess().Id.ToString();
             info.EnvironmentVariables["RD_UPDATE_GAME"]=game;
             info.EnvironmentVariables["RD_UPDATE_STATE"]=Path.GetFullPath(store);
             using(var proc=Process.Start(info)) {
+                var errors=new StringBuilder();
+                proc.ErrorDataReceived+=(sender,args)=> {if(args.Data!=null)errors.AppendLine(args.Data);};
+                proc.BeginErrorReadLine();
                 string line;
                 while((line=proc.StandardOutput.ReadLine())!=null) {
                     if(line=="RD_READY") {e.Result=true;return;}
@@ -295,7 +316,11 @@ internal sealed class PanelWindow : Form {
                     BeginInvoke((Action)(()=>UpdateLine(message)));
                 }
                 proc.WaitForExit();
-                if(proc.ExitCode!=0)throw new IOException("更新未完成，请检查网络和更新提示。");
+                if(proc.ExitCode!=0) {
+                    string detail=Controller.Redact(errors.ToString().Trim());
+                    throw new IOException(detail.Length!=0 ? detail :
+                        "更新脚本提前退出（退出码 "+proc.ExitCode+"），未返回错误详情。请检查 controller-data 下的更新记录。");
+                }
             }
         };
         worker.RunWorkerCompleted+=(s,e)=> {
@@ -569,15 +594,25 @@ internal sealed class Controller {
         }
         return corrupt>0?"原版备份损坏："+corrupt+" 项（已阻止使用）":missing>0?"待修复原版备份："+missing+" 项；切换前会尝试从已验证来源恢复。":"原版备份已就绪："+targets.Count+" 项，SHA-256 已核对。";
     }
+    internal static string Redact(string message) {
+        string profile=Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        if(!String.IsNullOrWhiteSpace(profile))
+            message=Regex.Replace(message,Regex.Escape(profile)+@"(?=[\\/]|$)","%USERPROFILE%",RegexOptions.IgnoreCase);
+        message=Regex.Replace(message,@"(?i)([\\/]Users[\\/])[^\\/\r\n]+","$1[user]");
+        return Regex.Replace(message,@"(?i)((?:userdata|RDMod-Profiles)[\\/])\d+","$1[account]");
+    }
     internal string Diagnose() {
-        return new XElement("controllerDiagnostics",new XAttribute("utc",DateTime.UtcNow.ToString("o")),
+        var report=new XElement("controllerDiagnostics",new XAttribute("utc",DateTime.UtcNow.ToString("o")),
+            new XElement("version",Version),
             new XElement("executable",System.Reflection.Assembly.GetExecutingAssembly().Location),
             new XElement("executableSha256",Hash(System.Reflection.Assembly.GetExecutingAssembly().Location)),
             new XElement("workingDirectory",Environment.CurrentDirectory),
             new XElement("localApplicationData",Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)),
             new XElement("environmentLocalAppData",Environment.GetEnvironmentVariable("LOCALAPPDATA")??""),
             new XElement("defaultState",App.DefaultState),new XElement("effectiveState",State),new XElement("game",Game),
-            new XElement("manifest",manifest),new XElement("status",Status()),new XElement("backups",BackupStatus())).ToString();
+            new XElement("manifest",manifest),new XElement("status",Status()),new XElement("backups",BackupStatus()));
+        foreach(var item in report.Elements())item.Value=Redact(item.Value);
+        return report.ToString();
     }
     internal string Prepare() {
         if(Hash(manifest)!=id) throw new InvalidDataException("发布清单已经更新，请重试。");
@@ -717,6 +752,9 @@ internal sealed class Controller {
     // Recover only exact identities shipped in our compatibility catalog. All
     // live resources and reverse patches are checked before parking the hook.
     void ValidateManagedResources() {
+        string mods=Path.Combine(Game,"mods");
+        if(File.Exists(mods) || (Directory.Exists(mods) && (File.GetAttributes(mods)&FileAttributes.ReparsePoint)!=0))
+            throw new InvalidDataException("Mod 根目录为文件或链接，未清理或注入。");
         var known=new HashSet<string>(recovery.Elements("file").Select(e=>Attr(e,"path")),StringComparer.OrdinalIgnoreCase);
         var roots=known.Where(p=>p.StartsWith("mods/",StringComparison.OrdinalIgnoreCase) && p.Split('/').Length>2)
             .Select(p=>String.Join("/",p.Split('/').Take(2))).Distinct(StringComparer.OrdinalIgnoreCase);
@@ -739,24 +777,39 @@ internal sealed class Controller {
             }
         }
     }
-    void PrepareRecovery() {
+    Dictionary<string,string> InspectResources() {
         Verify(Path.Combine(Game,"WarGame3.exe"),Digest(recovery,"executable"));
-        foreach(XElement e in XElement.Load(Path.Combine(Release,"bundle.xml")).Elements("file"))
-            Verify(Child(Release,Attr(e,"payload")),Digest(e,"payloadHash"));
-        string[] current=Scan();
-        if(Mode(current)=="unknown")throw new InvalidDataException("存在未知游戏数据，未清理或覆盖。");
         ValidateManagedResources();
         var liveFiles=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
         foreach(var group in recovery.Elements("file").GroupBy(e=>Attr(e,"path"),StringComparer.OrdinalIgnoreCase)) {
             string rel=group.Key, live=Child(Game,rel);
+            if(Directory.Exists(live) || (File.Exists(live) && (File.GetAttributes(live)&FileAttributes.ReparsePoint)!=0))
+                throw new InvalidDataException("资源文件路径指向目录或链接："+rel);
             if(!File.Exists(live))continue;
             string hash=Hash(live);
             if(!group.Any(e=>Digest(e,"sha256")==hash))throw new InvalidDataException("目标已有未登记文件，未清理或覆盖："+rel);
             liveFiles.Add(rel,hash);
         }
-        string system=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),Environment.Is64BitOperatingSystem?"SysWOW64":"System32","version.dll");
-        string systemHash=Hash(system), real=Path.Combine(Game,"version_real.dll");
-        if(File.Exists(real))Verify(real,systemHash);
+        string real=Path.Combine(Game,"version_real.dll");
+        if(Directory.Exists(real))throw new InvalidDataException("version_real.dll 路径指向目录。");
+        if(File.Exists(real)) {
+            if((File.GetAttributes(real)&FileAttributes.ReparsePoint)!=0)
+                throw new InvalidDataException("version_real.dll 路径指向链接。");
+            Verify(real,Hash(SystemVersion()));
+        }
+        return liveFiles;
+    }
+    static string SystemVersion() {
+        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),
+            Environment.Is64BitOperatingSystem?"SysWOW64":"System32","version.dll");
+    }
+    void PrepareRecovery() {
+        foreach(XElement e in XElement.Load(Path.Combine(Release,"bundle.xml")).Elements("file"))
+            Verify(Child(Release,Attr(e,"payload")),Digest(e,"payloadHash"));
+        string[] current=Scan();
+        if(Mode(current)=="unknown")throw new InvalidDataException("存在未知游戏数据，未清理或覆盖。");
+        var liveFiles=InspectResources();
+        string system=SystemVersion(), systemHash=Hash(system);
         // Rebuild originals into the private cache; never back up a modified
         // archive under an original identity, even when old state was deleted.
         for(int i=0;i<targets.Count;i++)EnsureTarget(targets[i],current[i],false);
@@ -970,13 +1023,58 @@ internal sealed class Controller {
         if(Directory.Exists(path))throw new IOException("档案路径是目录。");
         return File.Exists(path)?ProfileHash(path):EmptySlot;
     }
-    internal static string SwitchProfile(string live,string root,string current,string wanted,Func<string> changeGame) {
+    // Never take the legacy "both slots are Mod" migration path during an
+    // update. A game save may have legitimately changed the active slot, but
+    // a missing live file or a cloud swap with the other slot is ambiguous.
+    static string InspectSlots(string live,string root,string current) {
+        string path=Path.Combine(root,"profiles.xml"), objects=Path.Combine(root,"objects");
+        NoProfileLinks(path); NoProfileLinks(objects);
+        string observed=Observed(live);
+        if(Directory.Exists(path) || File.Exists(objects) || File.Exists(root))
+            throw new IOException("档案记录路径异常，已停止更新。");
+        if(!File.Exists(path)) {
+            if(Directory.Exists(objects) && Directory.EnumerateFileSystemEntries(objects).Any())
+                throw new InvalidDataException("已有档案备份但缺少 profiles.xml，请先核对档案记录。");
+            return observed;
+        }
+        XElement slots=XElement.Load(path);
+        if(slots.Attribute("pending")!=null)
+            throw new InvalidDataException("上次档案切换尚未完成，请先用原控制器完成切换。");
+        if(slots.Name!="profiles" || Attr(slots,"active")!=current)
+            throw new InvalidDataException("档案槽位与当前游戏状态冲突，请先核对两套档案。");
+        string active=Digest(slots,current), other=Digest(slots,current=="mod"?"vanilla":"mod");
+        foreach(string hash in new[]{active,other})
+            if(hash!=EmptySlot && ProfileHash(Path.Combine(objects,hash))!=hash)
+                throw new InvalidDataException("档案备份校验失败，已停止更新。");
+        if((active==other && active!=EmptySlot) ||
+           (observed!=active && (observed==EmptySlot || observed==other)))
+            throw new InvalidDataException("档案与上次切换记录冲突，请检查 Steam 云同步后重试。");
+        return observed;
+    }
+    internal static void CheckUpdateProfile(string live,string root,string current,bool backup) {
+        string gate=Path.Combine(root,"profile.lock");
+        NoProfileLinks(gate);
+        if(Directory.Exists(gate))throw new IOException("档案锁路径异常。");
+        using(var locked=File.Exists(gate)?new FileStream(gate,FileMode.Open,FileAccess.Read,FileShare.None):null) {
+            string observed=InspectSlots(live,root,current);
+            if(backup && observed!=EmptySlot) {
+                // Keep this copy independent of the switch ledger. In
+                // particular, do not create profiles.xml on the first update.
+                string target=Path.Combine(root,"history","profiles",observed);
+                NoProfileLinks(target);
+                SaveCopy(live,target,observed);
+                if(Observed(live)!=observed)throw new IOException("档案在更新备份时发生变化。");
+            }
+        }
+    }
+    internal static string SwitchProfile(string live,string root,string current,string wanted,Func<string> changeGame,
+                                         Func<bool> gameRolledBack=null) {
         string path=Path.Combine(root,"profiles.xml"), objects=Path.Combine(root,"objects");
         string gate=Path.Combine(root,"profile.lock");
         NoProfileLinks(path); NoProfileLinks(objects); NoProfileLinks(gate);
         Directory.CreateDirectory(root);
         using(var locked=new FileStream(gate,FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None)) {
-            string observed=Observed(live);
+            string observed=gameRolledBack!=null ? InspectSlots(live,root,current) : Observed(live);
             string snapshot=Path.Combine(objects,observed);
             NoProfileLinks(snapshot);
             if(observed!=EmptySlot)SaveCopy(live,snapshot,observed);
@@ -1019,7 +1117,19 @@ internal sealed class Controller {
                 slots.SetAttributeValue("active",active);
                 slots.SetAttributeValue("pending",wanted);
                 WriteSlots(path,slots);
-                string result=changeGame();
+                string result;
+                try {result=changeGame();}
+                catch {
+                    // If the game rolled back and neither the active file nor
+                    // the ledger's active identity changed, this transaction
+                    // never reached a profile swap. Permit a safe retry.
+                    if(gameRolledBack!=null && gameRolledBack() && Observed(live)==observed &&
+                       Digest(slots,current)==observed) {
+                        slots.SetAttributeValue("pending",null);
+                        WriteSlots(path,slots);
+                    }
+                    throw;
+                }
                 if(result!=wanted)throw new IOException("未能切换到目标版本。");
                 EnsureClosed();
                 if(Observed(live)!=observed)throw new IOException("档案在切换时发生变化。");
@@ -1069,7 +1179,7 @@ internal sealed class Controller {
         NoProfileLinks(manifest);
         WriteSlots(manifest,rows);
     }
-    string SwitchSteam(bool enable,Func<string> changeGame) {
+    string WithSteam(Func<string> changeGame,Func<string,string,string> withProfile) {
         string store=Path.Combine(Game,"RDMod-Profiles"),steam=App.SteamHome();
         if(!App.SteamGames(steam).Any(g=>String.Equals(Path.GetFullPath(g),Game,StringComparison.OrdinalIgnoreCase)
                 && File.Exists(Path.Combine(g,"..","..","appmanifest_251060.acf")))) {
@@ -1097,8 +1207,9 @@ internal sealed class Controller {
                 throw new IOException("未找到当前 Steam 游戏档案，已保留备份并停止切换。");
             return changeGame(); // first run before the game has created its profile
         }
-        string current=Mode(Scan())=="vanilla"?"vanilla":"mod";
-        string folder=Path.Combine(store,user);
+        return withProfile(profile(user),Path.Combine(store,user));
+    }
+    void BackupGames(string folder,string current) {
         string installed=Path.Combine(State,"model-loader.xml");
         string runtime=current=="vanilla"?"vanilla":"legacy";
         if(current=="mod" && File.Exists(installed)) {
@@ -1107,7 +1218,97 @@ internal sealed class Controller {
         }
         ArchiveGames(SavedGames(),Path.Combine(folder,"history"),current,runtime);
         EnsureClosed();
-        return SwitchProfile(profile(user),Path.Combine(store,user),current,enable?"mod":"vanilla",changeGame);
+    }
+    string SwitchSteam(bool enable,Func<string> changeGame) {
+        return WithSteam(changeGame,delegate(string live,string folder) {
+            string current=Mode(Scan())=="vanilla"?"vanilla":"mod";
+            BackupGames(folder,current);
+            return SwitchProfile(live,folder,current,enable?"mod":"vanilla",changeGame);
+        });
+    }
+    // The normal Switch command is allowed to finish an interrupted switch.
+    // An unattended upgrade must leave such a transaction for its owner.
+    void CheckUpdateJournal() {
+        EnsureClosed();
+        if(Pending || Directory.Exists(Journal))
+            throw new InvalidDataException("上次游戏切换尚未完成，请先用原控制器修复并恢复原版。");
+        if(recovery==null)throw new InvalidDataException("缺少整合包恢复清单，无法安全更新。");
+        Verify(manifest,id);
+        Verify(Path.Combine(Release,"changes.csv"),changesHash);
+    }
+    internal string UpdateCheck() {
+        string gate=Path.Combine(State,"controller.lock");
+        using(var locked=File.Exists(gate)?new FileStream(gate,FileMode.Open,FileAccess.Read,FileShare.None):null)
+            return UpdateCore(false);
+    }
+    internal string UpdateRestore() {
+        CheckUpdateJournal();
+        Directory.CreateDirectory(State);
+        using(var gate=new FileStream(Path.Combine(State,"controller.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None))
+            return UpdateCore(true);
+    }
+    string UpdateCore(bool restore) {
+        CheckUpdateJournal();
+        string[] before=Scan();
+        string mode=Mode(before);
+        if(mode=="unknown")throw new InvalidDataException("存在未知游戏数据，未清理或覆盖。");
+        if(mode=="mixed")throw new InvalidDataException("游戏数据只完成了部分切换，请先用原控制器修复。");
+        var files=InspectResources();
+        string real=Path.Combine(Game,"version_real.dll");
+        if(File.Exists(real))files.Add("version_real.dll",Hash(SystemVersion()));
+        foreach(var t in targets)
+            if(File.Exists(Cache(t.Vanilla)))Verify(Cache(t.Vanilla),t.Vanilla);
+        string current=mode=="vanilla"?"vanilla":"mod";
+        bool clean=current=="vanilla" && files.Count==0;
+        if(restore)foreach(string name in files.Keys) {
+            // A shared read handle permits hashing but may still prevent
+            // removal. Detect it before parking loaders or switching slots.
+            string file=Child(Game,name);
+            if((File.GetAttributes(file)&FileAttributes.ReadOnly)!=0)
+                throw new InvalidDataException("待卸载资源为只读，未开始恢复："+name);
+            try {using(File.Open(file,FileMode.Open,FileAccess.Read,FileShare.None)) {}}
+            catch(IOException error) {throw new IOException("待卸载资源被占用或无法读取，未开始恢复："+name+"。"+error.Message,error);}
+        }
+        Func<string> run=delegate {
+            if(!restore)return clean?"vanilla":"mod";
+            CheckUpdateJournal();
+            if(!before.SequenceEqual(Scan()))throw new IOException("游戏数据在更新检查期间发生变化。");
+            if(clean) {
+                for(int i=0;i<targets.Count;i++)EnsureOriginal(targets[i],before[i]);
+                return "vanilla";
+            }
+            PrepareRecovery();
+            try {SwitchCore(false);}
+            catch(Exception error) {
+                // SwitchCore rolls back the archives. Also restore exactly
+                // the loader DLLs parked before a failed file replacement.
+                if(Pending || !before.SequenceEqual(Scan()))
+                    throw new IOException("游戏恢复中断，回滚未完成。"+error.Message,error);
+                foreach(string name in new[]{"version_real.dll","version.dll"}) {
+                    string hash;
+                    if(files.TryGetValue(name,out hash))SaveCopy(Cache(hash),Child(Game,name),hash);
+                }
+                throw new IOException("游戏恢复失败，已回滚。"+error.Message,error);
+            }
+            return "vanilla";
+        };
+        string result=WithSteam(run,delegate(string live,string folder) {
+            CheckUpdateProfile(live,folder,current,restore && current=="vanilla");
+            if(!restore)return run();
+            BackupGames(folder,current);
+            if(current=="vanilla")return run();
+            return SwitchProfile(live,folder,current,"vanilla",run,()=>!Pending && before.SequenceEqual(Scan()));
+        });
+        // Once the DLLs are parked, leftover resources cannot load. Commit
+        // the corresponding profile first so a late cleanup failure is
+        // retryable and cannot leave a misleading pending profile record.
+        if(restore && !clean) {
+            try {CleanRecoveredResources();}
+            catch(Exception error) {
+                throw new IOException("已切换原版，旧资源清理未完成。请关闭占用程序后重试。"+error.Message,error);
+            }
+        }
+        return result;
     }
     internal string Switch(bool enable) {
         EnsureClosed();

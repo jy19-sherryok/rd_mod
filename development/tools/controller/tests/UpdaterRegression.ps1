@@ -80,3 +80,115 @@ $index.files[0].name='release/a'
 $index.files[0].packed=$raw.Length+1
 Expect-Rejection {Get-RDPlan $index $parts RD0560 $root}
 Write-Output 'PASS: split order, gaps, hashes, downgrade, backup, install, persistent state, indexed reuse, split ranges, damaged source, invalid path and bounds'
+
+# Use actual redirected WinExe pipes and a path with spaces and Unicode. The
+# helper refuses to run outside its fixture or touch any real profile.
+$game=Join-Path $dir '临时 游戏'
+$state=Join-Path $root 'controller-data\installs'
+$mock=Join-Path $dir '测试 Controller.exe'
+[void][IO.Directory]::CreateDirectory($game)
+$common=@('--game',($game+'\'),'--state',$state)
+Initialize-RDLog $state '0.56.3-integrated-test' 'RD0567' $root $game
+Add-Type -OutputAssembly $mock -OutputType WindowsApplication -TypeDefinition @'
+using System;
+using System.IO;
+using System.Text;
+internal class UpdateChild {
+    static int Reply(int code,string output,string error) {
+        byte[] b=Encoding.UTF8.GetBytes(output);
+        Console.OpenStandardOutput().Write(b,0,b.Length);
+        b=Encoding.UTF8.GetBytes(error);
+        Console.OpenStandardError().Write(b,0,b.Length);
+        return code;
+    }
+    static int Main(string[] args) {
+        string home=AppDomain.CurrentDomain.BaseDirectory, game=Path.Combine(home,"临时 游戏");
+        if(args.Length!=5 || args[0]!="--game" || args[1]!=game+@"\" ||
+                args[2]!="--state" || args[3]!=Path.Combine(home,@"RD0556\controller-data\installs"))
+            return Reply(90,"","argument mismatch");
+        string mode=File.ReadAllText(Path.Combine(game,"fixture"));
+        string log=Path.Combine(game,"commands");
+        bool initial=!File.Exists(log);
+        File.AppendAllText(log,args[4]+" ");
+        if(args[4]=="--update-check") {
+            if(mode=="conflict")return Reply(17,"",@"档案冲突 D:\Users\Alice Example\Steam\userdata\12345678\251060 和 "+
+                Path.Combine(game,@"RDMod-Profiles\12345678\profiles.xml"));
+            if(mode=="pending")return Reply(18,"","上次切换尚未完成");
+            if(mode=="unknown")return Reply(0,"unknown","");
+            if(!initial && mode=="changed")return Reply(0,"mod","");
+            return Reply(0,initial && mode!="vanilla"?"mod":"vanilla","");
+        }
+        if(args[4]!="--update-restore")return Reply(91,"","unknown command");
+        if(mode=="locked")return Reply(23,"partial","文件被占用，回滚完成");
+        if(mode=="empty")return Reply(0,"","");
+        if(mode=="stderr")return Reply(0,"vanilla","错误输出");
+        if(mode!="vanilla") File.WriteAllText(Path.Combine(game,"switched"),"mod to vanilla");
+        return Reply(0,"vanilla","");
+    }
+}
+'@
+function Test-RDRecovery($mode,$want,$expected) {
+    $fixture=Join-Path $game 'fixture'
+    $commands=Join-Path $game 'commands'
+    [IO.File]::WriteAllText($fixture,$mode)
+    if (Test-Path -LiteralPath $commands) {
+        [IO.File]::Move($commands,($commands+'.'+$mode))
+    }
+    $message=''
+    try {Restore-RDOriginal $mock $common} catch {$message=$_.Exception.Message}
+    if (($want -and $message -notmatch $want) -or (!$want -and $message)) {throw "Unexpected result for $mode $message"}
+    if ([IO.File]::ReadAllText($commands).Trim() -ne $expected) {throw "Unexpected calls for $mode"}
+    if ($message -match 'Alice|Example|12345678|临时 游戏') {throw 'Leaked identity in update failure'}
+}
+$pre='--update-check'
+$restore="$pre --update-restore"
+$checks="$restore $pre"
+$script:simulatedRunning=$true
+function Confirm-RDGameClosed {
+    if ($script:simulatedRunning) {throw '请先退出游戏。'}
+}
+Expect-Rejection {Restore-RDOriginal $mock $common}
+if ([IO.File]::Exists((Join-Path $game 'commands'))) {throw 'Called controller with game open'}
+$script:simulatedRunning=$false
+Test-RDRecovery vanilla '' $checks
+if ([IO.File]::Exists((Join-Path $game 'switched'))) {throw 'Repeated the profile switch'}
+Test-RDRecovery conflict '预检.*exit=17.*档案冲突' $pre
+Test-RDRecovery pending '预检.*上次切换尚未完成' $pre
+Test-RDRecovery unknown '预检.*unknown' $pre
+Test-RDRecovery empty '恢复原版.*未返回结果' $restore
+Test-RDRecovery locked '恢复原版.*exit=23.*partial.*文件被占用，回滚完成' $restore
+Test-RDRecovery stderr '恢复原版.*错误输出' $restore
+Test-RDRecovery changed '原版状态复核.*mod' $checks
+Test-RDRecovery mod '' $checks
+Confirm-RDOriginal $mock $common
+if (!(Test-Path -LiteralPath (Join-Path $game 'switched'))) {throw 'Did not uninstall Mod'}
+
+# A sharing violation after moving release/ must restore the old controller
+# and keep the staged copy available. Failed launches roll back as well.
+$live=Join-Path $root 'Update-RD.ps1'
+$pending=Join-Path $dir 'retry'
+$saved=Join-Path $root '.rd-test\backup'
+Expand-RDPackage $zip $pending RD0560 '0.55.6-test'
+[IO.File]::WriteAllText($live,'previous updater')
+$marker=Join-Path $root 'release\old-marker'
+[IO.File]::WriteAllText($marker,'previous controller')
+$handle=[IO.File]::Open($live,'Open','Read','None')
+try {
+    $message=''
+    try {Install-RDPackage $root $pending $saved} catch {$message=$_.Exception.Message}
+    if ($message -notmatch '替换整合包.*已回滚') {throw "Expected replacement rollback, got $message"}
+} finally {$handle.Dispose()}
+$message=''
+try {Install-RDPackage $root $pending $saved {throw '模拟启动错误'}} catch {$message=$_.Exception.Message}
+if ($message -notmatch '启动新版控制器.*模拟启动错误.*已回滚') {throw "Expected launch rollback, got $message"}
+if ([IO.File]::ReadAllText($live) -ne 'previous updater' -or !(Test-Path -LiteralPath $marker)) {throw 'Old package lost'}
+$script:opened=$false
+Install-RDPackage $root $pending $saved {$script:opened=$true}
+if (!$script:opened -or !(Test-Path -LiteralPath (Join-Path $saved 'release\old-marker')) -or
+    [IO.File]::ReadAllText((Join-Path $root 'controller-data\state')) -ne 'keep') {throw 'Retry failed'}
+$diagnostic=[IO.File]::ReadAllText((Join-Path $state 'update.log'))
+foreach ($pattern in @('T\d\d:\d\d:\d\d\.\d+Z','0.56.3-integrated-test','RD0567','档案冲突','exit=23','回滚完成','旧包已回滚','已启动')) {
+    if ($diagnostic -notmatch $pattern) {throw "Missing diagnostic $pattern"}
+}
+if ($diagnostic -match 'Alice|Example|12345678|临时 游戏|rd-test-[0-9a-f]{32}') {throw 'Leaked identity in update log'}
+Write-Output 'PASS: UTF-8 subprocess streams, clean backups, uninstall, profile conflict, interrupted switch, unknown files, empty response, verify failure, locks, rollback, launch retry and private UTC log'

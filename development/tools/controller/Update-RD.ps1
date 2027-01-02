@@ -1,6 +1,78 @@
 ﻿# Windows PowerShell 5.1. Online updates run only this installed script.
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
+$script:rdLogPath=$null
+$script:rdPrivatePaths=@()
+$script:rdHandoff=$false
+$script:rdPhase='启动更新器'
+function Get-RDSafeMessage([string]$message) {
+    foreach ($dir in $script:rdPrivatePaths) {
+        $message=$message -replace [Regex]::Escape($dir),'<目录>'
+    }
+    $message=$message -replace '((?:^|[\\/])(?:Users|Documents and Settings|userdata|RDMod-Profiles)[\\/])[^\\/\r\n"''，。\]]+','$1<用户>'
+    $message=$message -replace '\b7656119[0-9]{10}\b','<SteamID>'
+    return ($message -replace '[\r\n\t]+',' ').Trim()
+}
+function Write-RDLog($phase,$message) {
+    if (!$script:rdLogPath) {return}
+    # Diagnostics must not interrupt a rollback even if the disk is full.
+    try {
+        $entry=[DateTime]::UtcNow.ToString('o')+' ['+$phase+'] '+(Get-RDSafeMessage $message)+[Environment]::NewLine
+        [IO.File]::AppendAllText($script:rdLogPath,$entry,[Text.Encoding]::UTF8)
+    } catch {}
+}
+function Initialize-RDLog($state,$current,$tag,$root,$game) {
+    $script:rdLogPath=$null
+    $script:rdPrivatePaths=@(@($root,$state,$game,$env:USERPROFILE,$env:TEMP) |
+        Where-Object {$_} | Sort-Object Length -Descending)
+    $path=Join-Path $state 'update.log'
+    [void][IO.Directory]::CreateDirectory($state)
+    if (Test-Path -LiteralPath $path) {
+        if ([IO.File]::GetAttributes($path) -band [IO.FileAttributes]::ReparsePoint) {throw '更新日志指向外部位置。'}
+        if ((Get-Item -LiteralPath $path).Length -gt 2MB) {
+            [IO.File]::Move($path,($path+'.'+[DateTime]::UtcNow.ToString('yyyyMMddHHmmssfffffff')))
+        }
+    }
+    $script:rdLogPath=$path
+    Write-RDLog '更新' "当前版本 $current，目标版本 $tag"
+}
+function Invoke-RDController($controller,$common,$command,$phase,$expected) {
+    $script:rdPhase=$phase
+    Write-RDLog $phase $command
+    try {
+        $argsList=foreach ($arg in @($common)+@($command)) {
+            if (!$arg -or $arg -match '["\r\n]') {throw '控制器参数无效。'}
+            '"'+($arg -replace '(\\+)$','$1$1')+'"'
+        }
+        $info=[Diagnostics.ProcessStartInfo]::new($controller,($argsList -join ' '))
+        $info.UseShellExecute=$false
+        $info.CreateNoWindow=$true
+        $info.RedirectStandardOutput=$info.RedirectStandardError=$true
+        $info.StandardOutputEncoding=$info.StandardErrorEncoding=[Text.Encoding]::UTF8
+        $child=[Diagnostics.Process]::Start($info)
+        try {
+            # Capture both streams concurrently. Windows PowerShell's native
+            # pipeline turns stderr into terminating errors with Stop enabled.
+            $outTask=$child.StandardOutput.ReadToEndAsync()
+            $errTask=$child.StandardError.ReadToEndAsync()
+            $child.WaitForExit()
+            $code=$child.ExitCode
+            $result=$outTask.GetAwaiter().GetResult().Trim()
+            $reason=$errTask.GetAwaiter().GetResult().Trim()
+        } finally {$child.Dispose()}
+        $detail="exit=$code stdout=[$result] stderr=[$reason]"
+        if ($code -ne 0 -or $result -cnotin $expected -or $reason) {
+            if (!$result -and !$reason) {$detail+=' 控制器未返回结果。'}
+            throw $detail
+        }
+        Write-RDLog $phase $detail
+        return $result
+    } catch {
+        $detail=Get-RDSafeMessage $_.Exception.Message
+        Write-RDLog $phase "失败 $detail"
+        throw "$phase 失败。$detail"
+    }
+}
 function Get-RDHash($file) {
     (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()
 }
@@ -195,20 +267,26 @@ function Confirm-RDPackage($dest,$seen,$tag,$oldVersion) {
     if ((Get-RDTag $newVersion) -cne $tag) {throw '版本与目标不符。'}
     if ([version]($newVersion.Split('-')[0]) -le [version]($oldVersion.Split('-')[0])) {throw '已阻止相同版本或降级安装。'}
 }
-function Install-RDPackage($root,$stage,$backup) {
-    $items=@(Get-ChildItem -LiteralPath $stage -Force)
-    $old=Get-Content -LiteralPath (Join-Path $root 'files.sha256.json') -Raw -Encoding UTF8 | ConvertFrom-Json
-    foreach ($item in $items) {
-        $live=Join-Path $root $item.Name
-        if (Test-Path -LiteralPath $live) {
-            if (([IO.File]::GetAttributes($live) -band [IO.FileAttributes]::ReparsePoint) -or
-                ($item.Name -notin @('release','files.sha256.json') -and !$old.PSObject.Properties[$item.Name])) {throw "发现同名本地文件 $live"}
-        }
-    }
-    [void][IO.Directory]::CreateDirectory($backup)
+function Install-RDPackage($root,$stage,$backup,[scriptblock]$launch=$null) {
+    $script:rdPhase='替换前检查'
     $moved=@()
     $added=@()
     try {
+        $items=@(Get-ChildItem -LiteralPath $stage -Force)
+        $old=Get-Content -LiteralPath (Join-Path $root 'files.sha256.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+        foreach ($item in $items) {
+            $live=Join-Path $root $item.Name
+            if ($item.PSIsContainer -ne ($item.Name -eq 'release') -or
+                ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) {throw "待安装项目异常 $($item.Name)"}
+            if (Test-Path -LiteralPath $live) {
+                if (([IO.File]::GetAttributes($live) -band [IO.FileAttributes]::ReparsePoint) -or
+                    ($item.Name -notin @('release','files.sha256.json') -and !$old.PSObject.Properties[$item.Name])) {throw "发现同名本地文件 $live"}
+            }
+        }
+        if ((Test-Path -LiteralPath $backup) -and (Get-ChildItem -LiteralPath $backup -Force)) {throw '旧包备份位置已被占用。'}
+        [void][IO.Directory]::CreateDirectory($backup)
+        $script:rdPhase='替换整合包'
+        Write-RDLog $script:rdPhase "备份位置 $backup"
         foreach ($item in $items) {
             $live=Join-Path $root $item.Name
             if (Test-Path -LiteralPath $live) {
@@ -218,18 +296,52 @@ function Install-RDPackage($root,$stage,$backup) {
             Move-Item -LiteralPath $item.FullName -Destination $live -ErrorAction Stop
             $added+=$item.Name
         }
+        Write-RDLog $script:rdPhase "完成 $($added.Count) 项"
+        if ($launch) {
+            $script:rdPhase='启动新版控制器'
+            & $launch
+            Write-RDLog $script:rdPhase '已启动'
+        }
     } catch {
-        foreach ($name in $added) {Move-Item -LiteralPath (Join-Path $root $name) -Destination (Join-Path $stage $name)}
-        foreach ($name in $moved) {Move-Item -LiteralPath (Join-Path $backup $name) -Destination (Join-Path $root $name)}
-        throw
+        $detail=Get-RDSafeMessage $_.Exception.Message
+        Write-RDLog $script:rdPhase "失败 $detail"
+        $rollback='旧包未改动。'
+        if ($added.Count -or $moved.Count) {
+            $errors=@()
+            foreach ($name in $added) {
+                try {Move-Item -LiteralPath (Join-Path $root $name) -Destination (Join-Path $stage $name) -ErrorAction Stop}
+                catch {$errors+=$_.Exception.Message}
+            }
+            foreach ($name in $moved) {
+                try {
+                    $live=Join-Path $root $name
+                    if (Test-Path -LiteralPath $live) {throw "文件仍被占用 $name"}
+                    Move-Item -LiteralPath (Join-Path $backup $name) -Destination $live -ErrorAction Stop
+                } catch {$errors+=$_.Exception.Message}
+            }
+            $rollback=if ($errors.Count) {
+                '旧包回滚未完成，请保留备份。'+(Get-RDSafeMessage ($errors -join ' / '))
+            } else {'旧包已回滚。'}
+        }
+        Write-RDLog '回滚' $rollback
+        throw "$script:rdPhase 失败。$detail $rollback"
     }
 }
-function Restore-RDOriginal($controller,$common) {
+function Confirm-RDGameClosed {
     if (Get-Process WarGame3 -ErrorAction SilentlyContinue) {throw '请先退出游戏。'}
-    $restored=(& $controller @common --restore | Out-String).Trim()
-    if ($LASTEXITCODE -ne 0 -or $restored -ne 'vanilla') {throw '恢复原版未成功，保留当前包。'}
-    $verified=(& $controller @common --status | Out-String).Trim()
-    if ($LASTEXITCODE -ne 0 -or $verified -ne 'vanilla') {throw '原版状态复核失败，保留当前包。'}
+}
+function Confirm-RDOriginal($controller,$common) {
+    Confirm-RDGameClosed
+    [void](Invoke-RDController $controller $common '--update-check' '原版状态复核' @('vanilla'))
+}
+function Restore-RDOriginal($controller,$common) {
+    Confirm-RDGameClosed
+    $mode=Invoke-RDController $controller $common '--update-check' '原版与档案预检' @('vanilla','mod')
+    $step=if ($mode -ceq 'vanilla') {'原版备份核验'} else {'恢复原版'}
+    # The controller checks again under the switch lock. Clean installations
+    # still need backups, but no game or Steam profile switch.
+    [void](Invoke-RDController $controller $common '--update-restore' $step @('vanilla'))
+    Confirm-RDOriginal $controller $common
 }
 function Invoke-RDUpdate {
     $root=$PSScriptRoot
@@ -239,6 +351,8 @@ function Invoke-RDUpdate {
     $controller=Join-Path $root 'release\RDController.exe'
     if ($parent.Path -ne $controller) {throw '请通过控制器查找更新。'}
     $current=([xml](Get-Content -LiteralPath (Join-Path $root 'release/manifest.xml') -Raw -Encoding UTF8)).release.version
+    Initialize-RDLog $state $current 'GitHub latest' $root $game
+    $script:rdPhase='查询发布版本'
     $client=New-Object Net.WebClient
     $client.Headers['User-Agent']='RDModController'
     $client.Encoding=[Text.Encoding]::UTF8
@@ -246,11 +360,13 @@ function Invoke-RDUpdate {
     $release=$client.DownloadString('https://api.github.com/repos/jy19-sherryok/rd_mod/releases/latest') | ConvertFrom-Json
     $tag=$release.tag_name
     $parts=@(Get-RDParts $release)
+    Write-RDLog $script:rdPhase "目标版本 $tag"
     $version=[version]($current.Split('-')[0])
     if ($tag -eq ('RD'+$version.Major+$version.Minor+$version.Build)) {
         [void][Windows.Forms.MessageBox]::Show("已是最新版 $tag。",'红龙 Mod 控制器')
         return
     }
+    $script:rdPhase='校验更新索引'
     $indices=@($release.assets | Where-Object name -CEQ "$tag.zip.index.json")
     $plan=$null
     if ($indices.Count) {
@@ -269,6 +385,8 @@ function Invoke-RDUpdate {
         $size='完整包 '+[math]::Round(($parts | Measure-Object size -Sum).Sum/1GB,2)+' GiB'
     }
     if ([Windows.Forms.MessageBox]::Show("下载 $tag（$size）并更新？校验通过后将自动恢复原版，保留旧包和玩家备份。新版需重新启用。请先退出游戏。",'查找更新','YesNo','Question') -ne 'Yes') {return}
+    $script:rdPhase='下载与校验'
+    Write-RDLog $script:rdPhase "$tag $size"
     $work=Join-Path $root ('.rd-'+[Guid]::NewGuid().ToString('N').Substring(0,12))
     [void][IO.Directory]::CreateDirectory($work)
     $zip=Join-Path $work "$tag.zip"
@@ -301,16 +419,23 @@ function Invoke-RDUpdate {
         Expand-RDPackage $zip $stage $tag $current
     }
     [IO.File]::Delete($zip)
+    Write-RDLog $script:rdPhase '新版整合包校验通过'
     [Console]::WriteLine('正在备份玩家数据并恢复原版，请勿启动游戏…')
     $common=@('--game',$game,'--state',$state)
     Restore-RDOriginal $controller $common
+    $script:rdPhase='等待旧控制器退出'
+    $script:rdHandoff=$true
     [Console]::WriteLine('RD_READY')
     if (!$parent.WaitForExit(30000)) {throw '旧控制器未退出，无法替换。'}
-    if (Get-Process WarGame3 -ErrorAction SilentlyContinue) {throw '检测到游戏启动，已暂停替换。'}
-    Install-RDPackage $root $stage $backup
-    $gate.Dispose()
+    Confirm-RDOriginal $controller $common
+    Install-RDPackage $root $stage $backup {
+        $gate.Dispose()
+        $child=Start-Process -FilePath $controller -WorkingDirectory $root -ArgumentList ('--game "'+$game+'" --state "'+$state+'"') -PassThru -ErrorAction Stop
+        try {
+            if ($child.WaitForExit(1000) -and $child.ExitCode) {throw "控制器启动失败，退出码 $($child.ExitCode)"}
+        } finally {$child.Dispose()}
+    }
     [void][Windows.Forms.MessageBox]::Show("已更新至 $tag，游戏保持原版。旧包备份位于 $backup",'更新完成')
-    Start-Process -FilePath $controller -WorkingDirectory $root -ArgumentList ('--game "'+$game+'" --state "'+$state+'"')
 }
 if ($MyInvocation.InvocationName -ne '.') {
     Add-Type -AssemblyName System.Windows.Forms
@@ -321,6 +446,13 @@ if ($MyInvocation.InvocationName -ne '.') {
         if (!$fresh) {throw '已有更新正在进行。'}
         Invoke-RDUpdate
     }
-    catch {[void][Windows.Forms.MessageBox]::Show($_.Exception.Message,'更新未完成');exit 1}
+    catch {
+        $detail=Get-RDSafeMessage $_.Exception.Message
+        if (!$detail.StartsWith($script:rdPhase)) {$detail="$script:rdPhase 失败。$detail"}
+        Write-RDLog '更新未完成' $detail
+        if ($script:rdHandoff) {[void][Windows.Forms.MessageBox]::Show($detail,'更新未完成')}
+        else {[Console]::Error.WriteLine($detail)}
+        exit 1
+    }
     finally {$gate.Dispose()}
 }
