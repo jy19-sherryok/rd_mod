@@ -1,12 +1,13 @@
 """Regression against the unpacked RD0566 install and the separate candidate."""
 from collections import Counter
+from copy import copy
 import json
 import unittest
 
 from small_arms_stage import (
     AircraftEditor, Edat, LOC, MEMBER, META, NDF, OUT, TABLE, digest, elite_fire, sections, sources, ub,
 )
-from weapon_targets import squad_arms as sa
+from weapon_targets import loiter_trails, projectile_visuals, squad_arms as sa
 from weapon_targets.naval_salvos import game
 
 
@@ -96,9 +97,11 @@ class SquadArms(unittest.TestCase):
         self.assertGreaterEqual(min(changed), 126019)
         self.assertEqual(Counter(db.cls(i) for i in changed),
                          {"TAmmunition": 140, "TTurretInfanterieDescriptor": 48,
-                          "TWeaponManagerModuleDescriptor": 30})
+                          "TWeaponManagerModuleDescriptor": 30, "TDepictionDescriptor": 1,
+                          "TDepictionTemplate": 4, "TApparenceModelModuleDescriptor": 2})
         self.assertEqual(Counter(db.cls(i) for i in range(len(old.o), len(db.o))),
-                         {"TModernWarfareHitRollRule": 140, "TAmmunition": 48, "TMountedWeaponDescriptor": 48})
+                         {"TModernWarfareHitRollRule": 140, "TAmmunition": 48, "TMountedWeaponDescriptor": 48,
+                          "TActionDescriptorLaunchEffetOnSousMobile": 2, "TSequencingActionHappening": 2})
         tags = {r["id"]: r["kind"] for r in self.live["ammo_tags"]["ammo"]}
         original = set(self.live["modern_guns"]["ammo"])
         affected = {a for a in original if tags[a] != "RPG"} - set(self.report["mg"]["heavy"])
@@ -116,6 +119,41 @@ class SquadArms(unittest.TestCase):
         self.assertEqual(pairs, list(elite_fire.candidates(old, ops)))
         self.assertEqual((len(ops), len(pairs)), (14, 61))
         self.assertTrue(all(not row["split"] for row in pairs))
+
+    def test_projectile_bodies_and_trails(self):
+        old, db = self.src, self.db
+        projectile_visuals.verify(db, self.meta)
+        campaign = Edat(OUT / "campaign" / ub.TIER / NDF.name)
+        projectile_visuals.verify(AircraftEditor(campaign.get(MEMBER)).db, self.meta)
+        info = self.meta["bomb_fx"]["generic_body"]
+        self.assertEqual(len(info["ammo"]), 32)
+        for aid in info["ammo"]:
+            self.assertEqual(db.o[aid], old.o[aid])
+            self.assertEqual(db.read(aid)["MissileDescriptor"], {"ref": 134808})
+        for i in (133641, 161991):
+            self.assertEqual(db.read(i)["Actions"], old.read(i)["Actions"])
+            self.assertNotIn("Operators", db.read(i))
+        self.assertEqual(db.read(133639), old.read(134959))  # Mk 82
+        for i in (133643, 161993):
+            self.assertNotIn("GameplayBBoxBoneName", db.read(i))
+        for i in (133699, 147192):
+            self.assertEqual(db.read(i)["DepictionAlternatives"], old.read(i)["DepictionAlternatives"])
+        for i in (133461, 134808, 141355, 141357, 161990, 133702, 147195, 111808, 112722, 112723):
+            self.assertEqual(db.o[i], old.o[i])
+        self.assertEqual(self.meta["full_salvo"], self.live["full_salvo"])
+        self.assertEqual(self.meta["bomb_fx"]["blue"], self.live["bomb_fx"]["blue"])
+
+    def test_visual_regressions_rejected(self):
+        # Reintroduce the FPV mesh or just one former Hellfire selector.
+        for oid in (133639, 133699, 147192):
+            with self.subTest(oid=oid), self.assertRaises(AssertionError):
+                bad = copy(self.db)
+                bad.o = list(self.db.o)
+                bad.o[oid] = self.src.o[oid]
+                if oid == 133639:
+                    projectile_visuals.verify(bad, self.meta)
+                else:
+                    loiter_trails.verify(bad, self.meta)
 
     def test_archives_and_runtime_tables(self):
         self.assertEqual(digest(OUT / NDF.name), self.meta["ndf_sha256"])

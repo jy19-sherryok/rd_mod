@@ -48,7 +48,7 @@ inline void publish_motion(void* p,const Float3& value,const std::array<float,4>
 }
 inline bool play_attached_fx(void* u,const char* action="fx_propulsion_on") {
     void* app=rd::fpv::native::module_by_vtable(u,0x199599c);if(!app||!field<void*>(app,0x14)||field<unsigned>(app,0x1c)==~0u)return false;
-    // Same action dispatch as CEA755, using Hellfire's existing on action.
+    // Same action dispatch as CEA755, using the body's own propulsion action.
     // No TCosmeticLaunchActionDesc (which requires the absent dead property).
     unsigned key=0;using Key=void* (__thiscall*)(void*,const char*);
     using Init=void* (__thiscall*)(void*);using Play=void (__thiscall*)(void*,const void*,const void*);

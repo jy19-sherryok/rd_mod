@@ -1,4 +1,4 @@
-"""Stage the RD0566 squad revision offline. No installation or game launch.
+"""Stage the RD0566 squad, Full Salvo and projectile revisions offline.
 
 From the repository root:
 python -B development/tools/runtime/weapon_targets/small_arms_stage.py --compile
@@ -115,7 +115,7 @@ def archives(out, archive, packed):
 
 
 def stage(compile_plugin=False):
-    from weapon_targets import squad_arms
+    from weapon_targets import projectile_visuals, squad_arms
 
     if not __debug__ or OUT.resolve() != STAGE.resolve() / "small-arms":
         raise ValueError("Enable assertions and use the local small-arms build directory")
@@ -131,6 +131,7 @@ def stage(compile_plugin=False):
     assert before["ndf_sha256"] == BASE[NDF]
     after = deepcopy(before)
     packed = squad_arms.build(raw, after, weapon_icons.names(LOC.parent))
+    packed = projectile_visuals.build(packed, after)
     assert packed != raw
     OUT.mkdir(exist_ok=True)
     # Retry only within this stage. A rejected candidate never replaces the last
@@ -139,12 +140,12 @@ def stage(compile_plugin=False):
         out = Path(temp)
         archives(out, archive, packed)
         after.update(ndf_sha256=digest(out / NDF.name), combat_tested=False)
-        if "small-arms" not in after["components"]:
-            after["components"].append("small-arms")
+        after["components"].extend(["small-arms", "projectile-visuals"])
         (out / META.name).write_text(json.dumps(after, indent=2), encoding="utf-8")
         check = json.loads((out / META.name).read_bytes())
         assert check == after
         revised = AircraftEditor(Edat(out / NDF.name).get(MEMBER)).db
+        projectile_visuals.verify(revised, check)
         headers(out, files, original, revised, before, check)
         if compile_plugin:
             # combat-update selects the compiler's staged-header mode. All generated

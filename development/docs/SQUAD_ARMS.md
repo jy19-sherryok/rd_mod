@@ -59,7 +59,8 @@ python -B development/tools/audit/test_small_arms.py
 python -B development/tools/audit/small_arms.py --candidate
 ```
 
-- 离线候选位于 `development/build/weapon-targets/small-arms/`。构建核对 34 个原版参考弹药及其命中对象，对照候选主包和战役单位表。原有对象只修改了 140 个私有弹药、48 个步兵射击组和 30 个武器管理器，另增 48 个近档弹药、48 个挂载和 140 个命中规则。所有原版单位及武器保持原值。
+- 离线候选位于 `development/build/weapon-targets/small-arms/`。构建核对 34 个原版参考弹药及其命中对象，对照候选主包和战役单位表。步兵部分修改了 140 个私有弹药、48 个步兵射击组和 30 个武器管理器，另增 48 个近档弹药、48 个挂载和 140 个命中规则。所有原版单位及武器保持原值。
+- 同一候选包含 [Full Salvo 超距接近与弹体外观修订](DATALINK.md)。航弹和巡飞弹合计调整 7 个私有外观对象，为 CH-901 增加 4 条特效绑定记录。运行时插件和两份归档一起核验。
 - 核对表位于 `development/build/small-arms-candidate/index.html`，可切换「候选与实装对照」「仅看候选」「仅看实装」。选择「贴身档」可筛选三类主枪，选择「现代机枪」可按弹链或压制半径排序。既有核对表目录保留。
 - 插件策略测试覆盖 6,088 条弹药和 505 个目标的标签表。候选与实装的 61 个二三号位并用班组及 14 个 FPV 操作员登记相符，独立射击组、同射手映射、库存和防护规则未被重排。
 

@@ -129,7 +129,7 @@ class Manager {
         if(r.propulsion)return;void* u=resolve(r.entity);if(u!=r.identity)return;
         if(!rd::weapon_targets::native::play_attached_fx(u))return;
         r.propulsion=true;
-        if(log)log("loitering: retail Hellfire propulsion entity=%08x; motion type=3 mask=7",r.entity);
+        if(log)log("loitering: attached propulsion entity=%08x motion type=3 mask=7",r.entity);
     }
     void impact(Record& r,Vec start,Vec end){
         // C4B0F0 copies this POD 0x68-byte native shot record. Its UID
