@@ -4,6 +4,20 @@
 #include <limits>
 using namespace rd::datalink;
 int main(){
+    // A temporary loss of sight never frees a valid reservation, even if
+    // the native shot was automatically assigned. A stale sighting cannot
+    // keep a recycled UID, an embarked unit or a changed channel alive.
+    assert(contact(false,true,false)==Contact::Release);
+    assert(contact(false,true,true)==Contact::Sample);
+    assert(contact(true,true,true)==Contact::Sample);
+    assert(contact(true,true,false)==Contact::Hold);
+    assert(contact(true,false,true)==Contact::Release);
+    assert(contact(true,false,false)==Contact::Release);
+    assert(reachable({10,20,40},{10,23,44},75,80));
+    assert(!reachable({10,20,40},{10,23,44},75.1,80));
+    assert(!reachable({},{},80,80));
+    assert(!reachable({},{},0,std::numeric_limits<double>::infinity()));
+    assert(!reachable({},{0,0,std::numeric_limits<double>::quiet_NaN()},0,80));
     // An explicit order owns its exact victim even when all reservations
     // are full. Registration must not trigger an automatic assignment.
     Acquisition manual;
@@ -65,6 +79,25 @@ int main(){
     // Losing the first acquired target releases capacity, not the search lock.
     late.clear();assert(!waiting.due(true,201));
     assert(!waiting.can_reselect(false,false));
+    // Registration after a right click cannot reopen the broad LINK
+    // search. A distant loss must leave the one close-range attempt intact.
+    auto ordered=manual;
+    ordered.release_order(202,true,true);
+    rd::missile::RetargetState seeker;
+    seeker.target=50;seeker.enabled=true;seeker.last_seen={4000,0,0};
+    for(double x:{0.,1900.,2475.}){
+        const rd::missile::SearchWindow w{{x,0,0},{1,0,0}};
+        assert(!ordered.due(true,203) && ordered.can_reselect(true,seeker.spent));
+        assert(rd::missile::search_overlap(seeker.last_seen,w)==(x>=2250.));
+        assert(rd::missile::wait_for_search(seeker.last_seen,w,false));
+    }
+    rd::missile::TargetCandidate replacement;
+    replacement.id=51;replacement.identity=51;replacement.position={3500,0,0};
+    replacement.alive=replacement.visible=replacement.enemy=replacement.legal=true;
+    const rd::missile::SearchWindow overlap{{2475,0,0},{1,0,0}};
+    assert(!rd::missile::wait_for_search(seeker.last_seen,overlap,true));
+    assert(rd::missile::choose_replacement(seeker,{replacement},overlap).id==51);
+    assert(!ordered.can_reselect(true,seeker.spent) && !ordered.due(true,204));
     for(bool eligible:{false,true}){
         rd::missile::RetargetState state;
         state.enabled=true;state.target=50;state.last_seen={500,0,0};

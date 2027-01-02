@@ -44,6 +44,8 @@ struct Record {
 #ifdef RD_WEAPON_TARGETS
     rd::missile::RetargetState seeker{};
     rd::salvo::Flight salvo{};
+    bool approaching=false,hidden=false;
+    unsigned tgs_tick=none;
 #endif
 #ifndef RD_NATIVE_LINK_TRAIL
     bool local_trail=false;
@@ -73,6 +75,39 @@ class Manager {
     unsigned reservations(const Target& target,const Record& self){unsigned n=0;
         for(const auto& pair:records_){const auto& r=pair.second;if(r.reserved&&r.target==target.id&&r.target_identity==target.identity&&rd::awacs::native::allied(r.team,self.team))++n;}
         return n;}
+#ifdef RD_WEAPON_TARGETS
+    // An automatic shot may already have a native lock before the first
+    // reverse scan. Check that very same object without sampling its position.
+    bool native_lock(const Record& r,Target& out){
+        if(r.config->ballistic || r.target==none || field<unsigned>(r.guided,0x1c)!=r.target)return false;
+        rd::missile::RetargetState lock{};
+        lock.target=r.target;lock.identity=r.target_identity;
+        const auto unit=rd::missile::targeting::bound_target(lock,r.team,field<void*>(r.guided,0x14));
+        if(rd::missile::binding_loss(lock,unit))return false;
+        const auto kind=category(reinterpret_cast<void*>(unit.identity));
+        if(kind>=3)return false;
+        out={r.target,kind,unit.identity,r.last,0};
+        return true;
+    }
+#endif
+    bool assignable(const Record& r,Target& t){
+#ifdef RD_WEAPON_TARGETS
+        // Ballistic releases use their own fall/steering model. A guided
+        // anti-tank round must also support the actual unit channel (e.g.
+        // airborne vs parked) and be able to reach the new point.
+        if(!r.config->ballistic){
+            auto* movement=field<void*>(r.guided,0xa8);
+            const auto p=vector(field<Float3>(field<void*>(r.guided,0xb0),0x30));
+            if(!reachable(p,t.position,field<float>(movement,0x1ac),field<float>(r.guided,0x44)))return false;
+        }
+        rd::missile::RetargetState lock{};
+        lock.target=t.id;lock.identity=t.identity;
+        const auto unit=rd::missile::targeting::bound_target(lock,r.team,field<void*>(r.guided,0x14),r.config->ballistic);
+        if(rd::missile::binding_loss(lock,unit))return false;
+#endif
+        t.reserved=reservations(t,r);
+        return t.reserved<r.config->limits[t.kind];
+    }
     void search(Record& r){
         r.acquisition.last_tick=tick_;
         std::vector<Target> options;
@@ -84,7 +119,9 @@ class Manager {
                 // A released order can still have a stale allied sighting.
                 if(!r.seeker.designated && target.id==r.seeker.target && target.identity==r.seeker.identity)continue;
 #endif
-                target.reserved=reservations(target,r);options.push_back(target);}}
+                if(!in_sector(r.origin,r.forward,target.position,r.config->search_radius,r.config->search_cosine)
+                   || !assignable(r,target))continue;
+                options.push_back(target);}}
         const unsigned id=choose(r.origin,r.config->search_radius,r.config->limits,options,r.forward,r.config->search_cosine);
         if(id!=none){const auto it=std::find_if(options.begin(),options.end(),[&](const auto& t){return t.id==id;});
             r.target=id;r.target_identity=it->identity;r.last=it->position;r.reserved=true;}
@@ -92,7 +129,17 @@ class Manager {
             // An automatically assigned native target remains a fallback.
             // Explicit attacks have already bypassed this allocation pass.
             Target original;
-            if(observe(r.target,r.team,original)&&original.identity==r.target_identity&&reservations(original,r)<r.config->limits[original.kind])r.reserved=true;
+#ifdef RD_WEAPON_TARGETS
+            if(!r.config->ballistic){
+                // Do not reapply launch constraints to an existing lock.
+                // It still has to respect the allied reservation cap.
+                if(native_lock(r,original) && reservations(original,r)<r.config->limits[original.kind]){
+                    r.reserved=true;
+                    r.seeker.last_seen=rd::missile::native::metres(floats(r.last));
+                }else r.target=none;
+            }else
+#endif
+            if(observe(r.target,r.team,original)&&original.identity==r.target_identity&&assignable(r,original))r.reserved=true;
             else r.target=none;
         }
         // A ground-point fallback is provisional. Retry once each simulation
@@ -104,18 +151,32 @@ class Manager {
 #ifdef RD_WEAPON_TARGETS
     void try_tgs(Record& r){
         auto& state=r.seeker;
-        if(!r.acquisition.can_reselect(state.enabled,state.spent) || state.target==none)return;
+        if(!r.acquisition.can_reselect(state.enabled,state.spent) || state.target==none || r.tgs_tick==tick_)return;
+        r.tgs_tick=tick_;
+        if(!r.config->ballistic && !rd::missile::native::active_guidance(r.guided)){
+            r.approaching=false;
+            return;
+        }
         const auto origin=field<Float3>(field<void*>(r.guided,0xb0),0x30);
         const auto forward=field<Float3>(field<void*>(r.guided,0xa8),0x1a0);
         const rd::missile::SearchWindow window{rd::missile::native::metres(origin),{forward.x,forward.y,forward.z}};
         std::vector<rd::missile::TargetCandidate> options;
-        rd::missile::targeting::candidates(r.entity,r.team,field<void*>(r.guided,0x14),origin,state.last_seen,window,options);
+        if(rd::missile::search_overlap(state.last_seen,window))
+            rd::missile::targeting::candidates(r.entity,r.team,field<void*>(r.guided,0x14),origin,state.last_seen,window,options);
         // Keep LINK's class and allied reservation rules on top of the
         // existing TGS eligibility check. A failed choice also spends TGS.
         auto available=[&](const auto& c,Target& t){
-            return observe(c.id,r.team,t) && t.identity==c.identity && reservations(t,r)<r.config->limits[t.kind];
+            return c.id!=state.target && observe(c.id,r.team,t) && t.identity==c.identity && assignable(r,t);
         };
         for(auto& c:options){Target t;c.legal=c.legal && available(c,t);}
+        const bool any=std::any_of(options.begin(),options.end(),[](const auto& c){return c.legal;});
+        if(rd::missile::wait_for_search(state.last_seen,window,any)){
+            if(!r.approaching && log)log("datalink: approach munition=%08x tick=%u old=%08x distance_m=%.1f",
+                r.entity,tick_,state.target,rd::missile::length(state.last_seen-window.missile));
+            r.approaching=true;
+            return;
+        }
+        r.approaching=false;
         const auto choice=rd::missile::choose_replacement(state,options,window);
         const auto found=std::find_if(options.begin(),options.end(),[&](const auto& c){return c.id==choice.id;});
         Target t;
@@ -127,20 +188,40 @@ class Manager {
 #endif
     void target(Record& r){
         const unsigned previous=r.target;
-        bool invalid=false,hold=false;
+        bool valid=true;
 #ifdef RD_WEAPON_TARGETS
-        if(r.seeker.designated){
-            const auto unit=rd::missile::targeting::bound_target(r.seeker,r.team,field<void*>(r.guided,0x14));
-            invalid=rd::missile::release_invalid(r.seeker,unit);
-            hold=!invalid;
-            if(invalid)r.acquisition.release_order(tick_,r.registered,r.seeker.enabled);
+        if(r.reserved && r.target!=none){
+            r.seeker.target=r.target;r.seeker.identity=r.target_identity;
+            const auto unit=rd::missile::targeting::bound_target(r.seeker,r.team,field<void*>(r.guided,0x14),
+                                                               r.config->ballistic && !r.seeker.designated);
+            const auto* reason=rd::missile::binding_loss(r.seeker,unit);
+            valid=!reason;
+            if(!valid){
+                if(log)log("datalink: invalid tick=%u munition=%08x target=%08x manual=%u reason=%s",
+                           tick_,r.entity,r.target,unsigned(r.seeker.designated),reason);
+                if(rd::missile::release_invalid(r.seeker,unit))
+                    r.acquisition.release_order(tick_,r.registered,r.seeker.enabled);
+            }
         }
 #endif
         // Wait for the first native reverse scan, including the very first
         // bomb of a pass. Otherwise it can never use its own newly born eye.
         if(r.acquisition.due(r.registered,tick_))search(r);
         Target t;
-        if(!invalid&&r.target!=none&&observe(r.target,r.team,t)&&t.identity==r.target_identity){
+        const bool visible=valid && r.target!=none && observe(r.target,r.team,t) && t.identity==r.target_identity;
+#ifdef RD_WEAPON_TARGETS
+        // Before registration a valid native shot is provisional. It holds
+        // no reservation and never blocks the first allocation.
+        const bool provisional=!r.registered && !r.reserved && !visible && native_lock(r,t);
+        const auto status=contact(r.reserved || provisional,valid,visible);
+        if(r.reserved && valid && r.hidden==visible && log)
+            log("datalink: retained tick=%u munition=%08x target=%08x visible=%u manual=%u",
+                tick_,r.entity,r.target,unsigned(visible),unsigned(r.seeker.designated));
+        r.hidden=status==Contact::Hold;
+#else
+        const auto status=visible?Contact::Sample:Contact::Release;
+#endif
+        if(status==Contact::Sample){
             r.last=t.position;
 #ifdef RD_WEAPON_TARGETS
             if(r.reserved && r.seeker.enabled && !r.seeker.spent){
@@ -150,13 +231,22 @@ class Manager {
                 if(rd::missile::targeting::observe(t.id,r.team,current))rd::missile::track_visible(r.seeker,current);
             }
 #endif
-        }else if(r.target!=none && !hold){
+        }else if(r.target!=none && status==Contact::Release){
             if(log)log("datalink: target lost munition=%08x target=%08x last=%.1f,%.1f,%.1f",r.entity,r.target,r.last.x,r.last.y,r.last.z);
             r.target=none;r.reserved=false;
 #ifdef RD_WEAPON_TARGETS
             try_tgs(r);
 #endif
         }
+#ifdef RD_WEAPON_TARGETS
+        if(r.approaching){
+            if(r.tgs_tick!=tick_)try_tgs(r);
+            if(r.approaching){
+                rd::missile::native::guide_to_last(r.guided,r.seeker.last_seen);
+                return;
+            }
+        }
+#endif
         // Only bombs are simulated as coordinate targets. Retain the native
         // ATGM target, velocity and hit state between LINK changes.
         const auto action=refresh_action(r.config->ballistic,field<unsigned>(r.guided,0x1c),r.target,previous);
@@ -208,7 +298,9 @@ public:
             return std::make_tuple(r.born,r.config->ammunition,mp::location(r.origin),mp::location(r.last));
         })){
             auto* r=&entry->second;
-            void* u=resolve(r->entity);if(!u||!module(u,0x19aabfc)||!module(u,0x19b7044)||!module(u,0x19a1bb8))continue;
+            void* u=resolve(r->entity);
+            if(!u || (r->identity && u!=r->identity) || !module(u,0x19aabfc)||!module(u,0x19b7044)||!module(u,0x19a1bb8))continue;
+            r->identity=u;
             const unsigned team_index=field<unsigned>(r->team,0x5c);if(team_index>=25)continue;
 #ifdef RD_WEAPON_TARGETS
             if(r->config==&air_link_profile && u==r->identity){
@@ -220,10 +312,13 @@ public:
             unsigned n=field<unsigned>(list,0xc),capacity=field<unsigned>(list);
             if(n>capacity||capacity>65536)continue;
             auto* values=field<unsigned*>(list,8);
-            if(n&&(!values||std::find(values,values+n,r->entity)!=values+n))continue;
-            if(n==capacity){using Grow=void (__thiscall*)(void*);at<Grow>(0x5808a0)(list);values=field<unsigned*>(list,8);}
-            if(!values||field<unsigned>(list)<=n)continue;
-            values[n]=r->entity;put(list,0xc,n+1);
+            if(n&&!values)continue;
+            // A UID already contributed by retail also completes registration.
+            if(!n || std::find(values,values+n,r->entity)==values+n){
+                if(n==capacity){using Grow=void (__thiscall*)(void*);at<Grow>(0x5808a0)(list);values=field<unsigned*>(list,8);}
+                if(!values||field<unsigned>(list)<=n)continue;
+                values[n]=r->entity;put(list,0xc,n+1);
+            }
             if(!r->registered){r->registered=true;if(log)log("datalink: observer registered munition=%08x team=%u tick=%u",r->entity,team_index,tick_);}
         }
     }
@@ -232,7 +327,7 @@ public:
         const unsigned id=field<unsigned>(scanner,8);
         for(auto& pair:records_){
             auto& r=pair.second;
-            if(r.entity!=id)continue;
+            if(r.entity!=id || (r.identity && resolve(id)!=r.identity))continue;
 #ifdef RD_WEAPON_TARGETS
             if(r.config==&air_link_profile && !r.salvo.detects(r.guided,*target))return 0;
 #endif
@@ -245,9 +340,15 @@ public:
     void reset(){records_.clear();world_=nullptr;tick_=0;}
     void remember(void* guided){
         if(!clock()||!guided||field<unsigned>(guided)!=0x19b9e40||!ammunition(field<void*>(guided,0x14)))return;
-        if(records_.count(field<void*>(guided,0xa8)))return;
         void* movement=field<void*>(guided,0xa8);void* position=field<void*>(guided,0xb0);
         if(!movement||!position||field<unsigned>(movement)!=0x19b9da4||field<unsigned>(position)!=0x19a1184)return;
+        const auto previous=records_.find(movement);
+        if(previous!=records_.end()){
+            const auto& old=previous->second;
+            if(old.guided==guided && old.entity==field<unsigned>(guided,8) &&
+               (!old.identity || old.identity==resolve(old.entity)))return;
+            records_.erase(previous);
+        }
         Record r;r.guided=guided;r.entity=field<unsigned>(guided,8);r.source=field<unsigned>(guided,0x18);r.born=tick_;r.config=profile(field<void*>(guided,0x14));
 #ifdef RD_WEAPON_TARGETS
         const auto* item=rd::weapon_targets::tags::find(rd::weapon_targets::data::ammo,r.config->ammunition);
@@ -274,6 +375,7 @@ public:
         // Capture the actual fired-at member once. Its continuing validity
         // is independent of the source, selection, visibility and allied cap.
         auto* victim=resolve(r.target);
+        if(!r.config->ballistic)r.target_identity=reinterpret_cast<std::uintptr_t>(victim);
         if(rd::missile::targeting::designated_shot(source,victim)){
             auto& lock=r.seeker;
             lock.target=r.target;
@@ -288,8 +390,20 @@ public:
             }else r.target=none;
         }
 #endif
-        if(observe(r.target,r.team,original)){r.target_identity=original.identity;r.last=original.position;}
-        else if(!r.reserved)r.target=none;
+        if(observe(r.target,r.team,original)){
+            r.target_identity=original.identity;r.last=original.position;
+#ifdef RD_WEAPON_TARGETS
+            rd::missile::TargetCandidate current;
+            if(r.seeker.designated && rd::missile::targeting::observe(r.target,r.team,current))
+                rd::missile::track_visible(r.seeker,current);
+#endif
+        }
+        else if(!r.reserved){
+#ifdef RD_WEAPON_TARGETS
+            if(!native_lock(r,original))
+#endif
+                r.target=none;
+        }
         Float3 direction=field<Float3>(movement,0x1a0);const double length=std::hypot(direction.x,direction.y);
         if(length<.001||!finite(r.origin)||!finite(r.last))return;
         r.velocity=vector(field<Float3>(position,0x3c));
@@ -337,8 +451,15 @@ public:
         auto* r=find(guided);if(!r)return false;
 #ifdef RD_WEAPON_TARGETS
         if(r->config==&air_link_profile)return r->salvo.refresh(guided,r->team,log);
+        if(!r->config->ballistic && !rd::missile::native::active_guidance(guided)){
+            r->approaching=false;r->reserved=false;
+            return false;
+        }
 #endif
         target(*r);
+#ifdef RD_WEAPON_TARGETS
+        if(r->approaching && !r->config->ballistic)return true;
+#endif
         // Returning false calls the game's original target refresh exactly once.
         if(!r->config->ballistic)return false;
         put(field<void*>(guided,0xa8),0x160,1u);return true;
@@ -346,6 +467,7 @@ public:
     bool maintain(void* guided){auto* r=find(guided);if(!r)return false;
 #ifdef RD_WEAPON_TARGETS
         if(r->config==&air_link_profile)return r->salvo.maintain(guided);
+        if(r->approaching && !r->config->ballistic)return rd::missile::native::maintain_point(guided);
 #endif
         if(!r->config->ballistic)return false;
         // Retail CED810 deliberately loses a coordinate-only target. The
@@ -369,7 +491,8 @@ public:
         const bool hit=at<Original>(0xCED210)(guided);put(position,0x3c,saved);return hit;
     }
     bool motion(void* movement){if(!clock())return false;auto it=records_.find(movement);if(it==records_.end())return false;auto& r=it->second;
-        if(!r.config->ballistic||!prepare(r,movement))return false;const auto& p=r.segment.position;const auto& s=r.start;const auto& v=r.segment.velocity;
+        if(!r.config->ballistic || (r.identity && resolve(r.entity)!=r.identity) || !prepare(r,movement))return false;
+        const auto& p=r.segment.position;const auto& s=r.start;const auto& v=r.segment.velocity;
         const double speed=std::sqrt(v.x*v.x+v.y*v.y+v.z*v.z);if(speed<=0)return false;
         put(movement,0x164,floats(p));put(movement,0x170,floats({p.x-s.x,p.y-s.y,p.z-s.z}));put(movement,0x17c,floats(v));put(movement,0x1e8,floats(p));
         put(movement,0x1a0,floats({v.x/speed,v.y/speed,v.z/speed}));put(movement,0x1d8,static_cast<float>(speed));put(movement,0x1dc,0.0f);r.velocity=v;

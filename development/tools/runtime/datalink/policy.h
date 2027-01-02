@@ -10,6 +10,20 @@ constexpr unsigned none=~0u;
 struct Vec {double x=0,y=0,z=0;};
 inline bool finite(Vec p){return std::isfinite(p.x)&&std::isfinite(p.y)&&std::isfinite(p.z);}
 struct Target {unsigned id=none,kind=2;std::uintptr_t identity=0;Vec position{};unsigned reserved=0;};
+// A reservation survives temporary loss of team visibility. Only a visible
+// observation can update the guidance point or the saved company identity.
+enum class Contact { Sample, Hold, Release };
+inline Contact contact(bool reserved,bool valid,bool visible){
+    if(reserved && !valid)return Contact::Release;
+    if(visible)return Contact::Sample;
+    return reserved?Contact::Hold:Contact::Release;
+}
+// The initial LINK sector is a search area, not a range extension. Use
+// native world units and the remaining flight budget of the actual missile.
+inline bool reachable(Vec missile,Vec candidate,double travelled,double budget){
+    if(!finite(missile)||!finite(candidate)||!std::isfinite(budget)||travelled<0||!(travelled<budget))return false;
+    return std::hypot(candidate.x-missile.x,candidate.y-missile.y,candidate.z-missile.z)<=budget-travelled;
+}
 enum class Refresh { BombPoint, Native, Bind, Release };
 inline Refresh refresh_action(bool ballistic,unsigned native_id,unsigned selected,unsigned previous){
     if(ballistic)return Refresh::BombPoint;

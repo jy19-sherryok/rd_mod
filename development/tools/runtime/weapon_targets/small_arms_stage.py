@@ -15,7 +15,7 @@ import sys
 from tempfile import TemporaryDirectory
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from weapon_targets import ammo_tags, elite_fire, ship_armament, ship_armament_icons, weapon_icons
+from weapon_targets import ammo_tags, elite_fire, link_registry, ship_armament, ship_armament_icons, weapon_icons
 from weapon_targets.balance_overlay import (
     AircraftEditor, Edat, LOC, MEMBER, META, NDF, STAGE, briefings, digest, permissions, taipei, ub,
 )
@@ -86,7 +86,11 @@ def headers(out, files, original, revised, before, after):
     (out / TABLE).write_text(text)
     assert (out / TABLE).read_text() == text and all(text.count(p) == 1 for p in parts)
     for path in files:
-        if path.name != TABLE:
+        if path.name == "datalink_data.h":
+            target = out / path.name
+            target.write_text(link_registry.refresh(path.read_text(), revised, after))
+            link_registry.verify(target.read_text(), revised, after)
+        elif path.name != TABLE:
             shutil.copyfile(path, out / path.name)
             assert digest(out / path.name) == digest(path)
     ops = elite_fire.operators(HEADERS)
@@ -149,7 +153,7 @@ def stage(compile_plugin=False):
         archives(out, archive, packed)
         ship_armament_icons.archives(out, after)
         after.update(ndf_sha256=digest(out / NDF.name), combat_tested=False)
-        after["components"].extend(["small-arms", "projectile-visuals", "ship-armament"])
+        after["components"].extend(["small-arms", "projectile-visuals", "ship-armament", "link-targets"])
         (out / META.name).write_text(json.dumps(after, indent=2), encoding="utf-8")
         check = json.loads((out / META.name).read_bytes())
         assert check == after
@@ -162,7 +166,9 @@ def stage(compile_plugin=False):
             # tables and compiler outputs come from the candidate directory.
             subprocess.run([str(RUNTIME / "smoke_self/build-capture.cmd"),
                             "weapon-targets", "combat-update", str(out)], check=True)
-            assert (out / "runtime" / DLL).read_bytes()[:2] == b"MZ"
+            binary = (out / "runtime" / DLL).read_bytes()
+            assert binary[:2] == b"MZ"
+            link_registry.verify_plugin(binary, revised, check)
         hashes = {p.relative_to(out).as_posix(): digest(p) for p in out.rglob("*")
                   if p.is_file() and p.suffix in (".h", ".dat", ".json", ".dll")}
         for name in hashes:

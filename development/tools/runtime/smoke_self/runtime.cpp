@@ -465,6 +465,9 @@ bool __cdecl ew_eligible(void* ammo,void* source,void* target,const Float3* orig
 #endif
 }
 #endif
+#ifdef RD_MISSILES
+rd::missile::native::Manager hj9;
+#endif
 #ifdef RD_DATALINK
 rd::datalink::native::Manager datalink;
 float datalink_sensor(void* scanner,const unsigned* target,float strength){return datalink.sensor(scanner,target,strength);}
@@ -477,11 +480,17 @@ void __cdecl datalink_observers(void* lists) {
 }
 void __fastcall datalink_refresh(void* guided,void*) {
     std::lock_guard<std::recursive_mutex> guard(state_lock);
+#ifdef RD_MISSILES
+    if(hj9.refresh(guided))return;
+#endif
     if(datalink.refresh(guided))return;
     using Original=void (__thiscall*)(void*);at<Original>(0xCEF6B0)(guided);
 }
 void __fastcall datalink_state(void* guided,void*) {
     std::lock_guard<std::recursive_mutex> guard(state_lock);
+#ifdef RD_MISSILES
+    if(hj9.maintain(guided))return;
+#endif
     if(datalink.maintain(guided))return;
     using Original=void (__thiscall*)(void*);
 #ifdef RD_CHI46
@@ -492,9 +501,6 @@ void __fastcall datalink_state(void* guided,void*) {
 }
 #endif
 #if defined(RD_MISSILES) || defined(RD_DATALINK)
-#ifdef RD_MISSILES
-rd::missile::native::Manager hj9;
-#endif
 void __fastcall hj9_shot(void* guided,void*,const void* rule) {
     std::lock_guard<std::recursive_mutex> guard(state_lock);
     using Original=void (__thiscall*)(void*,const void*);

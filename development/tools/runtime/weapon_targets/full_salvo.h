@@ -333,9 +333,12 @@ struct Flight {
     bool refresh(void* guided,const void* team,Log log) {
         const auto id=field<unsigned>(guided,8);
         if(state.phase==Phase::Tracking){
-            rd::missile::TargetCandidate c;
+            // Acquisition needs sight. Once bound, let retail track the
+            // same aircraft through brief fog without granting a new lock.
+            rd::missile::RetargetState lock{};
+            lock.target=state.target;lock.identity=identity;
             if(field<unsigned>(guided,0x1c)!=state.target ||
-               !targeting::observe(state.target,team,c) || c.identity!=identity){
+               rd::missile::binding_loss(lock,targeting::bound_target(lock,team,field<void*>(guided,0x14)))){
                 state.lose();
                 store(guided,0x1c,~0u);store(guided,0x24,~0u);
                 if(log)log("full salvo: native loss entity=%08x target=%08x",id,state.target);

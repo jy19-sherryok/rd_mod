@@ -86,6 +86,20 @@ struct SearchWindow {
     Vec3 missile{}, forward{};
     double last_position_radius=700, minimum_forward=300, cone_degrees=30, missile_radius=1050;
 };
+// A missile that loses a target at launch distance cannot see the last
+// target area yet. Coasting towards a known point uses no replacement.
+// Once the two spheres overlap, take a legal opportunity on the near edge.
+// Spend an empty search only once the old point itself is within reach.
+inline bool search_overlap(Vec3 last_seen,const SearchWindow& w) {
+    return length(last_seen-w.missile)<=w.missile_radius+w.last_position_radius;
+}
+inline bool wait_for_search(Vec3 last_seen,const SearchWindow& w,bool available) {
+    const double distance=length(last_seen-w.missile);
+    return !available && std::isfinite(distance) && distance>w.missile_radius;
+}
+inline bool active_guidance(unsigned mode,bool missed,double travelled,double budget) {
+    return mode<=1 && !missed && travelled>=0 && travelled<budget && std::isfinite(budget);
+}
 inline bool inside_search_window(Vec3 last_seen,Vec3 candidate,const SearchWindow& w) {
     if(!finite(last_seen)||!finite(candidate)||!finite(w.missile)||!finite(w.forward)) return false;
     const double direction_length=length(w.forward);

@@ -19,6 +19,32 @@ inline Float3 units(Vec3 p) {
     return {static_cast<float>(p.x*kUnitsPerMetre),static_cast<float>(p.y*kUnitsPerMetre),
             static_cast<float>(p.z*kUnitsPerMetre)};
 }
+inline bool active_guidance(void* guided) {
+    void* m=field<void*>(guided,0xa8);
+    return m && rd::missile::active_guidance(field<unsigned>(m,0x160),
+        field<unsigned char>(guided,0x4c)!=0,field<float>(m,0x1ac),field<float>(guided,0x44));
+}
+// Freeze only the known aim point. Do not follow a hidden target, change
+// the shot roll or extend the original missile's flight budget.
+inline void guide_to_last(void* guided,Vec3 last_seen) {
+    void* m=field<void*>(guided,0xa8);
+    const auto point=units(last_seen);
+    write(guided,0x1c,no_target); write(guided,0x24,no_target);
+    write(guided,0x28,point); write(guided,0x34,Float3{});
+    write(m,0x188,point); write(m,0x194,Float3{});
+}
+// CED810 normally retires a round with no target ID. While heading for a
+// point, preserve its activation threshold and surrender misses and expiry.
+inline bool maintain_point(void* guided) {
+    if(!active_guidance(guided))return false;
+    void* m=field<void*>(guided,0xa8);
+    if(!field<unsigned>(m,0x160)){
+        const auto* config=field<const void*>(guided,4);
+        if(!config)return false;
+        if(field<float>(m,0x1ac)>=field<float>(config,0x18))write(m,0x160,1u);
+    }
+    return true;
+}
 inline bool aft_round(const void* ammo) {
 #ifdef RD_WEAPON_TARGETS
     if(!ammo)return false;
@@ -106,7 +132,7 @@ struct Record {
     unsigned active_mode=0;
     bool guidance_lost=false;
     bool native_flight=false;
-    bool autonomous=false,hidden=false;
+    bool autonomous=false,hidden=false,approaching=false;
 };
 class Manager {
     std::map<void*,Record> records_;
@@ -201,24 +227,41 @@ public:
             || field<void*>(r.guided,0xa8)!=movement) { records_.erase(it); return nullptr; }
         return &r;
     }
-    void drop_target(Record& r,void* movement,const char* reason) {
-        write(r.guided,0x1c,no_target); write(r.guided,0x24,no_target);
+    bool approaching(void* guided) {
+        if(records_.empty() || !guided)return false;
+        auto it=records_.find(field<void*>(guided,0xa8));
+        if(it==records_.end())return false;
+        const auto& r=it->second;
+        return r.approaching && r.guided==guided && r.entity==field<unsigned>(guided,8);
+    }
+    bool refresh(void* guided) {
+        // The initial handoff already wrote both coordinate fields. During
+        // approach keep CEF6B0 from refreshing them against a former target.
+        return approaching(guided) && active_guidance(guided);
+    }
+    bool maintain(void* guided) {
+        return approaching(guided) && maintain_point(guided);
+    }
+    void drop_target(Record& r,const char* reason) {
         // CEF6B0 ran before this callback. Replace any unseen position it read
         // with our last visible sample before retail collision/guidance runs.
-        const auto last=units(r.seeker.last_seen);
-        write(r.guided,0x28,last); write(r.guided,0x34,Float3{0,0,0});
-        write(movement,0x188,last); write(movement,0x194,Float3{0,0,0});
-        r.pending=false; r.seeker.enabled=false; r.guidance_lost=true;
+        guide_to_last(r.guided,r.seeker.last_seen);
+        r.pending=false; r.seeker.enabled=false; r.guidance_lost=true; r.approaching=false;
         if(log) log("%s: retarget unavailable missile=%08x old=%08x reason=%s spent=%u; retail target-loss fallback",
             label(r.hj8),r.entity,r.seeker.target,reason,r.seeker.spent?1u:0u);
     }
     void retarget(Record& r,void* movement) {
         if(!r.seeker.enabled) return;
         const unsigned mode=field<unsigned>(movement,0x160);
+        if(r.autonomous && !active_guidance(r.guided)){
+            r.approaching=false;
+            r.seeker.enabled=false;
+            return;
+        }
         if((mode!=0 && mode!=1 && mode!=5) || field<unsigned char>(r.guided,0x4c)) return;
         TargetCandidate current;
         const unsigned primary=field<unsigned>(r.guided,0x1c);
-        if(r.autonomous || r.seeker.designated) {
+        if(!r.approaching && (r.autonomous || r.seeker.designated)) {
             const auto unit=targeting::bound_target(r.seeker,r.viewer,field<void*>(r.guided,0x14));
             const auto* reason=binding_loss(r.seeker,unit);
             if(!reason) {
@@ -236,25 +279,40 @@ public:
             release_invalid(r.seeker,unit);
             if(log)log("tgs: invalid tick=%u missile=%08x target=%08x reason=%s spent=%u",
                 last_tick_,r.entity,r.seeker.target,reason,unsigned(r.seeker.spent));
-        } else if(primary==r.seeker.target
+        } else if(!r.approaching && primary==r.seeker.target
             && targeting::observe(r.seeker.target,r.viewer,current) && track_visible(r.seeker,current)) {
             if(mode<=1) r.active_mode=mode;
             return;
         }
-        if(r.seeker.spent) { drop_target(r,movement,"second-loss"); return; }
+        if(r.seeker.spent) { drop_target(r,"second-loss"); return; }
         void* position=field<void*>(r.guided,0xb0);
         const auto origin=field<Float3>(position,0x30);
         const auto forward=field<Float3>(movement,0x1a0);
         const SearchWindow window{metres(origin),{forward.x,forward.y,forward.z}};
         std::vector<TargetCandidate> options;
-        targeting::candidates(r.entity,r.viewer,field<void*>(r.guided,0x14),origin,
-                              r.seeker.last_seen,window,options,r.autonomous);
+        if(!r.autonomous || search_overlap(r.seeker.last_seen,window))
+            targeting::candidates(r.entity,r.viewer,field<void*>(r.guided,0x14),origin,
+                                  r.seeker.last_seen,window,options,r.autonomous);
+        // candidates() has already checked visibility, geometry and native
+        // eligibility. The old UID is not an admissible replacement.
+        if(r.autonomous && wait_for_search(r.seeker.last_seen,window,
+            std::any_of(options.begin(),options.end(),[&](const auto& c){return c.id!=r.seeker.target;}))){
+            if(!r.approaching){
+                r.pending=false;
+                r.approaching=true;
+                guide_to_last(r.guided,r.seeker.last_seen);
+                if(log)log("tgs: approach tick=%u missile=%08x old=%08x distance_m=%.1f",
+                    last_tick_,r.entity,r.seeker.target,length(r.seeker.last_seen-window.missile));
+            }
+            return;
+        }
+        r.approaching=false;
         const auto choice=choose_replacement(r.seeker,options,window);
-        if(choice.id==no_target) { drop_target(r,movement,"no-legal-target-in-window"); return; }
+        if(choice.id==no_target) { drop_target(r,"no-legal-target-in-window"); return; }
         const auto found=std::find_if(options.begin(),options.end(),[&](const auto& c){return c.id==choice.id;});
         TargetCandidate selected;
         if(found==options.end() || !targeting::observe(choice.id,r.viewer,selected)
-            || selected.identity!=found->identity) { drop_target(r,movement,"candidate-expired"); return; }
+            || selected.identity!=found->identity) { drop_target(r,"candidate-expired"); return; }
         const unsigned old=r.seeker.target;
         const double distance=length(selected.position-r.seeker.last_seen);
         write(r.guided,0x1c,choice.id); write(r.guided,0x24,no_target);

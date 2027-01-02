@@ -110,14 +110,15 @@ inline bool designated_shot(void* source,void* victim) {
 }
 // Read only the identity and combat state of the bound unit. Native CEF6B0
 // owns the trajectory. Do not feed hidden coordinates to the search cache.
-inline BoundTarget bound_target(const RetargetState& lock,const void* viewer,void* ammo) {
+inline BoundTarget bound_target(const RetargetState& lock,const void* viewer,void* ammo,
+                                bool coordinate_strike=false) {
     BoundTarget result;
     void* u=resolve(lock.target);
     if(!u || field<unsigned>(u)!=0x199440c || reinterpret_cast<std::uintptr_t>(u)!=lock.identity)return result;
     result.identity=lock.identity;
     result.embarked=embarked(u);
 #ifdef RD_WEAPON_TARGETS
-    if(lock.designated && rd::airdrop::suspended(lock.target))result.embarked=true;
+    if(rd::airdrop::suspended(lock.target))result.embarked=true;
 #endif
     if(result.embarked)return result;
     result.active=field<unsigned char>(u,0x40) && module(u,0x19b5b08) && module(u,0x19a1184);
@@ -132,6 +133,9 @@ inline BoundTarget bound_target(const RetargetState& lock,const void* viewer,voi
     const auto* flags=at<Flags>(0xA94230)(&lock.target);
     result.targetable=flags && (field<unsigned>(flags,4)&0x02000000u);
     if(!result.targetable)return result;
+    // An auto-assigned LINK bomb steers toward coordinates. Its gun's
+    // firing channels do not describe the bomb's existing tracking rules.
+    if(coordinate_strike){result.channel=true;return result;}
     // CEDA45: use the current target channel (including takeoff), not the
     // unit descriptor. A positive maximum means this round supports it.
     using Channel=unsigned (__cdecl*)(const unsigned*);
@@ -164,8 +168,9 @@ inline bool observe(unsigned id,const void* viewer,TargetCandidate& out) {
     if(!finite(out.position)) return false;
     void* company=module(u,0x19b2350);
     out.company=company ? field<unsigned>(company,0x10) : no_target;
-    void* card=resolve(out.company);
-    out.company_identity=reinterpret_cast<std::uintptr_t>(card);
+    // The unit-only resolver cannot identify a company. Record the live
+    // simulation card so a surviving platoon member gets its proper rank.
+    out.company_identity=order_entity(out.company).identity;
     return true;
 }
 // Native D87CF0 uses this seven-argument predicate for weapon eligibility.

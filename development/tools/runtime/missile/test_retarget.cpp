@@ -112,9 +112,43 @@ static void test_autonomous_lock() {
     hidden.visible=true;
     assert(choose_replacement(s,{hidden},window).id==no_target);
 }
+static void test_terminal_window() {
+    // A destroyed ship left salvos from the same launch 1.3-8.9 km away.
+    // Outside both search radii there is no possible candidate at all.
+    auto s=state();
+    for(double distance:{8928.,7139.6,1894.,1750.001}){
+        s.last_seen={distance,0,0};
+        assert(!search_overlap(s.last_seen,window));
+        assert(wait_for_search(s.last_seen,window,false) && !s.spent);
+    }
+    // The leading edge is allowed: do not ignore real candidates here.
+    s.last_seen={1750,0,0};
+    assert(search_overlap(s.last_seen,window));
+    assert(wait_for_search(s.last_seen,window,false));
+    assert(!wait_for_search(s.last_seen,window,true));
+    const auto edge=candidate(2,{1050,0,0});
+    auto found=s;
+    assert(choose_replacement(found,{edge},window).id==edge.id && found.spent);
+    assert(search_overlap({1296.3,0,574.1},window));
+    assert(wait_for_search({1296.3,0,574.1},window,false));
+    assert(wait_for_search({1050,0,1},window,false)); // 3D
+    s.last_seen={1050,0,0};
+    assert(!wait_for_search(s.last_seen,window,false));
+    assert(choose_replacement(s,{},window).id==no_target && s.spent);
+    assert(choose_replacement(s,{edge},window).id==no_target);
+    assert(!wait_for_search({NAN,0,0},window,false));
+    assert(active_guidance(0,false,0,1));
+    assert(active_guidance(1,false,999,1000));
+    assert(!active_guidance(1,false,1000,1000));
+    assert(!active_guidance(1,false,0,NAN));
+    assert(!active_guidance(1,false,-1,1000));
+    assert(!active_guidance(1,true,0,1000));
+    for(unsigned mode:{2,3,4,5})assert(!active_guidance(mode,false,0,1000));
+}
 int main() {
     test_direct_order();
     test_autonomous_lock();
+    test_terminal_window();
     // Every restriction applies to both priority tiers, with inclusive limits.
     assert(inside_search_window({350,0,0},{1050,0,0},window));
     assert(!inside_search_window({350,0,0},{1050.001,0,0},window));
