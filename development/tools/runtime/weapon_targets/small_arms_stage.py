@@ -152,6 +152,7 @@ def stage(compile_plugin=False):
         out = Path(temp)
         archives(out, archive, packed)
         ship_armament_icons.archives(out, after)
+        ship_armament.phalanx.archives(out, after)
         after.update(ndf_sha256=digest(out / NDF.name), combat_tested=False)
         after["components"].extend(["small-arms", "projectile-visuals", "ship-armament", "link-targets"])
         (out / META.name).write_text(json.dumps(after, indent=2), encoding="utf-8")

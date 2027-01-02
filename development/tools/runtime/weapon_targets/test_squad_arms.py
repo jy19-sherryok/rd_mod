@@ -2,12 +2,13 @@
 from collections import Counter
 from copy import copy
 import json
+import math
 import unittest
 
 from small_arms_stage import (
     AircraftEditor, Edat, LOC, MEMBER, META, NDF, OUT, TABLE, digest, elite_fire, sections, sources, ub,
 )
-from weapon_targets import loiter_trails, projectile_visuals, ship_armament as ships, squad_arms as sa
+from weapon_targets import loiter_trails, phalanx, projectile_visuals, ship_armament as ships, squad_arms as sa
 from weapon_targets.balance_overlay import dictionary
 from weapon_targets.naval_salvos import game
 
@@ -97,10 +98,12 @@ class SquadArms(unittest.TestCase):
         changed = {i for i, obj in enumerate(old.o) if db.o[i] != obj}
         self.assertGreaterEqual(min(changed), 126019)
         # Account separately for the five naval rounds, their EW copies
-        # and the corvette's own manager, appearance and four CIWS mounts.
+        # and the private managers, appearances and corvette gun mounts.
         ship_guns = {i for i, _, _ in ships._guns(old, self.live)}
         self.assertEqual(len(ship_guns), 130)
         fleet = ship_guns | {ships.WM, ships.ART, *ships.CIWS}
+        for wm, _, _, _, art, _ in phalanx.HULLS.values():
+            fleet.update((wm, art))
         self.assertTrue(fleet <= changed)
         changed -= fleet
         self.assertEqual(Counter(db.cls(i) for i in changed),
@@ -108,9 +111,10 @@ class SquadArms(unittest.TestCase):
                           "TWeaponManagerModuleDescriptor": 30, "TDepictionDescriptor": 1,
                           "TDepictionTemplate": 4, "TApparenceModelModuleDescriptor": 2})
         self.assertEqual(Counter(db.cls(i) for i in range(len(old.o), len(db.o))),
-                         {"TModernWarfareHitRollRule": 140, "TAmmunition": 49, "TMountedWeaponDescriptor": 49,
+                         {"TModernWarfareHitRollRule": 140, "TAmmunition": 49, "TMountedWeaponDescriptor": 52,
                           "TActionDescriptorLaunchEffetOnSousMobile": 2, "TSequencingActionHappening": 2,
-                          "TTurretTwoAxisDescriptor": 1, "TCosmeticTurretOperatorDesc": 1, "TUIResourceTexture": 5})
+                          "TTurretTwoAxisDescriptor": 4, "TCosmeticTurretOperatorDesc": 1, "TUIResourceTexture": 5,
+                          "TFiringHappening": 1, "TCompositeHappening": 1})
         tags = {r["id"]: r["kind"] for r in self.live["ammo_tags"]["ammo"]}
         original = set(self.live["modern_guns"]["ammo"])
         affected = {a for a in original if tags[a] != "RPG"} - set(self.report["mg"]["heavy"])
@@ -128,6 +132,49 @@ class SquadArms(unittest.TestCase):
         self.assertEqual(pairs, list(elite_fire.candidates(old, ops)))
         self.assertEqual((len(ops), len(pairs)), (14, 61))
         self.assertTrue(all(not row["split"] for row in pairs))
+
+    def test_phalanx_isolation(self):
+        old, db = self.src, self.db
+        def arc(t):
+            base = t.get("AngleRotationBase", 0)
+            half = t["AngleRotationMax"] / 2
+            return sum(abs(math.remainder(math.radians(i + .5) - base, math.tau)) <= half
+                       for i in range(360))
+        for wm, launcher, mount, ammo, art, _ in phalanx.HULLS.values():
+            groups = list(old.read(wm)["TurretDescriptorList"])
+            self.assertEqual(groups[2], {"ref": launcher})
+            groups[2] = db.read(wm)["TurretDescriptorList"][2]
+            self.assertGreaterEqual(groups[2]["ref"], len(old.o))
+            self.assertEqual(arc(old.read(launcher)), 60)
+            self.assertEqual(arc(db.read(groups[2]["ref"])), 360)
+            self.assertEqual(db.read(wm), dict(old.read(wm), TurretDescriptorList=groups))
+            for obj in (launcher, mount, ammo, 172199, 74158, 81414, 74154, 94432, 73960):
+                self.assertEqual(old.o[obj], db.o[obj])
+            source = old.read(art)
+            operators = [op for op in source["Operators"] if op != {"ref": 73960}]
+            actions = list(source["Actions"])
+            slot = actions.index([[phalanx.TAG, "tir", "1"], {"ref": 60087}])
+            actions[slot] = db.read(art)["Actions"][slot]
+            self.assertEqual(db.read(art), dict(source, Operators=operators, Actions=actions))
+
+    def test_phalanx_ports(self):
+        fx = phalanx.fx
+        sockets = phalanx.sockets(Edat(META.parent / fx.BANK))
+        self.assertEqual(len(sockets), 6)
+        for rel, banks in fx.BANKS.items():
+            src, out = Edat(META.parent / rel), Edat(OUT / rel)
+            self.assertEqual(digest(OUT / rel), self.meta["c625"]["resources"][rel]["sha256"])
+            for bank in banks:
+                key = fx.SKELETONS.replace("_all", "_" + bank)
+                files, block = phalanx.apron.skeleton_index(out.get(key))
+                for path, addition in sockets.items():
+                    phalanx.apron.append_roots(block(files[path]), addition, verify=True)
+            # All regional skeletons share mesh_all.spk. Preserve the whole
+            # bank, including any overridden skeletons in the lower tier.
+            touched = {fx.SKELETONS.replace("_all", "_" + bank) for bank in banks}
+            self.assertEqual(src.entries.keys(), out.entries.keys())
+            self.assertIn(fx.SKELETONS.replace("skeleton", "mesh"), src.entries)
+            self.assertEqual({k for k in src.entries if src.get(k) != out.get(k)}, touched)
 
     def test_fleet(self):
         old, db = self.src, self.db
